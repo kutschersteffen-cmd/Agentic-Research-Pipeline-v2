@@ -80,7 +80,8 @@ def test_band_exposure_thresholds(tmp_path):
     assert band_exposure(0.6, settings) == ExposureEstimate.PURE_PLAY
     assert band_exposure(0.3, settings) == ExposureEstimate.SIGNIFICANT
     assert band_exposure(0.1, settings) == ExposureEstimate.MINOR
-    assert band_exposure(0.01, settings) == ExposureEstimate.NONE
+    assert band_exposure(0.01, settings) == ExposureEstimate.MINOR  # theme-company-reading: a very small business counts
+    assert band_exposure(0, settings) == ExposureEstimate.NONE
 
 
 # --- resolve_from_catalogue --------------------------------------------------

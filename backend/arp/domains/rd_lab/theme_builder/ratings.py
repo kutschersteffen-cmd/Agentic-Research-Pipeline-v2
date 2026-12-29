@@ -32,20 +32,21 @@ from arp.domains.rd_lab.governance import (
     submit_for_review,
 )
 from arp.domains.rd_lab.theme_builder.approval import CHANGED
+from arp.domains.rd_lab.theme_builder.reading import level, shares, stored_reading, view
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, builder_key
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace, ThemeWorkspaceStore
 from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, decided_results
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.taxonomy import Taxonomy
 
-Tier = Literal["High", "Medium", "Low", "None"]
+Tier = Literal["Unclear", "High", "Medium", "Low", "None"]  # Unclear: the readings of the revenue share do not agree on one level
 Decision = Literal["open", "belongs", "left_out"]
 Verdict = Literal["include", "exclude", "uncertain"]
 NotRead = Literal["no_search_word", "no_matching_chunks"]
 RatingsState = Literal["draft", "in_review", "sent_back", "approved"]
 _TIER = {estimate: tier for tier, estimate in ESTIMATE_OF_TIER.items()}
 UNFINISHED = {JobStatus.PENDING, JobStatus.RUNNING, JobStatus.CANCELLED, JobStatus.FAILED}
-_RANK = {"High": 3, "Medium": 2, "Low": 1, "None": 0}
+_RANK = {"Unclear": 4, "High": 3, "Medium": 2, "Low": 1, "None": 0}
 _DECIDED = {"belongs": "include", "left_out": "exclude"}  # a person's decision counts, not the model's verdict
 
 
@@ -78,6 +79,10 @@ class CompanyRating(BaseModel):
     not_read: NotRead | None = None  # why no model read the company's report; its rating None then rests on the word search alone
     decision: Decision | None = None  # only a company with an unclear assignment has one
     correction: Correction | None = None
+    share_low: float | None = None  # the share of revenue from the company's reading; none without one
+    share_high: float | None = None
+    risks: int | None = None  # how many risks and opportunities the reading shows
+    opportunities: int | None = None
 
 
 def runs_of(manifests: Iterable[RunManifest], taxonomy_id: str, version: int) -> list[RunManifest]:
@@ -111,15 +116,31 @@ def _decision(matches: list[dict]) -> Decision | None:
     return "left_out" if all(d == "reject" for d in decided) else "belongs"
 
 
-def _rating(run: RunManifest, matches: list[dict]) -> CompanyRating:
-    """The best activity's rating. A company a person left out has none, whatever its other activities say."""
+def _reading_counts(matches: list[dict], decision: Decision | None, reading: dict | None) -> dict:
+    """What the company's reading adds to its rating: its level when the company is in the theme, and the numbers to show.
+    A company a person left out, or a match a reviewer edited, keeps the rating the matches give."""
+    stored = stored_reading(reading)
+    if stored is None:
+        return {}
+    low, high = shares(stored)
+    shown = view(stored)
+    counts = {"share_low": low, "share_high": high, "risks": len(shown.risks), "opportunities": len(shown.opportunities)}
+    is_in = decision in ("open", "belongs") or any(m["verdict"] == "include" for m in matches)
+    if decision != "left_out" and is_in and not any(m.get("review_decision") == "edit" for m in matches):
+        counts["rating"] = level(stored)
+    return counts
+
+
+def _rating(run: RunManifest, matches: list[dict], reading: dict | None = None) -> CompanyRating:
+    """The best activity's rating, or the level of the company's reading. A company a person left out has none, whatever its other activities say."""
     best = max(matches, key=lambda m: (_RANK[_tier(m)], m["confidence"]))
     decision = _decision(matches)
+    read = _reading_counts(matches, decision, reading)
     return CompanyRating(
         company_id=best["company_id"], name=best["name"], run_id=run.run_id,
         rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
-        rating="None" if decision == "left_out" else _tier(best), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
-        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None)
+        rating=read.pop("rating", None) or ("None" if decision == "left_out" else _tier(best)), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
+        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **read)
 
 
 def without_report(matches: list[dict]) -> bool:
@@ -134,7 +155,7 @@ def rated_companies(run_store: RunStore, runs: list[RunManifest]) -> list[Compan
         for row in decided_results(run_store, run.run_id):
             matches = row.get("company_matches") or []
             if matches and not without_report(matches) and matches[0]["company_id"] not in newest:
-                newest[matches[0]["company_id"]] = _rating(run, matches)
+                newest[matches[0]["company_id"]] = _rating(run, matches, row.get("company_reading"))
     return sorted(newest.values(), key=lambda r: (-_RANK[r.rating], r.name.casefold()))
 
 
@@ -179,6 +200,8 @@ def _rated(rows: list[CompanyRating]) -> int:
 
 
 def correct(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy, row: CompanyRating, tier: Tier, reason: str, non_public: bool, user: str) -> None:
+    if tier == "Unclear" and not (row.correction and row.correction.before == "Unclear"):  # only undoing a correction of an unclear exposure
+        raise GovernanceError("Unclear is not an exposure you can choose.", 422)
     workspace = workspace_of(workspaces, taxonomy)
     if workspace.lifecycle_state == "ratified":
         raise GovernanceError("The ratings are approved. A new run opens them again.", 409)
@@ -199,6 +222,9 @@ def submit_ratings(
     still_open = sum(r.decision == "open" for r in rows)
     if still_open:
         raise GovernanceError(f"{still_open} unclear assignments are still to decide.", 409)
+    unclear_levels = [r.name for r in rows if r.rating == "Unclear"]
+    if unclear_levels:
+        raise GovernanceError(f"These companies have an unclear exposure: {', '.join(unclear_levels[:5])}. Correct it first.", 409)
     unrated = [r.name for r in rows if r.decision == "belongs" and r.rating == "None"]
     if unrated:
         raise GovernanceError(f"These companies belong to the theme but have no rating: {', '.join(unrated[:5])}. Correct their rating first.", 409)

@@ -5,7 +5,7 @@ import { NOT_READ, type CompanyRating } from "./themeApi";
 type Tier = CompanyRating["rating"];
 export const TIERS = ["High", "Medium", "Low", "None"] as const;
 /** How much of its business a company does in the theme, in the words of the run. */
-export const EXPOSURE: Record<Tier, string> = { High: "Pure play", Medium: "Significant", Low: "Minor", None: "None" };
+export const EXPOSURE: Record<Tier, string> = { Unclear: "Unclear", High: "Pure play", Medium: "Significant", Low: "Minor", None: "None" };
 
 /** The reason to show in place of the rating; a correction by a person is a rating again. */
 export const notRead = (r: CompanyRating) => (r.not_read && !r.correction ? NOT_READ[r.not_read] : null);

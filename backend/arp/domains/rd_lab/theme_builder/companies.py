@@ -67,6 +67,7 @@ class RunView(BaseModel):
     rows: list[RunRow]
     earlier: list[RunRow]  # companies of earlier runs that need or had a decision; empty while a run goes
     has_results: bool  # this run or an earlier one rated a company
+    company_reading: bool  # the run also read revenue share, risks and opportunities; false for a run from before that
 
 
 _MODEL_REFUSAL = re.compile(r"[45]\d\d [\w ]+\. \{")
@@ -194,4 +195,5 @@ def run_view(run_store: RunStore, run: RunManifest, ratings: list[CompanyRating]
         else:
             rows.append(RunRow(company_id=ref.company_id, name=ref.name, status="stopped" if ended else "waiting"))
     earlier = [_rated_row(r) for r in ratings if ended and r.run_id != run.run_id and r.decision is not None]
-    return RunView(run_id=run.run_id, state=state, error=run.error, rows=rows, earlier=earlier, has_results=bool(ratings))
+    return RunView(run_id=run.run_id, state=state, error=run.error, rows=rows, earlier=earlier, has_results=bool(ratings),
+                   company_reading=bool(run.params.get("company_reading")))

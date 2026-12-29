@@ -27,7 +27,7 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.argus import public as argus
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.governance import snapshot_repo_for
-from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings
+from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings, reading
 from arp.domains.rd_lab.theme_builder.companies import RunView, ThemeCompanies, company_list, run_view
 from arp.domains.rd_lab.theme_builder.describe import Description
 from arp.domains.rd_lab.theme_builder.overview import ThemeState
@@ -90,6 +90,7 @@ class BoxDecisionIn(_Body):
 
 class RunIn(_Body):
     company_ids: list[str] = Field(min_length=1, max_length=5000)
+    company_reading: bool = Field(default=True, description="Also read revenue share, risks and opportunities: two more model calls for each company.")
 
 
 class AssignmentIn(_Body):
@@ -302,20 +303,21 @@ def run(t: ThemeBench = Depends(theme_bench)) -> RunView | None:
     return t.b.newest_run(t.taxonomy)
 
 
-def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, company_ids: list[str]) -> RunRequest:
+def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn) -> RunRequest:
     """Checks the choice, builds a missing schema and opens approved ratings again."""
     taxonomy, runs = t.approved(), t.b.runs_of(t.taxonomy)
     if runs and runs[0].status in (JobStatus.PENDING, JobStatus.RUNNING):
         raise HTTPException(409, "A run of this theme is going already. Wait until it is done, or stop it.")
     known = {c.company_id: c for r in runs[:1] for c in t.b.runs.load_companies(r.run_id) or []}
     known |= {c.company_id: c for c in _scope_companies(t, portfolios)}
+    company_ids = body.company_ids
     unknown = [c for c in company_ids if c not in known]
     if unknown:
         raise HTTPException(422, f"Not in the chosen list: {', '.join(unknown[:5])}")
     schema = approval.ensure_schema(taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
     ratings.open_for_run(t.b.workspaces, t.b.builder, taxonomy, t.b.user.user_id)
     return RunRequest(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, schema_version=schema.version,
-                      companies=[known[c] for c in dict.fromkeys(company_ids)])
+                      companies=[known[c] for c in dict.fromkeys(company_ids)], company_reading=body.company_reading)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/run", status_code=201, response_model=RunView)
@@ -324,7 +326,7 @@ async def start_run(
     registry: DocumentSourceRegistry = Depends(get_registry),
 ) -> RunView:
     """Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish."""
-    request = await run_in_threadpool(_run_request, t, portfolios, body.company_ids)
+    request = await run_in_threadpool(_run_request, t, portfolios, body)
     await start_theme_run(request, settings=t.b.settings, run_store=t.b.runs, registry=registry, taxonomy_store=t.b.taxonomies)
     return await run_in_threadpool(t.b.newest_run, t.taxonomy)
 
@@ -360,6 +362,15 @@ def decide_assignment(company_id: str, body: AssignmentIn, t: ThemeBench = Depen
 @router.get("/themes/{taxonomy_id}/{version}/ratings", response_model=list[ratings.CompanyRating])
 def list_ratings(t: ThemeBench = Depends(theme_bench)) -> list[ratings.CompanyRating]:
     return t.b.ratings(t.taxonomy)
+
+
+@router.get("/themes/{taxonomy_id}/{version}/ratings/{company_id}/reading", response_model=reading.CompanyReading | None)
+def company_reading(company_id: str, t: ThemeBench = Depends(theme_bench)) -> reading.CompanyReading | None:
+    """What the run read in the company's report: share of revenue, risks, opportunities and how they are managed. Null without a reading.
+    It reads the run named in the rating, so a submitted list keeps its reading."""
+    row = _rating_of(t, company_id)
+    stored = reading.stored_reading_of(t.b.runs, row.run_id, company_id)
+    return reading.view(stored) if stored else None
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings/{company_id}/correction", response_model=ThemeState)
