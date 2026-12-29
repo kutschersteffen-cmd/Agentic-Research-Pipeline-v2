@@ -47,3 +47,14 @@ def test_match_without_revenue_share_and_failed_count(run_store):
     assert (manifest.failed_count, manifest.company_count) == (2, 3)
     match = _client(run_store).get(f"/api/themes/runs/{seeded['run_id']}/results").json()["results"][0]
     assert match["revenue_exposure"] is None
+
+
+def test_a_seeded_match_may_carry_a_verdict_a_quote_a_reading_and_its_company_ids(run_store):  # theme-company-reading
+    reading = {"document": {"doc_id": "d", "title": "Report"}, "draft": {"share_low_pct": 60, "share_high_pct": 60}, "check": {}}
+    seeded = seed.seed_theme_run(run_store, "tax_seed", [{
+        "company_id": "c1", "name": "One", "isin": "DE0001", "lei": "L1", "verdict": "uncertain", "evidence_status": "selected", "quote": "We make it.",
+        "flagged_for_review": True, "company_reading": reading}])
+    [row] = run_store.read_results(seeded["run_id"])
+    assert row["company_reading"] == reading
+    assert [(m["verdict"], m["evidence_status"], m["citations"][0]["quote"]) for m in row["company_matches"]] == [("uncertain", "selected", "We make it.")]
+    assert [(c.company_id, c.isin, c.lei) for c in run_store.load_companies(seeded["run_id"])] == [("c1", "DE0001", "L1")]

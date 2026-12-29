@@ -176,17 +176,17 @@ function SourcePanel({ row, onCorrect, onClose }: { row: CompanyRating; onCorrec
 }
 
 function CorrectPanel({ row, busy, error, onSave, onClose }: { row: CompanyRating; busy: boolean; error: unknown; onSave: (c: Omit<Correction, "id">) => void; onClose: () => void }) {
-  const [rating, setRating] = useState<Tier>(row.rating);
+  const [rating, setRating] = useState<Tier | "">(row.rating === "Unclear" ? "" : row.rating); // an Unclear company has no level to start from
   const [reason, setReason] = useState("");
   const [nonPublic, setNonPublic] = useState(row.correction?.non_public ?? false);
   return (
     <SidePanel title={`Correct ${row.name}`} onClose={onClose}>
-      <Field label="New exposure"><select value={rating} onChange={(e) => setRating(e.target.value as Tier)}>{TIERS.map((t) => <option key={t} value={t}>{EXPOSURE[t]}</option>)}</select></Field>
+      <Field label="New exposure"><select value={rating} onChange={(e) => setRating(e.target.value as Tier)}>{rating === "" && <option value="" disabled>Choose a level</option>}{TIERS.map((t) => <option key={t} value={t}>{EXPOSURE[t]}</option>)}</select></Field>
       <Field label="Why?"><textarea rows={4} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} /></Field>
       <label className="tb-check"><input type="checkbox" checked={nonPublic} onChange={(e) => setNonPublic(e.target.checked)} />This rests on non-public information. Leave it out of public exports.</label>
       <Failure of={error} />
       <div className="tb-actions">
-        <button type="button" disabled={busy || rating === row.rating || !reason.trim()} aria-busy={busy} onClick={() => onSave({ rating, reason: reason.trim(), non_public: nonPublic })}><Icon name="Save" />Save correction</button>
+        <button type="button" disabled={busy || rating === "" || rating === row.rating || !reason.trim()} aria-busy={busy} onClick={() => rating && onSave({ rating, reason: reason.trim(), non_public: nonPublic })}><Icon name="Save" />Save correction</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </SidePanel>

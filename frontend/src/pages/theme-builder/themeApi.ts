@@ -146,8 +146,9 @@ export const buildSchema = async (t: ThemeRef) =>
 export const chooseCompanies = async (t: ThemeRef, body: CompanyScope) =>
   unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body }));
 
+// The server reads revenue share, risks and opportunities unless told not to (`company_reading` defaults to true); the screens do not choose yet.
 export const startRun = async (t: ThemeRef, companyIds: string[]) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t), body: { company_ids: companyIds } }));
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t), body: { company_ids: companyIds } as Schemas["RunIn"] }));
 
 export const decideCompany = async (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {

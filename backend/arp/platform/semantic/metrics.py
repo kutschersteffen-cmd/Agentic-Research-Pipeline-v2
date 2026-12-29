@@ -79,6 +79,7 @@ class MetricDef(BaseModel):
     provider_codes: list[str] = []
     retired: bool = False
     formula: str | None = None  # of a key figure ARP works out from stored figures
+    object_type: str | None = None  # a field that states many values per company and period, one per object
 
 
 class MetricOverlay(BaseModel):

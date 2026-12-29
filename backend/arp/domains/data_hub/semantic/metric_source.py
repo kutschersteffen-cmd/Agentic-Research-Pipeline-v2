@@ -38,7 +38,7 @@ def metric_from_definition(
         aggregation_policy=policy, numerator_field_id=ratio[0] if is_ratio else None,
         denominator_field_id=ratio[1] if is_ratio else None, xbrl_tags=list(definition.get("xbrl_tags") or []),
         relations=_relations(definition), source_kind=source_kind, provider_codes=sorted(provider_codes),
-        retired=retired,
+        retired=retired, object_type=definition.get("object_type"),
     )
 
 

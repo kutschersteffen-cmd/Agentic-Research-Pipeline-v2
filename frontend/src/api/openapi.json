@@ -24172,6 +24172,7 @@
      },
      "rating": {
       "enum": [
+       "Unclear",
        "High",
        "Medium",
        "Low",
@@ -24270,6 +24271,12 @@
       "minItems": 1,
       "title": "Company Ids",
       "type": "array"
+     },
+     "company_reading": {
+      "default": true,
+      "description": "Also read revenue share, risks and opportunities: two more model calls for each company.",
+      "title": "Company Reading",
+      "type": "boolean"
      }
     },
     "required": [
@@ -24638,6 +24645,12 @@
        }
       ],
       "title": "Companies"
+     },
+     "company_reading": {
+      "default": false,
+      "description": "Also read each company's newest annual report for the share of revenue that belongs to the theme, risks, opportunities and how they are managed (two more model calls per company). Not with a deep-check or field-request budget.",
+      "title": "Company Reading",
+      "type": "boolean"
      },
      "deep_check_budget": {
       "anyOf": [
@@ -50440,6 +50453,10 @@
    },
    "RunView": {
     "properties": {
+     "company_reading": {
+      "title": "Company Reading",
+      "type": "boolean"
+     },
      "earlier": {
       "items": {
        "$ref": "#/components/schemas/RunRow"
@@ -50491,7 +50508,8 @@
      "error",
      "rows",
      "earlier",
-     "has_results"
+     "has_results",
+     "company_reading"
     ],
     "title": "RunView",
     "type": "object"
@@ -50679,12 +50697,17 @@
      "unclear": {
       "title": "Unclear",
       "type": "integer"
+     },
+     "unclear_levels": {
+      "title": "Unclear Levels",
+      "type": "integer"
      }
     },
     "required": [
      "state",
      "rated",
-     "unclear"
+     "unclear",
+     "unclear_levels"
     ],
     "title": "RatingsSummary",
     "type": "object"
@@ -50931,12 +50954,24 @@
       ],
       "title": "Not Read"
      },
+     "opportunities": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opportunities"
+     },
      "rated_at": {
       "title": "Rated At",
       "type": "string"
      },
      "rating": {
       "enum": [
+       "Unclear",
        "High",
        "Medium",
        "Low",
@@ -50949,9 +50984,42 @@
       "title": "Rationale",
       "type": "string"
      },
+     "risks": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Risks"
+     },
      "run_id": {
       "title": "Run Id",
       "type": "string"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
      },
      "source": {
       "anyOf": [
@@ -50998,6 +51066,7 @@
     "properties": {
      "before": {
       "enum": [
+       "Unclear",
        "High",
        "Medium",
        "Low",
@@ -51066,6 +51135,264 @@
      "title"
     ],
     "title": "RatingSource",
+    "type": "object"
+   },
+   "CompanyReading": {
+    "properties": {
+     "businesses": {
+      "items": {
+       "$ref": "#/components/schemas/ReadingBusiness"
+      },
+      "title": "Businesses",
+      "type": "array"
+     },
+     "calculation": {
+      "title": "Calculation",
+      "type": "string"
+     },
+     "document": {
+      "$ref": "#/components/schemas/ReadingDocument"
+     },
+     "fossil_power_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fossil Power Pct"
+     },
+     "fossil_power_source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReadingSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "opportunities": {
+      "items": {
+       "$ref": "#/components/schemas/ReadingItem"
+      },
+      "title": "Opportunities",
+      "type": "array"
+     },
+     "opportunities_left_out": {
+      "title": "Opportunities Left Out",
+      "type": "integer"
+     },
+     "risks": {
+      "items": {
+       "$ref": "#/components/schemas/ReadingItem"
+      },
+      "title": "Risks",
+      "type": "array"
+     },
+     "risks_left_out": {
+      "title": "Risks Left Out",
+      "type": "integer"
+     },
+     "share_high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High"
+     },
+     "share_low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low"
+     },
+     "share_note": {
+      "title": "Share Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "businesses",
+     "share_low",
+     "share_high",
+     "calculation",
+     "share_note",
+     "fossil_power_pct",
+     "fossil_power_source",
+     "risks",
+     "opportunities",
+     "risks_left_out",
+     "opportunities_left_out",
+     "document"
+    ],
+    "title": "CompanyReading",
+    "type": "object"
+   },
+   "ReadingBusiness": {
+    "properties": {
+     "matches": {
+      "enum": [
+       "fully",
+       "partly",
+       "no"
+      ],
+      "title": "Matches",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue": {
+      "title": "Revenue",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReadingSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "name",
+     "revenue",
+     "matches"
+    ],
+    "title": "ReadingBusiness",
+    "type": "object"
+   },
+   "ReadingDocument": {
+    "properties": {
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "title": "ReadingDocument",
+    "type": "object"
+   },
+   "ReadingItem": {
+    "properties": {
+     "management": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management"
+     },
+     "management_source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReadingSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "management_state": {
+      "enum": [
+       "stated",
+       "not_mentioned",
+       "not_proven"
+      ],
+      "title": "Management State",
+      "type": "string"
+     },
+     "source": {
+      "$ref": "#/components/schemas/ReadingSource"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "text",
+     "source",
+     "management_state"
+    ],
+    "title": "ReadingItem",
+    "type": "object"
+   },
+   "ReadingSource": {
+    "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "quote",
+     "title"
+    ],
+    "title": "ReadingSource",
     "type": "object"
    },
    "BuildState": {
@@ -65813,6 +66140,17 @@
        }
       ],
       "title": "Numerator Field Id"
+     },
+     "object_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Object Type"
      },
      "provider_codes": {
       "default": [],
@@ -131836,6 +132174,75 @@
      }
     },
     "summary": "Correct Rating",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/reading": {
+   "get": {
+    "description": "What the run read in the company's report: share of revenue, risks, opportunities and how they are managed. Null without a reading.\nIt reads the run named in the rating, so a submitted list keeps its reading.",
+    "operationId": "company_reading_api_theme_builder_themes__taxonomy_id___version__ratings__company_id__reading_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/CompanyReading"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Company Reading Api Theme Builder Themes  Taxonomy Id   Version  Ratings  Company Id  Reading Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Company Reading",
     "tags": [
      "theme-builder"
     ]

@@ -83,7 +83,7 @@ function SchemaPart({ theme }: { theme: ThemeState }) {
 function Companies({ theme }: { theme: ThemeState }) {
   const ratings = useRatings(refOf(theme), theme.ratings.submission);
   const rows = ratings.data ?? [];
-  const order = (r: CompanyRating) => TIERS.indexOf(r.rating);
+  const order = (r: CompanyRating) => (TIERS as readonly string[]).indexOf(r.rating); // Unclear is no tier of TIERS: -1, so it stands first
   const sorted = [...rows].sort((a, b) => order(a) - order(b) || b.confidence - a.confidence);
   return (
     <Section title="Companies and ratings">

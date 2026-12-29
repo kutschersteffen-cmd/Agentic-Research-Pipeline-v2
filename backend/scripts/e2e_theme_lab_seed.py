@@ -9,7 +9,11 @@ same `ARP_POSTGRES_DSN` (and `ARP_RUNS_DIR`) as the API it seeds. The taxonomy m
 `--spec` is a JSON file, or `-` for stdin: a list of matches, or an object `{"matches": [...], "created_at": "..."}`.
 A match: `company_id`, `name` (default: the id), `activity_id` (default `a1`), `exposure_estimate`
 (`pure_play|significant|minor|none`, default `none`), `confidence` (0-1, default 0.8), `revenue_exposure`
-(a share from 0 to 1; leave it out for a match that discloses none), `flagged_for_review` (default false).
+(a share from 0 to 1; leave it out for a match that discloses none), `flagged_for_review` (default false), `verdict`
+(`include|exclude|uncertain`; default: `exclude` for the estimate `none`, else `include`), `evidence_status` and `quote` (a
+citation the rating shows as its source), `isin` and `lei` (kept with the run's companies, so export and "Send to project
+Themes" work), and `company_reading`: a stored reading (`StoredReading` in `arp/research/company_reading.py`), written into
+the company's result row beside `company_matches`.
 Without `--spec`, three matches: pure_play 0.91, significant 0.70, minor 0.55, the first two flagged.
 """
 
@@ -23,7 +27,7 @@ from pathlib import Path
 from arp.config import get_settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
-from arp.schemas.common import JobStatus, RunManifest, new_id, now_iso
+from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, RunManifest, new_id, now_iso
 from arp.schemas.revenue_exposure import MetricExposure, RevenueExposureResult
 from arp.schemas.thematic import CompanyMatch, ExposureEstimate, MatchVerdict
 
@@ -49,10 +53,12 @@ def build_match(spec: dict) -> CompanyMatch:
     return CompanyMatch(
         company_id=spec["company_id"], name=spec.get("name", spec["company_id"]), ticker=spec.get("ticker"),
         activity_id=activity_id, activity_name=spec.get("activity_name", activity_id),
-        verdict=MatchVerdict.EXCLUDE if estimate is ExposureEstimate.NONE else MatchVerdict.INCLUDE,
+        verdict=MatchVerdict(spec["verdict"]) if "verdict" in spec else MatchVerdict.EXCLUDE if estimate is ExposureEstimate.NONE else MatchVerdict.INCLUDE,
         exposure_estimate=estimate, confidence=spec.get("confidence", 0.8),
         adjudicator_rationale=spec.get("rationale", "Seeded for a test."),
         revenue_exposure=exposure, flagged_for_review=spec.get("flagged_for_review", False),
+        evidence_status=spec.get("evidence_status"),
+        citations=[Citation(doc_id="seed_doc", doc_type=DocType.ANNUAL_REPORT, quote=spec["quote"], grounded=True)] if spec.get("quote") else [],
     )
 
 
@@ -71,9 +77,13 @@ def seed_theme_run(
         manifest.created_at = created_at
     store.save_manifest(manifest)
     built = [build_match(m) for m in matches]
+    named = {m["company_id"]: m for m in matches}
+    store.save_companies(manifest.run_id, [
+        CompanyRef(company_id=c, name=named[c].get("name", c), isin=named[c].get("isin"), lei=named[c].get("lei")) for c in named])
+    readings = {m["company_id"]: m["company_reading"] for m in matches if m.get("company_reading")}
     for company_id in dict.fromkeys(m.company_id for m in built):
         rows = [m.model_dump(mode="json") for m in built if m.company_id == company_id]
-        store.append_result(manifest.run_id, {"_key": company_id, "company_matches": rows})
+        store.append_result(manifest.run_id, {"_key": company_id, "company_matches": rows, **({"company_reading": readings[company_id]} if company_id in readings else {})})
     item_keys = []
     for match in built:
         if match.flagged_for_review:
