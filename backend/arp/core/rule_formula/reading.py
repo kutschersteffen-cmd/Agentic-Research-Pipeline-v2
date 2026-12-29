@@ -298,6 +298,9 @@ class _KindCheck:
         self.fields = fields
         self.by_id = {f.id: f for f in fields}
 
+    def unit_of(self, f: FormulaField) -> Unit | None:
+        return read_unit(f.unit, percent=f.percent)
+
     def misfit(self, node: _Node) -> FormulaError:
         typed = node.get("value")
         shown = typed if isinstance(typed, str) else self.by_id[node["field"]].name if set(node) == {"field"} else write(node, self.fields)
@@ -341,7 +344,7 @@ class _KindCheck:
             raise FormulaError(f"{f.name} is a date. A formula cannot use dates.", node.name_span)
         if f.kind == "made":
             raise FormulaError(f"{f.name} is made from other fields. A rule cannot use it.", node.name_span)
-        return _Kind(f.kind, read_unit(f.unit, percent=f.percent) if f.kind == "number" else None, f if f.choices else None)
+        return _Kind(f.kind, self.unit_of(f) if f.kind == "number" else None, f if f.choices else None)
 
     def comparison(self, node: _Node) -> _Kind:
         left, right = self.kind_of(node["left"]), self.kind_of(node["right"])

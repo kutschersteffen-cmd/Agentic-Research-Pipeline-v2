@@ -96,8 +96,7 @@ class _Text(_Writer):
         return ("yes" if value else "no") if isinstance(value, bool) else number_text(value)
 
     def call(self, node: Tree) -> str:
-        parts = [self.name(node["field"])] if "field" in node else [self.write(a) for a in node.get("args", [])]
-        parts += [self.write(node["year"])] if "year" in node else []
+        parts = ([self.name(node["field"])] if "field" in node else []) + [self.write(a) for a in node.get("args", [])]
         parts += [number_text(node[k]) + unit for k, unit in (("years", ""), ("abs", ""), ("pct", " %")) if k in node]
         parts += [f'"{node["question"]}"'] if "question" in node else []
         return f"{node['call']}({', '.join(parts)})"
@@ -160,7 +159,7 @@ class _Sentence(_Writer):
             return f"the report says yes to “{node['question']}”"
         name = self.name(node["field"])
         if call == "value_in":
-            return f"{name} in {self.inside(node['year'], _ALONE)}"
+            return f"{name} in {self.inside(args[0], _ALONE)}"
         if call in ("falls", "rises"):
             return f"{name} {call} over {node['years']} years"
         return {"year_before": f"{name} a year earlier", "total": f"the total of all {name} rows", "found": f"{name} is reported"}[call]

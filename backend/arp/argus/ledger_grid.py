@@ -193,7 +193,7 @@ def _is_settled(c: _Candidate) -> bool:
 
 
 _Slot = tuple[str, str, int]  # company in lower case, field, year
-_STANDS = ("approved", "calculated", "not_disclosed")
+SETTLED = ("approved", "calculated", "not_disclosed")
 
 
 def _is_corrected(c: _Candidate) -> bool:
@@ -237,7 +237,7 @@ class _Standing:
         if at not in self.ranked:  # nothing is shown for the input: right for a value that was made without it
             return used.get("value") is None
         shown_c, shown = self._shown(at)
-        settled = shown.status in _STANDS
+        settled = shown.status in SETTLED
         if _is_corrected(c):
             return settled and shown_c.time <= c.time
         if shown.value is None and used.get("value") is None:  # approving a "No" also settles what it did not find

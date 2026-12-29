@@ -277,3 +277,11 @@ def test_the_name_of_a_part_leaves_out_its_industry_code():
     rows = [Cell("seg", 2025, 5, "EUR", basis="segment:Grid nace:35.13"), Cell("rev", 2025, 5, "EUR")]
     total = "All = [Total revenue]\nshares([Segment revenue], [Industry], [All])"
     assert _solve(total, rows, BY_INDUSTRY, answers={"Grid": "Power generation"}).value == "Power generation 100.0 %"
+
+
+def test_the_worked_formula_keeps_signs_and_order_readable():
+    any_number = FormulaField("x", "Any", "number")
+    cells = _cells(ren=-2, fos=5)
+    assert _solve("abs([Renewable energy]) - -[Fossil energy] * 3", cells, any_number).worked == "abs(-2) - -5 × 3 = 17"
+    assert _solve("[Fossil energy] - sum_found([Renewable energy], [Nuclear energy])", cells, any_number).worked == "5 - (-2) = 7"
+    assert _solve("[Fossil energy] - ([Renewable energy] - 1.23456)", cells, any_number).worked == "5 - ((-2) - 1.2346) = 8.2346"

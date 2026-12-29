@@ -9,6 +9,7 @@ from contextlib import suppress
 from dataclasses import replace
 from itertools import combinations
 
+from arp.checks.segments import segment_of
 from arp.core.rule_formula import (
     Calculated,
     Fact,
@@ -18,7 +19,6 @@ from arp.core.rule_formula import (
     Unit,
     calculate,
     fit,
-    label,
     plain_number,
     result_unit_differs,
 )
@@ -30,7 +30,7 @@ SEGMENT = "segment:"
 
 
 def part_name(cell: Cell) -> str:
-    return (cell.basis or "").removeprefix(SEGMENT).partition(" nace:")[0]
+    return segment_of(cell.basis or "")
 
 
 class _Cells:
@@ -73,7 +73,7 @@ class _Cells:
     def inputs(self, reads: Iterable[Read], year: int) -> tuple[Input, ...]:
         found = []
         for read in reads:
-            one = Input(read.field_id, label(read, self.names[read.field_id], year), read.year)
+            one = Input(read.field_id, read.label(self.names[read.field_id], year), read.year)
             rows = [replace(one, cell=c, part=part_name(c) if read.all_rows else None) for c in self.of(read)]
             found += rows or [one]
         return tuple(found)
@@ -100,21 +100,21 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
     held = _Cells(cells, {f.id: f.name for f in calculation.fields})
     way, made = _first_way(calculation, held, year)
     printed = held.single.get((calculation.result.id, year))
-    inputs = held.inputs(made.reads, year)
-    result = Result("missing", reason=f"Missing: {', '.join(made.missing)}", inputs=inputs, printed=printed and printed.value)
+    result = Result("calculated", inputs=held.inputs(made.reads, year), printed=printed and printed.value)
     if made.missing:
-        return result
+        return replace(result, state="missing", reason=f"Missing: {', '.join(made.missing)}")
+    if made.refused:
+        return replace(result, state="refused", reason=made.refused)
+    share_note = None
     try:
-        if made.refused:
-            raise Refused(made.refused)
-        if made.number:
-            result, notes = _with_number(calculation.result, made, result, printed), []
-        else:
-            shares, notes = shares_of(made.parts, made.total, _total_name(calculation, way), calculation.group, answers or {})
+        if made.parts:
+            shares, share_note = shares_of(made.parts, calculation.group, answers or {})
             result = replace(result, value=as_text(shares), parts=shares)
+        else:
+            result = _with_number(calculation.result, made, result, printed)
     except Refused as why:
         return replace(result, state="refused", reason=str(why))
-    state, reason = _state([*_scope_notes(inputs, calculation.scope), *notes], inputs)
+    state, reason = _state(_scope_note(result.inputs, calculation.scope) or share_note, result.inputs)
     return replace(result, state=state, reason=reason, way=way)
 
 
@@ -142,22 +142,17 @@ def _with_number(f: FormulaField, made: Calculated, result: Result, printed: Cel
     return result
 
 
-def _total_name(calculation: Calculation, way: int) -> str:
-    total = calculation.ways[way - 1]["result"]["args"][2]
-    return total["step"] if "step" in total else next(f.name for f in calculation.fields if f.id == total["field"])
-
-
-def _scope_notes(inputs: tuple[Input, ...], scope: str | None) -> list[str]:
+def _scope_note(inputs: tuple[Input, ...], scope: str | None) -> str | None:
     """The first input of another scope than the calculation's, or without one the first two that differ."""
     stated = [(i.name, i.cell.basis) for i in inputs if i.cell and i.cell.basis and i.part is None and i.cell.value is not None]
     if scope:
-        return [f"Check scope: {name} is {basis}, not {scope}." for name, basis in stated if basis.casefold() != scope.casefold()][:1]
-    return [f"Check scope: {a} is {a_basis}, {b} is {b_basis}." for (a, a_basis), (b, b_basis) in combinations(stated, 2)
-            if a_basis.casefold() != b_basis.casefold()][:1]
+        return next((f"Check scope: {name} is {basis}, not {scope}." for name, basis in stated if basis.casefold() != scope.casefold()), None)
+    return next((f"Check scope: {a} is {a_basis}, {b} is {b_basis}." for (a, a_basis), (b, b_basis) in combinations(stated, 2)
+                 if a_basis.casefold() != b_basis.casefold()), None)
 
 
-def _state(notes: list[str], inputs: tuple[Input, ...]) -> tuple[State, str | None]:
-    if notes:
-        return "check", notes[0]
+def _state(note: str | None, inputs: tuple[Input, ...]) -> tuple[State, str | None]:
+    if note:
+        return "check", note
     still_open = dict.fromkeys(i.name for i in inputs if i.cell and not i.cell.is_settled)
     return ("waiting", f"Waits for review of {', '.join(still_open)}") if still_open else ("calculated", None)

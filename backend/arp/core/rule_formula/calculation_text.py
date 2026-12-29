@@ -5,14 +5,16 @@ shares, and the lines before it are named steps. The tree is `{"steps": [{"name"
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any, NamedTuple
 
 from arp.core.rule_formula.reading import MAX_CHARACTERS, USAGE, _Kind, _KindCheck, _Node, _Parser, _resolve, _too_deep
 from arp.core.rule_formula.tree import TOO_LONG, YES_NO_CALLS, FormulaError, FormulaField, Tree, by_name, misfit, walk
-from arp.core.rule_formula.units import Unit, fit, read_unit
+from arp.core.rule_formula.units import Unit, fit
 from arp.core.rule_formula.writing import write
 
 MAX_STEP_NAME = 60
+UnitOf = Callable[[FormulaField], Unit | None]
 
 EMPTY = "Write a formula."
 YES_OR_NO = "A calculation needs a number, not yes or no."
@@ -45,7 +47,7 @@ class _LineParser(_Parser):
 
     def call_parts(self, name: str, args: list[_Node], percent: bool) -> dict[str, Any] | None:
         if name == "value_in":
-            return {"field": args[0]["field"], "year": args[1]} if len(args) == 2 and set(args[0]) == {"field"} else None
+            return {"field": args[0]["field"], "args": args[1:]} if len(args) == 2 and set(args[0]) == {"field"} else None
         if name == "shares":
             if len(args) != 3 or any(set(a) != {"field"} for a in args):
                 return None
@@ -118,9 +120,10 @@ class _Names:
 class _NumberCheck(_KindCheck):
     """Kinds and units of a calculation, line by line; `steps` holds the units of the lines before."""
 
-    def __init__(self, fields: list[FormulaField], result: FormulaField) -> None:
+    def __init__(self, fields: list[FormulaField], result: FormulaField, unit_of: UnitOf | None) -> None:
         super().__init__(fields)
         self.result = result
+        self.unit_of = unit_of or super().unit_of
         self.steps: dict[str, Unit | None] = {}
 
     def kind_of(self, node: _Node) -> _Kind:
@@ -135,7 +138,7 @@ class _NumberCheck(_KindCheck):
         return super().of_field(node)
 
     def call(self, node: _Node) -> _Kind:
-        if node["call"] == "value_in" and self.kind_of(node["year"]).kind != "number":
+        if node["call"] == "value_in" and self.kind_of(node["args"][0]).kind != "number":
             raise FormulaError(_LineParser.usage["value_in"], node.span)
         if node["call"] == "shares":
             parts, _, total = node["args"]
@@ -158,7 +161,7 @@ class _NumberCheck(_KindCheck):
         unit = self.number(line)
         if self.result.kind == "text":
             raise FormulaError(NUMBER_NEEDS_NUMBER, line.span)
-        wanted = read_unit(self.result.unit, percent=self.result.percent)
+        wanted = self.unit_of(self.result)
         if not fit(unit, wanted):
             raise FormulaError(result_unit_differs(unit, wanted), line.span)
 
@@ -167,28 +170,29 @@ def result_unit_differs(is_in: Unit, wanted: Unit) -> str:
     return f"The result is in {is_in.short()}, not in {wanted.short()}."
 
 
-def parse_calculation(text: str, fields: list[FormulaField], result: FormulaField, group: str | None = None) -> Tree:
+def parse_calculation(text: str, fields: list[FormulaField], result: FormulaField, group: str | None = None, unit_of: UnitOf | None = None) -> Tree:
     """The tree of one way to calculate `result`; raises `FormulaError` with the one mistake to show, in the order of `parse`.
-    `group` is the name of the calculation's group list."""
+    `group` is the name of the calculation's group list. `unit_of` gives a field's unit when values are converted before they are calculated with."""
     if not text.strip():
         raise FormulaError(EMPTY)
     if len(text) > MAX_CHARACTERS:
         raise FormulaError(TOO_LONG, (0, len(text)))
     lines = _lines(text)
-    formulas = [_LineParser(text, line.formula_start, line.end).whole() for line in lines]
-    for line, formula in zip(lines, formulas, strict=True):
+    pairs = [(line, _LineParser(text, line.formula_start, line.end).whole()) for line in lines]
+    *steps, (_, last) = pairs
+    for line, formula in pairs:
         if _too_deep(formula):
             raise FormulaError(TOO_LONG, (line.start, line.end))
-        _check_gives_a_number(formula, last=line is lines[-1])
-    names, check = _Names(fields, group), _NumberCheck(fields, result)
-    for line, formula in zip(lines, formulas, strict=True):
+        _check_gives_a_number(formula, last=formula is last)
+    names, check = _Names(fields, group), _NumberCheck(fields, result, unit_of)
+    for line, formula in steps:
         names.resolve(formula)
-        if line.name:
-            names.add_step(line)
-    for line, formula in zip(lines[:-1], formulas[:-1], strict=True):
+        names.add_step(line)
+    names.resolve(last)
+    for line, formula in steps:
         check.steps[line.name] = check.number(formula)
-    check.last_line(formulas[-1])
-    return {"steps": [{"name": line.name, "formula": f} for line, f in zip(lines[:-1], formulas[:-1], strict=True)], "result": formulas[-1]}
+    check.last_line(last)
+    return {"steps": [{"name": line.name, "formula": formula} for line, formula in steps], "result": last}
 
 
 def write_calculation(tree: Tree, fields: list[FormulaField]) -> str:

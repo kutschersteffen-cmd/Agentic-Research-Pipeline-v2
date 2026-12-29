@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal
 
-from arp.argus.ledger_grid import Status
+from arp.argus.ledger_grid import SETTLED, Status
 from arp.core.rule_formula import FormulaField, Tree, Unit, parse_calculation, read_unit, times
 from arp.normalise.value import base_unit
 
-SETTLED = ("approved", "calculated", "not_disclosed")
 State = Literal["refused", "missing", "check", "waiting", "calculated"]
 
 
@@ -82,6 +82,7 @@ class Result:
     gap: float | None = None
 
 
+@lru_cache(maxsize=1024)  # a project has few units, and reading one costs more than calculating with it
 def in_base(unit: str | None, *, percent: bool = False) -> tuple[Unit | None, float]:
     """The unit in base units and the factor to it, `EUR million/GWh` part by part. What `base_unit` does not know stays as written."""
     if percent or (unit and base_unit(unit) == ("%", 1.0)):
@@ -96,11 +97,10 @@ def in_base(unit: str | None, *, percent: bool = False) -> tuple[Unit | None, fl
     return out, factor
 
 
-def _in_base(f: FormulaField) -> FormulaField:
-    unit, _ = in_base(f.unit, percent=f.percent)
-    return replace(f, unit=unit and (unit.short() if unit.parts or unit.percent else "1"))
+def base_unit_of(f: FormulaField) -> Unit | None:
+    return in_base(f.unit, percent=f.percent)[0]
 
 
 def read_way(text: str, result: FormulaField, fields: list[FormulaField], group: Group | None = None) -> Tree:
     """The tree of one way; raises `FormulaError`. Units are compared as the values will be: MWh and GWh can be added."""
-    return parse_calculation(text, [_in_base(f) for f in fields], _in_base(result), group and group.name)
+    return parse_calculation(text, fields, result, group and group.name, base_unit_of)
