@@ -1,6 +1,6 @@
 # Calculation workbench
 
-Status: approved by Steffen on 2026-12-29 (decision card). Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
+Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h). Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
 
 Builds on `2026-12-23-rule-formulas.md` ("the formula spec") and `2026-12-21-argus-projects.md`, both on `main`.
 
@@ -81,10 +81,10 @@ Messages, besides those of the formula spec:
 The years are those in which any company of the project has a cell for at least one field the ways read. Every company gets a result for each of them:
 
 1. **Values.** Each field read gives its cell of the year (or of the year asked with `value_in` and `year_before`). A cell without a value is missing. Only a whole number from 1900 to 2100 is a year; else the result is refused with `<n> is not a year.` A field with rows for segments is read with `total` or `shares` only; else `Several values for <F>.` Both read the same rows: those with a `segment:` basis for the company and year, from one run, the newest that has a settled row, else the newest; rejected rows are left out. One open row makes the input open.
-2. **Units.** A value is converted with `base_unit` (`arp/normalise/value.py`); a unit it does not know stays as written and equals only itself. The result is converted to the result field's unit. Without a unit on the result field, the result keeps the unit it has. A cell with `hidden_scale` refuses the result: `<F>: the report states a scale that its unit lacks.`
-3. **Ways.** The first way that can be calculated without a missing input gives the result; a missing part of `sum_found` does not count as long as another part has a value. The next way is tried only when an input is missing; any other refusal ends the search. When every way lacks one, the reason names the inputs of the way that lacks the fewest, the first on a tie.
+2. **Units.** A value is converted with `base_unit` (`arp/normalise/value.py`); a unit it does not know stays as written and equals only itself. A cell with a value but no unit, whose field has a unit, refuses the result: `<F>: the value has no unit.` (not for percentage fields). The result is converted to the result field's unit. Without a unit on the result field, the result keeps the unit it has. A cell with `hidden_scale` refuses the result: `<F>: the report states a scale that its unit lacks.`
+3. **Ways.** The first way that can be calculated without a missing input gives the result; a missing part of `sum_found` does not count as long as another part has a value. The next way is tried when an input is missing, also when the same way has a refused input. A way that is refused and lacks nothing ends the search. When no way works, the first refusal among them is shown. Without one, the reason names the inputs of the way that lacks the fewest, the first on a tie.
 4. **Scope.** Two inputs whose `basis` is set and differs, or an input whose `basis` differs from the calculation's **scope** when that is set, need a look: `Check scope: <F1> is <basis1>, <F2> is <basis2>.` or `Check scope: <F> is <basis>, not <scope>.` Empty bases fit everything.
-5. **Settled.** A result with an open input waits.
+5. **Settled.** A result with an open input waits. An empty cell nobody confirmed, or a cell that does not exist, is open when it is a part of `sum_found`, since it could change the number. An input that only made an earlier way unusable does not count: it does not touch the number of the way used.
 
 `shares`: a part's name is its basis without `segment:` and without a ` nace:…` at the end. `[Group]` is the calculation's own **group list**: a name and 2 to 60 choices, kept with the calculation and not in the schema.
 Which part belongs to which choice is stored in the case. The denominator is the larger of the total and the sum of the parts. When the parts are more than 0.1 % of the total short of it, the rest is `Not in a segment`. When they differ from it by more than 1 %, the result needs a look:
@@ -203,7 +203,7 @@ Under `/api/argus/projects/{project_id}`. Errors as in the projects API: 404, 40
 
 `Result`: `{company_id, year, state, value, unit, parts, reason, way, worked, inputs, printed, gap, case_id, open_case, released_value}`. `parts` is a list of `{name, share}` for `shares`, else null. `inputs` is a list of `{field_id, name, year, part, value, unit, status, origin, run_id, item_key}` with `origin` `read`, `pick`, `own` or `left_out`; the document and page come from the run and item, as for any cell.
 `Case`: `{case_id, company_id, year, state, author, reason, body, note, decided_by, result}`; `result` is the `Result` the case gives by itself, and `body` is `{values, parts, formula, accepted}` as in "The single case", unused keys left out.
-`worked` is the formula with the base-unit numbers in place of the names, commas for thousands, at most 4 decimals, `×` and `÷`, and ` = <result>` at the end of the last line; for `shares` it is null.
+`worked` is the formula with the base-unit numbers in place of the names, commas for thousands, at most 4 decimals, `×` and `÷`; typed numbers stay as typed. The last line ends with ` = <result>` in base units. When the result field's unit has another scale, both units are named and the field's value follows: `3,000,000 × 2 = 6,000,000 EUR = 6 EUR million`; for `shares` it is null.
 
 ## Code and storage
 
@@ -262,6 +262,10 @@ the amounts `Total revenue`, `Segment revenue` (EUR), the percentages `Renewable
 | AC-11b | 1 | the 7 check calculations of the same fixture (`Kontrolle`) | each is made with a formula | 43.9, 24.0, 15.9, 92.3, 48.2, -11.2 and 55.5, each within 0.05 | unit |
 | AC-11c | 2 | as AC-1 | try `total([Segment revenue]) / [Total revenue] * 100` | Beta: 99.983 | holdout |
 | AC-11d | 2 | as AC-1, no other row of Fossil energy than Alpha's | try `sum_found([Renewable energy], [Fossil energy]) / [Total energy use] * 100`, then a second way `1` | Beta: 23.955 with `way` 1 | holdout |
+| AC-11e | 1 | a value 5 without a unit for a field in MWh | `[F] * 1` is calculated | `refused`, `<F>: the value has no unit.` | unit |
+| AC-11f | 1 | way 1 has a refused and a missing input; way 2 can be calculated, then lacks an input too | the ways are calculated | way 2's value; then `refused` with way 1's message | unit |
+| AC-11g | 1 | `sum_found([A], [B])` with an approved A, and B empty and undecided, then without any cell, then confirmed as not disclosed | it is calculated | the value of A each time; `waiting`, `Waits for review of B`; the same; `calculated` | unit |
+| AC-11h | 1 | a result field in EUR million, `[F]` 3 EUR million | `[F] * 2`, then `[F] * 0.00025` | `worked` `3,000,000 × 2 = 6,000,000 EUR = 6 EUR million`; then it contains `× 0.00025` | unit |
 | AC-12 | 2 | calculation for `Revenue by industry` with `S`; no case | try | Beta: `state` `check`, `reason` `5 parts have no Industry.`, `value` `Not assigned 100.0 %` | holdout |
 | AC-13 | 4 | as AC-12, released | approve a case with Trading as `Energy trading` and the other four as `Power generation`; after the step | Beta's stored result: `calculated`, `Energy trading 67.9 %, Power generation 32.1 %` | holdout |
 | AC-14 | 4 | as AC-13 with Total revenue 21,460 and exactly four parts: Offshore 11,194, Onshore 5,250, Flexible 5,652, Trading 2,700, all assigned | the step runs | `state` `check`, `The parts add up to 115.5 % of Total revenue.`; the shares add up to 100 | holdout |
