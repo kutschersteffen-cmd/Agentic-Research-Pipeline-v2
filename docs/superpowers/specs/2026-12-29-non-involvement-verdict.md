@@ -1,6 +1,6 @@
 # Controversial activities: say what a company does not do, with the evidence behind it
 
-Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; three published marks that prove less (AC-15, AC-79; at 67be9e1): approved by the project coordinator the same day; revenue in no segment, rejected denials and dropped corrections (AC-83 to AC-86; at aee1534): approved by the project coordinator the same day
+Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; three published marks that prove less (AC-15, AC-79; at 67be9e1): approved by the project coordinator the same day; revenue in no segment, rejected denials and dropped corrections (AC-83 to AC-86; at aee1534): approved by the project coordinator the same day, wording made stricter after the review read it
 Slug: `non-involvement-verdict`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `L`, three slices, one PR each, in the order 1 → 2 → 3. Each PR says `Spec: non-involvement-verdict` and lists its
@@ -157,9 +157,11 @@ show one decimal.
 | `limited` | everything else | No sign confirmed, evidence incomplete |
 
 Segments without text and "other" blocks count only through `unexplained_pct`. An "other" block that is `stated` makes a `for`
-item like any block. A `denied` fit whose `against` items are all rejected counts as `possible`. While a correction listed under
-`dropped_corrections` had said `stated` or `possible`, the verdict for its activity is `limited` instead of `not_involved_*`, with a
-reason, until a person sets a fit for this activity again. A verdict has `reasons`, one per rule that was not met, with the values:
+item like any block. A `denied` fit whose items are all rejected counts as `possible`; one without any item stays as it is. While
+`dropped_corrections` lists a correction that said `stated` or `possible`, the verdict for its activity is `limited` instead of
+`not_involved_*`, with a reason. An entry stays listed through later collections until a person, after the drop, sets the fit of the
+block of the same kind and segment for this activity; if there is no such block with text, a fit of any block with text for this
+activity will do. A verdict has `reasons`, one per rule that was not met, with the values:
 `Unexplained revenue 5.1 %, limit 1 %.` `not_involved_derived` has a confidence, the lowest level among its blocks; the others
 have none.
 
@@ -349,6 +351,6 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-83 | 2 | group 1000, two segments with text of 300 each, all blocks `unlikely` and `high`, search complete, no "consolidation and other" published | verdict | `unexplained_pct` 40.0, `limited` | unit |
 | AC-84 | 2 | AC-28 with a segment that has text and no amount | verdict | `unexplained_pct` null, `limited` | unit |
 | AC-85 | 2 | AC-28, but one block `denied` | the analyst rejects its `against` item | `not_involved_stated` before, `limited` after | unit |
-| AC-86 | 2 | AC-28, an analyst had set a segment to `stated`, the next collection dropped the correction | verdict; then the analyst sets the segment to `unlikely` | `limited` with a reason; then `not_involved_derived` | unit |
+| AC-86 | 2 | AC-28, an analyst had set segment A to `stated`, the next collection dropped the correction | collect once more; the analyst sets segment B to `unlikely`; then segment A | `limited` with a reason after each of the first two; `not_involved_derived` after the third | unit |
 
 Must not change: the answers of `search_sections` (AC-21) and the company ledger (AC-77).
