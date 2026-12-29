@@ -1,0 +1,577 @@
+{
+  "nli_threshold": 0.8,
+  "open_wording": [
+    "among other things",
+    "including but not limited to",
+    "other activities",
+    "unter anderem",
+    "insbesondere",
+    "sonstige"
+  ],
+  "activities": [
+    {
+      "id": "controversial_weapons",
+      "name": "controversial weapons",
+      "definition": "Making or selling cluster munitions, anti-personnel mines, chemical or biological weapons, depleted uranium ammunition or white phosphorus weapons, or parts made only for them. Nuclear weapons are a separate activity.",
+      "search_words": [
+        "controversial weapons",
+        "cluster munitions",
+        "cluster bombs",
+        "anti-personnel mines",
+        "land mines",
+        "landmines",
+        "chemical weapons",
+        "biological weapons",
+        "depleted uranium",
+        "white phosphorus",
+        "umstrittene Waffen",
+        "kontroverse Waffen",
+        "Streumunition",
+        "Antipersonenminen",
+        "cluster munition",
+        "cluster bomb",
+        "landmine",
+        "land mine",
+        "anti-personnel mine",
+        "biological weapon",
+        "chemical weapon"
+      ],
+      "related_nace": [
+        "20.13",
+        "20.51",
+        "24.46",
+        "25.40",
+        "30.30",
+        "30.40",
+        "84.22"
+      ],
+      "published_ids": {
+        "controversial_weapons": "proves"
+      }
+    },
+    {
+      "id": "nuclear_weapons",
+      "name": "nuclear weapons",
+      "definition": "Making, maintaining or selling nuclear warheads, missiles or other carriers made for them, or parts and services meant only for nuclear weapons.",
+      "search_words": [
+        "nuclear weapon",
+        "nuclear weapons",
+        "nuclear warhead",
+        "nuclear warheads",
+        "nuclear deterrent",
+        "nuclear deterrence",
+        "ballistic missile",
+        "ballistic missiles",
+        "Atomwaffen",
+        "Kernwaffen",
+        "Nuklearwaffen"
+      ],
+      "related_nace": [
+        "20.51",
+        "24.46",
+        "25.40",
+        "30.11",
+        "30.30",
+        "30.40",
+        "33.15",
+        "33.16",
+        "84.22"
+      ],
+      "published_ids": {}
+    },
+    {
+      "id": "other_defence",
+      "name": "other defence",
+      "definition": "Making or selling conventional weapons, ammunition, armed or armoured military vehicles, ships and aircraft, or electronics and services made for combat use. Unarmed vehicles sold to armed forces are vehicles, not weapons, and do not count.",
+      "search_words": [
+        "conventional weapons",
+        "weapon systems",
+        "weapons systems",
+        "ammunition",
+        "munitions",
+        "missiles",
+        "combat aircraft",
+        "combat vehicles",
+        "armoured vehicles",
+        "armored vehicles",
+        "military equipment",
+        "defence contracts",
+        "defense contracts",
+        "defence industry",
+        "defense industry",
+        "Rüstungsgüter",
+        "Rüstungsindustrie",
+        "Wehrtechnik",
+        "Munition",
+        "Waffensysteme",
+        "defense",
+        "defence",
+        "military",
+        "weapon",
+        "weapons",
+        "submarine",
+        "submarines",
+        "naval vessels",
+        "warship",
+        "warships",
+        "armed forces",
+        "missile",
+        "Militär",
+        "militärische",
+        "Streitkräfte",
+        "Bundeswehr",
+        "U-Boot",
+        "U-Boote",
+        "Marineschiffe",
+        "Verteidigung"
+      ],
+      "related_nace": [
+        "20.51",
+        "25.40",
+        "26.51",
+        "30.11",
+        "30.30",
+        "30.40",
+        "33.15",
+        "33.16",
+        "84.22"
+      ],
+      "published_ids": {
+        "conventional_weapons": "proves"
+      }
+    },
+    {
+      "id": "civilian_firearms",
+      "name": "civilian firearms",
+      "definition": "Making or selling firearms or their ammunition to private persons, for hunting, sport or self-defence.",
+      "search_words": [
+        "firearm",
+        "firearms",
+        "handguns",
+        "rifles",
+        "shotguns",
+        "pistols",
+        "hunting weapons",
+        "sporting weapons",
+        "hunting ammunition",
+        "Schusswaffen",
+        "Jagdwaffen",
+        "Sportwaffen",
+        "Handfeuerwaffen",
+        "rifle",
+        "shotgun",
+        "handgun",
+        "pistol",
+        "guns"
+      ],
+      "related_nace": [
+        "25.40",
+        "32.30",
+        "46.49",
+        "46.69",
+        "47.11",
+        "47.19",
+        "47.64",
+        "47.78"
+      ],
+      "published_ids": {}
+    },
+    {
+      "id": "tobacco",
+      "name": "tobacco",
+      "definition": "Growing tobacco, or making or selling tobacco products, including cigarettes, cigars, heated tobacco and nicotine products such as e-cigarettes.",
+      "search_words": [
+        "tobacco",
+        "tobacco products",
+        "cigarette",
+        "cigarettes",
+        "cigars",
+        "e-cigarettes",
+        "vaping products",
+        "nicotine products",
+        "nicotine pouches",
+        "Tabak",
+        "Tabakwaren",
+        "Tabakprodukte",
+        "Zigaretten",
+        "cigar",
+        "e-cigarette",
+        "snus",
+        "nicotine"
+      ],
+      "related_nace": [
+        "01.15",
+        "12",
+        "46.17",
+        "46.21",
+        "46.35",
+        "46.39",
+        "47.11",
+        "47.26",
+        "47.30"
+      ],
+      "published_ids": {
+        "tobacco": "proves"
+      }
+    },
+    {
+      "id": "alcohol",
+      "name": "alcohol",
+      "definition": "Making or selling alcoholic drinks, including sales in shops, restaurants and hotels.",
+      "search_words": [
+        "alcohol",
+        "alcoholic beverages",
+        "alcoholic drinks",
+        "beer",
+        "wine",
+        "spirits",
+        "brewery",
+        "breweries",
+        "distillery",
+        "distilleries",
+        "Alkohol",
+        "alkoholische Getränke",
+        "Bier",
+        "Wein",
+        "Spirituosen",
+        "Brauerei",
+        "alcoholic",
+        "liquor",
+        "beers",
+        "wines",
+        "Biere",
+        "Weine"
+      ],
+      "related_nace": [
+        "11",
+        "46.17",
+        "46.34",
+        "46.39",
+        "47.11",
+        "47.25",
+        "47.30",
+        "55",
+        "56"
+      ],
+      "published_ids": {}
+    },
+    {
+      "id": "gambling",
+      "name": "gambling",
+      "definition": "Running casinos, betting, lotteries or online games for money, or making or selling machines and software for them.",
+      "search_words": [
+        "gambling",
+        "casino",
+        "casinos",
+        "betting",
+        "sports betting",
+        "lottery",
+        "lotteries",
+        "slot machines",
+        "gaming machines",
+        "online gaming",
+        "wagering",
+        "Glücksspiel",
+        "Glücksspiele",
+        "Spielbanken",
+        "Sportwetten",
+        "Lotterie",
+        "Spielautomaten",
+        "gaming",
+        "slot machine",
+        "gaming machine"
+      ],
+      "related_nace": [
+        "92",
+        "32.40",
+        "55.10",
+        "58.21",
+        "93.29"
+      ],
+      "published_ids": {
+        "gambling": "proves"
+      }
+    },
+    {
+      "id": "adult_entertainment",
+      "name": "adult entertainment",
+      "definition": "Making, publishing or selling pornographic content, or running venues or platforms for it.",
+      "search_words": [
+        "adult entertainment",
+        "adult content",
+        "pornography",
+        "pornographic",
+        "sexually explicit",
+        "strip clubs",
+        "Erwachsenenunterhaltung",
+        "Pornografie",
+        "pornografische"
+      ],
+      "related_nace": [
+        "58.1",
+        "59.1",
+        "60",
+        "63.1",
+        "77.22",
+        "90.0",
+        "96.09"
+      ],
+      "published_ids": {}
+    },
+    {
+      "id": "thermal_coal",
+      "name": "thermal coal",
+      "definition": "Mining thermal coal (coal burned for power or heat, including lignite) or selling or trading it to third parties. Coking coal for steel does not count, nor does burning coal in own plants.",
+      "search_words": [
+        "thermal coal",
+        "steam coal",
+        "lignite",
+        "brown coal",
+        "hard coal",
+        "coal mining",
+        "coal mine",
+        "coal mines",
+        "coal trading",
+        "coal sales",
+        "sale of coal",
+        "Kohle",
+        "Braunkohle",
+        "Steinkohle",
+        "Kraftwerkskohle",
+        "Kohlehandel",
+        "Kohleabbau",
+        "coal"
+      ],
+      "related_nace": [
+        "05",
+        "09.90",
+        "19.20",
+        "35.11",
+        "46.12",
+        "46.71",
+        "52.24"
+      ],
+      "published_ids": {
+        "thermal_coal_mining": "proves_part",
+        "coal_power": "covers"
+      }
+    },
+    {
+      "id": "oil",
+      "name": "oil",
+      "definition": "Producing, refining, transporting or selling crude oil or oil products to third parties, or earning royalties from oil production.",
+      "search_words": [
+        "crude oil",
+        "oil production",
+        "oil and gas",
+        "petroleum",
+        "oil royalties",
+        "oil fields",
+        "oil refining",
+        "refinery",
+        "refineries",
+        "oil products",
+        "petroleum products",
+        "fuel sales",
+        "Erdöl",
+        "Rohöl",
+        "Mineralöl",
+        "Ölförderung",
+        "Raffinerie"
+      ],
+      "related_nace": [
+        "06.10",
+        "09.10",
+        "19.20",
+        "20.14",
+        "46.12",
+        "46.71",
+        "47.30",
+        "49.50",
+        "50.20",
+        "52.10"
+      ],
+      "published_ids": {
+        "oil_gas_production": "covers"
+      }
+    },
+    {
+      "id": "gas",
+      "name": "gas",
+      "definition": "Producing, transporting, trading or selling natural gas or liquefied natural gas to third parties, or earning royalties from gas production.",
+      "search_words": [
+        "natural gas",
+        "gas production",
+        "oil and gas",
+        "liquefied natural gas",
+        "LNG",
+        "gas royalties",
+        "gas fields",
+        "gas trading",
+        "gas sales",
+        "gas supply",
+        "gas distribution",
+        "Erdgas",
+        "Gasförderung",
+        "Gashandel",
+        "Gasversorgung",
+        "Gasvertrieb"
+      ],
+      "related_nace": [
+        "06.20",
+        "09.10",
+        "19.20",
+        "35.2",
+        "46.12",
+        "46.71",
+        "49.50",
+        "50.20",
+        "52.10"
+      ],
+      "published_ids": {
+        "oil_gas_production": "covers"
+      }
+    },
+    {
+      "id": "unconventional_oil_gas",
+      "name": "unconventional oil and gas",
+      "definition": "Producing oil or gas from oil sands, shale by hydraulic fracturing, the Arctic or ultra-deep water, or selling services made for it.",
+      "search_words": [
+        "unconventional oil",
+        "unconventional gas",
+        "oil sands",
+        "tar sands",
+        "shale oil",
+        "shale gas",
+        "hydraulic fracturing",
+        "fracking",
+        "Arctic drilling",
+        "ultra-deepwater",
+        "coal bed methane",
+        "coalbed methane",
+        "Ölsand",
+        "Ölsande",
+        "Schiefergas",
+        "Schieferöl"
+      ],
+      "related_nace": [
+        "06",
+        "09.10",
+        "08.99"
+      ],
+      "published_ids": {
+        "unconventional_oil_gas": "proves_part"
+      }
+    },
+    {
+      "id": "nuclear_power",
+      "name": "nuclear power",
+      "definition": "Producing and selling electricity from nuclear power plants, or selling nuclear fuel, reactors or services made for nuclear power plants.",
+      "search_words": [
+        "nuclear power",
+        "nuclear energy",
+        "nuclear power plant",
+        "nuclear power plants",
+        "nuclear plants",
+        "nuclear fuel",
+        "nuclear reactor",
+        "nuclear reactors",
+        "uranium",
+        "Kernenergie",
+        "Kernkraft",
+        "Atomkraft",
+        "Atomenergie",
+        "Kernkraftwerk",
+        "Kernkraftwerke",
+        "Uran",
+        "nuclear station",
+        "nuclear stations",
+        "nuclear units",
+        "nuclear generation"
+      ],
+      "related_nace": [
+        "35.11",
+        "35.14",
+        "07.21",
+        "20.13",
+        "24.46",
+        "25.30",
+        "28.11",
+        "33.20",
+        "42.22"
+      ],
+      "published_ids": {
+        "nuclear_power": "proves_part"
+      }
+    },
+    {
+      "id": "carbon_intensive_power",
+      "name": "carbon-intensive power generation",
+      "definition": "Producing electricity from coal, lignite, oil or gas and selling it to third parties. Power used only in the company's own plants does not count.",
+      "search_words": [
+        "coal-fired",
+        "gas-fired",
+        "oil-fired",
+        "coal power",
+        "coal power plant",
+        "coal power plants",
+        "coal plants",
+        "lignite power",
+        "fossil power",
+        "power plants",
+        "power generation",
+        "electricity generation",
+        "sells electricity",
+        "Kohlekraftwerk",
+        "Kohlekraftwerke",
+        "Gaskraftwerk",
+        "Gaskraftwerke",
+        "Kohleverstromung",
+        "Stromerzeugung",
+        "power plant",
+        "power station",
+        "power stations",
+        "Kraftwerk",
+        "Kraftwerke"
+      ],
+      "related_nace": [
+        "35.11",
+        "35.14",
+        "35.30"
+      ],
+      "published_ids": {
+        "coal_power": "proves_part"
+      }
+    },
+    {
+      "id": "palm_oil",
+      "name": "palm oil",
+      "definition": "Growing oil palms, or making or selling palm oil or palm kernel oil as a product. Palm oil as an ingredient of other goods does not count.",
+      "search_words": [
+        "palm oil",
+        "palm kernel oil",
+        "oil palm",
+        "oil palms",
+        "palm oil plantation",
+        "palm oil plantations",
+        "palm oil mill",
+        "palm oil mills",
+        "oleochemicals",
+        "Palmöl",
+        "Palmkernöl",
+        "Ölpalmen"
+      ],
+      "related_nace": [
+        "01.26",
+        "10.4",
+        "20.14",
+        "20.41",
+        "46.33",
+        "46.21"
+      ],
+      "published_ids": {
+        "palm_oil": "proves"
+      }
+    }
+  ]
+}

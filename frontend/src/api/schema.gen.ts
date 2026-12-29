@@ -3307,6 +3307,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/involvement/collect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect Involvement Evidence
+         * @description Starts collecting the evidence for what the company does and does not do, for its newest year with revenue by segment.
+         */
+        post: operations["collect_involvement_evidence_api_companies__ref__involvement_collect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/ledger": {
         parameters: {
             query?: never;
@@ -20005,6 +20025,15 @@ export interface components {
             companies?: components["schemas"]["CompanyRef"][] | null;
             /** Universe Path */
             universe_path?: string | null;
+        };
+        /** CollectStarted */
+        CollectStarted: {
+            /**
+             * Collection
+             * @default running
+             * @constant
+             */
+            collection: "running";
         };
         /** DraftRequest */
         DraftRequest: {
@@ -52263,6 +52292,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtractStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    collect_involvement_evidence_api_companies__ref__involvement_collect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectStarted"];
                 };
             };
             /** @description Validation Error */

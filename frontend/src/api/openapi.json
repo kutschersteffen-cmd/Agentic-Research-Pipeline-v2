@@ -10834,6 +10834,18 @@
     "title": "IdentityRunRequest",
     "type": "object"
    },
+   "CollectStarted": {
+    "properties": {
+     "collection": {
+      "const": "running",
+      "default": "running",
+      "title": "Collection",
+      "type": "string"
+     }
+    },
+    "title": "CollectStarted",
+    "type": "object"
+   },
    "DraftRequest": {
     "properties": {
      "brief": {
@@ -94918,6 +94930,49 @@
      }
     },
     "summary": "Extract Company Gaps",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/collect": {
+   "post": {
+    "description": "Starts collecting the evidence for what the company does and does not do, for its newest year with revenue by segment.",
+    "operationId": "collect_involvement_evidence_api_companies__ref__involvement_collect_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CollectStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Collect Involvement Evidence",
     "tags": [
      "companies"
     ]
