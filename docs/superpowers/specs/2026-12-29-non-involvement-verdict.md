@@ -1,6 +1,6 @@
 # Controversial activities: say what a company does not do, with the evidence behind it
 
-Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; three published marks that prove less (AC-15, AC-79; at 67be9e1): approved by the project coordinator the same day; revenue in no segment, rejected denials and dropped corrections (AC-83 to AC-86): change of the same day
+Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; three published marks that prove less (AC-15, AC-79; at 67be9e1): approved by the project coordinator the same day; revenue in no segment, rejected denials and dropped corrections (AC-83 to AC-86; at aee1534): approved by the project coordinator the same day
 Slug: `non-involvement-verdict`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `L`, three slices, one PR each, in the order 1 → 2 → 3. Each PR says `Spec: non-involvement-verdict` and lists its
