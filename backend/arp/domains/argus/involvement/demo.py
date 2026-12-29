@@ -72,6 +72,7 @@ def _facts(company_id: UUID) -> Published:
 def _search(activity: Activity) -> SearchRecord:
     passages = {
         "nuclear_power": [Passage(chunk_id=f"{REPORT}_1", text=_NUCLEAR, source=TextSource(doc_id=REPORT, doc_year=YEAR, page=1), sort="denied", quote=_NUCLEAR)],
+        "thermal_coal_trade": [Passage(chunk_id=f"{REPORT}_0", text=_COAL, source=TextSource(doc_id=REPORT, doc_year=YEAR, page=1), sort="mention", quote=_COAL)],
         "tobacco": [Passage(chunk_id=f"{REPORT}_2", text=_TOBACCO, source=TextSource(doc_id=REPORT, doc_year=YEAR, page=1))]}
     return SearchRecord(activity=activity.id, words=activity.search_words, documents=1, passages=passages.get(activity.id, []), search_complete=True)
 
@@ -88,6 +89,8 @@ def _evidence(company_id: UUID, facts: Published, activities: list[Activity]) ->
         fits=[Fit(block=b.id, activity=a.id, answer="unlikely", entailment=0.02) for b in blocks for a in activities],
         activity_hashes={a.id: a.content_hash for a in activities})
     evidence.items = all_items(evidence, facts.revenue, activities)
+    found = next(s for s in evidence.searches if s.activity == "thermal_coal")  # after the items: the published revenue already is the item of this sentence
+    found.passages.append(Passage(chunk_id=f"{REPORT}_0", text=_COAL, source=source, sort="sells", quote=_COAL))
     return evidence
 
 

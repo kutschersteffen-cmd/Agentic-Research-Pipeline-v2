@@ -3387,6 +3387,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/involvement/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Involvement
+         * @description The verdicts, the evidence and the rules as an Excel file.
+         */
+        get: operations["export_involvement_api_companies__ref__involvement_export_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/involvement/fits/{block}/{activity}": {
         parameters: {
             query?: never;
@@ -28589,6 +28609,10 @@ export interface components {
             /** Confidence */
             confidence?: ("high" | "medium" | "low") | null;
             confirmed: components["schemas"]["VerdictConfirmation"] | null;
+            /** Denial Counts */
+            denial_counts: boolean;
+            /** Denial Reasons */
+            denial_reasons: string[];
             /**
              * Evidence Outdated
              * @default false
@@ -53038,6 +53062,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CollectStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_involvement_api_companies__ref__involvement_export_xlsx_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
             };
             /** @description Validation Error */

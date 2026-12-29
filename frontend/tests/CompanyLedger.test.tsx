@@ -74,6 +74,12 @@ const EMPTY: Record<string, unknown> = {
 const RISKS = [["Data loss incident", "cyber_security"], ["Tax liabilities", "regulation"], ["New data rules", "regulation"]].map(([heading, theme], i) => ({ risk_id: `r${i}`, heading, theme, category: null, mitigations: [] }));
 const MEETINGS = [{ meeting_id: "M1", meeting_date: "2026-05-01T00:00:00Z", meeting_type: "Annual", source: "vds", items: [{ item_number: "1", description: "Pay", proponent: null, management_recommendation: "for", vote: "for", against_management: false, rationale: null }] }];
 
+const INVOLVEMENT = {
+  year: 2025, newer_year_available: false, collection: "done", collection_error: null, collected_at: "2026-12-29T10:00:00Z", evidence_version: 1, rules_version: 1, unexplained_pct: 0.4, blocks: [], dropped_corrections: [],
+  activities: [["gas", "Gas production", "not_involved_derived"], ["coal", "Thermal coal", "involved"]].map(([activity, name, verdict]) => ({ activity, name, verdict, confidence: null, reasons: [], fits: [], items: [], search: null, confirmed: null, changed_since_confirmed: false, evidence_outdated: false })),
+};
+const openSource = vi.fn();
+
 let content = CONTENT;
 let head = HEAD;
 let risks: unknown[] = [];
@@ -107,6 +113,7 @@ beforeEach(() => {
       const tab = url.searchParams.get("tab") ?? "profile";
       return json({ head, tab, content: content[tab] });
     }
+    if (url.pathname.endsWith("/involvement")) return json(INVOLVEMENT);
     if (url.pathname.endsWith("/risk-factors")) return json({ filing: null, risks });
     if (url.pathname.endsWith("/warroom")) return json({ engagements: content === EMPTY ? [] : [{ engagement_id: "E1", theme: "Climate", status: "open", started_at: "2026-02-01" }] });
     if (url.pathname.endsWith("/history")) return json({ items: [] });
@@ -125,7 +132,7 @@ afterEach(() => {
 });
 
 const renderLedger = async (query = "") => {
-  render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[`/companies/c-lin/ledger${query}`]}><PanelHost><CompanyLedger head={head as Parameters<typeof CompanyLedger>[0]["head"]} /></PanelHost></MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[`/companies/c-lin/ledger${query}`]}><PanelHost><CompanyLedger head={head as Parameters<typeof CompanyLedger>[0]["head"]} openSource={openSource} /></PanelHost></MemoryRouter></QueryClientProvider>);
   return screen.findByRole("searchbox", { name: "Search the ledger" });
 };
 const blocks = () => [...document.querySelectorAll<HTMLDetailsElement>("details.wb-fold")];
@@ -134,13 +141,20 @@ const openOnes = () => blocks().filter((d) => d.open).map(titleOf);
 const lineOf = (title: string) => [...blocks().find((d) => titleOf(d) === title)!.querySelectorAll("summary span")].map((s) => s.textContent);
 
 describe("company ledger", () => {
+  it("a row of Controversial activities opens its evidence in the panel", async () => {
+    await renderLedger("?open=involvement");
+    fireEvent.click(screen.getByRole("button", { name: "Thermal coal" }));
+    expect(openSource).toHaveBeenCalledWith(expect.objectContaining({ id: "coal", title: "Thermal coal", pane: "Evidence" }));
+  });
+
   it("one block per topic in a fixed order, Financials open, each closed line with a summary and a count", async () => {
     await renderLedger();
-    expect(blocks().map(titleOf)).toEqual(["Company", "Financials", "Segments and regions", "Risk factors", "Transition values", "Themes and drivers", "Engagement and votes", "Group and supply chain", "Portfolios", "Ratings", "Documents and sources"]);
+    expect(blocks().map(titleOf)).toEqual(["Company", "Financials", "Segments and regions", "Controversial activities", "Risk factors", "Transition values", "Themes and drivers", "Engagement and votes", "Group and supply chain", "Portfolios", "Ratings", "Documents and sources"]);
     expect(openOnes()).toEqual(["Financials"]);
     expect(lineOf("Company")).toEqual(["Ireland · ISIN IE000S9YS762", ""]);
     expect(lineOf("Financials")).toEqual(["Revenue 34.0 USD bn, operating margin 26.5%", "2 years"]);
     expect(lineOf("Segments and regions")).toEqual(["Largest: Americas 45.0%", "1 breakdown"]);
+    expect(lineOf("Controversial activities")).toEqual(["Not involved in 1 of 2 activities", "FY2025"]);
     expect(lineOf("Risk factors")).toEqual(["Regulation 2 · Cyber security 1", "3 risks"]);
     expect(lineOf("Transition values")).toEqual(["Newest from FY2025", "1 value"]);
     expect(lineOf("Themes and drivers")).toEqual(["Electrolysers · Solar PV · tax_e · 1 driver", "3 themes"]);
@@ -173,7 +187,7 @@ describe("company ledger", () => {
   it("Open all opens every block and then reads Close all", async () => {
     await renderLedger();
     fireEvent.click(screen.getByRole("button", { name: "Open all" }));
-    expect(openOnes()).toHaveLength(11);
+    expect(openOnes()).toHaveLength(12);
     fireEvent.click(screen.getByRole("button", { name: "Close all" }));
     expect(openOnes()).toEqual([]);
   });
@@ -195,14 +209,14 @@ describe("company ledger", () => {
     fireEvent.change(box, { target: { value: "2024" } });
     blocks().find((d) => titleOf(d) === "Financials")!.open = false; // closed by hand during the search
     fireEvent.change(box, { target: { value: "" } });
-    expect([shown().length, openOnes(), document.querySelectorAll(".ledger [hidden]").length]).toEqual([11, ["Financials"], 0]);
+    expect([shown().length, openOnes(), document.querySelectorAll(".ledger [hidden]").length]).toEqual([12, ["Financials"], 0]);
   });
 
-  it("without data only Company is drawn, and the last line names the other topics once", async () => {
+  it("without data only Company and Controversial activities, which can be collected here, are drawn, and the last line names the other topics once", async () => {
     content = EMPTY;
     risks = [];
     await renderLedger();
-    expect(blocks().map(titleOf)).toEqual(["Company"]);
+    expect(blocks().map(titleOf)).toEqual(["Company", "Controversial activities"]);
     expect(openOnes()).toEqual(["Company"]);
     expect(screen.getByText(/No data yet/).textContent).toBe("No data yet: Financials, Segments and regions, Risk factors, Transition values, Themes and drivers, Engagement and votes, Group and supply chain, Portfolios, Ratings, Documents and sources.");
   });
