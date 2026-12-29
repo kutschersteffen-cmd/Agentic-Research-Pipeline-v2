@@ -15187,6 +15187,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Reading
+         * @description What the run read in the company's report: share of revenue, risks, opportunities and how they are managed. Null without a reading.
+         *     It reads the run named in the rating, so a submitted list keeps its reading.
+         */
+        get: operations["company_reading_api_theme_builder_themes__taxonomy_id___version__ratings__company_id__reading_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/run": {
         parameters: {
             query?: never;
@@ -24388,7 +24409,7 @@ export interface components {
              * Rating
              * @enum {string}
              */
-            rating: "High" | "Medium" | "Low" | "None";
+            rating: "Unclear" | "High" | "Medium" | "Low" | "None";
             /** Reason */
             reason: string;
         };
@@ -24421,6 +24442,12 @@ export interface components {
         RunIn: {
             /** Company Ids */
             company_ids: string[];
+            /**
+             * Company Reading
+             * @description Also read revenue share, risks and opportunities: two more model calls for each company.
+             * @default true
+             */
+            company_reading: boolean;
         };
         /** SendBackIn */
         SendBackIn: {
@@ -24564,6 +24591,12 @@ export interface components {
             catalogue_mapping?: components["schemas"]["ActivityCatalogueMapping"][] | null;
             /** Companies */
             companies?: components["schemas"]["CompanyRef"][] | null;
+            /**
+             * Company Reading
+             * @description Also read each company's newest annual report for the share of revenue that belongs to the theme, risks, opportunities and how they are managed (two more model calls per company). Not with a deep-check or field-request budget.
+             * @default false
+             */
+            company_reading: boolean;
             /**
              * Deep Check Budget
              * @description How many company x activity pairs get the full debate. Every pair is screened first (documents, revenue, evidence, funnel score); the best-scored pairs still undecided go on, the rest are stored `uncertain` with `evidence_status` `not_assessed`. Empty: every pair goes on.
@@ -33418,6 +33451,8 @@ export interface components {
         };
         /** RunView */
         RunView: {
+            /** Company Reading */
+            company_reading: boolean;
             /** Earlier */
             earlier: components["schemas"]["RunRow"][];
             /** Error */
@@ -33496,6 +33531,8 @@ export interface components {
             submitted_by?: string | null;
             /** Unclear */
             unclear: number;
+            /** Unclear Levels */
+            unclear_levels: number;
         };
         /** ThemeState */
         ThemeState: {
@@ -33567,17 +33604,25 @@ export interface components {
             name: string;
             /** Not Read */
             not_read?: ("no_search_word" | "no_matching_chunks") | null;
+            /** Opportunities */
+            opportunities?: number | null;
             /** Rated At */
             rated_at: string;
             /**
              * Rating
              * @enum {string}
              */
-            rating: "High" | "Medium" | "Low" | "None";
+            rating: "Unclear" | "High" | "Medium" | "Low" | "None";
             /** Rationale */
             rationale: string;
+            /** Risks */
+            risks?: number | null;
             /** Run Id */
             run_id: string;
+            /** Share High */
+            share_high?: number | null;
+            /** Share Low */
+            share_low?: number | null;
             source?: components["schemas"]["RatingSource"] | null;
             /** Verdict */
             verdict?: ("include" | "exclude" | "uncertain") | null;
@@ -33588,7 +33633,7 @@ export interface components {
              * Before
              * @enum {string}
              */
-            before: "High" | "Medium" | "Low" | "None";
+            before: "Unclear" | "High" | "Medium" | "Low" | "None";
             /** By */
             by: string;
             /** Non Public */
@@ -33598,6 +33643,78 @@ export interface components {
         };
         /** RatingSource */
         RatingSource: {
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
+        };
+        /** CompanyReading */
+        CompanyReading: {
+            /** Businesses */
+            businesses: components["schemas"]["ReadingBusiness"][];
+            /** Calculation */
+            calculation: string;
+            document: components["schemas"]["ReadingDocument"];
+            /** Fossil Power Pct */
+            fossil_power_pct: number | null;
+            fossil_power_source: components["schemas"]["ReadingSource"] | null;
+            /** Opportunities */
+            opportunities: components["schemas"]["ReadingItem"][];
+            /** Opportunities Left Out */
+            opportunities_left_out: number;
+            /** Risks */
+            risks: components["schemas"]["ReadingItem"][];
+            /** Risks Left Out */
+            risks_left_out: number;
+            /** Share High */
+            share_high: number | null;
+            /** Share Low */
+            share_low: number | null;
+            /** Share Note */
+            share_note: string;
+        };
+        /** ReadingBusiness */
+        ReadingBusiness: {
+            /**
+             * Matches
+             * @enum {string}
+             */
+            matches: "fully" | "partly" | "no";
+            /** Name */
+            name: string;
+            /** Revenue */
+            revenue: string;
+            source?: components["schemas"]["ReadingSource"] | null;
+        };
+        /** ReadingDocument */
+        ReadingDocument: {
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
+        };
+        /** ReadingItem */
+        ReadingItem: {
+            /** Management */
+            management?: string | null;
+            management_source?: components["schemas"]["ReadingSource"] | null;
+            /**
+             * Management State
+             * @enum {string}
+             */
+            management_state: "stated" | "not_mentioned" | "not_proven";
+            source: components["schemas"]["ReadingSource"];
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** ReadingSource */
+        ReadingSource: {
             /** Page */
             page?: number | null;
             /** Quote */
@@ -75513,6 +75630,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_reading_api_theme_builder_themes__taxonomy_id___version__ratings__company_id__reading_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyReading"] | null;
                 };
             };
             /** @description Validation Error */

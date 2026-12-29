@@ -117,8 +117,11 @@ class Env:
         self.user = ANA
         return state
 
-    def finished_run(self, state: dict, results: dict[str, tuple[str, bool]], failed: tuple[str, ...] = (), also_sure: str = "") -> str:
-        """A finished run with one match per company: (exposure, flagged as unclear). `also_sure` has a second activity, rated High for sure."""
+    def finished_run(
+        self, state: dict, results: dict[str, tuple[str, bool]], failed: tuple[str, ...] = (), also_sure: str = "", readings: dict[str, dict] | None = None,
+    ) -> str:
+        """A finished run with one match per company: (exposure, flagged as unclear). `also_sure` has a second activity, rated High for sure.
+        `readings` are stored company readings by company id."""
         companies = [c for c in REFS if c.company_id in {*results, *failed}]
         manifest = JobManager(self.runs).create_run(
             "theme", {"taxonomy_id": state["taxonomy_id"], "taxonomy_version": state["version"]}, len(companies), companies=companies)
@@ -135,7 +138,8 @@ class Env:
                 "adjudicator_rationale": "Because.", "flagged_for_review": unclear, "evidence_status": evidence, "generated_at": now_iso(),
                 "citations": [{"doc_id": "d1", "doc_type": "10-K", "quote": "We make electrolysers.", "page": 3, "company_id": ref.company_id, "source_filename": "report.pdf"}]}
             sure = match | {"activity_id": "other", "exposure_estimate": "pure_play", "verdict": "include", "flagged_for_review": False}
-            self.runs.append_result(manifest.run_id, {"company_id": ref.company_id, "company_matches": [match, sure] if ref.company_id == also_sure else [match]})
+            self.runs.append_result(manifest.run_id, {"company_id": ref.company_id, "company_matches": [match, sure] if ref.company_id == also_sure else [match],
+                                                      **({"company_reading": readings[ref.company_id]} if ref.company_id in (readings or {}) else {})})
             if unclear:
                 self.runs.append_review_item(manifest.run_id, {"item_key": f"{ref.company_id}:{activity.activity_id}", **match})
         JobManager(self.runs).finish_run(manifest.run_id)
@@ -523,7 +527,7 @@ def test_an_unclear_company_is_decided_as_a_whole_and_can_be_undone(env):
     assert [(r["company_id"], r["rating"], r["verdict"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", "include", None), ("GHS", "None", "exclude", "left_out")]
     assert env.call("POST", assignment, {"decision": "open"})["ratings"]["unclear"] == 1
     assert env.call("POST", assignment, {"decision": "belongs"})["ratings"] | {"reason": None} == {
-        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "submission": None, "sent_at": None, "sent_count": 0}
+        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "unclear_levels": 0, "submission": None, "sent_at": None, "sent_count": 0}
     env.call("POST", f"{at(state)}/companies/NEL/assignment", {"decision": "belongs"}, 409)
 
 
@@ -681,3 +685,99 @@ def test_a_later_run_adds_to_the_list_and_opens_the_approved_ratings_again(env):
     env.call("POST", f"{at(state)}/run", {"company_ids": ["GHS"]}, 201)
     after = env.call("GET", at(state))
     assert (after["ratings"]["state"], after["ratings"]["rated"]) == ("draft", 1)  # Nel's rating is still there
+
+
+# --- the company reading (spec theme-company-reading) -----------------------------------------------------------------
+
+
+def quote(text: str, found: bool = True, page: int | None = 3) -> dict:
+    return {"quote": text, "passage_id": "p1", "found": found, "page": page}
+
+
+def stored(low: float | None, high: float | None, check_low: float | None = None, check_high: float | None = None, risks=(), supported=True) -> dict:
+    """A stored reading with these shares; each risk is (title, quote found, management text, management quote found, check's management_supported)."""
+    items = [{"title": t, "text": f"{t}.", "evidence": quote(f"{t} quote", found), "management": m, "management_evidence": quote("We hedge.", m_found) if m else None}
+             for t, found, m, m_found, _ in risks]
+    return {"document": {"doc_id": "d1", "title": "Annual report", "url": "/api/documents/NEL/10-K/report.pdf/raw"},
+            "draft": {"businesses": [{"name": "Electrolysers", "revenue": "71 million", "matches": "fully", "evidence": quote("Electrolysers 71")},
+                                     {"name": "Gas", "revenue": "9 million", "matches": "no", "evidence": quote("Gas 9", False)}],
+                      "share_low_pct": low, "share_high_pct": high, "calculation": "71 / 100", "risks": items, "opportunities": [],
+                      "fossil_power_pct": 48, "fossil_power_evidence": quote("Coal and gas 48.0%")},
+            "check": {"share_low_pct": check_low, "share_high_pct": check_high, "share_note": "Own sum.", "fossil_power_supported": True,
+                      "items": [{"kind": "risk", "index": i, "supported": supported and found, "management_supported": ok, "note": ""}
+                                for i, (_, found, _, _, ok) in enumerate(risks)]}}
+
+
+def unclear_pair(env):
+    """An approved theme with Alpha rated High (NEL) and Beta Unclear (GHS), both read."""
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("pure_play", False), "GHS": ("pure_play", False)}, readings={
+        "NEL": stored(71, 78, 71, 78), "GHS": stored(61.3, 61.3, 38.1, 61.3)})
+    return state
+
+
+def test_a_reading_sets_the_level_and_shows_its_shares_and_counts(env):  # AC-9, AC-10, AC-45
+    state = unclear_pair(env)
+    rows = {r["company_id"]: r for r in env.call("GET", f"{at(state)}/ratings")}
+    assert [(k, v["rating"], v["share_low"], v["share_high"], v["risks"], v["opportunities"]) for k, v in rows.items()] == [
+        ("GHS", "Unclear", 38.1, 61.3, 0, 0), ("NEL", "High", 71, 78, 0, 0)]  # Unclear stands first
+    plain = env.approved_theme()
+    env.finished_run(plain, {"NEL": ("significant", False)})
+    assert [(r["rating"], r["share_low"], r["share_high"], r["risks"], r["opportunities"]) for r in env.call("GET", f"{at(plain)}/ratings")] == [("Medium", None, None, None, None)]
+
+
+def test_the_reading_of_a_company_shows_only_what_is_proven(env):  # AC-18, AC-19, AC-20, AC-21, AC-22
+    state = env.approved_theme()
+    risks = [("Copper", True, "Hedges copper.", True, True), ("Lost quote", False, None, True, True), ("Rejected", True, None, True, True),
+             ("Quiet", True, None, True, True), ("Not proven", True, None, True, False), ("Management not found", True, "Hedges.", False, True)]
+    reading = stored(71, 78, 71, 78, risks)
+    reading["check"]["items"][2]["supported"] = False
+    env.finished_run(state, {"NEL": ("pure_play", False)}, readings={"NEL": reading})
+    got = env.call("GET", f"{at(state)}/ratings/NEL/reading")
+    assert [(r["title"], r["management_state"], r["management"]) for r in got["risks"]] == [
+        ("Copper", "stated", "Hedges copper."), ("Quiet", "not_mentioned", None), ("Not proven", "not_proven", None), ("Management not found", "not_proven", None)]
+    assert got["risks_left_out"] == 2 and got["opportunities_left_out"] == 0
+    assert got["risks"][0]["management_source"] == {"quote": "We hedge.", "title": "Annual report", "page": 3, "url": "/api/documents/NEL/10-K/report.pdf/raw"}
+    assert [(b["name"], b["source"] is None) for b in got["businesses"]] == [("Electrolysers", False), ("Gas", True)]
+    assert (got["share_low"], got["share_high"], got["fossil_power_pct"], got["calculation"], got["document"]["title"]) == (71, 78, 48, "71 / 100", "Annual report")
+    env.finished_run(state, {"SAP": ("pure_play", False)})
+    assert env.call("GET", f"{at(state)}/ratings/SAP/reading") is None  # a rating without a reading
+    assert env.call("GET", f"{at(state)}/ratings/XYZ/reading", status=404)["detail"] == "This company has no rating yet."
+
+
+def test_an_unclear_exposure_is_chosen_before_the_ratings_are_submitted(env):  # AC-23 to AC-27
+    state = unclear_pair(env)
+    assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "These companies have an unclear exposure: Green Hydrogen Systems. Correct it first."
+    now = env.call("GET", at(state))
+    assert (now["ratings"]["unclear_levels"], now["ratings"]["unclear"], now["next_step"], now["next_text"]) == (1, 0, "results", "Choose the exposure of 1 company")
+    correction = f"{at(state)}/ratings/NEL/correction"
+    assert env.call("POST", correction, {"rating": "Unclear", "reason": "Why"}, 422)["detail"] == "Unclear is not an exposure you can choose."
+    beta = f"{at(state)}/ratings/GHS/correction"
+    assert env.call("POST", beta, {"rating": "Unclear", "reason": "Why"}, 422)["detail"] == "Unclear is not an exposure you can choose."
+    env.call("POST", beta, {"rating": "Medium", "reason": "Second reading is right"})
+    assert env.call("POST", beta, {"rating": "Unclear", "reason": "Undo"})["ratings"]["unclear_levels"] == 1  # undoing it
+    env.call("POST", beta, {"rating": "Medium", "reason": "Second reading is right"})
+    assert env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["state"] == "in_review"
+    assert {r["company_id"]: r["rating"] for r in env.call("GET", f"{at(state)}/ratings")} == {"NEL": "High", "GHS": "Medium"}
+
+
+def test_a_submitted_list_keeps_the_reading_it_was_submitted_with(env):  # AC-28
+    state = unclear_pair(env)
+    env.call("POST", f"{at(state)}/ratings/GHS/correction", {"rating": "Low", "reason": "Because"})
+    env.call("POST", f"{at(state)}/ratings-submit")
+    env.finished_run(state, {"NEL": ("pure_play", False), "GHS": ("pure_play", False)}, readings={"NEL": stored(10, 12, 10, 12), "GHS": stored(5, 5)})
+    assert env.call("GET", f"{at(state)}/ratings/NEL/reading")["share_low"] == 71
+
+
+def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):  # AC-16, AC-17, AC-47, AC-51, AC-52
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("none", True), "GHS": ("none", False)}, readings={"NEL": stored(60, 60, 60, 60), "GHS": stored(60, 60, 60, 60)})
+    rows = lambda: {r["company_id"]: (r["rating"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")}  # noqa: E731
+    assert rows() == {"NEL": ("High", "open"), "GHS": ("None", None)}  # GHS: the match left it out, whatever the reading says
+    assignment = f"{at(state)}/companies/NEL/assignment"
+    env.call("POST", assignment, {"decision": "belongs"})
+    assert rows()["NEL"] == ("High", "belongs")
+    env.call("POST", assignment, {"decision": "left_out"})
+    assert rows()["NEL"] == ("None", "left_out")
+    env.call("POST", assignment, {"decision": "open"})
+    assert rows()["NEL"] == ("High", "open")
