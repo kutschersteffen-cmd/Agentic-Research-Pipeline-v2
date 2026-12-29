@@ -77,15 +77,37 @@ def test_the_report_files_of_an_older_version_are_copied_once(tmp_path):
     (folder / "deck.json").write_text(Deck(title="Before the move", slides=[]).model_dump_json())
     (folder / "findings.json").write_text(json.dumps([Finding(slide=1, stage="fit", rule="fit", message="too long").model_dump()]))
 
-    assert store.import_files() == 1
+    assert store.import_files() == (1, [])
     [found] = store.list_reports()
     assert (found.title, found.has_deck) == ("Before the move", True)
     assert store.load_manifest(old.report_id).has_deck and store.load_deck(old.report_id).title == "Before the move"
     assert [f.message for f in store.load_findings(old.report_id)] == ["too long"]
 
     store.save_manifest(found.model_copy(update={"title": "Renamed"}))
-    assert store.import_files() == 0
+    assert store.import_files() == (0, [])
     assert store.load_manifest(old.report_id).title == "Renamed"
+
+
+def test_a_damaged_report_is_named_and_the_others_are_copied(tmp_path):
+    store = _store(tmp_path)
+    for report_id, files in {
+        "rep_a": {"manifest.json": ""}, "rep_b": {"manifest.json": "[]"},
+        "rep_c": {"manifest.json": ReportManifest(report_id="rep_c", title="Half").model_dump_json(), "deck.json": '{"title": "x", "sl'},
+        "rep_d": {"manifest.json": ReportManifest(report_id="rep_d", title="Nul\x00 inside").model_dump_json()},
+    }.items():
+        (tmp_path / "reports" / report_id).mkdir(parents=True)
+        for name, content in files.items():
+            (tmp_path / "reports" / report_id / name).write_text(content)
+    imported, skipped = store.import_files()
+    assert imported == 1 and [line.split(":")[0] for line in skipped] == [f"skipped report rep_{x}" for x in "abc"]
+    assert [m.title for m in store.list_reports()] == ["Nul inside"]
+
+
+def test_a_nul_character_in_a_report_is_dropped(tmp_path):
+    store = _store(tmp_path)
+    store.save_deck("rep_x", Deck(title="A\x00B", slides=[]))
+    store.save_findings("rep_x", [Finding(slide=1, stage="fit", rule="fit", message="too\x00 long")])
+    assert store.load_deck("rep_x").title == "AB" and store.load_findings("rep_x")[0].message == "too long"
 
 
 def test_a_deleted_report_leaves_nothing_behind(tmp_path):

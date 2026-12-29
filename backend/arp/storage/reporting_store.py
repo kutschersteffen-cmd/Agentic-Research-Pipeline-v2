@@ -34,6 +34,15 @@ _OLD_FILES = {MANIFESTS: "manifest.json", REQUESTS: "request.json", PLANS: "plan
               DECKS: "deck.json", FINDINGS: "findings.json"}
 
 
+def _without_nul(value):
+    """The JSON value without NUL characters, which Postgres refuses in a text."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, list):
+        return [_without_nul(v) for v in value]
+    return {k: _without_nul(v) for k, v in value.items()} if isinstance(value, dict) else value
+
+
 class ReportingStore:
     """A report's manifest, request, plan, storyline, deck and findings are JSON documents in Postgres. Files stay files:
     rendered output, previews and images under `reports/<report_id>/`, a template's style under
@@ -62,7 +71,7 @@ class ReportingStore:
         return JsonDocumentRepo(require_dsn(get_settings()), namespace)
 
     def _save(self, namespace: str, report_id: str, document: BaseModel) -> None:
-        self._documents(namespace).put(safe_id(report_id, label="report_id"), document.model_dump(mode="json"))
+        self._documents(namespace).put(safe_id(report_id, label="report_id"), _without_nul(document.model_dump(mode="json")))
 
     def _load(self, namespace: str, report_id: str) -> dict | None:
         return self._documents(namespace).get(safe_id(report_id, label="report_id"))
@@ -110,7 +119,7 @@ class ReportingStore:
         return Deck.model_validate(document) if document is not None else None
 
     def save_findings(self, report_id: str, findings: list[Finding]) -> None:
-        self._documents(FINDINGS).put(safe_id(report_id, label="report_id"), {"findings": [f.model_dump(mode="json") for f in findings]})
+        self._documents(FINDINGS).put(safe_id(report_id, label="report_id"), {"findings": _without_nul([f.model_dump(mode="json") for f in findings])})
 
     def load_findings(self, report_id: str) -> list[Finding]:
         document = self._load(FINDINGS, report_id) or {"findings": []}
@@ -137,20 +146,27 @@ class ReportingStore:
         for namespace in _OLD_FILES:
             self._documents(namespace).delete(report_id)
 
-    def import_files(self) -> int:
-        """`arp db init-postgres`: copies the reports that older versions kept as JSON files into Postgres and returns how many.
-        A report that is there already stays as it is; the files are not touched."""
-        imported = 0
+    def import_files(self) -> tuple[int, list[str]]:
+        """`arp db init-postgres`: copies the reports that older versions kept as JSON files into Postgres. Returns how many
+        and what it skipped as damaged. A report that is there already stays as it is; the files are not touched."""
+        imported, skipped = 0, []
         for path in sorted(self.reports_dir.glob("*/manifest.json")):
             report_id = path.parent.name
             if self._documents(MANIFESTS).exists(report_id):
                 continue
-            for namespace, name in reversed(_OLD_FILES.items()):  # the manifest last: with it the report counts as copied
-                if (file := path.parent / name).exists():
-                    document = json.loads(read_text_utf8(file))
-                    self._documents(namespace).put_if_absent(report_id, {"findings": document} if namespace == FINDINGS else document)
-            imported += 1
-        return imported
+            try:
+                self._import_report(report_id, path.parent)
+                imported += 1
+            except (OSError, ValueError) as exc:  # one damaged report must not stop the others
+                skipped.append(f"skipped report {report_id}: {str(exc).splitlines()[0]}")
+        return imported, skipped
+
+    def _import_report(self, report_id: str, folder: Path) -> None:
+        documents = {namespace: _without_nul(json.loads(read_text_utf8(folder / name)))
+                     for namespace, name in _OLD_FILES.items() if (folder / name).exists()}
+        ReportManifest.model_validate(documents[MANIFESTS])
+        for namespace, document in reversed(documents.items()):  # the manifest last: with it the report counts as copied
+            self._documents(namespace).put_if_absent(report_id, {"findings": document} if namespace == FINDINGS else document)
 
     # ---- images (house deck) ----
 

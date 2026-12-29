@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import math
 import random
@@ -17,10 +18,13 @@ from collections import defaultdict
 from dataclasses import dataclass
 from itertools import takewhile
 
+from sqlalchemy.exc import DBAPIError
+
 from arp.checks.numeric import candidates, parse_number
 from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
-from arp.core.jsonl_io import read_jsonl
+from arp.core.atomic_io import read_text_utf8
+from arp.core.jsonl_io import read_jsonl_numbered
 from arp.core.whole_numbers import spaced_thousands
 from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -48,7 +52,7 @@ from arp.planning.periods import plan_periods, union_planned
 from arp.platform.llm.base import LLMUsage
 from arp.retrieval.content_store_factory import content_store_for
 from arp.review.items import REVIEWABLE_RUN_TYPES
-from arp.schemas.common import Citation, CompanyRef, DocType, ProvenanceInfo, SourceDocument, new_id
+from arp.schemas.common import Citation, CompanyRef, DocType, ProvenanceInfo, SourceDocument, new_id, now_iso
 from arp.schemas.datapoints import DataPointSchema, ExtractionRecord, FieldDefinition
 from arp.schemas.golden_set import GoldenSetCase, load_cases
 from arp.schemas.issuer import issuer_key
@@ -108,13 +112,34 @@ def confirmed_corrections(settings: Settings) -> list[GoldenSetCase]:
     return [GoldenSetCase.model_validate(case) for _, case in _gold_cases(settings).list_items()]
 
 
-def import_files(settings: Settings) -> tuple[int, int]:
-    """`arp db init-postgres`: copies what older versions kept in `review_quality_dir` into Postgres and
-    returns how many (known answers, gold cases) it added. What is there already stays, and the files are not touched."""
+def import_files(settings: Settings) -> tuple[int, int, list[str]]:
+    """`arp db init-postgres`: copies what older versions kept in `review_quality_dir` into Postgres, once per database, so a
+    gold case taken back later stays away. Returns how many (known answers, gold cases) it added and what it skipped as
+    damaged; the files are not touched."""
     known, gold = settings.review_quality_dir / "known.jsonl", settings.review_quality_dir / "extraction_cases.json"
-    answers, cases = _known_answers(settings), _gold_cases(settings)
-    return (sum(answers.put_if_absent(_item(k["run_id"], k["item_key"]), k) for k in read_jsonl(known)),
-            sum(cases.put_if_absent(c.case_id, c.model_dump(mode="json")) for c in (load_cases(gold) if gold.exists() else [])))
+    marker = JsonDocumentRepo(require_dsn(settings), "review_quality_import")
+    if not (known.exists() or gold.exists()) or marker.exists("done"):
+        return 0, 0, []
+    skipped: list[str] = []
+    answers = cases = 0
+    for n, row in read_jsonl_numbered(known):
+        try:
+            answers += _known_answers(settings).put_if_absent(_item(row["run_id"], row["item_key"]), row)
+        except (KeyError, TypeError, DBAPIError):
+            skipped.append(f"skipped damaged line {n} in {known}")
+    try:
+        stored = json.loads(read_text_utf8(gold)) if gold.exists() else []
+    except (OSError, ValueError):
+        stored = []
+        skipped.append(f"skipped unreadable file {gold}")
+    for n, row in enumerate(stored, 1):
+        try:
+            case = GoldenSetCase.model_validate(row)
+            cases += _gold_cases(settings).put_if_absent(case.case_id, case.model_dump(mode="json"))
+        except (ValueError, DBAPIError):
+            skipped.append(f"skipped damaged case {n} in {gold}")
+    marker.put_if_absent("done", {"at": now_iso()})
+    return answers, cases, skipped
 
 
 def _prompt_version(system: str) -> str:

@@ -24,6 +24,7 @@ from arp.job_runtime.review_queue import append_decision
 from arp.publish.candidates import run_candidates
 from arp.retrieval.content_store_factory import content_store_for
 from arp.review.quality import (
+    _gold_cases,
     _known_answers,
     _perturb,
     confirmed_corrections,
@@ -261,9 +262,21 @@ def test_the_files_of_an_older_version_are_copied_once(qenv):
     settings.review_quality_dir.mkdir()
     (settings.review_quality_dir / "known.jsonl").write_text(json.dumps(answer) + "\n")
     (settings.review_quality_dir / "extraction_cases.json").write_text(json.dumps([case.model_dump(mode="json")]))
-    assert import_files(settings) == (1, 1)
+    assert import_files(settings) == (1, 1, [])
     assert _known_answers_of(settings) == [answer] and confirmed_corrections(settings) == [case]
-    assert import_files(settings) == (0, 0)
+    _gold_cases(settings).delete(case.case_id)  # the correction was taken back
+    assert import_files(settings) == (0, 0, []) and confirmed_corrections(settings) == []
+
+
+def test_damaged_quality_files_are_named_and_the_rest_is_copied(qenv):
+    settings = qenv[-1] if isinstance(qenv, tuple) else qenv
+    folder = settings.review_quality_dir
+    folder.mkdir()
+    (folder / "known.jsonl").write_text('{"case_id": "c"}\n[]\n{"run_id": "r", "item_key": "i"}\n')
+    (folder / "extraction_cases.json").write_text("")
+    answers, cases, skipped = import_files(settings)
+    assert (answers, cases) == (1, 0)
+    assert skipped == [f"skipped damaged line {n} in {folder / 'known.jsonl'}" for n in (1, 2)] + [f"skipped unreadable file {folder / 'extraction_cases.json'}"]
 
 
 def test_quality_endpoint_requires_approver(qenv):
