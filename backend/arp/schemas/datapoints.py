@@ -407,8 +407,9 @@ class DataPointSchema(BaseModel):
     def _not_for_objects(f: FieldDefinition) -> str | None:
         """The first thing the field sets that expects one value per company and period."""
         c = f.check_config
+        other_rules = any(not isinstance(r, FormulaRule) for r in f.rules)
         return next((name for name, value in (
-            ("rules except formulas", any(not isinstance(r, FormulaRule) for r in f.rules)), ("xbrl_tags", f.xbrl_tags), ("derived_rule", f.derived_rule), ("computed_from", f.computed_from),
+            ("rules except formulas", other_rules), ("xbrl_tags", f.xbrl_tags), ("derived_rule", f.derived_rule), ("computed_from", f.computed_from),
             ("planned_field_id", f.planned_field_id), ("part_of", c.part_of), ("sum_of", c.sum_of), ("le_of", c.le_of),
             ("ratio_of", c.ratio_of)) if value), None)
 
