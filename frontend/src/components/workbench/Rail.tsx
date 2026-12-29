@@ -6,6 +6,7 @@ import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf } from "../../lib/workbench";
 import { LineIcon } from "../LineIcon";
 import { ArpLockup } from "../ArpLockup";
 import { PhoneBar } from "./PhoneBar";
+import { RunningNow } from "./RunningNow";
 import { AccountPopover, InboxBadge, ObjectLink, WorkspaceLink, inboxText, type RailProps } from "./railParts";
 
 /** The main navigation: a narrow rail with the five workspaces, each with its name under its icon, and More for everything else
@@ -26,6 +27,7 @@ export function Rail({ phone = false, ...props }: RailProps & { phone?: boolean 
       </a>
       {RAIL_WORKSPACES.map((id) => <WorkspaceLink key={id} id={id} hash={props.hash} stateOf={props.stateOf} className="wb-spot" />)}
       <More {...props} />
+      <RunningNow running={props.running ?? []} ended={props.ended ?? []} />
     </nav>
   );
 }

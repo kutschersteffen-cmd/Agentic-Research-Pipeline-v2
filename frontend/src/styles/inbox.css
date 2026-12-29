@@ -31,6 +31,9 @@
 .ibx-status[data-tone="changed"] { color: var(--arp-run); }
 
 .ibx-order { margin-left: auto; }
+.ibx-new { flex: none; margin: 0 0 0 auto; }
+.ibx-new + .ibx-order { margin-left: 0; }
+@media (max-width: 759px) { .ibx-new + .ibx-order { display: none; } } /* it takes the place of the order until it is pressed: a second line would push the list down */
 
 /* The tabs of the Inbox: the chosen one is underlined, as in the panel. */
 .inbox .step-tabs { margin: -16px 0 14px; }
