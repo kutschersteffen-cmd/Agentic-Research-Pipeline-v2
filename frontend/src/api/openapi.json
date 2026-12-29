@@ -10869,6 +10869,7 @@
       "items": {
        "$ref": "#/components/schemas/Activity"
       },
+      "minItems": 1,
       "title": "Activities",
       "type": "array"
      },
@@ -36031,6 +36032,7 @@
       "items": {
        "$ref": "#/components/schemas/Activity"
       },
+      "minItems": 1,
       "title": "Activities",
       "type": "array"
      },
@@ -36136,6 +36138,7 @@
       "items": {
        "$ref": "#/components/schemas/Activity"
       },
+      "minItems": 1,
       "title": "Activities",
       "type": "array"
      },

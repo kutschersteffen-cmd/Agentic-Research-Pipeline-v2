@@ -10,6 +10,8 @@ MUTANTS = [
     {"id": "V3-2", "file": "arp/domains/argus/involvement/merge.py", "find": " or (i.rejected_by and _key(i) not in found)", "replace": ""},
     {"id": "V4-2", "file": "arp/domains/argus/involvement/verdict.py", "find": "i.activity == activity.id and not i.rejected_by]", "replace": "i.activity == activity.id and i.rejected_by]"},
     {"id": "V4-1", "file": "arp/domains/argus/involvement/verdict.py", "find": "if signs := _signs(items, rules):", "replace": "if (signs := _signs(items, rules)) and False:"},
+    {"id": "V4-3", "file": "arp/domains/argus/involvement/verdict.py", "find": "if answer == \"denied\" and rejections and all(rejections):", "replace": "if False:"},
+    {"id": "V4-4", "file": "arp/domains/argus/involvement/verdict.py", "find": "    if to_settle:\n", "replace": "    if outdated:\n"},
     {"id": "V5-1", "file": "arp/domains/argus/involvement/collect.py", "find": "if has_active_job(dsn, JOB, \"company_id\", str(company_id)):", "replace": "if False:"},
 ]
 # fmt: on

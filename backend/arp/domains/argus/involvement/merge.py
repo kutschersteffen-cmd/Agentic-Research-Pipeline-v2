@@ -21,11 +21,12 @@ def keep_items(new: list[Item], old: list[Item]) -> list[Item]:
 
 
 def keep_corrections(fits: list[Fit], blocks: list[Block], old: Evidence) -> tuple[list[Fit], list[DroppedCorrection]]:
-    """`fits` with the answers people gave, where a block with the same kind, segment and text exists; the others as dropped."""
+    """`fits` with the answers people gave, where a block with the same kind, segment and text exists; the others as
+    dropped, after those of earlier collections: they stay listed until a person sets the fit again."""
     now = {(b.kind, b.segment, b.text): b.id for b in reversed(blocks)}
     before = {b.id: b for b in old.blocks}
     kept: dict[tuple[str, str], Fit] = {}
-    dropped = []
+    dropped = list(old.dropped_corrections)
     for f in old.fits:
         if f.corrected_by is None:
             continue

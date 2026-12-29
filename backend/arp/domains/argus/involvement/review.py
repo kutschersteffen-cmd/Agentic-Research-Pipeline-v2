@@ -10,10 +10,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.session import transaction
 from arp.domains.argus.involvement.collect import NAMESPACE
 from arp.domains.argus.involvement.items import effect_in, fit_items
-from arp.domains.argus.involvement.model import Effect, Evidence, Fit, Item
+from arp.domains.argus.involvement.model import Block, DroppedCorrection, Effect, Evidence, Fit, Item
 from arp.domains.argus.involvement.rules import Text, newest_rules
 from arp.domains.argus.involvement.verdict import VerdictName, verdict_of
 
@@ -91,9 +93,17 @@ def _change(dsn: str, company_id: UUID, year: int | None, change: Callable[[Evid
     JsonDocumentRepo(dsn, NAMESPACE).update(f"{company_id}:{year}", updated)
 
 
+def _has_document(company_id: UUID, doc_id: str) -> bool:
+    with transaction() as s:
+        document = s.get(m.Document, doc_id)
+        return document is not None and document.company_id == company_id
+
+
 def add_item(dsn: str, company_id: UUID, year: int | None, new: NewItem, by: str) -> Item:
     if new.activity not in {a.id for a in newest_rules(dsn).activities}:
         raise NotThere("Activity not found")
+    if new.doc_id and not _has_document(company_id, new.doc_id):
+        raise NotThere("Document not found")
     # A denial without a year stays one: the verdict says that the year is missing.
     effect = new.effect if new.effect == "against" or year is None else effect_in(year, new.effect, new.doc_year)
     item = Item(**new.model_dump(exclude={"effect"}), effect=effect, kind="analyst", added_by=by)
@@ -122,16 +132,25 @@ def _replace_item(evidence: Evidence, new: Fit, by: str) -> None:
     evidence.items = [*(i for i in evidence.items if i.id not in again), *added]
 
 
+def _settles(dropped: DroppedCorrection, evidence: Evidence, block: Block, activity: str) -> bool:
+    """Whether an answer for `block` takes the place of a dropped one: the block is the same part of the company, or that part
+    has no text any more."""
+    same_part = [b for b in evidence.blocks if b.text and (b.kind, b.segment) == (dropped.kind, dropped.segment)]
+    return dropped.activity == activity and (block in same_part or not same_part)
+
+
 def correct_fit(dsn: str, company_id: UUID, year: int | None, block_id: str, activity: str, correction: FitCorrection, by: str) -> None:
     def change(evidence: Evidence) -> None:
         n = next((n for n, f in enumerate(evidence.fits) if (f.block, f.activity) == (block_id, activity)), None)
         if n is None:
             raise NotThere("Fit not found")
-        if not next(b for b in evidence.blocks if b.id == block_id).text:
+        block = next(b for b in evidence.blocks if b.id == block_id)
+        if not block.text:
             raise Refused("This block has no text.")
         evidence.fits[n] = Fit(block=block_id, activity=activity, answer=correction.answer, note=correction.note, corrected_by=by,
                                entailment=evidence.fits[n].entailment)
         _replace_item(evidence, evidence.fits[n], by)
+        evidence.dropped_corrections = [d for d in evidence.dropped_corrections if not _settles(d, evidence, block, activity)]
 
     _change(dsn, company_id, year, change)
 

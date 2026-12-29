@@ -36,8 +36,9 @@ def item(effect: str, share: float | None = None, year: int | None = 2025, activ
 def evidence(*items: Item, fits: tuple[dict, dict, dict] = (HIGH, HIGH, HIGH), consolidation: float = 4, complete: bool = True, unit: str = "EUR",
              more: tuple[Block, ...] = ()) -> Evidence:
     """AC-28: segments A and B with text and the profile, all `unlikely` and `high`; 0.4 % unexplained; the search is complete."""
+    rest = 1000 - 600 - consolidation - sum(b.amount.value for b in more if b.kind == "segment" and b.amount)
     blocks = [Block(id="a", kind="segment", segment="A", text="We make cars.", nace=["29.10"], amount=eur(600, unit)),
-              Block(id="b", kind="segment", segment="B", text="We make tiles.", nace=["23.32"], amount=eur(396, unit)),
+              Block(id="b", kind="segment", segment="B", text="We make tiles.", nace=["23.32"], amount=eur(rest, unit)),
               Block(id="p", kind="profile", text="Cars and tiles.", nace=["29.10", "23.32"])]
     return Evidence(
         company_id="c", year=2025, collected_at="2026-01-01T00:00:00+00:00", group_revenue=eur(1000), consolidation=eur(consolidation),
@@ -100,6 +101,12 @@ def _segment(name: str, amount: float, text: str | None) -> Block:
     return Block(id=name, kind="segment", segment=name, text=text, amount=eur(amount))
 
 
+def test_revenue_in_no_segment_is_unexplained():  # AC-83
+    e = evidence()
+    e.consolidation, e.blocks[0].amount, e.blocks[1].amount = None, eur(300), eur(300)
+    assert unexplained_pct(e) == 40.0 and say(e) == ("limited", None)
+
+
 def test_unexplained_revenue_adds_up():  # AC-37
     e = evidence(consolidation=-2)
     e.group_revenue = eur(100)
@@ -111,6 +118,7 @@ def test_unexplained_revenue_adds_up():  # AC-37
 @pytest.mark.parametrize("e", [
     evidence(unit="USD"),  # AC-38
     evidence(more=(Block(id="o", kind="other", segment="A", text="Other revenue."),)), evidence(more=(Block(id="c", kind="segment", segment="C"),)),
+    evidence(more=(Block(id="c", kind="segment", segment="C", text="We make ships."),)),  # AC-84
     evidence().model_copy(update={"group_revenue": None}), evidence().model_copy(update={"group_revenue": eur(0)})])
 def test_unexplained_revenue_that_is_not_known_counts_as_too_much(e):
     assert unexplained_pct(e) is None and say(e, max_unexplained_pct=100) == ("limited", None)
@@ -134,6 +142,13 @@ def test_changed_words_need_a_new_collection_other_rules_do_not():  # AC-51, AC-
     assert say(evidence(), open_wording=["TILES"]) == ("not_involved_derived", "medium")
 
 
+def test_a_rejected_denial_does_not_carry_the_derivation():
+    e = evidence(fits=(HIGH, {"answer": "denied"}, HIGH))
+    e.items = [Item(activity="gambling", effect="against", kind="fit", block="b", quote="no", doc_year=2025, rejected_by="Ana")]
+    v = verdict_of(e, GAMBLING, STANDARD)
+    assert (v.verdict, v.reasons) == ("limited", ["Segment B: possible."])
+
+
 def test_rejected_items_and_activities_never_collected():
     rejected = item("for").model_copy(update={"rejected_by": "Ana"})
     assert say(evidence(rejected)) == ("not_involved_derived", "high")
@@ -150,7 +165,7 @@ def test_trade_and_production_have_their_own_verdicts():  # AC-81
 
 @pytest.mark.parametrize(("change", "name"), [
     ({"max_unexplained_pct": 101}, "max_unexplained_pct"), ({"involved_above_pct": -1}, "involved_above_pct"), ({"min_confidence": "sure"}, "min_confidence"),
-    ({"open_wording": [" "]}, "open_wording"), ({"activities": [GAMBLING, GAMBLING]}, "activities"), ({"nli_threshold": 2}, "nli_threshold")])
+    ({"open_wording": [" "]}, "open_wording"), ({"activities": [GAMBLING, GAMBLING]}, "activities"), ({"nli_threshold": 2}, "nli_threshold"), ({"activities": []}, "activities")])
 def test_a_rule_out_of_range_is_named(change, name):
     with pytest.raises(ValidationError) as refused:
         rules(**{k: [a.model_dump() for a in v] if k == "activities" else v for k, v in change.items()})
@@ -172,9 +187,9 @@ class _Model:
         return reading.FitDraft(fits=fits), LLMUsage()
 
 
-def _golden(tmp_path, monkeypatch, labels: dict[str, str]) -> tuple[list[str], bool]:
+def _golden(tmp_path, monkeypatch, labels: dict[str, str], answers: dict | None = None) -> tuple[list[str], bool]:
     monkeypatch.setattr(local_models, "classify", lambda texts, names, hypothesis: ([dict.fromkeys(names, 0.1) for _ in texts], {}))
-    case = {"company": "Brewer", "year": 2025, "group_revenue": {"value": 100, "unit": "EUR"}, "labels": labels,
+    case = {"company": "Brewer", "year": 2025, "group_revenue": {"value": 100, "unit": "EUR"}, "labels": labels, "answers": answers or {},
             "blocks": [{"id": "a", "kind": "segment", "segment": "A", "text": "We brew beer.", "nace": ["11.05"], "amount": {"value": 100, "unit": "EUR"}}],
             "passages": {"gambling": [{"chunk_id": "1", "text": "We run no casinos.", "source": {"doc_id": "ar", "doc_year": 2025}}]}}
     file = tmp_path / "cases.jsonl"
@@ -185,6 +200,14 @@ def _golden(tmp_path, monkeypatch, labels: dict[str, str]) -> tuple[list[str], b
 def test_the_golden_run_counts_the_derived_pairs(tmp_path, monkeypatch):  # AC-60
     labels = {"alcohol": "involved", "gambling": "denied", "oil": "not_involved", "gas": "not_involved"}
     assert _golden(tmp_path, monkeypatch, labels) == (["denied: 1 of 1 denied pairs", "derived: 1 of 3 not-involved pairs"], True)
+
+
+def test_the_golden_run_checks_the_answer_about_a_text(tmp_path, monkeypatch):
+    wanted = {"a": {"alcohol": "stated", "alcohol_trade": "not stated", "oil": "unlikely"}}
+    assert _golden(tmp_path, monkeypatch, {}, wanted)[1] is True
+    lines, passed = _golden(tmp_path, monkeypatch, {}, {"a": {"alcohol": "not stated", "gas": "unlikely", "oil": "stated"}})
+    assert not passed and lines[:3] == ["wrong: Brewer, a, alcohol is stated, expected not stated", "wrong: Brewer, a, gas is possible, expected unlikely",
+                                        "wrong: Brewer, a, oil is unlikely, expected stated"]
 
 
 def test_the_golden_run_fails_on_an_involved_pair_called_not_involved(tmp_path, monkeypatch):

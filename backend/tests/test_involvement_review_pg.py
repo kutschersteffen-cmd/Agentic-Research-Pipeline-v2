@@ -21,7 +21,7 @@ from arp.domains.argus.involvement import collect as involvement
 from arp.domains.argus.involvement import reading, review
 from arp.domains.argus.involvement.collect import NAMESPACE
 from arp.domains.argus.involvement.rules import RulesChanged, newest_rules, save_rules, standard_rules
-from tests.test_involvement_collect_pg import A_TEXT, REPORT, world  # noqa: F401
+from tests.test_involvement_collect_pg import A_TEXT, B_TEXT, REPORT, world  # noqa: F401
 from tests.test_segment_revenue_api import _facts
 
 DEMO = "/api/companies/INTERNAL:involvement-demo/involvement"
@@ -156,7 +156,9 @@ def test_a_preview_counts_and_saves_nothing(client):  # AC-48
     company, = JsonDocumentRepo(dsn, NAMESPACE).list_keys()
 
     def all_as_ac31(old: dict) -> dict:
-        return {**old, "items": [], "consolidation": {**old["consolidation"], "value": old["group_revenue"]["value"] * 0.051}}
+        cars, *others = old["blocks"]
+        cars["amount"]["value"] = 649e6  # 1000 = 649 + 300 + 51
+        return {**old, "items": [], "blocks": [cars, *others], "consolidation": {**old["consolidation"], "value": 51e6}}
 
     JsonDocumentRepo(dsn, NAMESPACE).update(company, all_as_ac31)
     r = client.post(f"{RULES}/preview", json={**client.get(RULES).json(), "max_unexplained_pct": 6}).json()
@@ -211,11 +213,12 @@ def test_an_item_needs_a_note_and_a_source(client, change):
 
 def test_an_added_item_from_an_earlier_year_shows_nothing(client):
     seed()
-    item = {"activity": "oil", "note": "n", "doc_id": "d1"}
+    item = {"activity": "oil", "note": "n", "doc_id": "involvement_demo_ar_2025"}
     added = [client.post(f"{DEMO}/items", json={**item, **more}).json()["effect"] for more in (
         {"effect": "for", "doc_year": 2024}, {"effect": "for", "doc_year": 2025}, {"effect": "against"})]
     assert added == ["neutral", "for", "against"]
     assert client.post(f"{DEMO}/items", json={**item, "effect": "for", "activity": "none"}).status_code == 404
+    assert client.post(f"{DEMO}/items", json={**item, "effect": "for", "doc_id": "none"}).status_code == 404
 
 
 # --- with a collection ----------------------------------------------------------------------------------------------
@@ -281,6 +284,54 @@ def test_a_correction_whose_text_changed_is_dropped(collected):  # AC-74
     s = state(collected.client, collected.url)
     assert [(d["segment"], d["activity"], d["corrected_by"]) for d in s["dropped_corrections"]] == [("A", "gambling", "Ana")]
     assert next(f for f in s["by_id"]["gambling"]["fits"] if f["block"] == "segment-1")["answer"] == "possible"
+
+
+def test_a_rejected_denial_is_not_enough(collected):  # AC-85
+    line = reading.FitLine
+    put_rules(collected.client, max_unexplained_pct=20)  # segment B has no text
+    collected.llm.fits = lambda prompt: reading.FitDraft(fits=[
+        line(block="segment-1", activity="gambling", answer="denied", quote="steel tubes"), line(block="profile", activity="gambling", answer="unlikely")])
+    collected.collect()
+    now = state(collected.client, collected.url)["by_id"]["gambling"]
+    assert now["verdict"] == "not_involved_stated"
+    collected.client.put(f"{collected.url}/items/{now['items'][0]['id']}", json={"rejected": True})
+    for _ in range(2):
+        now = state(collected.client, collected.url)["by_id"]["gambling"]
+        assert (now["verdict"], now["reasons"]) == ("limited", ["Segment A: possible."])
+        collected.collect()
+
+
+def test_a_dropped_correction_stays_until_somebody_sets_the_fit_again(collected):  # AC-86
+    def gambling() -> tuple[str, list[str]]:
+        now = state(collected.client, collected.url)["by_id"]["gambling"]
+        return now["verdict"], now["reasons"]
+
+    texts = {1: A_TEXT, 2: B_TEXT}
+    collected.llm.segments = lambda prompt: reading.SegmentsDraft(segments=[reading.SegmentText(number=n, quote=q) for n, q in texts.items()])
+    collected.llm.fits = lambda prompt: reading.FitDraft(fits=[
+        reading.FitLine(block=b, activity="gambling", answer="unlikely") for b in ("segment-1", "segment-2", "profile")])
+    collected.collect()
+    assert gambling() == ("not_involved_derived", [])
+    _correct(collected, "segment-1", "gambling", "stated", "They run casinos.")
+    texts[1] = "steel tubes"
+    dropped = ("limited", ['A corrected answer "stated" for A was dropped. Set the fit again.'])
+    for _ in range(2):
+        collected.collect()
+        assert gambling() == dropped
+    _correct(collected, "segment-2", "gambling", "unlikely")
+    assert gambling() == dropped
+    _correct(collected, "segment-1", "gambling", "unlikely")
+    assert gambling() == ("not_involved_derived", [])
+
+
+def test_a_dropped_correction_of_a_part_without_text_is_settled_by_any_block(collected):
+    _correct(collected, "segment-1", "gambling", "stated")
+    collected.llm.segments = lambda prompt: reading.SegmentsDraft()
+    collected.collect()
+    _correct(collected, "profile", "oil", "unlikely")
+    assert len(collected.evidence().dropped_corrections) == 1
+    _correct(collected, "profile", "gambling", "unlikely")
+    assert collected.evidence().dropped_corrections == []
 
 
 def test_a_collection_uses_the_newest_rules(collected):

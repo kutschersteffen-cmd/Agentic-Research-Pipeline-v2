@@ -54,7 +54,7 @@ class InvolvementMachine(RuleBasedStateMachine):
             s.execute(text("DELETE FROM app_documents"))
             self.company: UUID = ensure_universe_company(s, uuid4().hex, name="Acme")
         self.running = False
-        self.read, self.found, self.during = {}, None, lambda: None
+        self.read, self.found, self.during, self.text = {}, None, lambda: None, "We make cars."
         self.added: set[str] = set()  # ids of the items a person added
         self.rejected: set[tuple] = set()  # what a person rejected and did not take back
         self.confirmed: list[str] = []
@@ -66,7 +66,7 @@ class InvolvementMachine(RuleBasedStateMachine):
     # --- stand-ins
 
     async def _blocks(self, *_) -> list[Block]:
-        return [Block(id="segment-1", kind="segment", segment="A", text="We make cars.", source=SOURCE, nace=["29.10"], amount=RevenueAmount(value=100, unit="EUR")),
+        return [Block(id="segment-1", kind="segment", segment="A", text=self.text, source=SOURCE, nace=["29.10"], amount=RevenueAmount(value=100, unit="EUR")),
                 Block(id="profile", kind="profile", text="Cars.", source=SOURCE, nace=["29.10"])]
 
     async def _searches(self, company, name, year, activities, llm) -> list[SearchRecord]:
@@ -75,7 +75,7 @@ class InvolvementMachine(RuleBasedStateMachine):
 
     async def complete_structured(self, **_):
         self.during()
-        quotes = {"segment-1": "We make cars.", "profile": "Cars."}
+        quotes = {"segment-1": self.text, "profile": "Cars."}
         return reading.FitDraft(fits=[reading.FitLine(block=b, activity=ACTIVITY, answer=a, quote=quotes[b]) for b, a in self.read.items()]), LLMUsage()
 
     # --- what is stored
@@ -86,12 +86,12 @@ class InvolvementMachine(RuleBasedStateMachine):
 
     # --- steps
 
-    @initialize(collected=st.sampled_from([True, True, True, False]), found=st.sampled_from([None, "nothing"]))
-    def begin(self, collected, found):
+    @initialize(collected=st.sampled_from([True, True, True, False]), segment=st.sampled_from(["unlikely", "denied"]), found=st.sampled_from([None, "nothing"]))
+    def begin(self, collected, segment, found):
         """Mostly with evidence that shows no involvement: from there the steps are worth trying."""
         if collected:
             self.start()
-            self.finish("unlikely", "unlikely", found, False, False)
+            self.finish(segment, "unlikely", found, False, False)
 
     @rule()
     def ask(self):
@@ -112,6 +112,16 @@ class InvolvementMachine(RuleBasedStateMachine):
         if not self.running:
             self.start()
         self.finish(segment, profile, found, fails, adds)
+
+    @rule(found=st.sampled_from([None, "nothing"]), corrected=st.sampled_from([None, "stated", "possible"]))
+    def run_without_a_sign(self, found, corrected):
+        """The model finds no involvement, and the segment has another text: a correction of it, also one made just before, is dropped."""
+        if corrected:
+            self.correct("segment-1", corrected)
+        if not self.running:
+            self.start()
+        self.text = "We build cars." if self.text == "We make cars." else "We make cars."
+        self.finish("unlikely", "unlikely", found, False, False)
 
     def finish(self, segment, profile, found, fails, adds):
         """The queued collection runs. A person may add an item meanwhile; the model may fail after that."""
@@ -192,9 +202,17 @@ class InvolvementMachine(RuleBasedStateMachine):
 
     @invariant()
     def v4_no_sign_beside_not_involved(self):
+        evidence, _ = review.load(self.dsn, self.company, YEAR)
         now = next(a for a in overview(self.dsn, self.company, YEAR).activities if a.activity == ACTIVITY)
         signs = [i for i in now.items if i.effect in ("for", "open") and not i.rejected_by]
         assert not (now.verdict.startswith("not_involved") and signs), "V4: not involved beside a sign of involvement"
+        if evidence and now.verdict.startswith("not_involved"):
+            assert all(d.answer in ("denied", "unlikely") for d in evidence.dropped_corrections), "V4: not involved although a correction was dropped"
+        if evidence and now.verdict == "not_involved_derived":
+            for fit in evidence.fits:
+                own = [i for i in now.items if i.kind == "fit" and i.block == fit.block]
+                taken_back = fit.activity == ACTIVITY and fit.answer == "denied" and own and all(i.rejected_by for i in own)
+                assert not taken_back, "V4: not involved, derived from a rejected denial"
 
     @invariant()
     def v5_one_collection_at_most(self):

@@ -54,7 +54,7 @@ class VerdictRules(BaseModel):
     require_search: bool
     nli_threshold: float = Field(ge=0, le=1)
     open_wording: list[Text]
-    activities: list[Activity]
+    activities: list[Activity] = Field(min_length=1)
 
     @field_validator("activities")
     @classmethod

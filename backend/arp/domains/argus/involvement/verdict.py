@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from arp.domains.argus.involvement.level import judge
-from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, Level, RevenueAmount
+from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, Level
 from arp.domains.argus.involvement.rules import Activity, VerdictRules
 
 VerdictName = Literal["no_statement", "involved", "limited", "not_involved_stated", "not_involved_derived"]
@@ -22,28 +22,36 @@ class Verdict(BaseModel):
 
 
 def unexplained_pct(evidence: Evidence) -> float | None:
-    """The share of group revenue no text explains; None when an amount is missing or in another currency."""
-    group = evidence.group_revenue
+    """The share of group revenue no text explains, also the part no published segment shows; None when an amount is missing or
+    in another currency."""
+    group, rest = evidence.group_revenue, evidence.consolidation
     if group is None or group.value <= 0:
         return None
     segments = [b for b in evidence.blocks if b.kind == "segment"]
-    without_text = {b.segment for b in segments if not b.text}
-    unexplained: list[RevenueAmount | None] = [
-        evidence.consolidation or RevenueAmount(value=0, unit=group.unit),
-        *(b.amount for b in segments if not b.text),
-        *(b.amount for b in evidence.blocks if b.kind == "other" and b.segment not in without_text and (b.text or b.amount))]
-    if any(a is None for a in unexplained) or any(a.unit != group.unit for a in [*unexplained, *(b.amount for b in segments)] if a):
+    others = [b for b in evidence.blocks if b.kind == "other"]
+    if any(b.amount is None for b in [*segments, *others]):
         return None
-    return min(sum(abs(a.value) for a in unexplained) / group.value * 100, 100.0)
+    if any(a.unit != group.unit for a in [rest, *(b.amount for b in [*segments, *others])] if a):
+        return None
+    consolidation = rest.value if rest else 0
+    without_text = {b.segment for b in segments if not b.text}
+    unexplained = [consolidation, group.value - sum(b.amount.value for b in segments if b.amount) - consolidation,
+                   *(b.amount.value for b in segments if b.amount and not b.text),
+                   *(b.amount.value for b in others if b.amount and b.segment not in without_text)]
+    return min(round(sum(map(abs, unexplained)) / group.value * 100, 9), 100.0)  # rounded: a sum of floats can miss 0
 
 
 def judged_fits(evidence: Evidence, activity: Activity, rules: VerdictRules) -> list[tuple[Block, Fit, Level | None]]:
-    """Each block with its fit after the signals, and the level of an `unlikely`."""
+    """Each block with its fit after the signals, and the level of an `unlikely`. A denial a person rejected is none: the
+    activity stays possible until somebody corrects the fit."""
     blocks = {b.id: b for b in evidence.blocks}
     out = []
     for fit in evidence.fits:
         if fit.activity == activity.id:
             answer, level = judge(fit, blocks[fit.block], activity, rules)
+            rejections = [i.rejected_by for i in evidence.items if i.kind == "fit" and (i.block, i.activity) == (fit.block, fit.activity)]
+            if answer == "denied" and rejections and all(rejections):
+                answer = "possible"
             out.append((blocks[fit.block], fit.model_copy(update={"answer": answer}), level))
     return out
 
@@ -95,6 +103,13 @@ def _derivation(evidence: Evidence, activity: Activity, rules: VerdictRules) -> 
     return min((level or "high" for _, _, level in checked), key=_RANK.__getitem__, default="high"), reasons
 
 
+def _to_settle(evidence: Evidence, activity: Activity, outdated: bool) -> list[str]:
+    """What a person has to do before `not_involved_*` can stand."""
+    dropped = [f"A corrected answer \"{d.answer}\" for {d.segment or 'the company profile'} was dropped. Set the fit again."
+               for d in evidence.dropped_corrections if d.activity == activity.id and d.answer in ("stated", "possible")]
+    return [*dropped, *(["The definition or the search words changed. Collect the evidence again."] if outdated else [])]
+
+
 def verdict_of(evidence: Evidence | None, activity: Activity, rules: VerdictRules) -> Verdict:
     """The first line of the spec's verdict table that applies. Rejected items do not count."""
     items = [i for i in evidence.items if i.activity == activity.id and not i.rejected_by] if evidence else []
@@ -109,8 +124,9 @@ def verdict_of(evidence: Evidence | None, activity: Activity, rules: VerdictRule
         return Verdict(verdict="limited", reasons=signs, evidence_outdated=outdated)
     stated, not_stated = _denial(items, evidence.year, rules)
     level, not_derived = _derivation(evidence, activity, rules)
+    to_settle = _to_settle(evidence, activity, outdated)
     if not stated and not_derived:
-        return Verdict(verdict="limited", reasons=[*not_stated, *not_derived], evidence_outdated=outdated)
-    if outdated:
-        return Verdict(verdict="limited", reasons=["The definition or the search words changed. Collect the evidence again."], evidence_outdated=True)
+        return Verdict(verdict="limited", reasons=[*not_stated, *not_derived, *to_settle], evidence_outdated=outdated)
+    if to_settle:
+        return Verdict(verdict="limited", reasons=to_settle, evidence_outdated=outdated)
     return Verdict(verdict="not_involved_stated") if stated else Verdict(verdict="not_involved_derived", confidence=level)

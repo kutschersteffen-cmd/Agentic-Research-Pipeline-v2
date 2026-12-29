@@ -17,6 +17,7 @@ from arp.domains.argus.involvement.verdict import VerdictName, verdict_of
 from arp.platform.llm.base import LLMClient
 
 Label = Literal["involved", "denied", "not_involved"]
+Expected = Literal["stated", "not stated", "unlikely"]
 
 
 class Case(BaseModel):
@@ -28,15 +29,17 @@ class Case(BaseModel):
     consolidation: RevenueAmount | None = None
     blocks: list[Block]
     passages: dict[str, list[Passage]] = {}  # activity -> what the word search found
-    labels: dict[str, Label]
+    labels: dict[str, Label] = {}
+    answers: dict[str, dict[str, Expected]] = {}  # block -> activity -> what the model must say about this text
 
 
 def load_cases(path: Path) -> list[Case]:
     return [Case.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-async def _verdicts(case: Case, rules: VerdictRules, llm: LLMClient) -> dict[str, VerdictName]:
-    activities = [a for a in rules.activities if a.id in case.labels]
+async def _read(case: Case, rules: VerdictRules, llm: LLMClient) -> tuple[dict[str, VerdictName], list[str]]:
+    """The verdict of each activity, and each answer about a text that is not the expected one."""
+    activities = [a for a in rules.activities if a.id in {*case.labels, *(i for wanted in case.answers.values() for i in wanted)}]
     fits = await reading.read_fits(case.company, case.blocks, activities, llm)
     fits = await asyncio.to_thread(with_entailment, fits, case.blocks, activities)
     searches = []
@@ -48,17 +51,23 @@ async def _verdicts(case: Case, rules: VerdictRules, llm: LLMClient) -> dict[str
         company_id=case.company, year=case.year, collected_at="", group_revenue=case.group_revenue, consolidation=case.consolidation,
         blocks=case.blocks, fits=fits, searches=searches, items=[], activity_hashes={a.id: a.content_hash for a in activities})
     evidence.items = all_items(evidence, [], activities)
-    return {a.id: verdict_of(evidence, a, rules).verdict for a in activities}
+    said = {(f.block, f.activity): f.answer for f in fits}
+    wrong = [f"wrong: {case.company}, {block}, {activity} is {said[block, activity]}, expected {expected}"
+             for block, wanted in case.answers.items() for activity, expected in wanted.items()
+             if not (said[block, activity] != "stated" if expected == "not stated" else said[block, activity] == expected)]
+    return {a.id: verdict_of(evidence, a, rules).verdict for a in activities}, wrong
 
 
 async def score(cases: list[Case], rules: VerdictRules, llm: LLMClient) -> tuple[list[str], bool]:
-    """The lines to print, and whether the run passes: no involved pair is called not involved, and at least 90 % of the
-    denied pairs are found."""
+    """The lines to print, and whether the run passes: no involved pair is called not involved, every text gets the expected
+    answer, and at least 90 % of the denied pairs are found."""
+    wrong: list[str] = []
     pairs: list[tuple[str, Label, VerdictName]] = []
     for case in cases:
-        verdicts = await _verdicts(case, rules, llm)
+        verdicts, wrong_answers = await _read(case, rules, llm)
+        wrong += wrong_answers
         pairs += [(f"{case.company}, {activity}", label, verdicts[activity]) for activity, label in case.labels.items()]
-    wrong = [f"wrong: {name} is involved, verdict {verdict}" for name, label, verdict in pairs if label == "involved" and verdict.startswith("not_involved")]
+    wrong += [f"wrong: {name} is involved, verdict {verdict}" for name, label, verdict in pairs if label == "involved" and verdict.startswith("not_involved")]
     denied = [verdict for _, label, verdict in pairs if label == "denied"]
     stated = denied.count("not_involved_stated")
     others = [verdict for _, label, verdict in pairs if label != "involved"]
