@@ -1,4 +1,11 @@
 {
+  "involved_above_pct": 0,
+  "accept_denial": true,
+  "denial_max_age_years": 0,
+  "max_unexplained_pct": 1,
+  "min_confidence": "medium",
+  "use_profile": true,
+  "require_search": true,
   "nli_threshold": 0.8,
   "open_wording": [
     "among other things",
@@ -283,12 +290,15 @@
         "46.35",
         "46.39",
         "47.11",
+        "47.19",
         "47.26",
         "47.30",
-        "47.91"
+        "47.91",
+        "55",
+        "56"
       ],
       "published_ids": {
-        "tobacco": "includes"
+        "tobacco": "covers"
       }
     },
     {
@@ -369,6 +379,7 @@
         "46.34",
         "46.39",
         "47.11",
+        "47.19",
         "47.25",
         "47.30",
         "47.91",
@@ -470,10 +481,12 @@
         "09.90",
         "19.20",
         "35.11",
+        "49.20",
+        "50.20",
         "52.24"
       ],
       "published_ids": {
-        "thermal_coal_mining": "proves",
+        "thermal_coal_mining": "proves_part",
         "coal_power": "covers"
       }
     },
@@ -513,6 +526,8 @@
         "46.12",
         "46.71",
         "47.78",
+        "49.20",
+        "50.20",
         "52.24"
       ],
       "published_ids": {}
@@ -547,6 +562,7 @@
         "09.10",
         "19.20",
         "20.14",
+        "49.20",
         "49.50",
         "50.20",
         "52.10"
@@ -596,8 +612,10 @@
         "20.14",
         "46.12",
         "46.71",
+        "47.11",
         "47.30",
         "47.78",
+        "49.20",
         "49.50",
         "50.20",
         "52.10"
@@ -671,12 +689,16 @@
         "gas customers",
         "gas retail",
         "sale of gas",
-        "Gaskunden"
+        "Gaskunden",
+        "supplies gas",
+        "gas marketing",
+        "gas business"
       ],
       "related_nace": [
         "06.20",
         "09.10",
         "19.20",
+        "35.11",
         "35.14",
         "35.21",
         "35.22",
@@ -861,7 +883,7 @@
         "47.11"
       ],
       "published_ids": {
-        "palm_oil": "includes"
+        "palm_oil": "covers"
       }
     }
   ]

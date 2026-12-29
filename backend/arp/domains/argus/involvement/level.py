@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from arp.domains.argus.involvement.model import Answer, Block, Fit, Level
+from arp.domains.argus.involvement.rules import Activity, VerdictRules
 
-from arp.domains.argus.involvement.model import Answer, Block, Fit
-from arp.domains.argus.involvement.rules import Activity, Rules
-
-Level = Literal["high", "medium", "low"]
 _STEPS: tuple[Level, ...] = ("high", "medium", "low")
 
 
-def judge(fit: Fit, block: Block, activity: Activity, rules: Rules) -> tuple[Answer, Level | None]:
+def judge(fit: Fit, block: Block, activity: Activity, rules: VerdictRules) -> tuple[Answer, Level | None]:
     """The answer after the signals, and its level when it is `unlikely`. A sign of involvement makes `unlikely` `possible`;
     open wording or a missing signal only lowers the level. NLI contradiction is no signal: the model gives it to silence."""
     if fit.answer != "unlikely":
         return fit.answer, None
+    if fit.corrected_by:  # a person read the text; the signals no longer count
+        return "unlikely", "high"
     if fit.entailment is not None and fit.entailment >= rules.nli_threshold:
         return "possible", None
     if any(code.startswith(prefix) for code in block.nace for prefix in activity.related_nace):

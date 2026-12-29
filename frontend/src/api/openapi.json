@@ -10846,6 +10846,102 @@
     "title": "CollectStarted",
     "type": "object"
    },
+   "ItemRejection": {
+    "properties": {
+     "rejected": {
+      "title": "Rejected",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "rejected"
+    ],
+    "title": "ItemRejection",
+    "type": "object"
+   },
+   "NewRules": {
+    "properties": {
+     "accept_denial": {
+      "title": "Accept Denial",
+      "type": "boolean"
+     },
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/Activity"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "base_version": {
+      "title": "Base Version",
+      "type": "integer"
+     },
+     "denial_max_age_years": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Denial Max Age Years",
+      "type": "integer"
+     },
+     "involved_above_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Involved Above Pct",
+      "type": "number"
+     },
+     "max_unexplained_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Max Unexplained Pct",
+      "type": "number"
+     },
+     "min_confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Min Confidence",
+      "type": "string"
+     },
+     "nli_threshold": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Nli Threshold",
+      "type": "number"
+     },
+     "open_wording": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Open Wording",
+      "type": "array"
+     },
+     "require_search": {
+      "title": "Require Search",
+      "type": "boolean"
+     },
+     "use_profile": {
+      "title": "Use Profile",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "involved_above_pct",
+     "accept_denial",
+     "denial_max_age_years",
+     "max_unexplained_pct",
+     "min_confidence",
+     "use_profile",
+     "require_search",
+     "nli_threshold",
+     "open_wording",
+     "activities",
+     "base_version"
+    ],
+    "title": "NewRules",
+    "type": "object"
+   },
    "DraftRequest": {
     "properties": {
      "brief": {
@@ -34917,6 +35013,1195 @@
      "why"
     ],
     "title": "TaxonomyUse",
+    "type": "object"
+   },
+   "Block": {
+    "description": "A text of the company an activity could be part of. Without `text` nothing can be said about it.",
+    "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RevenueAmount"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "segment",
+       "other",
+       "profile"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "nace": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Nace",
+      "type": "array"
+     },
+     "segment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Segment"
+     },
+     "source": {
+      "$ref": "#/components/schemas/TextSource",
+      "default": {}
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "required": [
+     "id",
+     "kind"
+    ],
+    "title": "Block",
+    "type": "object"
+   },
+   "DroppedCorrection": {
+    "description": "A person's answer the new collection could not keep, because no block has the same kind, segment and text.",
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "answer": {
+      "enum": [
+       "stated",
+       "denied",
+       "possible",
+       "unlikely",
+       "unclear"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "corrected_by": {
+      "title": "Corrected By",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "segment",
+       "other",
+       "profile"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "segment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Segment"
+     }
+    },
+    "required": [
+     "kind",
+     "segment",
+     "activity",
+     "answer",
+     "note",
+     "corrected_by"
+    ],
+    "title": "DroppedCorrection",
+    "type": "object"
+   },
+   "Item": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "added_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Added By"
+     },
+     "block": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Block"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "doc_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Year"
+     },
+     "effect": {
+      "enum": [
+       "for",
+       "against",
+       "neutral",
+       "open"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "fit",
+       "passage",
+       "published",
+       "analyst"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "rejected_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejected By"
+     },
+     "share_high_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share High Pct"
+     },
+     "share_low_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Low Pct"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "activity",
+     "effect",
+     "kind"
+    ],
+    "title": "Item",
+    "type": "object"
+   },
+   "RevenueAmount": {
+    "properties": {
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "title": "RevenueAmount",
+    "type": "object"
+   },
+   "TextSource": {
+    "description": "Where a text stands. `doc_year` is the financial year the document reports on, None when it is unknown.",
+    "properties": {
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "doc_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Year"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     }
+    },
+    "title": "TextSource",
+    "type": "object"
+   },
+   "ActivityVerdict": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "changed_since_confirmed": {
+      "title": "Changed Since Confirmed",
+      "type": "boolean"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "confirmed": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VerdictConfirmation"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "evidence_outdated": {
+      "default": false,
+      "title": "Evidence Outdated",
+      "type": "boolean"
+     },
+     "fits": {
+      "items": {
+       "$ref": "#/components/schemas/JudgedFit"
+      },
+      "title": "Fits",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Item"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reasons": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SearchSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "verdict": {
+      "enum": [
+       "no_statement",
+       "involved",
+       "limited",
+       "not_involved_stated",
+       "not_involved_derived"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "activity",
+     "name",
+     "fits",
+     "items",
+     "search",
+     "confirmed",
+     "changed_since_confirmed"
+    ],
+    "title": "ActivityVerdict",
+    "type": "object"
+   },
+   "InvolvementOverview": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/ActivityVerdict"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "blocks": {
+      "items": {
+       "$ref": "#/components/schemas/Block"
+      },
+      "title": "Blocks",
+      "type": "array"
+     },
+     "collected_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collected At"
+     },
+     "collection": {
+      "enum": [
+       "none",
+       "running",
+       "failed",
+       "done"
+      ],
+      "title": "Collection",
+      "type": "string"
+     },
+     "collection_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collection Error"
+     },
+     "dropped_corrections": {
+      "items": {
+       "$ref": "#/components/schemas/DroppedCorrection"
+      },
+      "title": "Dropped Corrections",
+      "type": "array"
+     },
+     "evidence_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Version"
+     },
+     "newer_year_available": {
+      "title": "Newer Year Available",
+      "type": "boolean"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "integer"
+     },
+     "unexplained_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unexplained Pct"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "year",
+     "newer_year_available",
+     "collection",
+     "evidence_version",
+     "rules_version",
+     "unexplained_pct",
+     "blocks",
+     "dropped_corrections",
+     "activities"
+    ],
+    "title": "InvolvementOverview",
+    "type": "object"
+   },
+   "JudgedFit": {
+    "description": "A fit as the rules read it: `answer` is the one after the signals, `level` how sure an `unlikely` is.",
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "answer": {
+      "enum": [
+       "stated",
+       "denied",
+       "possible",
+       "unlikely",
+       "unclear"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "block": {
+      "title": "Block",
+      "type": "string"
+     },
+     "corrected_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrected By"
+     },
+     "entailment": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entailment"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     }
+    },
+    "required": [
+     "block",
+     "activity",
+     "answer",
+     "level"
+    ],
+    "title": "JudgedFit",
+    "type": "object"
+   },
+   "RulesPreview": {
+    "description": "Number of verdicts per kind over the newest year of every company with evidence.",
+    "properties": {
+     "after": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "no_statement",
+        "involved",
+        "limited",
+        "not_involved_stated",
+        "not_involved_derived"
+       ]
+      },
+      "title": "After",
+      "type": "object"
+     },
+     "before": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "no_statement",
+        "involved",
+        "limited",
+        "not_involved_stated",
+        "not_involved_derived"
+       ]
+      },
+      "title": "Before",
+      "type": "object"
+     }
+    },
+    "required": [
+     "before",
+     "after"
+    ],
+    "title": "RulesPreview",
+    "type": "object"
+   },
+   "SearchSummary": {
+    "properties": {
+     "documents": {
+      "title": "Documents",
+      "type": "integer"
+     },
+     "passages": {
+      "title": "Passages",
+      "type": "integer"
+     },
+     "search_complete": {
+      "title": "Search Complete",
+      "type": "boolean"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "words",
+     "documents",
+     "passages",
+     "search_complete"
+    ],
+    "title": "SearchSummary",
+    "type": "object"
+   },
+   "FitCorrection": {
+    "properties": {
+     "answer": {
+      "enum": [
+       "stated",
+       "denied",
+       "possible",
+       "unlikely"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "answer",
+     "note"
+    ],
+    "title": "FitCorrection",
+    "type": "object"
+   },
+   "NewItem": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "doc_year": {
+      "anyOf": [
+       {
+        "maximum": 2100.0,
+        "minimum": 1900.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Year"
+     },
+     "effect": {
+      "enum": [
+       "for",
+       "against",
+       "neutral",
+       "open"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "pattern": "^https?://\\S+$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "activity",
+     "effect",
+     "note"
+    ],
+    "title": "NewItem",
+    "type": "object"
+   },
+   "SeenVerdict": {
+    "description": "What the person confirms: the verdict they read, and the versions it came from.",
+    "properties": {
+     "evidence_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Version"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "integer"
+     },
+     "verdict": {
+      "enum": [
+       "no_statement",
+       "involved",
+       "limited",
+       "not_involved_stated",
+       "not_involved_derived"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "rules_version",
+     "evidence_version"
+    ],
+    "title": "SeenVerdict",
+    "type": "object"
+   },
+   "VerdictConfirmation": {
+    "properties": {
+     "confirmed_at": {
+      "title": "Confirmed At",
+      "type": "string"
+     },
+     "confirmed_by": {
+      "title": "Confirmed By",
+      "type": "string"
+     },
+     "evidence_version": {
+      "title": "Evidence Version",
+      "type": "integer"
+     },
+     "item_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Item Ids",
+      "type": "array"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "rules_version": {
+      "title": "Rules Version",
+      "type": "integer"
+     },
+     "verdict": {
+      "enum": [
+       "no_statement",
+       "involved",
+       "limited",
+       "not_involved_stated",
+       "not_involved_derived"
+      ],
+      "title": "Verdict",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verdict",
+     "reasons",
+     "rules_version",
+     "evidence_version",
+     "item_ids",
+     "confirmed_by",
+     "confirmed_at"
+    ],
+    "title": "VerdictConfirmation",
+    "type": "object"
+   },
+   "Activity": {
+    "properties": {
+     "definition": {
+      "minLength": 1,
+      "title": "Definition",
+      "type": "string"
+     },
+     "id": {
+      "pattern": "^[a-z0-9_]+$",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "published_ids": {
+      "additionalProperties": {
+       "enum": [
+        "proves",
+        "proves_part",
+        "includes",
+        "covers"
+       ],
+       "type": "string"
+      },
+      "default": {},
+      "title": "Published Ids",
+      "type": "object"
+     },
+     "related_nace": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Related Nace",
+      "type": "array"
+     },
+     "search_words": {
+      "items": {
+       "minLength": 1,
+       "pattern": "^[^\"]*$",
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Search Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "definition",
+     "search_words",
+     "related_nace"
+    ],
+    "title": "Activity",
+    "type": "object"
+   },
+   "RulesVersion": {
+    "properties": {
+     "accept_denial": {
+      "title": "Accept Denial",
+      "type": "boolean"
+     },
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/Activity"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "denial_max_age_years": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Denial Max Age Years",
+      "type": "integer"
+     },
+     "involved_above_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Involved Above Pct",
+      "type": "number"
+     },
+     "max_unexplained_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Max Unexplained Pct",
+      "type": "number"
+     },
+     "min_confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Min Confidence",
+      "type": "string"
+     },
+     "nli_threshold": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Nli Threshold",
+      "type": "number"
+     },
+     "open_wording": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Open Wording",
+      "type": "array"
+     },
+     "require_search": {
+      "title": "Require Search",
+      "type": "boolean"
+     },
+     "saved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved At"
+     },
+     "saved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved By"
+     },
+     "use_profile": {
+      "title": "Use Profile",
+      "type": "boolean"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "involved_above_pct",
+     "accept_denial",
+     "denial_max_age_years",
+     "max_unexplained_pct",
+     "min_confidence",
+     "use_profile",
+     "require_search",
+     "nli_threshold",
+     "open_wording",
+     "activities",
+     "version"
+    ],
+    "title": "RulesVersion",
+    "type": "object"
+   },
+   "VerdictRules": {
+    "properties": {
+     "accept_denial": {
+      "title": "Accept Denial",
+      "type": "boolean"
+     },
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/Activity"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "denial_max_age_years": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Denial Max Age Years",
+      "type": "integer"
+     },
+     "involved_above_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Involved Above Pct",
+      "type": "number"
+     },
+     "max_unexplained_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Max Unexplained Pct",
+      "type": "number"
+     },
+     "min_confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Min Confidence",
+      "type": "string"
+     },
+     "nli_threshold": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Nli Threshold",
+      "type": "number"
+     },
+     "open_wording": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Open Wording",
+      "type": "array"
+     },
+     "require_search": {
+      "title": "Require Search",
+      "type": "boolean"
+     },
+     "use_profile": {
+      "title": "Use Profile",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "involved_above_pct",
+     "accept_denial",
+     "denial_max_age_years",
+     "max_unexplained_pct",
+     "min_confidence",
+     "use_profile",
+     "require_search",
+     "nli_threshold",
+     "open_wording",
+     "activities"
+    ],
+    "title": "VerdictRules",
     "type": "object"
    },
    "AcceptedYear": {
@@ -93454,6 +94739,65 @@
     ]
    }
   },
+  "/api/companies/{ref}/involvement": {
+   "get": {
+    "description": "Every activity with its proposed verdict and the evidence behind it; by default of the newest year with evidence.",
+    "operationId": "get_involvement_api_companies__ref__involvement_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InvolvementOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Involvement",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
   "/api/companies/{ref}/involvement/collect": {
    "post": {
     "description": "Starts collecting the evidence for what the company does and does not do, for its newest year with revenue by segment.",
@@ -93492,6 +94836,302 @@
      }
     },
     "summary": "Collect Involvement Evidence",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/fits/{block}/{activity}": {
+   "put": {
+    "description": "Replaces the model's answer whether the activity can be part of the block.",
+    "operationId": "correct_involvement_fit_api_companies__ref__involvement_fits__block___activity__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "block",
+      "required": true,
+      "schema": {
+       "title": "Block",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "activity",
+      "required": true,
+      "schema": {
+       "title": "Activity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FitCorrection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Correct Involvement Fit",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/items": {
+   "post": {
+    "operationId": "add_involvement_item_api_companies__ref__involvement_items_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewItem"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Item"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Involvement Item",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/items/{item_id}": {
+   "put": {
+    "description": "Rejects an item, or takes the rejection back. A rejected item no longer counts.",
+    "operationId": "reject_involvement_item_api_companies__ref__involvement_items__item_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemRejection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reject Involvement Item",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/{activity}/confirm": {
+   "post": {
+    "operationId": "confirm_involvement_verdict_api_companies__ref__involvement__activity__confirm_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "activity",
+      "required": true,
+      "schema": {
+       "title": "Activity",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeenVerdict"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VerdictConfirmation"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Confirm Involvement Verdict",
     "tags": [
      "companies"
     ]
@@ -109256,6 +110896,108 @@
     "summary": "Post Withdraw",
     "tags": [
      "inbox"
+    ]
+   }
+  },
+  "/api/involvement/rules": {
+   "get": {
+    "operationId": "get_involvement_rules_api_involvement_rules_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Involvement Rules",
+    "tags": [
+     "companies"
+    ]
+   },
+   "put": {
+    "operationId": "save_involvement_rules_api_involvement_rules_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Involvement Rules",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/involvement/rules/preview": {
+   "post": {
+    "description": "How many verdicts of each kind there would be with these rules. Saves nothing.",
+    "operationId": "preview_involvement_rules_api_involvement_rules_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerdictRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulesPreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Involvement Rules",
+    "tags": [
+     "companies"
     ]
    }
   },

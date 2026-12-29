@@ -321,7 +321,7 @@ def test_published_revenue_makes_items(world):  # AC-14, AC-15, AC-69
     evidence = world.collect()
     assert sorted((i.activity, i.effect, i.share_high_pct, i.doc_year) for i in evidence.items) == [
         ("carbon_intensive_power", "for", 10, 2025), ("gas", "open", 10, 2025), ("oil", "open", 10, 2025),
-        ("thermal_coal", "open", 10, 2025), ("tobacco", "against", 0, 2025), ("tobacco_trade", "against", 0, 2025)]
+        ("thermal_coal", "open", 10, 2025), ("tobacco", "against", 0, 2025), ("tobacco_trade", "neutral", 0, 2025)]
 
 
 def test_a_new_collection_keeps_a_rejection(world):

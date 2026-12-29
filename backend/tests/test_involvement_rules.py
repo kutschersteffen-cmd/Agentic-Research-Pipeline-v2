@@ -8,7 +8,7 @@ from arp.domains.argus.involvement import collect, items, merge, reading
 from arp.domains.argus.involvement.documents import document_year
 from arp.domains.argus.involvement.items import PublishedRevenue
 from arp.domains.argus.involvement.level import judge
-from arp.domains.argus.involvement.model import Amount, Block, Evidence, Fit, Item, Passage, SearchRecord, Source
+from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, Passage, RevenueAmount, SearchRecord, TextSource
 from arp.domains.argus.involvement.rules import standard_rules
 from arp.schemas.segment_fields import ACTIVITIES
 
@@ -56,11 +56,12 @@ def test_the_activities_use_every_published_id():
     meaning = {(p, a.id): how for a in RULES.activities for p, how in a.published_ids.items()}
     assert {p for p, _ in meaning} == set(ACTIVITIES)
     assert {how: {k for k, v in meaning.items() if v == how} for how in meaning.values()} == {
-        "covers": {("coal_power", "thermal_coal"), ("oil_gas_production", "oil"), ("oil_gas_production", "gas")},
-        "includes": {(p, a) for p in ("tobacco", "palm_oil") for a in (p, f"{p}_trade")},
-        "proves": {("thermal_coal_mining", "thermal_coal"), ("gambling", "gambling"), ("controversial_weapons", "controversial_weapons"),
+        "covers": {("coal_power", "thermal_coal"), ("oil_gas_production", "oil"), ("oil_gas_production", "gas"),
+                   ("tobacco", "tobacco_trade"), ("palm_oil", "palm_oil_trade")},
+        "includes": {("tobacco", "tobacco"), ("palm_oil", "palm_oil")},
+        "proves": {("gambling", "gambling"), ("controversial_weapons", "controversial_weapons"),
                    ("conventional_weapons", "other_defence")},
-        "proves_part": {("coal_power", "carbon_intensive_power"), ("nuclear_power", "nuclear_power"), ("unconventional_oil_gas", "unconventional_oil_gas")}}
+        "proves_part": {("thermal_coal_mining", "thermal_coal"), ("coal_power", "carbon_intensive_power"), ("nuclear_power", "nuclear_power"), ("unconventional_oil_gas", "unconventional_oil_gas")}}
     assert all(a.definition and a.search_words and len(a.search_words) == len(set(a.search_words)) for a in RULES.activities)
 
 
@@ -109,14 +110,14 @@ def test_what_a_document_of_another_year_still_shows(effect, doc_year, expected)
 
 @pytest.mark.parametrize(("sort", "expected"), [("sells", "for"), ("denied", "against"), ("own_use", "neutral"), ("mention", "neutral"), (None, "open")])
 def test_the_sort_of_a_passage_decides_its_effect(sort, expected):  # AC-13
-    passage = Passage(chunk_id="c", text="All of it.", source=Source(doc_id="d", doc_year=2025, page=4), sort=sort, quote=sort and "of it")
+    passage = Passage(chunk_id="c", text="All of it.", source=TextSource(doc_id="d", doc_year=2025, page=4), sort=sort, quote=sort and "of it")
     (item,) = items.passage_items([SearchRecord(activity="gas", words=[], documents=1, passages=[passage], search_complete=True)], 2025)
     assert (item.effect, item.quote, item.doc_id, item.page) == (expected, "of it" if sort else "All of it.", "d", 4)
 
 
 def _published(published_id, low, high, group=1000.0):
-    revenue = PublishedRevenue(published_id, low and Amount(value=low[0], unit="EUR"), high and Amount(value=high[0], unit="EUR"), None, Source(doc_year=2025))
-    out = items.published_items([revenue], RULES.activities, group and Amount(value=group, unit="EUR"), 2025)
+    revenue = PublishedRevenue(published_id, low and RevenueAmount(value=low[0], unit="EUR"), high and RevenueAmount(value=high[0], unit="EUR"), None, TextSource(doc_year=2025))
+    out = items.published_items([revenue], RULES.activities, group and RevenueAmount(value=group, unit="EUR"), 2025)
     return sorted((i.activity, i.effect, i.share_low_pct, i.share_high_pct) for i in out)
 
 
@@ -125,7 +126,7 @@ def test_oil_and_gas_revenue_proves_neither():  # AC-14
 
 
 def test_a_zero_amount_speaks_against_the_activity():  # AC-15
-    assert _published("tobacco", (0,), (0,)) == [("tobacco", "against", 0, 0), ("tobacco_trade", "against", 0, 0)]
+    assert _published("tobacco", (0,), (0,)) == [("tobacco", "against", 0, 0), ("tobacco_trade", "neutral", 0, 0)]
 
 
 def test_tobacco_revenue_does_not_say_who_made_it():  # AC-78
@@ -133,7 +134,7 @@ def test_tobacco_revenue_does_not_say_who_made_it():  # AC-78
 
 
 def test_no_coal_mining_says_nothing_about_coal_trade():  # AC-79
-    assert _published("thermal_coal_mining", (0,), (0,)) == [("thermal_coal", "against", 0, 0)]
+    assert _published("thermal_coal_mining", (0,), (0,)) == [("thermal_coal", "neutral", 0, 0)]  # it may still transport coal
 
 
 def test_a_zero_of_an_id_that_is_not_as_wide_as_the_activity_says_nothing_about_it():
@@ -168,6 +169,8 @@ def test_a_share_needs_the_same_unit_and_group_revenue():
     ("Annual report 2024/2025", "", 2025), ("Climate strategy 2030", "", None), ("Report 2025, targets 2099", "", 2025),
     ("Product page", "Since 2012 we sell lignite. © 2019", None), ("Page", "Our plan for 2030", None),
     ("Page", "Since 2012 we report growing sales of lignite", None), ("Page", "We report 2019 sales of lignite", None),
+    ("Page", "Since 2012 group accounts for 40 % of sales", None), ("report.pdf", "Annual Report & Accounts 2024", 2024),
+    ("report.pdf", "Annual Report FY 2024", 2024), ("report.pdf", "Integrierter Bericht 2024", 2024),
     ("report.pdf", "Annual Report and Accounts 2024", 2024), ("report.pdf", "Integrated Annual Report for the financial year 2024", 2024),
     ("Page", "Annual Report 2099", None),
     ("Page", "Annual Report 2023, Annual Report 2024", None), ("report.pdf", "Acme", None)])
@@ -193,7 +196,7 @@ def test_rejections_and_an_analysts_items_are_kept():
 
 
 def test_rejecting_one_published_amount_leaves_the_other_of_the_same_sentence():
-    amount, source = Amount(value=50, unit="EUR"), Source(doc_id="ar", doc_year=2025)
+    amount, source = RevenueAmount(value=50, unit="EUR"), TextSource(doc_id="ar", doc_year=2025)
     revenue = [PublishedRevenue(p, amount, amount, "Coal mining and coal power brought 50 each.", source) for p in ("thermal_coal_mining", "coal_power")]
 
     def thermal_coal() -> list[Item]:
@@ -216,5 +219,5 @@ def test_a_corrected_fit_follows_its_block_and_is_listed_when_the_text_changed()
 
 
 def test_an_amount_the_model_read_is_stored_in_the_published_unit():
-    assert collect._canonical(12.5, "EUR million") == Amount(value=12_500_000, unit="EUR")
+    assert collect._canonical(12.5, "EUR million") == RevenueAmount(value=12_500_000, unit="EUR")
     assert collect._canonical(None, "EUR") is None
