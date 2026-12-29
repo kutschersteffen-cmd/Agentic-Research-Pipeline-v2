@@ -1,3 +1,5 @@
+import { HiddenRows } from "../../../components/ui/HiddenRows";
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import { Suspense, lazy, useContext, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -103,7 +105,8 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
       {error && <p className="error-text" role="alert">{detailOf(error)}</p>}
       {companies.length > 0 && <CompanyTable year={year} companies={shown} total={companies.length} openId={open ? open.company_uuid : null} mayChange={mayChange} seesHoldings={list.held_companies !== null} onOpen={(id) => setPanel({ id, show: "profile" })} />}
       {companies.length > 0 && shown.length === 0 && <p className="muted">No company matches the filters.</p>}
-      {scope === "held" && held.isPending && <p className="muted loading" role="status">Loading…</p>}
+      <HiddenRows hidden={companies.length - shown.length} unit={["company is", "companies are"]} onShowAll={() => { setFilters({}); setState("all"); }} />
+      {scope === "held" && held.isPending && <RowsLoading rows={10} what="Loading…" compact />}
       {none && <EmptyCard title={`There is no engagement list for ${year} yet.`}>{mayChange && !past && <button type="button" onClick={onLoad}><Icon name="Upload" />Load list</button>}</EmptyCard>}
       {companies.some((c) => c.simulated) && <p className="muted">Some entries are example data.</p>}
       {open && panel.show === "profile" && (

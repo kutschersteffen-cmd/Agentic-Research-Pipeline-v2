@@ -48,10 +48,6 @@
 .inbox-nothing p { margin: 0 0 8px; color: var(--arp-ink2); }
 .inbox-failed { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-block: 1px solid var(--arp-line); }
 .inbox-failed p { margin: 2px 0 0; color: var(--arp-ink2); }
-.inbox-skeleton { display: grid; border-top: 1px solid var(--arp-line); }
-.inbox-skeleton i { display: flex; align-items: center; box-sizing: border-box; height: 56px; border-bottom: 1px solid var(--arp-line); }
-.inbox-skeleton i::before { content: ""; width: 38%; height: 10px; border-radius: 3px; background: var(--arp-hover); }
-.inbox-skeleton i:nth-child(even)::before { width: 52%; }
 
 /* Buttons of Home, the Inbox and its panel: one filled, the rest outlined. */
 .ibx-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -112,7 +108,7 @@
 .home .page-bar + h2, .home .page-bar + .home-head h2 { margin-top: 4px; }
 .home-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .home-head a { color: var(--arp-teal); font-size: 14px; text-decoration: none; white-space: nowrap; }
-.home-head + .inbox-skeleton { height: 296px; } /* the head and five rows of the table that comes */
+.home-head + .ui-rows { height: 296px; } /* the head and five rows of the table that comes */
 .home-none { margin: 0; color: var(--arp-ink3); }
 .home-runs { --scroll-h: 320px; }
 .home-runs :is(th, td):nth-child(2) { width: 150px; }
@@ -153,7 +149,7 @@
   .home-runs :is(th, td):nth-child(3) { width: 150px; }
   .home-progress { grid-template-columns: 1fr; gap: 4px; }
   .home-tasks tbody tr:nth-child(n + 5) { display: none; }
-  .home-head + .inbox-skeleton { height: auto; }
+  .home-head + .ui-rows { height: auto; }
   .home-start li { grid-template-columns: 20px 1fr; }
   .home-start li a { grid-column: 2; justify-self: start; }
   .inbox .step-tabs { overflow-x: auto; }

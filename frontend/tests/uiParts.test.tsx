@@ -7,6 +7,7 @@ import { Select } from "../src/components/ui/Select";
 import { Toast, type Said } from "../src/components/ui/Toast";
 import { Tooltips } from "../src/components/ui/Tooltips";
 import { HOLD_MS, HoldButton } from "../src/components/ui/HoldButton";
+import { HiddenRows } from "../src/components/ui/HiddenRows";
 
 afterEach(cleanup);
 
@@ -206,4 +207,14 @@ describe("hold to act", () => {
     act(() => void vi.advanceTimersByTime(HOLD_MS * 2));
     expect(act_).not.toHaveBeenCalled();
   });
+});
+
+it("says how many rows the filters hide, and nothing when they hide none", () => {
+  const all = vi.fn();
+  const { container, rerender } = render(<HiddenRows hidden={1} unit={["company is", "companies are"]} onShowAll={all} />);
+  expect(screen.getByRole("status").textContent).toBe("1 company is hidden by filters.");
+  fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+  expect(all).toHaveBeenCalledOnce();
+  rerender(<HiddenRows hidden={0} unit={["company is", "companies are"]} onShowAll={all} />);
+  expect(container.innerHTML).toBe("");
 });
