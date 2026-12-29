@@ -1,0 +1,7503 @@
+{
+ "schema_id": "sch_facts_esg_sector",
+ "name": "ESG sector facts",
+ "description": "Production, land, pollution, materials, energy, transport, building and other facts that matter only in certain industries, one entry per object the report names.",
+ "sector_codes": [],
+ "doc_types": [],
+ "object_types": [
+  {
+   "type_id": "sector_intensity",
+   "name": "Emission intensity of the sector",
+   "standard_refs": [
+    "ESRS E1-6",
+    "TPI Carbon Performance"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is one emission intensity in the unit usual for the sector, for example per tonne of product, per kilowatt hour, per passenger kilometre, per vehicle or per square metre. Name it by measure and denominator as printed. A gross and a net intensity are two objects; put the word in the name. An intensity per revenue is no object here.",
+   "search_queries": [
+    "emission intensity per tonne of product",
+    "carbon intensity per kWh generated",
+    "CO2 per passenger kilometre tonne kilometre",
+    "emissions per barrel of oil equivalent",
+    "specific CO2 emissions key figures table",
+    "intensity of energy sold gCO2e per MJ",
+    "greenhouse gas intensity kg CO2e per BOE per tonne ammonia",
+    "GHG intensity target progress operational emissions"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "20",
+    "23",
+    "241",
+    "242",
+    "2431",
+    "2432",
+    "29",
+    "351",
+    "352",
+    "49",
+    "50",
+    "51",
+    "53",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "sm_value",
+     "name": "Sector emission intensity",
+     "type": "number",
+     "definition": "The printed intensity of the year with its full unit.",
+     "keywords": [
+      "intensity",
+      "per tonne",
+      "per kWh"
+     ],
+     "not_to_use": "a target, a figure per revenue, or a change in percent",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s01",
+       "formula": "0.333333 * year_before([Sector emission intensity]) <= [Sector emission intensity] <= 3 * year_before([Sector emission intensity])",
+       "examples": [
+        {
+         "values": {
+          "sm_value": 100,
+          "sm_value@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "sm_value": 100000,
+          "sm_value@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sm_metric",
+     "name": "Name of the measure",
+     "type": "string",
+     "definition": "Name of the measure as printed, with its denominator.",
+     "keywords": [
+      "specific",
+      "intensity"
+     ],
+     "not_to_use": "a name you make up"
+    },
+    {
+     "id": "sm_boundary",
+     "name": "Boundary of the measure",
+     "type": "string",
+     "definition": "What the measure covers by the table title or note, for example scopes, own plants only, or life cycle.",
+     "keywords": [
+      "includes",
+      "covers",
+      "Scope"
+     ],
+     "not_to_use": "a boundary you conclude"
+    }
+   ]
+  },
+  {
+   "type_id": "product_output",
+   "name": "Production volume",
+   "standard_refs": [
+    "GRI 11",
+    "IFRS S2 industry guidance"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is one product or product group with the amount produced. Name it as printed, for example 'Cement', 'Crude steel' or 'Total oil and gas'. The total over all products is an object of its own. When the report prints two bases, for example own plants and equity share, each is an object of its own with the basis in its name.",
+   "search_queries": [
+    "production volume by product tonnes",
+    "units produced in the year",
+    "production by business segment key operating data",
+    "barrels of oil equivalent per day production",
+    "output volumes five-year summary",
+    "unit sales new vehicles systems sold deliveries",
+    "beverages food pharmaceuticals production volume kilolitres",
+    "production by country equity share total liquids and gas"
+   ],
+   "counter_queries": [
+    "does not disclose production volumes"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "23",
+    "241",
+    "242",
+    "2431",
+    "2432",
+    "25",
+    "261",
+    "264",
+    "265",
+    "266",
+    "27",
+    "28",
+    "29",
+    "30",
+    "31",
+    "32",
+    "33",
+    "7210",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "pd_volume",
+     "name": "Amount produced",
+     "type": "number",
+     "definition": "Amount produced in the year with its unit as printed, for example million tonnes, units or barrels per day.",
+     "keywords": [
+      "production",
+      "produced",
+      "output"
+     ],
+     "not_to_use": "sales, deliveries, capacity or a plan for a later year",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s02",
+       "formula": "0.2 * year_before([Amount produced]) <= [Amount produced] <= 5 * year_before([Amount produced])",
+       "examples": [
+        {
+         "values": {
+          "pd_volume": 100,
+          "pd_volume@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pd_volume": 100000,
+          "pd_volume@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pd_boundary",
+     "name": "Boundary of the production",
+     "type": "string",
+     "definition": "What the figure covers, for example own plants, equity share, or with joint ventures.",
+     "keywords": [
+      "net",
+      "equity share",
+      "including joint ventures"
+     ],
+     "not_to_use": "a boundary you conclude"
+    },
+    {
+     "id": "pd_product",
+     "name": "Product",
+     "type": "string",
+     "definition": "The product as the report names it.",
+     "keywords": [
+      "product"
+     ],
+     "not_to_use": "a brand when the report states the figure for the whole product group"
+    }
+   ]
+  },
+  {
+   "type_id": "commodity",
+   "name": "Raw material linked to nature",
+   "standard_refs": [
+    "SBTN High Impact Commodity List",
+    "ESRS E4",
+    "Accountability Framework"
+   ],
+   "dated": true,
+   "max_pages": 18,
+   "description": "One object is one raw material from farming, forestry or the wild that the company buys, for example palm oil, soy, cattle, cocoa, cotton or wood fibre. Name it as printed. A group such as 'forest-risk commodities' is an object of its own when the report states a figure for it.",
+   "search_queries": [
+    "deforestation- and conversion-free share palm oil soy cattle cocoa coffee",
+    "certified sustainable sourcing share of raw materials",
+    "high impact commodities sourcing volumes tonnes",
+    "countries of origin raw materials",
+    "cut-off date deforestation 2020",
+    "RSPO FSC Rainforest Alliance certified percent",
+    "sustainably sourced cotton share",
+    "progress no deforestation commitment supply chain"
+   ],
+   "counter_queries": [
+    "does not source commodities linked to deforestation"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "47"
+   ],
+   "features": [
+    {
+     "id": "cm_amount_t",
+     "name": "Amount bought",
+     "type": "number",
+     "definition": "Amount of this raw material bought or used in the year.",
+     "keywords": [
+      "volume",
+      "tonnes sourced"
+     ],
+     "unit": "t",
+     "not_to_use": "the amount of the finished product",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s03",
+       "formula": "0.1 * year_before([Amount bought]) <= [Amount bought] <= 10 * year_before([Amount bought])",
+       "only_if": "[Amount bought] > 0 and year_before([Amount bought]) > 0",
+       "examples": [
+        {
+         "values": {
+          "cm_amount_t": 100,
+          "cm_amount_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cm_amount_t": 100000,
+          "cm_amount_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cm_dcf_pct",
+     "name": "Deforestation-free share",
+     "type": "percentage",
+     "definition": "Printed share of this raw material that is free of deforestation, or of deforestation and conversion.",
+     "keywords": [
+      "deforestation-free",
+      "conversion-free",
+      "DCF"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a certified share, a traceable share, or the target for a later year"
+    },
+    {
+     "id": "cm_dcf_cutoff_year",
+     "name": "Cut-off year for deforestation",
+     "type": "number",
+     "definition": "Year after which cleared land no longer counts as deforestation-free.",
+     "keywords": [
+      "cut-off date"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the year the target is to be reached",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s04",
+       "formula": "[Cut-off year for deforestation] <= 2025",
+       "examples": [
+        {
+         "values": {
+          "cm_dcf_cutoff_year": 2020
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cm_dcf_cutoff_year": 2030
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cm_dcf_verified",
+     "name": "Deforestation-free share verified",
+     "type": "boolean",
+     "definition": "True when the report says that a third party checked the share; false when it says it was not checked.",
+     "keywords": [
+      "verified",
+      "third party"
+     ],
+     "not_to_use": "assurance of the whole report without a word on this share",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s05",
+       "formula": "found([Deforestation-free share])",
+       "only_if": "found([Deforestation-free share verified])",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "cm_dcf_verified": true,
+          "cm_dcf_pct": 95
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cm_dcf_verified": true
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cm_sustainable_pct",
+     "name": "Certified or sustainable share",
+     "type": "percentage",
+     "definition": "Printed share of this raw material that is certified or sourced under the company's sustainability programme.",
+     "keywords": [
+      "certified",
+      "sustainably sourced",
+      "responsibly sourced"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the target; the deforestation-free share"
+    },
+    {
+     "id": "cm_certification",
+     "name": "Certificate for the raw material",
+     "type": "string",
+     "definition": "Certificates or programmes the report names for this raw material.",
+     "keywords": [
+      "RSPO",
+      "FSC",
+      "Rainforest Alliance",
+      "certified"
+     ],
+     "not_to_use": "a certificate for a site or for the finished product"
+    },
+    {
+     "id": "cm_high_impact",
+     "name": "High-impact raw material",
+     "type": "boolean",
+     "definition": "True when the report itself calls the raw material high impact, high risk or critical for forests or nature.",
+     "keywords": [
+      "high impact",
+      "forest-risk",
+      "priority commodity"
+     ],
+     "not_to_use": "your own knowledge of the raw material"
+    },
+    {
+     "id": "cm_origin",
+     "name": "Countries of origin",
+     "type": "string",
+     "definition": "Countries or regions the raw material comes from.",
+     "keywords": [
+      "sourced from",
+      "origin"
+     ],
+     "not_to_use": "the country of the company's own factory"
+    },
+    {
+     "id": "cm_name",
+     "name": "Raw material",
+     "type": "string",
+     "definition": "The raw material as the report names it.",
+     "keywords": [
+      "raw material",
+      "commodity"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "land_use",
+   "name": "Land the company uses",
+   "standard_refs": [
+    "ESRS E4-5",
+    "TNFD C1.0"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one kind of land the company owns, leases or manages, or the total. Name it as printed, for example 'Total land under management', 'Disturbed land' or 'Sealed area'.",
+   "search_queries": [
+    "total land owned leased managed hectares",
+    "land footprint disturbed area rehabilitated area",
+    "sealed area nature-oriented area hectares",
+    "area of quarries mines plantations forest land",
+    "total spatial footprint"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "23",
+    "242",
+    "2432",
+    "351",
+    "36",
+    "37",
+    "41",
+    "42",
+    "43",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "lu_area",
+     "name": "Area",
+     "type": "number",
+     "definition": "Area at the end of the year with the unit as printed.",
+     "keywords": [
+      "hectares",
+      "acres",
+      "km2"
+     ],
+     "unit": "m2",
+     "not_to_use": "floor area of buildings; an area restored for others",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s06",
+       "formula": "0.2 * year_before([Area]) <= [Area] <= 5 * year_before([Area])",
+       "examples": [
+        {
+         "values": {
+          "lu_area": 100,
+          "lu_area@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "lu_area": 100000,
+          "lu_area@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "lu_category",
+     "name": "Kind of land",
+     "type": "enum",
+     "definition": "What the area is by the report's own words.",
+     "keywords": [
+      "total land",
+      "sealed",
+      "disturbed"
+     ],
+     "values": [
+      "total",
+      "built_or_sealed",
+      "disturbed",
+      "mining_or_quarry",
+      "farmland",
+      "forest",
+      "leased_exploration",
+      "nature_area",
+      "other"
+     ],
+     "not_to_use": "a kind you conclude"
+    },
+    {
+     "id": "lu_share_pct",
+     "name": "Share of the total land",
+     "type": "percentage",
+     "definition": "Printed share of this land in the total area.",
+     "keywords": [
+      "share of total area"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of sites",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s07",
+       "formula": "[Share of the total land] = 100",
+       "only_if": "[Kind of land] = \"total\"",
+       "examples": [
+        {
+         "values": {
+          "lu_share_pct": 100,
+          "lu_category": "total"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "lu_share_pct": 20,
+          "lu_category": "total"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "land_conversion",
+   "name": "Nature converted to another use",
+   "standard_refs": [
+    "ESRS E4-5",
+    "TNFD C1.1"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one change of natural land to another use in the year, or the year's total. Name it by place or ecosystem as printed.",
+   "search_queries": [
+    "area of natural ecosystem converted land-use change",
+    "newly disturbed land in the year hectares",
+    "cleared vegetation hectares conversion of forest",
+    "deforestation by own operations"
+   ],
+   "counter_queries": [
+    "no conversion of natural ecosystems",
+    "no land was cleared"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "10",
+    "11",
+    "12",
+    "16",
+    "17",
+    "19",
+    "23",
+    "242",
+    "2432",
+    "41",
+    "42",
+    "43"
+   ],
+   "features": [
+    {
+     "id": "lc_area",
+     "name": "Converted area",
+     "type": "number",
+     "definition": "Natural area converted in the year with the unit as printed. A stated zero is a value.",
+     "keywords": [
+      "converted",
+      "newly disturbed",
+      "cleared"
+     ],
+     "unit": "m2",
+     "not_to_use": "all disturbed land since the start; land bought but not yet changed",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s08",
+       "formula": "found([Ecosystem before])",
+       "only_if": "[Converted area] > 0",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "lc_area": 100,
+          "lc_from": "forest"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "lc_area": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "lc_from",
+     "name": "Ecosystem before",
+     "type": "string",
+     "definition": "Ecosystem that was converted, for example forest or wetland.",
+     "keywords": [
+      "forest",
+      "wetland",
+      "grassland"
+     ],
+     "not_to_use": "an ecosystem you conclude from the country"
+    },
+    {
+     "id": "lc_to",
+     "name": "New use",
+     "type": "string",
+     "definition": "What the land is used for now.",
+     "keywords": [
+      "converted to",
+      "for"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "pollutant",
+   "name": "Pollutants released",
+   "standard_refs": [
+    "ESRS E2-4",
+    "GRI 305-7",
+    "GRI 303-4"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is one substance released to one medium, for example 'NOx to air' or 'Phosphorus to water'. Name it by substance and medium. Greenhouse gases counted in CO2 equivalents are no object.",
+   "search_queries": [
+    "NOx SOx particulate matter VOC emissions to air tonnes",
+    "pollutants to water chemical oxygen demand nitrogen phosphorus",
+    "air pollutants nitrogen oxides sulphur dioxide mercury",
+    "emissions to air and water table",
+    "E-PRTR pollutants released to soil",
+    "discharge to water quality total suspended solids"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "02",
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "242",
+    "2432",
+    "261",
+    "266",
+    "2829",
+    "325",
+    "351",
+    "36",
+    "37",
+    "38",
+    "39",
+    "50",
+    "7210",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "pl_amount_t",
+     "name": "Amount released",
+     "type": "number",
+     "definition": "Amount of the substance released in the year with its unit as printed.",
+     "keywords": [
+      "NOx",
+      "SOx",
+      "tonnes"
+     ],
+     "unit": "t",
+     "not_to_use": "a concentration, an amount per tonne of product, or a legal limit",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s09",
+       "formula": "0.1 * year_before([Amount released]) <= [Amount released] <= 10 * year_before([Amount released])",
+       "only_if": "[Amount released] > 0 and year_before([Amount released]) > 0",
+       "examples": [
+        {
+         "values": {
+          "pl_amount_t": 100,
+          "pl_amount_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pl_amount_t": 100000,
+          "pl_amount_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_sector_s10",
+       "formula": "found([Released to])",
+       "only_if": "found([Amount released])",
+       "examples": [
+        {
+         "values": {
+          "pl_amount_t": 100,
+          "pl_medium": "air"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pl_amount_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pl_substance",
+     "name": "Substance released",
+     "type": "string",
+     "definition": "The substance as printed.",
+     "keywords": [
+      "nitrogen oxides",
+      "particulate matter",
+      "COD"
+     ]
+    },
+    {
+     "id": "pl_medium",
+     "name": "Released to",
+     "type": "enum",
+     "definition": "Where the substance goes.",
+     "keywords": [
+      "to air",
+      "to water",
+      "to soil"
+     ],
+     "values": [
+      "air",
+      "water",
+      "soil",
+      "sewer"
+     ],
+     "not_to_use": "a medium you conclude when the table gives none"
+    }
+   ]
+  },
+  {
+   "type_id": "incident",
+   "name": "Spills and environmental incidents",
+   "standard_refs": [
+    "GRI 306-3",
+    "ESRS E2"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one kind of incident the report counts, or one named serious event. Name it as printed, for example 'Oil spills above one barrel'.",
+   "search_queries": [
+    "number of spills volume spilled barrels",
+    "significant environmental incidents in the year",
+    "loss of primary containment Tier 1 process safety events",
+    "hydrocarbon spills to the environment",
+    "serious environmental incidents number"
+   ],
+   "counter_queries": [
+    "no significant spills",
+    "no major environmental incidents"
+   ],
+   "sector_codes": [
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "19",
+    "20",
+    "21",
+    "242",
+    "2432",
+    "266",
+    "325",
+    "351",
+    "36",
+    "37",
+    "38",
+    "39",
+    "41",
+    "42",
+    "43",
+    "50",
+    "7210",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "ic_count",
+     "name": "Number of incidents",
+     "type": "number",
+     "definition": "Number of incidents of this kind in the year. A stated zero is a value.",
+     "keywords": [
+      "number of spills",
+      "incidents"
+     ],
+     "not_to_use": "accidents at work; incidents per million hours",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "ic_volume",
+     "name": "Volume spilled",
+     "type": "number",
+     "definition": "Volume released with the unit as printed.",
+     "keywords": [
+      "volume",
+      "barrels",
+      "litres"
+     ],
+     "unit": "m3",
+     "not_to_use": "the volume recovered",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s11",
+       "formula": "[Volume spilled] = 0",
+       "only_if": "[Number of incidents] = 0",
+       "examples": [
+        {
+         "values": {
+          "ic_volume": 0,
+          "ic_count": 0
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ic_volume": 50,
+          "ic_count": 0
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ic_kind",
+     "name": "Kind of incident",
+     "type": "enum",
+     "definition": "What happened, by the report's own words.",
+     "keywords": [
+      "spill",
+      "release",
+      "incident"
+     ],
+     "values": [
+      "oil_spill",
+      "chemical_spill",
+      "tailings_or_water_release",
+      "gas_release",
+      "permit_breach",
+      "process_safety",
+      "other"
+     ]
+    },
+    {
+     "id": "ic_severity",
+     "name": "Severity",
+     "type": "string",
+     "definition": "Severity class or word the report uses.",
+     "keywords": [
+      "severity",
+      "Tier 1",
+      "significant",
+      "major"
+     ],
+     "not_to_use": "your own judgement"
+    }
+   ]
+  },
+  {
+   "type_id": "water_stress_measure",
+   "name": "Water stress and what is done",
+   "standard_refs": [
+    "ESRS E3-2",
+    "CDP Water",
+    "TNFD Strategy D"
+   ],
+   "dated": false,
+   "max_pages": 14,
+   "description": "One object is one named site, basin or group of sites for which the report states how scarce water is, or one named measure to save or protect water. Name it as printed.",
+   "search_queries": [
+    "water stress assessment sites WRI Aqueduct high water stress",
+    "measures to reduce water withdrawal recycling at sites",
+    "water management plan water-scarce basins",
+    "list of sites in water-stressed areas"
+   ],
+   "counter_queries": [
+    "no sites in areas of water stress"
+   ],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "19",
+    "20",
+    "21",
+    "241",
+    "242",
+    "2431",
+    "2432",
+    "261",
+    "262",
+    "263",
+    "264",
+    "266",
+    "2829",
+    "325",
+    "351",
+    "61",
+    "63",
+    "7210",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "ws_level",
+     "name": "Water stress level",
+     "type": "enum",
+     "definition": "Level of water stress the report gives.",
+     "keywords": [
+      "high water stress",
+      "extremely high"
+     ],
+     "values": [
+      "extremely_high",
+      "high",
+      "medium_high",
+      "medium",
+      "low",
+      "none"
+     ],
+     "not_to_use": "a level you know from the place"
+    },
+    {
+     "id": "ws_measure",
+     "name": "Water measure",
+     "type": "string",
+     "definition": "What the company does, in one short phrase from the report.",
+     "keywords": [
+      "recycling",
+      "reuse",
+      "closed loop"
+     ],
+     "not_to_use": "a general commitment to save water"
+    },
+    {
+     "id": "ws_place",
+     "name": "Site or basin",
+     "type": "string",
+     "definition": "Site, basin or region the level or the measure is for.",
+     "keywords": [
+      "site",
+      "basin"
+     ],
+     "not_to_use": "the head office"
+    }
+   ]
+  },
+  {
+   "type_id": "substance",
+   "name": "Hazardous substance",
+   "standard_refs": [
+    "ESRS E2-5",
+    "REACH"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one hazardous substance or group of substances in products or processes, for example 'Substances of very high concern' or 'PFAS'. Name it as printed. Substances released to air or water belong to the pollutants.",
+   "search_queries": [
+    "substances of concern substances of very high concern tonnes",
+    "PFAS phase-out products",
+    "hazardous chemicals used amount by hazard class",
+    "share of revenue products containing substances of very high concern",
+    "restricted substances list ZDHC conformance",
+    "replacement of hazardous substances"
+   ],
+   "counter_queries": [
+    "does not use substances of very high concern"
+   ],
+   "sector_codes": [
+    "02",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "20",
+    "21",
+    "261",
+    "264",
+    "266",
+    "275",
+    "2829",
+    "31",
+    "32",
+    "41",
+    "42",
+    "43",
+    "7210",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "hs_amount_t",
+     "name": "Amount of the substance",
+     "type": "number",
+     "definition": "Amount made, used, bought or sold in the year.",
+     "keywords": [
+      "tonnes",
+      "volume"
+     ],
+     "unit": "t",
+     "not_to_use": "hazardous waste",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s12",
+       "formula": "[Amount of the substance] = 0",
+       "only_if": "[Phase-out] = \"done\"",
+       "examples": [
+        {
+         "values": {
+          "hs_amount_t": 0,
+          "hs_phased_out": "done"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "hs_amount_t": 50,
+          "hs_phased_out": "done"
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_sector_s13",
+       "formula": "0.1 * year_before([Amount of the substance]) <= [Amount of the substance] <= 10 * year_before([Amount of the substance])",
+       "only_if": "[Amount of the substance] > 0 and year_before([Amount of the substance]) > 0",
+       "examples": [
+        {
+         "values": {
+          "hs_amount_t": 100,
+          "hs_amount_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "hs_amount_t": 100000,
+          "hs_amount_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hs_revenue_pct",
+     "name": "Revenue share with the substance",
+     "type": "percentage",
+     "definition": "Printed share of revenue from products that contain or are this substance.",
+     "keywords": [
+      "share of sales",
+      "revenue"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of products or of the portfolio by number"
+    },
+    {
+     "id": "hs_class",
+     "name": "Hazard class",
+     "type": "string",
+     "definition": "Hazard class or legal list the report names, for example CMR, SVHC or a GHS class.",
+     "keywords": [
+      "CMR",
+      "SVHC",
+      "GHS"
+     ],
+     "not_to_use": "a class you know yourself"
+    },
+    {
+     "id": "hs_phased_out",
+     "name": "Phase-out",
+     "type": "enum",
+     "definition": "done: no longer used or sold. planned: a date or decision is stated.",
+     "keywords": [
+      "phase-out",
+      "replaced",
+      "eliminated"
+     ],
+     "values": [
+      "done",
+      "partly",
+      "planned",
+      "no"
+     ],
+     "not_to_use": "a wish to reduce without a date or a decision"
+    },
+    {
+     "id": "hs_role",
+     "name": "Role of the company",
+     "type": "enum",
+     "definition": "What the company does with the substance.",
+     "keywords": [
+      "manufacture",
+      "use",
+      "placed on the market"
+     ],
+     "values": [
+      "makes",
+      "uses",
+      "sells",
+      "buys"
+     ],
+     "not_to_use": "a role you conclude"
+    },
+    {
+     "id": "hs_substance",
+     "name": "Substance",
+     "type": "string",
+     "definition": "Substance or group as printed.",
+     "keywords": [
+      "PFAS",
+      "SVHC",
+      "substances of concern"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "recycled_material",
+   "name": "Recycled material used",
+   "standard_refs": [
+    "ESRS E5-4",
+    "GRI 301-2"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one material the company puts into its products, or all materials together. Name it as printed, for example 'Steel', 'Plastics in products' or 'Total materials'. Packaging is no object here.",
+   "search_queries": [
+    "share of recycled content materials used in products",
+    "secondary raw materials recycled input percent",
+    "scrap recycled aluminium steel plastic share",
+    "resource inflows total weight of materials reused recycled components",
+    "alternative raw materials rate",
+    "recycled content in devices products recycled rare earth"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "05",
+    "07",
+    "08",
+    "099",
+    "2023",
+    "21",
+    "23",
+    "241",
+    "242",
+    "2431",
+    "2432",
+    "262",
+    "263",
+    "264",
+    "266",
+    "275",
+    "31",
+    "32",
+    "41",
+    "42",
+    "43",
+    "61",
+    "63",
+    "7210",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "rm_recycled_pct",
+     "name": "Recycled share of the material",
+     "type": "percentage",
+     "definition": "Printed share of this material that comes from recycling.",
+     "keywords": [
+      "recycled content",
+      "secondary materials"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share of the company's own waste that is recycled; a target",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s14",
+       "formula": "about([Recycled share of the material], 100 * [Recycled amount of the material] / [Amount of the material], 2)",
+       "examples": [
+        {
+         "values": {
+          "rm_recycled_pct": 40,
+          "rm_recycled_t": 40,
+          "rm_amount_t": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "rm_recycled_pct": 4,
+          "rm_recycled_t": 40,
+          "rm_amount_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rm_share_pct",
+     "name": "Share in all materials",
+     "type": "percentage",
+     "definition": "Printed share of this material in all materials used.",
+     "keywords": [
+      "share of materials"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "its recycled share"
+    },
+    {
+     "id": "rm_amount_t",
+     "name": "Amount of the material",
+     "type": "number",
+     "definition": "Amount of this material used in the year.",
+     "keywords": [
+      "total weight",
+      "tonnes"
+     ],
+     "unit": "t",
+     "not_to_use": "waste",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "rm_recycled_t",
+     "name": "Recycled amount of the material",
+     "type": "number",
+     "definition": "Amount of this material that comes from recycling.",
+     "keywords": [
+      "recycled",
+      "secondary"
+     ],
+     "unit": "t",
+     "not_to_use": "the company's own waste that is recycled",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s15",
+       "formula": "[Recycled amount of the material] <= 1.01 * [Amount of the material]",
+       "examples": [
+        {
+         "values": {
+          "rm_recycled_t": 40,
+          "rm_amount_t": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "rm_recycled_t": 400,
+          "rm_amount_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rm_material",
+     "name": "Material",
+     "type": "string",
+     "definition": "Material as printed.",
+     "keywords": [
+      "material"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "packaging",
+   "name": "Packaging",
+   "standard_refs": [
+    "ESRS E5-4",
+    "GRI 301"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one packaging material, for example plastic or paper, or packaging in total. Name it as printed.",
+   "search_queries": [
+    "packaging volume tonnes plastic paper glass",
+    "recycled content in packaging post-consumer",
+    "share of recyclable reusable packaging",
+    "single-use plastic in packaging recyclable packaging percent"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "2023",
+    "21",
+    "262",
+    "263",
+    "264",
+    "266",
+    "275",
+    "31",
+    "32",
+    "61",
+    "63",
+    "7210",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "pk_amount_t",
+     "name": "Amount of packaging",
+     "type": "number",
+     "definition": "Amount of this packaging in the year.",
+     "keywords": [
+      "packaging",
+      "tonnes"
+     ],
+     "unit": "t",
+     "not_to_use": "packaging waste of the company's own sites",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s16",
+       "formula": "0.2 * year_before([Amount of packaging]) <= [Amount of packaging] <= 5 * year_before([Amount of packaging])",
+       "examples": [
+        {
+         "values": {
+          "pk_amount_t": 100,
+          "pk_amount_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pk_amount_t": 100000,
+          "pk_amount_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pk_pcr_pct",
+     "name": "Recycled share of the packaging",
+     "type": "percentage",
+     "definition": "Printed share of recycled material in this packaging; the post-consumer share when both are printed.",
+     "keywords": [
+      "post-consumer",
+      "recycled content",
+      "PCR"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share that can be recycled; a target"
+    },
+    {
+     "id": "pk_material",
+     "name": "Packaging material",
+     "type": "string",
+     "definition": "Material as printed.",
+     "keywords": [
+      "plastic",
+      "paper",
+      "glass",
+      "cardboard"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "take_back",
+   "name": "Products taken back",
+   "standard_refs": [
+    "ESRS E5-5",
+    "WEEE"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one take-back programme or one product group taken back. Name it as printed.",
+   "search_queries": [
+    "take-back programme used devices collected tonnes",
+    "products collected for reuse refurbishment recycling",
+    "share of markets with take-back"
+   ],
+   "counter_queries": [
+    "does not take back used products"
+   ],
+   "sector_codes": [
+    "2023",
+    "262",
+    "263",
+    "264",
+    "275",
+    "31",
+    "32",
+    "61",
+    "63"
+   ],
+   "features": [
+    {
+     "id": "tb_collected_t",
+     "name": "Amount taken back",
+     "type": "number",
+     "definition": "Weight of products taken back in the year.",
+     "keywords": [
+      "collected",
+      "taken back"
+     ],
+     "unit": "t",
+     "not_to_use": "waste of the company's own sites",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s17",
+       "formula": "0.1 * year_before([Amount taken back]) <= [Amount taken back] <= 10 * year_before([Amount taken back])",
+       "only_if": "[Amount taken back] > 0 and year_before([Amount taken back]) > 0",
+       "examples": [
+        {
+         "values": {
+          "tb_collected_t": 100,
+          "tb_collected_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "tb_collected_t": 100000,
+          "tb_collected_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tb_units",
+     "name": "Pieces taken back",
+     "type": "number",
+     "definition": "Number of products taken back in the year.",
+     "keywords": [
+      "devices",
+      "units collected"
+     ],
+     "not_to_use": "devices sold"
+    },
+    {
+     "id": "tb_covered_pct",
+     "name": "Share covered by take-back",
+     "type": "percentage",
+     "definition": "Printed share of products or markets with take-back.",
+     "keywords": [
+      "covered",
+      "markets"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target"
+    },
+    {
+     "id": "tb_product",
+     "name": "Product taken back",
+     "type": "string",
+     "definition": "Product as printed.",
+     "keywords": [
+      "devices",
+      "batteries"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "ccus",
+   "name": "Carbon capture unit",
+   "standard_refs": [
+    "ESRS E1-3",
+    "TPI"
+   ],
+   "dated": false,
+   "max_pages": 16,
+   "description": "One object is one capture project or plant of the company, or all of them together. Name it as printed. A project of others is no object unless the company owns a part.",
+   "search_queries": [
+    "carbon capture project capacity tonnes CO2 per year",
+    "CCS CCUS plant capture rate start of operation",
+    "captured CO2 in the year stored"
+   ],
+   "counter_queries": [
+    "does not use carbon capture"
+   ],
+   "sector_codes": [
+    "08",
+    "20",
+    "23",
+    "241",
+    "2431",
+    "351"
+   ],
+   "features": [
+    {
+     "id": "cu_capacity",
+     "name": "Capture capacity",
+     "type": "number",
+     "definition": "CO2 the unit can capture per year with the unit as printed.",
+     "keywords": [
+      "capacity",
+      "per year"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "the amount captured so far; the production of the plant"
+    },
+    {
+     "id": "cu_captured",
+     "name": "CO2 captured",
+     "type": "number",
+     "definition": "CO2 the unit captured in the latest year stated.",
+     "keywords": [
+      "captured",
+      "stored"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "the capacity",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s18",
+       "formula": "[CO2 captured] <= 1.1 * [Capture capacity]",
+       "examples": [
+        {
+         "values": {
+          "cu_captured": 40,
+          "cu_capacity": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cu_captured": 400,
+          "cu_capacity": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_sector_s19",
+       "formula": "[State of the capture unit] = \"operating\" or [State of the capture unit] = \"stopped\"",
+       "only_if": "[CO2 captured] > 0",
+       "examples": [
+        {
+         "values": {
+          "cu_captured": 100,
+          "cu_status": "operating"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cu_captured": 100,
+          "cu_status": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cu_rate_pct",
+     "name": "Capture rate",
+     "type": "percentage",
+     "definition": "Printed share of the CO2 of the plant that is captured, reached or planned.",
+     "keywords": [
+      "capture rate"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a cut in the emissions of the whole company"
+    },
+    {
+     "id": "cu_status",
+     "name": "State of the capture unit",
+     "type": "enum",
+     "definition": "State by the report's own words.",
+     "keywords": [
+      "in operation",
+      "under construction",
+      "final investment decision"
+     ],
+     "values": [
+      "operating",
+      "building",
+      "decided",
+      "planned",
+      "stopped"
+     ],
+     "not_to_use": "a state you conclude from a year"
+    },
+    {
+     "id": "cu_start_year",
+     "name": "Start year of the capture unit",
+     "type": "number",
+     "definition": "Year the unit started or is to start.",
+     "keywords": [
+      "start",
+      "commissioning"
+     ],
+     "range": [
+      1900,
+      2100
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "fossil_capex",
+   "name": "Spending on fossil or carbon-intensive assets",
+   "standard_refs": [
+    "EU Taxonomy Art. 8",
+    "ESRS E1-3",
+    "TCFD"
+   ],
+   "dated": true,
+   "max_pages": 18,
+   "description": "One object is the year's capital spending on one fossil fuel or on one kind of carbon-intensive plant without capture. Name it as printed, for example 'Coal', 'Upstream oil and gas' or 'Blast furnace relining'.",
+   "search_queries": [
+    "capital expenditure oil gas coal related activities",
+    "capex by segment upstream exploration",
+    "significant CapEx for coal oil gas economic activities",
+    "investment in blast furnace kiln new gas-fired power plant",
+    "taxonomy fossil gas nuclear activities capex",
+    "capital expenditures and investments by segment table oil gas",
+    "construction expenditures generation transmission distribution forecast",
+    "organic capital expenditures exploration and production"
+   ],
+   "counter_queries": [
+    "no capital expenditure on coal oil or gas"
+   ],
+   "sector_codes": [
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "19",
+    "20",
+    "23",
+    "241",
+    "242",
+    "2431",
+    "2432",
+    "351",
+    "352",
+    "4930",
+    "4940"
+   ],
+   "features": [
+    {
+     "id": "fc_amount",
+     "name": "Fossil or carbon-intensive spending",
+     "type": "currency_amount",
+     "definition": "Capital spending of the year on this fuel or plant.",
+     "keywords": [
+      "capital expenditure",
+      "capex",
+      "invested"
+     ],
+     "not_to_use": "a plan for later years; spending on low-carbon plants",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s21",
+       "formula": "0.1 * year_before([Fossil or carbon-intensive spending]) <= [Fossil or carbon-intensive spending] <= 10 * year_before([Fossil or carbon-intensive spending])",
+       "only_if": "[Fossil or carbon-intensive spending] > 0 and year_before([Fossil or carbon-intensive spending]) > 0",
+       "examples": [
+        {
+         "values": {
+          "fc_amount": 100,
+          "fc_amount@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fc_amount": 100000,
+          "fc_amount@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fc_share_pct",
+     "name": "Share of total capital spending",
+     "type": "percentage",
+     "definition": "Printed share of this spending in the total.",
+     "keywords": [
+      "share of capex"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share you would have to work out"
+    },
+    {
+     "id": "fc_fuel",
+     "name": "Fuel of the spending",
+     "type": "enum",
+     "definition": "Fuel the report names for the spending. none: the plant burns no fuel the report names.",
+     "keywords": [
+      "oil",
+      "gas",
+      "coal"
+     ],
+     "values": [
+      "oil",
+      "gas",
+      "coal",
+      "oil_and_gas",
+      "mixed",
+      "none"
+     ],
+     "not_to_use": "a fuel you conclude"
+    },
+    {
+     "id": "fc_asset",
+     "name": "Plant or product",
+     "type": "string",
+     "definition": "Plant or product the spending is for, when it is no fuel.",
+     "keywords": [
+      "blast furnace",
+      "kiln",
+      "cracker"
+     ]
+    },
+    {
+     "id": "fc_expansion",
+     "name": "Capacity grows",
+     "type": "boolean",
+     "definition": "True when the report says the spending adds capacity; false when it says it only keeps or replaces it.",
+     "keywords": [
+      "expansion",
+      "growth",
+      "sustaining"
+     ],
+     "not_to_use": "your own conclusion"
+    }
+   ]
+  },
+  {
+   "type_id": "fossil_revenue",
+   "name": "Revenue from fossil fuels",
+   "standard_refs": [
+    "ESRS 2 SBM-1 40(d)",
+    "IFRS 8"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is the revenue from one fossil fuel at one stage, for example 'Thermal coal mining' or 'Gas sales'. Name it as printed.",
+   "search_queries": [
+    "revenue from coal oil gas",
+    "revenue from fossil fuel sector ESRS 2 SBM-1",
+    "sales by product crude oil natural gas refined products",
+    "revenue by commodity thermal coal metallurgical coal",
+    "electricity revenue by generation source gas coal"
+   ],
+   "counter_queries": [
+    "not active in the fossil fuel sector",
+    "no revenue from coal oil or gas"
+   ],
+   "sector_codes": [
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "19",
+    "242",
+    "2432",
+    "351",
+    "352",
+    "4930",
+    "4940"
+   ],
+   "features": [
+    {
+     "id": "fr_amount",
+     "name": "Fossil revenue",
+     "type": "currency_amount",
+     "definition": "Revenue of the year from this fuel at this stage.",
+     "keywords": [
+      "revenue",
+      "sales"
+     ],
+     "not_to_use": "revenue between segments; volume",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s22",
+       "formula": "0.2 * year_before([Fossil revenue]) <= [Fossil revenue] <= 5 * year_before([Fossil revenue])",
+       "examples": [
+        {
+         "values": {
+          "fr_amount": 100,
+          "fr_amount@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fr_amount": 100000,
+          "fr_amount@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fr_share_pct",
+     "name": "Share of group revenue",
+     "type": "percentage",
+     "definition": "Printed share of this revenue in the group's revenue.",
+     "keywords": [
+      "share of revenue"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of volume or of generation"
+    },
+    {
+     "id": "fr_fuel",
+     "name": "Fuel of the revenue",
+     "type": "enum",
+     "definition": "Fuel the report names.",
+     "keywords": [
+      "oil",
+      "natural gas",
+      "thermal coal"
+     ],
+     "values": [
+      "oil",
+      "gas",
+      "thermal_coal",
+      "metallurgical_coal",
+      "coal",
+      "oil_and_gas",
+      "fossil_total"
+     ],
+     "not_to_use": "a fuel you conclude"
+    },
+    {
+     "id": "fr_stage",
+     "name": "Stage of the revenue",
+     "type": "enum",
+     "definition": "Stage of the value chain the report names.",
+     "keywords": [
+      "upstream",
+      "downstream",
+      "trading"
+     ],
+     "values": [
+      "exploration_production",
+      "mining",
+      "refining",
+      "transport_storage",
+      "trading_sales",
+      "power_generation",
+      "distribution",
+      "all"
+     ],
+     "not_to_use": "a stage you conclude"
+    }
+   ]
+  },
+  {
+   "type_id": "capex_plan",
+   "name": "Planned capital spending",
+   "standard_refs": [
+    "TCFD",
+    "Climate Action 100+ 6"
+   ],
+   "dated": false,
+   "max_pages": 14,
+   "description": "One object is one part of the capital spending plan: one commodity, energy source or project, or the total. Name it as printed with its period, for example 'Renewables 2026-2030'.",
+   "search_queries": [
+    "capital expenditure guidance next years by segment",
+    "investment plan 2026-2030 billion renewables grids",
+    "planned capital spending low-carbon oil and gas split",
+    "capital allocation plan",
+    "capex outlook"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "19",
+    "242",
+    "2432",
+    "351",
+    "352",
+    "4930",
+    "4940"
+   ],
+   "features": [
+    {
+     "id": "cx_planned_part",
+     "name": "Planned amount of the part",
+     "type": "currency_amount",
+     "definition": "Planned spending on this part over the whole period. When the plan is per year, take the yearly amount and say so in the basis field.",
+     "keywords": [
+      "capital plan",
+      "billion",
+      "guidance"
+     ],
+     "not_to_use": "spending already made",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s23",
+       "formula": "found([Basis of the planned amount])",
+       "only_if": "found([Planned amount of the part])",
+       "examples": [
+        {
+         "values": {
+          "cx_planned_part": 100,
+          "cx_per": "per_year"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cx_planned_part": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cx_per",
+     "name": "Basis of the planned amount",
+     "type": "enum",
+     "definition": "Whether the amount is for the whole period or per year.",
+     "keywords": [
+      "per year",
+      "over the period",
+      "annual"
+     ],
+     "values": [
+      "whole_period",
+      "per_year"
+     ]
+    },
+    {
+     "id": "cx_years",
+     "name": "Length of the plan",
+     "type": "number",
+     "definition": "Number of years the amount is for.",
+     "keywords": [
+      "2026-2030",
+      "five-year"
+     ],
+     "unit": "years",
+     "not_to_use": "the year in which the plan ends",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s24",
+       "formula": "1 <= [Length of the plan] <= 30",
+       "examples": [
+        {
+         "values": {
+          "cx_years": 5
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cx_years": 2030
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cx_part_pct",
+     "name": "Share of the plan",
+     "type": "percentage",
+     "definition": "Printed share of this part in the whole plan.",
+     "keywords": [
+      "share of investment"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of the emissions"
+    },
+    {
+     "id": "cx_product",
+     "name": "Part of the plan",
+     "type": "string",
+     "definition": "Commodity, energy source or project as printed.",
+     "keywords": [
+      "renewables",
+      "grids",
+      "upstream"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "methane",
+   "name": "Methane and flaring",
+   "standard_refs": [
+    "OGMP 2.0",
+    "ESRS E1",
+    "IFRS S2"
+   ],
+   "dated": true,
+   "max_pages": 18,
+   "description": "One object is the methane performance of the company, of one business, or of one named site or mine. Name it as printed; name the group after the company.",
+   "search_queries": [
+    "methane intensity percent of gas marketed",
+    "methane emissions tonnes",
+    "OGMP 2.0 Gold Standard Level 5",
+    "routine flaring zero by 2030",
+    "flared gas volume",
+    "methane detection satellite drone LDAR measurement",
+    "methane from coal mines per tonne"
+   ],
+   "counter_queries": [
+    "no routine flaring"
+   ],
+   "sector_codes": [
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "19",
+    "242",
+    "2432",
+    "352",
+    "4930",
+    "4940"
+   ],
+   "features": [
+    {
+     "id": "mt_intensity",
+     "name": "Methane intensity",
+     "type": "number",
+     "definition": "Printed methane intensity with its full unit, often a percentage of the gas sold.",
+     "keywords": [
+      "methane intensity"
+     ],
+     "not_to_use": "a target; the methane amount in tonnes",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s25",
+       "formula": "0.2 * year_before([Methane intensity]) <= [Methane intensity] <= 5 * year_before([Methane intensity])",
+       "examples": [
+        {
+         "values": {
+          "mt_intensity": 100,
+          "mt_intensity@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "mt_intensity": 100000,
+          "mt_intensity@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mt_emissions_t",
+     "name": "Methane emissions",
+     "type": "number",
+     "definition": "Methane released in the year with its unit. When both are printed, take tonnes of methane, not CO2 equivalents.",
+     "keywords": [
+      "methane emissions",
+      "CH4"
+     ],
+     "not_to_use": "an intensity",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s26",
+       "formula": "0.2 * year_before([Methane emissions]) <= [Methane emissions] <= 5 * year_before([Methane emissions])",
+       "examples": [
+        {
+         "values": {
+          "mt_emissions_t": 100,
+          "mt_emissions_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "mt_emissions_t": 100000,
+          "mt_emissions_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mt_ogmp_level",
+     "name": "OGMP reporting level",
+     "type": "enum",
+     "definition": "Level or Gold Standard the report names.",
+     "keywords": [
+      "Level 4",
+      "Level 5",
+      "Gold Standard"
+     ],
+     "values": [
+      "level_1",
+      "level_2",
+      "level_3",
+      "level_4",
+      "level_5",
+      "gold_standard",
+      "not_stated"
+     ],
+     "not_to_use": "membership alone (then not_stated)",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s28",
+       "formula": "[Member of OGMP 2.0] = yes",
+       "only_if": "[OGMP reporting level] != \"not_stated\"",
+       "examples": [
+        {
+         "values": {
+          "mt_ogmp_level": "level_4",
+          "mt_ogmp_member": true
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "mt_ogmp_level": "level_4",
+          "mt_ogmp_member": false
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mt_ogmp_member",
+     "name": "Member of OGMP 2.0",
+     "type": "boolean",
+     "definition": "True when the report says the company takes part in OGMP 2.0; false when it says it does not.",
+     "keywords": [
+      "OGMP 2.0"
+     ],
+     "not_to_use": "membership in another methane initiative"
+    },
+    {
+     "id": "mt_level5_pct",
+     "name": "Share at Level 5",
+     "type": "percentage",
+     "definition": "Printed share of assets or emissions reported at Level 5.",
+     "keywords": [
+      "Level 5"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share at Level 4"
+    },
+    {
+     "id": "mt_technology",
+     "name": "Methane measuring technology",
+     "type": "string",
+     "definition": "How methane is measured, for example satellites, drones or optical gas imaging.",
+     "keywords": [
+      "LDAR",
+      "satellite",
+      "drone"
+     ],
+     "not_to_use": "calculation with emission factors"
+    },
+    {
+     "id": "mt_flared",
+     "name": "Gas flared",
+     "type": "number",
+     "definition": "Volume of gas flared in the year with its unit as printed.",
+     "keywords": [
+      "flared gas",
+      "flaring volume"
+     ],
+     "not_to_use": "emissions from flaring in CO2; the flaring intensity",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s27",
+       "formula": "0.1 * year_before([Gas flared]) <= [Gas flared] <= 10 * year_before([Gas flared])",
+       "only_if": "[Gas flared] > 0 and year_before([Gas flared]) > 0",
+       "examples": [
+        {
+         "values": {
+          "mt_flared": 100,
+          "mt_flared@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "mt_flared": 100000,
+          "mt_flared@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mt_flaring_end_year",
+     "name": "End year of routine flaring",
+     "type": "number",
+     "definition": "Year by which routine flaring ends or has ended.",
+     "keywords": [
+      "zero routine flaring",
+      "2030"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the target year for methane"
+    },
+    {
+     "id": "mt_site",
+     "name": "Site of the methane figure",
+     "type": "string",
+     "definition": "Site or mine the figure is for, when it is not the group.",
+     "keywords": [
+      "mine",
+      "facility"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "nutrient",
+   "name": "Fertiliser and nutrients",
+   "standard_refs": [
+    "SBTN Land",
+    "TNFD C2"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one nutrient, for example nitrogen or phosphorus, or fertiliser in total, on own land or in the supply chain. Name it by nutrient and place as printed.",
+   "search_queries": [
+    "fertiliser use nitrogen phosphorus tonnes",
+    "nutrient balance surplus nitrogen use efficiency",
+    "reduction of synthetic fertiliser farms",
+    "fertilizer application per hectare soil farm impact assessment"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "03",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15"
+   ],
+   "features": [
+    {
+     "id": "nu_fertiliser_t",
+     "name": "Fertiliser used",
+     "type": "number",
+     "definition": "Amount of fertiliser used in the year.",
+     "keywords": [
+      "fertiliser",
+      "fertilizer"
+     ],
+     "unit": "t",
+     "not_to_use": "fertiliser made or sold by the company",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s29",
+       "formula": "0.2 * year_before([Fertiliser used]) <= [Fertiliser used] <= 5 * year_before([Fertiliser used])",
+       "examples": [
+        {
+         "values": {
+          "nu_fertiliser_t": 100,
+          "nu_fertiliser_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "nu_fertiliser_t": 100000,
+          "nu_fertiliser_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "nu_balance_t",
+     "name": "Nutrient surplus",
+     "type": "number",
+     "definition": "Nutrient put on the land less nutrient taken off; a deficit is negative.",
+     "keywords": [
+      "surplus",
+      "balance"
+     ],
+     "unit": "t",
+     "range": [
+      -1000000000,
+      1000000000
+     ],
+     "not_to_use": "the amount applied"
+    },
+    {
+     "id": "nu_efficiency_pct",
+     "name": "Nutrient use efficiency",
+     "type": "percentage",
+     "definition": "Printed share of the nutrient that the crop takes up.",
+     "keywords": [
+      "use efficiency"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a yield figure"
+    },
+    {
+     "id": "nu_nutrient",
+     "name": "Nutrient",
+     "type": "enum",
+     "definition": "Nutrient the figure is for.",
+     "keywords": [
+      "nitrogen",
+      "phosphorus"
+     ],
+     "values": [
+      "nitrogen",
+      "phosphorus",
+      "potassium",
+      "total",
+      "other"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "pesticide",
+   "name": "Pesticides used on land",
+   "standard_refs": [
+    "SBTN Land",
+    "WHO classes"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one pesticide or group of pesticides used on own land or in the supply chain. Name it as printed. Pesticides the company makes for sale are no object.",
+   "search_queries": [
+    "pesticide use kilograms active ingredient per hectare",
+    "highly hazardous pesticides phase-out farms",
+    "integrated pest management reduction pesticides"
+   ],
+   "counter_queries": [
+    "does not use highly hazardous pesticides"
+   ],
+   "sector_codes": [
+    "01",
+    "03",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15"
+   ],
+   "features": [
+    {
+     "id": "ps_per_area",
+     "name": "Pesticide per area",
+     "type": "number",
+     "definition": "Amount per area with its full unit, for example kg of active ingredient per hectare.",
+     "keywords": [
+      "per hectare",
+      "active ingredient"
+     ],
+     "not_to_use": "a total amount"
+    },
+    {
+     "id": "ps_amount_t",
+     "name": "Pesticide amount",
+     "type": "number",
+     "definition": "Amount used in the year.",
+     "keywords": [
+      "active ingredients",
+      "tonnes"
+     ],
+     "unit": "t",
+     "not_to_use": "an amount per area",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s30",
+       "formula": "0.1 * year_before([Pesticide amount]) <= [Pesticide amount] <= 10 * year_before([Pesticide amount])",
+       "only_if": "[Pesticide amount] > 0 and year_before([Pesticide amount]) > 0",
+       "examples": [
+        {
+         "values": {
+          "ps_amount_t": 100,
+          "ps_amount_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ps_amount_t": 100000,
+          "ps_amount_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ps_class",
+     "name": "Hazard class of the pesticide",
+     "type": "string",
+     "definition": "WHO or GHS class the report names.",
+     "keywords": [
+      "WHO class",
+      "highly hazardous"
+     ],
+     "not_to_use": "a class you know yourself"
+    },
+    {
+     "id": "ps_substance",
+     "name": "Pesticide",
+     "type": "string",
+     "definition": "Pesticide or group as printed.",
+     "keywords": [
+      "glyphosate",
+      "herbicide",
+      "insecticide"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "managed_land",
+   "name": "Land under sustainable management",
+   "standard_refs": [
+    "SBTN Land",
+    "TNFD",
+    "FSC"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one kind of land managed under a sustainable practice or certificate, own land or land of suppliers. Name it by practice or certificate as printed.",
+   "search_queries": [
+    "hectares regenerative agriculture sustainable management",
+    "certified forest area FSC PEFC SFI percent",
+    "area under certified farming practice",
+    "regenerative agriculture share of key ingredients in transition",
+    "farms hectares scorecard regenerative tea coffee milk"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "02",
+    "03",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17"
+   ],
+   "features": [
+    {
+     "id": "ml_area",
+     "name": "Area under sustainable management",
+     "type": "number",
+     "definition": "Area under this practice or certificate with the unit as printed.",
+     "keywords": [
+      "hectares",
+      "acres"
+     ],
+     "unit": "m2",
+     "not_to_use": "the target; the total area",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s31",
+       "formula": "0.2 * year_before([Area under sustainable management]) <= [Area under sustainable management] <= 5 * year_before([Area under sustainable management])",
+       "examples": [
+        {
+         "values": {
+          "ml_area": 100,
+          "ml_area@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ml_area": 100000,
+          "ml_area@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ml_share_pct",
+     "name": "Share under sustainable management",
+     "type": "percentage",
+     "definition": "Printed share of the land under this practice or certificate.",
+     "keywords": [
+      "percent of land",
+      "certified"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share of certified raw material"
+    },
+    {
+     "id": "ml_certificate",
+     "name": "Certificate of the land",
+     "type": "string",
+     "definition": "Certificate or programme named for the land.",
+     "keywords": [
+      "FSC",
+      "PEFC",
+      "SFI",
+      "organic"
+     ],
+     "not_to_use": "a certificate for raw material or for products"
+    },
+    {
+     "id": "ml_owner",
+     "name": "Whose land",
+     "type": "enum",
+     "definition": "Whether the land is the company's own or that of suppliers.",
+     "keywords": [
+      "own",
+      "farmers",
+      "suppliers"
+     ],
+     "values": [
+      "own",
+      "suppliers",
+      "both",
+      "not_stated"
+     ],
+     "not_to_use": "a guess"
+    }
+   ]
+  },
+  {
+   "type_id": "transport_fuel",
+   "name": "Fuel used in transport",
+   "standard_refs": [
+    "GRI 302-1",
+    "IFRS S2 industry guidance"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one fuel or energy used to move the fleet, or the total. Name it as printed, for example 'Jet fuel', 'Diesel' or 'Heavy fuel oil'.",
+   "search_queries": [
+    "fuel consumption by type jet fuel diesel tonnes gallons",
+    "heavy fuel oil marine gas oil LNG consumption",
+    "alternative fuel share of fuel use",
+    "locomotive diesel gallons consumed"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "49",
+    "50",
+    "51",
+    "53"
+   ],
+   "features": [
+    {
+     "id": "tf_volume",
+     "name": "Fuel used",
+     "type": "number",
+     "definition": "Amount used in the year with its unit as printed.",
+     "keywords": [
+      "fuel consumption",
+      "gallons",
+      "tonnes"
+     ],
+     "not_to_use": "fuel sold to customers; fuel cost; fuel per tonne kilometre",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s32",
+       "formula": "0.2 * year_before([Fuel used]) <= [Fuel used] <= 5 * year_before([Fuel used])",
+       "examples": [
+        {
+         "values": {
+          "tf_volume": 100,
+          "tf_volume@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "tf_volume": 100000,
+          "tf_volume@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tf_share_pct",
+     "name": "Share of the fuel",
+     "type": "percentage",
+     "definition": "Printed share of this fuel in all fuel used.",
+     "keywords": [
+      "share of fuel"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target; a blending limit"
+    },
+    {
+     "id": "tf_fuel",
+     "name": "Fuel",
+     "type": "string",
+     "definition": "Fuel as printed.",
+     "keywords": [
+      "jet fuel",
+      "diesel",
+      "LNG"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "fleet",
+   "name": "Low-emission fleet",
+   "standard_refs": [
+    "TPI",
+    "IMO EEDI EEXI"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one group of own or operated vehicles or ships, or the whole fleet. Name it as printed.",
+   "search_queries": [
+    "share of electric zero-emission vehicles in the fleet",
+    "low-emission locomotives trucks delivery vans number",
+    "average EEDI EEXI of the fleet newbuildings",
+    "fleet composition by propulsion",
+    "modernized locomotives fuel-efficient fleet renewal"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "49",
+    "50",
+    "53"
+   ],
+   "features": [
+    {
+     "id": "fl_low_pct",
+     "name": "Low-emission share of the fleet",
+     "type": "percentage",
+     "definition": "Printed share of vehicles or ships with low or no emissions.",
+     "keywords": [
+      "electric",
+      "zero-emission",
+      "share of fleet"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target; the share of a fuel",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s34",
+       "formula": "about([Low-emission share of the fleet], 100 * [Low-emission vehicles or ships] / [Vehicles or ships], 2)",
+       "examples": [
+        {
+         "values": {
+          "fl_low_pct": 40,
+          "fl_low_units": 40,
+          "fl_units": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fl_low_pct": 4,
+          "fl_low_units": 40,
+          "fl_units": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fl_low_units",
+     "name": "Low-emission vehicles or ships",
+     "type": "number",
+     "definition": "Number of vehicles or ships with low or no emissions at the end of the year.",
+     "keywords": [
+      "electric vehicles",
+      "number"
+     ],
+     "not_to_use": "vehicles on order",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s33",
+       "formula": "[Low-emission vehicles or ships] <= [Vehicles or ships]",
+       "examples": [
+        {
+         "values": {
+          "fl_low_units": 40,
+          "fl_units": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fl_low_units": 400,
+          "fl_units": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fl_units",
+     "name": "Vehicles or ships",
+     "type": "number",
+     "definition": "Number of all vehicles or ships in this group at the end of the year.",
+     "keywords": [
+      "fleet size",
+      "number of vessels"
+     ],
+     "not_to_use": "vehicles on order"
+    },
+    {
+     "id": "fl_design_index",
+     "name": "Design efficiency of the ships",
+     "type": "number",
+     "definition": "Average EEDI or EEXI of the ships with its unit.",
+     "keywords": [
+      "EEDI",
+      "EEXI"
+     ],
+     "not_to_use": "the carbon intensity in operation (CII, AER, EEOI)"
+    }
+   ]
+  },
+  {
+   "type_id": "transport_activity",
+   "name": "Transport work",
+   "standard_refs": [
+    "GRI",
+    "IATA",
+    "TPI"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one measure of transport work, for the group or one business. Name it as printed, for example 'Revenue passenger kilometres' or 'Gross ton-miles'.",
+   "search_queries": [
+    "revenue passenger kilometres available seat kilometres",
+    "revenue ton-miles gross ton-miles carloads",
+    "tonne kilometres freight transported",
+    "transport work nautical miles"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "49",
+    "50",
+    "51",
+    "53"
+   ],
+   "features": [
+    {
+     "id": "ta_value",
+     "name": "Transport work done",
+     "type": "number",
+     "definition": "Printed value of the year with its full unit.",
+     "keywords": [
+      "passenger kilometres",
+      "ton-miles"
+     ],
+     "not_to_use": "capacity offered, unless the measure is named so; a load factor",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s35",
+       "formula": "0.333333 * year_before([Transport work done]) <= [Transport work done] <= 3 * year_before([Transport work done])",
+       "examples": [
+        {
+         "values": {
+          "ta_value": 100,
+          "ta_value@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "ta_value": 100000,
+          "ta_value@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ta_metric",
+     "name": "Kind of transport work",
+     "type": "enum",
+     "definition": "What the measure counts.",
+     "keywords": [
+      "RPK",
+      "ASK",
+      "RTM",
+      "tkm"
+     ],
+     "values": [
+      "passenger_distance",
+      "seat_distance",
+      "freight_distance",
+      "distance",
+      "passengers",
+      "freight_weight",
+      "other"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "saf",
+   "name": "Sustainable aviation fuel",
+   "standard_refs": [
+    "ReFuelEU",
+    "TPI Airlines"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is the use of sustainable aviation fuel by the company, one supply contract, or one target for it. Name it as printed; name the use of the company 'SAF use'.",
+   "search_queries": [
+    "sustainable aviation fuel SAF used tonnes share of fuel",
+    "SAF target 2030 percent",
+    "SAF offtake agreement",
+    "life-cycle emission reduction SAF HEFA e-fuel"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "51"
+   ],
+   "features": [
+    {
+     "id": "sf_neat",
+     "name": "Neat fuel used",
+     "type": "number",
+     "definition": "Amount without the fossil part of the blend, with its unit.",
+     "keywords": [
+      "SAF",
+      "neat",
+      "unblended"
+     ],
+     "not_to_use": "the blend; a contract volume for later years"
+    },
+    {
+     "id": "sf_share_pct",
+     "name": "Share of SAF in fuel",
+     "type": "percentage",
+     "definition": "Printed share of SAF in the fuel used in the year.",
+     "keywords": [
+      "SAF share"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target; a blending quota by law",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s36",
+       "formula": "[Share of SAF in fuel] <= 20",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "sf_share_pct": 1.2
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "sf_share_pct": 30
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sf_kind",
+     "name": "Kind of SAF",
+     "type": "string",
+     "definition": "Route or raw material as printed.",
+     "keywords": [
+      "HEFA",
+      "e-fuel",
+      "used cooking oil"
+     ]
+    },
+    {
+     "id": "sf_reduction_pct",
+     "name": "Emission cut by the SAF",
+     "type": "percentage",
+     "definition": "Printed cut over the life cycle against fossil fuel.",
+     "keywords": [
+      "life-cycle reduction"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a cut of the company's total emissions"
+    },
+    {
+     "id": "sf_target_pct",
+     "name": "SAF target share",
+     "type": "percentage",
+     "definition": "Share of SAF the company aims for. The reporting year of this fact is the year of the report, not the target year.",
+     "keywords": [
+      "by 2030",
+      "target"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a quota by law",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s37",
+       "formula": "found([SAF target year])",
+       "only_if": "found([SAF target share])",
+       "examples": [
+        {
+         "values": {
+          "sf_target_pct": 10,
+          "sf_target_year": 2030
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "sf_target_pct": 10
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sf_target_year",
+     "name": "SAF target year",
+     "type": "number",
+     "definition": "Year of the SAF target. The reporting year of this fact is the year of the report, not the target year.",
+     "keywords": [
+      "by 2030"
+     ],
+     "range": [
+      1900,
+      2100
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "wildlife_harm",
+   "name": "Animals killed or injured",
+   "standard_refs": [
+    "TNFD",
+    "GRI 304"
+   ],
+   "dated": true,
+   "max_pages": 10,
+   "description": "One object is one species or group of animals killed or injured by own operations. Name it as printed.",
+   "search_queries": [
+    "bird deaths collisions power lines wind turbines number",
+    "whale strikes ship strikes",
+    "fish mortality hydropower eagles"
+   ],
+   "counter_queries": [
+    "no wildlife deaths recorded"
+   ],
+   "sector_codes": [
+    "351",
+    "50"
+   ],
+   "features": [
+    {
+     "id": "wh_count",
+     "name": "Animals killed or injured",
+     "type": "number",
+     "definition": "Number in the year. A stated zero is a value.",
+     "keywords": [
+      "mortality",
+      "collisions",
+      "strikes"
+     ],
+     "not_to_use": "an estimate for the whole industry",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "wh_cause",
+     "name": "Cause",
+     "type": "string",
+     "definition": "Cause the report names.",
+     "keywords": [
+      "collision",
+      "electrocution",
+      "ship strike"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "vehicle_sales",
+   "name": "Vehicles sold by drive",
+   "standard_refs": [
+    "TPI Autos",
+    "EU 2019/631"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is one kind of drive in one region, for example 'Battery electric, Europe', or the whole fleet of new vehicles in one region. Name it by drive and region as printed. A target is an object of its own, for example 'Target zero-emission share 2030'.",
+   "search_queries": [
+    "battery electric vehicles share of sales units",
+    "xEV share unit sales by region",
+    "average CO2 emissions new car fleet g/km WLTP Europe",
+    "end of combustion engine sales year",
+    "target share electric vehicles 2030",
+    "fleet emissions US China",
+    "deliveries by powertrain"
+   ],
+   "counter_queries": [
+    "withdrew its target for electric vehicles"
+   ],
+   "sector_codes": [
+    "29"
+   ],
+   "features": [
+    {
+     "id": "vs_units",
+     "name": "Vehicles sold",
+     "type": "number",
+     "definition": "Number of vehicles of this drive sold in the year.",
+     "keywords": [
+      "unit sales",
+      "deliveries"
+     ],
+     "not_to_use": "vehicles produced or on order",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s38",
+       "formula": "0.1 * year_before([Vehicles sold]) <= [Vehicles sold] <= 10 * year_before([Vehicles sold])",
+       "only_if": "[Vehicles sold] > 0 and year_before([Vehicles sold]) > 0",
+       "examples": [
+        {
+         "values": {
+          "vs_units": 100,
+          "vs_units@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "vs_units": 100000,
+          "vs_units@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "vs_share_pct",
+     "name": "Share of sales",
+     "type": "percentage",
+     "definition": "Printed share of this drive in the sales of the year.",
+     "keywords": [
+      "share of sales",
+      "xEV share"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target"
+    },
+    {
+     "id": "vs_powertrain",
+     "name": "Drive",
+     "type": "enum",
+     "definition": "Drive as the report groups it. electrified_total: battery electric and plug-in hybrids together.",
+     "keywords": [
+      "BEV",
+      "PHEV",
+      "xEV"
+     ],
+     "values": [
+      "battery_electric",
+      "plug_in_hybrid",
+      "hybrid",
+      "fuel_cell",
+      "combustion",
+      "electrified_total",
+      "zero_emission_total",
+      "all"
+     ],
+     "not_to_use": "zero_emission_total when plug-in hybrids are inside"
+    },
+    {
+     "id": "vs_region",
+     "name": "Region of the sales",
+     "type": "string",
+     "definition": "Region or market of the figure.",
+     "keywords": [
+      "Europe",
+      "China",
+      "USA"
+     ]
+    },
+    {
+     "id": "vs_fleet_emission",
+     "name": "Fleet emissions",
+     "type": "number",
+     "definition": "Average CO2 per kilometre or mile of new vehicles, with its unit.",
+     "keywords": [
+      "g/km",
+      "average CO2"
+     ],
+     "not_to_use": "the legal limit; emissions of plants",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s40",
+       "formula": "found([Test cycle])",
+       "only_if": "found([Fleet emissions])",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "vs_fleet_emission": 105,
+          "vs_test_cycle": "wltp"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "vs_fleet_emission": 105
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "vs_test_cycle",
+     "name": "Test cycle",
+     "type": "enum",
+     "definition": "Test cycle of the fleet figure.",
+     "keywords": [
+      "WLTP",
+      "NEDC",
+      "EPA"
+     ],
+     "values": [
+      "wltp",
+      "nedc",
+      "epa",
+      "cltc",
+      "other",
+      "not_stated"
+     ],
+     "not_to_use": "a cycle you conclude from the region"
+    },
+    {
+     "id": "vs_target_pct",
+     "name": "Target share of sales",
+     "type": "percentage",
+     "definition": "Share of this drive the company aims for. The reporting year of this fact is the year of the report, not the target year.",
+     "keywords": [
+      "by 2030",
+      "target"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share reached",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s39",
+       "formula": "found([Year of the sales target])",
+       "only_if": "found([Target share of sales])",
+       "examples": [
+        {
+         "values": {
+          "vs_target_pct": 50,
+          "vs_target_year": 2030
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "vs_target_pct": 50
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "vs_target_year",
+     "name": "Year of the sales target",
+     "type": "number",
+     "definition": "Year of the target share. The reporting year of this fact is the year of the report, not the target year.",
+     "keywords": [
+      "by 2030"
+     ],
+     "range": [
+      1900,
+      2100
+     ]
+    },
+    {
+     "id": "vs_combustion_end_year",
+     "name": "First year without new combustion cars",
+     "type": "number",
+     "definition": "Year from which the company sells no new combustion vehicles.",
+     "keywords": [
+      "phase-out",
+      "only electric"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the date set by law; the last new engine design",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s41",
+       "formula": "[First year without new combustion cars] >= 2010",
+       "examples": [
+        {
+         "values": {
+          "vs_combustion_end_year": 2035
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "vs_combustion_end_year": 1990
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "power_generation",
+   "name": "Power generation by source",
+   "standard_refs": [
+    "TPI Electricity",
+    "ESRS E1-5",
+    "GRI EU1 EU2"
+   ],
+   "dated": true,
+   "max_pages": 18,
+   "description": "One object is one energy source of the company's power plants, for example 'Wind onshore' or 'Hard coal', or all sources together. Name it as printed. Purchased power that is only traded is no object. When the report prints two bases, for example pro rata and fully consolidated, each is an object of its own with the basis in its name.",
+   "search_queries": [
+    "electricity generation by source GWh wind solar hydro nuclear gas coal",
+    "installed capacity by technology MW",
+    "net capacity owned generation",
+    "generation mix share renewables",
+    "power plants capacity table",
+    "net generation MWh by fuel type coal natural gas nuclear wind solar table",
+    "owned generating capacity by fuel type MW",
+    "CO2 emission rate per MWh own generation"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "351"
+   ],
+   "features": [
+    {
+     "id": "pg_generation",
+     "name": "Power generated",
+     "type": "number",
+     "definition": "Power generated in the year with the unit as printed.",
+     "keywords": [
+      "GWh",
+      "TWh",
+      "generation"
+     ],
+     "unit": "MWh",
+     "not_to_use": "power sold or bought; capacity",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s43",
+       "formula": "0.1 * year_before([Power generated]) <= [Power generated] <= 10 * year_before([Power generated])",
+       "only_if": "[Power generated] > 0 and year_before([Power generated]) > 0",
+       "examples": [
+        {
+         "values": {
+          "pg_generation": 100,
+          "pg_generation@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pg_generation": 100000,
+          "pg_generation@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pg_capacity",
+     "name": "Installed capacity",
+     "type": "number",
+     "definition": "Capacity at the end of the year with the unit as printed.",
+     "keywords": [
+      "MW",
+      "GW",
+      "installed capacity"
+     ],
+     "unit": "MW",
+     "not_to_use": "capacity being built or planned",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s44",
+       "formula": "0.2 * year_before([Installed capacity]) <= [Installed capacity] <= 5 * year_before([Installed capacity])",
+       "examples": [
+        {
+         "values": {
+          "pg_capacity": 100,
+          "pg_capacity@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pg_capacity": 100000,
+          "pg_capacity@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pg_share_pct",
+     "name": "Share of generation",
+     "type": "percentage",
+     "definition": "Printed share of this source in the power generated.",
+     "keywords": [
+      "share of generation"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a share of capacity or of revenue",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "pg_intensity",
+     "name": "Carbon intensity of generation",
+     "type": "number",
+     "definition": "Emissions per unit of power generated, with its unit.",
+     "keywords": [
+      "g CO2/kWh",
+      "carbon intensity"
+     ],
+     "not_to_use": "an intensity of power sold or per revenue",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s45",
+       "formula": "0.2 * year_before([Carbon intensity of generation]) <= [Carbon intensity of generation] <= 5 * year_before([Carbon intensity of generation])",
+       "examples": [
+        {
+         "values": {
+          "pg_intensity": 100,
+          "pg_intensity@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pg_intensity": 100000,
+          "pg_intensity@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pg_source",
+     "name": "Energy source",
+     "type": "enum",
+     "definition": "Source as the report names it.",
+     "keywords": [
+      "wind",
+      "solar",
+      "gas",
+      "coal"
+     ],
+     "values": [
+      "coal",
+      "lignite",
+      "gas",
+      "oil",
+      "nuclear",
+      "hydro",
+      "pumped_storage",
+      "wind_onshore",
+      "wind_offshore",
+      "wind",
+      "solar",
+      "biomass",
+      "geothermal",
+      "battery",
+      "renewables_total",
+      "fossil_total",
+      "all",
+      "other"
+     ]
+    },
+    {
+     "id": "pg_basis",
+     "name": "Basis of the power figure",
+     "type": "enum",
+     "definition": "Which plants count, by the report's own words.",
+     "keywords": [
+      "pro rata",
+      "owned",
+      "contracted"
+     ],
+     "values": [
+      "pro_rata",
+      "fully_consolidated",
+      "owned",
+      "operated",
+      "not_stated"
+     ],
+     "not_to_use": "a guess"
+    }
+   ]
+  },
+  {
+   "type_id": "power_target",
+   "name": "Target for new power capacity",
+   "standard_refs": [
+    "TPI Electricity",
+    "ESRS E1-4"
+   ],
+   "dated": false,
+   "max_pages": 14,
+   "description": "One object is one target for power capacity, power generated or its share, for one source and one year. Name it as printed, for example 'Renewables 2030'.",
+   "search_queries": [
+    "renewable capacity target 2030 GW",
+    "planned additions wind solar storage MW",
+    "target share renewable generation",
+    "integrated resource plan additions"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "351"
+   ],
+   "features": [
+    {
+     "id": "pt_source",
+     "name": "Source of the target",
+     "type": "enum",
+     "definition": "Source the target is for.",
+     "keywords": [
+      "renewables",
+      "storage"
+     ],
+     "values": [
+      "coal",
+      "gas",
+      "nuclear",
+      "hydro",
+      "wind",
+      "solar",
+      "storage",
+      "renewables_total",
+      "low_carbon_total",
+      "other"
+     ]
+    },
+    {
+     "id": "pt_capacity",
+     "name": "Target capacity",
+     "type": "number",
+     "definition": "Capacity to be reached or added, with its unit.",
+     "keywords": [
+      "GW by 2030",
+      "additions"
+     ],
+     "unit": "MW",
+     "not_to_use": "capacity already installed",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s46",
+       "formula": "found([Year of the power target])",
+       "only_if": "found([Target capacity])",
+       "examples": [
+        {
+         "values": {
+          "pt_capacity": 5000,
+          "pt_year": 2030
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pt_capacity": 5000
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_sector_s47",
+       "formula": "found([Kind of capacity target])",
+       "only_if": "found([Target capacity])",
+       "examples": [
+        {
+         "values": {
+          "pt_capacity": 5000,
+          "pt_kind": "added"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pt_capacity": 5000
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pt_kind",
+     "name": "Kind of capacity target",
+     "type": "enum",
+     "definition": "Whether the figure is the total to be reached or what is to be added.",
+     "keywords": [
+      "additional",
+      "portfolio of"
+     ],
+     "values": [
+      "total_reached",
+      "added"
+     ]
+    },
+    {
+     "id": "pt_generation",
+     "name": "Target generation",
+     "type": "number",
+     "definition": "Power to be generated per year, with its unit.",
+     "keywords": [
+      "TWh by"
+     ],
+     "unit": "MWh",
+     "not_to_use": "power generated so far"
+    },
+    {
+     "id": "pt_share_pct",
+     "name": "Target share of generation",
+     "type": "percentage",
+     "definition": "Share of generation to be reached.",
+     "keywords": [
+      "percent renewable"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share reached; a share of capacity"
+    },
+    {
+     "id": "pt_year",
+     "name": "Year of the power target",
+     "type": "number",
+     "definition": "Year of the target.",
+     "keywords": [
+      "by 2030"
+     ],
+     "range": [
+      1900,
+      2100
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "fossil_exit",
+   "name": "Exit from coal, oil or gas",
+   "standard_refs": [
+    "ESRS E1-1",
+    "Powering Past Coal",
+    "TPI"
+   ],
+   "dated": false,
+   "max_pages": 14,
+   "description": "One object is one decided end of a fossil fuel in the company, for example 'Coal-fired generation', or one named plant that closes. Name it as printed.",
+   "search_queries": [
+    "coal phase-out year coal exit",
+    "end of coal-fired power generation by",
+    "closure of coal plants dates",
+    "exit from natural gas fossil free by",
+    "divest coal mines",
+    "stop using coal in production",
+    "plant will cease using coal retirement date unit",
+    "retire coal generating units"
+   ],
+   "counter_queries": [
+    "has no phase-out date for coal"
+   ],
+   "sector_codes": [
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "19",
+    "20",
+    "23",
+    "241",
+    "242",
+    "2431",
+    "2432",
+    "351",
+    "352",
+    "4930",
+    "4940"
+   ],
+   "features": [
+    {
+     "id": "fe_fuel",
+     "name": "Fuel to be ended",
+     "type": "enum",
+     "definition": "Fuel that ends.",
+     "keywords": [
+      "coal",
+      "lignite",
+      "gas"
+     ],
+     "values": [
+      "coal",
+      "lignite",
+      "gas",
+      "oil",
+      "all_fossil"
+     ]
+    },
+    {
+     "id": "fe_year",
+     "name": "Exit year",
+     "type": "number",
+     "definition": "Year from which the fuel is no longer used, mined or sold.",
+     "keywords": [
+      "by 2030",
+      "phase-out"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the target year for net zero",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s48",
+       "formula": "[Exit year] >= 2010",
+       "examples": [
+        {
+         "values": {
+          "fe_year": 2030
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fe_year": 1990
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fe_share_pct",
+     "name": "Share that ends",
+     "type": "percentage",
+     "definition": "Printed share of the business or capacity that ends.",
+     "keywords": [
+      "share of capacity"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a cut in emissions"
+    },
+    {
+     "id": "fe_how",
+     "name": "How it ends",
+     "type": "enum",
+     "definition": "How the company gets out.",
+     "keywords": [
+      "closure",
+      "sale",
+      "conversion"
+     ],
+     "values": [
+      "closure",
+      "conversion",
+      "sale",
+      "return_to_state",
+      "not_stated"
+     ],
+     "not_to_use": "a way you conclude"
+    }
+   ]
+  },
+  {
+   "type_id": "gas_network",
+   "name": "Gas delivered",
+   "standard_refs": [
+    "TPI Gas"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is the gas business of the company or one named network. Name it as printed.",
+   "search_queries": [
+    "natural gas delivered volumes customers",
+    "gas throughput Bcf therms",
+    "renewable natural gas hydrogen biomethane sales volumes"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "352",
+    "4930",
+    "4940"
+   ],
+   "features": [
+    {
+     "id": "gn_delivered",
+     "name": "Gas delivered",
+     "type": "number",
+     "definition": "Gas delivered in the year with its unit as printed.",
+     "keywords": [
+      "delivered",
+      "throughput",
+      "volume"
+     ],
+     "not_to_use": "gas produced; pipeline capacity",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s49",
+       "formula": "0.2 * year_before([Gas delivered]) <= [Gas delivered] <= 5 * year_before([Gas delivered])",
+       "examples": [
+        {
+         "values": {
+          "gn_delivered": 100,
+          "gn_delivered@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "gn_delivered": 100000,
+          "gn_delivered@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gn_low_carbon",
+     "name": "Low-carbon gas sold",
+     "type": "number",
+     "definition": "Biomethane, hydrogen or other low-carbon gas sold or delivered, with its unit.",
+     "keywords": [
+      "renewable natural gas",
+      "biomethane",
+      "hydrogen"
+     ],
+     "not_to_use": "a plan for later years",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s50",
+       "formula": "[Low-carbon gas sold] <= [Gas delivered]",
+       "examples": [
+        {
+         "values": {
+          "gn_low_carbon": 40,
+          "gn_delivered": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "gn_low_carbon": 400,
+          "gn_delivered": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "hydrocarbon",
+   "name": "Oil and gas reserves, sales and outlook",
+   "standard_refs": [
+    "SEC S-K 1200",
+    "ESRS",
+    "TPI"
+   ],
+   "dated": true,
+   "max_pages": 18,
+   "description": "One object is one product, for example 'Crude oil', 'Natural gas' or 'Total oil equivalent'. Name it as printed. An outlook for a later year is an object of its own, named by product and year, for example 'Total oil equivalent 2030'. When the report prints two bases, for example equity and net, each is an object of its own with the basis in its name.",
+   "search_queries": [
+    "proved reserves oil gas barrels of oil equivalent",
+    "sales volumes crude oil natural gas NGL",
+    "production guidance next year outlook",
+    "long-term production growth percent 2030",
+    "reserves replacement",
+    "full-year production is expected to be MBOED"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "06",
+    "091",
+    "19"
+   ],
+   "features": [
+    {
+     "id": "hc_reserves",
+     "name": "Proved reserves",
+     "type": "number",
+     "definition": "Proved reserves at the end of the year with the unit as printed.",
+     "keywords": [
+      "proved reserves"
+     ],
+     "not_to_use": "probable or possible reserves, or resources",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s51",
+       "formula": "0.333333 * year_before([Proved reserves]) <= [Proved reserves] <= 3 * year_before([Proved reserves])",
+       "examples": [
+        {
+         "values": {
+          "hc_reserves": 100,
+          "hc_reserves@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "hc_reserves": 100000,
+          "hc_reserves@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hc_sales",
+     "name": "Amount sold",
+     "type": "number",
+     "definition": "Amount sold in the year, or per day, with the unit as printed.",
+     "keywords": [
+      "sales volumes",
+      "sold"
+     ],
+     "not_to_use": "production; revenue",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s52",
+       "formula": "0.2 * year_before([Amount sold]) <= [Amount sold] <= 5 * year_before([Amount sold])",
+       "examples": [
+        {
+         "values": {
+          "hc_sales": 100,
+          "hc_sales@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "hc_sales": 100000,
+          "hc_sales@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hc_guidance",
+     "name": "Expected production",
+     "type": "number",
+     "definition": "Amount the company expects or plans for a later year, with its unit. The reporting year of this fact is the year of the report, not the expected year. For a range read the middle only when the report prints it; otherwise the lower end.",
+     "keywords": [
+      "guidance",
+      "expects",
+      "outlook"
+     ],
+     "not_to_use": "production of the past year",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s53",
+       "formula": "found([Year of the expected production])",
+       "only_if": "found([Expected production])",
+       "examples": [
+        {
+         "values": {
+          "hc_guidance": 500,
+          "hc_guidance_year": 2027
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "hc_guidance": 500
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hc_guidance_year",
+     "name": "Year of the expected production",
+     "type": "number",
+     "definition": "Year the expected amount or change is for. The reporting year of this fact is the year of the report, not the expected year.",
+     "keywords": [
+      "2026",
+      "2030"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "not_to_use": "the year of the report"
+    },
+    {
+     "id": "hc_guidance_change_pct",
+     "name": "Expected change of production",
+     "type": "percentage",
+     "definition": "Printed change against the base year; a fall is negative. The reporting year of this fact is the year of the report, not the expected year.",
+     "keywords": [
+      "growth",
+      "decline"
+     ],
+     "range": [
+      -100,
+      1000
+     ],
+     "not_to_use": "the change of the past year",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s54",
+       "formula": "found([Year of the expected production])",
+       "only_if": "found([Expected change of production])",
+       "examples": [
+        {
+         "values": {
+          "hc_guidance_change_pct": 5,
+          "hc_guidance_year": 2030
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "hc_guidance_change_pct": 5
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hc_product",
+     "name": "Oil or gas product",
+     "type": "enum",
+     "definition": "Product of the figures.",
+     "keywords": [
+      "crude oil",
+      "natural gas",
+      "boe"
+     ],
+     "values": [
+      "oil",
+      "gas",
+      "ngl",
+      "lng",
+      "oil_equivalent",
+      "refined_products",
+      "other"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "expansion_stop",
+   "name": "No new fields or mines",
+   "standard_refs": [
+    "IEA NZE",
+    "TPI",
+    "Climate Action 100+"
+   ],
+   "dated": false,
+   "max_pages": 14,
+   "description": "One object is one statement on new oil and gas fields, new coal mines or new coal capacity. Name it as printed.",
+   "search_queries": [
+    "no new oil and gas fields exploration stop",
+    "new field developments final investment decision",
+    "no new thermal coal mines or expansions",
+    "exploration in new countries",
+    "exploration licences awarded wells to be drilled"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "05",
+    "06",
+    "07",
+    "08",
+    "091",
+    "099",
+    "19",
+    "242",
+    "2432"
+   ],
+   "features": [
+    {
+     "id": "xs_subject",
+     "name": "What stops",
+     "type": "enum",
+     "definition": "What the statement is about.",
+     "keywords": [
+      "fields",
+      "exploration",
+      "coal mines"
+     ],
+     "values": [
+      "oil_and_gas_fields",
+      "exploration",
+      "thermal_coal",
+      "metallurgical_coal",
+      "coal",
+      "other"
+     ]
+    },
+    {
+     "id": "xs_status",
+     "name": "Position on new projects",
+     "type": "enum",
+     "definition": "stopped: the company says it builds none. limited: it names conditions. continues: the report describes new projects.",
+     "keywords": [
+      "will not",
+      "no new",
+      "continue to explore"
+     ],
+     "values": [
+      "stopped",
+      "limited",
+      "continues"
+     ],
+     "not_to_use": "silence read as a stop"
+    },
+    {
+     "id": "xs_from_year",
+     "name": "Year the stop starts",
+     "type": "number",
+     "definition": "Year from which it holds.",
+     "keywords": [
+      "from",
+      "after"
+     ],
+     "range": [
+      1900,
+      2100
+     ],
+     "rules": [
+      {
+       "rule_id": "esg_sector_s55",
+       "formula": "[Position on new projects] != \"continues\"",
+       "only_if": "found([Year the stop starts])",
+       "examples": [
+        {
+         "values": {
+          "xs_from_year": 2025,
+          "xs_status": "stopped"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "xs_from_year": 2025,
+          "xs_status": "continues"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "energy_sold",
+   "name": "Emissions of energy sold",
+   "standard_refs": [
+    "TPI Oil & Gas",
+    "ESRS E1-6"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one measure of the emissions of all energy products the company sells. Name it as printed, for example 'Net absolute emissions of energy sold'. An intensity belongs to the sector intensities.",
+   "search_queries": [
+    "net carbon intensity of energy products sold gCO2e/MJ",
+    "use of sold products emissions net of storage",
+    "total energy sold all forms",
+    "lifecycle emissions of energy products boundary"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "06",
+    "091",
+    "19"
+   ],
+   "features": [
+    {
+     "id": "eo_net",
+     "name": "Net emissions of energy sold",
+     "type": "number",
+     "definition": "Emissions of the energy sold after deductions, with the unit as printed.",
+     "keywords": [
+      "net emissions",
+      "net absolute emissions"
+     ],
+     "not_to_use": "Scope 1 and 2 emissions of the company; an intensity",
+     "range": [-1000000000000000, 1000000000000000],
+     "distinguish": {
+      "gas": [
+       "co2",
+       "co2e"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s56",
+       "formula": "0.2 * year_before([Net emissions of energy sold]) <= [Net emissions of energy sold] <= 5 * year_before([Net emissions of energy sold])",
+       "examples": [
+        {
+         "values": {
+          "eo_net": 100,
+          "eo_net@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "eo_net": 100000,
+          "eo_net@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "eo_amount",
+     "name": "Energy sold",
+     "type": "number",
+     "definition": "All energy sold in the year, over all forms, with its unit.",
+     "keywords": [
+      "energy sold",
+      "TJ",
+      "EJ"
+     ],
+     "unit": "MWh",
+     "not_to_use": "production",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s57",
+       "formula": "0.2 * year_before([Energy sold]) <= [Energy sold] <= 5 * year_before([Energy sold])",
+       "examples": [
+        {
+         "values": {
+          "eo_amount": 100,
+          "eo_amount@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "eo_amount": 100000,
+          "eo_amount@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "eo_boundary",
+     "name": "Boundary of the energy sold",
+     "type": "string",
+     "definition": "What the figure covers, for example equity production, sales or trading.",
+     "keywords": [
+      "boundary",
+      "includes"
+     ],
+     "not_to_use": "a boundary you conclude"
+    }
+   ]
+  },
+  {
+   "type_id": "mineral",
+   "name": "Mineral reserves and sales",
+   "standard_refs": [
+    "JORC",
+    "NI 43-101",
+    "TPI Mining"
+   ],
+   "dated": true,
+   "max_pages": 18,
+   "description": "One object is one mineral, metal or kind of coal, for example 'Copper'. Name it as printed. The group of all minerals the company calls transition minerals is an object of its own.",
+   "search_queries": [
+    "ore reserves proved and probable by commodity",
+    "sales volumes copper iron ore coal tonnes",
+    "future-facing commodities copper nickel lithium share of revenue",
+    "energy transition minerals portfolio"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "05",
+    "07",
+    "08",
+    "099",
+    "242",
+    "2432"
+   ],
+   "features": [
+    {
+     "id": "mn_reserves",
+     "name": "Reserves of the mineral",
+     "type": "number",
+     "definition": "Proved and probable reserves at the end of the year, with the unit as printed.",
+     "keywords": [
+      "ore reserves",
+      "proved",
+      "probable"
+     ],
+     "not_to_use": "resources that are not reserves",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s58",
+       "formula": "0.2 * year_before([Reserves of the mineral]) <= [Reserves of the mineral] <= 5 * year_before([Reserves of the mineral])",
+       "examples": [
+        {
+         "values": {
+          "mn_reserves": 100,
+          "mn_reserves@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "mn_reserves": 100000,
+          "mn_reserves@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mn_sales",
+     "name": "Amount of the mineral sold",
+     "type": "number",
+     "definition": "Amount sold in the year with its unit.",
+     "keywords": [
+      "sales volume",
+      "sold"
+     ],
+     "not_to_use": "production; revenue",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s59",
+       "formula": "0.2 * year_before([Amount of the mineral sold]) <= [Amount of the mineral sold] <= 5 * year_before([Amount of the mineral sold])",
+       "examples": [
+        {
+         "values": {
+          "mn_sales": 100,
+          "mn_sales@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "mn_sales": 100000,
+          "mn_sales@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mn_transition",
+     "name": "Needed for the energy transition",
+     "type": "boolean",
+     "definition": "True when the company calls the mineral needed for the energy transition.",
+     "keywords": [
+      "future-facing",
+      "transition",
+      "critical minerals"
+     ],
+     "not_to_use": "your own view"
+    },
+    {
+     "id": "mn_transition_pct",
+     "name": "Share of transition minerals",
+     "type": "percentage",
+     "definition": "Printed share of such minerals in revenue, profit, spending or volume.",
+     "keywords": [
+      "share of revenue",
+      "portfolio"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s60",
+       "formula": "found([What the share is of])",
+       "only_if": "found([Share of transition minerals])",
+       "examples": [
+        {
+         "values": {
+          "mn_transition_pct": 60,
+          "mn_share_of": "revenue"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "mn_transition_pct": 60
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mn_share_of",
+     "name": "What the share is of",
+     "type": "enum",
+     "definition": "What the printed share is measured in.",
+     "keywords": [
+      "revenue",
+      "EBITDA",
+      "capex"
+     ],
+     "values": [
+      "revenue",
+      "profit",
+      "capital_spending",
+      "volume",
+      "assets"
+     ]
+    },
+    {
+     "id": "mn_name",
+     "name": "Mineral",
+     "type": "string",
+     "definition": "Mineral as printed.",
+     "keywords": [
+      "copper",
+      "iron ore",
+      "coal"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "tailings",
+   "name": "Tailings facility",
+   "standard_refs": [
+    "GISTM",
+    "ICMM"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one named tailings facility, or all facilities together. Name it as printed.",
+   "search_queries": [
+    "tailings storage facility volume hazard classification",
+    "Global Industry Standard on Tailings Management conformance",
+    "very high extreme consequence tailings facilities number"
+   ],
+   "counter_queries": [
+    "has no tailings facilities"
+   ],
+   "sector_codes": [
+    "05",
+    "07",
+    "08",
+    "099",
+    "242",
+    "2432"
+   ],
+   "features": [
+    {
+     "id": "tl_volume",
+     "name": "Stored tailings",
+     "type": "number",
+     "definition": "Volume stored at the end of the year with its unit.",
+     "keywords": [
+      "volume",
+      "stored",
+      "m3"
+     ],
+     "unit": "m3",
+     "not_to_use": "the volume added in the year; the permitted volume",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s61",
+       "formula": "0.2 * year_before([Stored tailings]) <= [Stored tailings] <= 5 * year_before([Stored tailings])",
+       "examples": [
+        {
+         "values": {
+          "tl_volume": 100,
+          "tl_volume@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "tl_volume": 100000,
+          "tl_volume@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tl_class",
+     "name": "Hazard class of the facility",
+     "type": "string",
+     "definition": "Consequence or hazard class as printed.",
+     "keywords": [
+      "extreme",
+      "very high",
+      "high",
+      "significant",
+      "low"
+     ],
+     "not_to_use": "a class you conclude"
+    },
+    {
+     "id": "tl_conformance",
+     "name": "Conformance with the tailings standard",
+     "type": "enum",
+     "definition": "State the report gives for the global standard.",
+     "keywords": [
+      "GISTM",
+      "conformance"
+     ],
+     "values": [
+      "full",
+      "partly",
+      "no",
+      "planned"
+     ],
+     "not_to_use": "conformance with local law"
+    },
+    {
+     "id": "tl_count",
+     "name": "Number of facilities",
+     "type": "number",
+     "definition": "Number of facilities the entry covers.",
+     "keywords": [
+      "number of facilities"
+     ]
+    },
+    {
+     "id": "tl_name",
+     "name": "Facility",
+     "type": "string",
+     "definition": "Name as printed.",
+     "keywords": [
+      "facility",
+      "dam"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "steel_route",
+   "name": "Steel by production route",
+   "standard_refs": [
+    "TPI Steel",
+    "ResponsibleSteel"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one production route, for example 'Blast furnace' or 'Electric arc furnace', or all routes together. Name it as printed.",
+   "search_queries": [
+    "crude steel production blast furnace basic oxygen electric arc furnace tonnes",
+    "steelmaking capacity by route",
+    "scrap input rate share of scrap",
+    "CO2 per tonne of crude steel by route",
+    "DRI hydrogen direct reduction"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "241",
+    "2431"
+   ],
+   "features": [
+    {
+     "id": "st_production_t",
+     "name": "Steel made by the route",
+     "type": "number",
+     "definition": "Crude steel made over this route in the year.",
+     "keywords": [
+      "crude steel",
+      "produced"
+     ],
+     "unit": "t",
+     "not_to_use": "steel shipped; capacity",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s62",
+       "formula": "[Steel made by the route] <= 1.1 * [Capacity of the route]",
+       "examples": [
+        {
+         "values": {
+          "st_production_t": 40,
+          "st_capacity_t": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "st_production_t": 400,
+          "st_capacity_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_sector_s63",
+       "formula": "0.333333 * year_before([Steel made by the route]) <= [Steel made by the route] <= 3 * year_before([Steel made by the route])",
+       "examples": [
+        {
+         "values": {
+          "st_production_t": 100,
+          "st_production_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "st_production_t": 100000,
+          "st_production_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st_capacity_t",
+     "name": "Capacity of the route",
+     "type": "number",
+     "definition": "Yearly capacity of this route.",
+     "keywords": [
+      "capacity"
+     ],
+     "unit": "t",
+     "not_to_use": "production",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "st_scrap_t",
+     "name": "Scrap used",
+     "type": "number",
+     "definition": "Scrap used over this route in the year.",
+     "keywords": [
+      "scrap",
+      "recycled steel"
+     ],
+     "unit": "t",
+     "not_to_use": "scrap sold",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s65",
+       "formula": "[Scrap used] <= 1.5 * [Steel made by the route]",
+       "examples": [
+        {
+         "values": {
+          "st_scrap_t": 40,
+          "st_production_t": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "st_scrap_t": 400,
+          "st_production_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st_scrap_pct",
+     "name": "Share of scrap",
+     "type": "percentage",
+     "definition": "Printed share of scrap in the metal input.",
+     "keywords": [
+      "scrap rate",
+      "share of scrap"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target; the recycled content of the product",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "st_intensity",
+     "name": "Emissions per tonne of steel",
+     "type": "number",
+     "definition": "Emissions per tonne over this route, with the full unit.",
+     "keywords": [
+      "per tonne of crude steel",
+      "t CO2/t"
+     ],
+     "not_to_use": "a target",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s64",
+       "formula": "0.333333 * year_before([Emissions per tonne of steel]) <= [Emissions per tonne of steel] <= 3 * year_before([Emissions per tonne of steel])",
+       "examples": [
+        {
+         "values": {
+          "st_intensity": 100,
+          "st_intensity@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "st_intensity": 100000,
+          "st_intensity@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st_route",
+     "name": "Production route",
+     "type": "enum",
+     "definition": "Route as the report names it.",
+     "keywords": [
+      "BF-BOF",
+      "EAF",
+      "DRI"
+     ],
+     "values": [
+      "blast_furnace",
+      "electric_arc_scrap",
+      "electric_arc_dri",
+      "open_hearth",
+      "all",
+      "other"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "kiln_fuel",
+   "name": "Alternative fuels",
+   "standard_refs": [
+    "GCCA",
+    "TPI Cement"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is the fuel mix of the cement kilns or of the furnaces, for the group or one named part. Name it as printed.",
+   "search_queries": [
+    "alternative fuel rate cement kilns percent",
+    "thermal substitution rate biomass waste-derived fuels",
+    "alternative fuels proportion of fuel mix clinker ratio specific net CO2 table",
+    "alternative fuel rate biomass rate percent key figures"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "08",
+    "23"
+   ],
+   "features": [
+    {
+     "id": "kf_alternative_pct",
+     "name": "Share of alternative fuels",
+     "type": "percentage",
+     "definition": "Printed share of alternative fuels, such as waste or biomass, in the heat used.",
+     "keywords": [
+      "alternative fuels",
+      "substitution rate"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the biomass share alone; a target; alternative raw materials",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "kf_biomass_pct",
+     "name": "Share of biomass",
+     "type": "percentage",
+     "definition": "Printed share of biomass in the heat used.",
+     "keywords": [
+      "biomass"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share of all alternative fuels",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s66",
+       "formula": "[Share of biomass] <= [Share of alternative fuels]",
+       "examples": [
+        {
+         "values": {
+          "kf_biomass_pct": 40,
+          "kf_alternative_pct": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "kf_biomass_pct": 400,
+          "kf_alternative_pct": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "low_carbon_product",
+   "name": "Low-carbon building products",
+   "standard_refs": [
+    "IEA",
+    "GCCA"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one class or brand of low-carbon cement, concrete or other building product. Name it as printed.",
+   "search_queries": [
+    "low-carbon cement concrete product range classes CO2 reduction",
+    "share of revenue sustainable products",
+    "addressable market green cement"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "08",
+    "23"
+   ],
+   "features": [
+    {
+     "id": "lp_class",
+     "name": "Product class",
+     "type": "string",
+     "definition": "Class the company uses and what it requires, for example 'at least 30 % less CO2'.",
+     "keywords": [
+      "reduced CO2",
+      "label"
+     ],
+     "not_to_use": "a certificate of a site"
+    },
+    {
+     "id": "lp_revenue_pct",
+     "name": "Revenue share of the product class",
+     "type": "percentage",
+     "definition": "Printed share of revenue from this class.",
+     "keywords": [
+      "share of revenue"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target"
+    },
+    {
+     "id": "lp_market",
+     "name": "Size of the market",
+     "type": "string",
+     "definition": "Size of the market the company expects, with its unit and year.",
+     "keywords": [
+      "market",
+      "demand"
+     ],
+     "not_to_use": "the company's own sales"
+    }
+   ]
+  },
+  {
+   "type_id": "chemical_route",
+   "name": "Low-carbon basic chemicals",
+   "standard_refs": [
+    "TPI Chemicals",
+    "IEA"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one basic chemical by its raw material, for example 'Low-carbon ammonia'. Name it as printed.",
+   "search_queries": [
+    "low-carbon ammonia blue green hydrogen production tonnes",
+    "share of ammonia methanol olefins from low-carbon feedstock",
+    "recycled bio-based feedstock share"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "20"
+   ],
+   "features": [
+    {
+     "id": "cr_share_pct",
+     "name": "Low-carbon share of the chemical",
+     "type": "percentage",
+     "definition": "Printed share of the chemical made from this raw material or route.",
+     "keywords": [
+      "share of production"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target"
+    },
+    {
+     "id": "cr_amount_t",
+     "name": "Low-carbon amount of the chemical",
+     "type": "number",
+     "definition": "Amount made over this route in the year.",
+     "keywords": [
+      "tonnes",
+      "produced"
+     ],
+     "unit": "t",
+     "not_to_use": "capacity; the total of all routes"
+    },
+    {
+     "id": "cr_feedstock",
+     "name": "Raw material of the chemical",
+     "type": "enum",
+     "definition": "Raw material or route as printed.",
+     "keywords": [
+      "natural gas",
+      "electrolysis",
+      "naphtha"
+     ],
+     "values": [
+      "natural_gas",
+      "natural_gas_with_capture",
+      "coal",
+      "oil_based",
+      "electrolysis",
+      "biomass",
+      "recycled",
+      "mixed",
+      "other"
+     ]
+    },
+    {
+     "id": "cr_product",
+     "name": "Chemical",
+     "type": "string",
+     "definition": "Chemical as printed.",
+     "keywords": [
+      "ammonia",
+      "methanol",
+      "ethylene"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "animal_medicine",
+   "name": "Medicines for animals",
+   "standard_refs": [
+    "WHO AWaRe",
+    "FAIRR"
+   ],
+   "dated": true,
+   "max_pages": 10,
+   "description": "One object is one kind of medicine given to farm animals, for one species where the report splits it. Name it as printed. For a maker of animal medicines the object is the product group sold.",
+   "search_queries": [
+    "antibiotics in livestock share of animals raised without antibiotics",
+    "medically important antimicrobials use mg per kg",
+    "animal health antibiotics sales stewardship"
+   ],
+   "counter_queries": [
+    "does not use antibiotics to promote growth"
+   ],
+   "sector_codes": [
+    "01",
+    "03",
+    "10",
+    "11",
+    "12",
+    "21",
+    "266",
+    "325",
+    "7210",
+    "86"
+   ],
+   "features": [
+    {
+     "id": "am_class",
+     "name": "Kind of medicine",
+     "type": "string",
+     "definition": "Kind as printed, for example 'medically important antibiotics'.",
+     "keywords": [
+      "antibiotics",
+      "antimicrobials",
+      "hormones"
+     ]
+    },
+    {
+     "id": "am_share_pct",
+     "name": "Share of animals or production with the medicine",
+     "type": "percentage",
+     "definition": "Printed share of animals or production that got the medicine. When the report prints the share without the medicine, do not turn it round; read it into the field for that.",
+     "keywords": [
+      "treated"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share without the medicine",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s67",
+       "formula": "about([Share of animals or production with the medicine] + [Share without the medicine], 100, 1)",
+       "examples": [
+        {
+         "values": {
+          "am_share_pct": 30,
+          "am_without_pct": 70
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "am_share_pct": 70,
+          "am_without_pct": 70
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "am_without_pct",
+     "name": "Share without the medicine",
+     "type": "percentage",
+     "definition": "Printed share raised without the medicine.",
+     "keywords": [
+      "without antibiotics",
+      "antibiotic-free"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share that got it"
+    },
+    {
+     "id": "am_rule",
+     "name": "Rule for the medicine",
+     "type": "enum",
+     "definition": "What the company allows.",
+     "keywords": [
+      "routine use",
+      "growth promotion"
+     ],
+     "values": [
+      "banned",
+      "only_treatment",
+      "also_prevention",
+      "no_rule"
+     ],
+     "not_to_use": "a rule set only by law"
+    }
+   ]
+  },
+  {
+   "type_id": "plant_based",
+   "name": "Plant-based products",
+   "standard_refs": [
+    "WBA Food",
+    "GRI 13"
+   ],
+   "dated": true,
+   "max_pages": 10,
+   "description": "One object is the share of plant-based food in sales, protein or products of the company. Name it as printed.",
+   "search_queries": [
+    "plant-based products share of sales",
+    "plant protein versus animal protein share",
+    "dairy alternatives revenue"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "01",
+    "03",
+    "10",
+    "11",
+    "12"
+   ],
+   "features": [
+    {
+     "id": "pb_share_pct",
+     "name": "Plant-based share",
+     "type": "percentage",
+     "definition": "Printed share of plant-based food.",
+     "keywords": [
+      "plant-based"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target; the share of vegetarian recipes on a website",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s68",
+       "formula": "found([What the plant-based share is of])",
+       "only_if": "found([Plant-based share])",
+       "examples": [
+        {
+         "values": {
+          "pb_share_pct": 12,
+          "pb_share_of": "revenue"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "pb_share_pct": 12
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pb_share_of",
+     "name": "What the plant-based share is of",
+     "type": "enum",
+     "definition": "What the share is measured in.",
+     "keywords": [
+      "sales",
+      "protein"
+     ],
+     "values": [
+      "revenue",
+      "volume",
+      "protein",
+      "number_of_products",
+      "other"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "seafood",
+   "name": "Fish and seafood",
+   "standard_refs": [
+    "MSC",
+    "ASC",
+    "GRI 13"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one species or group of fish and seafood the company catches, farms or buys. Name it as printed.",
+   "search_queries": [
+    "seafood species sourced tonnes MSC ASC certified",
+    "wild catch farmed salmon volume",
+    "stock status fisheries"
+   ],
+   "counter_queries": [
+    "does not source seafood"
+   ],
+   "sector_codes": [
+    "01",
+    "03",
+    "10",
+    "11",
+    "12"
+   ],
+   "features": [
+    {
+     "id": "fi_amount_t",
+     "name": "Amount of seafood",
+     "type": "number",
+     "definition": "Amount caught, farmed or bought in the year.",
+     "keywords": [
+      "tonnes",
+      "harvest"
+     ],
+     "unit": "t",
+     "not_to_use": "feed for animals",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s69",
+       "formula": "0.2 * year_before([Amount of seafood]) <= [Amount of seafood] <= 5 * year_before([Amount of seafood])",
+       "examples": [
+        {
+         "values": {
+          "fi_amount_t": 100,
+          "fi_amount_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fi_amount_t": 100000,
+          "fi_amount_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fi_certificate",
+     "name": "Certificate of the seafood",
+     "type": "string",
+     "definition": "Certificate named for this species.",
+     "keywords": [
+      "MSC",
+      "ASC",
+      "BAP"
+     ]
+    },
+    {
+     "id": "fi_stock",
+     "name": "State of the stock",
+     "type": "string",
+     "definition": "State of the fish stock as printed.",
+     "keywords": [
+      "overfished",
+      "sustainable"
+     ],
+     "not_to_use": "a state you know yourself"
+    },
+    {
+     "id": "fi_species",
+     "name": "Species",
+     "type": "string",
+     "definition": "Common name as printed.",
+     "keywords": [
+      "salmon",
+      "tuna",
+      "shrimp"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "forest",
+   "name": "Wood harvest and forest stock",
+   "standard_refs": [
+    "FSC",
+    "SBTN",
+    "IAS 41"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is the company's own forest, in total or for one region. Name it as printed.",
+   "search_queries": [
+    "timber harvest volume cubic metres own forests",
+    "standing timber inventory growing stock",
+    "annual growth versus harvest forest land"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "02",
+    "16",
+    "17"
+   ],
+   "features": [
+    {
+     "id": "fo_harvest",
+     "name": "Wood harvested",
+     "type": "number",
+     "definition": "Wood harvested in the year with its unit.",
+     "keywords": [
+      "harvest",
+      "m3"
+     ],
+     "not_to_use": "wood bought from others",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s70",
+       "formula": "0.2 * year_before([Wood harvested]) <= [Wood harvested] <= 5 * year_before([Wood harvested])",
+       "examples": [
+        {
+         "values": {
+          "fo_harvest": 100,
+          "fo_harvest@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fo_harvest": 100000,
+          "fo_harvest@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_sector_s71",
+       "formula": "[Wood harvested] <= [Standing wood]",
+       "examples": [
+        {
+         "values": {
+          "fo_harvest": 40,
+          "fo_inventory": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fo_harvest": 400,
+          "fo_inventory": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fo_inventory",
+     "name": "Standing wood",
+     "type": "number",
+     "definition": "Wood standing at the end of the year with its unit.",
+     "keywords": [
+      "growing stock",
+      "inventory"
+     ],
+     "not_to_use": "the book value of the forest",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "fo_growth",
+     "name": "Growth of the wood",
+     "type": "number",
+     "definition": "Growth of the year with its unit.",
+     "keywords": [
+      "annual growth",
+      "increment"
+     ],
+     "not_to_use": "the growth of sales",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "fibre",
+   "name": "Wood fibre bought",
+   "standard_refs": [
+    "FSC",
+    "GRI 301"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is the wood fibre the company buys or uses, in total or for one kind. Name it as printed.",
+   "search_queries": [
+    "wood fibre sourced tonnes certified FSC PEFC",
+    "recovered fibre paper for recycling share",
+    "recycled fibre use"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "02",
+    "16",
+    "17"
+   ],
+   "features": [
+    {
+     "id": "fb_total",
+     "name": "Fibre bought",
+     "type": "number",
+     "definition": "Wood fibre bought or used in the year with its unit.",
+     "keywords": [
+      "fibre sourced",
+      "wood supply"
+     ],
+     "not_to_use": "paper sold",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s72",
+       "formula": "0.2 * year_before([Fibre bought]) <= [Fibre bought] <= 5 * year_before([Fibre bought])",
+       "examples": [
+        {
+         "values": {
+          "fb_total": 100,
+          "fb_total@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fb_total": 100000,
+          "fb_total@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fb_recovered_pct",
+     "name": "Share of recovered fibre",
+     "type": "percentage",
+     "definition": "Printed share of recovered fibre in all fibre.",
+     "keywords": [
+      "recovered fibre",
+      "recycled fibre"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share of paper customers recycle"
+    },
+    {
+     "id": "fb_certified_pct",
+     "name": "Share of certified fibre",
+     "type": "percentage",
+     "definition": "Printed share of fibre with a forest certificate.",
+     "keywords": [
+      "FSC",
+      "PEFC",
+      "certified"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share of controlled wood, when it is stated apart"
+    }
+   ]
+  },
+  {
+   "type_id": "carbon_stored",
+   "name": "Carbon stored in forests and products",
+   "standard_refs": [
+    "ESRS E1-7",
+    "GHG Protocol Land Sector"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one store of carbon, for example 'Own forests' or 'Wood products'. Name it as printed.",
+   "search_queries": [
+    "carbon sequestered stored in forests tonnes CO2",
+    "net change carbon stock forests",
+    "carbon stored in wood products"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "02",
+    "16",
+    "17"
+   ],
+   "features": [
+    {
+     "id": "cs_year",
+     "name": "Carbon stored in the year",
+     "type": "number",
+     "definition": "CO2 taken up or stored in the year, net of harvest when the report prints it so.",
+     "keywords": [
+      "net sequestration",
+      "removals"
+     ],
+     "unit": "tCO2e",
+     "range": [
+      -1000000000,
+      1000000000
+     ],
+     "not_to_use": "the whole stock",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s73",
+       "formula": "[Carbon stored in the year] < [Carbon stock]",
+       "examples": [
+        {
+         "values": {
+          "cs_year": 5,
+          "cs_stock": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "cs_year": 100,
+          "cs_stock": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cs_stock",
+     "name": "Carbon stock",
+     "type": "number",
+     "definition": "Whole carbon stock at the end of the year.",
+     "keywords": [
+      "carbon stock",
+      "stored"
+     ],
+     "unit": "tCO2e",
+     "not_to_use": "the change in the year"
+    },
+    {
+     "id": "cs_store",
+     "name": "Where the carbon is stored",
+     "type": "enum",
+     "definition": "Store as the report names it.",
+     "keywords": [
+      "trees",
+      "soil",
+      "products"
+     ],
+     "values": [
+      "forest_biomass",
+      "soil",
+      "wood_products",
+      "all",
+      "other"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "biofuel",
+   "name": "Biofuel made",
+   "standard_refs": [
+    "RED II",
+    "CORSIA",
+    "RFS"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is one fuel from biomass or waste that the company makes, or all of them. Name it as printed.",
+   "search_queries": [
+    "renewable diesel sustainable aviation fuel production capacity",
+    "ethanol biodiesel volumes produced",
+    "life-cycle greenhouse gas intensity g CO2e/MJ renewable fuel",
+    "palm oil share of feedstock ISCC certified"
+   ],
+   "counter_queries": [
+    "does not produce biofuels"
+   ],
+   "sector_codes": [
+    "06",
+    "091",
+    "19",
+    "20"
+   ],
+   "features": [
+    {
+     "id": "bf_production",
+     "name": "Biofuel made in the year",
+     "type": "number",
+     "definition": "Amount made in the year with its unit.",
+     "keywords": [
+      "produced",
+      "volume"
+     ],
+     "not_to_use": "capacity; amount only traded",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s74",
+       "formula": "[Biofuel made in the year] <= 1.1 * [Capacity for biofuel]",
+       "examples": [
+        {
+         "values": {
+          "bf_production": 40,
+          "bf_capacity": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "bf_production": 400,
+          "bf_capacity": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_sector_s75",
+       "formula": "0.1 * year_before([Biofuel made in the year]) <= [Biofuel made in the year] <= 10 * year_before([Biofuel made in the year])",
+       "only_if": "[Biofuel made in the year] > 0 and year_before([Biofuel made in the year]) > 0",
+       "examples": [
+        {
+         "values": {
+          "bf_production": 100,
+          "bf_production@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "bf_production": 100000,
+          "bf_production@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bf_capacity",
+     "name": "Capacity for biofuel",
+     "type": "number",
+     "definition": "Yearly capacity with its unit.",
+     "keywords": [
+      "capacity"
+     ],
+     "not_to_use": "production; capacity still planned"
+    },
+    {
+     "id": "bf_lifecycle",
+     "name": "Life-cycle emissions of the biofuel",
+     "type": "number",
+     "definition": "Emissions over the life cycle per unit of energy, with the unit.",
+     "keywords": [
+      "g CO2e/MJ",
+      "life cycle"
+     ],
+     "not_to_use": "a cut in percent",
+     "range": [-1000000000000000, 1000000000000000]
+    },
+    {
+     "id": "bf_certified_pct",
+     "name": "Certified share of the biofuel",
+     "type": "percentage",
+     "definition": "Printed share that is certified as sustainable.",
+     "keywords": [
+      "ISCC",
+      "certified"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target"
+    },
+    {
+     "id": "bf_palm_pct",
+     "name": "Share from palm oil",
+     "type": "percentage",
+     "definition": "Printed share of palm oil in the raw material. A stated zero is a value.",
+     "keywords": [
+      "palm oil"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "waste of palm oil mills, when stated apart"
+    },
+    {
+     "id": "bf_kind",
+     "name": "Kind of biofuel",
+     "type": "string",
+     "definition": "Fuel as printed.",
+     "keywords": [
+      "renewable diesel",
+      "ethanol",
+      "biogas"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "equipment",
+   "name": "Clean energy equipment delivered",
+   "standard_refs": [
+    "EU NZIA",
+    "TPI"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is one kind of equipment for clean energy, for example 'Onshore wind turbines' or 'Solar modules'. Name it as printed.",
+   "search_queries": [
+    "wind turbine deliveries MW installed",
+    "module shipments GW inverters batteries MWh",
+    "units delivered in the year order intake MW"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "25",
+    "261",
+    "265",
+    "27",
+    "28",
+    "30",
+    "33"
+   ],
+   "features": [
+    {
+     "id": "eq_capacity",
+     "name": "Capacity delivered",
+     "type": "number",
+     "definition": "Power (MW) or storage (MWh) delivered in the year with its unit.",
+     "keywords": [
+      "deliveries",
+      "shipments",
+      "MW"
+     ],
+     "not_to_use": "orders received; capacity of the factories",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s76",
+       "formula": "0.1 * year_before([Capacity delivered]) <= [Capacity delivered] <= 10 * year_before([Capacity delivered])",
+       "only_if": "[Capacity delivered] > 0 and year_before([Capacity delivered]) > 0",
+       "examples": [
+        {
+         "values": {
+          "eq_capacity": 100,
+          "eq_capacity@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "eq_capacity": 100000,
+          "eq_capacity@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "eq_units",
+     "name": "Pieces delivered",
+     "type": "number",
+     "definition": "Number of units delivered in the year.",
+     "keywords": [
+      "units",
+      "turbines"
+     ],
+     "not_to_use": "orders received",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s77",
+       "formula": "0.1 * year_before([Pieces delivered]) <= [Pieces delivered] <= 10 * year_before([Pieces delivered])",
+       "only_if": "[Pieces delivered] > 0 and year_before([Pieces delivered]) > 0",
+       "examples": [
+        {
+         "values": {
+          "eq_units": 100,
+          "eq_units@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "eq_units": 100000,
+          "eq_units@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "eq_kind",
+     "name": "Kind of equipment",
+     "type": "string",
+     "definition": "Equipment as printed.",
+     "keywords": [
+      "turbines",
+      "modules",
+      "batteries"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "machine_efficiency",
+   "name": "Fuel use of machines sold",
+   "standard_refs": [
+    "TPI"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one group of machines or engines the company sells, with a figure for their fuel use or emissions in use. Name it as printed.",
+   "search_queries": [
+    "sales-weighted fuel efficiency of products",
+    "fuel consumption of machines sold engines trucks",
+    "emissions in use phase per product group"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "25",
+    "265",
+    "27",
+    "28",
+    "30",
+    "33"
+   ],
+   "features": [
+    {
+     "id": "me_value",
+     "name": "Fuel use of the machines",
+     "type": "number",
+     "definition": "Fuel use or efficiency averaged over the machines sold, with the full unit.",
+     "keywords": [
+      "fuel efficiency",
+      "sales-weighted"
+     ],
+     "not_to_use": "a cut in percent; fuel use of the company's own fleet",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s78",
+       "formula": "0.5 * year_before([Fuel use of the machines]) <= [Fuel use of the machines] <= 2 * year_before([Fuel use of the machines])",
+       "examples": [
+        {
+         "values": {
+          "me_value": 100,
+          "me_value@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "me_value": 100000,
+          "me_value@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "me_group",
+     "name": "Group of machines",
+     "type": "string",
+     "definition": "Product group as printed.",
+     "keywords": [
+      "product group"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "building",
+   "name": "Energy and emissions of buildings",
+   "standard_refs": [
+    "EPRA sBPR",
+    "CRREM",
+    "GRESB"
+   ],
+   "dated": true,
+   "max_pages": 18,
+   "description": "One object is the building portfolio, or one named part of it such as 'Residential Germany' or 'New developments'. Name it as printed.",
+   "search_queries": [
+    "energy intensity portfolio kWh per square metre",
+    "carbon intensity of the portfolio kg CO2e per m2",
+    "like-for-like energy consumption change EPRA",
+    "embodied carbon new developments kg CO2e per m2",
+    "primary energy demand new buildings",
+    "coverage of energy data",
+    "EPRA sustainability performance measures like-for-like landlord electricity kWh/m2",
+    "absolute and like-for-like energy tenants portfolio"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "41",
+    "42",
+    "43",
+    "68"
+   ],
+   "features": [
+    {
+     "id": "bd_operational",
+     "name": "Emissions in use per area",
+     "type": "number",
+     "definition": "Emissions of the buildings in use per area with the full unit.",
+     "keywords": [
+      "kg CO2e/m2",
+      "carbon intensity"
+     ],
+     "not_to_use": "an absolute amount; a target; emissions of the building materials",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s79",
+       "formula": "0.333333 * year_before([Emissions in use per area]) <= [Emissions in use per area] <= 3 * year_before([Emissions in use per area])",
+       "examples": [
+        {
+         "values": {
+          "bd_operational": 100,
+          "bd_operational@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "bd_operational": 100000,
+          "bd_operational@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bd_energy",
+     "name": "Energy use per area",
+     "type": "number",
+     "definition": "Energy the buildings use per area with the full unit.",
+     "keywords": [
+      "kWh/m2",
+      "energy intensity"
+     ],
+     "not_to_use": "a calculated need of new buildings, stated apart",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s80",
+       "formula": "0.333333 * year_before([Energy use per area]) <= [Energy use per area] <= 3 * year_before([Energy use per area])",
+       "examples": [
+        {
+         "values": {
+          "bd_energy": 100,
+          "bd_energy@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "bd_energy": 100000,
+          "bd_energy@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bd_primary",
+     "name": "Primary energy need per area",
+     "type": "number",
+     "definition": "Primary energy need per area with the full unit.",
+     "keywords": [
+      "primary energy"
+     ],
+     "not_to_use": "the final energy used"
+    },
+    {
+     "id": "bd_embodied",
+     "name": "Emissions of materials per area",
+     "type": "number",
+     "definition": "Emissions from building materials and construction per area with the full unit.",
+     "keywords": [
+      "embodied carbon",
+      "upfront carbon"
+     ],
+     "not_to_use": "emissions in use"
+    },
+    {
+     "id": "bd_rating",
+     "name": "Average energy rating",
+     "type": "string",
+     "definition": "Average rating or the rating reached by the stated share, as printed.",
+     "keywords": [
+      "EPC",
+      "rating"
+     ],
+     "not_to_use": "a rating of one building when the portfolio has one"
+    },
+    {
+     "id": "bd_rating_pct",
+     "name": "Share with that energy rating",
+     "type": "percentage",
+     "definition": "Printed share of the portfolio with the rating named above or better.",
+     "keywords": [
+      "EPC B or better"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share that has a certificate at all",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s81",
+       "formula": "found([Average energy rating])",
+       "only_if": "found([Share with that energy rating])",
+       "examples": [
+        {
+         "values": {
+          "bd_rating_pct": 80,
+          "bd_rating": "B"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "bd_rating_pct": 80
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bd_certificate",
+     "name": "Building certificate",
+     "type": "string",
+     "definition": "Certificates named.",
+     "keywords": [
+      "BREEAM",
+      "LEED",
+      "DGNB"
+     ],
+     "not_to_use": "the certificate of a management system"
+    },
+    {
+     "id": "bd_certified_pct",
+     "name": "Certified share of buildings",
+     "type": "percentage",
+     "definition": "Printed share of the portfolio with a sustainability certificate.",
+     "keywords": [
+      "certified"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share with an energy rating"
+    },
+    {
+     "id": "bd_lfl_pct",
+     "name": "Like-for-like change in energy",
+     "type": "percentage",
+     "definition": "Printed change of energy use on the same floor area; a fall is negative.",
+     "keywords": [
+      "like-for-like"
+     ],
+     "range": [
+      -100,
+      1000
+     ],
+     "not_to_use": "a change of the whole portfolio with purchases and sales",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s82",
+       "formula": "-50 <= [Like-for-like change in energy] <= 50",
+       "examples": [
+        {
+         "values": {
+          "bd_lfl_pct": -3
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "bd_lfl_pct": -80
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bd_coverage_pct",
+     "name": "Share of area with energy data",
+     "type": "percentage",
+     "definition": "Printed share of the floor area with measured energy data.",
+     "keywords": [
+      "data coverage"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "assurance coverage"
+    }
+   ]
+  },
+  {
+   "type_id": "flood_property",
+   "name": "Property in flood areas",
+   "standard_refs": [
+    "ESRS E1-9",
+    "TCFD"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one group of properties in areas at risk of flood, by kind of flood or return period. Name it as printed.",
+   "search_queries": [
+    "properties in flood risk zones floor area 100-year",
+    "physical climate risk portfolio flood share of value",
+    "river surface water coastal flood exposure"
+   ],
+   "counter_queries": [
+    "no properties in flood zones"
+   ],
+   "sector_codes": [
+    "68"
+   ],
+   "features": [
+    {
+     "id": "fp_area",
+     "name": "Floor area in flood areas",
+     "type": "number",
+     "definition": "Floor or land area in the flood area with its unit.",
+     "keywords": [
+      "flood zone",
+      "m2"
+     ],
+     "unit": "m2",
+     "not_to_use": "the whole portfolio",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s83",
+       "formula": "0.2 * year_before([Floor area in flood areas]) <= [Floor area in flood areas] <= 5 * year_before([Floor area in flood areas])",
+       "examples": [
+        {
+         "values": {
+          "fp_area": 100,
+          "fp_area@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_area": 100000,
+          "fp_area@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_share_pct",
+     "name": "Share in flood areas",
+     "type": "percentage",
+     "definition": "Printed share of the portfolio in the flood area.",
+     "keywords": [
+      "share of portfolio"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "the share at risk of all climate hazards together"
+    },
+    {
+     "id": "fp_value",
+     "name": "Value in flood areas",
+     "type": "currency_amount",
+     "definition": "Value of the properties in the flood area.",
+     "keywords": [
+      "value",
+      "exposure"
+     ],
+     "not_to_use": "an expected loss"
+    },
+    {
+     "id": "fp_horizon",
+     "name": "Return period or scenario",
+     "type": "string",
+     "definition": "Return period, scenario or year the figure rests on.",
+     "keywords": [
+      "100-year",
+      "RCP 8.5"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "construction",
+   "name": "Certified building projects",
+   "standard_refs": [
+    "LEED",
+    "BREEAM",
+    "EU Taxonomy"
+   ],
+   "dated": true,
+   "max_pages": 12,
+   "description": "One object is one group of building projects the company finished or carries out. Name it as printed.",
+   "search_queries": [
+    "number of certified green building projects LEED BREEAM",
+    "share of revenue sustainable construction projects",
+    "low-emission buildings built share"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "41",
+    "42",
+    "43"
+   ],
+   "features": [
+    {
+     "id": "co_projects",
+     "name": "Certified projects",
+     "type": "number",
+     "definition": "Number of projects with a sustainability certificate finished in the year.",
+     "keywords": [
+      "certified projects"
+     ],
+     "not_to_use": "projects registered but not certified; a total since the start"
+    },
+    {
+     "id": "co_low_pct",
+     "name": "Low-emission share of buildings",
+     "type": "percentage",
+     "definition": "Printed share of low-emission buildings in what was built.",
+     "keywords": [
+      "low-emission",
+      "near zero"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target"
+    },
+    {
+     "id": "co_revenue_pct",
+     "name": "Revenue share of certified projects",
+     "type": "percentage",
+     "definition": "Printed share of revenue from certified projects.",
+     "keywords": [
+      "share of revenue"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target"
+    }
+   ]
+  },
+  {
+   "type_id": "material_water",
+   "name": "Water used for a raw material",
+   "standard_refs": [
+    "SBTN",
+    "Textile Exchange"
+   ],
+   "dated": true,
+   "max_pages": 10,
+   "description": "One object is one raw material, for example cotton, with the water used to grow or make it. Name it as printed.",
+   "search_queries": [
+    "water used to grow cotton litres per kilogram",
+    "water consumption raw materials fibre"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "13",
+    "14",
+    "15"
+   ],
+   "features": [
+    {
+     "id": "mw_value",
+     "name": "Water per raw material",
+     "type": "number",
+     "definition": "Water used for this raw material with the full unit.",
+     "keywords": [
+      "litres",
+      "m3"
+     ],
+     "not_to_use": "water used at own sites"
+    },
+    {
+     "id": "mw_material",
+     "name": "Raw material with water data",
+     "type": "string",
+     "definition": "Raw material as printed.",
+     "keywords": [
+      "cotton",
+      "viscose"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "waste_operation",
+   "name": "Waste handled for customers",
+   "standard_refs": [
+    "ESRS E5",
+    "GRI 306"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is the waste business of the company or one part, for example 'Landfill' or 'Residential customers'. Name it as printed. The company's own waste is no object.",
+   "search_queries": [
+    "tons of waste collected volumes landfill",
+    "recycled materials tons recovered",
+    "waste managed by customer type",
+    "share of waste recycled energy recovery"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "38",
+    "39"
+   ],
+   "features": [
+    {
+     "id": "wo_collected_t",
+     "name": "Waste collected",
+     "type": "number",
+     "definition": "Waste collected in the year.",
+     "keywords": [
+      "collected",
+      "collection volumes"
+     ],
+     "unit": "t",
+     "not_to_use": "the company's own waste",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s86",
+       "formula": "0.2 * year_before([Waste collected]) <= [Waste collected] <= 5 * year_before([Waste collected])",
+       "examples": [
+        {
+         "values": {
+          "wo_collected_t": 100,
+          "wo_collected_t@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wo_collected_t": 100000,
+          "wo_collected_t@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wo_managed_t",
+     "name": "Waste handled",
+     "type": "number",
+     "definition": "Waste treated, disposed of or recovered in the year.",
+     "keywords": [
+      "managed",
+      "disposal volumes"
+     ],
+     "unit": "t",
+     "not_to_use": "waste only collected",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "wo_recycled_t",
+     "name": "Waste recycled for customers",
+     "type": "number",
+     "definition": "Waste recycled in the year.",
+     "keywords": [
+      "recycled tons"
+     ],
+     "unit": "t",
+     "not_to_use": "a target",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s84",
+       "formula": "[Waste recycled for customers] <= [Waste handled]",
+       "examples": [
+        {
+         "values": {
+          "wo_recycled_t": 40,
+          "wo_managed_t": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wo_recycled_t": 400,
+          "wo_managed_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wo_recycled_pct",
+     "name": "Recycled share of customers' waste",
+     "type": "percentage",
+     "definition": "Printed share that is recycled.",
+     "keywords": [
+      "recycling rate"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target; the share of the company's own waste",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s85",
+       "formula": "about([Recycled share of customers' waste], 100 * [Waste recycled for customers] / [Waste handled], 2)",
+       "examples": [
+        {
+         "values": {
+          "wo_recycled_pct": 40,
+          "wo_recycled_t": 40,
+          "wo_managed_t": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wo_recycled_pct": 4,
+          "wo_recycled_t": 40,
+          "wo_managed_t": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "water_network",
+   "name": "Water supply and sewage",
+   "standard_refs": [
+    "ESRS E3",
+    "Ofwat",
+    "GRI 303"
+   ],
+   "dated": true,
+   "max_pages": 16,
+   "description": "One object is the water or sewage business of the company or one named network. Name it as printed.",
+   "search_queries": [
+    "water delivered to customers million litres per day",
+    "leakage water losses non-revenue water",
+    "wastewater treated volume per day",
+    "sewer overflows number spills duration"
+   ],
+   "counter_queries": [],
+   "sector_codes": [
+    "36",
+    "37"
+   ],
+   "features": [
+    {
+     "id": "wn_delivered",
+     "name": "Water delivered",
+     "type": "number",
+     "definition": "Water delivered to customers with its unit, per year or per day as printed. Keep 'per day' in the unit.",
+     "keywords": [
+      "delivered",
+      "sold",
+      "supplied"
+     ],
+     "not_to_use": "water taken from nature",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s87",
+       "formula": "0.333333 * year_before([Water delivered]) <= [Water delivered] <= 3 * year_before([Water delivered])",
+       "examples": [
+        {
+         "values": {
+          "wn_delivered": 100,
+          "wn_delivered@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wn_delivered": 100000,
+          "wn_delivered@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wn_losses",
+     "name": "Water lost",
+     "type": "number",
+     "definition": "Real losses with the unit as printed. Keep 'per day' in the unit.",
+     "keywords": [
+      "leakage",
+      "losses"
+     ],
+     "not_to_use": "water not billed for other reasons, when stated apart",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s88",
+       "formula": "[Water lost] <= [Water delivered]",
+       "examples": [
+        {
+         "values": {
+          "wn_losses": 40,
+          "wn_delivered": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "wn_losses": 400,
+          "wn_delivered": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wn_loss_pct",
+     "name": "Share of water lost",
+     "type": "percentage",
+     "definition": "Printed share of water lost.",
+     "keywords": [
+      "non-revenue water",
+      "leakage"
+     ],
+     "range": [
+      0,
+      100
+     ],
+     "not_to_use": "a target",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "wn_wastewater",
+     "name": "Sewage treated",
+     "type": "number",
+     "definition": "Sewage treated with its unit, per day or per year as printed. Keep 'per day' in the unit.",
+     "keywords": [
+      "wastewater treated"
+     ],
+     "not_to_use": "capacity of the plants",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "wn_overflow_count",
+     "name": "Overflows",
+     "type": "number",
+     "definition": "Number of sewer overflows in the year.",
+     "keywords": [
+      "overflows",
+      "spills"
+     ],
+     "not_to_use": "burst water pipes",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "wn_overflow_volume",
+     "name": "Volume of the overflows",
+     "type": "number",
+     "definition": "Volume that overflowed with its unit.",
+     "keywords": [
+      "overflow volume"
+     ],
+     "not_to_use": "the volume stored",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "data_centre_water",
+   "name": "Water and cooling of data centres",
+   "standard_refs": [
+    "EU 2024/1364",
+    "ISO 30134-9"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "One object is all data centres of the company, or one named data centre or region. Name it as printed.",
+   "search_queries": [
+    "data centre water consumption withdrawal gallons",
+    "water usage effectiveness WUE litres per kWh",
+    "cooling technology data centres air water liquid closed loop",
+    "water replenished data centres"
+   ],
+   "counter_queries": [
+    "data centres do not use water for cooling"
+   ],
+   "sector_codes": [
+    "262",
+    "263",
+    "264",
+    "61",
+    "63"
+   ],
+   "features": [
+    {
+     "id": "dc_water",
+     "name": "Water used by data centres",
+     "type": "number",
+     "definition": "Water the data centres consumed in the year with its unit.",
+     "keywords": [
+      "data centre",
+      "water consumption"
+     ],
+     "unit": "m3",
+     "not_to_use": "water withdrawn, when consumption is stated too; water of offices",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     },
+     "rules": [
+      {
+       "rule_id": "esg_sector_s89",
+       "formula": "[Water used by data centres] <= [Water withdrawn by data centres]",
+       "examples": [
+        {
+         "values": {
+          "dc_water": 40,
+          "dc_withdrawn": 100
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "dc_water": 400,
+          "dc_withdrawn": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "esg_sector_s90",
+       "formula": "0.1 * year_before([Water used by data centres]) <= [Water used by data centres] <= 10 * year_before([Water used by data centres])",
+       "only_if": "[Water used by data centres] > 0 and year_before([Water used by data centres]) > 0",
+       "examples": [
+        {
+         "values": {
+          "dc_water": 100,
+          "dc_water@-1": 90
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "dc_water": 100000,
+          "dc_water@-1": 90
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "dc_withdrawn",
+     "name": "Water withdrawn by data centres",
+     "type": "number",
+     "definition": "Water the data centres withdrew in the year.",
+     "keywords": [
+      "withdrawal"
+     ],
+     "unit": "m3",
+     "not_to_use": "water consumed",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "dc_wue",
+     "name": "Water per unit of power",
+     "type": "number",
+     "definition": "Water usage effectiveness with its unit.",
+     "keywords": [
+      "WUE",
+      "l/kWh"
+     ],
+     "not_to_use": "the power figure PUE",
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "dc_cooling",
+     "name": "Way of cooling",
+     "type": "enum",
+     "definition": "Way of cooling the report names.",
+     "keywords": [
+      "air cooling",
+      "evaporative",
+      "closed loop"
+     ],
+     "values": [
+      "water",
+      "air",
+      "liquid_closed_loop",
+      "mixed",
+      "seawater",
+      "other"
+     ],
+     "not_to_use": "a way you conclude",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s91",
+       "formula": "[Water used by data centres] = 0",
+       "only_if": "[Way of cooling] = \"air\"",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "dc_cooling": "air",
+          "dc_water": 0
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "dc_cooling": "air",
+          "dc_water": 500
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "ai_safety",
+   "name": "Safety framework for large AI models",
+   "standard_refs": [
+    "EU AI Act Art. 55",
+    "Frontier AI Safety Commitments"
+   ],
+   "dated": false,
+   "max_pages": 12,
+   "description": "One object is one severe risk that the company's safety framework for its large AI models covers, for example 'Cyber attacks'. Name it as printed. The framework as a whole is an object too, with its own name.",
+   "search_queries": [
+    "frontier safety framework critical capability levels",
+    "severe risks large AI models thresholds",
+    "preparedness responsible scaling policy evaluation before release"
+   ],
+   "counter_queries": [
+    "does not develop large AI models"
+   ],
+   "sector_codes": [
+    "262",
+    "263",
+    "264",
+    "61",
+    "63"
+   ],
+   "features": [
+    {
+     "id": "sa_published",
+     "name": "Framework published",
+     "type": "enum",
+     "definition": "How far the framework is public.",
+     "keywords": [
+      "published",
+      "framework"
+     ],
+     "values": [
+      "full",
+      "summary",
+      "mentioned_only",
+      "none"
+     ],
+     "not_to_use": "a general AI policy"
+    },
+    {
+     "id": "sa_risk",
+     "name": "Severe risk covered",
+     "type": "string",
+     "definition": "Risk as printed.",
+     "keywords": [
+      "cyber",
+      "biological",
+      "loss of control"
+     ],
+     "not_to_use": "general AI risks such as bias, unless the framework names them"
+    },
+    {
+     "id": "sa_threshold",
+     "name": "Threshold for action",
+     "type": "string",
+     "definition": "Level from which measures apply, as printed.",
+     "keywords": [
+      "critical capability level",
+      "threshold"
+     ],
+     "not_to_use": "a general promise to act",
+     "rules": [
+      {
+       "rule_id": "esg_sector_s92",
+       "formula": "found([Severe risk covered])",
+       "only_if": "found([Threshold for action])",
+       "examples": [
+        {
+         "values": {
+          "sa_threshold": "High",
+          "sa_risk": "cyber attacks"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "sa_threshold": "High"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
