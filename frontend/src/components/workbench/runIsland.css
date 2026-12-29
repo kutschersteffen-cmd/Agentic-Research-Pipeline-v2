@@ -5,6 +5,7 @@
 .run-island[data-high] { bottom: 208px; } /* above the chat box */
 .run-island[data-covered] { top: 52px; bottom: auto; }
 :root:root .run-island-body { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 44px; max-width: min(420px, 100%); margin: 0; padding: 0 18px; border: 1px solid var(--arp-ghostEdge); border-radius: 22px; background: var(--arp-rail); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font: 400 14px/20px var(--font-sans); text-align: left; }
+body:has(.ibx-collect) .run-island { bottom: 96px; } /* above the bar that approves several */
 :root:root button.run-island-body:hover { background: var(--arp-hover); }
 .run-island-body b { overflow: hidden; color: var(--arp-ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .run-island-body > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -32,6 +33,8 @@
   .run-island, .run-island[data-high] { bottom: 68px; left: 50%; } /* above the bar at the bottom */
   .run-island[data-high] { display: none; } /* between the chat box and the title there is room for the answer only */
   .run-island[data-high]:has(.run-island-news) { display: grid; top: 104px; bottom: auto; } /* below the buttons under the page bar */
+  body:has(.ibx-collect) .run-island { display: none; } /* the bar scrolls with the page here */
+  body:has(.ibx-collect) .run-island:has(.run-island-news) { display: grid; top: 52px; bottom: auto; }
   .run-island[data-covered] { top: 52px; bottom: auto; }
   .run-island[data-away] { opacity: 0; pointer-events: none; }
 }

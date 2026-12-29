@@ -72,6 +72,7 @@ function answer(path: string, query: URLSearchParams, body: Record<string, unkno
     server.done = server.done.filter((d) => d.key !== body.key);
     return json(null, 204);
   }
+  if (path === "/api/agent/turns") return json({ turn_id: "t1", thread_id: "th1", status: "done", question: body.question, narrative: "Page 3 names them." });
   if (path === "/api/inbox/withdraw") {
     server.waiting = server.waiting.filter((t) => t.id !== body.task);
     return json(null, 204);
@@ -113,7 +114,7 @@ const ready = (name: string) => waitFor(() => {
   expect(button.disabled).toBe(false);
   return button;
 });
-const rows = () => [...document.querySelectorAll<HTMLElement>(".inbox-table tbody tr")];
+const rows = () => [...document.querySelectorAll<HTMLElement>(".inbox-table tbody tr:not(.ibx-when)")];
 const row = (text: string) => rows().find((r) => r.textContent?.includes(text))!;
 const chosen = () => rows().filter((r) => r.getAttribute("aria-selected") === "true").map((r) => r.querySelector("b")!.textContent);
 const decisions = () => server.posted.filter((p) => p.path === "/api/inbox/decisions").map((p) => p.body);
@@ -638,5 +639,56 @@ describe("the review addresses", () => {
   it("sends #/review and its sub-paths to the Inbox or the run's review", () => {
     expect(["#/review", "#/review/extraction/r1", "#/review/identity/r2", "#/tape", "#/review/theme/r3", "#/review/transition_plan/r4"].map(redirectHash))
       .toEqual(["#/inbox", "#/argus/review/r1", "#/inbox", "#/inbox", "#/theme/r3", "#/argus/review/r4"]);
+  });
+});
+
+describe("the Inbox by time, and what is only to know", () => {
+  const groups = () => [...document.querySelectorAll(".ibx-when")].map((g) => g.textContent);
+  it("has a heading for each time, none where all came at the same one, and none when it is sorted by what is open", async () => {
+    server.you = [{ ...HEAT, since: new Date(NOW.getTime() - 60_000).toISOString() }, task("B")];
+    inbox();
+    await waitFor(() => expect(groups()).toEqual(["Last hour", "Yesterday"]));
+    fireEvent.click(screen.getByRole("button", { name: "Most open" }));
+    expect(groups()).toEqual([]);
+  });
+  it("lists the runs since yesterday with how far they are, and opens one", async () => {
+    server.runs = [run("R1", { status: "running", completed_count: 25 }), run("R2", { completed_count: 40 }), run("R3", { updated_at: "2026-12-01T08:00:00Z" })];
+    inbox("?tab=info");
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(groups()).toEqual(["Running now", "Last hour"]);
+    expect(rows()[0].textContent).toContain("25 of 40 companies");
+    expect(rows()[0].querySelector(".ui-ring")).toBeTruthy();
+    fireEvent.click(rows()[0]);
+    await waitFor(() => expect(address()).toBe("")); // it moved to the run; the panel has nothing to show
+    expect(shown).not.toHaveBeenCalled();
+  });
+});
+
+it("ARP answers a question about a part under it; nothing is decided", async () => {
+  await openHeat();
+  fireEvent.change(await panel().findByLabelText("Your question about this"), { target: { value: "Which page?" } });
+  fireEvent.click(panel().getByRole("button", { name: "Ask" }));
+  expect(await panel().findByText("Page 3 names them.")).toBeTruthy();
+  expect(panel().getByText("Which page?")).toBeTruthy();
+  expect(panel().getByRole("link", { name: "Open the chat" }).getAttribute("href")).toBe("#/agent/chat/th1");
+  expect(server.posted.find((x) => x.path === "/api/agent/turns")!.body.question).toBe("About “Alpha” (Heat pumps): Which page?");
+  expect(decisions()).toEqual([]);
+});
+
+describe("collecting", () => {
+  const tick = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name: new RegExp(`^Approve ${name}, `) });
+  it("ticks only what was opened, approves it with its state, and takes it back", async () => {
+    await openHeat();
+    fireEvent.click(await panel().findByRole("button", { name: "Show as a list" }));
+    await waitFor(() => expect(tick("Alpha").disabled).toBe(false));
+    expect(tick("Gamma").disabled).toBe(true); // nobody decides what they do not see
+    if (!tick("Alpha").checked) fireEvent.click(tick("Alpha"));
+    const go = screen.getByRole("button", { name: "Hold to approve 1" });
+    fireEvent.click(go);
+    expect(decisions()).toEqual([]);
+    fireEvent.click(go);
+    await waitFor(() => expect(decisions()).toEqual([{ task: T, key: "Alpha", etag: "E0", verb: "approve", reason: "" }]));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(server.posted.some((x) => x.path === "/api/inbox/reopen" && x.body.key === "Alpha")).toBe(true));
   });
 });

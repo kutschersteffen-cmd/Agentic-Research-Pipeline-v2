@@ -495,7 +495,7 @@ They come from `components/ui`; a new screen never builds its own.
 - **Menu** (`Menu`): commands behind one button. Rows 32px (44px on touch), 14px text, the row under the pointer or the focus on `--arp-hover`, a heading in 12px. Arrow keys, Home, End and typing a letter move in it.
 - **Pop-up** (`Popover`): the same box, for fields and links.
 - **Short message** (`Toast`): at the bottom right, on a phone above the bar. It goes after 6 seconds, not while the pointer or the focus is on it; one with `Undo` stays until it is dismissed.
-- **Run island** (`RunIsland`): what runs in the background, a round box over the lower edge of every page, in the middle of the page's column and no wider, so it never lies over a panel beside it. On a page with a chat box (Agent ARP, Research Desk) it stands above that; on a phone it gives way to it. It opens into the list of runs and says for 6 seconds when one is over, with its count and `Open`; a failed one stays until it is dismissed. It says nothing of a run that a person stopped or whose own page is open, nor of a change to a document, which its page reports. While a panel lies over the page it is gone, and its message comes at the top.
+- **Run island** (`RunIsland`): what runs in the background, a round box over the lower edge of every page, in the middle of the page's column and no wider, so it never lies over a panel beside it. On a page with a chat box (Agent ARP, Research Desk) it stands above that, and in the Inbox above the bar that approves several parts; on a phone it gives way to both. It opens into the list of runs and says for 6 seconds when one is over, with its count and `Open`; a failed one stays until it is dismissed. It says nothing of a run that a person stopped or whose own page is open, nor of a change to a document, which its page reports. While a panel lies over the page it is gone, and its message comes at the top.
 - **Tooltip:** write a `title`; `Tooltips` shows it after 400ms, at once on keyboard focus, 12px on ink. Keys at its end, `(Ctrl K)`, are drawn as a key. An icon without a visible name has the name in `data-icon-name`: it shows after 120ms at its right.
 
 ### Inputs / Fields
@@ -540,10 +540,11 @@ One role, one component. The right column is what a review sends back.
 | Pick one of a list | `Select` | A new native `<select>` |
 | Pick by typing | `Combobox` | A list of hundreds to scroll |
 | Rows the filters leave out | `HiddenRows` under the list; above it where the list keeps its height | An empty or short list without a word |
-| Release | `HoldButton`, says "Hold to" | A click without a way back |
+| Release; approve several at once in the Inbox | `HoldButton`, says "Hold to" | A click without a way back |
+| Compare with before | Old beside new, as in the Inbox | Two pages to compare by eye |
 | Content that loads | `RowsLoading`, after 0.15s, in about the height of the rows | "Loading" as text in place of a list |
 | An action that runs | `WorkButton`: the wheel in the button | A wheel in the middle of the page |
-| Work in the background | `RunIsland` | A message for every step |
+| Work in the background | `RunIsland`; in a list `Ring` with its count | A message for every step |
 | Copy | `CopyButton`: the icon turns into a tick | A short message |
 | Say that it worked | `Toast`, only where the page does not show it, or with `Undo` | A message for every press |
 
