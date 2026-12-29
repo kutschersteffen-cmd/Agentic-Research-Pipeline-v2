@@ -18,6 +18,7 @@ export const FILED = "npx_urth_demo";
 type Meeting = {
   source: string;
   date: string;
+  year: string;
   company: number;
   country: string;
   region: string;
@@ -31,7 +32,7 @@ export type Votes = Pick<Cube, "funds" | "companies" | "kinds"> & { meetings: Me
 
 export function votesOf(cube: Cube): Votes {
   const meetings = cube.meetings.map(([source, date, company, country, region, type, funds, flat]): Meeting => ({
-    source, date: date ?? "", company, country, region, type, funds,
+    source, date: date ?? "", year: (date ?? "").slice(0, 4), company, country, region, type, funds,
     items: Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]),
   }));
   const stored = new Set(meetings.map((m) => m.source));
@@ -67,7 +68,7 @@ const ofKind: Partial<Record<Dimension, (k: Kind) => (string | null)[]>> = {
 
 function ofMeeting(votes: Votes, dimension: Dimension, m: Meeting): (string | null)[] {
   switch (dimension) {
-    case "year": return [m.date.slice(0, 4)];
+    case "year": return [m.year];
     case "month": return [String(Number(m.date.slice(5, 7)))];
     case "country": return [m.country];
     case "region": return [m.region];
@@ -111,7 +112,7 @@ export function select(votes: Votes, filters: Filters): Selected {
 }
 
 /** Every year with a stored vote of the source. */
-export const yearsOfSource = (votes: Votes, source: string) => [...new Set(votes.meetings.flatMap((m) => (m.source === source && m.date ? [m.date.slice(0, 4)] : [])))].sort();
+export const yearsOfSource = (votes: Votes, source: string) => [...new Set(votes.meetings.flatMap((m) => (m.source === source && m.year ? [m.year] : [])))].sort();
 
 /** The filters after a click on one group of a chart. */
 export function narrowed(filters: Filters, group: Dimension, key: string): Filters {
@@ -144,13 +145,33 @@ export function fold(selected: Selected, dimensions: Dimension[]): Group[] {
   return [...groups];
 }
 
+type Sums = Pick<Counts, "items" | "against" | "for" | "cast" | "reasons">;
+const summed = new WeakMap<[number, number][], Sums>();
+/** The items of a meeting, counted once: every grouping that does not look at the kind of an item starts from here. */
+function sumsOf(kinds: Kind[], items: [number, number][]): Sums {
+  const known = summed.get(items);
+  if (known) return known;
+  const sums = nothing();
+  for (const [kind, count] of items) add(sums, kinds[kind], count);
+  summed.set(items, sums);
+  return sums;
+}
+
+function add(c: Sums, k: Kind, count: number) {
+  c.items += count;
+  if (k.against) c.against += count;
+  if (k.vote === "for") c.for += count;
+  if (k.vote !== null && k.vote !== "do_not_vote") c.cast += count;
+  if (k.reason) c.reasons += count;
+}
+
 function counted({ votes, meetings }: Selected, dimensions: Dimension[]): Group[] {
   const kindValues = dimensions.map((d) => (ofKind[d] ? votes.kinds.map((k) => ofKind[d]!(k)) : null));
   const groups = new Map<string, Group>();
   const groupOf = (keys: string[]) => {
     const id = keys.join("\u0001");
-    const group = groups.get(id) ?? { keys, counts: nothing() };
-    groups.set(id, group);
+    let group = groups.get(id);
+    if (!group) groups.set(id, group = { keys, counts: nothing() });
     return group;
   };
   const groupsOf = (kind: number, meetingValues: ((string | null)[] | null)[]) => {
@@ -165,31 +186,44 @@ function counted({ votes, meetings }: Selected, dimensions: Dimension[]): Group[
   // Many meetings share the same year, region and so on: their groups are looked up once per kind of item, or once where the kind makes no difference.
   const byKind = kindValues.some(Boolean);
   const known = new Map<string, Group[][]>();
+  const lastMeeting = new Map<Group, Meeting>(); // a meeting counts once per group
   for (const m of meetings) {
-    const meetingValues = dimensions.map((d) => (ofKind[d] ? null : [...new Set(ofMeeting(votes, d, m))]));
-    const alike = JSON.stringify(meetingValues);
-    const ofKinds = known.get(alike) ?? [];
-    known.set(alike, ofKinds);
-    const here = new Set<Group>();
-    for (const [kind, count] of m.items) {
-      const k = votes.kinds[kind];
-      for (const group of (ofKinds[byKind ? kind : 0] ??= groupsOf(kind, meetingValues))) {
-        const c = group.counts;
-        c.items += count;
-        if (k.against) c.against += count;
-        if (k.vote === "for") c.for += count;
-        if (k.vote !== null && k.vote !== "do_not_vote") c.cast += count;
-        if (k.reason) c.reasons += count;
-        here.add(group);
-      }
-    }
-    for (const group of here) {
+    const meetingValues = dimensions.map((d) => (ofKind[d] ? null : distinct(ofMeeting(votes, d, m))));
+    const alike = meetingValues.map(textOf).join("\u0001");
+    let ofKinds = known.get(alike);
+    if (!ofKinds) known.set(alike, ofKinds = []);
+    const meetingIn = (group: Group) => {
       group.counts.meetings += 1;
       group.counts.fundVotes += fundVotes(votes, m, dimensions, group.keys);
+    };
+    if (!byKind) {
+      const sums = sumsOf(votes.kinds, m.items);
+      for (const group of (ofKinds[0] ??= groupsOf(0, meetingValues))) {
+        const c = group.counts;
+        c.items += sums.items;
+        c.against += sums.against;
+        c.for += sums.for;
+        c.cast += sums.cast;
+        c.reasons += sums.reasons;
+        meetingIn(group);
+      }
+      continue;
+    }
+    for (const [kind, count] of m.items) {
+      for (const group of (ofKinds[kind] ??= groupsOf(kind, meetingValues))) {
+        add(group.counts, votes.kinds[kind], count);
+        if (lastMeeting.get(group) === m) continue;
+        lastMeeting.set(group, m);
+        meetingIn(group);
+      }
     }
   }
   return [...groups.values()];
 }
+
+/** Its values as one text; one value alone, by far the most common, is taken as it is. */
+const textOf = (values: (string | null)[] | null) => (values?.length === 1 ? values[0] ?? "\u0000" : (values?.map((v) => v ?? "\u0000").join("\u0002") ?? ""));
+const distinct = <T,>(values: T[]): T[] => (values.length > 1 ? [...new Set(values)] : values);
 
 /** How many of the funds of a group voted at a meeting; the filed votes are those of one fund. */
 function fundVotes(votes: Votes, m: Meeting, dimensions: Dimension[], keys: string[]): number {

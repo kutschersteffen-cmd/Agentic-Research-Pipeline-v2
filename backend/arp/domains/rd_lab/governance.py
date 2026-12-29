@@ -18,6 +18,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator
 
+from arp.core.auth import needs_second_person
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.rd_lab.workspace_store import (
     ThemeWorkspace,
@@ -207,7 +208,7 @@ def ratify_workspace(
             f"Workspace must be in 'in_review' state before ratification (current: '{ws.lifecycle_state}').",
             status_code=409,
         )
-    if ws.submitted_by and ws.submitted_by == approver_id and not approves_own:
+    if needs_second_person(approver_id, [ws.submitted_by], approves_own):
         raise GovernanceError(
             "Four-eyes violation: approver cannot ratify a workspace they submitted.",
             status_code=403,

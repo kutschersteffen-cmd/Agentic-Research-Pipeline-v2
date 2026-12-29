@@ -234,11 +234,17 @@ def _value(el) -> float | None:
     return float(-value if el.get("sign") == "-" else value)
 
 
+def _tree(xhtml: bytes) -> etree._Element:
+    """The report's tree without its embedded fonts and pictures: many reports carry more than 10 MB of them in one
+    text node, where libxml2 stops. `huge_tree` would read them, but it also turns off the limits for a hostile file."""
+    slim = re.sub(rb"(data:[\w/+.;=-]{1,100},)[A-Za-z0-9+/=%]{1000,}", rb"\1", xhtml)
+    return etree.fromstring(slim, parser=etree.XMLParser(resolve_entities=False, no_network=True))
+
+
 def parse_ixbrl(xhtml: bytes) -> tuple[str, list[EsefFact]]:
     """Visible text and the printed, non-dimensional ix:nonFraction facts in it, in document
     order, with `scale`, `sign` and `format` applied. `text[f.char_start:f.char_end] == f.printed`."""
-    parser = etree.XMLParser(resolve_entities=False, no_network=True)
-    root = etree.fromstring(xhtml, parser=parser)
+    root = _tree(xhtml)
     text, spans = _visible_text(root)
     contexts, units = _contexts(root), _units(root)
     facts = []
@@ -278,7 +284,7 @@ def parse_ixbrl_dimensional(xhtml: bytes) -> tuple[list[EsefFact], list[DimFact]
     """parse_ixbrl's facts, the numeric facts whose context has dimensions (hidden ones too), and
     each ix:nonNumeric name's visible text (first fact per name, ix:continuation chain joined)."""
     facts = parse_ixbrl(xhtml)[1]
-    root = etree.fromstring(xhtml, parser=etree.XMLParser(resolve_entities=False, no_network=True))
+    root = _tree(xhtml)
     contexts, units = _contexts(root, dimensional=True), _units(root)
     dim_facts = []
     for el in root.iter(f"{{{_IX}}}nonFraction"):

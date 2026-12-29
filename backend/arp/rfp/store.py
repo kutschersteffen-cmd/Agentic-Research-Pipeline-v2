@@ -8,6 +8,7 @@ from datetime import date
 
 from sqlalchemy import select, update
 
+from arp.core.auth import needs_second_person
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
@@ -346,7 +347,7 @@ def approve_unchanged(s, project_id: int, question_ids: list[int], confirm_figur
         m.RfpLibraryEntry.id.in_({q.base_entry_id for q in rows} - {None})))} if rows else {}
     approved = 0
     for q in rows:
-        if is_unchanged(q, bases.get(q.base_entry_id)) and not cases.gone(q.sources) and (approves_own or q.last_editor != user_id) and (confirm_figures or not q.flags):
+        if is_unchanged(q, bases.get(q.base_entry_id)) and not cases.gone(q.sources) and not needs_second_person(user_id, [q.last_editor], approves_own) and (confirm_figures or not q.flags):
             approve_question(s, project_id, q, user_id)
             approved += 1
     return approved, len(ids) - approved

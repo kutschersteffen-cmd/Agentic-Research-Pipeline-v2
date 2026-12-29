@@ -18,6 +18,7 @@ import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 
+from arp.core.auth import needs_second_person
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.schemas.common import new_id
 from arp.schemas.engagement import (
@@ -237,7 +238,7 @@ def approve(
             raise ValueError(f"Only a draft can be approved (this one is {draft['status']})")
         if seen_text is not None and draft["text"] != seen_text:
             raise DraftConflict("This changed in the meantime. Check it again.")
-        if not approves_own and approved_by.strip().lower() in {a.strip().lower() for a in authors_of(draft)}:
+        if needs_second_person(approved_by, authors_of(draft), approves_own):
             raise ValueError("Four-eyes rule: outreach is approved by someone who did not write or edit it")
         _refuse_without_legal(draft, needs_legal)
         if draft["style_flags"] and not note.strip():

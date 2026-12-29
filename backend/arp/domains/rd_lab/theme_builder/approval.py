@@ -8,6 +8,7 @@ from uuid import uuid4
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from arp.core.auth import needs_second_person
 from arp.db.fields import SchemaRegistry
 from arp.db.postgres_models import ThemeGraphEdgeModel, ThemeGraphNodeModel, ThemeKnowledgeEntryModel
 from arp.db.session import transaction
@@ -109,7 +110,7 @@ def take_back(taxonomy: Taxonomy, builder: BuilderStore, user: str) -> None:
 
 def _second_person(record: BuilderRecord, user: str, submission: str, approves_own: bool = False) -> None:
     _in_review(record)
-    if record.sign_off.submitted_by == user and not approves_own:
+    if needs_second_person(user, [record.sign_off.submitted_by], approves_own):
         raise GovernanceError("You submitted this theme. Another person has to approve it.", 403)
     if record.sign_off.submission != submission:
         raise Conflict(CHANGED)
