@@ -34,6 +34,7 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Inspector: "Source",
   "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
   "Themes & Radar": "Theme", "Theme Graph": "Graph", Activities: "Activities", Schema: "Settings",
+  Research: "Research",
   Portfolios: "Portfolio", "Portfolio Analytics": "Analytics", "Alerts & Rules": "Alert", Holdings: "Results", "Sectors & regions": "Portfolio", ESG: "ESG",
   "Financed emissions": "Emissions", Exclusions: "Exclude", "Engagement & alerts": "Alert",
   Today: "Date", Engagements: "Engagement", Reports: "Report", Standards: "Standard", "Proxy Desk": "Vote",
@@ -48,7 +49,7 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
 const HUES: Record<string, string[]> = {
   violet: ["Overview", "Results", "Research Desk", "Today", "Reports", "Reference Library", "Portfolios", "All companies", "Presentations"],
   sea: ["Companies", "Review", "Themes & Radar", "Theme Graph", "Standards", "Schema Workbench", "Feeds", "Portfolio Analytics", "RFP answers"],
-  plum: ["Extraction Profile", "Inspector", "Activities", "Engagements", "Proxy Desk", "Transition Barriers", "Security Master", "Alerts & Rules", "Standard reports"],
+  plum: ["Extraction Profile", "Inspector", "Activities", "Engagements", "Proxy Desk", "Transition Barriers", "Security Master", "Alerts & Rules", "Standard reports", "Research"],
   moss: ["Check", "Open reviews", "Schema", "VOICE influence", "Review Queue", "Plan Assessments", "Release", "Background agents"],
   slate: ["Progress", "Run history", "Outlook & Tracker", "Settings", "Benchmarks", "Data Library"],
 };

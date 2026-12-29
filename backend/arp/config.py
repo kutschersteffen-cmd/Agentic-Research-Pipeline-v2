@@ -193,6 +193,7 @@ class Settings(BaseSettings):
     outlook_sender: str | None = Field(default=None, description="The mailbox that sends the reminders; unset: outlook_mailbox.")
     outlook_graph_url: str = "https://graph.microsoft.com/v1.0"
     outlook_login_url: str = "https://login.microsoftonline.com"
+    openalex_api_key: str | None = Field(default=None, description="Free key of the study database OpenAlex; without one it allows about 100 searches a day.")
     aladdin_url: str | None = Field(default=None, description="Our Aladdin address, https://<client>.blackrock.com. Keep the real one in .env only.")
     aladdin_api: Literal["research_notes", "engagements"] = Field(default="research_notes", description="Which Investment Research API holds the entries.")
     aladdin_api_key: str | None = None

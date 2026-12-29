@@ -19,8 +19,8 @@ HEAD_PAGES = ["/#/emergingThemes", "/#/rdLab", "/#/rdLab/graph", "/#/rdLab/compa
 SIDEBAR = "Theme Lab"  # the workspace row became the sidebar (spec app-layout-linear), and the sidebar the list pane (spec research-workbench)
 
 
-def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar, the Overview and the five steps, in order, on every page of the workspace
-    screens = ["Themes & Radar", "Overview", "Theme Graph", "Activities", "Schema", "Companies", "Results"]
+def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar, Research, the Overview and the five steps, in order, on every page of the workspace
+    screens = ["Themes & Radar", "Research", "Overview", "Theme Graph", "Activities", "Schema", "Companies", "Results"]
     for path in ("/#/rdLab", "/#/emergingThemes"):
         page.goto("about:blank")  # a hash-only goto keeps the old page
         _open(page, path)
@@ -28,7 +28,7 @@ def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar, the Over
         rows.first.wait_for()
         assert [t.strip() for t in rows.all_inner_texts()] == screens, path
         # without a theme its other pages are out of reach, as the pages of an extraction are in Argus View
-        assert [t.strip() for t in page.locator(".wb-list li a").all_inner_texts()] == ["Themes & Radar", "Theme Graph"], path
+        assert [t.strip() for t in page.locator(".wb-list li a").all_inner_texts()] == ["Themes & Radar", "Research", "Theme Graph"], path
 
 
 def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6

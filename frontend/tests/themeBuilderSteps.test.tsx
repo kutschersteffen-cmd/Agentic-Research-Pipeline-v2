@@ -172,7 +172,7 @@ describe("the left pane of a theme that is not read yet", () => {
     await screen.findAllByRole("link", { name: "Companies" });
     await waitFor(() => expect(sessionStorage.getItem("arp.themeLab.lastTheme")).toContain("t1"));
     cleanup();
-    render(<QueryClientProvider client={createQueryClient()}><LastThemeNav onRadar /></QueryClientProvider>);
+    render(<QueryClientProvider client={createQueryClient()}><HashRouter><LastThemeNav onRadar /></HashRouter></QueryClientProvider>);
     expect(links()).toEqual(STEP_LINKS);
     expect(screen.getByRole("link", { name: "Themes & Radar" }).getAttribute("aria-current")).toBe("true");
   });

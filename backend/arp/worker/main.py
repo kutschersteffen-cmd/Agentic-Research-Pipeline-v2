@@ -39,6 +39,7 @@ from arp.runtime.schedulers import (
 )
 from arp.worker.data_states import data_states
 from arp.worker.project_runs import project_runs
+from arp.worker.research_watch import research_watch
 from arp.worker.scheduled_runs import scheduled_runs
 from arp.worker.trace_attempts import trace_attempts
 from arp.worker.trace_retention import trace_retention
@@ -174,6 +175,7 @@ async def _lead_once(cfg: Settings, dsn: str, stop: asyncio.Event, retry_seconds
         vds = asyncio.create_task(vds_autoload(cfg))
         tracker = asyncio.create_task(tracker_control(cfg))
         releases = asyncio.create_task(data_states(cfg))
+        research = asyncio.create_task(research_watch(cfg))
         try:
             for sched in _build_schedulers():
                 sched.start()
@@ -182,7 +184,7 @@ async def _lead_once(cfg: Settings, dsn: str, stop: asyncio.Event, retry_seconds
                 plan_worker = start_plan_worker(cfg)
             await _lock_lost(conn, stop)
         finally:
-            for task in (plan_worker, retention, attempt_check, scheduled, projects, vds, releases, tracker):
+            for task in (plan_worker, retention, attempt_check, scheduled, projects, vds, releases, tracker, research):
                 if task is not None:
                     task.cancel()
                     with suppress(asyncio.CancelledError):
