@@ -121,6 +121,8 @@ def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, bat
             raise RunBusy(f"Run {run_id} already has a worker") from None
         if "uq_jobs_active_plan" in str(exc):
             raise RunBusy(f"Plan {params.get('plan_id')} already has a worker") from None
+        if "uq_jobs_queued_calculations" in str(exc):
+            raise RunBusy(f"Project {params.get('project_id')} already waits to calculate") from None
         raise
     if (collected := _COLLECTED.get()) is not None:
         collected.append(job_id)

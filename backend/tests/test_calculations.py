@@ -205,11 +205,11 @@ def test_a_printed_value_in_another_unit_is_compared():
     millions = FormulaField("m", "Any", "number", "EUR million")
     revenue = Cell("rev", 2025, 3_000, "EUR million")
     got = _solve("[Total revenue]", [revenue, Cell("m", 2025, 2.9, "EUR billion")], millions)
-    assert (got.printed, got.gap) == (2900, 100)
+    assert (got.printed, got.gap, got.printed_unit) == (2900, 100, None)  # converted: it is in the result's unit
     other = _solve("[Total revenue]", [revenue, Cell("m", 2025, 2.9, "t")], millions)
-    assert (other.printed, other.gap) == (2.9, None)
+    assert (other.printed, other.gap, other.printed_unit) == (2.9, None, "t")  # not convertible: it keeps its own unit
     bare = _solve("[Total revenue]", [revenue, Cell("m", 2025, 2.9)], millions)
-    assert (bare.printed, bare.gap) == (2.9, None)
+    assert (bare.printed, bare.gap, bare.printed_unit) == (2.9, None, None)
 
 
 @pytest.mark.parametrize("cells, state", [([], "missing"), ([Cell("rev", 2025, 3)], "refused")])

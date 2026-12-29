@@ -7,7 +7,7 @@ from functools import lru_cache
 from typing import Literal
 
 from arp.argus.ledger_grid import SETTLED, Status
-from arp.core.rule_formula import FormulaField, Tree, Unit, parse_calculation, read_unit, times
+from arp.core.rule_formula import FormulaField, Read, Tree, Unit, parse_calculation, read_unit, times
 from arp.normalise.value import base_unit
 
 State = Literal["refused", "missing", "check", "waiting", "calculated"]
@@ -79,7 +79,9 @@ class Result:
     worked: str | None = None
     inputs: tuple[Input, ...] = ()
     printed: float | str | bool | None = None
+    printed_unit: str | None = None  # the printed value's own unit where it could not be converted to `unit` and stands as printed
     gap: float | None = None
+    reads: tuple[Read, ...] = ()  # everything the ways that were tried asked for, also what the earlier ways lacked
 
 
 @lru_cache(maxsize=1024)  # a project has few units, and reading one costs more than calculating with it
