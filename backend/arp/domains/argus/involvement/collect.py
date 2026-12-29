@@ -21,8 +21,8 @@ from arp.db.session import transaction
 from arp.domains.argus.involvement import items, merge, reading
 from arp.domains.argus.involvement.documents import company_documents
 from arp.domains.argus.involvement.facts import Published, published
-from arp.domains.argus.involvement.model import Amount, Block, Evidence, Fit, SearchRecord, Source
-from arp.domains.argus.involvement.rules import Activity, standard_rules
+from arp.domains.argus.involvement.model import Block, Evidence, Fit, RevenueAmount, SearchRecord, TextSource
+from arp.domains.argus.involvement.rules import Activity, newest_rules
 from arp.domains.argus.involvement.search import search
 from arp.extraction.field_graph import document_evidence, merge_evidence
 from arp.job_runtime.jobs import enqueue, has_active_job, settings_patch, still_mine
@@ -80,18 +80,18 @@ def start(company_id: UUID, settings: Settings) -> None:
 # --- the blocks -----------------------------------------------------------------------------------------------------
 
 
-def _canonical(value: float | None, unit: str | None) -> Amount | None:
+def _canonical(value: float | None, unit: str | None) -> RevenueAmount | None:
     """An amount as the model read it, in the unit the published segment revenue has."""
     if value is None:
         return None
     field = next(f for f in build_segment_revenue_schema().fields if f.field_id == EXTERNAL)
     typed = typed_value(field, PeriodValue(value=value, unit_text=unit), fiscal_year_end=None)
-    return None if typed.canonical_value is None else Amount(value=float(typed.canonical_value), unit=typed.canonical_unit)
+    return None if typed.canonical_value is None else RevenueAmount(value=float(typed.canonical_value), unit=typed.canonical_unit)
 
 
-def _quoted(quote: str, chunks: list[DocumentChunk], year: int) -> tuple[str | None, Source]:
+def _quoted(quote: str, chunks: list[DocumentChunk], year: int) -> tuple[str | None, TextSource]:
     chunk = next((c for c in chunks if reading.grounded(quote, c.text)), None)
-    return (None, Source()) if chunk is None else (quote, Source(doc_id=chunk.doc_id, doc_year=year, page=chunk.page))
+    return (None, TextSource()) if chunk is None else (quote, TextSource(doc_id=chunk.doc_id, doc_year=year, page=chunk.page))
 
 
 def build_blocks(facts: Published, draft: reading.SegmentsDraft, chunks: list[DocumentChunk]) -> list[Block]:
@@ -143,7 +143,7 @@ async def _blocks(company_id: UUID, name: str, facts: Published, tools: Tools) -
 # --- fit and search -------------------------------------------------------------------------------------------------
 
 
-def _with_entailment(fits: list[Fit], blocks: list[Block], activities: list[Activity]) -> list[Fit]:
+def with_entailment(fits: list[Fit], blocks: list[Block], activities: list[Activity]) -> list[Fit]:
     """The fits with the local model's entailment score; left empty without the `models` extra."""
     texts = {b.id: b.text for b in blocks if b.text}
     names = {a.id: a.name.lower() for a in activities}
@@ -181,9 +181,7 @@ def _join(old: dict | None, new: Evidence, facts: Published, activities: list[Ac
     before = Evidence.model_validate(old) if old else None
     if before:
         new.fits, new.dropped_corrections = merge.keep_corrections(new.fits, new.blocks, before)
-    found = [*items.fit_items(new.fits, new.blocks, new.year), *items.passage_items(new.searches, new.year),
-             *items.published_items(facts.revenue, activities, facts.group, new.year)]
-    new.items = merge.keep_items(found, before.items if before else [])
+    new.items = merge.keep_items(items.all_items(new, facts.revenue, activities), before.items if before else [])
     return new.model_dump(mode="json")
 
 
@@ -193,10 +191,10 @@ async def collect(company_id: UUID, tools: Tools) -> None:
         raise CannotCollect("Extract revenue by segment first.")
     with transaction(tools.settings.postgres_dsn) as s:
         name = s.get_one(m.Company, company_id).name
-    activities = standard_rules().activities
+    activities = newest_rules(tools.settings.postgres_dsn).activities
     blocks = await _blocks(company_id, name, facts, tools)
     fits = await reading.read_fits(name, blocks, activities, tools.llm)
-    fits = await asyncio.to_thread(_with_entailment, fits, blocks, activities)
+    fits = await asyncio.to_thread(with_entailment, fits, blocks, activities)
     searches = await _searches(company_id, name, facts.year, activities, tools.llm)
     evidence = Evidence(
         company_id=str(company_id), year=facts.year, collected_at=datetime.now(UTC).isoformat(), group_revenue=facts.group,

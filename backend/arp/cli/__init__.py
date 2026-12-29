@@ -20,6 +20,7 @@ from arp.cli.golden_set import golden_set_app
 from arp.cli.green_bonds import green_bonds_app
 from arp.cli.holdings import holdings_app
 from arp.cli.identity import identity_app
+from arp.cli.involvement import involvement_app
 from arp.cli.io_tables import io_app
 from arp.cli.jobs import jobs_app
 from arp.cli.plan import plan_app
@@ -145,6 +146,7 @@ app.add_typer(drivers_app, name="drivers")
 app.add_typer(evidence_app, name="evidence")
 app.add_typer(compute_app, name="compute")
 app.add_typer(identity_app, name="identity")
+app.add_typer(involvement_app, name="involvement")
 app.add_typer(golden_set_app, name="golden-set")
 app.add_typer(db_app, name="db")
 app.add_typer(reporting_app, name="report")

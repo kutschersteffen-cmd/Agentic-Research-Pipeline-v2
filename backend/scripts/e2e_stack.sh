@@ -110,6 +110,7 @@ case "${1:-up}" in
     arp stewardship load-npx "$root/data/voting/npx_urth/" >/dev/null  # the filed votes of an index fund, a benchmark for our own votes
     python3 scripts/ingest_vds.py --data-dir "$root/data/voting/proxy_2026/own_votes" --years 2026 --customer-id 1 >/dev/null  # our own votes at the two meetings below
     arp voting load-demo "$root/data/voting/proxy_2026/" >/dev/null  # the 2026 proxy statements of Kinder Morgan and Nucor with their facts
+    arp involvement seed-demo >/dev/null  # a fictional company with evidence for what it does not do
     start_api
     start_worker
     cd "$root/frontend"
