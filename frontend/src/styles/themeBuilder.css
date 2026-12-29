@@ -167,7 +167,7 @@
   .tb-ratings tr[aria-selected="true"] > td:last-child { background: var(--arp-sel); }
 }
 .tb-w-confidence { width: 104px; }
-.tb-table .tb-company { overflow-wrap: anywhere; }
+.tb-ratings .tb-company { min-width: 150px; overflow-wrap: anywhere; } /* a name breaks inside a word only when one word alone is wider than the column */
 .tb-w-review { width: 150px; }
 .tb-table .proposed-tag { margin: 0; vertical-align: middle; }
 .tb-table-wrap > .muted { margin: 12px 0 0; }
