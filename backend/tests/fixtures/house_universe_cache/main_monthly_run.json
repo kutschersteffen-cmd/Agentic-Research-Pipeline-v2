@@ -19,7 +19,7 @@
     "identifier": "DE0000000002",
     "issuer_id": "C2",
     "name": "Company C2",
-    "region": "DE",
+    "region": "Germany",
     "sector": "Energy"
    },
    {
@@ -40,7 +40,7 @@
     "identifier": "DE0000000001",
     "issuer_id": "C1",
     "name": "Company C1",
-    "region": "DE",
+    "region": "Germany",
     "sector": "Energy"
    }
   ],

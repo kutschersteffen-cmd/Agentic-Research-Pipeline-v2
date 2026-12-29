@@ -20,7 +20,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from arp.db import models as m
-from arp.db.companies import lookup
+from arp.db.companies import keep_key, lookup
 from arp.db.company_universe import identifiers
 from arp.db.session import transaction
 from arp.schemas.common import CompanyRef, DocType
@@ -98,6 +98,7 @@ def _company_ref(session: Session, isin: str, universe_id: str) -> CompanyRef | 
     company = session.get(m.Company, found) if found else None
     if company is None:
         return None
+    keep_key(session, company.id, str(company.id))  # the report is filed under the registry id
     ids = identifiers(session, [company.id])
     return CompanyRef(company_id=str(company.id), entity_id=company.id, name=company.name,
                       country=company.country, isin=isin or None, cik=ids.get((company.id, "CIK")) or None)

@@ -9,7 +9,7 @@ from typer.testing import CliRunner
 from arp.cli.db import db_app
 from arp.cli.theme import theme_app
 from arp.db import models as m
-from arp.db.companies import registry_ids, resolve, resolve_company
+from arp.db.companies import add_issuer_ids, registry_ids, resolve, resolve_company, universe_key
 from arp.db.session import transaction
 from arp.schemas.common import CompanyRef
 
@@ -143,12 +143,13 @@ def test_show_prints_one_line_per_pair_for_the_version_in_force(companies, pg, t
         "supplier_of Beta Parts GmbH (csv)"]
 
 
-def test_a_run_company_named_by_its_registry_id_is_that_company(companies, pg):
+def test_a_run_company_named_by_its_registry_id_is_that_company_and_stays_filed_under_it(companies, pg):
     with transaction(pg) as s:
         alpha = s.scalar(select(m.Company.id).where(m.Company.name == "Alpha Supply Inc"))
         found = resolve_company(s, CompanyRef(company_id=str(alpha), name="Alpha Supply Inc"))
         assert (found.company_id, found.created) == (alpha, False)
-        assert s.scalars(select(m.CompanyIdentifier.scheme).where(m.CompanyIdentifier.company_id == alpha)).all() == ["ISIN", "TICKER"]
+        resolve(s, [(m.IdScheme.ISIN, "US0000000001"), (m.IdScheme.UNIVERSE, "LIST-7")], name="Alpha", allow_create=False)
+        assert universe_key(s, alpha) == str(alpha)
 
 
 def test_an_isin_key_without_an_alias_names_the_company_of_the_isin(companies, pg):
@@ -160,7 +161,9 @@ def test_an_isin_key_without_an_alias_names_the_company_of_the_isin(companies, p
             m.CompanyIdentifier.company_id == beta, m.CompanyIdentifier.scheme == "UNIVERSE")).all()
 
 
-def test_ten_thousand_keys_are_one_question(companies, pg):
+def test_seventy_thousand_keys_are_one_question(companies, pg):
     with transaction(pg) as s:
         beta = s.scalar(select(m.Company.id).where(m.Company.name == "Beta Parts GmbH"))
-        assert registry_ids(s, [*(f"key-{i}" for i in range(10_000)), str(beta)]) == {str(beta): beta}
+        assert registry_ids(s, [*(f"key-{i}" for i in range(70_000)), str(beta)]) == {str(beta): beta}
+        add_issuer_ids(s, {f"I-{i}": [("LEI", f"LEI{i}")] for i in range(70_000)} | {"I-B": [("ISIN", "DE0000000002")]})
+        assert registry_ids(s, ["I-B", "I-1"]) == {"I-B": beta}

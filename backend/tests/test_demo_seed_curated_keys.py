@@ -65,7 +65,8 @@ def _ids(store):
 def _assert_t_once(store):
     companies = store.list_companies()
     for key, name, country, sector in T.values():
-        [row] = [c for c in companies if c.company_id == _id(store, key)]
+        company_id = _id(store, key)
+        [row] = [c for c in companies if c.company_id == company_id]
         assert (row.name, row.country, row.sector) == (name, country, sector)
     assert store.list_companies(OLD_SLUGS) == []
 

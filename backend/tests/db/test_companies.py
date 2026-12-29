@@ -150,19 +150,15 @@ def test_concurrent_resolution_of_same_new_company(pg):
 
     def work():
         with transaction(pg) as s:
-            orig = s.scalar
-            calls = []
+            insert = s.begin_nested
 
-            def synced(*a, **k):  # both sessions finish reading before either inserts
-                r = orig(*a, **k)
-                calls.append(1)
-                if len(calls) == 2:
-                    barrier.wait(timeout=10)
-                return r
+            def synced():  # both sessions finish reading before either inserts; a second try does not wait
+                s.begin_nested = insert
+                barrier.wait(timeout=10)
+                return insert()
 
-            s.scalar = synced
+            s.begin_nested = synced
             ids.append(resolve_company(s, _ref(lei=LEI_A)).company_id)
-            s.scalar = orig
 
     ts = [threading.Thread(target=work) for _ in range(2)]
     [t.start() for t in ts]

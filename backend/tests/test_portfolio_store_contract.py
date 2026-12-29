@@ -150,7 +150,7 @@ def test_security_round_trip(store):
 
 def test_company_round_trip(store):
     company = CompanyRef(
-        company_id="bmw", name="BMW AG", cik="313616", country="DE", sector="Automobiles", isic_code="2910",
+        company_id="bmw", name="BMW AG", cik="313616", country="Germany", sector="Automobiles", isic_code="2910",
     )
     company_id = store.save_company(company)
     company = company.model_copy(update={"company_id": company_id, "entity_id": UUID(company_id)})
