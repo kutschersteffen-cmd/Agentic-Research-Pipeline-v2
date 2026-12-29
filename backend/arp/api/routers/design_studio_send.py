@@ -61,7 +61,7 @@ def _first_known(company_ids: list[str], known, settings: Settings) -> dict[str,
     with transaction(require_dsn(settings)) as session:
         registry = {given: str(found) for given, found in registry_ids(session, company_ids).items()}
         keys = legacy_keys(session, list(registry.values()))
-    return {cid: found[0] for cid in company_ids if (found := sorted(k for k in keys.get(registry.get(cid, cid), {cid}) if k in known))}
+    return {cid: found[0] for cid in company_ids if (found := sorted(k for k in {cid} | keys.get(registry.get(cid, cid), set()) if k in known))}
 
 
 @router.post("/universe", status_code=201, response_model=UniverseResponse)

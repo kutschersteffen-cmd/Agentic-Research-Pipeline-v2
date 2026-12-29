@@ -10,6 +10,9 @@ from arp.api import deps
 from arp.api.auth import current_user
 from arp.api.main import app
 from arp.core.auth import Principal
+from arp.db import models as m
+from arp.db.companies import resolve
+from arp.db.session import transaction
 from tests.test_semantic_query import DEV, _company, _datapoint, _portfolio, engine, portfolio_store  # noqa: F401
 
 URL = "/api/design-studio"
@@ -214,3 +217,11 @@ def test_handoff_refusals(api, world, monkeypatch):
     assert (res.status_code, res.json()["detail"]) == (422, "None of these companies is in the house universe.")
     assert "Never made" not in [p["name"] for p in api.get("/api/stewardship/programmes").json()["programmes"]]
     assert api.post(f"{URL}/handoff", json={"company_ids": []}).status_code == 422
+
+
+def test_handoff_finds_a_company_a_run_filed_under_its_isin(api, world, monkeypatch, pg):
+    with transaction(pg) as s:
+        company = resolve(s, [(m.IdScheme.ISIN, "DE0000000077")], name="Held by ISIN", allow_create=True).company_id
+    _house(monkeypatch, str(company))
+    sent = api.post(f"{URL}/handoff", json={"company_ids": ["isin_DE0000000077"], "programme_name": "From a run"})
+    assert (sent.status_code, sent.json()["added"]) == (201, [str(company)])

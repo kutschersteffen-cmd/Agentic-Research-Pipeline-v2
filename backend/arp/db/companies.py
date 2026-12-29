@@ -9,7 +9,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from sqlalchemy import String, cast, literal, select
+from sqlalchemy import String, cast, literal, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -43,6 +43,12 @@ def identifiers_of(company: CompanyRef) -> list[tuple[IdScheme, str]]:
 
 
 def _active(session: Session, scheme: str, value: str) -> UUID | None:
+    if scheme == IdScheme.UNIVERSE:  # what a file or a run calls a company: also its registry id, which is no stored alias
+        return registry_ids(session, [value]).get(value)
+    return _stored(session, scheme, value)
+
+
+def _stored(session: Session, scheme: str, value: str) -> UUID | None:
     return session.scalar(
         select(CompanyIdentifier.company_id).where(
             CompanyIdentifier.scheme == str(scheme),
@@ -81,24 +87,29 @@ def company_for(
 
 
 def registry_ids(session: Session, keys: Collection[str]) -> dict[str, UUID]:
-    """The company each of `keys` names: its registry id (followed through a merge) or an older id, kept as a `UNIVERSE`
-    alias. A key that names no company is left out."""
+    """The company each of `keys` names: its registry id (followed through a merge) or an older id, which is a `UNIVERSE`
+    alias or `isin_<ISIN>`. A key that names no company is left out."""
     if not keys:
         return {}
-    spellings: dict[str, list[str]] = defaultdict(list)
-    for key in keys:
-        spellings[normalise_identifier(IdScheme.UNIVERSE, key)].append(key)
+    spellings: dict[str, dict[str, list[str]]] = {
+        scheme: defaultdict(list) for scheme in (IdScheme.ISIN, IdScheme.UNIVERSE, IdScheme.MERGED_INTO)}
     own: dict[UUID, list[str]] = defaultdict(list)
     for key in keys:
+        value = normalise_identifier(IdScheme.UNIVERSE, key)
+        for scheme in (IdScheme.UNIVERSE, IdScheme.MERGED_INTO):
+            spellings[scheme][value].append(key)
+        if value.startswith("ISIN_"):
+            spellings[IdScheme.ISIN][value.removeprefix("ISIN_")].append(key)
         with suppress(ValueError):
             own[UUID(key)].append(key)
-    # one query, in the order of what counts: the company's own id, then MERGED_INTO, then an alias
-    named = select(literal("").label("scheme"), cast(Company.id, String), Company.id).where(Company.id.in_(own)).union_all(
+    named = select(literal("own").label("scheme"), cast(Company.id, String), Company.id).where(Company.id.in_(own)).union_all(
         select(CompanyIdentifier.scheme, CompanyIdentifier.value, CompanyIdentifier.company_id).where(
-            CompanyIdentifier.scheme.in_([IdScheme.UNIVERSE, IdScheme.MERGED_INTO]), CompanyIdentifier.value.in_(spellings),
-            CompanyIdentifier.valid_to.is_(None))).order_by("scheme")
-    return {key: company_id for scheme, value, company_id in session.execute(named)
-            for key in (spellings[value] if scheme else own[company_id])}
+            or_(*((CompanyIdentifier.scheme == scheme) & CompanyIdentifier.value.in_(values) for scheme, values in spellings.items())),
+            CompanyIdentifier.valid_to.is_(None)))
+    counts_last = [IdScheme.ISIN, IdScheme.UNIVERSE, "own", IdScheme.MERGED_INTO]  # the last one that names a company wins
+    rows = sorted(session.execute(named), key=lambda row: counts_last.index(row.scheme))
+    return {key: company_id for scheme, value, company_id in rows
+            for key in (own[company_id] if scheme == "own" else spellings[scheme][value])}
 
 
 def add_issuer_ids(session: Session, issuers: dict[str, list[tuple[str, str]]]) -> None:
@@ -154,7 +165,9 @@ def resolve(
                     session.flush()
                 company_id = company.id if created else owners[0]
                 for scheme, value in ids:
-                    if found[(scheme, value)] is None:
+                    # rows filed under `isin_<ISIN>` are read by that alias, so it is stored although the ISIN names the company
+                    by_isin = scheme == IdScheme.UNIVERSE and value.startswith("ISIN_")
+                    if found[(scheme, value)] is None or (by_isin and _stored(session, scheme, value) is None):
                         session.add(CompanyIdentifier(company_id=company_id, scheme=str(scheme), value=value))
                 session.flush()
             return Resolution(company_id, created, [])
@@ -179,6 +192,21 @@ def universe_id(session: Session, company_id: UUID) -> str | None:
     return session.scalar(select(CompanyIdentifier.value).where(
         CompanyIdentifier.company_id == company_id, CompanyIdentifier.scheme == str(IdScheme.UNIVERSE),
         CompanyIdentifier.valid_to.is_(None)).order_by(CompanyIdentifier.id).limit(1))
+
+
+def keep_key(session: Session, company_id: UUID, key: str) -> bool:
+    """Records `key` (a list's own id, or the registry id) as a `UNIVERSE` alias, so that a later list with another id does not
+    change the key the company's documents are filed under. False when it is another company's, or empty."""
+    value = normalise_identifier(IdScheme.UNIVERSE, key)
+    if not value or _active(session, IdScheme.UNIVERSE, value) not in (None, company_id):
+        return False
+    if _stored(session, IdScheme.UNIVERSE, value) is None:
+        try:
+            with session.begin_nested():
+                session.add(CompanyIdentifier(company_id=company_id, scheme=str(IdScheme.UNIVERSE), value=value))
+        except IntegrityError:  # another upload took it first
+            return False
+    return True
 
 
 def universe_key(session: Session, company_id: UUID) -> str:

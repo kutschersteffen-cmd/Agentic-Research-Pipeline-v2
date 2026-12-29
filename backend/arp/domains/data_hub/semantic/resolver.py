@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from arp.core.gics import sector_name
 from arp.db import models as m
-from arp.db.companies import normalise_identifier
+from arp.db.companies import normalise_identifier, registry_ids
 from arp.db.company_merge import not_merged_away
 from arp.db.company_view import resolve_ref
 from arp.db.postgres_models import PortfolioModel, SecurityModel, StwCompanyModel
@@ -36,10 +36,7 @@ def _uuid(text: str) -> UUID | None:
 def stw_company_uuid(session, key: str) -> UUID | None:
     """The registry company a `stw_companies` key names, by the `db/stewardship_keys.py` rules: the key is a universe
     id, or `isin_<ISIN>`."""
-    found = resolve_ref(session, f"UNIVERSE:{key}")
-    if found is None and key.startswith("isin_"):
-        found = resolve_ref(session, f"ISIN:{key[5:]}")
-    return found
+    return registry_ids(session, [key]).get(key)
 
 
 def describe_companies(session, ids: list[UUID]) -> dict[str, CompanyInfo]:
