@@ -7036,7 +7036,8 @@
       "revenue",
       "net sales"
      ],
-     "not_to_use": "revenue between segments; order intake"
+     "not_to_use": "revenue between segments; order intake",
+     "range": [-1000000000000000, 1000000000000000]
     },
     {
      "id": "rv_basis",

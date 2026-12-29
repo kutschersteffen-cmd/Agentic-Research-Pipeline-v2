@@ -20,7 +20,7 @@ from arp.schemas.rules import FormulaRule
 from tests.test_presets_infra import _client
 
 DATA = Path(vocabulary.__file__).parent / "data"
-HASH = "569b2b37c14c25ac2e51de82029b12b09bfe89fb38fab389a72b5cd5d2cf84f0"
+HASH = "afa20a7bfadaaa3cf99021e6f4a7d2d41ea9857eab52119382a475169119dd6f"
 EVERYONE = {"governance_body", "pay_plan", "capital_spend", "ai_use", "ai_topic", "ai_rules", "ai_training", "revenue_split"}
 SCHEMA = build_esg_general_facts_schema()
 
@@ -156,3 +156,15 @@ async def test_a_total_that_adds_up_is_kept():  # AC-29
     rows = await _run_with_total(110)
     (check,) = [c for c in _total_row(rows).checks if c.check_id == "rule.esg_r01"]
     assert check.outcome == "pass" and not [r for r in rows if "check:rule.esg_r01" in r.route_reasons]
+
+
+async def test_a_negative_revenue_line_such_as_eliminations_passes_the_plausibility_checks():
+    from arp.checks.runner import run_checks
+    from arp.checks.types import CheckContext
+    from arp.schemas.datapoints import ExtractedField, is_failing
+
+    spec = next(f for f in SCHEMA.fields if f.field_id == "rv_amount")
+    row = ExtractedField(field_id="rv_amount", field_name=spec.name, value=-500_000_000, canonical_value=-5e8, canonical_unit=spec.unit, confidence=1,
+                         grounded=True, value_state="found", period_end="2025-12-31")
+    ctx = CheckContext(company=CompanyRef(company_id="c1", name="A"), issuer_key="k", schema=SCHEMA, documents_by_id={}, record_fields=[row])
+    assert [c.check_id for c in await run_checks(spec, row, ctx) if is_failing(c) and c.check_id.startswith("plausibility.")] == []

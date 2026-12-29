@@ -40,7 +40,7 @@ EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) 
     "sch_facts_cement": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
     "sch_facts_pay": "0d9799a0768f32e5a5e6d82a159aab0b4c69566dedfb53941df845d70bec79ad",
     "sch_facts_green_bonds": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
-    "sch_facts_esg_general": "7c8a0b42b83de926dfc7d45344e161f6c01c27e669881e55c7057ea7770e515a",
+    "sch_facts_esg_general": "ace284d9d9754afc506258b4146e5a5053e891d2e633dd280f36cedcde37d355",
 }
 
 
