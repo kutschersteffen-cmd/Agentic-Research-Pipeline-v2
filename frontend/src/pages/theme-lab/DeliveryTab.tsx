@@ -9,15 +9,11 @@ import { ExportList } from "./ExportList";
 import { Quarters } from "./Quarters";
 import { searchHref } from "../theme-builder/address";
 import { useChangesBadge } from "./reviewApi";
-import { openLines } from "./reviewWords";
+import { RUN_OPEN, inList, noRating, openLines } from "./reviewWords";
 
 type Tier = CompanyRating["rating"];
 type Panel = { kind: "sendBack" | "send" | "saveSend" };
-const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
 
-const inList = (r: CompanyRating) => r.decision !== "left_out";
-/** A person decided that it belongs, but the run gave no rating: it needs a correction. */
-const noRating = (r: CompanyRating) => r.decision === "belongs" && r.rating === "None";
 const SEND_TIERS: [Tier, string][] = (["High", "Medium", "Low"] as const).map((t) => [t, `${t} exposure (${EXPOSURE[t]})`]);
 /** The companies the panel Save or send offers, by their exposure: not those rated None, still waiting for a decision, or left out by a person. */
 const sendable = (r: CompanyRating) => r.decision !== "open" && r.decision !== "left_out" && r.rating !== "None" && !isUnclear(r);

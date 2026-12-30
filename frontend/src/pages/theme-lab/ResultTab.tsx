@@ -12,6 +12,7 @@ import { correctRating, refOf, useRatings, useReading, useRunView, useStages, us
 import { ThemeRisks } from "../../features/rd_lab/risks/ThemeRisks";
 import { Icon } from "../../components/Icon";
 import type { TabProps } from "./tabs";
+import { RUN_OPEN, inList, noRating } from "./reviewWords";
 
 const QUESTION = "Is the result right?";
 const TITLE = PAGES[2][1];
@@ -40,7 +41,6 @@ function ApprovedTheme({ theme }: { theme: ThemeState }) {
   return <CheckRatings theme={theme} rows={rows} />;
 }
 
-const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
 const UNDERWAY = new Set<string>(["pending", "running"]);
 
 function introOf(theme: ThemeState, complete: boolean, noRatings: boolean) {
@@ -52,9 +52,6 @@ function introOf(theme: ThemeState, complete: boolean, noRatings: boolean) {
   return "Each company has a rating for how much it does in this theme. Open the source to check it and correct it if it is wrong. You submit the list in Delivery.";
 }
 type Show = "all" | "needs" | "exposed" | "excluded";
-const inList = (r: CompanyRating) => r.decision !== "left_out";
-/** A person decided that it belongs, but the run gave no rating: it needs a correction. */
-const noRating = (r: CompanyRating) => r.decision === "belongs" && r.rating === "None";
 const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
   ["all", "All", inList], ["needs", "Needs me", (r) => r.decision === "open" || noRating(r) || isUnclear(r)], ["exposed", "Exposed", (r) => inList(r) && r.rating !== "None"], ["excluded", "Excluded", (r) => r.rating === "None" && !noRating(r)],
 ];

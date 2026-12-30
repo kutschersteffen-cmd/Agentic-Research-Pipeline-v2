@@ -1,8 +1,14 @@
 import type { Answer, LeaveRule, ReviewChange, ReviewMember, ReviewView } from "./reviewApi";
 import { EXPOSURE } from "../theme-builder/RatingCells";
 import { count } from "../theme-builder/parts";
-import type { ThemeState } from "../theme-builder/themeApi";
+import type { CompanyRating, ThemeState } from "../theme-builder/themeApi";
 import type { TabId } from "../theme-builder/address";
+
+/** The run is not over: it waits, runs, or ended without a result. */
+export const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
+export const inList = (r: CompanyRating) => r.decision !== "left_out";
+/** A person decided that it belongs, but the run gave no rating: it needs a correction. */
+export const noRating = (r: CompanyRating) => r.decision === "belongs" && r.rating === "None";
 
 const CAUSES: Record<ReviewChange["causes"][number], string> = {
   left_index: "Left the index", new_in_index: "New in the index", person: "A person changed it", filters: "Your filters", theme: "New version of the theme", new_report: "New report",
