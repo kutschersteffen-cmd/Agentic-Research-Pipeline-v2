@@ -164,19 +164,18 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
         return replace(result, state="refused", reason=made.refused)
     if made.missing:
         return replace(result, state="missing", reason=f"Missing: {', '.join(made.missing)}")
-    share_note = None
+    share_notes: list[str] = []
     try:
         if made.parts:
-            shares, share_note = shares_of(made.parts, calculation.group, answers or (case.parts if case else {}))
+            shares, share_notes = shares_of(made.parts, calculation.group, answers or (case.parts if case else {}))
             result = replace(result, value=as_text(shares), parts=shares)
         else:
             result = _with_number(calculation.result, made.number, made.worked, result, printed)
     except Refused as why:
         return replace(result, state="refused", reason=str(why))
-    changed_note = f"{changed[0]} changed after the case was approved." if changed else None
-    state, reason = _state(changed_note or _scope_note(result.inputs, calculation.scope) or share_note, result.inputs)
-    if case and state == "check" and reason == case.accepted:  # the analyst accepted this very check
-        state, reason = "calculated", None
+    notes = [*([f"{changed[0]} changed after the case was approved."] if changed else []), *filter(None, [_scope_note(result.inputs, calculation.scope)]), *share_notes]
+    still = [n for n in notes if not case or n != case.accepted]  # the analyst accepted the check of this text, and no other
+    state, reason = _state(still[0] if still else None, result.inputs)
     return replace(result, state=state, reason=reason, way=way)
 
 
@@ -269,6 +268,30 @@ def fingerprint(cells: Iterable[Cell] | _Cells, reads: Iterable[Read]) -> list:
     each row's own. Equal fingerprints mean the same result."""
     found = cells if isinstance(cells, _Cells) else held(cells)
     return [[r.field_id, r.year, r.all_rows, [_seen(c, r.all_rows) for c in found.of(r)]] for r in reads]
+
+
+PICKED = "pick"  # in the place of `all_rows` in a watched entry that is a value a case picked
+
+
+def _picked_seen(alternatives: Mapping[tuple[str, int], list[Cell]], slot: tuple[str, int], pick: tuple[str, str]) -> list | None:
+    found = next((c for c in alternatives.get(slot, ()) if (c.run_id, c.item_key) == tuple(pick)), None)
+    return None if found is None else _seen(found, False)
+
+
+def pick_watch(values: Mapping[str, Choice], year: int, alternatives: Mapping[tuple[str, int], list[Cell]]) -> list:
+    """What each value a case picked says now. A result made with it stays right only while that is the same: a value a person rejects is gone."""
+    out = []
+    for key, choice in values.items():
+        if choice.pick is not None:
+            field_id, _, at = key.partition("@")
+            slot = (field_id, int(at) if at else year)
+            out.append([slot[0], slot[1], PICKED, [*choice.pick, _picked_seen(alternatives, slot, choice.pick)]])
+    return out
+
+
+def picks_hold(watched: Iterable[list], alternatives: Mapping[tuple[str, int], list[Cell]]) -> bool:
+    """Whether every watched pick (from `pick_watch`) still says what it did."""
+    return all(_picked_seen(alternatives, (field_id, year), (run_id, item_key)) == seen for field_id, year, _, [run_id, item_key, seen] in watched)
 
 
 def shown(cell: Cell | None) -> list:

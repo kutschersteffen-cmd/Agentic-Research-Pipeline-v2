@@ -15,8 +15,8 @@ SHOW_REST_FROM = 0.001  # of the total: less is rounding
 CHECK_SUM_FROM = 0.01
 
 
-def shares_of(parts: Parts, group: Group, answers: Mapping[str, str]) -> tuple[list[Share], str | None]:
-    """The shares, the largest first, and why a person should look at them. Raises `Refused` when there can be none."""
+def shares_of(parts: Parts, group: Group, answers: Mapping[str, str]) -> tuple[list[Share], list[str]]:
+    """The shares, the largest first, and every reason a person should look at them, the most important first. Raises `Refused` when there can be none."""
     rows, whole = [p for p in parts.rows if answers.get(p.part) != LEAVE_OUT], parts.total.value
     _refuse_negative_or_zero(rows, whole, parts.total_name)
     sums: dict[str, float] = defaultdict(float)
@@ -31,12 +31,12 @@ def shares_of(parts: Parts, group: Group, answers: Mapping[str, str]) -> tuple[l
     if whole - added > SHOW_REST_FROM * whole:
         sums[NO_SEGMENT] = whole - added
     shares = [Share(name, amount / max(whole, added) * 100) for name, amount in sums.items()]
-    note = None
+    notes = []
     if abs(added - whole) > CHECK_SUM_FROM * whole:
-        note = f"The parts add up to {added / whole * 100:.1f} % of {parts.total_name}."
-    elif unanswered:
-        note = f"{len(unanswered)} {'part has' if len(unanswered) == 1 else 'parts have'} no {group.name}."
-    return sorted(shares, key=lambda s: (-s.share, s.name)), note
+        notes.append(f"The parts add up to {added / whole * 100:.1f} % of {parts.total_name}.")
+    if unanswered:
+        notes.append(f"{len(unanswered)} {'part has' if len(unanswered) == 1 else 'parts have'} no {group.name}.")
+    return sorted(shares, key=lambda s: (-s.share, s.name)), notes
 
 
 def _refuse_negative_or_zero(rows: Sequence[Fact], total: float, total_name: str) -> None:

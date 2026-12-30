@@ -70,3 +70,5 @@
 
 /* The head stays in view while the rows pass; with collapsed borders the row above shows a cut line over it. */
 .calc-table > table.plain-table { border-collapse: separate; border-spacing: 0; }
+.calc-changes { margin: 0 0 8px; padding-left: 18px; font-size: var(--text-sm, 13px); }
+.calc-changes li { overflow-wrap: anywhere; }

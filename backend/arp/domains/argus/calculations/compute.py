@@ -9,7 +9,7 @@ from arp.core.rule_formula import FormulaError, FormulaField, Tree, write_calcul
 from arp.core.rule_formula.tree import walk
 from arp.domains.argus.calculations.fields import ProjectSchemas
 from arp.domains.argus.calculations.model import Calculation, Cell, Group, Input, OwnCase, Result, read_way
-from arp.domains.argus.calculations.solve import fingerprint, parts_for, solve
+from arp.domains.argus.calculations.solve import fingerprint, parts_for, pick_watch, solve
 from arp.domains.argus.calculations.views import Body, GroupBody
 from arp.schemas.datapoints import FieldDefinition
 
@@ -98,7 +98,7 @@ def one_result(calculation: Calculation, stored: dict, cells: list[Cell], year: 
     read = {*field_ids(*stored["ways"]), calculation.result.id, *(field_ids(case.formula) if case and case.formula else ())}
     cells = [c for c in cells if c.field_id in read]
     made = solve(calculation, cells, year, answers, case, alternatives)
-    return Made(made, fingerprint(cells, made.reads), case and case.case_id)
+    return Made(made, [*fingerprint(cells, made.reads), *(pick_watch(case.values, year, alternatives or {}) if case else [])], case and case.case_id)
 
 
 def results_of(calculation: Calculation, stored: dict, cells_by_company: Mapping[str, list[Cell]], companies: list[str],

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import replace
 from functools import cache
 
@@ -210,6 +211,7 @@ def try_out(project: Project, calculation_id: str, req: TryRequest, run_store: R
     base = Calculation(result[0], all_fields, trees, req.body.scope, group)
     # The approved cases apply, and the case a person is trying takes the place of its company's approved one.
     cases = case_bodies.approved(calculation_id)
+    approved = dict(cases)  # the trial case takes the place of its company's: what the company has now is the approved one
     proposed = {(c.company_id, c.year): c.case_id for c in store.cases_in_state([calculation_id], "proposed")}
     trying = _company_of(project, req.case.company_id) if req.case else None
     picking = case_bodies.companies_that_pick(cases) | ({trying} if trying else set())
@@ -227,7 +229,7 @@ def try_out(project: Project, calculation_id: str, req: TryRequest, run_store: R
     works_for = [sum(calculate([tree], company).state in ("check", "waiting", "calculated") for company in companies) if tree else 0
                  for tree in per_way]
     released = _stored_calculation(row, schemas)
-    before = {c: _released_value(released, cells, c, req.year) for c in companies} if released else {}
+    before = {c: _released_value(released, cells, c, req.year, approved, alternatives) for c in companies} if released else {}
     numbers = [n for n, tree in enumerate(per_way, 1) if tree is not None]  # a way's number counts the ways with an error too
     rows = []
     for company in companies:
@@ -242,10 +244,11 @@ def _numbered(result: Result, numbers: list[int]) -> Result:
     return replace(result, way=numbers[result.way - 1]) if result.way else result
 
 
-def _released_value(released: tuple[Calculation, dict], cells: dict[str, list[Cell]], company: str, year: int) -> float | str | None:
+def _released_value(released: tuple[Calculation, dict], cells: dict[str, list[Cell]], company: str, year: int, approved: Mapping[tuple[str, int], OwnCase],
+                    alternatives: Mapping[str, Mapping[tuple[str, int], list[Cell]]]) -> float | str | None:
+    """What the company has now: the released formula with its approved case."""
     calculation, stored = released
-    made = compute.results_of(calculation, stored, cells, [company], [year])[company, year].result
-    return made.value
+    return compute.results_of(calculation, stored, cells, [company], [year], approved, alternatives)[company, year].result.value
 
 
 def _line(row: store.Row, schemas: ProjectSchemas, counts: Counter) -> CalculationLine:
@@ -260,7 +263,11 @@ def listing(project: Project, run_store: RunStore, flows: FlowStore) -> Calculat
     schemas = project_schemas(project)
     results_of = store.current_results(r.calculation_id for r in rows)
     load = cache(lambda: project_results.calculation_cells(project, run_store, flows))  # read once for all calculations, and only when a row exists
-    results_of = {k: overlay.current(found, load) for k, found in results_of.items()}
+
+    def picked(companies: set[str]):  # read only for a row with a pick
+        return project_results.stored_values(project, run_store, flows, companies)
+
+    results_of = {k: overlay.current(found, load, picked) for k, found in results_of.items()}
     year = project_results.default_year(project, run_store, flows) or max(
         (r.year for found in results_of.values() for r in found), default=None)
     lines = [
@@ -275,7 +282,8 @@ def listing(project: Project, run_store: RunStore, flows: FlowStore) -> Calculat
 def results(project: Project, calculation_id: str, year: int | None, run_store: RunStore, flows: FlowStore) -> Results:
     row = store.get_row(project.project_id, calculation_id)
     found = overlay.current([r for r in store.current_results([calculation_id])[calculation_id] if r.version == row.released_version],
-                            lambda: project_results.calculation_cells(project, run_store, flows))
+                            lambda: project_results.calculation_cells(project, run_store, flows),
+                            lambda companies: project_results.stored_values(project, run_store, flows, companies))
     shown = year if year is not None else project_results.default_year(project, run_store, flows) or max((r.year for r in found), default=None)
     proposed = {(c.company_id, c.year): c.case_id for c in store.cases_in_state([calculation_id], "proposed")}
     return Results(year=shown, rows=[_view_of(r.company_id, r.year, r.result, case_id=r.case_id, open_case=proposed.get((r.company_id, r.year)))

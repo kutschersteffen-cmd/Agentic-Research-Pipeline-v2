@@ -9,12 +9,12 @@ const shown = (v: StoredValue["value"] | undefined, unit: string | null | undefi
 const WORDS = { read: "Read from the report", pick: "Another stored value", own: "Own value", left_out: "Left out" } as const;
 
 /** One input of the value, with where it comes from and what a person may change about it. */
-export function InputRow({ i, change, others, open, canChange, onOpen, onChange }: {
-  i: CalcInput; change: Change | undefined; others: StoredValue[]; open: boolean; canChange: boolean;
+export function InputRow({ i, change, others, open, canChange, fieldUnit, onOpen, onChange }: {
+  i: CalcInput; change: Change | undefined; others: StoredValue[]; open: boolean; canChange: boolean; fieldUnit: string | null;
   onOpen: (open: boolean) => void; onChange: (next: Change | null) => void;
 }) {
   const found = i.status !== null;
-  const value = change?.kind === "own" ? shown(Number(change.own), i.unit) : change?.kind === "leave_out" ? "left out" : found ? shown(i.value, i.unit) : "missing";
+  const value = change?.kind === "own" ? shown(Number(change.own), fieldUnit ?? i.unit) : change?.kind === "leave_out" ? "left out" : found ? shown(i.value, i.unit) : "missing";
   const picked = change?.kind === "pick" ? others.find((o) => o.run_id === change.run_id && o.item_key === change.item_key) : undefined;
   const origin = change ? (change.kind === "leave_out" ? "left_out" : change.kind) : i.origin;
   return (
@@ -51,8 +51,10 @@ export function InputRow({ i, change, others, open, canChange, onOpen, onChange 
           )}
           <label className="field-label">Own value
             <input type="number" step="any" inputMode="decimal" value={change?.kind === "own" ? change.own : ""}
+              aria-describedby={fieldUnit ? `unit-${i.field_id}-${i.year}` : undefined}
               onChange={(e) => onChange({ kind: "own", own: e.target.value, source: change?.kind === "own" ? change.source : "" })} />
           </label>
+          {fieldUnit && <p className="muted" id={`unit-${i.field_id}-${i.year}`}>Counted in {fieldUnit}, as the field is.</p>}
           <label className="field-label">Source
             <input value={change?.kind === "own" ? change.source : ""} maxLength={300} placeholder="Where the value comes from"
               onChange={(e) => onChange({ kind: "own", own: change?.kind === "own" ? change.own : "", source: e.target.value })} />

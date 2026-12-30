@@ -7,7 +7,7 @@ import { pickIn } from "./pick";
 import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import { caseText, type CalcCase, type CalcResult } from "../src/lib/argusCalculations";
+import { CASE_WAITING, caseText, type CalcCase, type CalcResult } from "../src/lib/argusCalculations";
 import { bodyOf, formOf, usable } from "../src/features/argus/calculations/caseForm";
 import { Calculations } from "../src/features/argus/calculations/Calculations";
 import type { ArgusProfileOverrides, Project } from "../src/types";
@@ -143,6 +143,40 @@ describe("the case in the panel", () => {
     fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "As in the report" } });
     fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
     await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ parts: { Trading: "Energy trading" } }));
+  });
+  it("shows the choices that count in this year, also those of another year, and keeps them when one changes", async () => {
+    const parts = [input("fe", "Segment revenue", 1083, { part: "Offshore" }), input("fe", "Segment revenue", 11965, { part: "Trading" })];
+    const w = stub({ group: GROUP, rows: [row("a"), row("b", { parts: [{ name: "Energy trading", share: 91.7 }], value: "Energy trading 91.7 %", inputs: parts })],
+      cases: [caseOf("approved", { year: 2024, body: { parts: { Offshore: "Power generation", Trading: "Energy trading" } } })] });
+    mount();
+    const trading = await (await panel()).findByRole("combobox", { name: "Trading" });
+    await waitFor(() => expect(trading.textContent).toContain("Energy trading"));
+    await pickIn(await (await panel()).findByRole("combobox", { name: "Offshore" }), "Not assigned");
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Not a power plant" } });
+    fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ parts: { Offshore: "Not assigned", Trading: "Energy trading" } }));
+  });
+  it("counts an own value in the unit of the field and says so", async () => {
+    stub({ rows: [row("a"), row("b", { inputs: [input("ft", "Total energy use", 5263457, { unit: "GWh" })] })] });
+    mount();
+    const total = await inputRow("Total energy use");
+    fireEvent.click(total.getByRole("button", { name: "Change" }));
+    fireEvent.change(total.getByLabelText("Own value"), { target: { value: "5000" } });
+    expect(total.getByText("Counted in MWh, as the field is.")).toBeTruthy();
+    expect(total.getByText(/5,000 MWh/)).toBeTruthy(); // not in the unit the report printed
+  });
+  it("shows the second person what a case changes", async () => {
+    setMe({ user_id: "u2", role: "approver", name: "Bob" } as never);
+    const result = row("b", { state: "check", reason: "Check scope: x.", inputs: [input("ft", "Total energy use", 5000000, { origin: "own" })] });
+    stub({ me: { user_id: "u2", name: "Bob", role: "approver" },
+      cases: [caseOf("proposed", { body: { values: { ft: { own: 5000000, source: "Annual report, p. 12" } }, parts: { Trading: "Energy trading" }, formula: "[Renewable energy] * 2", accepted: "Check scope: x." }, result })] });
+    mount();
+    const notice = within(await screen.findByRole("region", { name: CASE_WAITING }));
+    expect(notice.getByText(/Total energy use is set to .*Source: Annual report, p. 12/)).toBeTruthy();
+    expect(notice.getByText("Trading: Energy trading")).toBeTruthy();
+    expect(notice.getByText("Its own formula: [Renewable energy] * 2")).toBeTruthy();
+    expect(notice.getByText("The check “Check scope: x.” is accepted.")).toBeTruthy();
+    expect(notice.getByText("Check: Check scope: x.")).toBeTruthy();
   });
   it("accepts a check with its note", async () => {
     const w = stub({ rows: [row("a"), row("b", { state: "check", reason: "Check scope: Renewable energy is location-based, Total energy use is market-based." })] });

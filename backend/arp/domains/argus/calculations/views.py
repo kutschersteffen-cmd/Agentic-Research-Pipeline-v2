@@ -195,7 +195,7 @@ class CaseBody(BaseModel):
     values: dict[str, CaseInput] | None = None
     parts: dict[str, str] | None = Field(default=None, description="Part name -> a choice of the group list, `Not assigned` or `Leave out`.")
     formula: str | None = Field(default=None, description="A formula for this company only, in place of all ways.")
-    accepted: str | None = Field(default=None, description="The text of the check the analyst accepts.")
+    accepted: str | None = Field(default=None, max_length=500, description="The text of the check the analyst accepts.")
 
 
 class NewCase(BaseModel):

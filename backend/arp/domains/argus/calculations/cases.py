@@ -45,7 +45,7 @@ def _values(body: CaseBody, year: int, reads: set[str], names: Mapping[str, str]
     single, saw = held(cells).single, {}
     for key, value in body.values.items():
         field_id, _, at = key.partition("@")
-        if field_id not in reads or (at and not at.isdigit()):
+        if field_id not in reads or (at and not (at.isascii() and at.isdigit())):
             raise Invalid(f"{key} is not an input of this calculation.")
         slot = (field_id, int(at) if at else year)
         saw[key] = shown(single.get(slot))

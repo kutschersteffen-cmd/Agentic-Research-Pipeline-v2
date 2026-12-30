@@ -210,7 +210,8 @@ def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: s
 def _fill_gaps(project: Project, addon_id: str | None, run_store: RunStore, flows: FlowStore, year: int | None, wanted: set[str],
                values: dict[str, dict[str, ResultCell]]) -> None:
     """A calculated value stands where the field has no value of a run; a printed one is never replaced."""
-    for v in overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows)):
+    for v in overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows),
+                                      lambda companies: stored_values(project, run_store, flows, companies)):
         shown = values.get(v.company_id, {}).get(v.field_id)
         if v.year == year and v.field_id in wanted and v.company_id in values and (shown is None or shown.value is None):
             values[v.company_id][v.field_id] = ResultCell(
@@ -344,7 +345,8 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
 def _with_calculated(cells: list[MatrixCell], project: Project, addon_id: str | None, run_store: RunStore, flows: FlowStore,
                      years: set[int], fields: set[str], companies: set[str]) -> list[MatrixCell]:
     """The cells with a calculated value in each gap: where the field has no cell, or a cell without a value."""
-    found = overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows))
+    found = overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows),
+                                      lambda companies: stored_values(project, run_store, flows, companies))
     found = [v for v in found if v.year in years and v.field_id in fields and v.company_id in companies]
     if not found:
         return cells

@@ -8,7 +8,8 @@ import type { Project, S } from "../../../types";
 import { CaseNotice } from "./CaseNotice";
 import { InputRow } from "./CaseInputs";
 import { State } from "./CompanyTable";
-import { bodyOf, formOf, keyOf, usable, type Change, type Form } from "./caseForm";
+import { bodyOf, formOf, keyOf, partsFor, usable, type Change, type Form } from "./caseForm";
+import { useProjectFields } from "./useProjectFields";
 
 const NOT_ASSIGNED = "Not assigned";
 const LEAVE_OUT = "Leave out";
@@ -22,11 +23,13 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
   const id = project.project_id, calculationId = calc.calculation_id, released = calc.released;
   const queryClient = useQueryClient();
   const mine = calcKeys.company(id, calculationId, companyId);
-  const cases = useQuery({ queryKey: [...mine, "cases", year], queryFn: () => calcApi.cases(id, calculationId, companyId, year), staleTime: 0 });
+  const cases = useQuery({ queryKey: [...mine, "cases"], queryFn: () => calcApi.cases(id, calculationId, companyId), staleTime: 0 });
+  const { fields } = useProjectFields(project);
   const stored = useQuery({ queryKey: [...mine, "values"], queryFn: () => calcApi.values(id, calculationId, companyId), enabled: canEdit && !!released, staleTime: 0 });
-  const approved = cases.data?.cases.find((c) => c.state === "approved"), proposed = cases.data?.cases.find((c) => c.state === "proposed");
+  const here = cases.data?.cases.filter((c) => c.year === year) ?? [];
+  const approved = here.find((c) => c.state === "approved"), proposed = here.find((c) => c.state === "proposed");
   const [touched, setTouched] = useState<Form | null>(null); // null: nothing changed, the approved case (if any) is the starting point
-  const form = touched ?? formOf(approved?.body);
+  const form = touched ?? { ...formOf(approved?.body), parts: partsFor(cases.data?.cases ?? [], year) }; // the choices that count in this year, also those of another year
   const [open, setOpen] = useState<string | null>(null); // the input whose `Change` is open
   const [reason, setReason] = useState("");
   const change = (patch: Partial<Form>) => setTouched({ ...form, ...patch });
@@ -66,7 +69,9 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
         <ul className="calc-inputs">
           {result.inputs.filter((i) => !i.part).map((i) => {
             const key = keyOf(i, year);
+            const field = fields.find((f) => f.field.field_id === i.field_id)?.field;
             return <InputRow key={key} i={i} change={form.values[key]} open={open === key} canChange={canEdit && !!released}
+              fieldUnit={field?.unit ?? (field?.data_type === "percentage" ? "%" : null)}
               others={stored.data?.fields.find((f) => f.field_id === i.field_id && f.year === i.year)?.values ?? []}
               onOpen={(on) => setOpen(on ? key : null)} onChange={(next) => setValue(key, next)} />;
           })}
@@ -103,6 +108,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
             <p role="status">
               {own ? <>With your change: <b>{worth(own)}</b></> : preview.isError ? <span className="error-text">{errorDetail(preview.error)}</span> : "Checking…"}
               {own && <br />}{own && <>Without your change: <b>{typeof before === "number" ? numberText(before, own.unit) : before ?? "no value"}</b></>}
+              {own?.state === "check" && own.reason && <><br /><span className="muted">{own.reason}</span></>}
             </p>
           )}
           <label className="field-label">Reason

@@ -31,8 +31,8 @@ export const calcApi = {
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/release", { params: { path: one(id, calculationId) }, body: { rev } }).then(unwrap),
   tryOut: (id: string, calculationId: string, body: CalculationBody, year: number, tryCase: { company_id: string; body: CaseBody } | null = null) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/try", { params: { path: one(id, calculationId) }, body: { body, year, case: tryCase } }).then(unwrap),
-  cases: (id: string, calculationId: string, companyId: string, year: number) =>
-    typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId), query: { company_id: companyId, year } } }).then(unwrap),
+  cases: (id: string, calculationId: string, companyId: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId), query: { company_id: companyId } } }).then(unwrap),
   saveCase: (id: string, calculationId: string, companyId: string, year: number, body: CaseBody, reason: string) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId) }, body: { company_id: companyId, year, body, reason } }).then(unwrap),
   decide: (id: string, calculationId: string, caseId: string, decision: "approve" | "reject" | "withdraw" | "end") =>

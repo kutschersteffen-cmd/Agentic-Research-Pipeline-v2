@@ -31391,6 +31391,7 @@
      "accepted": {
       "anyOf": [
        {
+        "maxLength": 500,
         "type": "string"
        },
        {

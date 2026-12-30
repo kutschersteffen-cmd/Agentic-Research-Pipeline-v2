@@ -264,3 +264,47 @@ def test_a_viewer_reads_cases_and_cannot_write_them(p, e):
     app.dependency_overrides[current_user] = lambda: Principal(user_id="v", name="V", role="viewer")
     assert p.client.get(f"{CALC}/{e['calculation_id']}/cases").status_code == 200
     assert p.client.post(f"{CALC}/{e['calculation_id']}/cases/{case['case_id']}/decision", json={"decision": "reject"}).status_code == 403
+
+
+def test_an_accepted_check_does_not_let_unreviewed_inputs_through(p, w1):  # AC-47, AC-71
+    _store(p.run_store, "r2", {p.g: [_f("Renewable energy", 1_260_860, basis="location-based"), _f("Total energy use", 5_263_457, basis="market-based")]},
+           approve=False, started=LATER)
+    p.step()
+    note = "Check scope: Renewable energy is location-based, Total energy use is market-based."
+    assert _stored(p, w1, p.g)["reason"] == note
+    _approved(p, w1, p.g, {"accepted": note})
+    row = _stored(p, w1, p.g)
+    assert (row["state"], row["reason"]) == ("waiting", "Waits for review of Renewable energy, Total energy use")
+
+
+def test_an_accepted_check_hides_no_other_check(p, shares):  # AC-47
+    _store(p.run_store, "r2", {p.b: [_f("Total revenue", 21_460, unit="EUR million"),
+                                      *_segments({"Offshore": 11_194, "Onshore": 5_250, "Flexible": 5_652, "Trading": 2_700})]}, started=LATER)
+    parts = {**PARTS}
+    del parts["Flexible"]  # a part nobody sorted: a second reason to look
+    _approved(p, shares, p.b, {"parts": parts, "accepted": "The parts add up to 115.5 % of Total revenue."})
+    row = _stored(p, shares, p.b)
+    assert (row["state"], row["reason"]) == ("check", "1 part has no Industry.")
+
+
+def test_a_rejected_picked_value_takes_the_result_out_at_once(p, w1):  # AC-46
+    _store(p.run_store, "r0", {p.b: [_f("Total energy use", 5_000_000)]}, started=NOW - timedelta(days=1))
+    key = f"{p.b}:{_fid('Total energy use')}:2025-12-31"
+    _approved(p, w1, p.b, {"values": {_fid("Total energy use"): {"pick": {"run_id": "r0", "item_key": key}}}})
+    assert _stored(p, w1, p.b)["value"] == pytest.approx(25.2172, abs=1e-3)
+    p.run_store.append_decision_row("r0", {
+        "item_key": key, "decision": "reject", "reason_code": "wrong_value", "reviewer": "Ana", "user_id": "u_ana", "role": "analyst", "step": "resolution",
+        "snapshot_id": "s", "decided_at": (NOW + timedelta(minutes=5)).isoformat()})
+    assert _stored(p, w1, p.b) is None  # before the step has run again
+
+
+def test_without_your_change_is_what_the_company_has_now(p, w1):
+    _approved(p, w1, p.b, {"values": {_fid("Total energy use"): _own(5_000_000)}})
+    r = p.client.post(f"{CALC}/{w1['calculation_id']}/try", json={
+        "body": {"ways": [W1]}, "year": 2025, "case": {"company_id": p.b, "body": {"values": {_fid("Total energy use"): _own(4_000_000)}}}})
+    row = next(x for x in r.json()["rows"] if x["company_id"] == p.b)
+    assert row["value"] == pytest.approx(31.5215, abs=1e-3) and row["released_value"] == pytest.approx(25.2172, abs=1e-3)
+
+
+def test_a_year_of_unicode_digits_is_refused_not_a_server_error(p, w1):
+    _save(p, w1, p.b, {"values": {_fid("Total energy use") + "@\u00b2": _own(5)}}, expect=422)

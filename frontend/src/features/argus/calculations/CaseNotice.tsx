@@ -1,7 +1,34 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CASE_APPROVED, CASE_WAITING, calcApi, calcKeys, valueText, whenStepEnds, type CalcCase } from "../../../lib/argusCalculations";
+import { CASE_APPROVED, CASE_WAITING, calcApi, calcKeys, numberText, valueText, whenStepEnds, type CalcCase } from "../../../lib/argusCalculations";
 import { errorDetail } from "../../../lib/barrier";
 import { useMe } from "../../../lib/reviewer";
+
+/** What the case changes, in words: what the second person decides on. */
+function Changes({ c }: { c: CalcCase }) {
+  const inputs = c.result?.inputs ?? [];
+  const lines = Object.entries(c.body.values ?? {}).map(([key, v]) => {
+    const [fieldId, at] = key.split("@");
+    const input = inputs.find((i) => i.field_id === fieldId && (!at || String(i.year) === at));
+    const name = input?.name ?? key;
+    if (v.leave_out) return `${name} is left out.`;
+    if (v.own !== undefined && v.own !== null) return `${name} is set to ${numberText(Number(v.own), input?.unit)}. Source: ${v.source}`;
+    return `${name} takes ${typeof input?.value === "number" ? numberText(input.value, input.unit) : "a value"} of another run.`;
+  });
+  const parts = Object.entries(c.body.parts ?? {});
+  if (c.body.formula) lines.push(`Its own formula: ${c.body.formula}`);
+  if (c.body.accepted) lines.push(`The check “${c.body.accepted}” is accepted.`);
+  if (c.result?.state === "check" && c.result.reason) lines.push(`Check: ${c.result.reason}`);
+  if (!lines.length && !parts.length) return null;
+  return (
+    <>
+      <p className="muted">This case changes:</p>
+      <ul className="calc-changes">
+        {lines.map((l) => <li key={l}>{l}</li>)}
+        {parts.map(([part, choice]) => <li key={part}>{part}: {choice}</li>)}
+      </ul>
+    </>
+  );
+}
 
 /** The case of a company that is approved or waits for approval, and what a person may do with it. */
 export function CaseNotice({ projectId, calculationId, c, canEdit }: { projectId: string; calculationId: string; c: CalcCase; canEdit: boolean }) {
@@ -22,6 +49,7 @@ export function CaseNotice({ projectId, calculationId, c, canEdit }: { projectId
   return (
     <section className="calc-case" aria-label={approved ? CASE_APPROVED : CASE_WAITING}>
       <p className="muted">{c.author}: {c.reason}</p>
+      <Changes c={c} />
       {!approved && c.result && <p>With this case: <b>{valueText(c.result)}</b></p>}
       {canEdit && (
         <div className="calc-row">

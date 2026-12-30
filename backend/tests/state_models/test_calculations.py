@@ -9,6 +9,7 @@ import threading
 from datetime import timedelta
 
 import pytest
+from hypothesis import Phase
 from hypothesis import settings as hypothesis_settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, precondition, rule, run_state_machine_as_test
@@ -40,6 +41,7 @@ class CalculationMachine(RuleBasedStateMachine):
         super().__init__()
         reset_postgres_tables(dsn)  # every sequence starts from one company and no calculation
         self.client, self.settings, self.run_store, self.dsn = http, settings_, runs, dsn
+        self.engine = create_engine(dsn)
         self.company = _company("Beta")
         self.client.patch(ESG, json={"universe": [self.company]})
         assert _copy(self.client, _schema(settings_)).status_code == 200
@@ -58,6 +60,15 @@ class CalculationMachine(RuleBasedStateMachine):
     def inputs_are_stored(self, energy, total, approve):
         self._store([_f(PARTS[0], energy, route="auto_accept" if approve else "review"),
                      _f(PARTS[1], total, route="auto_accept" if approve else "review")], approve)
+
+    @rule()
+    def other_inputs_arrive_after_the_step(self):
+        """The result stands from some approved inputs; a newer run approves other ones and the step has not run again: Results must not show it."""
+        self._store([_f(PARTS[0], 1_000), _f(PARTS[1], 5_000)], True)
+        if not self.released:
+            self._release(0)
+        step.run(ESG.rsplit("/", 1)[1], self.settings)
+        self._store([_f(PARTS[0], 2_000), _f(PARTS[1], 8_000)], True)
 
     @rule(value=st.sampled_from([20, 30]), approve=st.booleans())
     def a_printed_value_is_stored(self, value, approve):
@@ -91,9 +102,8 @@ class CalculationMachine(RuleBasedStateMachine):
     def a_case_is_saved(self, total, who):
         self._save(total, who)
 
-    @precondition(lambda self: any(c["state"] == "approved" for c in self.cases.values()))
     @rule(total=st.sampled_from([4_000, 6_000]))
-    def a_new_case_takes_the_place_of_the_approved_one(self, total):
+    def a_case_is_saved_and_approved_by_the_other_person(self, total):  # the second time it takes the place of the approved one
         self._save(total, PEOPLE[0])
         self._decide(len(self.cases) - 1, "approve", PEOPLE[1])
 
@@ -114,26 +124,10 @@ class CalculationMachine(RuleBasedStateMachine):
         except Exception as exc:  # noqa: BLE001 - a database that refuses the write is the finding (the unique indexes of the cases)
             raise AssertionError(f"C6: the write of a case failed: {exc!r}") from exc
 
-    # One rule per decision, so that each is tried often in a short sequence.
     @precondition(lambda self: bool(self.cases))
-    @rule(pick=st.integers(0, 50), who=st.sampled_from(PEOPLE))
-    def a_case_is_approved(self, pick, who):
-        self._decide(pick, "approve", who)
-
-    @precondition(lambda self: bool(self.cases))
-    @rule(pick=st.integers(0, 50), who=st.sampled_from(PEOPLE))
-    def a_case_is_rejected(self, pick, who):
-        self._decide(pick, "reject", who)
-
-    @precondition(lambda self: bool(self.cases))
-    @rule(pick=st.integers(0, 50), who=st.sampled_from(PEOPLE))
-    def a_case_is_taken_back(self, pick, who):
-        self._decide(pick, "withdraw", who)
-
-    @precondition(lambda self: bool(self.cases))
-    @rule(pick=st.integers(0, 50), who=st.sampled_from(PEOPLE))
-    def a_case_is_ended(self, pick, who):
-        self._decide(pick, "end", who)
+    @rule(pick=st.integers(0, 50), decision=st.sampled_from(sorted(DECIDES)), who=st.sampled_from(PEOPLE))
+    def a_case_is_decided(self, pick, decision, who):
+        self._decide(pick, decision, who)
 
     def _decide(self, pick: int, decision: str, who: str) -> None:
         case_id = list(self.cases)[pick % len(self.cases)]
@@ -189,6 +183,9 @@ class CalculationMachine(RuleBasedStateMachine):
         for _ in range(2):
             step.queue(ESG.rsplit("/", 1)[1], self.settings)
 
+    def teardown(self) -> None:
+        self.engine.dispose()
+
     @invariant()
     def rules_hold(self):
         body = self.client.get(f"{ESG}/results").json()
@@ -205,7 +202,7 @@ class CalculationMachine(RuleBasedStateMachine):
                     f"C2: a calculated value is shown while an input is open or missing ({energy}, {total})")
                 assert abs(cell["value"] - energy["value"] / total["value"] * 100) < 1e-6, "C2: the calculated value is not from the inputs shown"
             assert cell["calculation"]["version"] in self.released, "C3: a calculated value of a version that was never released"
-        with create_engine(self.dsn).connect() as conn:
+        with self.engine.connect() as conn:
             waiting = conn.execute(text("SELECT count(*) FROM jobs WHERE kind = 'project_calculations' AND status = 'queued'")).scalar_one()
             current = conn.execute(text("SELECT count(*) - count(DISTINCT (company_id, year)) FROM calculation_results WHERE replaced_at IS NULL")).scalar_one()
             doubled = conn.execute(text(
@@ -223,7 +220,11 @@ class CalculationMachine(RuleBasedStateMachine):
             assert {v["version"]: v["body"]["ways"] for v in shown} == self.released, "C3: a released version changed"
 
 
+# A fault found is reported as it was found: shrinking it takes as long as the run, with Postgres under every step.
+PROFILE = hypothesis_settings(hypothesis_settings.get_profile("state-models"), phases=[phase for phase in Phase if phase not in (Phase.explain, Phase.shrink)])
+
+
 @pytest.mark.timeout(900)  # 60 sequences take about 200 s; a found fault is then shrunk, which takes as long again
 def test_calculations(client, settings, run_store, pg):  # noqa: F811 - the fixtures are imported
     app.dependency_overrides[current_user] = lambda: Principal(user_id=PEOPLE[0], name=PEOPLE[0], role="analyst")
-    run_state_machine_as_test(lambda: CalculationMachine(client, settings, run_store, pg), settings=hypothesis_settings.get_profile("state-models"))
+    run_state_machine_as_test(lambda: CalculationMachine(client, settings, run_store, pg), settings=PROFILE)

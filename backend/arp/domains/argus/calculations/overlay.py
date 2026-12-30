@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from arp.core.rule_formula import Read
 from arp.domains.argus.calculations import store
 from arp.domains.argus.calculations.model import Cell
-from arp.domains.argus.calculations.solve import fingerprint, held
+from arp.domains.argus.calculations.solve import PICKED, fingerprint, held, picks_hold
 
 
 @dataclass(frozen=True)
@@ -25,22 +25,32 @@ class CalculatedValue:
     inputs: list
 
 
-def current(stored: list[store.StoredResult], load_cells: Callable[[], Mapping[str, list[Cell]]]) -> list[store.StoredResult]:
-    """The stored results whose watched cells are what they were. Every state counts: a result that is not current is a row the step has
-    not replaced yet. `load_cells` is called only when there is a row."""
+Alternatives = Callable[[set[str]], Mapping[str, Mapping[tuple[str, int], list[Cell]]]]  # the stored values per field and year of these companies
+
+
+def current(stored: list[store.StoredResult], load_cells: Callable[[], Mapping[str, list[Cell]]], load_picked: Alternatives) -> list[store.StoredResult]:
+    """The stored results whose watched cells, and the values a case picked, are what they were. Every state counts: a result that is not
+    current is a row the step has not replaced yet. `load_cells` is called only when there is a row, `load_picked` only when a row has a pick."""
     if not stored:
         return []
     cells, indexed = load_cells(), {}
+    picked = None
     found = []
     for row in stored:
         if row.company_id not in indexed:
             indexed[row.company_id] = held(cells.get(row.company_id, ()))
-        if fingerprint(indexed[row.company_id], [Read(field_id, year=year, all_rows=all_rows) for field_id, year, all_rows, _ in row.watched]) == row.watched:
-            found.append(row)
+        seen, picks = [w for w in row.watched if w[2] != PICKED], [w for w in row.watched if w[2] == PICKED]
+        if fingerprint(indexed[row.company_id], [Read(field_id, year=year, all_rows=all_rows) for field_id, year, all_rows, _ in seen]) != seen:
+            continue
+        if picks:
+            picked = picked if picked is not None else load_picked({r.company_id for r in stored if any(w[2] == PICKED for w in r.watched)})
+            if not picks_hold(picks, picked.get(row.company_id, {})):
+                continue
+        found.append(row)
     return found
 
 
-def calculated_values(project_id: str, addon_id: str | None, load_cells: Callable[[], Mapping[str, list[Cell]]]) -> list[CalculatedValue]:
+def calculated_values(project_id: str, addon_id: str | None, load_cells: Callable[[], Mapping[str, list[Cell]]], load_picked: Alternatives) -> list[CalculatedValue]:
     """The current results in state `calculated` of the calculations that fill a field of this schema. `load_cells` is called only when
     there is one, so a project without calculations pays nothing."""
     rows = store.calculated_rows(project_id, addon_id)
@@ -48,4 +58,4 @@ def calculated_values(project_id: str, addon_id: str | None, load_cells: Callabl
     return [CalculatedValue(
         stored.company_id, stored.year, fields[stored.calculation_id], stored.result["value"], stored.result["unit"], stored.calculation_id,
         stored.version, stored.case_id, stored.result["inputs"])
-        for stored in current([stored for _, stored in rows if stored.result["value"] is not None], load_cells)]
+        for stored in current([stored for _, stored in rows if stored.result["value"] is not None], load_cells, load_picked)]
