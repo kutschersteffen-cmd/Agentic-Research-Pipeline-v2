@@ -154,11 +154,11 @@ function Versions({ theme }: { theme: ThemeState }) {
   const others = themes.filter((t) => t.taxonomy_id === theme.taxonomy_id && t.version !== theme.version);
   const newer = others.some((t) => t.version > theme.version);
   const start = theme.status === "approved" && !newer && canEdit;
-  if (others.length === 0 && !start) return null;
   return (
     <Section title="Versions" actions={start && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
       {others.map((t) => <p key={t.version}><a href={`#/rdLab/machine/${encodeURIComponent(t.taxonomy_id)}/${t.version}`}>Version {t.version}</a> <StatusPill theme={t} /> {t.next_text}</p>)}
       {theme.status === "approved" && !newer && <p className="muted">This theme is approved, so its graph is fixed. To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.</p>}
+      {others.length === 0 && theme.status !== "approved" && <p className="muted">This is version {theme.version}. When it is approved, its graph is fixed and a next version can be started from it.</p>}
       {newer && <p className="muted">Version {Math.max(...others.map((t) => t.version))} has been started. Version {theme.version} and its results stay as they are.</p>}
     </Section>
   );

@@ -310,6 +310,13 @@ describe("the pages of a theme", () => {
     await screen.findByRole("heading", { level: 1, name: "Theme Machine" });
     expect(screen.queryByRole("heading", { name: "Theme Graph" })).toBeNull(); // a theme without boxes has nothing to draw
   });
+  it("has the headings of Theme Machine in order, also for a draft that has no other version (AC-43)", async () => {
+    answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 2 });
+    open("#/rdLab/machine/t1/1");
+    await screen.findByRole("group", { name: "Theme graph" });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["About this theme", "Sources", "Theme Graph", "Versions"]);
+    expect(screen.queryByRole("table", { name: /schema/i })).toBeNull();
+  });
   it("asks for a theme when none is open", async () => {
     open("#/rdLab/search");
     expect((await screen.findByRole("link", { name: "Go to Theme Machine" })).getAttribute("href")).toBe("#/rdLab/machine");
