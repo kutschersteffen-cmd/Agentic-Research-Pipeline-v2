@@ -1,3 +1,4 @@
+import { OriginalLink } from "../../../components/OriginalPage";
 import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LoadError } from "../../../components/LoadError";
@@ -83,7 +84,8 @@ export const go = (href: string) => { window.location.hash = href; };
 
 export const Bar = ({ share }: { share: number }) => <span className="cr-bar" aria-hidden="true"><i style={{ width: `${share * 100}%` }} /></span>;
 
-export const Report = ({ url, children = "Report" }: { url: string; children?: ReactNode }) => <a href={url} target="_blank" rel="noreferrer">{children}</a>;
+/** The annual report behind a line, open at `quote`. */
+export const Report = ({ url, quote, children = "Report" }: { url: string; quote?: string; children?: ReactNode }) => <OriginalLink title="Annual report" src={url} quote={quote}>{children}</OriginalLink>;
 
 export type Tab<T extends string> = [T, string];
 

@@ -1,7 +1,9 @@
 // Argus target state, slice 5 (spec argus-target-state): the full-page source viewer.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
+import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
 import { ArgusSource } from "../src/pages/ArgusSource";
 import type { ArgusFlow, ExtractedField, ExtractionRecord } from "../src/types";
@@ -99,8 +101,23 @@ describe("source page", () => {
     expect(screen.getByRole("region", { name: "Page viewer" })).toBeTruthy();
   });
 
-  it("AC-27: a document that is not a PDF shows the page text only, without the toggle", async () => {
+  it("a search in an HTML filing steps through its text, and the page comes back after it", async () => {
     vi.spyOn(api, "getItemPassages").mockResolvedValue({ ...found, source_filename: "ar.htm" } as never);
+    vi.spyOn(api, "searchItemDocument").mockResolvedValue({ matches: [{ page: 102, offset: 8 }, { page: 120, offset: 3 }] });
+    render(<QueryClientProvider client={createQueryClient()}><ArgusSource flow={flow} itemKey={KEY} /></QueryClientProvider>);
+    expect(await screen.findByRole("button", { name: "Show text" })).toBeTruthy();
+    expect(screen.queryByText(/capex here/)).toBeNull();
+    const input = screen.getByLabelText("Search the document");
+    fireEvent.change(input, { target: { value: "capex" } });
+    expect(await screen.findByText("1 of 2")).toBeTruthy();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(await screen.findByText("p. 120 / 309")).toBeTruthy();
+    fireEvent.change(input, { target: { value: "" } });
+    expect(await screen.findByRole("button", { name: "Show text" })).toBeTruthy();
+  });
+
+  it("AC-27: a document without pages (Word, Excel) shows the text only, without the toggle", async () => {
+    vi.spyOn(api, "getItemPassages").mockResolvedValue({ ...found, source_filename: "ar.docx" } as never);
     await setup();
     expect(await screen.findByText(/Page 102: capex here/)).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Page viewer" })).toBeNull();

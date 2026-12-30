@@ -6,9 +6,11 @@ document gets boxes without a re-parse."""
 
 from __future__ import annotations
 
+import hashlib
 import io
 import re
 import threading
+from functools import lru_cache
 
 try:
     from docling.utils.locks import pypdfium2_lock
@@ -18,12 +20,13 @@ except ImportError:  # optional extra: arp[parsing]
 FULL_SCALE = 2.0  # 144 dpi: table digits stay legible, the image stays under the model's size limit
 THUMB_SCALE = 0.25  # 18 dpi: a strip thumbnail, a few KB
 _MAX_BOXES = 20
+_MIN_FOUND = 12  # letters and digits a text needs before its page is looked for
 _MARKDOWN = re.compile(r"[|*#]+")
 _NUMBER = re.compile(r"\d+(?:[.,'\u00a0 ]\d{3})*(?:[.,]\d+)?")  # "1 234,5" is one number, "1 1,234" two
 _YEAR = re.compile(r"(19|20)\d\d")
 
 
-def render_page(pdf_path: str, page: int, scale: float = FULL_SCALE) -> bytes | None:
+def render_page(pdf_path: str | bytes, page: int, scale: float = FULL_SCALE) -> bytes | None:
     """1-indexed `page` as PNG bytes (`scale` 1.0 = 72 dpi); None when the page doesn't exist."""
     import pypdfium2  # docling's own PDF backend, so always installed
 
@@ -47,7 +50,7 @@ def _needles(text: str) -> list[str]:
     return [whole, *dict.fromkeys(n for n in numbers if sum(c.isdigit() for c in n) >= 3 and not _YEAR.fullmatch(n))]
 
 
-def find_boxes(pdf_path: str, page: int, text: str) -> list[dict]:
+def find_boxes(pdf_path: str | bytes, page: int, text: str) -> list[dict]:
     """Boxes around `text` on the 1-indexed page, as fractions of the page (top-left origin):
     [{"l", "t", "r", "b"}]. The whole text if it matches, else every match of its numbers.
     Empty when the page doesn't exist or nothing matches."""
@@ -71,6 +74,68 @@ def find_boxes(pdf_path: str, page: int, text: str) -> list[dict]:
             return [_rotated(b, rotation) for b in found[:_MAX_BOXES]]
         finally:
             pdf.close()
+
+
+def _solid(text: str) -> str:
+    """Letters and digits only, in lower case: a line break, a hyphen or a curly quote in the PDF does not hide the text."""
+    return "".join(c for c in text.casefold() if c.isalnum())
+
+
+class _Pages:
+    """The text of every page of one PDF, read once; equal bytes are the same PDF."""
+
+    def __init__(self, data: bytes) -> None:
+        self.data, self.key = data, hashlib.sha256(data).digest()
+
+    def __hash__(self) -> int:
+        return hash(self.key)
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, _Pages) and self.key == other.key
+
+
+@lru_cache(maxsize=4)  # the next citation is often of the same report
+def _page_texts(pdf: _Pages) -> tuple[str, ...]:
+    import pypdfium2
+
+    with pypdfium2_lock:  # pdfium is not thread-safe; docling's own lock also guards its parses
+        doc = pypdfium2.PdfDocument(pdf.data)
+        try:
+            return tuple(_solid(doc[i].get_textpage().get_text_range()) for i in range(len(doc)))
+        finally:
+            doc.close()
+
+
+def page_count(data: bytes) -> int:
+    import pypdfium2
+
+    with pypdfium2_lock:
+        doc = pypdfium2.PdfDocument(data)
+        try:
+            return len(doc)
+        finally:
+            doc.close()
+
+
+def find_page(data: bytes, text: str, cited: int | None = None) -> int | None:
+    """The 1-indexed page `text` stands on: the cited page when it is there, else the first that has it; a text that runs over
+    a page break counts for the page it starts on. None when no page has it. Too short a text would match by chance, so it
+    counts on the cited page only."""
+    wanted = _solid(_MARKDOWN.sub(" ", text))
+    if not wanted:
+        return None
+    pages = _page_texts(_Pages(data))
+    if cited is not None and 1 <= cited <= len(pages) and wanted in pages[cited - 1]:
+        return cited
+    if len(wanted) < _MIN_FOUND:
+        return None
+    for i, page in enumerate(pages):
+        if wanted in page:
+            return i + 1
+    for i in range(len(pages) - 1):
+        if wanted in pages[i][-len(wanted):] + pages[i + 1][:len(wanted)]:
+            return i + 1
+    return None
 
 
 def _rotated(b: dict, rotation: int) -> dict:

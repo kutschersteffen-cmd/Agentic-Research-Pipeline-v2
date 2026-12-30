@@ -1,3 +1,4 @@
+import { OriginalPage } from "../OriginalPage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
@@ -8,6 +9,7 @@ import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
 import { ReportAnswers } from "../ReportAnswers";
 import { ValueTrace } from "../TraceLines";
+import { FileLink } from "../FileLink";
 import { PdfPageView } from "../PdfPageView";
 import { Icon } from "../Icon";
 
@@ -71,8 +73,10 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
   const rawUrl = line?.evidence.company_id && line?.evidence.source_filename
     ? api.documentRawUrl(line.evidence.company_id, line.evidence.doc_type, line.evidence.source_filename)
     : null;
+  // Its pages are drawn here only for a PDF with a known page; anything else finds its own page in the original.
+  const paged = !!rawUrl && !!line?.page && /\.pdf$/i.test(line.evidence.source_filename ?? "");
   const [noPages, setNoPages] = useState<string | null>(null); // the document whose pages the server could not show
-  const viewMode = chosenView ?? (rawUrl && rawUrl !== noPages && line?.page && isTableText(line.evidence.quote) ? "pdf" : "passage");
+  const viewMode = chosenView ?? (paged && rawUrl !== noPages && isTableText(line.evidence.quote) ? "pdf" : "passage");
   const [before, after] = line ? aroundQuote(line.evidence) : ["", ""];
   useEffect(() => {
     setPdfPage(line?.page ?? 1);
@@ -99,7 +103,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
       <div className="rv-source-bar">
         <span className="rv-source-doc" title={docName}>{docName}</span>
         {rawUrl ? (
-          <a href={rawUrl} target="_blank" rel="noopener noreferrer">Open PDF ↗</a>
+          <FileLink url={rawUrl} name={docName} open>{paged ? "Open PDF ↗" : "Open file ↗"}</FileLink>
         ) : fullHref ? (
           <a href={fullHref}>Open full document</a>
         ) : null}
@@ -108,7 +112,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
         {rawUrl && (
           <span className="seg" role="group" aria-label="Source view">
             <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
-            <button type="button" aria-pressed={viewMode === "pdf"} onClick={() => setViewMode("pdf")}>Full PDF</button>
+            <button type="button" aria-pressed={viewMode === "pdf"} onClick={() => setViewMode("pdf")}>{/\.pdf$/i.test(line?.evidence.source_filename ?? "") ? "Full PDF" : "Original"}</button>
           </span>
         )}
         {viewMode === "passage" && (
@@ -119,7 +123,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
           </span>
         )}
       </div>
-      {viewMode === "pdf" && rawUrl ? (
+      {viewMode === "pdf" && rawUrl && !paged ? <OriginalPage key={rawUrl} title={docName} src={rawUrl} quote={line?.evidence.quote} page={line?.page} /> : viewMode === "pdf" && rawUrl ? (
         <PdfPageView
           rawUrl={rawUrl}
           page={pdfPage}

@@ -8,13 +8,12 @@ import type { FactCitation, FactTrail, S } from "../../../types";
 import type { OpenSource } from "./CompanyPage";
 import { apiMessage } from "../../../lib/apiError";
 
-/** A stored file opens in the panel's viewer at its page; a web link opens in a new tab; a citation with neither says so. */
+/** A stored file opens in the panel's viewer at its page; a web address the same way where ARP holds the document; a citation with neither says so. */
 function openCitation(c: FactCitation, openSource: OpenSource, noFile: () => void) {
-  if (c.source_filename) {
-    const src = `${api.documentRawUrl(c.company_id, c.doc_type, c.source_filename)}${c.page != null ? `#page=${c.page}` : ""}`;
-    openSource({ title: c.title, detail: c.page != null ? `p. ${c.page}` : undefined, node: (close) => <SourcePanel inPanel source={{ title: c.title, src }} onClose={close} /> });
-  } else if (c.source_url && /^https?:\/\//i.test(c.source_url)) window.open(c.source_url, "_blank", "noopener");
-  else noFile();
+  const src = c.source_filename ? api.documentRawUrl(c.company_id, c.doc_type, c.source_filename) : /^https?:\/\//i.test(c.source_url ?? "") ? c.source_url! : null;
+  if (src) {
+    openSource({ title: c.title, detail: c.page != null ? `p. ${c.page}` : undefined, node: (close) => <SourcePanel inPanel source={{ title: c.title, src, quote: c.quote || undefined, page: c.page }} onClose={close} /> });
+  } else noFile();
 }
 
 /** The older transition-plan alignment of the company (capex headline, delivery KPIs, plan actions, targets, abatement, phase-out,

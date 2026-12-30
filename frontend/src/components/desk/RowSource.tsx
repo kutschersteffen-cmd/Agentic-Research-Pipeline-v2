@@ -1,3 +1,4 @@
+import { OriginalLink } from "../OriginalPage";
 import { useEffect, useRef } from "react";
 import { decodeEntities } from "../../lib/entities";
 import type { DeskCitation, DeskSentence, DeskSource } from "../../types";
@@ -29,7 +30,7 @@ function Passage({ citation, source }: { citation: DeskCitation; source?: DeskSo
     <figure data-box="card">
       <figcaption>
         {source?.filename ?? KIND[source?.kind ?? ""] ?? "Source"}{citation.page !== null && `, page ${citation.page}`}
-        {source?.kind === "risk_factor" && source.source_url && <> · <a href={source.source_url} target="_blank" rel="noreferrer">Open the 10-K</a></>}
+        {source?.kind === "risk_factor" && source.source_url && <> · <OriginalLink title="10-K" src={source.source_url} quote={citation.quote} page={citation.page}>Open the 10-K</OriginalLink></>}
       </figcaption>
       <blockquote>
         {source && at >= 0
