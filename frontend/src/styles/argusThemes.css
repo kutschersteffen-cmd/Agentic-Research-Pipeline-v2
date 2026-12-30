@@ -138,7 +138,7 @@
 }
 
 /* Short facts stay on one line; the company's name takes the lines it needs. */
-@media (min-width: 601px) and (max-width: 1200px) {
+@media (min-width: 1001px) and (max-width: 1200px) {
   .ag-pd-main .aprj table.plain-table.ath-table:not(.ath-changes) :is(td:not(.aprj-cell), thead th) {
     white-space: nowrap;
   }
