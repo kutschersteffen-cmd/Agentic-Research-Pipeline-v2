@@ -116,6 +116,7 @@ from arp.api.routers import (
     theme_builder,
     theme_graph,
     theme_tracking,
+    theme_values,
     themes,
     transition_alignment,
     transition_barrier,
@@ -266,6 +267,7 @@ app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(theme_builder.router, dependencies=[Depends(authorize)])
+app.include_router(theme_values.router, dependencies=[Depends(authorize)])
 app.include_router(research_folders.router, dependencies=[Depends(authorize)])
 app.include_router(company_logos.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(company_risks.router, dependencies=[Depends(authorize)])

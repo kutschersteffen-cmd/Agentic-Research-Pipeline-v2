@@ -60,6 +60,7 @@ from arp.db.company_list import (
 )
 from arp.db.origin_facts import PUBLISHED, origin_facts, segment_facts
 from arp.db.postgres_models import ThemeGraphNodeModel
+from arp.db.runs import HIDDEN_RUN_TYPES
 from arp.db.strata_dataset import gics_titles, shown_source
 from arp.db.theme_exposure_read import current_exposures
 from arp.db.to_observations import theme_field_id
@@ -334,7 +335,7 @@ def _sources(ctx: Ctx) -> SourcesContent:
     docs = s.scalars(select(m.Document).where(m.Document.company_id == cid).order_by(m.Document.published_at.desc().nulls_last(), m.Document.doc_id))
     runs = s.execute(
         select(m.Run.run_id, m.Run.run_type, m.Run.status, m.Run.created_at).join(m.RunCompany, m.RunCompany.run_id == m.Run.run_id)
-        .where(m.RunCompany.company_id == cid).order_by(m.Run.created_at.desc(), m.Run.run_id)).all()
+        .where(m.RunCompany.company_id == cid, m.Run.run_type.not_in(HIDDEN_RUN_TYPES)).order_by(m.Run.created_at.desc(), m.Run.run_id)).all()
     f, o, load, src = m.CompanyFact, m.FieldObservation, m.SourceLoad, m.DataSource
     loads = s.execute(
         select(src.slug, src.name, func.max(load.as_of)).select_from(f).join(o, o.id == f.observation_id)

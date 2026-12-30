@@ -120,6 +120,7 @@ class RunRequest(BaseModel):
     cost_limit_usd: float | None = Field(
         default=None, gt=0, description="The run stops when the companies it has finished cost this much in US dollars; the ones being read finish. Empty: no limit.")
     search: Literal["every", "narrow", "wide"] | None = Field(default=None, description="Which of the three searches the run is; the Theme Builder sets it.")
+    schema_values: bool = Field(default=False, description="After the run, also read the values of the schema for the companies in the theme (spec theme-lab-values); the Theme Builder sets it.")
     meaning_list: list[CompanyRef] | None = Field(
         default=None, description="The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.")
 
@@ -243,6 +244,7 @@ async def start_theme_run_by(
             model_choice=req.models,
             cost_limit_usd=req.cost_limit_usd,
             search=req.search,
+            schema_values=req.schema_values,
         )
 
     run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store, started_by=started_by)

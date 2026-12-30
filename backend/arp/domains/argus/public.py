@@ -21,6 +21,8 @@ from arp.domains.argus.projects.store import ProjectError as ProjectError
 from arp.domains.argus.projects.store import get_project as _get_project
 from arp.domains.argus.projects.store import list_projects
 from arp.domains.argus.projects.themes import receive_theme as add_to_project
+from arp.domains.argus.values_read import GROUP_SIZE as VALUE_GROUP_SIZE
+from arp.domains.argus.values_read import read_values
 from arp.extraction import pipeline as _extraction_pipeline
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import (
@@ -104,6 +106,8 @@ __all__ = [
     "project_results",
     "queue_calculations",
     "queue_for_review",
+    "VALUE_GROUP_SIZE",
+    "read_values",
     "refresh_or_run",
     "release_schema",
     "save_schema",

@@ -16076,6 +16076,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Values
+         * @description The values of the newest released schema that were read for the companies of the theme, and how far the reading is.
+         */
+        get: operations["get_values_api_theme_builder_themes__taxonomy_id___version__values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/values/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue Values
+         * @description Goes on with the newest run of values, if it was stopped or failed: it reads the companies that are left.
+         */
+        post: operations["continue_values_api_theme_builder_themes__taxonomy_id___version__values_continue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/values/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Values
+         * @description Reads the values that are missing: those of a new schema version, a new report, or a company that came in. Nothing is read twice.
+         */
+        post: operations["start_values_api_theme_builder_themes__taxonomy_id___version__values_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/values/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Values
+         * @description Stops the run of values: no company starts, the ones being read finish. A resume reads the others.
+         */
+        post: operations["stop_values_api_theme_builder_themes__taxonomy_id___version__values_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/versions": {
         parameters: {
             query?: never;
@@ -25480,6 +25560,14 @@ export interface components {
             /** Themes */
             themes: components["schemas"]["ThemeTrendOut"][];
         };
+        /** ValuesRunIn */
+        ValuesRunIn: {
+            /**
+             * Cost Limit Usd
+             * @description The run stops when the companies it has finished cost this much. Empty: no limit.
+             */
+            cost_limit_usd?: number | null;
+        };
         /** RiskCounts */
         RiskCounts: {
             /**
@@ -25627,6 +25715,12 @@ export interface components {
              * @description Server-side path to a structured revenue/capex catalogue CSV.
              */
             revenue_catalogue_path?: string | null;
+            /**
+             * Schema Values
+             * @description After the run, also read the values of the schema for the companies in the theme (spec theme-lab-values); the Theme Builder sets it.
+             * @default false
+             */
+            schema_values: boolean;
             /**
              * Schema Version
              * @description Exact released schema revision within this taxonomy version.
@@ -34862,6 +34956,8 @@ export interface components {
             passages: number;
             /** Reported Revenue */
             reported_revenue: boolean;
+            /** Schema Values */
+            schema_values: boolean;
             /** Search Words */
             search_words: boolean;
             /** Small Models */
@@ -34907,6 +35003,7 @@ export interface components {
             state: "running" | "stopping" | "stopped" | "failed" | "finished";
             /** Stopped For Cost */
             stopped_for_cost: boolean;
+            values?: components["schemas"]["ValuesLine"] | null;
         };
         /** ThemeCompanies */
         ThemeCompanies: {
@@ -34946,6 +35043,28 @@ export interface components {
             small_models_tuned: boolean;
             /** Total */
             total: number;
+            /**
+             * Value Calls Per Activity
+             * @default 0
+             */
+            value_calls_per_activity: number;
+        };
+        /**
+         * ValuesLine
+         * @description The run of values on the page of the run.
+         */
+        ValuesLine: {
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Done */
+            done: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_started" | "running" | "stopping" | "stopped" | "failed" | "finished";
+            /** Total */
+            total: number | null;
         };
         /**
          * Found
@@ -35788,6 +35907,11 @@ export interface components {
             /** Reported Revenue */
             reported_revenue?: boolean | null;
             /**
+             * Schema Values
+             * @default false
+             */
+            schema_values: boolean;
+            /**
              * Search Chosen
              * @default false
              */
@@ -35875,6 +35999,11 @@ export interface components {
             /** Reported Revenue */
             reported_revenue?: boolean | null;
             /**
+             * Schema Values
+             * @default false
+             */
+            schema_values: boolean;
+            /**
              * Search Words
              * @default true
              */
@@ -35899,6 +36028,103 @@ export interface components {
              * @enum {string}
              */
             without_report: "keep" | "leave_out";
+        };
+        /**
+         * ThemeValueDecision
+         * @description What a person decided about one value (slice 2).
+         */
+        ThemeValueDecision: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Note */
+            note: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "approved" | "corrected" | "rejected";
+            /** Value */
+            value: string | number | boolean | null;
+        };
+        /** ThemeValueField */
+        ThemeValueField: {
+            /** Activity */
+            activity: string | null;
+            /** Activity Id */
+            activity_id: string | null;
+            /** Field Id */
+            field_id: string;
+            /** Key */
+            key: string | null;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Unit */
+            unit: string | null;
+        };
+        /** ThemeValueRow */
+        ThemeValueRow: {
+            /** Company Id */
+            company_id: string;
+            /** Confidence */
+            confidence: number | null;
+            decision?: components["schemas"]["ThemeValueDecision"] | null;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Page */
+            page: number | null;
+            /** Period */
+            period: string | null;
+            /** Quote */
+            quote: string | null;
+            /** Reasons */
+            reasons: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_stated" | "error" | "doubtful" | "clear";
+            /** Text */
+            text: string | null;
+            /** Title */
+            title: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Url */
+            url: string | null;
+            /** Value */
+            value: string | number | boolean | null;
+        };
+        /** ThemeValuesView */
+        ThemeValuesView: {
+            /** Cost Limit Usd */
+            cost_limit_usd: number | null;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Done */
+            done: number | null;
+            /** Fields */
+            fields: components["schemas"]["ThemeValueField"][];
+            /** Missing */
+            missing: number;
+            /** Reason */
+            reason: ("limit" | "cost") | null;
+            /** Rows */
+            rows: components["schemas"]["ThemeValueRow"][];
+            /** Schema Version */
+            schema_version: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "not_started" | "running" | "stopping" | "stopped" | "failed" | "finished";
+            /** Total */
+            total: number | null;
         };
         /** CodeIn */
         CodeIn: {
@@ -80213,6 +80439,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_values_api_theme_builder_themes__taxonomy_id___version__values_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeValuesView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continue_values_api_theme_builder_themes__taxonomy_id___version__values_continue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ContinueIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeValuesView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_values_api_theme_builder_themes__taxonomy_id___version__values_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValuesRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeValuesView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_values_api_theme_builder_themes__taxonomy_id___version__values_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeValuesView"];
                 };
             };
             /** @description Validation Error */

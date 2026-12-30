@@ -1,0 +1,145 @@
+"""What the values of a theme's schema look like to a reader (spec theme-lab-values): the state of their reading, the fields and the rows."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+from arp.db.runs import RunStore
+from arp.domains.rd_lab.theme_builder.companies import ValuesLine, run_state
+from arp.domains.rd_lab.theme_builder.values import (
+    NOT_STARTED,
+    Stored,
+    StoredValue,
+    ThemeValues,
+    is_error,
+    key_of,
+    owner_of,
+    values_runs,
+)
+from arp.job_runtime.job_manager import COST_STOP
+from arp.schemas.datapoints import ValueState
+
+Status = Literal["not_stated", "error", "doubtful", "clear"]
+SENTENCES = {
+    "not_grounded": "The quote was not found in the report.", "verifier_disagrees": "The second model does not agree.",
+    "conflict": "The sources contradict each other.", "low_confidence": "ARP is not sure.", "auto_corrected": "ARP corrected the unit or the period."}
+OTHER = "ARP marks this value for a check."
+
+
+class ThemeValueDecision(BaseModel):
+    """What a person decided about one value (slice 2)."""
+
+    state: Literal["approved", "corrected", "rejected"]
+    value: str | float | bool | None
+    by: str
+    at: str
+    note: str | None
+
+
+class ThemeValueField(BaseModel):
+    field_id: str
+    key: str | None  # the key of a value ARP generates; null for an own value
+    name: str
+    activity_id: str | None  # null for an "other value"
+    activity: str | None
+    type: str
+    unit: str | None
+
+
+class ThemeValueRow(BaseModel):
+    company_id: str
+    name: str
+    field_id: str
+    status: Status
+    value: str | float | bool | None
+    text: str | None
+    unit: str | None
+    period: str | None
+    quote: str | None
+    title: str | None
+    page: int | None
+    url: str | None
+    confidence: float | None
+    reasons: list[str]
+    decision: ThemeValueDecision | None = None
+
+
+class ThemeValuesView(BaseModel):
+    state: Literal["off", "not_started", "running", "stopping", "stopped", "failed", "finished"]
+    reason: Literal["limit", "cost"] | None
+    done: int | None
+    total: int | None
+    cost_usd: float | None
+    cost_limit_usd: float | None
+    missing: int  # companies of the theme with at least one value that is not read yet
+    schema_version: int | None
+    fields: list[ThemeValueField]
+    rows: list[ThemeValueRow]
+
+
+def status_of(value: StoredValue, threshold: float) -> tuple[Status, list[str]]:
+    """Whether a stored answer is not stated, failed, doubtful or clear, and why it is doubtful. Only the answer decides: the routing of the extraction plays no part."""
+    if is_error(value):
+        return "error", []
+    if value.value is None or value.value is False or value.state in (ValueState.NOT_FOUND.value, ValueState.NOT_APPLICABLE.value):
+        return "not_stated", []
+    reasons = [SENTENCES.get(code, OTHER) for code in value.review_reasons]
+    reasons += [] if value.grounded else [SENTENCES["not_grounded"]]
+    reasons += [SENTENCES["conflict"]] if value.conflicting else []
+    reasons += [f"A rule is broken: {c.check_id.removeprefix('rule.')}." if c.check_id.startswith("rule.") else OTHER for c in value.checks]
+    reasons += [SENTENCES["low_confidence"]] if value.confidence < threshold else []
+    reasons = list(dict.fromkeys(reasons))
+    return ("doubtful", reasons) if reasons else ("clear", [])
+
+
+def values_line(run_store: RunStore, taxonomy_id: str, version: int, switch: bool) -> ValuesLine | None:
+    """The run of values for the page of the run: the newest one of the version; with the switch on and none yet, `not_started`."""
+    newest = next(iter(values_runs(run_store, taxonomy_id, version)), None)
+    if newest is None:
+        return ValuesLine(state="not_started", done=None, total=None, cost_usd=None) if switch else None
+    return ValuesLine(state=run_state(newest), done=newest.completed_count, total=newest.company_count, cost_usd=round(newest.estimated_cost_usd, 6))
+
+
+def values_view(reading: ThemeValues, switch: bool) -> ThemeValuesView:
+    """The values of the newest released schema for the companies that are in the theme now."""
+    run_store, taxonomy_id = reading.run_store, reading.taxonomy_id
+    runs = values_runs(run_store, taxonomy_id)
+    newest, theme_runs = next(iter(runs), None), reading.runs()
+    schema = reading.schema()
+    if newest is None:
+        reason = "limit" if theme_runs and theme_runs[0].params.get(NOT_STARTED) == "limit" else None
+        header = {"state": "not_started" if switch else "off", "reason": reason, "done": None, "total": None, "cost_usd": None, "cost_limit_usd": None}
+    else:
+        state = run_state(newest)
+        header = {"state": state, "reason": "cost" if state == "stopped" and newest.params.get("stop_reason") == COST_STOP else None,
+                  "done": newest.completed_count, "total": newest.company_count, "cost_usd": round(newest.estimated_cost_usd, 6),
+                  "cost_limit_usd": newest.params.get("cost_limit_usd")}
+    if schema is None:
+        return ThemeValuesView(**header, missing=0, schema_version=None, fields=[], rows=[])
+    stored = Stored.of(run_store, runs)
+    plan = reading.plan(schema, stored)
+    names = {a.activity_id: a.name for a in reading.taxonomy.theme.activities}
+    fields, order = [], {}
+    for definition in schema.fields:
+        owner = owner_of(definition.field_id, taxonomy_id, reading.activity_ids)
+        order[definition.field_id] = len(order)
+        fields.append(ThemeValueField(
+            field_id=definition.field_id, key=key_of(definition.field_id, taxonomy_id, owner), name=definition.name, activity_id=owner,
+            activity=names.get(owner) if owner else None, type=definition.data_type.value, unit=definition.unit))
+    threshold = reading.settings.confidence_review_threshold
+    by_company: dict[str, list[str]] = {}
+    for company_id, field_id in stored.rows:
+        if field_id in order:
+            by_company.setdefault(company_id, []).append(field_id)
+    rows = []
+    for rating in sorted(plan.ratings, key=lambda r: r.name.casefold()):
+        for field_id in sorted(by_company.get(rating.company_id, ()), key=order.__getitem__):
+            value = stored.rows[(rating.company_id, field_id)]
+            status, reasons = status_of(value, threshold)
+            rows.append(ThemeValueRow(
+                company_id=rating.company_id, name=rating.name, field_id=field_id, status=status, value=None if status in ("not_stated", "error") else value.value,
+                text=value.text if status != "not_stated" else None, unit=value.unit, period=value.period, quote=value.quote, title=value.title, page=value.page,
+                url=value.url, confidence=value.confidence if status != "not_stated" else None, reasons=reasons))
+    return ThemeValuesView(**header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows)

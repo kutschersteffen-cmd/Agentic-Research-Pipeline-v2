@@ -14,6 +14,7 @@ from arp.domains.argus.green_bonds import report_search
 from arp.domains.argus.involvement import collect as involvement
 from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
+from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.company_risks import run as company_risks_run
 from arp.domains.rd_lab.research_folder import run as research_run
 from arp.domains.rd_lab.research_folder import watch_run
@@ -99,6 +100,17 @@ async def _run_job(params: dict) -> None:
         raise
 
 
+async def _theme_run_job(params: dict) -> None:
+    """Kind `theme_run`: the run, then, with the switch on, the run that reads the values of the schema (spec theme-lab-values). A run that ended
+    stopped or failed starts none; a repeated job whose run is over already gets here too, and starts none twice."""
+    await _run_job(params)
+    try:
+        settings = restore_settings(params.get("settings") or {})
+        await asyncio.to_thread(rd_lab.read_values_after_theme_run, settings, _run_store(settings), params["_run_id"])
+    except Exception:  # noqa: BLE001 - the theme run is finished whatever the values do; a person can start the reading by hand
+        logger.exception("run %s: the run of values did not start", params["_run_id"])
+
+
 def _run_job_gave_up(params: dict, error: str) -> None:
     """Kind `run`, after a timeout or the last lost worker: the run fails as the old reapers failed it."""
     try:
@@ -130,8 +142,8 @@ def register_job_kinds() -> None:
         return
     register_kind(JobKind("run", _run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
     # Run types that `resume_run` continues take the same job as `run` (stored execution, attempts 2 and 3 resume).
-    for name in ("theme_run", "identity_run"):
-        register_kind(JobKind(name, _run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
+    register_kind(JobKind("theme_run", _theme_run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
+    register_kind(JobKind("identity_run", _run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
     # One attempt: a lost worker fails the run (and what hangs on it) and the user starts it again.
     for name, body in {
         "risk_theme_run": job_handlers.risk_theme_run, "taxonomy_research_run": job_handlers.taxonomy_research_run,
