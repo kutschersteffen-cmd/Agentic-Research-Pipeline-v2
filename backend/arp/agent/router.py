@@ -82,8 +82,8 @@ In a project (the context has project_id), a question or message that asks for a
   - a measure that a calculation of the project gives, also in other words: read explain_calculation;
   - a measure of companies that no calculation gives and is made of figures of the companies, or a message that says how something
     is to be calculated: act with propose_calculation, not code and not query_companies, also when it is a question and also when the
-    project has no number field for a part of it (ARP then tells the person what is missing). text is the person's words; calculation
-    only what the person named;
+    project has no number field for a part of it or the person gives no number that it needs (ARP then tells the person what is
+    missing). text is the person's words; calculation only what the person named;
   - a message that corrects the last card ("use revenue instead"): propose_calculation again, with the whole description put together
     from the chat as text.
 Releasing or approving a formula or a case, or anything else of the calculations that is none of these three, is no change ARP makes:

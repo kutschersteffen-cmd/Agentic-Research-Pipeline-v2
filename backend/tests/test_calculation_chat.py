@@ -352,11 +352,13 @@ TOO_VAGUE = "ARP could not translate this. Describe it differently, or type the 
 NAME_IT = "Name the number for this calculation. ARP does not choose one."
 
 
-def ask_words(client, model, *answers: CalculationWords, question: str = QUESTION, thread_id: str | None = None, page: str | None = None) -> dict:
+def ask_words(client, model, *answers: CalculationWords, question: str = QUESTION, thread_id: str | None = None, page: str | None = None,
+              calculation: str | None = None) -> dict:
     """The router answers `propose_calculation` with the question as `text`; the step of the words answers `answers`, the last one repeating.
     `page`: the calculation the tab shows."""
     model.said, model.words = list(answers), 0
-    return ask(client, model, act("propose_calculation", text=question), question, thread_id, **({"calculation_id": page} if page else {}))
+    args = {"calculation": calculation} if calculation else {}
+    return ask(client, model, act("propose_calculation", text=question, **args), question, thread_id, **({"calculation_id": page} if page else {}))
 
 
 def test_a_description_becomes_a_card_that_says_how_each_phrase_was_understood(p, client, model):  # AC-161, AC-162
@@ -527,3 +529,26 @@ def test_the_editor_and_a_typed_formula_in_the_chat_do_not_use_the_step_of_the_w
     model.words = 0
     turn = ask(client, model, act("propose_calculation", calculation="Renewable share", text=HALF))
     assert (turn["status"], model.words) == ("done", 0)
+
+
+def test_a_name_nobody_knows_is_the_name_of_the_new_value_when_the_formula_is_in_words(p, client, model):  # AC-180
+    other = FOSSIL.model_copy(update={"new_field": NewField(name="Share of fossil", unit="%", description="Fossil energy against total energy use.")})
+    turn = ask_words(client, model, other, question="Add a value called Fossil mix: fossil energy against total", calculation="Fossil mix")
+    card = turn["proposal"]
+    assert (card["kind"], card["subject"].endswith(": Fossil mix"), rows(card)["New field"]) == ("new_field", True, (None, "Fossil mix, %"))
+    assert card["command"]["field"]["name"] == "Fossil mix" and "The person calls the new value “Fossil mix”" in model.word_prompts[0]
+    even_when_the_step_gives_a_target = CalculationWords(target="Renewable share", new_field=other.new_field, formula=FOSSIL.formula)
+    again = ask_words(client, model, even_when_the_step_gives_a_target, question="Call it Fossil mix: fossil energy against total", calculation="Fossil mix")
+    assert again["proposal"]["command"]["field"]["name"] == "Fossil mix"
+    typed = ask(client, model, act("propose_calculation", calculation="Fossil mix", text=FOSSIL.formula), FOSSIL.formula)
+    assert (typed["status"], typed["error"]) == ("failed", "No calculation or field called “Fossil mix”.")  # a typed formula keeps the refusal
+
+
+def test_a_thousand_may_stand_in_a_reading(p, client, model):  # AC-181
+    mille = CalculationWords(new_field=NewField(name="Share per mille", description="Renewable energy per thousand of total energy use."),
+                             formula="[Renewable energy] / [Total energy use] * 1000", reading=[Reading(words="per thousand", meaning="times 1,000")])
+    turn = ask_words(client, model, mille, question="Renewable energy per thousand of total energy use")
+    assert (turn["status"], model.words, rows(turn["proposal"])["Formula"][1]) == ("done", 1, mille.formula)
+    bare = mille.model_copy(update={"reading": []})
+    refused = ask_words(client, model, bare, question="Renewable energy per thousand of total energy use")
+    assert (refused["status"], refused["error"], model.words) == ("failed", NAME_IT, 2)

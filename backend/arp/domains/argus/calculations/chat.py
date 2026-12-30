@@ -156,20 +156,26 @@ async def _formula(project: Project, args: FormulaArgs, question: str, chat: lis
         return await asyncio.to_thread(_formula_card, project, at, typed)
     if not text:
         raise Invalid("Say the formula, or what to calculate.")
-    forced, hint = await asyncio.to_thread(_named, project, args.calculation, context.get("calculation_id"))
-    said = await words.translate(project, text, forced=forced, hint=hint, chat=chat, llm=llm, stores=stores())
+    forced, hint, new_name = await asyncio.to_thread(_named, project, args.calculation, context.get("calculation_id"))
+    said = await words.translate(project, text, forced=forced, hint=hint, chat=chat, llm=llm, stores=stores(), new_name=new_name)
     return await asyncio.to_thread(_described_card, project, said)
 
 
-def _named(project: Project, named: str | None, page: str | None) -> tuple[service.Located | None, service.Located | None]:
-    """The calculation the person named, which the result belongs to whatever the model answers, and the one of the page, which is a hint only."""
-    forced = service.locate(project, named) if named else None
+def _named(project: Project, named: str | None, page: str | None) -> tuple[service.Located | None, service.Located | None, str | None]:
+    """The calculation the person named, which the result belongs to whatever the model answers; the one of the page, which is a hint only; and a
+    name that is no calculation and no field, which is the name of a new value."""
+    forced, new_name = None, None
+    if named and named.strip():
+        try:
+            forced = service.locate(project, named)
+        except Invalid:
+            new_name = named.strip()
     if forced is not None:
         service.check_creatable(forced)
     try:
-        return forced, None if forced or not page else service.locate(project, page)
+        return forced, None if forced or new_name or not page else service.locate(project, page), new_name
     except Invalid:
-        return forced, None
+        return forced, None, new_name
 
 
 def _typed(text: str | None, question: str) -> str | None:

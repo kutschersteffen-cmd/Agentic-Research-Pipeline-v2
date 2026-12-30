@@ -56,6 +56,13 @@ VALUES = {  # company -> field -> value; every number field has values for at le
     "Delta": {"Renewable energy": 300, "Fossil energy": 600, "Total energy use": 1000, "Grid power": 400, "Net income": 12, "Employees": 900,
               "Scope 1 emissions": 220, "Scope 2 emissions": 80, "Female board members": 2, "Board members": 9, "Executive pay": 900_000, "Median pay": 48_000},
 }
+_TOKEN = uuid.uuid4().hex[:5]  # field ids are global in the schema registry: a run must not meet the same id of another run or test
+
+
+def _fid(name: str) -> str:
+    return f"{name.lower().replace(' ', '_')}_{_TOKEN}"
+
+
 RENEWABLE_SHARE = "[Renewable energy] / [Total energy use] * 100"
 
 
@@ -99,7 +106,7 @@ def _store_runs(run_store: RunStore, project_id: str, schema: DataPointSchema, i
                                         params={"project_id": project_id, "schema_version": f"{schema.schema_id}:v{schema.version}"}))
     run_store.save_companies(run_id, [CompanyRef(company_id=universe[c], entity_id=uuid.UUID(i), name=c) for c, i in ids.items()])
     for company, values in VALUES.items():
-        fields = [{"field_id": prefix + name.lower().replace(" ", "_"), "field_name": name, "value": v, "value_state": "found", "unit": NUMBERS[name][0],
+        fields = [{"field_id": prefix + _fid(name), "field_name": name, "value": v, "value_state": "found", "unit": NUMBERS[name][0],
                    "period_end": f"{YEAR}-12-31", "route": "auto_accept", "confidence": 0.9} for name, v in values.items()]
         run_store.append_result(run_id, {"company_id": universe[company], "name": company, "issuer_key": ids[company], "fields": fields, "documents": []})
         for f in fields:
@@ -116,7 +123,7 @@ def build(client: TestClient, settings: Settings, run_store: RunStore) -> str:
     with transaction() as session:
         ids = {c: str(ensure_universe_company(session, f"words-{c.lower()}", name=c)) for c in VALUES}
     client.patch(f"{PROJECTS}/{project_id}", json={"universe": list(ids.values())}).raise_for_status()
-    fields = [{"field_id": n.lower().replace(" ", "_"), "name": n, "unit": u, "data_type": t, "description": f"{n} as the report prints it.",
+    fields = [{"field_id": _fid(n), "name": n, "unit": u, "data_type": t, "description": f"{n} as the report prints it.",
                "extraction_instructions": "Look"} for n, (u, t) in NUMBERS.items()]
     registry = SchemaRegistry(require_dsn(settings))
     saved = registry.save(DataPointSchema.model_validate({"schema_id": f"sch_words_{uuid.uuid4().hex[:6]}", "name": "Words", "fields": fields}))
@@ -124,7 +131,7 @@ def build(client: TestClient, settings: Settings, run_store: RunStore) -> str:
     client.post(f"{PROJECTS}/{project_id}/schema", json={"from": {"schema_id": source.schema_id, "version": source.version}}).raise_for_status()
     copied = projects.get_project(project_id).schema_ref
     _store_runs(run_store, project_id, registry.get(copied.schema_id, copied.version), ids)
-    calc = client.post(f"{PROJECTS}/{project_id}/calculations", json={"field_id": field_prefix(project_id) + "renewable_share"}).json()
+    calc = client.post(f"{PROJECTS}/{project_id}/calculations", json={"field_id": field_prefix(project_id) + _fid("Renewable share")}).json()
     base = f"{PROJECTS}/{project_id}/calculations/{calc['calculation_id']}"
     draft = client.put(f"{base}/draft", json={"rev": calc["rev"], "body": {"ways": [RENEWABLE_SHARE], "scope": None, "group": None}}).json()
     client.post(f"{base}/release", json={"rev": draft["rev"]}).raise_for_status()
@@ -192,6 +199,8 @@ def _score(case: dict[str, Any], turns: list[dict[str, Any]], project_id: str, s
         formula, only = command.get("formula"), None
     if not formula:
         return "the card holds no formula"
+    if case.get("new_name") and (command.get("field") or {}).get("name") != case["new_name"]:
+        return f"the new field is called {(command.get('field') or {}).get('name')!r}"
     return None if _same_results(project_id, formula, case["expected"], only, stores) else f"formula {formula!r} differs from {case['expected']['formula']!r}"
 
 
