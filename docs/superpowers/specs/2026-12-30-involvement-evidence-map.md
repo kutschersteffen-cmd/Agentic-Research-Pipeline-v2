@@ -1,6 +1,6 @@
 # Controversial activities: evidence map and source trail
 
-Status: draft. Steffen approved the design on 2026-12-30 (decision card "Ja, so bauen", on the prototype below); he has not seen this wording, and nobody has approved it yet.
+Status: approved. Steffen approved the design on 2026-12-30 (decision card "Ja, so bauen", on the prototype below); he has not seen this wording. The project coordinator, a Claude session, agreed to it on 2026-12-30 under his standing delegation, from a description of the content.
 
 Risk: normal. One slice.
 
@@ -63,7 +63,7 @@ From top to bottom. The notes above the block (outdated, dropped, newer year, fa
 
    A legend below names the kinds of cell that occur. The company profile and amounts labelled "other" have no column; they are in the trail.
 
-   **In the report**, the first that applies. Rejected items do not count except in the fifth, items of kind `fit` are left out. The page is
+   **In the report**, the first that applies. Rejected items count only in `<n> rejected`, items of kind `fit` are left out. The page is
    that of the first such item in stored order that has one; without any, `, p. <page>` is left out:
    `Sells it, p. <page>` (a `for` item) · `Denied, p. <page>` (an `against` item) · `<n> to check` (`open` items) ·
    `<n> rejected` (items a person rejected) · `Sales only in an older report` (`sorts.sells` above 0) ·
