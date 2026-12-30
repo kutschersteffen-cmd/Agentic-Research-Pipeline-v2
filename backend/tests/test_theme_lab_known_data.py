@@ -74,7 +74,7 @@ def test_a_text_of_the_company_page_with_a_search_word_is_a_hit_and_what_is_not_
         text_fact(s, pending, "Sells robots.", route=m.Route.REVIEW)
         found = hits_module._page_texts(s, {c, pending})
     assert found == {c: ["Sells robots to car makers."]}
-    assert hits_module._stored_hits(WORDS, found[c]) == [PAGE]
+    assert hits_module._stored_hits(WORDS, found[c], False) == [PAGE]
 
 
 def test_the_earlier_results_of_other_themes_count_by_their_newest_run_and_never_those_of_the_theme_itself(pg):  # AC-16, AC-17
@@ -137,8 +137,11 @@ def test_an_earlier_result_counts_only_from_a_finished_run_and_a_box_that_is_not
 
 
 def test_a_company_found_by_a_stored_text_has_the_places_in_found_by(standins, run_store):  # AC-5
-    found = results(run_store, known_run(standins, run_store))
+    run_id = known_run(standins, run_store)
+    found = results(run_store, run_id)
     assert [found[c]["found_by"] for c in "BCD"] == [["segments"], ["pages"], ["earlier"]]
+    rated = {r.company_id: r for r in ratings_module.rated_companies(run_store, [run_store.load_manifest(run_id)])}  # and as the company's rating says it
+    assert [rated[c].found_by for c in "BCD"] == [["segments"], ["pages"], ["earlier"]]
 
 
 def test_the_list_asks_for_the_earlier_results_of_the_other_themes_only_and_so_does_the_run(known, monkeypatch):  # AC-17
@@ -161,10 +164,10 @@ def test_a_company_rated_without_a_report_and_without_a_filing_has_no_report_in_
 def test_a_long_text_is_cut_to_the_300_characters_that_start_at_the_hit():  # AC-37
     text = "x" * 499 + " robots " + "y" * 493
     assert len(text) == 1000
-    assert hits_module._stored_hits(WORDS, [text])[0].text == "…" + text[500:800] + "…"
+    assert hits_module._stored_hits(WORDS, [text], False)[0].text == "…" + text[500:800] + "…"
     short = "robots " + "y" * 600
-    assert hits_module._stored_hits(WORDS, [short])[0].text == short[:300] + "…"
-    assert hits_module._stored_hits(WORDS, ["z" * 499 + " robot"])[0].text == "…" + ("z" * 499 + " robot")[500:]
+    assert hits_module._stored_hits(WORDS, [short], False)[0].text == short[:300] + "…"
+    assert hits_module._stored_hits(WORDS, ["z" * 499 + " robot"], False)[0].text == "…" + ("z" * 499 + " robot")[500:]
 
 
 @pytest.mark.parametrize(("text", "expected_start"), [
@@ -175,14 +178,26 @@ def test_a_long_text_is_cut_to_the_300_characters_that_start_at_the_hit():  # AC
 def test_a_long_text_is_cut_where_the_rule_that_found_the_hit_finds_it(text, expected_start):  # AC-37
     words = {"a1": ["electrolyser" if "lyzer" in text else "hydrogen generation" if "generation" in text else "robot"]}
     long = "x " * 200 + text + " " + "y " * 200
-    shown = hits_module._stored_hits(words, [long])[0].text
+    shown = hits_module._stored_hits(words, [long], False)[0].text
     assert shown.startswith("…" + expected_start) and shown.endswith("…") and len(shown) <= 302
 
 
 def test_the_stored_texts_are_looked_at_as_a_whole_first_and_a_word_across_two_texts_is_no_hit():
     two = {"a1": ["hydrogen generation"]}
-    assert hits_module._stored_hits(two, ["Hydrogen", "generation of power"]) == []
-    assert hits_module._stored_hits(two, ["Nothing", "We sell hydrogen generation units."]) == [StoredHit(activity_id="a1", text="We sell hydrogen generation units.")]
+    assert hits_module._stored_hits(two, ["Hydrogen", "generation of power"], False) == []
+    assert hits_module._stored_hits(two, ["Nothing", "We sell hydrogen generation units."], False) == [StoredHit(activity_id="a1", text="We sell hydrogen generation units.")]
+
+
+def test_a_word_cut_by_the_300th_character_is_no_hit_and_words_that_stand_apart_are_a_hit_only_with_near_words():  # AC-37, AC-42
+    cut = "x " * 146 + "xx " + "Robotics is a trend. " + "y " * 100 + "We sell a robot arm."
+    assert cut[:300].endswith("Robot") and cut[300] == "i"  # "Robot" ends at the 300th character
+    shown = hits_module._stored_hits({"a1": ["robot"]}, [cut], False)[0].text
+    assert shown.startswith("…") and "robot arm" in shown
+    apart = {"a1": ["hydrogen generation"]}
+    long = "x " * 200 + "We sell hydrogen based energy generation units. " + "y " * 200
+    assert hits_module._stored_hits(apart, [long], False) == []
+    near = hits_module._stored_hits(apart, [long], True)
+    assert len(near) == 1 and near[0].text.startswith("…hydrogen based energy generation") and len(near[0].text) <= 302
 
 
 def test_a_run_that_was_stopped_goes_on_with_the_places_it_started_with(standins, run_store):  # AC-23
@@ -207,8 +222,8 @@ def test_a_stored_hit_does_not_overrule_a_must_match_of_similar_meaning(standins
 
 
 def test_the_first_text_with_a_hit_is_shown_and_a_segment_comes_first_in_alphabetical_order():
-    assert hits_module._stored_hits(WORDS, ["Nothing here", "Robot arms", "Cobot cells"]) == [StoredHit(activity_id="a1", text="Robot arms")]
-    assert hits_module._stored_hits(WORDS, []) == []
+    assert hits_module._stored_hits(WORDS, ["Nothing here", "Robot arms", "Cobot cells"], False) == [StoredHit(activity_id="a1", text="Robot arms")]
+    assert hits_module._stored_hits(WORDS, [], False) == []
 
 
 # --- the model reads what is found, the others wait for a person ------------------------------------------------------------
@@ -386,7 +401,7 @@ def test_the_stored_hits_take_the_same_number_of_queries_for_ten_companies_and_f
         listener = lambda _c, _cur, statement, *_a: seen.append(statement)  # noqa: E731
         event.listen(engine(), "before_cursor_execute", listener)
         try:
-            hits_module.index_hits(refs, registry, {}, [], [], WORDS, taxonomy_id="T")
+            hits_module.index_hits(refs, registry, {}, [], [], WORDS, near_words=True, taxonomy_id="T")
         finally:
             event.remove(engine(), "before_cursor_execute", listener)
         return len(seen)

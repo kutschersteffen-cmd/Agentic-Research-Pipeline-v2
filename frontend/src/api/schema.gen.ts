@@ -15458,6 +15458,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Box Words
+         * @description Replaces the search words of an activity box of a draft; the box keeps its status.
+         */
+        put: operations["set_box_words_api_theme_builder_themes__taxonomy_id___version__boxes__node_id__words_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/companies": {
         parameters: {
             query?: never;
@@ -15490,6 +15510,26 @@ export interface paths {
          * @description Keeps the list the saved filters give, without a run: from now on Results shows the companies that pass.
          */
         post: operations["apply_filters_api_theme_builder_themes__taxonomy_id___version__companies_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/companies/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Companies Coverage
+         * @description What ARP has of each company of the index, whatever the filters say.
+         */
+        get: operations["companies_coverage_api_theme_builder_themes__taxonomy_id___version__companies_coverage_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15754,6 +15794,66 @@ export interface paths {
          *     the list the filters give is kept, so Results shows the companies that pass.
          */
         post: operations["start_run_api_theme_builder_themes__taxonomy_id___version__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/run-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Of Run
+         * @description What the dialog "Start run" shows: the companies each choice reads, the calls and cost of a company, the limit and the schema.
+         */
+        get: operations["plan_of_run_api_theme_builder_themes__taxonomy_id___version__run_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/run/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue Run
+         * @description Goes on with the newest run, if it was stopped or failed: it reads the companies that are left.
+         */
+        post: operations["continue_run_api_theme_builder_themes__taxonomy_id___version__run_continue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Runs
+         * @description Every run of the version, newest first.
+         */
+        get: operations["runs_api_theme_builder_themes__taxonomy_id___version__runs_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -25128,6 +25228,14 @@ export interface components {
              */
             reason: string;
         };
+        /** ContinueIn */
+        ContinueIn: {
+            /**
+             * Cost Limit Usd
+             * @description The new limit; null: no limit. Left out: the limit of the run stays.
+             */
+            cost_limit_usd?: number | null;
+        };
         /** CorrectionIn */
         CorrectionIn: {
             /**
@@ -25190,6 +25298,11 @@ export interface components {
              */
             company_reading?: boolean | null;
             /**
+             * Cost Limit Usd
+             * @description The run stops when the companies it has finished cost this much; the ones being read finish. Empty: no limit.
+             */
+            cost_limit_usd?: number | null;
+            /**
              * Retry
              * @description Read these companies again as the newest run did, not as the theme's settings say now.
              * @default false
@@ -25224,6 +25337,14 @@ export interface components {
             taxonomy_id: string;
             /** Version */
             version: number;
+        };
+        /** WordsIn */
+        WordsIn: {
+            /**
+             * Words
+             * @description The search words of the activity; empty ones and repeats are dropped, at most 60 stay.
+             */
+            words: string[];
         };
         /** DecideIn */
         arp__api__routers__theme_builder__DecideIn: {
@@ -25398,6 +25519,11 @@ export interface components {
              */
             company_reading: boolean;
             /**
+             * Cost Limit Usd
+             * @description The run stops when the companies it has finished cost this much in US dollars; the ones being read finish. Empty: no limit.
+             */
+            cost_limit_usd?: number | null;
+            /**
              * Cut Off
              * @description Documents published after this day are not used (spec theme-lab-quarterly-review); the Theme Builder sets it from a review.
              */
@@ -25431,6 +25557,13 @@ export interface components {
              */
             meaning_list?: components["schemas"]["CompanyRef"][] | null;
             /**
+             * Models
+             * @description `normal`: the models of the app; the others run on the two models of the mode of that name (arp/extraction/steps.py MODES).
+             * @default normal
+             * @enum {string}
+             */
+            models: "cheap" | "normal" | "max";
+            /**
              * Passages
              * @description Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.
              */
@@ -25450,6 +25583,11 @@ export interface components {
              * @description Exact released schema revision within this taxonomy version.
              */
             schema_version?: number | null;
+            /**
+             * Search
+             * @description Which of the three searches the run is; the Theme Builder sets it.
+             */
+            search?: ("every" | "narrow" | "wide") | null;
             /**
              * Search Words
              * @description False: the model also reads a company whose reports hold none of the search words.
@@ -34592,11 +34730,18 @@ export interface components {
              * By
              * @enum {string}
              */
-            by: "region" | "sector" | "industry_code" | "segments" | "chain";
+            by: "region" | "sector" | "industry_code" | "segments" | "chain" | "no_report";
             /** Company Id */
             company_id: string;
             /** Name */
             name: string;
+        };
+        /** ModeModels */
+        ModeModels: {
+            /** Checks */
+            checks: string;
+            /** Reads */
+            reads: string;
         };
         /** RunRow */
         RunRow: {
@@ -34607,7 +34752,7 @@ export interface components {
             /** Error */
             error?: string | null;
             /** Left Out By */
-            left_out_by?: ("region" | "sector" | "industry_code" | "segments" | "chain") | null;
+            left_out_by?: ("region" | "sector" | "industry_code" | "segments" | "chain" | "no_report") | null;
             /** Name */
             name: string;
             /** Not Read */
@@ -34634,8 +34779,15 @@ export interface components {
             link_types: boolean;
             /** Meaning Top */
             meaning_top: number;
+            /**
+             * Models
+             * @enum {string}
+             */
+            models: "cheap" | "normal" | "max";
             /** Must Match */
             must_match: ("words" | "code" | "meaning" | "segments" | "chain")[];
+            /** Near Words */
+            near_words: boolean;
             /** Passages */
             passages: number;
             /** Reported Revenue */
@@ -34644,11 +34796,17 @@ export interface components {
             search_words: boolean;
             /** Small Models */
             small_models: boolean | null;
+            /** Whole Report */
+            whole_report: boolean;
         };
         /** RunView */
         RunView: {
             /** Company Reading */
             company_reading: boolean;
+            /** Cost Limit Usd */
+            cost_limit_usd: number | null;
+            /** Cost Usd */
+            cost_usd: number;
             /** Earlier */
             earlier: components["schemas"]["RunRow"][];
             /** Error */
@@ -34661,14 +34819,24 @@ export interface components {
             rows: components["schemas"]["RunRow"][];
             /** Run Id */
             run_id: string;
+            /** Schema Version */
+            schema_version: number | null;
+            /** Search */
+            search: ("every" | "narrow" | "wide") | null;
             settings: components["schemas"]["RunSettingsUsed"];
             /** Small Models Failed */
             small_models_failed: number;
+            /** Started At */
+            started_at: string;
+            /** Started By */
+            started_by: string | null;
             /**
              * State
              * @enum {string}
              */
             state: "running" | "stopping" | "stopped" | "failed" | "finished";
+            /** Stopped For Cost */
+            stopped_for_cost: boolean;
         };
         /** ThemeCompanies */
         ThemeCompanies: {
@@ -34681,6 +34849,10 @@ export interface components {
             industry_codes: components["schemas"]["CodeCount"][];
             /** Left Out */
             left_out: components["schemas"]["LeftOut"][];
+            /** Models */
+            models?: {
+                [key: string]: components["schemas"]["ModeModels"];
+            };
             /** No Code */
             no_code: number;
             /** Regions */
@@ -34690,8 +34862,18 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["CompanyRow"][];
             scope: components["schemas"]["CompanyScope"];
+            /**
+             * Search
+             * @enum {string}
+             */
+            search: "every" | "narrow" | "wide";
             /** Sectors */
             sectors: string[];
+            /**
+             * Small Models Tuned
+             * @default false
+             */
+            small_models_tuned: boolean;
             /** Total */
             total: number;
         };
@@ -34710,6 +34892,30 @@ export interface components {
             pages: number;
             /** Segments */
             segments: number;
+        };
+        /** Coverage */
+        Coverage: {
+            /** Company Id */
+            company_id: string;
+            /** Fetchable */
+            fetchable: boolean;
+            newest_report: components["schemas"]["ReportDay"] | null;
+            /** Newest Value */
+            newest_value: string | null;
+            oldest_report: components["schemas"]["ReportDay"] | null;
+            /** Oldest Value */
+            oldest_value: string | null;
+            /** Reports */
+            reports: number;
+            /** Values */
+            values: number;
+        };
+        /** ReportDay */
+        ReportDay: {
+            /** Day */
+            day: string | null;
+            /** Kind */
+            kind: string;
         };
         /**
          * Description
@@ -35163,6 +35369,52 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ThemeRunPlan */
+        ThemeRunPlan: {
+            /** Calls Per Company */
+            calls_per_company: number;
+            /** Cost Limit Usd */
+            cost_limit_usd: number | null;
+            /** Cost Per Company Usd */
+            cost_per_company_usd: number | null;
+            /** Schema Version */
+            schema_version: number | null;
+            /** Scopes */
+            scopes: {
+                [key: string]: string[];
+            };
+        };
+        /** ThemeRunSummary */
+        ThemeRunSummary: {
+            /** Companies */
+            companies: number;
+            /** Cost Limit Usd */
+            cost_limit_usd: number | null;
+            /** Cost Usd */
+            cost_usd: number;
+            /**
+             * Models
+             * @enum {string}
+             */
+            models: "cheap" | "normal" | "max";
+            /** Read */
+            read: number;
+            /** Run Id */
+            run_id: string;
+            /** Schema Version */
+            schema_version: number | null;
+            /** Search */
+            search: ("every" | "narrow" | "wide") | null;
+            /** Started At */
+            started_at: string;
+            /** Started By */
+            started_by: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "stopping" | "stopped" | "failed" | "finished";
+        };
         /** ThemeProfile */
         ThemeProfile: {
             /**
@@ -35292,14 +35544,25 @@ export interface components {
              * @enum {integer}
              */
             meaning_top: 25 | 50 | 100;
+            /**
+             * Models
+             * @default normal
+             * @enum {string}
+             */
+            models: "cheap" | "normal" | "max";
             /** Must Match */
             must_match?: ("meaning" | "segments" | "chain")[];
+            /**
+             * Near Words
+             * @default true
+             */
+            near_words: boolean;
             /**
              * Passages
              * @default 12
              * @enum {integer}
              */
-            passages: 6 | 12 | 24;
+            passages: 6 | 10 | 12 | 20 | 24;
             /** Profile */
             profile?: string | null;
             /**
@@ -35311,6 +35574,11 @@ export interface components {
             regions?: string[];
             /** Reported Revenue */
             reported_revenue?: boolean | null;
+            /**
+             * Search Chosen
+             * @default false
+             */
+            search_chosen: boolean;
             /**
              * Search Words
              * @default true
@@ -35325,10 +35593,21 @@ export interface components {
             /** Study */
             study?: string | null;
             /**
+             * Whole Report
+             * @default false
+             */
+            whole_report: boolean;
+            /**
              * Without Code
              * @default true
              */
             without_code: boolean;
+            /**
+             * Without Report
+             * @default keep
+             * @enum {string}
+             */
+            without_report: "keep" | "leave_out";
         };
         /**
          * RunSettings
@@ -35359,14 +35638,25 @@ export interface components {
              * @enum {integer}
              */
             meaning_top: 25 | 50 | 100;
+            /**
+             * Models
+             * @default normal
+             * @enum {string}
+             */
+            models: "cheap" | "normal" | "max";
             /** Must Match */
             must_match?: ("meaning" | "segments" | "chain")[];
+            /**
+             * Near Words
+             * @default true
+             */
+            near_words: boolean;
             /**
              * Passages
              * @default 12
              * @enum {integer}
              */
-            passages: 6 | 12 | 24;
+            passages: 6 | 10 | 12 | 20 | 24;
             /** Regions */
             regions?: string[];
             /** Reported Revenue */
@@ -35381,10 +35671,21 @@ export interface components {
             /** Small Models */
             small_models?: boolean | null;
             /**
+             * Whole Report
+             * @default false
+             */
+            whole_report: boolean;
+            /**
              * Without Code
              * @default true
              */
             without_code: boolean;
+            /**
+             * Without Report
+             * @default keep
+             * @enum {string}
+             */
+            without_report: "keep" | "leave_out";
         };
         /** CodeIn */
         CodeIn: {
@@ -43132,8 +43433,24 @@ export interface components {
             meaning_top: 25 | 50 | 100;
             /** Must Match */
             must_match?: ("words" | "code" | "meaning" | "segments" | "chain")[];
+            /**
+             * Near Words
+             * @default false
+             */
+            near_words: boolean;
+            /** Scores */
+            scores?: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["FunnelRecord"];
+                };
+            };
             /** Small Models */
             small_models?: boolean | null;
+            /**
+             * Whole Report
+             * @default false
+             */
+            whole_report: boolean;
         };
         /** SearchSectionsRequest */
         SearchSectionsRequest: {
@@ -46783,6 +47100,11 @@ export interface components {
             opposing?: components["schemas"]["AgentOpinion"] | null;
             /** @description R&D-spend-intensity + news-mention exposure (Method C, arp/research/rd_exposure/), computed only for pre-revenue/emerging activities (lifecycle_stage ideation/innovation) when the tier is enabled for this run. None otherwise -- kept separate from revenue_exposure/indirect_exposure, never blended into exposure_estimate. */
             rd_exposure?: components["schemas"]["RDExposureResult"] | null;
+            /**
+             * Report Cut
+             * @default false
+             */
+            report_cut: boolean;
             /** @description Revenue/capex-based exposure resolved via the catalogue -> extraction -> qualitative-debate cascade (arp/research/revenue_exposure/). None when no revenue catalogue/mapping was supplied for this run. */
             revenue_exposure?: components["schemas"]["RevenueExposureResult"] | null;
             /**
@@ -78395,6 +78717,43 @@ export interface operations {
             };
         };
     };
+    set_box_words_api_theme_builder_themes__taxonomy_id___version__boxes__node_id__words_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WordsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphNode"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     companies_api_theme_builder_themes__taxonomy_id___version__companies_get: {
         parameters: {
             query?: never;
@@ -78482,6 +78841,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    companies_coverage_api_theme_builder_themes__taxonomy_id___version__companies_coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Coverage"][];
                 };
             };
             /** @description Validation Error */
@@ -79069,6 +79460,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_of_run_api_theme_builder_themes__taxonomy_id___version__run_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeRunPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continue_run_api_theme_builder_themes__taxonomy_id___version__run_continue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ContinueIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runs_api_theme_builder_themes__taxonomy_id___version__runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeRunSummary"][];
                 };
             };
             /** @description Validation Error */

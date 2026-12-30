@@ -52,7 +52,7 @@ class RunSettings(BaseModel):
     industry_codes: list[Division] = Field(default_factory=list)
     without_code: bool = True  # with a filter on codes, companies without a code pass
     search_words: bool = True  # false: the model also reads companies whose report holds none of the search words
-    passages: Literal[6, 12, 24] = 12  # passages the model gets per activity
+    passages: Literal[6, 10, 12, 20, 24] = 12  # passages the model gets per activity
     reported_revenue: bool | None = None  # null: the setting `theme_revenue_share_enabled`
     company_reading: bool = True  # also read revenue share, risks and opportunities
     link_types: bool = True  # also name how each company is linked to the theme: one more model call per company
@@ -62,6 +62,10 @@ class RunSettings(BaseModel):
     meaning_top: Literal[25, 50, 100] = 50  # how many companies per activity Similar meaning finds
     small_models: bool | None = None  # the two small models leave companies out; none: as the server's setting says, without leaving anybody out
     find_in: list[Place] = Field(default_factory=lambda: list(PLACES))  # what ARP already stores that the search words are also looked up in (spec theme-lab-known-data)
+    near_words: bool = True  # a search word of several words is also found where its words stand a little apart
+    models: Literal["cheap", "normal", "max"] = "normal"  # `normal`: the models of the app; the others the two models of the mode of that name (spec theme-lab-three-pages)
+    whole_report: bool = False  # the model gets the whole text of the company's newest usable report instead of passages
+    without_report: Literal["keep", "leave_out"] = "keep"  # `leave_out`: a company with no report and no stored hit is left out, as the last filter
 
     @field_validator("links")
     @classmethod
@@ -104,6 +108,7 @@ class CompanyScope(RunSettings):
     read_again: bool = False  # companies with a rating are read again even without a new filing
     profile: str | None = None  # the name of the profile that was used or saved last
     study: str | None = None
+    search_chosen: bool = False  # one of the three searches was chosen, by hand or by a profile, a study or a run
 
 
 class BuilderRecord(BaseModel):

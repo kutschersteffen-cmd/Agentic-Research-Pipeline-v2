@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -16,6 +17,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.discovery.site_finder import build_web_search_client
+from arp.extraction.steps import MODES
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, apply_review, latest_decisions
 from arp.llm.factory import batch_settings
@@ -113,6 +115,11 @@ class RunRequest(BaseModel):
         default=None, description="The ways that find a company (spec theme-lab-wide-search); the Theme Builder sets it. Empty: the search words decide.")
     cut_off: date | None = Field(
         default=None, description="Documents published after this day are not used (spec theme-lab-quarterly-review); the Theme Builder sets it from a review.")
+    models: Literal["cheap", "normal", "max"] = Field(
+        default="normal", description="`normal`: the models of the app; the others run on the two models of the mode of that name (arp/extraction/steps.py MODES).")
+    cost_limit_usd: float | None = Field(
+        default=None, gt=0, description="The run stops when the companies it has finished cost this much in US dollars; the ones being read finish. Empty: no limit.")
+    search: Literal["every", "narrow", "wide"] | None = Field(default=None, description="Which of the three searches the run is; the Theme Builder sets it.")
     meaning_list: list[CompanyRef] | None = Field(
         default=None, description="The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.")
 
@@ -135,8 +142,19 @@ async def start_theme_run(
     registry: DocumentSourceRegistry = Depends(get_registry),
     taxonomy_store: TaxonomyStore = Depends(get_taxonomy_store),
 ) -> dict:
+    return await start_theme_run_by(req, settings, run_store, registry, taxonomy_store)
+
+
+async def start_theme_run_by(
+    req: RunRequest, settings: Settings, run_store: RunStore, registry: DocumentSourceRegistry, taxonomy_store: TaxonomyStore,
+    started_by: Principal | None = None,
+) -> dict:
+    """What `POST /runs` does; the Theme Builder also says who started the run."""
     _refuse_budget_with_reading(req)
     settings = batch_settings(settings, req.batch)
+    if req.models != "normal":  # the two models of the mode, and nothing else of it
+        mode = MODES[req.models]
+        settings = settings.model_copy(update={"llm_model": mode.llm_model, "llm_verifier_model": mode.llm_verifier_model})
     reported_revenue = settings.theme_revenue_share_enabled if req.reported_revenue is None else req.reported_revenue
     if req.theme is not None:
         raise HTTPException(400, THEME_NOT_ALLOWED)
@@ -222,9 +240,12 @@ async def start_theme_run(
             wide=req.wide_search,
             meaning_refs=req.meaning_list,
             cut_off=req.cut_off.isoformat() if req.cut_off else None,
+            model_choice=req.models,
+            cost_limit_usd=req.cost_limit_usd,
+            search=req.search,
         )
 
-    run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store)
+    run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store, started_by=started_by)
     return {
         "run_id": run_id,
         "company_count": len(companies),
