@@ -339,10 +339,11 @@ describe("the pages of a theme", () => {
   it.each<[string, ThemeState, string[]]>([
     ["a draft", theme({ boxes: 4, boxes_open: 2 }), ["2 of 4 boxes to check *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
     ["a theme that waits for approval", theme({ boxes: 4, status: "in_review" }), ["In review *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
+    ["a schema that waits", approved({ next_step: "machine" }), ["Approved, version 1 *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
     ["no index", approved({ next_step: "companies" }), ["Approved, version 1", "Not chosen yet *", "No run yet", "Not submitted yet", "–"]],
     ["no run", approved({ next_step: "search", source_name: "World", source_count: 1249 }), ["Approved, version 1", "1,249, World", "No run yet *", "Not submitted yet", "–"]],
-    ["a stopped run", finished({ next_step: "run", run_status: "cancelled" }), ["Approved, version 1", "Not chosen yet *", "Stopped *", "Not submitted yet", "–"]],
-    ["a failed run", finished({ next_step: "run", run_status: "failed" }), ["Approved, version 1", "Not chosen yet *", "Failed *", "Not submitted yet", "–"]],
+    ["a stopped run", finished({ next_step: "run", run_status: "cancelled" }), ["Approved, version 1", "Not chosen yet", "Stopped *", "Not submitted yet", "–"]],
+    ["a failed run", finished({ next_step: "run", run_status: "failed" }), ["Approved, version 1", "Not chosen yet", "Failed *", "Not submitted yet", "–"]],
     ["an unclear level (AC-52)", finished({ next_step: "review", source_name: "World", source_count: 2, ratings: { unclear: 0, unclear_levels: 1 } }), ["Approved, version 1", "2, World", "1 point to review *", "Not submitted yet", "–"]],
     ["ratings to submit", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Not submitted yet *", "–"]],
     ["ratings that wait for approval", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { state: "in_review", unclear: 1, unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Waits for approval *", "–"]],
