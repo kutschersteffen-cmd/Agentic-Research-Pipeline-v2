@@ -1,6 +1,6 @@
 # Ontology in three layers: what things are, where they live, which rules hold
 
-Status: Waiting for the owner's approval.
+Status: Approved 2026-12-30 by the owner ("Freigeben und bauen", decision card on PR 1427 at dbbdf537).
 Slug: `ontology-three-layers`
 Risk: every slice is `risk:normal`. No Alembic revision, no new dependency, no write to stored data.
 Size: `M`, three slices, one PR each, in this order. Each PR says `Spec: ontology-three-layers` and has a `Rows:` line with single ids.
