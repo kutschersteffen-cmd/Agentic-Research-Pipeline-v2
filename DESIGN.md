@@ -492,7 +492,8 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 They come from `components/ui`; a new screen never builds its own.
 - **Menu** (`Menu`): commands behind one button. Rows 32px (44px on touch), 14px text, the row under the pointer or the focus on `--arp-hover`, a heading in 12px. Arrow keys, Home, End and typing a letter move in it.
 - **Pop-up** (`Popover`): the same box, for fields and links.
-- **Short message** (`Toast`): at the bottom right, on a phone above the bar. It goes after 6 seconds, not while the pointer or the focus is on it; one with `Undo` stays until it is dismissed. It can carry one link to what it speaks of. A run that ended is said this way on every page, with its count and `Open`; one that failed stays until it is dismissed. No message for a run that a person stopped or whose own page is open, nor for a change to a document, which its page reports. It stands above the buttons at the foot of the side panel, never over them.
+- **Short message** (`Toast`): at the bottom right, on a phone above the bar. It goes after 6 seconds, not while the pointer or the focus is on it; one with `Undo` stays until it is dismissed.
+- **Run island** (`RunIsland`): what runs in the background, a round box over the lower edge of every page, in the middle of the page's column and no wider, so it never lies over a panel beside it. On a page with a chat box (Agent ARP, Research Desk) it stands above that; on a phone it gives way to it. It opens into the list of runs and says for 6 seconds when one is over, with its count and `Open`; a failed one stays until it is dismissed. It says nothing of a run that a person stopped or whose own page is open, nor of a change to a document, which its page reports. While a panel lies over the page it is gone, and its message comes at the top.
 - **Tooltip:** write a `title`; `Tooltips` shows it after 400ms, at once on keyboard focus, 12px on ink. Keys at its end, `(Ctrl K)`, are drawn as a key. An icon without a visible name has the name in `data-icon-name`: it shows after 120ms at its right.
 
 ### Inputs / Fields
@@ -524,10 +525,22 @@ They come from `components/ui`; a new screen never builds its own.
 - **Sidebar:** the rail. Top to bottom: the flat mark, a link to Home; the workspaces Argus View, Theme Lab, StewardIQ, Design Studio and Data Hub; More. Each is 40 x 40px with an 8px corner and a 16px icon, its name in the tooltip at its right (on a touch screen 76 x 50px, the name under the icon); a 7px dot on the icon says what goes on there, amber when something waits for the person, else blue while a run goes, with the numbers in the tooltip; the current one sits on `--arp-sel`, More while a page of its list is open.
 - **More:** a 208px list beside the rail with 30px rows: Home, Inbox (with the amber count), Companies, Portfolios and Agent ARP; a hairline; Theme, Account, Workspace pane and Panel. A choice, Escape and a press beside it close it.
 - **Workspace pane:** the screens of the open workspace in groups (see Hierarchy). It does not repeat the workspace's name, which its icon in the rail stands for; on a phone, which has no rail, the name stands on top. Each workspace's groups are listed once, in `lib/sidebar.ts`.
-- **Running now** (`RunningNow`): the last place of the rail and of the phone bar, there only while a run goes or after one ended, so that nothing moves when it comes. The loading wheel and `2 running`, then `Finished` or `Failed`. A press lists each run with its workspace, its progress and the way to it.
 - **New rows in a list a person works through** (Inbox): they wait behind a button, `Show 2 new tasks`, so that no row moves under the finger. In an empty list they show at once.
 - **Phone bar:** 759px and less, a 56px bar at the bottom with 44 × 44px buttons: Home, Inbox, Agent ARP, Menu (every other area, Panel, which has the chat beside the page, and the theme), then Account and Workspace pane (where the area has one). On an area's page a Back link over the page bar leads to its pane.
 - **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line at the left and the buttons at the right.
+
+### Which component for what
+One role, one component. The right column is what a review sends back.
+
+| For | Use | Never |
+| --- | --- | --- |
+| Switch a view or one of a few values | `Switch`, `.seg`, `StepTabs` | Buttons that look like tabs |
+| Pick one of a list | `Select` | A new native `<select>` |
+| Pick by typing | `Combobox` | A list of hundreds to scroll |
+| An action that runs | `WorkButton`: the wheel in the button | A wheel in the middle of the page |
+| Work in the background | `RunIsland` | A message for every step |
+| Copy | `CopyButton`: the icon turns into a tick | A short message |
+| Say that it worked | `Toast`, only where the page does not show it, or with `Undo` | A message for every press |
 
 ## Do's and Don'ts
 
