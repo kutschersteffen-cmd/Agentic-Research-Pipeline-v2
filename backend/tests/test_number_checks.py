@@ -53,3 +53,15 @@ def test_a_quote_prints_a_number_in_any_notation():
     quote = "Scope 1: 1,200 t, revenue $10.6bn, up 7%, 1.234,5 GJ and 12 345 MWh"
     assert all(prints(quote, n) for n in (1200, 10.6, 7, 1234.5, 12345, 1.2))
     assert not any(prints(quote, n) for n in (999, 1300, 45.6))
+
+
+def test_a_change_may_exceed_100_percent_and_loses_no_points_for_being_one():
+    from dataclasses import replace
+
+    field = FieldDefinition(field_id="g", name="Revenue change", description="d", data_type=FieldDataType.PERCENTAGE, extraction_instructions="i",
+                            seed_keywords=["revenue"])
+    n = PrintedNumber(value=140.0, text="140%", page=1, near="revenue change", left="revenue change", above="", below="", right="", column="", headings=(),
+                      year=None, place=0)
+    change, share = wanted(field), wanted(field.model_copy(update={"name": "Revenue share"}))
+    assert "size" not in check(n, change, 2025).against and "size" in check(n, share, 2025).against
+    assert check(n, change, 2025).points > check(n, replace(change, change=False), 2025).points

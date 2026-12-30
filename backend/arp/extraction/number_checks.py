@@ -22,11 +22,11 @@ SAME_VALUE = 0.006  # relative: 10,563.9 in a table and $10.6 billion in a sente
 CLEAR_POINTS, CLEAR_LEAD = 5.0, 1.0  # set on 40 reports; see `clear`
 
 _RATE = re.compile(r"\bintensity\b|\bratio\b|adjusted for|\bper (?!cent\b|annum\b|year\b)\w|[a-z] ?/ ?(?:revenue|turnover|fte|employee)", re.IGNORECASE)
-_AHEAD = re.compile(r"\btargets?\b|\bgoals?\b|\breduc|\bavoid|\bsaved?\b|\bsavings?\b|\bbaseline\b|\bbase year\b|\bby 20[3-9]\d", re.IGNORECASE)
+AHEAD = re.compile(r"\btargets?\b|\bgoals?\b|\breduc|\bavoid|\bsaved?\b|\bsavings?\b|\bbaseline\b|\bbase year\b|\bby 20[3-9]\d", re.IGNORECASE)
 _CHANGE = re.compile(r"\bchange\b|\bvariance\b|\bincrease|\bdecrease|\bgrowth\b|\byoy\b|year[- ]on[- ]year|\bvs\b", re.IGNORECASE)
-_PART = re.compile(r"\bof which\b|\bsegment|\bdivision|\bregion|\bcountry\b|\bsites?\b|\bsubsidiar|\bjoint venture|\bassociates?\b|\bbusiness unit|"
+PART = re.compile(r"\bof which\b|\bsegment|\bdivision|\bregion|\bcountry\b|\bsites?\b|\bsubsidiar|\bjoint venture|\bassociates?\b|\bbusiness unit|"
                    r"\bcategory\b|\bexcluding\b|\bless\b|\bdiscontinued\b|\bquarter\b|\bper share\b", re.IGNORECASE)
-_WHOLE = re.compile(r"\btotal\b|\bgroup\b|\bgross\b|\bconsolidated\b|\boverall\b", re.IGNORECASE)
+WHOLE = re.compile(r"\btotal\b|\bgroup\b|\bgross\b|\bconsolidated\b|\boverall\b", re.IGNORECASE)
 _TOTAL_WORDS = re.compile(r"\b(?:total|sub-?total|grand|group|sum|in|of|metric|tonn?e?s?|gigajoules?|kilolit\w+|\w{1,3})\b|[\W\d_]", re.IGNORECASE)
 _BARE = re.compile(r"\W*\d{1,2}\W*")  # a day, a note or the number of a chapter, unless a unit stands behind it
 _LOWERED = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
@@ -59,6 +59,8 @@ class Wanted:
     percent: bool
     rate: bool
     ahead: bool  # the field itself asks for a target, a reduction or a base year
+    change: bool  # or for a change
+    whole: bool  # its name or description says it is the figure of the whole company
 
 
 def _phrases(words: Iterable[str]) -> re.Pattern | None:
@@ -89,11 +91,13 @@ def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> 
         return None
     others = [w for s in siblings if s.field_id != field.field_id and s.data_type in NUMBER_TYPES for w in s.seed_keywords
               if not _is_unit(w) and not label.search(w) and not any(w.lower() in o.lower() for o in own)]
+    asked = f"{field.name} {field.description}"
     unit = " ".join(filter(None, [field.unit, *(w for w in field.seed_keywords if _is_unit(w))]))
     return Wanted(field=field, label=label, others=_phrases(others), excluded=_phrases([*field.exclusion_keywords, *field.check_config.stop_words]),
                   dimensions=frozenset(dimensions_in(unit)), money=field.data_type == FieldDataType.CURRENCY_AMOUNT,
                   percent=field.data_type == FieldDataType.PERCENTAGE, rate=bool(_RATE.search(f"{field.name} {field.unit or ''}")),
-                  ahead=bool(_DECLARED_AHEAD.search(field.name)))
+                  ahead=bool(_DECLARED_AHEAD.search(field.name)), change=bool(_CHANGE.search(field.name)),
+                  whole=bool(WHOLE.search(asked)) and not PART.search(asked))
 
 
 def check(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> Checked:
@@ -109,7 +113,7 @@ def _against(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> Iterabl
         yield "part of the label"  # the 1 of "Scope 1"
     if fiscal_year and n.year and n.year < fiscal_year and not want.ahead:
         yield "year"
-    if want.percent and not 0 <= n.value <= 100:
+    if want.percent and not want.change and not 0 <= n.value <= max(100, want.field.check_config.max_value or 0):
         yield "size"
     if not want.percent and n.percent and not want.rate:
         yield "unit"
@@ -133,14 +137,14 @@ def _points(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> float:
     if want.others and want.others.search(n.column):
         points -= 1.0
     if not want.ahead:
-        points -= 1.5 * bool(_AHEAD.search(f"{beside} {n.column}"))
-    points -= bool(_CHANGE.search(f"{n.column} {beside[-40:]}"))
-    points -= bool(_PART.search(f"{near} {n.column}"))
-    points += 0.4 * bool(_WHOLE.search(near))
+        points -= 1.5 * bool(AHEAD.search(f"{beside} {n.column}"))
+    points -= not want.change and bool(_CHANGE.search(f"{n.column} {beside[-40:]}"))
+    points -= bool(PART.search(f"{near} {n.column}"))
+    points += 0.4 * bool(WHOLE.search(near))
     this_year = fiscal_year is not None and n.year in (fiscal_year, fiscal_year + 1)  # a year to March 2026 is called 2025 or 2026
     points += this_year
     points += 0.7 if n.place == 0 else 0.0 if this_year else -0.8  # without a year the first number of a row is the current one
-    if _BARE.fullmatch(n.text) and not n.percent and not _dimensions(n.right[:20]):
+    if _BARE.fullmatch(n.text) and not n.percent and not dimensions_of(n.right[:20]):
         points -= 2.0
     elif len(re.sub(r"\D", "", n.text).strip("0")) < 2:
         points -= 0.7
@@ -151,7 +155,7 @@ def _label_points(n: PrintedNumber, want: Wanted, beside: str) -> float:
     if want.label.search(beside):
         return 2.0
     above = any(want.label.search(h) for h in n.headings)
-    only_total = _WHOLE.search(n.near) and not _TOTAL_WORDS.sub("", n.near)
+    only_total = WHOLE.search(n.near) and not _TOTAL_WORDS.sub("", n.near)
     if want.label.search(n.column) or (above and only_total):  # "Total (A+B+C)" is named by the heading of its table
         return 1.5
     return 0.5 * (above or bool(want.label.search(n.above)))
@@ -165,12 +169,12 @@ def _has_unit(n: PrintedNumber, want: Wanted) -> bool:
         return any(names_money(p) for p in places)
     if want.rate:
         return any(_RATE.search(p) for p in places)
-    found = set().union(*(_dimensions(p) for p in places))
+    found = set().union(*(dimensions_of(p) for p in places))
     return bool(found & want.dimensions) or ("emissions" in want.dimensions and "mass" in found)
 
 
 @functools.lru_cache(maxsize=65536)
-def _dimensions(text: str) -> frozenset[str]:
+def dimensions_of(text: str) -> frozenset[str]:
     return frozenset(dimensions_in(text))
 
 

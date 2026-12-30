@@ -114,4 +114,5 @@ def test_a_dollar_named_in_the_unit_wins():
 def test_crore_in_a_report_in_rupees_is_in_rupees_though_the_pdf_lost_the_sign():
     report = "The Financial Statements are presented in Indian Rupees."
     assert _typed(report, unit="(I in crore)", quote="Revenue 39,968").canonical_unit == "INR"
+    assert _typed(report + " Exports (US$ million).", unit="(I in crore)", quote="Revenue 39,968").canonical_unit == "INR"
     assert _typed("", unit="(I in crore)", quote="Revenue 39,968").canonical_unit is None

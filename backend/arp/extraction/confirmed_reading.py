@@ -1,17 +1,21 @@
 """Reads one field until code can confirm the answer (`evidence_reading` "checked"): the quote must stand in the evidence, hold the
-value, and keep the field's rules. An answer that fails goes back to the model with the reason and more evidence, twice at most."""
+value, and keep the field's rules, and nothing around the number on its page may speak against it. An answer that fails goes back to the model with the reason and more evidence, twice at most."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
+from datetime import date
 
 from pydantic import ValidationError
 
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.number_checks import NUMBER_TYPES, prints
+from arp.extraction.surroundings import surrounding_doubts
 from arp.grounding import ground_citations
+from arp.normalise.period import resolve_period
 from arp.platform.llm.base import LLMUsage
 from arp.retrieval.evidence import contains_phrase
 from arp.schemas.common import DocumentChunk, SourceDocument
@@ -38,7 +42,7 @@ async def read_until_confirmed(field: FieldDefinition, first: list[DocumentChunk
     draft, usage = await read(field, evidence)
     usages = [usage]
     for reading in range(1, READINGS + 1):
-        doubts = list(dict.fromkeys(_doubts(field, draft, evidence, documents_by_id, fuzzy_threshold)))
+        doubts = await asyncio.to_thread(lambda d=draft, e=evidence: list(dict.fromkeys(_doubts(field, d, e, documents_by_id, fuzzy_threshold))))
         nothing_found = not draft.values
         # "not disclosed" is confirmed once the model has read the second package too
         if reading == READINGS or not (doubts or (nothing_found and reading == 1 and rest)):
@@ -60,12 +64,14 @@ def _doubts(field: FieldDefinition, draft: ExtractionDraft, evidence: list[Docum
     for pv in draft.values:
         if pv.value is None:
             continue
-        quotes = [c.quote for c in ground_citations(pv.citations, documents_by_id, fuzzy_threshold, passages=passages) if c.grounded]
+        cited = [c for c in ground_citations(pv.citations, documents_by_id, fuzzy_threshold, passages=passages) if c.grounded]
+        quotes = [c.quote for c in cited]
         if not quotes:
             yield f"No quote given for {pv.value} stands word for word in the evidence."
             continue
         if field.data_type in NUMBER_TYPES:
             yield from _number_doubts(field, pv, quotes)
+            yield from surrounding_doubts(field, float(pv.value), _year_names(pv), cited, documents_by_id)
         if any(contains_phrase(q, field.exclusion_keywords) for q in quotes):
             yield f"The quote for {pv.value} contains a word this field rules out: {'; '.join(field.exclusion_keywords)}."
 
@@ -77,6 +83,14 @@ def _number_doubts(field: FieldDefinition, pv: PeriodValue, quotes: list[str]) -
     low, high = limits.min_value, limits.max_value
     if field.data_type == FieldDataType.PERCENTAGE and ((low is not None and pv.value < low) or (high is not None and pv.value > high)):
         yield f"{pv.value} is outside the range this field allows."
+
+
+def _year_names(pv: PeriodValue) -> frozenset[int]:
+    """What a report can call the year of the value: a year to March 2026 is its 2026 or its 2025."""
+    end = date.fromisoformat(pv.planned_period_end) if pv.planned_period_end else resolve_period(pv.period_text, fiscal_year_end=None).end
+    if end is None:
+        return frozenset()
+    return frozenset({end.year, end.year - 1} if end.month <= 6 else {end.year})
 
 
 def _asked_again(field: FieldDefinition, draft: ExtractionDraft, doubts: list[str]) -> FieldDefinition:

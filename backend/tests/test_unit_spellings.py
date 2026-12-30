@@ -27,7 +27,8 @@ def test_a_tonne_of_co2_in_every_spelling(printed):
 @pytest.mark.parametrize(("printed", "unit", "value"), [
     ("ktonne CO2e", "tCO2e", 2000), ("kilotonnes of CO2e", "tCO2e", 2000), ("Mt CO2", "tCO2e", 2e6), ("kgCO2/year", "tCO2e", 0.002),
     ("kWh/an", "MWh", 0.002), ("GWh p.a.", "MWh", 2000), ("MW", "MW", 2), ("MWe", "MW", 2), ("TW", "MW", 2e6),
-    ("sqm", "m2", 2), ("square metres", "m2", 2), ("million sqm", "m2", 2e6), ("000 sqm", "m2", 2000), ("m²", "m2", 2), ("000 m³", "m3", 2000), ("cbm", "m3", 2)])
+    ("sqm", "m2", 2), ("square metres", "m2", 2), ("million sqm", "m2", 2e6), ("000 sqm", "m2", 2000), ("m²", "m2", 2), ("000 m³", "m3", 2000), ("cbm", "m3", 2),
+    ("kilolitres", "m3", 2), ("in kilolitres", "m3", 2), ("Kl", "m3", 2), ("KL", "m3", 2), ("million kilolitres", "m3", 2e6)])
 def test_scales_and_other_units_in_the_spellings_of_reports(printed, unit, value):
     assert _yearly(unit, printed) == pytest.approx(value)
 

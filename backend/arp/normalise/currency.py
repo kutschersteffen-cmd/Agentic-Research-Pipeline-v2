@@ -79,6 +79,12 @@ def report_currency(text: str) -> str | None:
     return found.pop()
 
 
+@lru_cache(maxsize=32)
+def _in_rupees(text: str) -> bool:
+    """Whether a report says it reports in rupees; that it also shows single tables in dollars does not matter for crore and lakh."""
+    return "INR" in _codes(_STATEMENTS, text)
+
+
 def _sign_beside(number: str, text: str) -> str | None:
     for m in re.finditer(rf"(?<![\d.,]){re.escape(number)}(?![.,]?\d)", text):
         if sign := _SIGN_BEFORE.search(text, max(0, m.start() - 12), m.start()):
@@ -112,8 +118,8 @@ def printed_currency(
     number = _PRINTED.search(pv.raw_value_text or "")
     sign = "$" if re.search(r"\$|dollar", pv.unit_text or "", re.IGNORECASE) else next(
         (s for t in texts if number and (s := _sign_beside(number[0], t))), None)
-    if not sign and report == "INR" and _INDIAN_SCALE.search(pv.unit_text or ""):
-        return report  # "(I in crore)": the PDF lost the rupee sign
+    if not sign and _INDIAN_SCALE.search(pv.unit_text or "") and any(_in_rupees(doc.full_text) for c in pv.citations if (doc := documents.get(c.doc_id))):
+        return "INR"  # "(I in crore)": the PDF lost the rupee sign
     if not sign and pv.unit_text:  # a unit without a currency, not a value whose unit was never read
         sign = _only_sign([
             p.text for id_, p in (passages or {}).items() for c in pv.citations if c.passage_id == id_ or (c.quote and c.quote in p.text)])
