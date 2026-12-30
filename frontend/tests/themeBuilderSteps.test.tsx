@@ -41,7 +41,7 @@ const NODES = [
 const EDGES = [edge("ir", "pem"), edge("act", "pem"), edge("pem", "use")];
 
 /** What a theme starts with: no filter, search words, 12 passages, the company reading. */
-const SETTINGS = { regions: [], sectors: [], industry_codes: [], without_code: true, search_words: true, passages: 12, reported_revenue: null, company_reading: true };
+const SETTINGS = { regions: [], sectors: [], industry_codes: [], without_code: true, search_words: true, passages: 12, reported_revenue: null, company_reading: true, link_types: true, links: null };
 const SCOPE = { ...SETTINGS, source_id: "p1", check_anyway: [], read_again: false, profile: null, study: null };
 
 type Handler = unknown | ((body: never) => unknown);
@@ -761,9 +761,65 @@ describe("step 4, Companies", () => {
       answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
       answers[`PUT ${T}/companies`] = () => (answers[`GET ${T}/companies`] = six({ scope: { ...SCOPE, company_reading: false } }));
       open("#/rdLab/companies/t1/1");
-      expect(await screen.findByText("Up to 30 model calls.")).toBeTruthy();
+      expect(await screen.findByText("Up to 36 model calls.")).toBeTruthy();
       fireEvent.click(screen.getByRole("switch", { name: "Revenue share, risks and opportunities" }));
-      expect(await screen.findByText("Up to 18 model calls.")).toBeTruthy();
+      expect(await screen.findByText("Up to 24 model calls.")).toBeTruthy();
+    });
+    describe("the type of link (AC-37 to AC-43, AC-52)", () => {
+      const group = () => within(screen.getByRole("group", { name: "Type of link" }));
+      const on = (name: string) => group().getByRole("button", { name }).getAttribute("aria-pressed");
+      const puts = () => calls.filter((c) => c.what === `PUT ${T}/companies`).map((c) => (c.body as { links: unknown }).links);
+      beforeEach(() => {
+        answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
+        answers[`GET ${T}/ratings`] = FOUR;
+        answers[`PUT ${T}/companies`] = (body: ThemeCompanies["scope"]) => (answers[`GET ${T}/companies`] = six({ scope: body }));
+      });
+      it("starts on \"As the theme says\" and switches to one type by a click", async () => {
+        open("#/rdLab/companies/t1/1");
+        await screen.findByRole("group", { name: "Type of link" });
+        expect(["As the theme says", "Makes it", "Supplies parts", "Runs it", "Holds a stake or is a partner", "Develops it"].map(on)).toEqual(["true", "false", "false", "false", "false", "false"]);
+        expect(cell("Type of link", 0).textContent).toContain("Which links count as being in the theme");
+        expect(cell("Type of link", 1).textContent).toBe("–");
+        fireEvent.click(group().getByRole("button", { name: "Makes it" }));
+        expect(await sent(`PUT ${T}/companies`)).toEqual({ ...SCOPE, links: ["makes"] });
+        await waitFor(() => expect([on("As the theme says"), on("Makes it")]).toEqual(["false", "true"]));
+        await waitFor(() => expect(cell("Type of link", 1).textContent).toBe("2 in the last run"));
+      });
+      it("counts a corrected company no more, keeps the last type on, and goes back to the theme", async () => {
+        answers[`GET ${T}/ratings`] = [FOUR[0], FOUR[1], { ...FOUR[2], correction: { before: "Medium", by: "ana", reason: "Pilot", non_public: false } }, FOUR[3]];
+        open("#/rdLab/companies/t1/1");
+        await screen.findByRole("group", { name: "Type of link" });
+        fireEvent.click(group().getByRole("button", { name: "Makes it" }));
+        await waitFor(() => expect(cell("Type of link", 1).textContent).toBe("1 in the last run"));
+        fireEvent.click(group().getByRole("button", { name: "Makes it" }));
+        fireEvent.click(group().getByRole("button", { name: "Runs it" }));
+        await waitFor(() => expect(puts()).toEqual([["makes"], ["makes", "uses"]]));
+        fireEvent.click(group().getByRole("button", { name: "Makes it" }));
+        await waitFor(() => expect(puts()).toEqual([["makes"], ["makes", "uses"], ["uses"]]));
+        fireEvent.click(group().getByRole("button", { name: "Runs it" }));
+        fireEvent.click(group().getByRole("button", { name: "As the theme says" }));
+        await waitFor(() => expect(puts()).toEqual([["makes"], ["makes", "uses"], ["uses"], null]));
+        await waitFor(() => expect([on("As the theme says"), on("Runs it"), cell("Type of link", 1).textContent]).toEqual(["true", "false", "–"]));
+        fireEvent.click(group().getByRole("button", { name: "As the theme says" }));
+        expect(puts().length).toBe(4);
+      });
+      it("says \"Known after a run\" while no rating has links", async () => {
+        answers[`GET ${T}/ratings`] = [];
+        answers[`GET ${T}/companies`] = six({ scope: { ...SCOPE, links: ["makes"] } });
+        open("#/rdLab/companies/t1/1");
+        await waitFor(() => expect(cell("Type of link", 1).textContent).toBe("Known after a run"));
+      });
+      it("warns that a new run does not read the type of link when the switch is off and types are chosen", async () => {
+        answers[`GET ${T}/companies`] = six({ scope: { ...SCOPE, links: ["makes"] } });
+        open("#/rdLab/companies/t1/1");
+        const note = "The next run does not read the type of link, so new companies count as the theme says.";
+        await screen.findByRole("group", { name: "Type of link" });
+        expect(screen.queryByText(note)).toBeNull();
+        fireEvent.click(screen.getByRole("switch", { name: "Read the type of link" }));
+        expect(await sent(`PUT ${T}/companies`)).toEqual({ ...SCOPE, links: ["makes"], link_types: false });
+        expect(await screen.findByText(note)).toBeTruthy();
+        expect(cell("Read the type of link", 1).textContent).toBe("–");
+      });
     });
     it("says when the settings differ from the profile or the study (AC-33, AC-55)", async () => {
       answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six({ scope: { ...SCOPE, study: "Q1" } });
@@ -869,6 +925,15 @@ type Entry = components["schemas"]["StageCompany"];
 const stopped = (company_id: string, stopped_at: NonNullable<Entry["stopped_at"]>, reason: NonNullable<Entry["reason"]>, detail: string | null = null): Entry => ({ company_id, name: company_id, stopped_at, reason, outcome: null, detail });
 const goes = (company_id: string, outcome: NonNullable<Entry["outcome"]>): Entry => ({ company_id, name: company_id, stopped_at: null, reason: null, outcome, detail: null });
 
+/** The four of the link types spec: A makes it, B supplies parts, C runs it, D was read without a proven link. */
+const proven = (type: "makes" | "supplies" | "uses" | "holds" | "develops") => ({ type, activity: "Makes electrolysers", source: { title: `Report of ${type}`, page: 3, quote: `We ${type} it.`, url: null } });
+const FOUR: CompanyRating[] = [
+  { ...RATING, company_id: "a", name: "Alpha", links: [proven("makes")] },
+  { ...RATING, company_id: "b", name: "Beta", rating: "None", verdict: "exclude", links: [proven("supplies")] },
+  { ...RATING, company_id: "c", name: "Gamma", rating: "Low", links: [proven("uses")] },
+  { ...RATING, company_id: "d", name: "Delta", rating: "None", verdict: "exclude", links: [] },
+];
+
 describe("step 5, Results", () => {
   const rows = [RATING, { ...RATING, company_id: "b", name: "Beta", rating: "Low" as const, source: null }, { ...RATING, company_id: "c", name: "Gamma", decision: "left_out" as const }];
   beforeEach(() => { answers[`GET ${T}`] = finished({ ratings: { rated: 2 } }); answers[`GET ${T}/ratings`] = rows;
@@ -876,6 +941,59 @@ describe("step 5, Results", () => {
     answers[`GET ${T}/stages`] = { list_stored: true, scope: null, companies: [{ ...goes("a", "High"), name: "Alpha" }, { ...stopped("d", "report", "no_report", "ARP has no report of this company."), name: "Delta" }] };
   });
 
+  describe("the type of link (AC-44, AC-46 to AC-48)", () => {
+    beforeEach(() => { answers[`GET ${T}/ratings`] = FOUR; });
+    const column = (name: string) => {
+      const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+      const at = heads.indexOf("Link");
+      return at < 0 ? null : screen.getByText(name).closest("tr")!.querySelectorAll("td")[at]?.textContent ?? null;
+    };
+    it("adds the column Link after Verdict, with the names or a dash", async () => {
+      open("#/rdLab/results/t1/1");
+      await screen.findByRole("columnheader", { name: "Link" });
+      expect(screen.getAllByRole("columnheader").slice(0, 3).map((h) => h.textContent)).toEqual(["Company", "Verdict", "Link"]);
+      expect(["Alpha", "Beta", "Gamma", "Delta"].map(column)).toEqual(["Makes it", "Supplies parts", "Runs it", "–"]);
+    });
+    it("names each type once, in the order of the run", async () => {
+      answers[`GET ${T}/ratings`] = [{ ...FOUR[0], links: [proven("develops"), proven("makes"), proven("develops")] }];
+      open("#/rdLab/results/t1/1");
+      await screen.findByRole("columnheader", { name: "Link" });
+      expect(column("Alpha")).toBe("Develops it, Makes it");
+    });
+    it("has no column for a run that did not read the type of link", async () => {
+      answers[`GET ${T}/ratings`] = rows;
+      open("#/rdLab/results/t1/1");
+      await screen.findByRole("table", { name: "Ratings" });
+      expect(screen.queryByRole("columnheader", { name: "Link" })).toBeNull();
+      await press("Source for Alpha");
+      await screen.findByText("Alpha report, page 7");
+      expect(screen.queryByText("How it is linked")).toBeNull();
+    });
+    it("shows how a company is linked in its panel, and says so when no link was proven", async () => {
+      open("#/rdLab/results/t1/1");
+      await press("Source for Beta");
+      expect(await screen.findByText("How it is linked")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Supplies parts" })).toBeTruthy();
+      expect(screen.getByText(/We supplies it\./)).toBeTruthy();
+      expect(screen.getByText(/Report of supplies, page 3/)).toBeTruthy();
+      await press("Source for Delta");
+      expect(await screen.findByText("Read, but no link to the theme was proven.")).toBeTruthy();
+      expect(screen.queryByRole("heading", { name: "Supplies parts" })).toBeNull();
+    });
+    it("keeps Source and Correct reachable by name, with a tooltip, for the narrow window", async () => {
+      open("#/rdLab/results/t1/1");
+      const source = await button("Source for Alpha");
+      expect(source.getAttribute("title")).toBe("Source");
+      expect(screen.getByRole("button", { name: "Correct Alpha" }).getAttribute("title")).toBe("Correct");
+    });
+    it("does not say that each company has a rating while there are no ratings", async () => {
+      answers[`GET ${T}/ratings`] = [];
+      answers[`GET ${T}/stages`] = new Refused(500, "The stages are not available.");
+      open("#/rdLab/results/t1/1");
+      expect(await screen.findByText("Nobody has a rating yet.")).toBeTruthy();
+      expect(screen.queryByText(/Each company has a rating/)).toBeNull();
+    });
+  });
   it("shows the source, saves a correction with its reason, and undoes it", async () => {
     answers[`POST ${T}/ratings/a/correction`] = ({ rating, reason }: components["schemas"]["CorrectionIn"]) => {
       answers[`GET ${T}/ratings`] = [{ ...RATING, rating, correction: { before: "High", by: "ana", reason, non_public: true } }, ...rows.slice(1)];
@@ -908,6 +1026,14 @@ describe("step 5, Results", () => {
     fireEvent.change(box, { target: { value: "High" } });
     await press("Save correction");
     expect(await sent(`POST ${T}/ratings/a/correction`)).toEqual({ rating: "High", reason: "Report states 60 percent", non_public: false });
+  });
+  it("tells why a company with no company reading needs a level: the reason of the run, not a missing share (AC-49)", async () => {
+    answers[`GET ${T}/ratings`] = [{ ...FOUR[1], rating: "Unclear" as const, verdict: "uncertain" as const, decision: "open" as const, rationale: "It counts because of its type of link: Supplies parts." }];
+    open("#/rdLab/results/t1/1");
+    await press("Source for Beta");
+    await press("Correct rating");
+    expect(await screen.findByText("It counts because of its type of link: Supplies parts.")).toBeTruthy();
+    expect(screen.queryByText("The report states no share for this theme.")).toBeNull();
   });
   it("saves the exposed companies as a universe: three boxes with counts, None and undecided left out, locked with nothing ticked (AC-76, AC-77, AC-80)", async () => {
     answers[`GET ${T}/ratings`] = [...rows.slice(0, 2), { ...RATING, company_id: "m", name: "Mu", rating: "Medium" as const }, { ...RATING, company_id: "n", name: "Nu", rating: "None" as const }, { ...RATING, company_id: "o", name: "Omicron", decision: "open" as const }];
@@ -1345,12 +1471,12 @@ describe("step 5, Results, how the list came about", () => {
   });
   it("counts the companies the filters left out, and names the settings (AC-48, AC-50, AC-53)", async () => {
     const out = [0, 1, 2, 3, 4].map((i) => stopped(`cut${i}`, "filters", "sector", "You did not choose its sector."));
-    const scope = { regions: [], sectors: ["Industrials"], industry_codes: [], without_code: true, search_words: false, passages: 12, reported_revenue: null, company_reading: true, source_id: "p1", check_anyway: [], read_again: false, profile: "Narrow", study: null };
+    const scope = { regions: [], sectors: ["Industrials"], industry_codes: [], without_code: true, search_words: false, passages: 12, reported_revenue: null, company_reading: true, link_types: true, links: null, source_id: "p1", check_anyway: [], read_again: false, profile: "Narrow", study: null };
     answers[`GET ${T}/stages`] = stages([...out, ...MIXED], { scope });
     answers["GET /api/theme-builder/profiles"] = [{ name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SETTINGS }, { name: "Narrow", built_in: false, saved_at: "", saved_by: "ana", settings: { ...SETTINGS, sectors: ["Industrials"], search_words: false } }];
     open("#/rdLab/results/t1/1");
     expect((await numbers()).slice(0, 3)).toEqual(["25 companies in the list", "20 pass your filters", "11 have a usable report"]);
     expect((await screen.findByRole("button", { name: /5 left out/ })).textContent).toBe("5 left outSector not chosen");
-    expect(await screen.findByText("Profile “Narrow”: all regions, sectors: Industrials, all industry codes, search words must match.", { exact: false })).toBeTruthy();
+    expect(await screen.findByText("Profile “Narrow”: all regions, sectors: Industrials, all industry codes, search words must match, links: as the theme says.", { exact: false })).toBeTruthy();
   });
 });

@@ -3,7 +3,7 @@ import { dotUnit, dotsOf, fieldsOf, layout, settingsLine, wayOf } from "../src/p
 import type { FullScope, StageCompany } from "../src/pages/theme-builder/themeApi";
 
 const co = (id: string, over: Partial<StageCompany> = {}): StageCompany => ({ company_id: id, name: id, stopped_at: null, reason: null, outcome: "Low", detail: null, ...over });
-const SCOPE: FullScope = { source_id: "p1", regions: [], sectors: [], industry_codes: [], without_code: true, search_words: true, passages: 12, reported_revenue: null, company_reading: true, check_anyway: [], read_again: false, profile: null, study: null };
+const SCOPE: FullScope = { source_id: "p1", regions: [], sectors: [], industry_codes: [], without_code: true, search_words: true, passages: 12, reported_revenue: null, company_reading: true, link_types: true, links: null, check_anyway: [], read_again: false, profile: null, study: null };
 
 describe("the dots of a field", () => {
   it.each([1, 2, 7, 60, 498, 1249, 1500])("draws every one of %i companies once, the ones that go on first", (n) => {
@@ -41,10 +41,10 @@ describe("the fields", () => {
 describe("the line with the settings (AC-50, AC-53)", () => {
   it("names the filters, the profile and the words of the run", () => {
     expect(settingsLine({ ...SCOPE, sectors: ["Industrials"], profile: "Narrow" }, { name: "Narrow", built_in: false, saved_at: null, saved_by: null, settings: { ...SCOPE, sectors: ["Industrials"] } }, true))
-      .toBe("Profile “Narrow”: all regions, sectors: Industrials, all industry codes, search words must match.");
-    expect(settingsLine({ ...SCOPE, industry_codes: ["27", "28"], without_code: false, regions: ["Europe"] }, undefined, false)).toBe("Settings: regions: Europe, all sectors, industry codes: 27, 28, the model reads all reports.");
-    expect(settingsLine({ ...SCOPE, profile: "Standard" }, null, null)).toBe("Profile “Standard”: all regions, all sectors, all industry codes, search words must match.");
-    expect(settingsLine({ ...SCOPE, profile: "Gone" }, undefined, null)).toBe("Profile “Gone” (changed): all regions, all sectors, all industry codes, search words must match.");
+      .toBe("Profile “Narrow”: all regions, sectors: Industrials, all industry codes, search words must match, links: as the theme says.");
+    expect(settingsLine({ ...SCOPE, industry_codes: ["27", "28"], without_code: false, regions: ["Europe"] }, undefined, false)).toBe("Settings: regions: Europe, all sectors, industry codes: 27, 28, the model reads all reports, links: as the theme says.");
+    expect(settingsLine({ ...SCOPE, profile: "Standard" }, null, null)).toBe("Profile “Standard”: all regions, all sectors, all industry codes, search words must match, links: as the theme says.");
+    expect(settingsLine({ ...SCOPE, profile: "Gone" }, undefined, null)).toBe("Profile “Gone” (changed): all regions, all sectors, all industry codes, search words must match, links: as the theme says.");
   });
 });
 

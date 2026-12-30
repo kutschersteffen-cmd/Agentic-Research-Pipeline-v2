@@ -1,4 +1,5 @@
 import { profileChanged } from "./settingsLogic";
+import { linksText } from "./linkTypes";
 import type { FullScope, StageCompany, ThemeProfile } from "./themeApi";
 
 export type Stage = NonNullable<StageCompany["stopped_at"]>;
@@ -122,6 +123,7 @@ export function settingsLine(scope: FullScope, profile: ThemeProfile | undefined
     scope.sectors.length ? `sectors: ${scope.sectors.join(", ")}` : "all sectors",
     codes,
     wordsMustMatch === false ? "the model reads all reports" : "search words must match",
+    `links: ${linksText(scope.links)}`,
   ];
   const head = scope.profile ? (profile === null || (profile && !profileChanged(scope, profile)) ? `Profile “${scope.profile}”:` : `Profile “${scope.profile}” (changed):`) : "Settings:";
   return `${head} ${parts.join(", ")}.`;
