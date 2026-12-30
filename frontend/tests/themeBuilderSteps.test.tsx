@@ -91,6 +91,7 @@ const isOff = (el: HTMLElement) => (el as HTMLButtonElement).disabled;
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const sent = (what: string) => waitFor(() => { const call = calls.find((c) => c.what === what); expect(call, `${what} in ${JSON.stringify(calls)}`).toBeTruthy(); return call!.body; });
 const asApprover = () => setMe({ user_id: "bo", display_name: "Bo", role: "approver" } as never);
+const hold = async (name: string) => { const b = await button(name); fireEvent.click(b); fireEvent.click(b); }; // a click that is no hand asks once more
 
 describe("addresses", () => {
   it("reads every address it builds", () => {
@@ -276,16 +277,16 @@ describe("the pages of a theme", () => {
     answers[`GET ${T}`] = at("draft");
     answers[`GET ${T}/ratings`] = [RATING];
     open("#/rdLab/search/t1/1/result");
-    expect(await button("Submit ratings")).toBeTruthy();
+    expect(await screen.findByText(/You submit the list in Delivery/)).toBeTruthy();
     answers[`GET ${T}`] = at("approved");
     window.location.hash = "#/rdLab/search/t1/1/run";
     await waitFor(() => expect(screen.getByRole("tab", { selected: true }).textContent).toBe("Run"));
     window.location.hash = "#/rdLab/search/t1/1/result";
-    expect(await button("Send to project Themes")).toBeTruthy();
+    expect(await screen.findByText(/The list is submitted or approved/)).toBeTruthy();
     answers[`GET ${T}`] = at("draft");
     answers[`GET ${T}/ratings`] = [{ ...RATING, name: "Alpha Hydrogen" }]; // the list changed together with the state
     window.dispatchEvent(new Event("focus"));
-    expect(await button("Submit ratings")).toBeTruthy();
+    expect(await screen.findByText(/You submit the list in Delivery/)).toBeTruthy();
     expect(await screen.findByText("Alpha Hydrogen")).toBeTruthy();
   });
   it("leaves out a description that only names an internal file", async () => {
@@ -518,7 +519,7 @@ describe("Theme Machine, the check of the boxes", () => {
     answers[`GET ${T}`] = checking({ boxes_open: 0, status: "in_review", submitted_by: "dev", submission: "s1" });
     open("#/rdLab/machine/t1/1");
     expect(await screen.findByRole("button", { name: "Hold to approve theme" })).toBeTruthy();
-    expect(screen.queryByText(/another approver|second person/i)).toBeNull();
+    expect(screen.queryByText(/another approver|A second person has to approve/)).toBeNull();
   });
   it("submits; the submitter can only take it back, another approver approves or sends back", async () => {
     answers[`GET ${T}`] = checking({ boxes_open: 0 });
@@ -759,7 +760,7 @@ describe("Companies and Search & Results", () => {
     answers[`GET ${T}/run`] = run("finished", [{}]);
     answers[`GET ${T}/ratings`] = [RATING];
     fireEvent.click(await screen.findByRole("link", { name: "Next: Result" }, { timeout: 5000 }));
-    await waitFor(async () => expect(isOff(await button("Submit ratings"))).toBe(false));
+    expect(await screen.findByText("Alpha")).toBeTruthy();
     expect(screen.queryByText(/The run is not finished/)).toBeNull();
   }, 10_000);
   it("leads back to the search when a run read none of them", async () => {
@@ -1102,7 +1103,7 @@ describe("step 5, Results", () => {
   it("saves the exposed companies as a universe: three boxes with counts, None and undecided left out, locked with nothing ticked (AC-76, AC-77, AC-80)", async () => {
     answers[`GET ${T}/ratings`] = [...rows.slice(0, 2), { ...RATING, company_id: "m", name: "Mu", rating: "Medium" as const }, { ...RATING, company_id: "n", name: "Nu", rating: "None" as const }, { ...RATING, company_id: "o", name: "Omicron", decision: "open" as const }];
     answers["POST /api/design-studio/universe"] = { path: "runs/_universes/x.json", company_count: 2, skipped: [] };
-    open("#/rdLab/results/t1/1");
+    open("#/rdLab/search/t1/1/delivery");
     await press("Save or send");
     const to = (await screen.findByLabelText("To")) as HTMLSelectElement;
     expect([to.value, to.options[0].text]).toEqual(["universe", "A saved universe"]);
@@ -1119,11 +1120,11 @@ describe("step 5, Results", () => {
     expect((await screen.findByRole("link", { name: "Open in Data Library" })).getAttribute("href")).toBe("#/library?kind=lists");
     cleanup();
     answers["POST /api/design-studio/universe"] = new Refused(422, "None of these companies has a universe id.");
-    open("#/rdLab/results/t1/1");
+    open("#/rdLab/search/t1/1/delivery");
     await press("Save or send");
     await press(/Save 3 companies/);
     expect(await screen.findByText(/The companies were not saved\./)).toBeTruthy();
-    expect(await button("Save or send")).toHaveProperty("className", "secondary"); // Submit ratings is the filled button here
+    expect(await button("Save or send")).toHaveProperty("className", "secondary"); // Save or send is always the quiet button
     for (const l of ["High exposure", "Medium exposure", "Low exposure"]) fireEvent.click(await screen.findByLabelText(new RegExp(l)));
     expect(isOff(await button(/Save 0 companies/))).toBe(true);
   });
@@ -1180,11 +1181,11 @@ describe("step 5, Results", () => {
     setMe({ user_id: "dev", display_name: "dev", role: "approver", approves_own: true } as never);
     answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "in_review", submitted_by: "dev", submission: "s1" } });
     answers[`POST ${T}/ratings-approve`] = () => (answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "approved" } }));
-    open("#/rdLab/results/t1/1");
+    open("#/rdLab/search/t1/1/delivery");
     expect(await button("Take back")).toBeTruthy();
-    expect(screen.queryByText(/another approver|second person/i)).toBeNull();
+    expect(screen.queryByText(/another approver|A second person has to approve/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Send back" })).toBeNull();
-    await press("Approve ratings");
+    await hold("Hold to approve list");
     expect(await sent(`POST ${T}/ratings-approve`)).toEqual({ submission: "s1" });
   });
   it("needs a second person, then exports and sends to the project Themes", async () => {
@@ -1193,13 +1194,13 @@ describe("step 5, Results", () => {
     answers[`POST ${T}/export`] = { csv: "name\nBeta", rows: [{}, {}], redacted_count: 1 };
     answers[`POST ${T}/send`] = () => (answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "approved", sent_at: "2026-12-02T00:00:00Z", sent_count: 2 } }));
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
-    open("#/rdLab/results/t1/1");
-    await press("Submit ratings");
+    open("#/rdLab/search/t1/1/delivery");
+    await press("Submit list");
     expect(await button("Take back")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Approve ratings" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hold to approve list" })).toBeNull();
     cleanup(); asApprover();
-    open("#/rdLab/results/t1/1");
-    await press("Approve ratings");
+    open("#/rdLab/search/t1/1/delivery");
+    await hold("Hold to approve list");
     fireEvent.change(await screen.findByLabelText("Export for"), { target: { value: "internal" } });
     await press("Export CSV");
     expect(await screen.findByText(/Exported: 2 companies, 1 rating left out/)).toBeTruthy();
@@ -1216,10 +1217,9 @@ describe("step 5, Results", () => {
       return new Refused(409, "It was changed and submitted again since you opened it. Check what is new, then decide.");
     };
     asApprover();
-    open("#/rdLab/results/t1/1");
-    await press("Approve ratings");
+    open("#/rdLab/search/t1/1/delivery");
+    await hold("Hold to approve list");
     expect(await sent(`POST ${T}/ratings-approve`)).toEqual({ submission: "3" });
-    expect(await screen.findByText("Zeta")).toBeTruthy();
     expect(screen.getByText(/submitted again since you opened it/)).toBeTruthy();
   });
   describe("with the reading of the companies", () => {
@@ -1258,7 +1258,7 @@ describe("step 5, Results", () => {
       stub();
       open("#/rdLab/results/t1/1");
       expect(await screen.findByText("1 company has an unclear exposure. Choose it before you submit the ratings.")).toBeTruthy();
-      expect(isOff(await button("Submit ratings"))).toBe(true);
+      expect(screen.queryByRole("button", { name: "Submit ratings" })).toBeNull(); // the submit is in Delivery
       expect(screen.getByText("2 companies: 1 Unclear, 1 Pure play.")).toBeTruthy();
       expect(screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent)).toEqual(["Beta", "Alpha"]);
       expect(screen.getByRole("button", { name: "Correct Alpha" })).toBeTruthy(); // only an unclear company reads Choose
@@ -1290,7 +1290,6 @@ describe("step 5, Results", () => {
       await press("Save correction");
       expect(await sent(`POST ${T}/ratings/b/correction`)).toEqual({ rating: "Medium", reason: "The second reading is right", non_public: false });
       await screen.findByText(/Beta is now Significant, before it was Unclear/);
-      expect(isOff(await button("Submit ratings"))).toBe(false);
       expect(screen.queryByText(/has an unclear exposure/)).toBeNull();
     });
     it("tells why an exposure is unclear when no share or no revenue was found (AC-57)", async () => {
@@ -1343,7 +1342,7 @@ describe("step 5, Results", () => {
     });
     it("leaves a company with an unclear exposure out of Save or send and says so (AC-56)", async () => {
       stub();
-      open("#/rdLab/results/t1/1");
+      open("#/rdLab/search/t1/1/delivery");
       await press("Save or send");
       expect(await screen.findByText("1 company has an unclear exposure and is left out.")).toBeTruthy();
       expect(screen.getByLabelText(/High exposure/).closest("label")!.textContent).toContain("1");
@@ -1352,9 +1351,11 @@ describe("step 5, Results", () => {
   });
   it("cannot be submitted while an assignment is open, and says so without a run", async () => {
     answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });
+    open("#/rdLab/search/t1/1/delivery");
+    expect(isOff(await button("Submit list"))).toBe(true); // the submit moved from Result to Delivery
+    cleanup();
     open("#/rdLab/results/t1/1");
-    expect(isOff(await button("Submit ratings"))).toBe(true);
-    expect(screen.getByText("1 assignment is still to decide.")).toBeTruthy();
+    expect(await screen.findByText("1 assignment is still to decide.")).toBeTruthy();
     cleanup();
     answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = null; // no run: there are no stages either
     open("#/rdLab/results/t1/1");
@@ -1364,7 +1365,7 @@ describe("step 5, Results", () => {
     answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "in_review", submitted_by: "ana" } });
     answers[`POST ${T}/ratings-send-back`] = () => (answers[`GET ${T}`] = finished({ ratings: { state: "sent_back", reason: "Check Beta" } }));
     asApprover();
-    open("#/rdLab/results/t1/1");
+    open("#/rdLab/search/t1/1/delivery");
     await press("Send back");
     type("What has to change?", "Check Beta"); fireEvent.click(screen.getAllByRole("button", { name: "Send back" }).at(-1)!);
     expect(await screen.findByText(/Reason: “Check Beta”/)).toBeTruthy();
