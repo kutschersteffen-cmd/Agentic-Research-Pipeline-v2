@@ -15,7 +15,7 @@ export function CloseForm({ page, onDone }: { page: OnePage; onDone: () => void 
   const [result, setResult] = useState<Result | null>(talk ? "finished" : null);
   const [part, setPart] = useState<S["CloseIn"]["our_part"]>("not_known");
   const { form, bind } = useFields({ what_changed: "", evidence: "", note: "" });
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   const needsEvidence = result === "reached" || result === "partly";
   return (
     <DeskForm title={talk ? "Close the information talk" : "Close the engagement"} save={talk ? "Close talk" : "Close engagement"} pending={save.isPending} error={save.error} onCancel={onDone}

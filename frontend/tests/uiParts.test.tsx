@@ -44,6 +44,8 @@ describe("Toast", () => {
     render(<Host first={{ text: "Working.", lasting: true }} />);
     wait(60);
     expect(screen.queryByText("Working.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText("Working.")).toBeNull();
   });
 });
 

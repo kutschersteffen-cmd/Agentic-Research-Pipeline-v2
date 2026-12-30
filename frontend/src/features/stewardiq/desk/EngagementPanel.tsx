@@ -33,7 +33,7 @@ function Buttons({ save, pending, error, onDone }: { save: string; pending: bool
 function AskView({ page, onDone }: FormProps) {
   const [to, setTo] = useState("");
   const [question, setQuestion] = useState("Does this change your view of the holding?");
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   return (
     <form className="co-form" onSubmit={(e) => { e.preventDefault(); save.mutate(() => actions.askView(page.engagement_id, { to, question }), { onSuccess: onDone }); }}>
       <label className="field-label">To<input required autoFocus placeholder="Name of the colleague" value={to} onChange={(e) => setTo(e.target.value)} /></label>
@@ -47,7 +47,7 @@ function AskView({ page, onDone }: FormProps) {
 function AnswerView({ page, onDone }: FormProps) {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [text, setText] = useState("");
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   return (
     <form className="co-form" onSubmit={(e) => { e.preventDefault(); if (answer) save.mutate(() => actions.answerView(page.engagement_id, { answer, text }), { onSuccess: onDone }); }}>
       <fieldset className="co-stack">
@@ -85,7 +85,7 @@ function HandOver({ page }: { page: OnePage }) {
   const [open, setOpen] = useState(false);
   const [lead, setLead] = useState("");
   const [note, setNote] = useState("");
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   const done = () => { setOpen(false); setLead(""); setNote(""); };
   if (!open) return <button type="button" className="secondary" onClick={() => setOpen(true)}>Hand over</button>;
   return (

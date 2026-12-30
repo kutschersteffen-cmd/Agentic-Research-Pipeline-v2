@@ -33,7 +33,7 @@ export function WhoTakesPart({ joint }: { joint: NonNullable<OnePage["joint"]> }
 export function JointForm({ page, onDone }: { page: OnePage; onDone: () => void }) {
   const [others, setOthers] = useState<Investor[]>(page.joint?.investors ?? [{ name: "", role: "supports" }]);
   const [ourPart, setOurPart] = useState(page.joint?.our_part ?? "");
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   const weLead = others.every((i) => i.role !== "lead");
   const set = (at: number, change: Partial<Investor>) =>
     setOthers(others.map((i, n) => (n === at ? { ...i, ...change } : change.role === "lead" ? { ...i, role: "supports" } : i)));

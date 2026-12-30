@@ -1,4 +1,5 @@
 // Spec engagement-desk, slice 2: the Engagements pages of StewardIQ against a stubbed API.
+import { pickIn } from "./pick";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -259,4 +260,85 @@ it("opens the page of an engagement from its older address", async () => {
   open("?company=isin_A&issue=e1");
   expect(await screen.findByRole("heading", { name: "Publish a target for 2030." })).toBeTruthy();
   expect(screen.getByText("/engagements/e1")).toBeTruthy();
+});
+
+describe("the ideas of December 2026", () => {
+  it("changes the lead in its row as a hand-over, says so, and takes it back", async () => {
+    open();
+    await pickIn(await screen.findByRole("combobox", { name: "Lead of Beta Power" }), "Ana");
+    await waitFor(() => expect(sent).toEqual([["POST", "/e2/hand-over", { lead: "Ana", note: null }]]));
+    expect(await screen.findByText("Ana leads Beta Power now.")).toBeTruthy();
+    press("Undo");
+    await waitFor(() => expect(sent[1]).toEqual(["POST", "/e2/hand-over", { lead: "Ben", note: null }]));
+  });
+  it("keeps Undo when the row leaves the list with its new lead, and says why an Undo failed", async () => {
+    open();
+    await screen.findByRole("link", { name: "Beta Power" });
+    press("Mine");
+    page = { ...PAGE, lead: "Ben" };
+    await pickIn(screen.getByRole("combobox", { name: "Lead of Alpha Steel" }), "Ben");
+    expect(await screen.findByText("Ben leads Alpha Steel now.")).toBeTruthy();
+    refuse = [{ detail: "Closed meanwhile." }, 409];
+    press("Undo");
+    expect(await screen.findByText("Alpha Steel could not be given back to Ana: Closed meanwhile.")).toBeTruthy();
+    expect(sent.map(([, path, body]) => [path, body.lead])).toEqual([["/e1/hand-over", "Ben"], ["/e1/hand-over", "Ana"]]);
+  });
+  it("puts a slow Undo on its own engagement, and tells its refusal after a later change", async () => {
+    open();
+    await pickIn(await screen.findByRole("combobox", { name: "Lead of Beta Power" }), "Ana");
+    await screen.findByText("Ana leads Beta Power now.");
+    const answered = vi.mocked(fetch);
+    const answers: ((r: Response) => void)[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => (new Request(input, init).method === "GET" ? answered(input, init) : new Promise<Response>((done) => answers.push(done))));
+    press("Undo");
+    await waitFor(() => expect(answers.length).toBe(1));
+    await pickIn(screen.getByRole("combobox", { name: "Lead of Alpha Steel" }), "Ben");
+    await waitFor(() => expect(answers.length).toBe(2));
+    answers[1](json({ ...PAGE, lead: "Ben" }));
+    await screen.findByText("Ben leads Alpha Steel now.");
+    press("Undo");
+    await waitFor(() => expect(answers.length).toBe(3));
+    answers[0](json({ detail: "Closed meanwhile." }, 409));
+    expect(await screen.findByText("Beta Power could not be given back to Ben: Closed meanwhile.")).toBeTruthy();
+    press("Dismiss");
+    expect(screen.queryByText(/could not be given back/)).toBeNull();
+  });
+  it("opens no engagement with the click that closes the list of names", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("combobox", { name: "Lead of Beta Power" }));
+    const row = screen.getByRole("link", { name: "Alpha Steel" }).closest("tr")!;
+    fireEvent.pointerDown(row);
+    fireEvent.click(row);
+    expect(screen.getByText("/engagements")).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Lead of Beta Power" }).getAttribute("aria-expanded")).toBe("false"));
+    fireEvent.pointerDown(row);
+    fireEvent.click(row);
+    expect(await screen.findByText("/engagements/e1")).toBeTruthy();
+  });
+  it("lets a viewer read the lead, not change it", async () => {
+    setMe({ user_id: "u", name: "Vic", role: "viewer", roles: [], entitled_sources: null, wall_id: null, approves_own: false } as unknown as Parameters<typeof setMe>[0]);
+    open();
+    expect(await screen.findByText("Ben")).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+  it("shows the engagements by stage", async () => {
+    open();
+    await screen.findByRole("link", { name: "Beta Power" });
+    press("Board");
+    const contacted = within(screen.getByRole("region", { name: "Contacted" }));
+    expect(contacted.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#/engagements/e1", "#/engagements/e2"]);
+    expect(contacted.getByText("No reply for 61 days")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Delivered" })).queryAllByRole("link")).toEqual([]);
+    press("List");
+    expect(screen.getByRole("table")).toBeTruthy();
+  });
+  it("says how many the filters hide, and shows them again", async () => {
+    open();
+    await screen.findByRole("link", { name: "Beta Power" });
+    press("Mine");
+    expect(screen.getByText("1 engagement is hidden by filters.")).toBeTruthy();
+    press("Show all");
+    expect(screen.getByRole("link", { name: "Beta Power" })).toBeTruthy();
+  });
 });

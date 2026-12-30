@@ -5,7 +5,7 @@ import { actions, useEngagementChange } from "./engagementApi";
 /** `Open again`: the closing stays under `What happened`. */
 export function ReopenForm({ id, onDone }: { id: string; onDone: () => void }) {
   const [reason, setReason] = useState("");
-  const save = useEngagementChange(id);
+  const save = useEngagementChange();
   return (
     <DeskForm title="Open again" save="Open again" pending={save.isPending} error={save.error} onCancel={onDone}
       onSave={() => save.mutate(() => actions.reopen(id, reason), { onSuccess: onDone })}>

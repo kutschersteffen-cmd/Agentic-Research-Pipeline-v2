@@ -31,6 +31,7 @@
 .dk-engaged:not([data-state="engaged"]) { color: var(--arp-ink2); }
 .dk-engaged[data-state="engaged"] .st-mark { color: var(--arp-teal); }
 .dk-who-leads { white-space: nowrap; }
+.dk-table .dk-who-leads .error-text { color: var(--low); white-space: normal; contain: inline-size; } /* a refusal moves no column */
 .dk-engaged .st-mark { flex: none; width: 9px; height: 9px; border-width: 1.5px; }
 .dk-stage > span { display: inline-flex; gap: 4px; }
 .dk-stage i { box-sizing: border-box; width: 7px; height: 7px; border: 1px solid var(--arp-ink3); border-radius: 50%; }
@@ -290,3 +291,18 @@
 .rep-line dd { margin: 2px 0 0; }
 .toolbar .rep-csv { margin-left: auto; }
 @media (max-width: 760px) { .toolbar .rep-csv { margin-left: 0; } }
+
+/* The engagements by stage */
+.dk-board { position: relative; display: flex; gap: 12px; align-items: start; overflow-x: auto; padding-bottom: 12px; scroll-snap-type: x proximity; }
+.dk-board > section { flex: 1 0 190px; scroll-snap-align: start; }
+.dk-board h3 { display: flex; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+.dk-board h3 > span { color: var(--arp-ink3); font-variant-numeric: tabular-nums; }
+.dk-board ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dk-board li { box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); font-size: 14px; }
+.dk-board li:has(a:hover) { border-color: var(--arp-segLine); }
+.dk-board a { display: grid; gap: 2px; color: var(--arp-ink); text-decoration: none; overflow-wrap: anywhere; }
+.dk-board a > b { font-weight: 500; }
+.dk-board a > span, .dk-board p { color: var(--arp-ink2); font-size: 13px; }
+.dk-board p { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin: 6px 0 0; }
+.dk-board .ui-avatar { width: 24px; height: 24px; }
+@media (max-width: 759px) { .dk-board > section { flex-basis: 74%; } .dk-board > section:not(:has(li)) { flex-basis: 40%; } }
