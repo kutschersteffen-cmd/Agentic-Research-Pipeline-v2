@@ -85,7 +85,10 @@ def _analyst(write: Callable[[BaseModel, Principal], dict]) -> Callable[[BaseMod
 
 def _list(req: Calculations) -> dict:
     run_store, flows = _stores()
-    return service.listing(_project(req.project_id), run_store, flows).model_dump(mode="json")
+    project = _project(req.project_id)
+    listed = service.listing(project, run_store, flows).model_dump(mode="json")
+    written = service.formulas(project)
+    return listed | {"calculations": [line | {"formulas": written[line["calculation_id"]]} for line in listed["calculations"]]}
 
 
 def _explain(req: ExplainCalculation) -> dict:
@@ -121,7 +124,7 @@ CALCULATION_CAPABILITIES = (
     Capability("explain_calculation", "One company's result of a calculation: its value, the worked formula, the inputs with document and page, or why there is none.",
                 "argus", "read", "router", ExplainCalculation, "Result: state, value, unit, reason, worked, inputs (value, document, page)", _answer(_explain)),
     Capability("list_calculations", "The calculations of an Argus project with the year's counts per state.", "argus", "read", "router", Calculations,
-                "List: calculations (name, unit, released_version, has_draft, has_suggestion, counts)", _answer(_list)),
+                "List: calculations (name, unit, released_version, has_draft, has_suggestion, counts, formulas: released, draft, suggestion)", _answer(_list)),
     Capability("propose_calculation", "Stores a formula as a suggestion for a new or existing calculation; a person takes it or discards it. A formula with an error is refused with its message.",
                 "argus", "propose", "router", ProposeCalculation, "calculation_id, name, suggestion", _analyst(_propose)),
     Capability("propose_calculation_case", "Stores a case for one company and year as a suggestion; a person takes it and a second person approves it.",

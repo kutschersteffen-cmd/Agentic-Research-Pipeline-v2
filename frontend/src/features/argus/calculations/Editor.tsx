@@ -105,7 +105,13 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   });
 
   // `Use it` or `Discard` on the agent's suggestion
-  const suggest = useMutation({ mutationFn: (take: boolean) => calcApi.suggestion(id, calculationId, view!.rev, take), onSuccess: put,
+  const suggest = useMutation({
+    mutationFn: (take: boolean) => calcApi.suggestion(id, calculationId, view!.rev, take),
+    onSuccess: async (_, take) => { // `Discard` leaves what the person typed; `Use it` replaces it
+      if (take) return put();
+      await queryClient.invalidateQueries({ queryKey: calcQuery(id, calculationId).queryKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: [...calcKeys.all(id), "list"] });
+    },
     onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId), exact: true }) });
 
   // `Write the formula`

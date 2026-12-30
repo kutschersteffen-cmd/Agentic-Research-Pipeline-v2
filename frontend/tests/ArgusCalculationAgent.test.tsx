@@ -96,6 +96,25 @@ describe("the agent's formula in the editor", () => {
     await waitFor(() => expect(screen.queryByRole("group", { name: "Suggestion from the agent" })).toBeNull());
     expect((await screen.findAllByRole("textbox", { name: /Formula/ }))[0]).toHaveProperty("value", "[Renewable energy] / 2");
   });
+  it("keeps what the person typed when the suggestion is discarded, and replaces it with Use it", async () => {
+    stub();
+    mount();
+    const box = within(await screen.findByRole("group", { name: "Suggestion from the agent" }));
+    const formula = (await screen.findAllByRole("textbox", { name: /Formula/ }))[0];
+    fireEvent.change(formula, { target: { value: "[Renewable energy] / 3" } });
+    fireEvent.click(await box.findByRole("button", { name: "Replace my draft" }));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Suggestion from the agent" })).toBeNull());
+    expect((await screen.findAllByRole("textbox", { name: /Formula/ }))[0]).toHaveProperty("value", SUGGESTED.ways[0]);
+  });
+  it("keeps the typed text on Discard", async () => {
+    stub();
+    mount();
+    const box = within(await screen.findByRole("group", { name: "Suggestion from the agent" }));
+    fireEvent.change((await screen.findAllByRole("textbox", { name: /Formula/ }))[0], { target: { value: "[Renewable energy] / 3" } });
+    fireEvent.click(await box.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Suggestion from the agent" })).toBeNull());
+    expect((await screen.findAllByRole("textbox", { name: /Formula/ }))[0]).toHaveProperty("value", "[Renewable energy] / 3");
+  });
   it("shows no box where nothing was suggested", async () => {
     stub({ suggestion: null });
     mount();

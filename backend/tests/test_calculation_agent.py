@@ -72,7 +72,8 @@ def test_the_agent_explains_a_result_with_its_working_and_the_page_of_each_input
         ("Renewable energy", "Beta annual report 2025.pdf", 40), ("Total energy use", "Beta annual report 2025.pdf", 41)]
     alpha = mcp(client, "explain_calculation", calculation="Renewable share", company=p.a)["structuredContent"]
     assert (alpha["state"], alpha["value"], alpha["reason"]) == ("missing", None, "Missing: Total energy use")
-    assert mcp(client, "list_calculations")["structuredContent"]["calculations"][0]["name"] == "Renewable share"
+    listed = mcp(client, "list_calculations")["structuredContent"]["calculations"][0]
+    assert (listed["name"], listed["counts"]["calculated"], listed["formulas"]) == ("Renewable share", 1, {"released": [W1], "draft": None, "suggestion": None})
     refused = mcp(client, "explain_calculation", calculation="Renewable share", company="Nobody")
     assert refused["isError"] and "no company of this project" in refused["content"][0]["text"]
 

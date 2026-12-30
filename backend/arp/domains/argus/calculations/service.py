@@ -142,6 +142,14 @@ def get(project: Project, calculation_id: str, run_store: RunStore, flows: FlowS
     return _calculation_view(project, store.get_row(project.project_id, calculation_id), project_schemas(project), run_store, flows)
 
 
+def formulas(project: Project) -> dict[str, dict[str, list[str] | None]]:
+    """The formulas of each calculation as text: the released version, the draft and the agent's suggestion."""
+    schemas = project_schemas(project)
+    views = {r.calculation_id: _calculation_view(project, r, schemas, None, None) for r in store.list_rows(project.project_id)}
+    return {i: {"released": v.released.ways if v.released else None, "draft": v.draft.ways if v.draft else None,
+                "suggestion": v.suggestion.ways if v.suggestion else None} for i, v in views.items()}
+
+
 def find(project: Project, reference: str) -> store.Row:
     """The calculation a person or the agent names by its id or its name."""
     wanted = reference.strip().casefold()

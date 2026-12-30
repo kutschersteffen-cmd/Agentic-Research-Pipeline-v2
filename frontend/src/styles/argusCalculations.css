@@ -61,6 +61,7 @@
 /* One company's case: what a person changes for it only. */
 .calc-panel .calc-row { flex-wrap: wrap; }
 .calc-case { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
+.calc-case.calc-proposal { padding: 14px 16px; border: 1px solid var(--arp-run); border-radius: var(--r-lg); } /* the agent's case is a box like the formula's, not a ruled line */
 .calc-choose { display: grid; gap: 8px; margin-top: 8px; padding: 8px; border: 1px solid var(--arp-line); border-radius: 4px; }
 .calc-others { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .calc-parts { margin: 0; padding: 0; list-style: none; }
