@@ -15,7 +15,7 @@
 .tl-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; min-height: 110px; }
 .tl-stages > li { min-width: 0; padding: 8px 14px 10px; border-left: 1px solid var(--arp-line); }
 .tl-stages > li:first-child { padding-left: 0; border-left: 0; }
-.tl-stages > li[data-shown="false"] { opacity: 0; }
+.tl-stages > li[data-shown="false"] { opacity: 0; visibility: hidden; } /* a stage that has no dots yet is not read out either */
 .tl-stages h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .tl-stages li[aria-current="step"] h3 { color: var(--arp-run); }
 .tl-stages p { margin: 2px 0 0; line-height: 1.45; }
