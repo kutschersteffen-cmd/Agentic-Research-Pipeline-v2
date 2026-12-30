@@ -19,7 +19,7 @@ export const OUTCOME_NAMES: Record<Outcome, string> = { High: "Pure play", Mediu
 export const REASON_NAMES: Record<Reason, string> = {
   region: "Region not chosen", sector: "Sector not chosen", industry_code: "Industry code not chosen", no_report: "No report found",
   no_usable_report: "No usable current report", failed: "Reading failed", not_read_yet: "Not read yet", no_search_word: "No search word in the report",
-  no_matching_chunks: "No matching passage in the report", not_found: "Not found by any way", no_similar_meaning: "No passage with a similar meaning", screened_out: "Left out by reranker and NLI", segments: "No reported segment fits", chain: "Not in the supply chain", not_in_theme: "Read, does not fit the theme", link: "Linked in a way you did not choose", not_judged: "Not judged by the run", left_out: "Left out by a person",
+  no_matching_chunks: "No matching passage in the report", not_found: "Not found by any way", no_similar_meaning: "No passage with a similar meaning", screened_out: "Left out by reranker and NLI", segments: "No reported segment fits", chain: "Not in the supply chain", not_in_theme: "Read, does not fit the theme", link: "Linked in a way you did not choose", not_judged: "Not judged by the run", left_out: "Left out by a person", kept_out: "Not taken up in this review",
 };
 const REASONS = Object.keys(REASON_NAMES) as Reason[];
 const DROPPED: Record<Stage, string> = { filters: "left out", report: "not checked", words: "dropped out", models: "dropped out", theme: "dropped out" };

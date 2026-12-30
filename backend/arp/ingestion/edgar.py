@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.company_universe import ANNUAL_DOC_MAX_AGE_DAYS
-from arp.ingestion.base import DocumentSource
+from arp.ingestion.base import DocumentSource, current_filed_by
 from arp.ingestion.html_text import extract_html_text
 from arp.platform import sec_client
 from arp.platform.storage.document_blob_store import CaptureStoreError
@@ -130,6 +130,17 @@ def without_stale_filings(documents: list[SourceDocument]) -> list[SourceDocumen
     return [d for d in documents if not _is_stale(d, oldest)]
 
 
+def without_later_documents(documents: list[SourceDocument], cut_off: str | None) -> list[SourceDocument]:
+    """Drops the documents published after `cut_off` (an ISO date; the day itself counts). A document without a date counts."""
+    return documents if not cut_off else [d for d in documents if not d.published_at or d.published_at[:10] <= cut_off]
+
+
+def newest_document(documents: list[SourceDocument]) -> SourceDocument | None:
+    """The newest of these documents, by the day `without_stale_filings` goes by; none if there is none."""
+    oldest = _oldest_day()
+    return max(documents, key=lambda d: _filed(d, oldest), default=None)
+
+
 def newest_stale_filing(documents: list[SourceDocument]) -> SourceDocument | None:
     """The newest of the filings `without_stale_filings` drops, by the same date; none if it keeps all."""
     oldest = _oldest_day()
@@ -171,6 +182,7 @@ class EdgarDocumentSource(DocumentSource):
         """`filed_by` (an ISO date) skips filings after it, so the newest one on or before that day comes back. `strict`: a
         filing that is listed but whose download fails raises (httpx.HTTPError) instead of being left out, so a caller can
         tell "no such filing" from "not loaded"."""
+        filed_by = filed_by or current_filed_by()
         error: Exception | None = None
         try:
             live = await self._fetch_live(company, doc_types, filed_by, strict)

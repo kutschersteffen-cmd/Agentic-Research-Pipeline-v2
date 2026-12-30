@@ -14,7 +14,8 @@ from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
-from arp.ingestion.edgar import newest_stale_filing, without_stale_filings
+from arp.ingestion.base import filed_by_day
+from arp.ingestion.edgar import newest_document, newest_stale_filing, without_later_documents, without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch, until_stopped
 from arp.job_runtime.job_manager import JobManager
@@ -54,7 +55,7 @@ class CompanyMatchesResult:
         self, matches: list[CompanyMatch], usage: LLMUsage, cost_usd: float,
         isic_code: str | None = None, isic_from_model: bool = False, risk: RiskAssessment | None = None,
         reading: StoredReading | None = None, older_report: str | None = None, links: StoredLinks | None = None,
-        found_by: list[str] | None = None, small_models_failed: bool = False,
+        found_by: list[str] | None = None, small_models_failed: bool = False, report: dict | None = None,
     ) -> None:
         self.matches = matches
         self.usage = usage
@@ -66,6 +67,7 @@ class CompanyMatchesResult:
         self.links = links
         self.found_by = found_by  # the ways that found the company, over its activities; none for a run that has no ways
         self.older_report = older_report  # the title of the newest filing that was too old to read, when that left no document
+        self.report = report  # `doc_id`, `title` and `published_at` of the newest document the matching used; none without one
         self.small_models_failed = small_models_failed  # the run asked the small models, and one gave no score for a pair that reached them
 
 
@@ -145,6 +147,12 @@ def theme_review_items(company: CompanyRef, r: CompanyMatchesResult) -> list[tup
     return rows
 
 
+def _report_of(documents: list) -> dict | None:
+    """The newest document the matching used, as a result row names it."""
+    newest = newest_document(documents)
+    return None if newest is None else {"doc_id": newest.doc_id, "title": newest.title, "published_at": newest.published_at}
+
+
 async def _match_company(
     company: CompanyRef,
     theme: ThemeDefinition,
@@ -167,6 +175,7 @@ async def _match_company(
     search_words: bool = True,
     passages: int | None = None,
     wide: WideSearch | None = None,
+    cut_off: str | None = None,
 ) -> CompanyMatchesResult:
     """One company's matches. Three ways to run it. Alone: every pair goes the whole way. With `screening`: the
     screening phase, where a pair that would go to the debate stops before it (`not_assessed`). With the company's
@@ -176,8 +185,9 @@ async def _match_company(
     if screen is not None and theme.kind != "risk" and not any(
             (company.company_id, a.activity_id) in deep for a in theme.activities):  # no debate left to run
         return _from_screen(screen, budget)
-    fetched = await registry.fetch_all(company)
-    documents = without_stale_filings(fetched)
+    with filed_by_day(cut_off):  # the SEC then gives the newest filing on or before that day
+        fetched = await registry.fetch_all(company)
+    documents = without_later_documents(without_stale_filings(fetched), cut_off)  # the day itself counts; the others are not looked up for an earlier day
     older = None if documents or screen is not None or (stale := newest_stale_filing(fetched)) is None else stale.title  # a budgeted run does not store it
     documents_by_id = {d.doc_id: d for d in documents}
     usages: list[LLMUsage] = []
@@ -262,7 +272,7 @@ async def _match_company(
     isic_from_model = company_sector is not None
     result = CompanyMatchesResult(
         matches, combine_usage(*usages) if usages else LLMUsage(), cost, isic_code=company_sector, isic_from_model=isic_from_model,
-        risk=risk, reading=reading, older_report=older, links=links,
+        risk=risk, reading=reading, older_report=older, links=links, report=_report_of(documents),
         found_by=None if wide is None else [w for w in WAYS if any(w in (m.found_by or ()) for m in matches)],
         small_models_failed=small_models is True and any(
             m.evidence_status in ("selected", "not_assessed") and (m.funnel is None or m.funnel.rerank_max is None) for m in matches),
@@ -294,6 +304,7 @@ def create_theme_run(
     theme_revenue_share: bool | None = None,
     wide: WideSearch | None = None,
     meaning_refs: list[CompanyRef] | None = None,
+    cut_off: str | None = None,
 ) -> str:
     """Creates the run manifest synchronously (fast, file-only) so an API
     caller gets a run_id back immediately; execute_theme_run does the actual
@@ -338,6 +349,7 @@ def create_theme_run(
             "search_words": search_words,  # false: the model also reads a company whose reports hold none of the search words
             "passages": passages,  # per activity; null: the setting `evidence_max_chunks`
             **(wide.model_dump(mode="json") if wide else {}),  # the ways that find a company (spec theme-lab-wide-search)
+            "cut_off": cut_off,  # reports published after this day are not used (spec theme-lab-quarterly-review); a resumed run keeps it
         },
         len(companies),
         model=settings.llm_model,
@@ -502,7 +514,7 @@ async def execute_theme_run(
 
     wide = WideSearch.from_params(params) if "can_find" in params else None
     if wide is not None and "meaning" in (*wide.can_find, *wide.must_match):  # before the first company: the ranks need all of them
-        wide.meaning = await meaning_search.meaning_hits(run_id, theme, wide, registry=registry, settings=settings, run_store=run_store)
+        wide.meaning = await meaning_search.meaning_hits(run_id, theme, wide, registry=registry, settings=settings, run_store=run_store, cut_off=params.get("cut_off"))
 
     def match(company: CompanyRef, **phase) -> Awaitable[CompanyMatchesResult]:
         return _match_company(
@@ -510,7 +522,7 @@ async def execute_theme_run(
             revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, search_plans=search_plans,
             company_reading=bool(params.get("company_reading")), link_types=bool(params.get("link_types")), search_words=params.get("search_words", True),
             passages=params.get("passages"),
-            wide=wide, **phase)
+            wide=wide, cut_off=params.get("cut_off"), **phase)
 
     budget = params.get("deep_check_budget")
     field_budget = params.get("field_request_budget") or 0
@@ -556,6 +568,7 @@ async def execute_theme_run(
                 **({"found_by": r.found_by} if r.found_by is not None else {}),
                 **({"small_models_failed": True} if r.small_models_failed else {}),
                 **({"older_report": r.older_report} if r.older_report else {}),
+                **({"report": r.report} if r.report else {}),
             },
             review_items=theme_review_items,
             cost_usd=lambda r: r.cost_usd,

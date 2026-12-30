@@ -1178,62 +1178,6 @@
     "title": "Button",
     "type": "object"
    },
-   "Change": {
-    "properties": {
-     "kind": {
-      "enum": [
-       "choice",
-       "text"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "options": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Options",
-      "type": "array"
-     },
-     "quote": {
-      "default": false,
-      "title": "Quote",
-      "type": "boolean"
-     },
-     "share": {
-      "default": false,
-      "title": "Share",
-      "type": "boolean"
-     },
-     "unit": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Unit"
-     },
-     "value": {
-      "default": "",
-      "title": "Value",
-      "type": "string"
-     }
-    },
-    "required": [
-     "kind",
-     "label"
-    ],
-    "title": "Change",
-    "type": "object"
-   },
    "Decided": {
     "properties": {
      "at": {
@@ -1457,7 +1401,7 @@
      "change": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Change"
+        "$ref": "#/components/schemas/arp__api__inbox__model__Change"
        },
        {
         "type": "null"
@@ -1839,6 +1783,62 @@
      "task"
     ],
     "title": "TaskRef",
+    "type": "object"
+   },
+   "arp__api__inbox__model__Change": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "choice",
+       "text"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "options": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "quote": {
+      "default": false,
+      "title": "Quote",
+      "type": "boolean"
+     },
+     "share": {
+      "default": false,
+      "title": "Share",
+      "type": "boolean"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "default": "",
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "label"
+    ],
+    "title": "Change",
     "type": "object"
    },
    "arp__api__inbox__model__DecisionOut": {
@@ -17261,29 +17261,6 @@
     "title": "DatesIn",
     "type": "object"
    },
-   "DecideIn": {
-    "properties": {
-     "class": {
-      "title": "Class",
-      "type": "string"
-     },
-     "reason": {
-      "title": "Reason",
-      "type": "string"
-     },
-     "source": {
-      "title": "Source",
-      "type": "string"
-     }
-    },
-    "required": [
-     "source",
-     "class",
-     "reason"
-    ],
-    "title": "DecideIn",
-    "type": "object"
-   },
    "Disagreement": {
     "properties": {
      "class": {
@@ -19760,6 +19737,29 @@
      "needs"
     ],
     "title": "Untested",
+    "type": "object"
+   },
+   "arp__api__routers__stewardship_voting__DecideIn": {
+    "properties": {
+     "class": {
+      "title": "Class",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "class",
+     "reason"
+    ],
+    "title": "DecideIn",
     "type": "object"
    },
    "arp__api__routers__stewardship_voting__GapDocument": {
@@ -24536,6 +24536,54 @@
     "title": "InstructionIn",
     "type": "object"
    },
+   "ReviewChangeIn": {
+    "additionalProperties": false,
+    "description": "Only the fields that are sent change; `null` clears a date.",
+    "properties": {
+     "cut_off": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cut Off"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "leave_rule": {
+      "anyOf": [
+       {
+        "enum": [
+         "second",
+         "first",
+         "ask"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Leave Rule"
+     }
+    },
+    "title": "ReviewChangeIn",
+    "type": "object"
+   },
    "RunIn": {
     "additionalProperties": false,
     "properties": {
@@ -24646,6 +24694,87 @@
      "version"
     ],
     "title": "StudyOpened",
+    "type": "object"
+   },
+   "arp__api__routers__theme_builder__DecideIn": {
+    "additionalProperties": false,
+    "properties": {
+     "answers": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "enum": [
+          "accept",
+          "keep"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "description": "Company id to `accept` or `keep`; null takes a decision back.",
+      "title": "Answers",
+      "type": "object"
+     }
+    },
+    "required": [
+     "answers"
+    ],
+    "title": "DecideIn",
+    "type": "object"
+   },
+   "arp__api__routers__theme_builder__ReviewIn": {
+    "additionalProperties": false,
+    "properties": {
+     "cut_off": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Reports published after this day are not used.",
+      "title": "Cut Off"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The delivery date; only shown.",
+      "title": "Due"
+     },
+     "leave_rule": {
+      "default": "second",
+      "enum": [
+       "second",
+       "first",
+       "ask"
+      ],
+      "title": "Leave Rule",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "ReviewIn",
     "type": "object"
    },
    "ActivityTrend": {
@@ -24993,6 +25122,19 @@
       "description": "Also read each company's newest annual report for the share of revenue that belongs to the theme, risks, opportunities and how they are managed (two more model calls per company). Not with a deep-check or field-request budget.",
       "title": "Company Reading",
       "type": "boolean"
+     },
+     "cut_off": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Documents published after this day are not used (spec theme-lab-quarterly-review); the Theme Builder sets it from a review.",
+      "title": "Cut Off"
      },
      "deep_check_budget": {
       "anyOf": [
@@ -51711,6 +51853,16 @@
       "title": "Description",
       "type": "string"
      },
+     "last_approved": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BaseInfo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -51742,6 +51894,16 @@
       "title": "Not In Theme",
       "type": "array"
      },
+     "open_review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OpenReview"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "ratings": {
       "$ref": "#/components/schemas/RatingsSummary"
      },
@@ -51755,6 +51917,15 @@
        }
       ],
       "title": "Reason"
+     },
+     "reviews": {
+      "enum": [
+       "none",
+       "can_start",
+       "open"
+      ],
+      "title": "Reviews",
+      "type": "string"
      },
      "run_id": {
       "anyOf": [
@@ -51850,7 +52021,10 @@
      "boxes_open",
      "ratings",
      "next_step",
-     "next_text"
+     "next_text",
+     "reviews",
+     "open_review",
+     "last_approved"
     ],
     "title": "ThemeState",
     "type": "object"
@@ -51912,6 +52086,11 @@
        }
       ],
       "title": "Found By"
+     },
+     "kept": {
+      "default": false,
+      "title": "Kept",
+      "type": "boolean"
      },
      "left_out_by_link": {
       "default": false,
@@ -51983,6 +52162,16 @@
      "rationale": {
       "title": "Rationale",
       "type": "string"
+     },
+     "report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RatingReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "risks": {
       "anyOf": [
@@ -52118,6 +52307,36 @@
      "source"
     ],
     "title": "RatingLink",
+    "type": "object"
+   },
+   "RatingReport": {
+    "description": "The newest document the matching used (spec theme-lab-quarterly-review).",
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title"
+    ],
+    "title": "RatingReport",
     "type": "object"
    },
    "RatingSource": {
@@ -52418,6 +52637,512 @@
     "title": "ReadingSource",
     "type": "object"
    },
+   "Count": {
+    "properties": {
+     "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "accepted",
+     "open"
+    ],
+    "title": "Count",
+    "type": "object"
+   },
+   "Member": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rating": {
+      "enum": [
+       "High",
+       "Medium",
+       "Low",
+       "None",
+       "not_in_index"
+      ],
+      "title": "Rating",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "stays",
+       "joins",
+       "level",
+       "leaves",
+       "kept"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "status",
+     "rating",
+     "reason"
+    ],
+    "title": "Member",
+    "type": "object"
+   },
+   "Summary": {
+    "properties": {
+     "after": {
+      "title": "After",
+      "type": "integer"
+     },
+     "before": {
+      "title": "Before",
+      "type": "integer"
+     },
+     "joins": {
+      "$ref": "#/components/schemas/Count"
+     },
+     "leaves": {
+      "$ref": "#/components/schemas/Count"
+     },
+     "levels": {
+      "$ref": "#/components/schemas/Count"
+     },
+     "to_read": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ToRead"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "integer"
+     },
+     "waiting": {
+      "title": "Waiting",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "before",
+     "joins",
+     "leaves",
+     "levels",
+     "after",
+     "unchanged",
+     "waiting",
+     "to_read"
+    ],
+    "title": "Summary",
+    "type": "object"
+   },
+   "ToRead": {
+    "properties": {
+     "again": {
+      "title": "Again",
+      "type": "integer"
+     },
+     "all": {
+      "title": "All",
+      "type": "integer"
+     },
+     "new_companies": {
+      "title": "New Companies",
+      "type": "integer"
+     },
+     "new_filings": {
+      "title": "New Filings",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "new_filings",
+     "new_companies",
+     "again",
+     "all"
+    ],
+    "title": "ToRead",
+    "type": "object"
+   },
+   "arp__domains__rd_lab__theme_builder__review_changes__Change": {
+    "properties": {
+     "after": {
+      "enum": [
+       "High",
+       "Medium",
+       "Low",
+       "None",
+       "not_in_index"
+      ],
+      "title": "After",
+      "type": "string"
+     },
+     "answer": {
+      "anyOf": [
+       {
+        "enum": [
+         "accept",
+         "keep"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "automatic": {
+      "title": "Automatic",
+      "type": "boolean"
+     },
+     "before": {
+      "enum": [
+       "High",
+       "Medium",
+       "Low",
+       "None",
+       "not_in_index"
+      ],
+      "title": "Before",
+      "type": "string"
+     },
+     "causes": {
+      "items": {
+       "enum": [
+        "left_index",
+        "new_in_index",
+        "person",
+        "filters",
+        "theme",
+        "new_report",
+        "settings",
+        "not_read",
+        "same_report",
+        "unknown"
+       ],
+       "type": "string"
+      },
+      "title": "Causes",
+      "type": "array"
+     },
+     "change": {
+      "enum": [
+       "joins",
+       "leaves",
+       "level"
+      ],
+      "title": "Change",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RatingSource"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "suggestion": {
+      "anyOf": [
+       {
+        "enum": [
+         "accept",
+         "keep"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggestion"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "change",
+     "before",
+     "after",
+     "reason",
+     "source",
+     "causes",
+     "suggestion",
+     "automatic",
+     "answer"
+    ],
+    "title": "Change",
+    "type": "object"
+   },
+   "BaseInfo": {
+    "properties": {
+     "approved_at": {
+      "title": "Approved At",
+      "type": "string"
+     },
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "approved_at",
+     "count"
+    ],
+    "title": "BaseInfo",
+    "type": "object"
+   },
+   "OpenReview": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "review_id": {
+      "title": "Review Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "review_id",
+     "name",
+     "version"
+    ],
+    "title": "OpenReview",
+    "type": "object"
+   },
+   "ReviewRow": {
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "cut_off": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cut Off"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "review_id": {
+      "title": "Review Id",
+      "type": "string"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "open",
+       "approved",
+       "cancelled"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "review_id",
+     "name",
+     "version",
+     "state",
+     "cut_off",
+     "due",
+     "started_at",
+     "approved_at"
+    ],
+    "title": "ReviewRow",
+    "type": "object"
+   },
+   "ReviewView": {
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "base": {
+      "$ref": "#/components/schemas/BaseInfo"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_builder__review_changes__Change"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "cut_off": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cut Off"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "leave_rule": {
+      "enum": [
+       "second",
+       "first",
+       "ask"
+      ],
+      "title": "Leave Rule",
+      "type": "string"
+     },
+     "members": {
+      "items": {
+       "$ref": "#/components/schemas/Member"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "review_id": {
+      "title": "Review Id",
+      "type": "string"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "title": "Started By",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "open",
+       "approved",
+       "cancelled"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "summary": {
+      "$ref": "#/components/schemas/Summary"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "review_id",
+     "name",
+     "version",
+     "state",
+     "cut_off",
+     "due",
+     "started_at",
+     "approved_at",
+     "leave_rule",
+     "started_by",
+     "base",
+     "changes",
+     "summary",
+     "members"
+    ],
+    "title": "ReviewView",
+    "type": "object"
+   },
    "ThemeProfile": {
     "properties": {
      "built_in": {
@@ -52595,7 +53320,8 @@
          "not_in_theme",
          "not_judged",
          "left_out",
-         "link"
+         "link",
+         "kept_out"
         ],
         "type": "string"
        },
@@ -54124,34 +54850,6 @@
     "title": "QueryThemeGraphResponse",
     "type": "object"
    },
-   "ReviewIn": {
-    "additionalProperties": false,
-    "properties": {
-     "decision": {
-      "enum": [
-       "approve",
-       "reject"
-      ],
-      "title": "Decision",
-      "type": "string"
-     },
-     "item_id": {
-      "title": "Item Id",
-      "type": "string"
-     },
-     "reason": {
-      "title": "Reason",
-      "type": "string"
-     }
-    },
-    "required": [
-     "item_id",
-     "decision",
-     "reason"
-    ],
-    "title": "ReviewIn",
-    "type": "object"
-   },
    "ThemeGraphNode": {
     "description": "A node as an agent reads it: `distance` is the least weight to the theme node, `path_to_theme` its edge ids.",
     "properties": {
@@ -54618,6 +55316,34 @@
      "more"
     ],
     "title": "TraceResponse",
+    "type": "object"
+   },
+   "arp__domains__rd_lab__theme_graph_models__ReviewIn": {
+    "additionalProperties": false,
+    "properties": {
+     "decision": {
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Decision",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "decision",
+     "reason"
+    ],
+    "title": "ReviewIn",
     "type": "object"
    },
    "arp__domains__rd_lab__theme_graph_models__Source": {
@@ -100631,7 +101357,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/ReviewIn"
+        "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__ReviewIn"
        }
       }
      },
@@ -130568,7 +131294,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DecideIn"
+        "$ref": "#/components/schemas/arp__api__routers__stewardship_voting__DecideIn"
        }
       }
      },
@@ -136601,6 +137327,381 @@
     ]
    }
   },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/reviews": {
+   "get": {
+    "description": "The reviews of the theme, of all versions, newest first.",
+    "operationId": "list_reviews_api_theme_builder_themes__taxonomy_id___version__reviews_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ReviewRow"
+         },
+         "title": "Response List Reviews Api Theme Builder Themes  Taxonomy Id   Version  Reviews Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Reviews",
+    "tags": [
+     "theme-builder"
+    ]
+   },
+   "post": {
+    "description": "Starts a review on this version: it compares the new ratings with the last approved list, and the analyst decides every change.",
+    "operationId": "start_review_api_theme_builder_themes__taxonomy_id___version__reviews_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__theme_builder__ReviewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Review",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}": {
+   "get": {
+    "operationId": "get_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "review_id",
+      "required": true,
+      "schema": {
+       "title": "Review Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Review",
+    "tags": [
+     "theme-builder"
+    ]
+   },
+   "put": {
+    "operationId": "change_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "review_id",
+      "required": true,
+      "schema": {
+       "title": "Review Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewChangeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Review",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}/cancel": {
+   "post": {
+    "description": "Ends the review: if its last approved list is of this version, that list is the approved one again.",
+    "operationId": "cancel_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "review_id",
+      "required": true,
+      "schema": {
+       "title": "Review Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Review",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}/decide": {
+   "post": {
+    "operationId": "decide_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__decide_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "review_id",
+      "required": true,
+      "schema": {
+       "title": "Review Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__theme_builder__DecideIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Review",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/run": {
    "get": {
     "description": "The newest run of the version, company by company; null before the first one.",
@@ -137807,7 +138908,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/ReviewIn"
+        "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__ReviewIn"
        }
       }
      },

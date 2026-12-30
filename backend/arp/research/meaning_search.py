@@ -14,7 +14,8 @@ from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
-from arp.ingestion.edgar import without_stale_filings
+from arp.ingestion.base import filed_by_day
+from arp.ingestion.edgar import without_later_documents, without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import until_stopped
 from arp.platform.llm.base import BatchRequestFailed
@@ -95,11 +96,13 @@ def _score_documents(company_id: str, documents: list[SourceDocument], theme: Th
 
 
 async def _score_company(
-    company: CompanyRef, theme: ThemeDefinition, registry: DocumentSourceRegistry, settings: Settings, gate: asyncio.Semaphore,
+    company: CompanyRef, theme: ThemeDefinition, registry: DocumentSourceRegistry, settings: Settings, gate: asyncio.Semaphore, cut_off: str | None,
 ) -> list[dict]:
     async with gate:
         try:
-            documents = without_stale_filings(await registry.fetch_all(company))
+            with filed_by_day(cut_off):  # as the matching reads it
+                fetched = await registry.fetch_all(company)
+            documents = without_later_documents(without_stale_filings(fetched), cut_off)
         except Exception:  # noqa: BLE001 - a report that cannot be read leaves its company without a score
             logger.warning("Similar meaning: the report of %s could not be read", company.company_id, exc_info=True)
             return []
@@ -110,7 +113,7 @@ async def _score_company(
 
 
 async def _score_all(
-    companies: list[CompanyRef], theme: ThemeDefinition, registry: DocumentSourceRegistry, settings: Settings,
+    companies: list[CompanyRef], theme: ThemeDefinition, registry: DocumentSourceRegistry, settings: Settings, cut_off: str | None,
 ) -> list[dict]:
     try:
         vectors = await asyncio.to_thread(embeddings.embed_texts, [query_text(a) for a in theme.activities])
@@ -119,7 +122,7 @@ async def _score_all(
     if len(vectors) == 0:
         raise MeaningUnavailable(UNAVAILABLE)
     gate = asyncio.Semaphore(_AT_ONCE)
-    tasks = [asyncio.ensure_future(_score_company(c, theme, registry, settings, gate)) for c in companies]
+    tasks = [asyncio.ensure_future(_score_company(c, theme, registry, settings, gate, cut_off)) for c in companies]
     try:
         return [row for rows in await asyncio.gather(*tasks) for row in rows]
     finally:  # one that failed ends the run: the others do not go on without it
@@ -128,7 +131,7 @@ async def _score_all(
 
 
 async def _scores(
-    run_id: str, theme: ThemeDefinition, wide: WideSearch, registry: DocumentSourceRegistry, settings: Settings,
+    run_id: str, theme: ThemeDefinition, wide: WideSearch, registry: DocumentSourceRegistry, settings: Settings, cut_off: str | None,
 ) -> list[dict]:
     repo = _repo(require_dsn(settings))
     if (stored := repo.get(run_id)) is not None:
@@ -140,7 +143,7 @@ async def _scores(
         rows = [*rows, *_standin_rows(standin, wanted, theme)]
     elif wanted:
         companies = [c for c in saved_companies(require_dsn(settings), run_id) if c.company_id in wanted]
-        rows = [*rows, *await _score_all(companies, theme, registry, settings)]
+        rows = [*rows, *await _score_all(companies, theme, registry, settings, cut_off)]
     ranked = _ranked(rows)
     repo.put(run_id, {"scores": ranked})
     return ranked
@@ -148,12 +151,13 @@ async def _scores(
 
 async def meaning_hits(
     run_id: str, theme: ThemeDefinition, wide: WideSearch, *, registry: DocumentSourceRegistry, settings: Settings, run_store: RunStore,
+    cut_off: str | None = None,
 ) -> dict[str, list[str]]:
     """Company id -> the ids of the activities it has a hit by meaning for. Empty when a person stopped the run meanwhile."""
     repo = _repo(require_dsn(settings))
     repo.put(f"{run_id}/working", {})  # RunView.phase is "meaning" while this is there
     try:
-        rows = await until_stopped(_scores(run_id, theme, wide, registry, settings), run_store, run_id)
+        rows = await until_stopped(_scores(run_id, theme, wide, registry, settings, cut_off), run_store, run_id)
     except BatchRequestFailed:
         logger.info("run %s was stopped while it worked out the similar meaning", run_id)
         return {}
