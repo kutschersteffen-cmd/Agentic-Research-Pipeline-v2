@@ -14,6 +14,7 @@ export type CalcCase = S["CalculationCase"];
 export type CaseBody = S["CaseBody"];
 export type CaseInput = S["CaseInput"];
 export type StoredValue = S["StoredValue"];
+export type CaseDecision = S["DecideCase"]["decision"];
 
 const at = (id: string) => ({ project_id: id });
 const one = (id: string, calculationId: string) => ({ project_id: id, calculation_id: calculationId });
@@ -35,14 +36,20 @@ export const calcApi = {
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId), query: { company_id: companyId } } }).then(unwrap),
   saveCase: (id: string, calculationId: string, companyId: string, year: number, body: CaseBody, reason: string) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId) }, body: { company_id: companyId, year, body, reason } }).then(unwrap),
-  decide: (id: string, calculationId: string, caseId: string, decision: "approve" | "reject" | "withdraw" | "end") =>
+  decide: (id: string, calculationId: string, caseId: string, decision: CaseDecision) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision", { params: { path: { ...one(id, calculationId), case_id: caseId } }, body: { decision } }).then(unwrap),
+  /** `take`: the agent's formula becomes the draft; otherwise it is discarded. */
+  suggestion: (id: string, calculationId: string, rev: number, take: boolean) =>
+    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/suggestion", { params: { path: one(id, calculationId) }, body: { rev, take } }).then(unwrap),
   values: (id: string, calculationId: string, companyId: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/values", { params: { path: one(id, calculationId), query: { company_id: companyId } } }).then(unwrap),
   draftFormula: (id: string, calculationId: string, text: string) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/formula-draft", { params: { path: one(id, calculationId) }, body: { text } }).then(unwrap),
-  results: (id: string, calculationId: string, year: number | null) =>
-    typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/results", { params: { path: one(id, calculationId), query: year ? { year } : {} } }).then(unwrap),
+  /** With a company: only its row, each input with the document and page it was read from. */
+  results: (id: string, calculationId: string, year: number | null, companyId?: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/results", {
+      params: { path: one(id, calculationId), query: { ...(year ? { year } : {}), ...(companyId ? { company_id: companyId } : {}) } },
+    }).then(unwrap),
   addField: (id: string, body: NewSchemaField) => typedApi.POST("/api/argus/projects/{project_id}/schema/fields", { params: { path: at(id) }, body }).then(unwrap),
 };
 

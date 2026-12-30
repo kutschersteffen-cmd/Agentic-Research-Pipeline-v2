@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Select } from "../../../components/ui/Select";
-import { calcApi, calcKeys, numberText, stateText, valueText, type CalcResult } from "../../../lib/argusCalculations";
+import { calcApi, calcKeys, numberText, stateText, valueText, type CalcInput, type CalcResult } from "../../../lib/argusCalculations";
 import { errorDetail } from "../../../lib/barrier";
 import { useDebounced } from "../../../lib/useDebounced";
 import type { Project, S } from "../../../types";
@@ -27,7 +27,10 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
   const { fields } = useProjectFields(project);
   const stored = useQuery({ queryKey: [...mine, "values"], queryFn: () => calcApi.values(id, calculationId, companyId), enabled: canEdit && !!released, staleTime: 0 });
   const here = cases.data?.cases.filter((c) => c.year === year) ?? [];
-  const approved = here.find((c) => c.state === "approved"), proposed = here.find((c) => c.state === "proposed");
+  const approved = here.find((c) => c.state === "approved"), proposed = here.find((c) => c.state === "proposed"), suggested = here.find((c) => c.state === "suggested");
+  // The document and page of each input come from the run, so only this company's row asks for them.
+  const sourced = useQuery({ queryKey: [...mine, "sources", year], queryFn: () => calcApi.results(id, calculationId, year, companyId), staleTime: 0 });
+  const sourceOf = (i: CalcInput) => sourced.data?.rows.find((r) => r.company_id === companyId)?.inputs.find((s) => s.field_id === i.field_id && s.year === i.year && s.part === i.part);
   const [touched, setTouched] = useState<Form | null>(null); // null: nothing changed, the approved case (if any) is the starting point
   const form = touched ?? { ...formOf(approved?.body), parts: partsFor(cases.data?.cases ?? [], year) }; // the choices that count in this year, also those of another year
   const [open, setOpen] = useState<string | null>(null); // the input whose `Change` is open
@@ -61,6 +64,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
       {result.state !== "calculated" && result.reason && stateText(result, ways) !== result.reason && <p className="muted">{result.reason}</p>}
       {accept && <div><button type="button" className="secondary" onClick={() => change({ accepted: accept })}>Use it with this note</button></div>}
       {form.accepted && canEdit && <p className="muted">The note is accepted. <button type="button" className="link-button" onClick={() => change({ accepted: null })}>Undo</button></p>}
+      {suggested && <CaseNotice projectId={id} calculationId={calculationId} c={suggested} canEdit={canEdit} />}
       {proposed && <CaseNotice projectId={id} calculationId={calculationId} c={proposed} canEdit={canEdit} />}
       {approved && <CaseNotice projectId={id} calculationId={calculationId} c={approved} canEdit={canEdit} />}
 
@@ -70,7 +74,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
           {result.inputs.filter((i) => !i.part).map((i) => {
             const key = keyOf(i, year);
             const field = fields.find((f) => f.field.field_id === i.field_id)?.field;
-            return <InputRow key={key} i={i} change={form.values[key]} open={open === key} canChange={canEdit && !!released}
+            return <InputRow key={key} i={i} source={sourceOf(i)} change={form.values[key]} open={open === key} canChange={canEdit && !!released}
               fieldUnit={field?.unit ?? (field?.data_type === "percentage" ? "%" : null)}
               others={stored.data?.fields.find((f) => f.field_id === i.field_id && f.year === i.year)?.values ?? []}
               onOpen={(on) => setOpen(on ? key : null)} onChange={(next) => setValue(key, next)} />;

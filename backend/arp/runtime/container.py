@@ -85,6 +85,6 @@ def wire() -> None:
     data_hub.register_default_action_executors()
     register_action_executor(ActionKind.PROPOSE_ENGAGEMENT_CHANGE, stewardiq.record_engagement_change)
     if not _capabilities_registered:
-        register_capabilities(*PLATFORM_CAPABILITIES)
+        register_capabilities(*PLATFORM_CAPABILITIES, *argus.CALCULATION_CAPABILITIES)
         set_skills(load_skills())
         _capabilities_registered = True

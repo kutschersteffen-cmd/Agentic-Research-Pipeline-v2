@@ -224,6 +224,11 @@ def companies_of(project: Project) -> list[str]:
     return [rid for rid, _, _ in _universe(project)]
 
 
+def company_names(project: Project) -> dict[str, str]:
+    """Registry id -> name of the project's companies."""
+    return {rid: name for rid, name, _ in _universe(project)}
+
+
 def default_year(project: Project, run_store: RunStore, flows: FlowStore) -> int | None:
     """The year `results` shows for the main schema."""
     schema = _schema(project.schema_ref)

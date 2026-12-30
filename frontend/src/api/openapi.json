@@ -31764,6 +31764,26 @@
     "title": "DecideCase",
     "type": "object"
    },
+   "DecideSuggestion": {
+    "additionalProperties": false,
+    "properties": {
+     "rev": {
+      "title": "Rev",
+      "type": "integer"
+     },
+     "take": {
+      "description": "True: the suggestion becomes the draft. False: it is discarded.",
+      "title": "Take",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "rev",
+     "take"
+    ],
+    "title": "DecideSuggestion",
+    "type": "object"
+   },
    "GroupBody": {
     "additionalProperties": false,
     "properties": {
@@ -31815,6 +31835,18 @@
    },
    "InputView": {
     "properties": {
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The document the value was read from; only in an answer for one company.",
+      "title": "Document"
+     },
      "field_id": {
       "title": "Field Id",
       "type": "string"
@@ -31843,6 +31875,18 @@
       ],
       "title": "Origin",
       "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Its page; only in an answer for one company.",
+      "title": "Page"
      },
      "part": {
       "anyOf": [
@@ -94210,7 +94254,7 @@
   },
   "/api/argus/projects/{project_id}/calculations/{calculation_id}/results": {
    "get": {
-    "description": "The stored results of the released version, for the year (that of Results by default).",
+    "description": "The stored results of the released version, for the year (that of Results by default). With `company_id`: that company's only,\neach input with the document and page it was read from.",
     "operationId": "get_results_api_argus_projects__project_id__calculations__calculation_id__results_get",
     "parameters": [
      {
@@ -94246,6 +94290,22 @@
        ],
        "title": "Year"
       }
+     },
+     {
+      "in": "query",
+      "name": "company_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company Id"
+      }
      }
     ],
     "responses": {
@@ -94271,6 +94331,68 @@
      }
     },
     "summary": "Get Results",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/suggestion": {
+   "post": {
+    "description": "`Use it` (`take`: the agent's formula becomes the draft) or `Discard`; the draft and the released version are never touched otherwise.",
+    "operationId": "decide_suggestion_api_argus_projects__project_id__calculations__calculation_id__suggestion_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecideSuggestion"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalculationView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Suggestion",
     "tags": [
      "argus"
     ]
