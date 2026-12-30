@@ -24,6 +24,7 @@
 .bt td.bt-name { width: 34%; }
 .pd-page .bt button.pd-pick { font-weight: 500; }
 .bt-name span { white-space: nowrap; }
+.bt-name .bt-mgmt { display: none; color: var(--arp-ink2); }
 .bt-name .icon { width: 14px; height: 14px; margin-left: 6px; color: var(--arp-ink3); vertical-align: -2px; transition: transform var(--dur) var(--ease); }
 
 .bt-why .pd-quiet, .bt .pd-quiet { font-size: 14px; }
@@ -40,7 +41,8 @@
 .bt-checks td:first-child { color: var(--arp-ink); }
 .bt-checks tr[data-outcome="fired"] > td:nth-child(-n+4) { color: var(--arp-ink); font-weight: 500; }
 .bt-checks tr[data-outcome="fired"] .bt-result { color: var(--arp-red); }
-.bt-checks tr[data-outcome="missing"] .bt-result { color: var(--arp-amber); }
+.bt-checks tr:is([data-outcome="missing"], [data-outcome="refer"]) .bt-result { color: var(--arp-amber); }
+.bt-checks small { display: block; color: var(--arp-ink3); font-size: 13px; font-weight: 400; }
 .pd-page .bt-checks .link-button { font-size: 13px; }
 .bt-quote q { margin-right: 10px; color: var(--arp-ink); font-family: "Source Serif 4", Georgia, serif; font-size: 15px; }
 .bt-checks { table-layout: fixed; }
@@ -48,6 +50,7 @@
 
 @container desk (max-width: 980px) {
   .bt > thead th:nth-child(4), .bt-line > td:nth-child(4) { display: none; }
+  .bt-name .bt-mgmt { display: block; }
 }
 @container desk (max-width: 700px) {
   .bt, .bt > tbody { display: block; }

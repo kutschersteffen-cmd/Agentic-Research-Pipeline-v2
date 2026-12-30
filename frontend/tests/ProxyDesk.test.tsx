@@ -12,6 +12,7 @@ import { engineApi } from "../src/features/stewardiq/proxybeacon/engine/api";
 import { policiesApi, type VotingPolicy } from "../src/features/stewardiq/proxybeacon/policies";
 import { setViewedPolicy } from "../src/features/stewardiq/proxybeacon/policyViewed";
 import { votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "../src/features/stewardiq/proxybeacon/votes";
+import { measured } from "../src/features/stewardiq/proxybeacon/desk/BallotTable";
 import { WithPanel } from "./panelHarness";
 import { typeAndPick } from "./pick";
 
@@ -113,6 +114,32 @@ describe("Words", () => {
   });
 });
 
+describe("What the policy asks", () => {
+  const asks = (outcome: TraceEntry["outcome"], words: string, over: Partial<TraceEntry> = {}) => measured(trace({ outcome, reason: `mandates 5 is ${words}`, ...over })).asked;
+  it.each([ // the words of the engine for `<`, `<=`, `>` and `>=`: when the check fires, and when it passes
+    ["below the limit 7", "at or above the limit 4", "at least"],
+    ["at or below the limit 5", "above the limit 4", "more than"],
+    ["above the limit 4", "within the limit 7", "at most"],
+    ["at or above the limit 5", "below the limit 7", "less than"],
+  ])("reads the direction from the words and the outcome: %s", (fired, passed, words) => {
+    expect(asks("fired", fired)).toBe(`${words} ${fired.slice(-1)}`);
+    expect(asks("excepted", fired)).toBe(`${words} ${fired.slice(-1)}`);
+    expect(asks("passed", passed)).toBe(`${words} ${passed.slice(-1)}`);
+  });
+
+  it("keeps the sum behind a computed value, and names a limit that is another fact", () => {
+    expect(measured(trace({ reason: "board_independence_pct 87.5 is at or above the limit 50 (7 of 8 nominees independent × 100 = 87.5; 1 without a usable start year)" })))
+      .toEqual({ found: "87.5%", asked: "at least 50%", sum: "7 of 8 nominees independent; 1 without a usable start year" });
+    expect(measured(trace({ outcome: "fired", reason: "tsr_gap_pct -31 is below the limit -20 ((69 - 100) / 100 × 100 = -31)" }))).toMatchObject({ found: "-31%", asked: "at least -20%", sum: "(69 - 100) / 100" });
+    expect(asks("passed", "within the limit 7 (attendance_pct)")).toMatch(/^at most 7 \(Meeting attendance/);
+  });
+
+  it("asks for nothing where a rule speaks for the item or hands it to a person", () => {
+    expect(asks("fired", "above the limit 4", { result: "for" })).toBe("");
+    expect(asks("fired", "above the limit 4", { result: "refer" })).toBe("");
+  });
+});
+
 describe("Facts of an item", () => {
   it("shows a company fact no check read on the item it is about", () => {
     const [ratio, dissent, board] = ["non_audit_fees", "prior_say_on_pay_support_pct", "board_independence_pct"].map((fact_key) => fact({ fact_id: fact_key, fact_key, director_name: null }));
@@ -144,6 +171,42 @@ describe("Research & Ballot", () => {
     fireEvent.click(screen.getByLabelText("Hide the recommendation until I have rated"));
     expect(governance.queryByText("at most 10 years")).toBeNull();
     expect(document.querySelector('[fill="var(--arp-red)"]')).toBeNull();
+  });
+
+  it("reads the limit of a computed fact, and turns the limit on the votes against into one on the votes for", async () => {
+    const checked = [
+      trace({ issue_id: "board.independence", reason: "board_independence_pct 87.5 is at or above the limit 50 (7 of 8 nominees independent × 100 = 87.5)" }),
+      trace({ issue_id: "board.responsiveness", outcome: "fired", reason: "prior_say_on_pay_dissent_pct 10 is at or above the limit 10" }),
+    ];
+    mount({ sub: "research", search: OPEN, meeting: { ...MEETING, items: [item(1, "Elect Anna Berg", rec(1, { trace: checked }))] } as MeetingDetail });
+    await research();
+    expect(screen.getByText("at least 50%")).toBeTruthy();
+    expect(screen.getByText("more than 90%")).toBeTruthy();
+    expect(document.querySelector('[data-tip^="Say-on-pay last year"][fill="var(--arp-red)"]')).toBeTruthy(); // 90 is not more than 90
+  });
+
+  it("does not call a rule that speaks for an item against policy, and names management's recommendation in the line", async () => {
+    mount({ sub: "research", search: OPEN, meeting: { ...MEETING, items: [item(1, "Lobbying report", rec(1, { trace: [trace({ issue_id: "gov.lobbying_political", outcome: "fired", result: "for", reason: "item_text contains lobbying" })] }), { management_recommendation: "against" })] } as MeetingDetail });
+    await research();
+    expect(more(1).getByText("Speaks for it")).toBeTruthy();
+    expect(screen.queryByText("Against policy")).toBeNull();
+    expect(itemRow(1).getByText("Management: Against")).toBeTruthy();
+  });
+
+  it("moves the focus to the next item when a rating takes the item out of the filter", async () => {
+    const state = mount({ sub: "research", search: OPEN, meeting: { ...MEETING, items: [1, 2].map((n) => item(n, `Elect ${n}`, rec(n, { policy_direction: "refer" }))) } as MeetingDetail });
+    vi.spyOn(reviewsApi, "rate").mockImplementation(async (id, body) => { state.ratings[id] = rating({ direction: body.direction }); return {} as never; });
+    await research();
+    click("Open 2");
+    for (const n of [1, 2]) {
+      itemRow(n).getByRole("button", { name: "Decide" }).focus();
+      fireEvent.click(itemRow(n).getByRole("button", { name: "Decide" }));
+      fireEvent.change(screen.getByLabelText("Correct recommendation"), { target: { value: "for" } });
+      fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Fine." } });
+      fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+      await waitFor(() => expect(line(n)).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(n === 1 ? itemRow(2).getByRole("button", { name: "Decide" }) : screen.getByRole("button", { name: "Open 0" })));
+    }
   });
 
   it("shows every chart as a table with the same figures, and names the years without a value", async () => {
@@ -440,6 +503,39 @@ describe("Research & Ballot", () => {
     await waitFor(() => expect(file).toHaveBeenCalledWith("M1", null, "docx"));
     fireEvent.click(dialog.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("says when the memo cannot be copied, and gives the focus back after an export", async () => {
+    mount({ sub: "research", search: OPEN });
+    vi.spyOn(deskApi, "memo").mockResolvedValue("PROXY RESEARCH MEMO: TEST CORP\nPolicy: House policy, version 1\n\n1. BOARD\n• Women: 30%");
+    vi.spyOn(deskApi, "memoFile").mockImplementation(() => new Promise((done) => setTimeout(done, 20)));
+    await research();
+    click("Generate research memo");
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(await dialog.findByRole("button", { name: "Export" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy the text" })); // jsdom has no clipboard, like a page without https
+    expect(await dialog.findByText(/The browser did not allow the copy/)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Export" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "PDF" }));
+    const button = dialog.getByRole("button", { name: "Export" }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(true));
+    button.blur(); // a browser takes the focus from a locked button, jsdom does not
+    await waitFor(() => expect(document.activeElement).toBe(button));
+  });
+
+  it("says that another policy is still being worked out, and when it could not be", async () => {
+    vi.spyOn(policiesApi, "list").mockResolvedValue([HOUSE_POLICY, { ...HOUSE_POLICY, version: 2, name: "Strict board", status: "own" } as VotingPolicy]);
+    let fail = (_: Error) => {};
+    vi.spyOn(engineApi, "evaluationsOn").mockReturnValue(new Promise((_, no) => { fail = no; }));
+    setViewedPolicy("Strict board");
+    mount({ sub: "research", search: OPEN });
+    await research();
+    await waitFor(() => expect(itemRow(1).getByText("Checking…")).toBeTruthy());
+    expect(more(1).queryByText("No rule of the policy checks this item.")).toBeNull();
+    await waitFor(() => expect(engineApi.evaluationsOn).toHaveBeenCalled());
+    fail(new Error("422: a rule is wrong"));
+    expect(await screen.findByText(/Strict board could not be worked out/)).toBeTruthy();
+    expect(itemRow(1).getByText("Not evaluated")).toBeTruthy();
   });
 
   it("shows another policy's answer, and decides only for the house policy", async () => {

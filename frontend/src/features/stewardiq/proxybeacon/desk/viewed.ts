@@ -20,7 +20,7 @@ export type Judged = { meeting_id: string; direction: string; trace: Record<stri
 
 /** What a policy other than the house policy says on the items of these meetings: `item_id → direction and trace`. Null for the house policy,
  * whose recommendations are stored with the items. */
-export function useViewedJudgements(viewed: Viewed, meetingIds: string[]): { judged: Map<string, Judged> | null; pending: boolean } {
+export function useViewedJudgements(viewed: Viewed, meetingIds: string[]): { judged: Map<string, Judged> | null; pending: boolean; error: Error | null } {
   const version = viewed.policy?.version ?? 0;
   const content = useQuery({ queryKey: policyKeys.content(version), queryFn: () => votesApi.version(version), enabled: !viewed.isHouse && viewed.policy != null });
   const ids = meetingIds.join(",");
@@ -30,8 +30,9 @@ export function useViewedJudgements(viewed: Viewed, meetingIds: string[]): { jud
     enabled: !viewed.isHouse && content.data != null && meetingIds.length > 0,
     staleTime: 30_000,
   });
-  if (viewed.isHouse) return { judged: null, pending: false };
+  if (viewed.isHouse) return { judged: null, pending: false, error: null };
   const judged = new Map<string, Judged>();
   for (const m of evaluated.data?.meetings ?? []) for (const i of m.items) judged.set(i.item_id, { meeting_id: m.meeting_id, direction: i.direction, trace: (i.trace ?? []) as Record<string, unknown>[] });
-  return { judged, pending: !evaluated.isSuccess && meetingIds.length > 0 };
+  const error = content.error ?? evaluated.error;
+  return { judged, pending: !error && !evaluated.isSuccess && meetingIds.length > 0, error };
 }

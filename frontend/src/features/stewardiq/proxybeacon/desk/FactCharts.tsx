@@ -19,31 +19,32 @@ import { billions, millions, pct, signedPct, years } from "./format";
 
 // The figures of the filings as on the dashboards: key figures in a row, below them free-standing charts from the shared widget set.
 
-type Row = { label: string; value: number | null; unit: "%" | " years"; max: number; limit: { value: number; atLeast: boolean } | null };
+type Limit = { value: number; words: string };
+type Row = { label: string; value: number | null; unit: "%" | " years"; max: number; limit: Limit | null };
 
 /** The limit the engine compared a fact with, from its reason. None is drawn when no check used the fact. */
-function limitOf(traces: TraceEntry[], issue: string) {
-  const t = traces.find((x) => x.issue_id === issue && measured(x).asked);
-  if (!t) return null;
-  const { asked } = measured(t);
-  return { value: parseFloat(asked.replace(/^at (most|least) /, "")), atLeast: asked.startsWith("at least") };
+function limitOf(traces: TraceEntry[], fact: string): Limit | null {
+  const m = traces.filter((t) => t.reason.startsWith(`${fact} `)).map((t) => measured(t).asked.match(/^(\w+ \w+) (-?[\d.]+)/)).find(Boolean);
+  return m ? { words: m[1], value: parseFloat(m[2]) } : null;
 }
+const FROM_100: Record<string, string> = { "at most": "at least", "at least": "at most", "less than": "more than", "more than": "less than" };
 
 function governanceRows({ key_figures: k }: MeetingProfile, traces: TraceEntry[]): Row[] {
-  const dissent = limitOf(traces, "board.responsiveness");
+  const dissent = limitOf(traces, "prior_say_on_pay_dissent_pct");
   return [
-    { label: "Independent directors", value: k.independence_pct, unit: "%", max: 100, limit: limitOf(traces, "board.independence") },
-    { label: "Women on the board", value: k.women_pct, unit: "%", max: 100, limit: limitOf(traces, "board.gender_diversity") },
+    { label: "Independent directors", value: k.independence_pct, unit: "%", max: 100, limit: limitOf(traces, "board_independence_pct") },
+    { label: "Women on the board", value: k.women_pct, unit: "%", max: 100, limit: limitOf(traces, "women_on_board_pct") },
     // the policy limits the votes against; the row shows the votes for
-    { label: "Say-on-pay last year", value: k.prior_say_on_pay_support_pct, unit: "%", max: 100, limit: dissent && { value: 100 - dissent.value, atLeast: true } },
+    { label: "Say-on-pay last year", value: k.prior_say_on_pay_support_pct, unit: "%", max: 100, limit: dissent && { value: 100 - dissent.value, words: FROM_100[dissent.words] } },
     { label: "Other fees to audit fees", value: k.non_audit_fee_pct, unit: "%", max: Math.max(100, k.non_audit_fee_pct ?? 0), limit: null },
-    { label: "Auditor in office", value: k.auditor_tenure_years, unit: " years", max: Math.max(40, k.auditor_tenure_years ?? 0), limit: limitOf(traces, "audit.auditor_tenure") },
+    { label: "Auditor in office", value: k.auditor_tenure_years, unit: " years", max: Math.max(40, k.auditor_tenure_years ?? 0), limit: limitOf(traces, "auditor_tenure_years") },
   ];
 }
 
 const shown = (r: Row) => (r.value === null ? "Not found" : r.unit === "%" ? pct(r.value) : years(r.value));
-const asks = ({ limit, unit }: Row) => (limit ? `${limit.atLeast ? "at least" : "at most"} ${limit.value}${unit}` : "–");
-const broken = ({ value, limit }: Row) => value !== null && limit !== null && (limit.atLeast ? value < limit.value : value > limit.value);
+const asks = ({ limit, unit }: Row) => (limit ? `${limit.words} ${limit.value}${unit}` : "–");
+const KEPT: Record<string, (value: number, limit: number) => boolean> = { "at most": (v, l) => v <= l, "at least": (v, l) => v >= l, "less than": (v, l) => v < l, "more than": (v, l) => v > l };
+const broken = ({ value, limit }: Row) => value !== null && limit !== null && !KEPT[limit.words](value, limit.value);
 
 const ROW = 56;
 /** One line per fact, each on its own scale: the bar, and the policy's limit as a mark across it. */

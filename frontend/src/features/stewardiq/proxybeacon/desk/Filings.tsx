@@ -5,6 +5,9 @@ import { deskApi, deskKeys, type LaterFiling, type MeetingProfile } from "../des
 import { dateText, errorDetail } from "../votes";
 import { billions, laterWhat, signedPct } from "./format";
 
+const FORM: Record<string, string> = { "DEF 14A": "Proxy statement", "10-K": "Annual report", "10-Q": "Quarterly report" };
+const named = (form: string) => (FORM[form] ? `${FORM[form]} (${form})` : form);
+
 /** The filings behind the figures, in one line. */
 export function Filings({ profile, meetingId, canWrite }: { profile: MeetingProfile; meetingId: string; canWrite: boolean }) {
   const qc = useQueryClient();
@@ -16,7 +19,7 @@ export function Filings({ profile, meetingId, canWrite }: { profile: MeetingProf
       <ul>
         {profile.filings.map((f, i) => (
           <li key={`${f.form}-${i}`} className="fs-row">
-            {f.url ? <a href={f.url} target="_blank" rel="noreferrer">{f.form === "DEF 14A" ? "Proxy statement (DEF 14A)" : f.form}<Icon name="Open elsewhere" /></a> : <span>{f.form === "10-K" ? "Annual report (10-K)" : f.form === "10-Q" ? "Quarterly report (10-Q)" : f.form}</span>}
+            {f.url ? <a href={f.url} target="_blank" rel="noreferrer">{named(f.form)}<Icon name="Open elsewhere" /></a> : <span>{named(f.form)}</span>}
             <span>{f.filed_at ? dateText(f.filed_at) : f.form === "10-Q" && quarter ? quarter.label.replace(/^Quarter ended /, "to ") : (f.title ?? "").match(/\d{4}$/)?.[0] ?? ""}</span>
           </li>
         ))}

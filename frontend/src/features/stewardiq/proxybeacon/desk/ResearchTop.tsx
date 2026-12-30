@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
 import { Menu, MenuItem } from "../../../../components/ui/Menu";
@@ -43,13 +42,12 @@ export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo
 export function Memo({ meetingId, version, company, onClose }: { meetingId: string; version: number | null; company: string; onClose: () => void }) {
   const memo = useQuery({ queryKey: deskKeys.memo(meetingId, version), queryFn: () => deskApi.memo(meetingId, version) });
   const file = useMutation({ mutationFn: (format: "docx" | "pdf") => deskApi.memoFile(meetingId, version, format) });
-  const [copied, setCopied] = useState(false);
-  const copy = async (text: string) => { await navigator.clipboard.writeText(text); setCopied(true); };
+  const copy = useMutation({ mutationFn: async (text: string) => navigator.clipboard.writeText(text) }); // no clipboard without https
   const foot = memo.data && (
     <Menu className="dk-memo-export" label={<><Icon name="Download" />Export</>} align="right" busy={file.isPending}>
       <MenuItem onClick={() => file.mutate("docx")}>Word</MenuItem>
       <MenuItem onClick={() => file.mutate("pdf")}>PDF</MenuItem>
-      <MenuItem onClick={() => void copy(memo.data)}><Icon name="Copy" />Copy the text</MenuItem>
+      <MenuItem onClick={() => copy.mutate(memo.data)}><Icon name="Copy" />Copy the text</MenuItem>
     </Menu>
   );
   return (
@@ -58,7 +56,8 @@ export function Memo({ meetingId, version, company, onClose }: { meetingId: stri
       {memo.isError && <p className="error-text" role="alert">The memo could not be written: {errorDetail(memo.error)}</p>}
       {memo.data && <MemoText text={memo.data} />}
       {file.isError && <p className="error-text" role="alert">The file could not be made: {errorDetail(file.error)}</p>}
-      <p className="pd-quiet" role="status">{copied && "Copied."}</p>
+      <p className="pd-quiet" role="status">{copy.isSuccess && "Copied."}</p>
+      {copy.isError && <p className="error-text" role="alert">The browser did not allow the copy. Export the memo as Word or PDF instead.</p>}
     </Modal>
   );
 }

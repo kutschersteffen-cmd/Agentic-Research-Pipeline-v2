@@ -29,11 +29,14 @@ export function Research({ meetingId, itemId }: { meetingId: string | null; item
   return <Meeting key={meetingId} meetingId={meetingId} itemId={itemId} />;
 }
 
-/** The pressed button (Confirm, Undo) goes away with its press: keyboard focus stays in the same item, on its first button. */
-export const keepFocus = (itemId: string, tries = 60): number => requestAnimationFrame(() => {
-  const item = `[data-item="${CSS.escape(itemId)}"]`;
-  if (document.activeElement === document.body) document.querySelector<HTMLElement>(`${item} .dk-do button`)?.focus();
-  else if (tries > 0 && document.activeElement?.closest(item)) keepFocus(itemId, tries - 1); // the pressed button is not gone yet
+/** The pressed button (Confirm, Undo) goes away with its press: keyboard focus stays in the same item, on its first button.
+ * When a filter takes the item out of the list, it goes to the next item still there (`then`), else to the filter. */
+export const keepFocus = (itemId: string, then: string[] = [], tries = 60): number => requestAnimationFrame(() => {
+  const of = (id: string) => `[data-item="${CSS.escape(id)}"]`;
+  if (document.activeElement === document.body) {
+    const next = [itemId, ...then].map((id) => document.querySelector<HTMLElement>(`${of(id)} .dk-do button:enabled`)).find(Boolean);
+    (next ?? document.querySelector<HTMLElement>('.bt-bar [aria-pressed="true"]'))?.focus();
+  } else if (tries > 0 && document.activeElement?.closest(`${of(itemId)}, [role="dialog"]`)) keepFocus(itemId, then, tries - 1); // the pressed button is not gone yet
 });
 
 function Newest() {
@@ -64,7 +67,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   const reviews = useQuery({ queryKey: reviewKeys.reviews(meetingId), queryFn: () => reviewsApi.reviews(meetingId) });
   const profile = useQuery({ queryKey: deskKeys.profile(meetingId), queryFn: () => deskApi.profile(meetingId) });
   const viewed = useViewed();
-  const { judged, pending } = useViewedJudgements(viewed, [meetingId]);
+  const { judged, pending, error: notJudged } = useViewedJudgements(viewed, [meetingId]);
   const [blind, setBlind] = useState(readBlind);
   const [memo, setMemo] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
@@ -84,7 +87,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   const judgement = (item: MeetingItem): Judgement | null => {
     if (viewed.isHouse) return item.recommendation ? { direction: item.recommendation.policy_direction, trace: item.recommendation.trace } : null;
     const j = judged?.get(item.item_id);
-    return j ? { direction: j.direction, trace: j.trace as unknown as TraceEntry[] } : pending ? { direction: null, trace: [] } : null;
+    return j ? { direction: j.direction, trace: j.trace as unknown as TraceEntry[] } : pending ? { direction: null, trace: [], pending } : null;
   };
 
   useEffect(() => {
@@ -98,10 +101,12 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   };
   const rate = useMutation({ mutationFn: ({ item, body }: { item: string; body: RatingIn }) => reviewsApi.rate(item, body) });
   const withdraw = useMutation({ mutationFn: (item: string) => reviewsApi.withdraw(item) });
+  /** The items behind this one, then those before it. */
+  const after = (item: MeetingItem) => { const ids = (data?.items ?? []).map((i) => i.item_id); const at = ids.indexOf(item.item_id); return [...ids.slice(at + 1), ...ids.slice(0, at)]; };
   const run = async (item: MeetingItem, call: () => Promise<unknown>) => {
     setBusy(item.item_id);
     setFailed(null);
-    try { await call(); await done(); } catch (e) { setFailed(errorDetail(e)); } finally { setBusy(null); keepFocus(item.item_id); }
+    try { await call(); await done(); } catch (e) { setFailed(errorDetail(e)); } finally { setBusy(null); keepFocus(item.item_id, after(item)); }
   };
 
   const decide = (item: MeetingItem, j: Judgement, hidden: boolean) => {
@@ -184,7 +189,8 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
         {!viewed.isHouse && <p className="pd-quiet">Switch to the house policy to decide.</p>}
         {failed && <p className="error-text" role="alert">{sentence(failed)}</p>}
         {viewed.isHouse && viewed.policy && !data.frozen_at && <EarlierVersion items={data.items} version={viewed.policy.version} meetingId={meetingId} canWrite={canWrite} />}
-        <Unevaluated open={data.items.filter((i) => !judgement(i)).length} all={data.items.length} meetingId={meetingId} canWrite={canWrite} />
+        {notJudged && <p className="error-text" role="alert">{viewed.name} could not be worked out: {sentence(errorDetail(notJudged))}</p>}
+        {!notJudged && <Unevaluated open={data.items.filter((i) => !judgement(i)).length} all={data.items.length} meetingId={meetingId} canWrite={canWrite} />}
         <BallotTable
           rated={`${rated} of ${data.items.length} rated. ARP sends no votes.`}
           items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind}
@@ -199,7 +205,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
       {deciding && (
         <Decide
           meeting={data} deciding={deciding} blind={blind} onClose={() => setDeciding(null)}
-          onSave={async (body) => { await rate.mutateAsync({ item: deciding.item.item_id, body }); await done(); setDeciding(null); }}
+          onSave={async (body) => { await rate.mutateAsync({ item: deciding.item.item_id, body }); await done(); setDeciding(null); keepFocus(deciding.item.item_id, after(deciding.item)); }}
           setDraft={(draft) => setDeciding({ item: deciding.item, draft })}
         />
       )}

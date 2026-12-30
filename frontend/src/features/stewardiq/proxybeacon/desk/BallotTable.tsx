@@ -1,12 +1,13 @@
 import { Fragment, useState } from "react";
 import { Icon } from "../../../../components/Icon";
-import { checkReason, checks, DIRECTION, factName, ruleId, ruleName, type VoteRating } from "../reviews";
+import { checkReason, checks, DIRECTION, factName, ruleId, ruleName, withFactNames, type VoteRating } from "../reviews";
 import type { MeetingFact, MeetingItem, TraceEntry } from "../votes";
 import { isAgainst } from "./format";
 
 // The ballot as one table: a line per item with what decided it. The checks behind it open under the line.
 
-export type Judgement = { direction: string | null; trace: TraceEntry[] };
+/** `pending`: the policy being looked at is still being worked out. */
+export type Judgement = { direction: string | null; trace: TraceEntry[]; pending?: boolean };
 
 type Props = {
   items: MeetingItem[]; judged: (item: MeetingItem) => Judgement | null; ratings: Record<string, VoteRating>; facts: MeetingFact[]; names: Map<string, string>;
@@ -22,13 +23,21 @@ type Show = "all" | "against" | "open";
 const WORD: Record<string, string> = { ...DIRECTION, refer: "Open" };
 const word = (d: string | null | undefined) => (d ? WORD[d] ?? d : "–");
 
-/** What a check found and what the policy asks for, from the engine's reason (`mandates 2 is above the limit 1`). */
-export function measured(t: TraceEntry): { found: string; asked: string } {
+// What the engine says a value is, and the opposite of it. A check that fired found what the policy does not want, one that passed what it wants.
+const IS: Record<string, string> = { below: "less than", "at or below": "at most", above: "more than", within: "at most", "at or above": "at least" };
+const NOT: Record<string, string> = { below: "at least", "at or below": "more than", above: "at most", within: "more than", "at or above": "less than" };
+
+/** What a check found and what the policy asks for, from the engine's reason (`mandates 2 is above the limit 1`). `sum`: how a computed value came about. */
+export function measured(t: TraceEntry): { found: string; asked: string; sum?: string } {
   if (t.outcome === "missing") return { found: checkReason(t).replace(/^Missing: (.*)$/, "$1 not found").replace(", this company included", ""), asked: "" };
-  const m = t.reason.match(/^(\S+) ([\d.]+) is (within|above|at or above|below) the limit ([\d.]+)$/);
-  if (!m) { const r = checkReason(t); return { found: r.charAt(0).toUpperCase() + r.slice(1), asked: "" }; }
+  const m = t.reason.match(/^(\S+) (-?[\d.,]+) is (within|above|at or above|below|at or below) the limit (-?[\d.,]+)(?: \((.+)\))?$/);
+  if (!m || t.result === "for" || t.result === "refer") { const r = checkReason(t); return { found: r.charAt(0).toUpperCase() + r.slice(1), asked: "" }; }
   const unit = m[1].endsWith("_pct") ? "%" : m[1].endsWith("_years") ? " years" : "";
-  return { found: `${m[2]}${unit}`, asked: `${m[3] === "within" || m[3] === "above" ? "at most" : "at least"} ${m[4]}${unit}` };
+  const other = /^\w+$/.test(m[5] ?? ""); // the limit is another fact, not a sum
+  return {
+    found: `${m[2]}${unit}`, asked: `${(t.outcome === "passed" ? IS : NOT)[m[3]]} ${m[4]}${unit}${other ? ` (${withFactNames(m[5])})` : ""}`,
+    sum: other ? undefined : m[5]?.replace(/,? × 100 = [\d.,-]*\d/, ""),
+  };
 }
 
 export function BallotTable(p: Props) {
@@ -38,6 +47,7 @@ export function BallotTable(p: Props) {
   };
   const [show, setShow] = useState<Show>("all");
   const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const pending = p.items.some((i) => p.judged(i)?.pending);
   const hideAll = p.blind && p.items.some((i) => !p.ratings[i.item_id]);
   const count = (s: string) => p.items.filter((i) => state(i) === s).length;
   const shown = hideAll || show === "all" ? p.items : p.items.filter((i) => state(i) === show);
@@ -48,7 +58,7 @@ export function BallotTable(p: Props) {
       {!hideAll && (
         <div className="seg" role="group" aria-label="Items shown">
           {([["all", "All", p.items.length], ["against", "Against", count("against")], ["open", "Open", count("open")]] as const).map(([id, label, n]) => (
-            <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {n}</button>
+            <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label}{pending && id !== "all" ? "" : ` ${n}`}</button>
           ))}
         </div>
       )}
@@ -84,8 +94,8 @@ function Line({ item, open, onToggle, ...p }: Props & { item: MeetingItem; open:
     <Fragment>
       <tr className="bt-line" data-item={item.item_id} data-open={open || undefined} onClick={(e) => { if (!(e.target as HTMLElement).closest("button, a")) onToggle(); }}>
         <td className="bt-no">{item.item_number}</td>
-        <td className="bt-name"><button type="button" className="pd-pick" aria-expanded={open} onClick={onToggle}>{words.slice(0, -1).join(" ")} <span>{words.at(-1)}<Icon name="Deeper" /></span></button></td>
-        <td className="bt-why">{hidden ? <span className="pd-quiet">Shown after your rating</span> : !j ? <span className="pd-quiet">Not evaluated</span> : <Why rows={rows} label={label} />}</td>
+        <td className="bt-name"><button type="button" className="pd-pick" aria-expanded={open} onClick={onToggle}>{words.slice(0, -1).join(" ")} <span>{words.at(-1)}<Icon name="Deeper" /></span></button><span className="bt-mgmt">Management: {word(item.management_recommendation)}</span></td>
+        <td className="bt-why">{hidden ? <span className="pd-quiet">Shown after your rating</span> : !j ? <span className="pd-quiet">Not evaluated</span> : j.pending ? <span className="pd-quiet loading">Checking…</span> : <Why rows={rows} label={label} />}</td>
         <td data-l="Management">{word(item.management_recommendation)}</td>
         <td data-l="Engine">{hidden || !j ? <span className="pd-quiet">–</span> : <Vote direction={engine} />}</td>
         <td data-l="Your rating">{rating ? <Vote direction={rating.direction} /> : <span className="pd-quiet">–</span>}</td>
@@ -102,7 +112,7 @@ function Line({ item, open, onToggle, ...p }: Props & { item: MeetingItem; open:
           {rating?.confirmed && <p>Confirmed by {rating.by}.</p>}
           {rating && !rating.confirmed && <p>Corrected to <b>{word(rating.direction)}</b> by {rating.by}: {rating.reason}</p>}
           {rows.length > 0 && <Checks rows={rows} label={label} facts={p.facts} onOpenInFiling={p.onOpenInFiling} />}
-          {!hidden && j && rows.length === 0 && <p className="pd-quiet">No rule of the policy checks this item.</p>}
+          {!hidden && j && !j.pending && rows.length === 0 && <p className="pd-quiet">No rule of the policy checks this item.</p>}
           <div className="bt-acts dk-do">
             {p.canWrite && j && !hidden && (canConfirm || rating) && <button type="button" className="secondary" disabled={!p.decidable || working} title={hint} onClick={() => p.onDecide(item, j, hidden)}><Icon name="Edit" />Override</button>}
             {j && <button type="button" className="secondary" onClick={() => p.onDetails(item)}><Icon name="Document" />Facts and sources</button>}
@@ -115,7 +125,7 @@ function Line({ item, open, onToggle, ...p }: Props & { item: MeetingItem; open:
 
 /** The reason in one line: the rules that speak against it, else what is missing, else that all checks passed. */
 function Why({ rows, label }: { rows: TraceEntry[]; label: (t: TraceEntry) => string }) {
-  const say = (t: TraceEntry) => { const m = measured(t); return m.asked ? `${label(t)}: ${m.found}, ${m.asked.replace("at most", "limit").replace("at least", "minimum")}` : t.outcome === "missing" ? m.found : `${label(t)}: ${m.found}`; };
+  const say = (t: TraceEntry) => { const m = measured(t); return m.asked ? `${label(t)}: ${m.found}, ${m.asked.replace("at most", "limit").replace("at least", "minimum").replace(/^(more|less) than/, "must be $1 than")}` : t.outcome === "missing" ? m.found : `${label(t)}: ${m.found}`; };
   const fired = rows.filter((t) => t.outcome === "fired");
   const missing = rows.filter((t) => t.outcome === "missing");
   if (fired.length > 0) return <>{fired.map(say).join(". ")}</>;
@@ -124,7 +134,7 @@ function Why({ rows, label }: { rows: TraceEntry[]; label: (t: TraceEntry) => st
   return <span className="pd-quiet">{rows.length === 1 ? "1 check passed" : `${rows.length} checks passed`}</span>;
 }
 
-const RESULT: Record<string, string> = { fired: "Against policy", passed: "Passed", missing: "Not checked", excepted: "Exception", undisclosed: "Not disclosed" };
+const RESULT: Record<string, string> = { for: "Speaks for it", refer: "Needs your decision", fired: "Against policy", passed: "Passed", missing: "Not checked", excepted: "Exception", undisclosed: "Not disclosed" };
 
 function Checks({ rows, label, facts, onOpenInFiling }: { rows: TraceEntry[]; label: (t: TraceEntry) => string; facts: MeetingFact[]; onOpenInFiling: (f: MeetingFact) => void }) {
   const [quote, setQuote] = useState<string | null>(null);
@@ -134,14 +144,15 @@ function Checks({ rows, label, facts, onOpenInFiling }: { rows: TraceEntry[]; la
       <tbody>
         {rows.map((t) => {
           const id = ruleId(t);
+          const outcome = t.outcome === "fired" && (t.result === "for" || t.result === "refer") ? t.result : t.outcome; // not every rule speaks against an item
           const m = measured(t);
           const quoted = facts.filter((f) => t.fact_ids.includes(f.fact_id) && f.quote);
           const fact = quoted.find((f) => t.reason.startsWith(`${f.fact_key} `)) ?? quoted[0]; // the measured value first
           return (
             <Fragment key={id}>
-              <tr data-outcome={t.outcome}>
-                <td>{label(t)}</td><td>{m.found}</td><td data-none={!m.asked || undefined}>{m.asked || "–"}</td>
-                <td><span className="bt-result">{RESULT[t.outcome] ?? t.outcome}</span></td>
+              <tr data-outcome={outcome}>
+                <td>{label(t)}</td><td>{m.found}{m.sum && <small>{m.sum}</small>}</td><td data-none={!m.asked || undefined}>{m.asked || "–"}</td>
+                <td><span className="bt-result">{RESULT[outcome] ?? outcome}</span></td>
                 <td>{fact?.page != null ? <button type="button" className="link-button" aria-expanded={quote === id} onClick={() => setQuote(quote === id ? null : id)}>Page {fact.page}</button> : "–"}</td>
               </tr>
               {fact && quote === id && (
