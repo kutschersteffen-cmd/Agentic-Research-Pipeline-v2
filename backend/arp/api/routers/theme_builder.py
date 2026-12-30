@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from arp.api.deps import get_portfolio_store, get_registry, get_run_store, get_t
 from arp.api.review_endpoints import submit_review
 from arp.api.routers.themes import RunRequest, start_theme_run_by
 from arp.config import Settings
+from arp.core.errors import ClientInputError
 from arp.core.safe_path import file_inside
 from arp.core.saved_name import Name
 from arp.db.companies import company_for_ref
@@ -91,6 +93,7 @@ from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/theme-builder", tags=["theme-builder"])
 
 PROJECT = "themes"  # the Argus project that keeps the numbers of approved themes up to date
@@ -243,10 +246,11 @@ class Bench:
     def state(self, taxonomy: Taxonomy) -> ThemeState:
         runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
         key = (taxonomy.taxonomy_id, taxonomy.version)
+        layer = self.layer(taxonomy, runs)
         return overview.theme_state(
             taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
-            ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy), self.layer(taxonomy, runs)), workspace,
-            self.reviews.info(taxonomy.taxonomy_id), SchemaRegistry(self.dsn))
+            ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy), layer), workspace,
+            self.reviews.info(taxonomy.taxonomy_id), SchemaRegistry(self.dsn), layer.undecided() if layer else 0)
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -290,9 +294,33 @@ def _check_files(sources: list[BuilderSource], settings: Settings) -> None:
 # --- the list and step 1, Theme Graph ----------------------------------------------------------------------------
 
 
+def _source_of(b: Bench, portfolios: PostgresPortfolioStore) -> Callable[[str], tuple[str, int | None] | None]:
+    """The name and the number of companies of a chosen index or portfolio, each read once for the list of themes. A source that
+    cannot be read leaves its two fields empty: the list of themes loads without them."""
+    universes = b.settings.runs_dir / "_universes"
+    names: dict[str, str] | None = None
+    found: dict[str, tuple[str, int | None] | None] = {}
+
+    def source_of(source_id: str) -> tuple[str, int | None] | None:
+        nonlocal names
+        if names is None:  # read at the first theme that has an index
+            try:
+                names = {s.source_id: s.name for s in rd_lab.collect_universe_sources(portfolios.list_holders(), portfolios.list_portfolios(), universes).sources}
+            except Exception:
+                logger.warning("The index list could not be read for the list of themes.", exc_info=True)
+                names = {}
+        if source_id not in found:
+            try:
+                found[source_id] = (names[source_id], len(source_companies(portfolios, universes, source_id))) if source_id in names else None
+            except (rd_lab.UnknownUniverseSource, ClientInputError):
+                found[source_id] = None
+        return found[source_id]
+    return source_of
+
+
 @router.get("/themes", response_model=list[ThemeState])
-def themes(b: Bench = Depends(bench)) -> list[ThemeState]:
-    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, SchemaRegistry(b.dsn))
+def themes(b: Bench = Depends(bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> list[ThemeState]:
+    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, SchemaRegistry(b.dsn), _source_of(b, portfolios))
 
 
 @router.post("/themes", status_code=201, response_model=ThemeState)

@@ -35065,7 +35065,7 @@ export interface components {
              * Next Step
              * @enum {string}
              */
-            next_step: "graph" | "activities" | "schema" | "machine" | "companies" | "results";
+            next_step: "machine" | "companies" | "search" | "run" | "review" | "changes" | "delivery";
             /** Next Text */
             next_text: string;
             /** Not In Theme */
@@ -35085,6 +35085,10 @@ export interface components {
             schema?: components["schemas"]["SchemaSummary"];
             /** Signal Id */
             signal_id?: string | null;
+            /** Source Count */
+            source_count?: number | null;
+            /** Source Name */
+            source_name?: string | null;
             /** Sources */
             sources: components["schemas"]["BuilderSource"][];
             /**

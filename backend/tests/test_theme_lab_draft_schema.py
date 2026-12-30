@@ -96,7 +96,7 @@ def test_a_run_waits_for_the_approval_of_the_schema(lab):  # AC-6, AC-7, AC-9
     assert (now["next_step"], now["next_text"], now["schema"]["approved_version"], now["schema"]["draft_version"]) == ("machine", "The schema is not approved yet.", None, 1)
     approve(lab, read(lab))
     now = lab.call("GET", at(lab.state))
-    assert (now["next_step"], now["schema"]["approved_version"], now["schema"]["draft_version"], now["schema"]["approved_by"]) == ("companies", 1, None, "ana")
+    assert (now["next_step"], now["schema"]["approved_version"], now["schema"]["draft_version"], now["schema"]["approved_by"]) == ("search", 1, None, "ana")  # an index is chosen, so the theme waits on the search (spec theme-lab-three-pages)
     started = lab.call("POST", f"{at(lab.state)}/run", {"company_ids": ["NEL"]}, 201)
     assert lab.runs.load_manifest(started["run_id"]).params["extraction_schema_version"] == 1
 

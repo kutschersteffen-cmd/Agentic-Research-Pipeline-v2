@@ -52308,12 +52308,13 @@
      },
      "next_step": {
       "enum": [
-       "graph",
-       "activities",
-       "schema",
        "machine",
        "companies",
-       "results"
+       "search",
+       "run",
+       "review",
+       "changes",
+       "delivery"
       ],
       "title": "Next Step",
       "type": "string"
@@ -52396,6 +52397,28 @@
        }
       ],
       "title": "Signal Id"
+     },
+     "source_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Count"
+     },
+     "source_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Name"
      },
      "sources": {
       "items": {
