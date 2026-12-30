@@ -26,9 +26,9 @@ export function Reading({ list, scope, disabled, calls, lastRun, onChange }: Pro
   return (
     <div className="tl-ways">
       <Row name="Read per report">
-        <div className="seg" role="group" aria-label="Read per report">
-          {PASSAGES.map((n) => <button key={n} type="button" aria-pressed={!whole && scope.passages === n} disabled={disabled} onClick={() => (whole || scope.passages !== n) && onChange({ passages: n, whole_report: false })}>{`${n} passages`}</button>)}
-          <button type="button" aria-pressed={whole} disabled={disabled} onClick={() => !whole && onChange({ whole_report: true })}>The whole report</button>
+        <div className="chips" role="group" aria-label="Read per report">
+          {PASSAGES.map((n) => <button key={n} type="button" className="secondary" aria-pressed={!whole && scope.passages === n} disabled={disabled} onClick={() => (whole || scope.passages !== n) && onChange({ passages: n, whole_report: false })}>{`${n} passages`}</button>)}
+          <button type="button" className="secondary" aria-pressed={whole} disabled={disabled} onClick={() => !whole && onChange({ whole_report: true })}>The whole report</button>
         </div>
         {whole && <small className="muted">A whole report can cost many times more than 12 passages.</small>}
       </Row>

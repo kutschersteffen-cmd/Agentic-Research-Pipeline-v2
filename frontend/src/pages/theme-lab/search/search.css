@@ -20,7 +20,8 @@
 .tl-way { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tl-way-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
 .tl-way-note { font-size: 13px; color: var(--arp-ink2); font-variant-numeric: tabular-nums; }
-.tl-way .seg { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
+.tl-way .seg { align-self: flex-start; max-width: 100%; }
+.tl-way .chips { margin: 0; }
 .tl-also { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .tl-switch-row { display: flex; align-items: center; gap: 10px; }
 .tl-count { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--arp-ink2); }
