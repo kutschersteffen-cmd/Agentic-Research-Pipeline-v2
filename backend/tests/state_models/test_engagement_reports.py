@@ -1,5 +1,6 @@
-"""A report of the desk (spec `engagement-desk` R1..R3): edits, reading, approval and new versions in any order, by two
-approvers and an analyst, with old versions and with the second reader switched on and off."""
+"""A report of the desk (spec `engagement-desk` R1..R3, `uk-stewardship-report` R1, R4): edits, rhythms, reading, approval,
+signature and new versions in any order, by two approvers and an analyst, with old versions and with the second reader
+switched on and off."""
 
 from __future__ import annotations
 
@@ -9,17 +10,19 @@ from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_stat
 
 from arp.domains.stewardiq.desk.desk_settings import change_settings, desk_settings
 from arp.domains.stewardiq.desk.lists import DeskError
-from arp.domains.stewardiq.desk.reports import ChangedReport, NewReport, Reports
+from arp.domains.stewardiq.desk.report_sections import SECTIONS
+from arp.domains.stewardiq.desk.reports import ChangedReport, NewReport, Reports, ReportSignatureIn
 from tests.test_stewardiq_war_room import db, needs_pg  # noqa: F401
 
 KNOWN_BROKEN: dict[str, str] = {}
-COVERS = ("arp/domains/stewardiq/desk/report_document.py", "arp/domains/stewardiq/desk/reports.py")
+COVERS = ("arp/domains/stewardiq/desk/report_document.py", "arp/domains/stewardiq/desk/reports.py", "arp/domains/stewardiq/desk/uk_code.py")
 SYNC = "4558f435"
 
 ROLES = {"A": "approver", "B": "approver", "C": "analyst"}
 PEOPLE = st.sampled_from(sorted(ROLES))
 STALE = st.sampled_from([0, 0, 0, 1])  # how many versions the caller is behind
-OPEN = ["principle_1", "principle_2", "principle_4", "principle_5", "principle_6"]
+OPEN = [p.key for p in SECTIONS["uk_code"] if p.key not in ("glance", "ai_use", "principle_3", "principle_4")]
+SIGNATURE = {"body": "The board", "approved_on": "2026-12-01", "name": "Kim Lee", "role": "Chair"}
 
 
 class ReportMachine(RuleBasedStateMachine):
@@ -58,6 +61,24 @@ class ReportMachine(RuleBasedStateMachine):
         body = ChangedReport(version=self.version(stale), sections=[{"key": k, "text": text} for k in keys])
         if self.attempt(lambda: self.reports.change(self.id, body, by)):
             self.wrote[self.id].add(by)
+
+    @rule(by=PEOPLE, key=st.sampled_from(OPEN), rhythm=st.sampled_from(["yearly", "on_change"]), stale=STALE)
+    def choose_rhythm(self, by, key, rhythm, stale):
+        body = ChangedReport(version=self.version(stale), rhythms=[{"key": key, "rhythm": rhythm}])
+        if self.attempt(lambda: self.reports.change(self.id, body, by)):
+            self.wrote[self.id].add(by)
+
+    @rule(by=PEOPLE, stale=STALE)
+    def sign(self, by, stale):
+        """A signature is the one change an approved report takes, and it takes it once."""
+        before = self.approved.get(self.id)
+        if not self.attempt(lambda: self.reports.sign(self.id, ReportSignatureIn(version=self.version(stale), **SIGNATURE), ROLES[by])):
+            return
+        assert (before and before["code"]["signature"] is None) or "R4" in KNOWN_BROKEN, "R4: signed twice or before it was approved"
+        after = self.reports.get(self.id).model_dump()
+        signed = {**before, "version": before["version"] + 1, "code": {**before["code"], "signature": after["code"]["signature"]}}
+        assert after == signed or "R1" in KNOWN_BROKEN, "R1: the signature changed the report"
+        self.approved[self.id] = after
 
     @rule(stale=STALE)
     def send(self, stale):

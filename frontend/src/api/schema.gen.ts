@@ -7461,6 +7461,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/reports/{report_id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign Report */
+        post: operations["sign_report_api_engagement_desk_reports__report_id__sign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/search": {
         parameters: {
             query?: never;
@@ -36872,6 +36889,10 @@ export interface components {
             case_studies?: components["schemas"]["PickedCase"][] | null;
             /** Due */
             due?: string | null;
+            /** Eligible Items */
+            eligible_items?: number | null;
+            /** Rhythms */
+            rhythms?: components["schemas"]["PartRhythm"][] | null;
             /**
              * Sections
              * @default []
@@ -36892,6 +36913,7 @@ export interface components {
             authors: string[];
             /** Case Studies */
             case_studies: components["schemas"]["ReportCase"][];
+            code: components["schemas"]["CodeView"] | null;
             /** Due */
             due: string | null;
             figures: components["schemas"]["ReportFigures"];
@@ -36973,6 +36995,8 @@ export interface components {
             kind: "client" | "uk_code" | "icswg" | "annual" | "voice";
             /** Open Points */
             open_points: number;
+            /** Signed */
+            signed: boolean | null;
             /**
              * State
              * @enum {string}
@@ -36982,6 +37006,25 @@ export interface components {
             title: string;
             /** Year */
             year: number;
+        };
+        /** ReportSignatureIn */
+        ReportSignatureIn: {
+            /**
+             * Approved On
+             * Format: date
+             */
+            approved_on: string;
+            /** Body */
+            body: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "Chair" | "Chief Executive" | "Chief Investment Officer";
+            /** Version */
+            version: number;
         };
         /** SectionText */
         SectionText: {
@@ -37129,6 +37172,97 @@ export interface components {
             report_id?: string | null;
             /** Text */
             text: string;
+        };
+        /** CodeGroup */
+        CodeGroup: {
+            /** Key */
+            key: string;
+            /** Parts */
+            parts: string[];
+            /** Short */
+            short: string;
+            /** Title */
+            title: string;
+        };
+        /** CodePart */
+        CodePart: {
+            /** Kept */
+            kept: boolean;
+            /** Key */
+            key: string;
+            last: components["schemas"]["LastText"] | null;
+            /** Question */
+            question: string;
+            /**
+             * Rhythm
+             * @enum {string}
+             */
+            rhythm: "yearly" | "on_change";
+            /** Same Pct */
+            same_pct: number | null;
+            /** Segments */
+            segments: components["schemas"]["Segment"][];
+            /** Title */
+            title: string;
+        };
+        /**
+         * CodeView
+         * @description What the page shows of a report under the UK Code beside its texts.
+         */
+        CodeView: {
+            /** Eligible Items */
+            eligible_items: number | null;
+            /** Parts */
+            parts: components["schemas"]["CodePart"][];
+            /** Sections */
+            sections: components["schemas"]["CodeGroup"][];
+            signature: components["schemas"]["Signature"] | null;
+        };
+        /** LastText */
+        LastText: {
+            /** Page */
+            page?: number | null;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+        };
+        /** PartRhythm */
+        PartRhythm: {
+            /** Key */
+            key: string;
+            /**
+             * Rhythm
+             * @enum {string}
+             */
+            rhythm: "yearly" | "on_change";
+        };
+        /** Segment */
+        Segment: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "kept" | "added" | "removed";
+            /** Text */
+            text: string;
+        };
+        /** Signature */
+        Signature: {
+            /**
+             * Approved On
+             * Format: date
+             */
+            approved_on: string;
+            /** Body */
+            body: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "Chair" | "Chief Executive" | "Chief Investment Officer";
         };
         /** GapIn */
         GapIn: {
@@ -62201,6 +62335,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReportSendBackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_report_api_engagement_desk_reports__report_id__sign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSignatureIn"];
             };
         };
         responses: {
