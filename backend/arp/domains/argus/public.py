@@ -8,6 +8,7 @@ from arp.checks.numeric import candidates as number_candidates
 from arp.checks.numeric import parse_number
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.calculations.agent import CALCULATION_CAPABILITIES
 from arp.domains.argus.calculations.step import after_run_or_decision as queue_calculations
 from arp.domains.argus.projects.datasets import all_datasets
 from arp.domains.argus.projects.model import Source as ProjectSource
@@ -68,6 +69,7 @@ __all__ = [
     "ThemeRating",
     "XbrlFactSource",
     "add_to_project",
+    "CALCULATION_CAPABILITIES",
     "all_datasets",
     "build_walkthrough",
     "bulk_accept",

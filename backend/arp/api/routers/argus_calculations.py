@@ -18,6 +18,7 @@ from arp.domains.argus.calculations.views import (
     CalculationView,
     CaseList,
     DecideCase,
+    DecideSuggestion,
     NewCalculation,
     NewCase,
     Queued,
@@ -62,6 +63,12 @@ async def save_draft(project_id: str, calculation_id: str, body: SaveDraft) -> C
     return await asyncio.to_thread(lambda: service.save_draft(store.get_project(project_id), calculation_id, body))
 
 
+@router.post("/{calculation_id}/suggestion", dependencies=[Depends(require_role("analyst"))])
+async def decide_suggestion(project_id: str, calculation_id: str, body: DecideSuggestion) -> CalculationView:
+    """`Use it` (`take`: the agent's formula becomes the draft) or `Discard`; the draft and the released version are never touched otherwise."""
+    return await asyncio.to_thread(lambda: service.decide_suggestion(store.get_project(project_id), calculation_id, body))
+
+
 @router.post("/{calculation_id}/try", dependencies=[Depends(require_role("analyst"))])
 async def try_calculation(project_id: str, calculation_id: str, body: TryRequest, run_store: RunStore = Depends(get_run_store),
                           flows: FlowStore = Depends(get_flow_store)) -> TryResult:
@@ -90,10 +97,11 @@ async def remove_calculation(project_id: str, calculation_id: str, settings: Set
 
 
 @router.get("/{calculation_id}/results", dependencies=[Depends(current_user)])
-async def get_results(project_id: str, calculation_id: str, year: int | None = Query(None), run_store: RunStore = Depends(get_run_store),
-                      flows: FlowStore = Depends(get_flow_store)) -> Results:
-    """The stored results of the released version, for the year (that of Results by default)."""
-    return await asyncio.to_thread(lambda: service.results(store.get_project(project_id), calculation_id, year, run_store, flows))
+async def get_results(project_id: str, calculation_id: str, year: int | None = Query(None), company_id: str | None = Query(None),
+                      run_store: RunStore = Depends(get_run_store), flows: FlowStore = Depends(get_flow_store)) -> Results:
+    """The stored results of the released version, for the year (that of Results by default). With `company_id`: that company's only,
+    each input with the document and page it was read from."""
+    return await asyncio.to_thread(lambda: service.results(store.get_project(project_id), calculation_id, year, run_store, flows, company_id))
 
 
 @router.post("/{calculation_id}/cases", status_code=201, response_model_exclude_unset=True)

@@ -7,6 +7,7 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import replace
 from functools import cache
+from typing import Literal
 
 from arp.argus.flows import FlowStore
 from arp.config import Settings, get_settings
@@ -14,7 +15,7 @@ from arp.core.auth import Principal
 from arp.core.rule_formula import FormulaError, Tree
 from arp.db.runs import RunStore
 from arp.domains.argus.calculations import cases as case_bodies
-from arp.domains.argus.calculations import compute, draft, overlay, step, store
+from arp.domains.argus.calculations import compute, draft, overlay, sources, step, store
 from arp.domains.argus.calculations.fields import ProjectSchemas, can_be_calculated, project_schemas
 from arp.domains.argus.calculations.model import Calculation, Cell, OwnCase, Result
 from arp.domains.argus.calculations.solve import parts_for, solve
@@ -27,6 +28,7 @@ from arp.domains.argus.calculations.views import (
     CaseList,
     Counts,
     DecideCase,
+    DecideSuggestion,
     InputCoverage,
     InputView,
     NewCase,
@@ -138,6 +140,51 @@ def _read_ids(body: Body, row: store.Row, schemas: ProjectSchemas) -> list[str]:
 
 def get(project: Project, calculation_id: str, run_store: RunStore, flows: FlowStore) -> CalculationView:
     return _calculation_view(project, store.get_row(project.project_id, calculation_id), project_schemas(project), run_store, flows)
+
+
+def formulas(project: Project) -> dict[str, dict[str, list[str] | None]]:
+    """The formulas of each calculation as text: the released version, the draft and the agent's suggestion."""
+    schemas = project_schemas(project)
+    views = {r.calculation_id: _calculation_view(project, r, schemas, None, None) for r in store.list_rows(project.project_id)}
+    return {i: {"released": v.released.ways if v.released else None, "draft": v.draft.ways if v.draft else None,
+                "suggestion": v.suggestion.ways if v.suggestion else None} for i, v in views.items()}
+
+
+def find(project: Project, reference: str) -> store.Row:
+    """The calculation a person or the agent names by its id or its name."""
+    wanted = reference.strip().casefold()
+    row = next((r for r in store.list_rows(project.project_id) if wanted in (r.calculation_id, r.name.casefold())), None)
+    if row is None:
+        raise Invalid(f"No calculation called “{reference}”.")
+    return row
+
+
+def propose_formula(project: Project, reference: str, formula: str, by: str, settings: Settings) -> CalculationView:
+    """The agent's formula as the suggestion of the calculation `reference` names (its id, its name or its field's name); a field without a
+    calculation gets one. A formula with an error is refused with its message and nothing is stored."""
+    schemas, wanted = project_schemas(project), reference.strip().casefold()
+    row = next((r for r in store.list_rows(project.project_id) if wanted in (r.calculation_id, r.name.casefold())), None)
+    found = next(((s.addon_id, f.field_id) for s in schemas.schemas for f in s.schema.fields if wanted in (f.field_id, f.name.casefold())), None)
+    if row is None and found is None:
+        raise Invalid(f"No calculation or field called “{reference}”.")
+    addon_id, field_id = (row.addon_id, row.field_id) if row else found
+    result = compute.result_field(schemas, field_id)
+    if result is None:
+        raise Invalid(f"{reference} is no longer in the schema.")
+    shown = _calculation_view(project, row, schemas, None, None) if row else None
+    base = (shown.draft or shown.released) if shown else None  # the scope and group list stay, as the person set them
+    body = Body(ways=[formula], scope=base.scope if base else None, group=base.group if base else None)
+    try:
+        compute.parse_ways(body, result[0], schemas.for_parsing(addon_id))
+    except FormulaError as why:
+        raise Invalid(why.message) from why
+    calculation_id = row.calculation_id if row else create(project, field_id, addon_id, by, settings).calculation_id
+    return _calculation_view(project, store.suggest(project.project_id, calculation_id, body.model_dump()), schemas, None, None)
+
+
+def decide_suggestion(project: Project, calculation_id: str, req: DecideSuggestion) -> CalculationView:
+    row = store.decide_suggestion(project.project_id, calculation_id, req.rev, req.take)
+    return _calculation_view(project, row, project_schemas(project), None, None)
 
 
 def save_draft(project: Project, calculation_id: str, req: SaveDraft) -> CalculationView:
@@ -279,15 +326,19 @@ def listing(project: Project, run_store: RunStore, flows: FlowStore) -> Calculat
         running=has_active_job(get_settings().postgres_dsn, store.KIND, "project_id", project.project_id))
 
 
-def results(project: Project, calculation_id: str, year: int | None, run_store: RunStore, flows: FlowStore) -> Results:
+def results(project: Project, calculation_id: str, year: int | None, run_store: RunStore, flows: FlowStore, company_id: str | None = None) -> Results:
+    """With `company_id`: only that company's rows, each input with its document and page."""
     row = store.get_row(project.project_id, calculation_id)
     found = overlay.current([r for r in store.current_results([calculation_id])[calculation_id] if r.version == row.released_version],
                             lambda: project_results.calculation_cells(project, run_store, flows),
                             lambda companies: project_results.stored_values(project, run_store, flows, companies))
     shown = year if year is not None else project_results.default_year(project, run_store, flows) or max((r.year for r in found), default=None)
     proposed = {(c.company_id, c.year): c.case_id for c in store.cases_in_state([calculation_id], "proposed")}
-    return Results(year=shown, rows=[_view_of(r.company_id, r.year, r.result, case_id=r.case_id, open_case=proposed.get((r.company_id, r.year)))
-                                     for r in found if r.year == shown])
+    rows = [_view_of(r.company_id, r.year, r.result, case_id=r.case_id, open_case=proposed.get((r.company_id, r.year)))
+            for r in found if r.year == shown and company_id in (None, r.company_id)]
+    if company_id:
+        sources.add_sources(rows, run_store)
+    return Results(year=shown, rows=rows)
 
 
 def run(project: Project, settings: Settings) -> Queued:
@@ -328,13 +379,15 @@ def _case_views(project: Project, row: store.Row, calculation: Calculation, stor
     return out
 
 
-def save_case(project: Project, calculation_id: str, req: NewCase, by: Principal, run_store: RunStore, flows: FlowStore) -> CalculationCase:
+def save_case(project: Project, calculation_id: str, req: NewCase, by: Principal, run_store: RunStore, flows: FlowStore,
+              state: Literal["proposed", "suggested"] = "proposed") -> CalculationCase:
+    """`state` `suggested`: the agent's case, which no result waits for until a person takes it."""
     row, schemas, calculation, stored = _released(project, calculation_id)
     company = _company_of(project, req.company_id)
     cells = project_results.calculation_cells(project, run_store, flows).get(company, [])
     alternatives = project_results.stored_values(project, run_store, flows, [company])[company]
     body = case_bodies.stored_body(req.body, req.year, calculation, schemas.for_parsing(row.addon_id), cells, alternatives)
-    saved = store.add_case(project.project_id, calculation_id, company, req.year, by, req.reason, body)
+    saved = store.add_case(project.project_id, calculation_id, company, req.year, by, req.reason, body, state)
     return _case_views(project, row, calculation, stored, [saved], run_store, flows)[0]
 
 

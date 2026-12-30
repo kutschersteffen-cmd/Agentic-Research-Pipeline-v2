@@ -9,8 +9,8 @@ const shown = (v: StoredValue["value"] | undefined, unit: string | null | undefi
 const WORDS = { read: "Read from the report", pick: "Another stored value", own: "Own value", left_out: "Left out" } as const;
 
 /** One input of the value, with where it comes from and what a person may change about it. */
-export function InputRow({ i, change, others, open, canChange, fieldUnit, onOpen, onChange }: {
-  i: CalcInput; change: Change | undefined; others: StoredValue[]; open: boolean; canChange: boolean; fieldUnit: string | null;
+export function InputRow({ i, source, change, others, open, canChange, fieldUnit, onOpen, onChange }: {
+  i: CalcInput; source: Pick<CalcInput, "document" | "page"> | undefined; change: Change | undefined; others: StoredValue[]; open: boolean; canChange: boolean; fieldUnit: string | null;
   onOpen: (open: boolean) => void; onChange: (next: Change | null) => void;
 }) {
   const found = i.status !== null;
@@ -26,6 +26,7 @@ export function InputRow({ i, change, others, open, canChange, fieldUnit, onOpen
         {origin === "read" && found && isOpen(i) && <>Not reviewed yet{i.run_id && i.item_key && <> · <a href={reviewHref(i.run_id, i.item_key)}>Review</a></>}</>}
         {origin === "read" && found && !isOpen(i) && WORDS.read}
       </div>
+      {origin !== "own" && origin !== "left_out" && source?.document && <div className="muted">{source.document}{source.page ? `, page ${source.page}` : ""}</div>}
       {canChange && (
         <div className="calc-row">
           <button type="button" className="secondary" aria-describedby={`in-${i.field_id}-${i.year}`} aria-expanded={open} onClick={() => onOpen(!open)}>Change</button>

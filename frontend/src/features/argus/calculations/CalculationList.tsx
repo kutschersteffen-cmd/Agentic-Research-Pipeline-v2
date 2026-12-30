@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EmptyCard } from "../../../components/EmptyCard";
+import { ProposedTag } from "../../../components/ProposedTag";
 import { LoadError } from "../../../components/LoadError";
 import { Select } from "../../../components/ui/Select";
 import { Modal } from "../../../components/ui/Modal";
@@ -97,7 +98,7 @@ export function CalculationList({ project }: { project: Project }) {
                   <td><a href={calcHref(id, l.calculation_id, undefined, list.data?.year)} onClick={(e) => e.stopPropagation()}>{l.name}</a></td>
                   <td data-label="Calculated" className="calc-num">{l.counts.calculated} of {companies}</td>
                   <td data-label="Open"><Open line={l} /></td>
-                  <td data-label="Version">{l.has_draft ? `Draft of version ${(l.released_version ?? 0) + 1}` : l.released_version ? `Released, version ${l.released_version}` : "Draft"}</td>
+                  <td data-label="Version">{l.has_draft ? `Draft of version ${(l.released_version ?? 0) + 1}` : l.released_version ? `Released, version ${l.released_version}` : "Draft"}{l.has_suggestion && <> <ProposedTag>Proposed</ProposedTag></>}</td>
                 </tr>
               ))}
             </tbody>

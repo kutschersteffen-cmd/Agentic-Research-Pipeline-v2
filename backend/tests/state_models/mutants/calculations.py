@@ -8,7 +8,7 @@ MUTANTS = [
     {"id": "C3-1", "file": "arp/domains/argus/calculations/store.py", "find": "number = (row.released_version or 0) + 1", "replace": "number = (row.released_version or 0) + 2"},
     {"id": "C4-1", "file": "arp/domains/argus/calculations/store.py", "find": "\"SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))\"", "replace": "\"SELECT 1 WHERE CAST(:key AS text) IS NOT NULL\""},
     {"id": "C5-1", "file": "arp/domains/argus/calculations/cases.py", "find": "store.cases_in_state([calculation_id], \"approved\")", "replace": "store.cases_in_state([calculation_id], \"proposed\")"},
-    {"id": "C6-1", "file": "arp/domains/argus/calculations/store.py", "find": "_withdraw_proposed(session, calculation_id, company_id, year, author.name)", "replace": "None"},
+    {"id": "C6-1", "file": "arp/domains/argus/calculations/store.py", "find": "_withdraw(session, calculation_id, company_id, year, author.name, state)", "replace": "None"},
     {"id": "C6-2", "file": "arp/domains/argus/calculations/store.py", "find": "CalculationCase.state == \"approved\").values(state=\"ended\", decided_by=by.name, decided_at=now))", "replace": "CalculationCase.state == \"nothing\").values(state=\"ended\", decided_by=by.name, decided_at=now))"},
     {"id": "C7-1", "file": "arp/domains/argus/calculations/store.py", "find": "if case.state != wanted:", "replace": "if False:"},
     {"id": "C8-1", "file": "arp/domains/argus/calculations/store.py", "find": "if decision in (\"approve\", \"reject\") and needs_second_person(by.user_id, [case.author_id], by.approves_own):", "replace": "if False:"},

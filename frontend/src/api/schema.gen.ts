@@ -1969,11 +1969,32 @@ export interface paths {
         };
         /**
          * Get Results
-         * @description The stored results of the released version, for the year (that of Results by default).
+         * @description The stored results of the released version, for the year (that of Results by default). With `company_id`: that company's only,
+         *     each input with the document and page it was read from.
          */
         get: operations["get_results_api_argus_projects__project_id__calculations__calculation_id__results_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Suggestion
+         * @description `Use it` (`take`: the agent's formula becomes the draft) or `Discard`; the draft and the released version are never touched otherwise.
+         */
+        post: operations["decide_suggestion_api_argus_projects__project_id__calculations__calculation_id__suggestion_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -27068,6 +27089,16 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** DecideSuggestion */
+        DecideSuggestion: {
+            /** Rev */
+            rev: number;
+            /**
+             * Take
+             * @description True: the suggestion becomes the draft. False: it is discarded.
+             */
+            take: boolean;
+        };
         /** GroupBody */
         GroupBody: {
             /** Choices */
@@ -27086,6 +27117,11 @@ export interface components {
         };
         /** InputView */
         InputView: {
+            /**
+             * Document
+             * @description The document the value was read from; only in an answer for one company.
+             */
+            document?: string | null;
             /** Field Id */
             field_id: string;
             /** Item Key */
@@ -27097,6 +27133,11 @@ export interface components {
              * @enum {string}
              */
             origin: "read" | "pick" | "own" | "left_out";
+            /**
+             * Page
+             * @description Its page; only in an answer for one company.
+             */
+            page?: number | null;
             /** Part */
             part: string | null;
             /** Run Id */
@@ -51346,6 +51387,7 @@ export interface operations {
         parameters: {
             query?: {
                 year?: number | null;
+                company_id?: string | null;
             };
             header?: never;
             path: {
@@ -51363,6 +51405,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Results"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_suggestion_api_argus_projects__project_id__calculations__calculation_id__suggestion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideSuggestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationView"];
                 };
             };
             /** @description Validation Error */

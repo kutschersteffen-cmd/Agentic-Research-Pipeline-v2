@@ -6,6 +6,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Literal
 
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
@@ -18,6 +19,7 @@ from arp.domains.argus.projects.store import Conflict, NotFound
 KIND = "project_calculations"
 STALE = "Someone else changed this calculation. Load it again."
 NO_DRAFT = "There is no draft to release."
+NO_SUGGESTION = "There is no suggestion."
 SECOND_PERSON = "Someone else has to decide this case."
 AUTHOR_ONLY = "Only the author takes a case back."
 # decision -> the states a case must be in, and the state it gets
@@ -135,6 +137,29 @@ def save_draft(project_id: str, calculation_id: str, rev: int, draft: dict | Non
         return _row(row)
 
 
+def suggest(project_id: str, calculation_id: str, body: dict) -> Row:
+    """The agent's formula; it takes the place of the one suggested before and touches neither the draft nor the released version."""
+    with transaction() as session:
+        row = _live(session, project_id, calculation_id, lock=True)
+        row.suggestion, row.rev = body, row.rev + 1
+        session.flush()
+        return _row(row)
+
+
+def decide_suggestion(project_id: str, calculation_id: str, rev: int, take: bool) -> Row:
+    """`take`: the suggestion becomes the draft (a draft there is replaced). Either way the suggestion is gone."""
+    with transaction() as session:
+        row = _live(session, project_id, calculation_id, lock=True)
+        _check_rev(row, rev)
+        if row.suggestion is None:
+            raise Conflict(NO_SUGGESTION)
+        if take:
+            row.draft = row.suggestion
+        row.suggestion, row.rev = None, row.rev + 1
+        session.flush()
+        return _row(row)
+
+
 def release(project_id: str, calculation_id: str, rev: int, by: str, check) -> Row:
     """Version `n + 1` from the draft. `check(draft)` returns the stored body or raises; it sees the locked row."""
     with transaction() as session:
@@ -228,20 +253,21 @@ def _case_row(m: CalculationCase) -> CaseRow:
     return CaseRow(m.case_id, m.calculation_id, m.company_id, m.year, m.state, m.author, m.author_id, m.reason, m.body, m.note, m.decided_by)
 
 
-def _withdraw_proposed(session, calculation_id: str, company_id: str, year: int, by: str) -> None:
-    """A company, year and calculation has one proposed case: a new one takes the old one's place."""
+def _withdraw(session, calculation_id: str, company_id: str, year: int, by: str, state: str = "proposed") -> None:
+    """A company, year and calculation has one proposed case and one suggested by the agent: a new one takes the old one's place."""
     session.execute(update(CalculationCase).where(
         CalculationCase.calculation_id == calculation_id, CalculationCase.company_id == company_id, CalculationCase.year == year,
-        CalculationCase.state == "proposed").values(state="withdrawn", decided_by=by, decided_at=datetime.now(UTC)))
+        CalculationCase.state == state).values(state="withdrawn", decided_by=by, decided_at=datetime.now(UTC)))
     session.flush()  # the old row leaves the index before the new one enters it
 
 
-def add_case(project_id: str, calculation_id: str, company_id: str, year: int, author: Principal, reason: str, body: dict) -> CaseRow:
-    """A new `proposed` case; the one proposed before for the same company and year is withdrawn."""
+def add_case(project_id: str, calculation_id: str, company_id: str, year: int, author: Principal, reason: str, body: dict,
+             state: Literal["proposed", "suggested"] = "proposed") -> CaseRow:
+    """A new case, `proposed` or `suggested` (by the agent). It withdraws the one of its state before for the same company and year."""
     with transaction() as session:
         _live(session, project_id, calculation_id, lock=True)
-        _withdraw_proposed(session, calculation_id, company_id, year, author.name)
-        row = CalculationCase(case_id=uuid.uuid4().hex, calculation_id=calculation_id, company_id=company_id, year=year, state="proposed",
+        _withdraw(session, calculation_id, company_id, year, author.name, state)
+        row = CalculationCase(case_id=uuid.uuid4().hex, calculation_id=calculation_id, company_id=company_id, year=year, state=state,
                               author=author.name, author_id=author.user_id, reason=reason, body=body)
         session.add(row)
         session.flush()
@@ -292,7 +318,7 @@ def decide(project_id: str, calculation_id: str, case_id: str, decision: str, by
                 CalculationCase.state == "approved").values(state="ended", decided_by=by.name, decided_at=now))
             session.flush()
         if decision == "take":
-            _withdraw_proposed(session, calculation_id, case.company_id, case.year, by.name)
+            _withdraw(session, calculation_id, case.company_id, case.year, by.name)
             case.author, case.author_id = by.name, by.user_id
         case.state, case.decided_by, case.decided_at, case.note = new_state, by.name, now, note
         session.flush()

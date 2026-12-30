@@ -62,6 +62,8 @@ class InputView(BaseModel):
     origin: Origin
     run_id: str | None
     item_key: str | None
+    document: str | None = Field(default=None, description="The document the value was read from; only in an answer for one company.")
+    page: int | None = Field(default=None, description="Its page; only in an answer for one company.")
 
 
 class ShareView(BaseModel):
@@ -159,6 +161,13 @@ class Release(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     rev: int
+
+
+class DecideSuggestion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    rev: int
+    take: bool = Field(description="True: the suggestion becomes the draft. False: it is discarded.")
 
 
 class CasePick(BaseModel):

@@ -104,6 +104,16 @@ export function Editor({ project, calculationId, companyId, search }: { project:
     onSuccess: async () => { save.reset(); release.reset(); await put(); },
   });
 
+  // `Use it` or `Discard` on the agent's suggestion
+  const suggest = useMutation({
+    mutationFn: (take: boolean) => calcApi.suggestion(id, calculationId, view!.rev, take),
+    onSuccess: async (_, take) => { // `Discard` leaves what the person typed; `Use it` replaces it
+      if (take) return put();
+      await queryClient.invalidateQueries({ queryKey: calcQuery(id, calculationId).queryKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: [...calcKeys.all(id), "list"] });
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId), exact: true }) });
+
   // `Write the formula`
   const [say, setSay] = useState("");
   const [proposal, setProposal] = useState<string | null>(null);
@@ -157,7 +167,20 @@ export function Editor({ project, calculationId, companyId, search }: { project:
           </div>
         )}
       </div>
-      {[save, release, discard].map((m, i) => m.isError && <p key={i} className="error-text" role="alert">{errorDetail(m.error)}{m !== discard && unsaved && /Someone else/.test(errorDetail(m.error)) && " The newest version is loaded and your text is kept; saving it now replaces what the other person saved, and Discard changes drops only your text."}</p>)}
+      {[save, release, discard, suggest].map((m, i) => m.isError && <p key={i} className="error-text" role="alert">{errorDetail(m.error)}{m !== discard && m !== suggest && unsaved && /Someone else/.test(errorDetail(m.error)) && " The newest version is loaded and your text is kept; saving it now replaces what the other person saved, and Discard changes drops only your text."}</p>)}
+
+      {view.suggestion && (
+        <div className="calc-proposal" data-box="agent" role="group" aria-label="Suggestion from the agent">
+          <ProposedTag>Proposed</ProposedTag>
+          {view.suggestion.ways.map((w, i) => <pre key={i} className="mono">{w}</pre>)}
+          {canEdit && (
+            <div className="calc-row">
+              <button type="button" disabled={suggest.isPending} onClick={() => suggest.mutate(true)}>{view.draft || unsaved ? "Replace my draft" : "Use it"}</button>
+              <button type="button" className="secondary" disabled={suggest.isPending} onClick={() => suggest.mutate(false)}>Discard</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {canEdit && (
         <div className="calc-say">
