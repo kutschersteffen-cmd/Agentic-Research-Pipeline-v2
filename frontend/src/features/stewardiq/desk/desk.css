@@ -91,7 +91,7 @@
 .dk-profile p { margin: 4px 0 0; }
 .dk-profile small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .dk-profile section > button { margin-top: 10px; }
-.dk-who { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.dk-who { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .dk-who p { margin: 0; line-height: 1.4; }
 .dk-who a { align-self: start; }
 .dk-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 10px 0; border-block: 1px solid var(--arp-line); }

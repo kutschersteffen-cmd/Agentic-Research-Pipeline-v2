@@ -19,8 +19,9 @@ const EMPTY: DeskRow = {
 function oldRow(chat: Pick<DeskChat, "scope">, turn: DeskTurn): DeskRow {
   const { sentences } = turn.answer!;
   const cited = sentences.flatMap((s) => s.citations).find((c) => c.grounded);
+  const only = chat.scope.length === 1 ? chat.scope[0] : null;
   return {
-    ...EMPTY, company_name: chat.scope.length === 1 ? chat.scope[0].label : `${chat.scope.length} companies`, status: "answered",
+    ...EMPTY, company_id: only?.kind === "company" ? only.ref : null, company_name: only ? only.label : `${chat.scope.length} companies`, status: "answered",
     answer: sentences[0]?.text ?? null, to_check: sentences[0]?.status === "to_check", source: cited?.source ?? null, page: cited?.page ?? null,
     sentences: sentences.map((s) => s.n),
   };

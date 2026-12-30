@@ -1,3 +1,4 @@
+import { CompanyCell } from "../../../../components/ui/CompanyLogo";
 import { errorDetail } from "../../../../lib/barrier";
 import { projectHref } from "../../../../lib/argusProjects";
 import { dateText } from "../../../../lib/runs";
@@ -42,7 +43,7 @@ function CompanyTable({ label, theme }: { label: string; theme: ProjectTheme }) 
         {(shown) => (
           <table className="plain-table ath-table">
             <thead><tr><th scope="col">Company</th><th scope="col">Rating</th><th scope="col">Report in ARP</th></tr></thead>
-            <tbody>{shown.map((c) => <tr key={c.company_id}><th scope="row">{c.name}</th><td>{c.rating}</td><td><Report company={c} /></td></tr>)}</tbody>
+            <tbody>{shown.map((c) => <tr key={c.company_id}><th scope="row"><CompanyCell company={c.company_id} name={c.name} /></th><td>{c.rating}</td><td><Report company={c} /></td></tr>)}</tbody>
           </table>
         )}
       </SearchList>
@@ -83,7 +84,7 @@ function Changes({ before, theme }: { before: ProjectTheme; theme: ProjectTheme 
             {(shown) => (
               <table className="plain-table ath-table">
                 <thead><tr><th scope="col">Company</th><th scope="col">Version {before.version}</th><th scope="col">Version {theme.version}</th><th scope="col">Report in ARP</th></tr></thead>
-                <tbody>{shown.map(({ company, from, to }) => <tr key={company.company_id}><th scope="row">{company.name}</th><td>{from}</td><td>{to}</td><td><Report company={company} /></td></tr>)}</tbody>
+                <tbody>{shown.map(({ company, from, to }) => <tr key={company.company_id}><th scope="row"><CompanyCell company={company.company_id} name={company.name} /></th><td>{from}</td><td>{to}</td><td><Report company={company} /></td></tr>)}</tbody>
               </table>
             )}
           </SearchList>

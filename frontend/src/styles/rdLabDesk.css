@@ -64,7 +64,7 @@
 .desk-table tr[data-opens] { cursor: pointer; }
 .desk-table tr[data-opens]:hover { background: var(--arp-hover); }
 .desk-table tr[aria-selected="true"], .desk-table tr[aria-selected="true"]:hover { background: var(--arp-sel); }
-.desk-page.scr-page .desk-table .desk-name { display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 500; text-align: left; white-space: normal; }
+.desk-page.scr-page .desk-table .desk-name { display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 500; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .desk-two { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .desk-table td[data-status="not_found"] { color: var(--arp-ink3); }
 .desk-table td[data-status="reading"] { color: var(--arp-run); }

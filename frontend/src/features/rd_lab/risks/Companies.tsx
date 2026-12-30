@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CompanyCell } from "../../../components/ui/CompanyLogo";
 import { ScreenHead } from "../../../components/ScreenHead";
 import type { Company } from "./api";
 import { number, type Risks } from "./model";
@@ -44,7 +45,7 @@ const CompanyTable = ({ shown }: { shown: Company[] }) => (
   <div className="tb-table-wrap" data-long="true">
     <table className="tb-table" aria-label="Companies">
       <thead><tr><th>Company</th><th className="rs-wide">Sector</th><th className="tb-number">Risks named</th><th>Report</th></tr></thead>
-      <tbody>{shown.map((c) => <tr key={c.company_id}><td><a href={companyHref(c.company_id)}>{c.name}</a></td><td className="rs-wide">{c.sector}</td><td className="tb-number">{c.names.length}</td><td><Report url={c.url}>SEC</Report></td></tr>)}</tbody>
+      <tbody>{shown.map((c) => <tr key={c.company_id}><td><CompanyCell company={c.company_id} name={c.name}><a href={companyHref(c.company_id)}>{c.name}</a></CompanyCell></td><td className="rs-wide">{c.sector}</td><td className="tb-number">{c.names.length}</td><td><Report url={c.url}>SEC</Report></td></tr>)}</tbody>
     </table>
     {!shown.length && <p className="muted">No company found.</p>}
   </div>

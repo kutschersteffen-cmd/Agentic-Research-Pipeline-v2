@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Avatar } from "../../../components/ui/Avatar";
+import { CompanyLogo } from "../../../components/ui/CompanyLogo";
 import { SidePanel } from "../../../components/workbench/SidePanel";
 import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
@@ -22,7 +22,7 @@ function Head({ company: c }: { company: Listed }) {
   return (
     <>
       <div className="dk-who">
-        <Avatar name={c.name} />
+        <CompanyLogo company={c.company_uuid} name={c.name} size="page" />
         <p>{c.sector || "No sector"}<br /><span className="muted">{c.region}</span></p>
         <a href={`#/companies/${encodeURIComponent(c.company_uuid)}/stewardship`}>Stewardship page</a>
       </div>

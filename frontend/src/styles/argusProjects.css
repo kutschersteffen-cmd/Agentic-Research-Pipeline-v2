@@ -583,7 +583,7 @@ h3.aprj-sub { margin-top: 20px; }
 .aprj-back {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 4px 14px;
   margin: 0;
   font-size: 13px;
@@ -932,9 +932,9 @@ h3.aprj-sub { margin-top: 20px; }
 
   /* The company column leaves room for a value beside it. */
   .ag-pd-main .aprj .aprj-results table.plain-table th[scope="row"] {
-    width: 40vw;
-    min-width: 40vw;
-    max-width: 40vw;
+    width: 47vw;
+    min-width: 47vw;
+    max-width: 47vw;
     white-space: normal;
     overflow-wrap: anywhere;
   }
