@@ -42,6 +42,8 @@ def _typed(text: str, *, raw="39,968", unit="In millions", quote="Net sales $ 39
     (COVER_10K + "The Canadian dollar is our currency. Notes (US$ in millions)", None),  # one table's header against another dollar
     (COVER_10K + "Prices are stated in U.S. dollars per barrel. ($Cdn in millions)", None),
     (COVER_10K + "All dollars are Canadian.", None),
+    ("Statements are presented in Indian Rupees. $ denotes US$.", "INR"),  # which dollar "$" is, not the report's currency
+    (CANADIAN + "$ means U.S. dollars.", None),
     ("Our bonds are denominated in U.S. dollars.", None),  # says nothing about the report's own amounts
     ("x" * 6000 + "see our Form 10-K", None),
     ("", None),
@@ -107,3 +109,9 @@ def test_a_row_without_a_sign_takes_the_only_one_of_its_passage(passage_id):
 
 def test_a_dollar_named_in_the_unit_wins():
     assert _typed(CANADIAN, unit="U.S. dollars in millions").canonical_unit == "USD"
+
+
+def test_crore_in_a_report_in_rupees_is_in_rupees_though_the_pdf_lost_the_sign():
+    report = "The Financial Statements are presented in Indian Rupees."
+    assert _typed(report, unit="(I in crore)", quote="Revenue 39,968").canonical_unit == "INR"
+    assert _typed("", unit="(I in crore)", quote="Revenue 39,968").canonical_unit is None
