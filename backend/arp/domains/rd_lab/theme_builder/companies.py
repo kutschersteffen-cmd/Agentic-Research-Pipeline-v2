@@ -165,6 +165,8 @@ def _online(ref: CompanyRef, esef: bool, cut_off: str | None = None) -> Filing |
 
 
 def _is_new(filing: Filing, rating: CompanyRating) -> bool:
+    if rating.not_read == "known_only":  # rated without a report: any report is news
+        return True
     return filing.added_at is not None and filing.added_at.isoformat()[:19] > rating.rated_at[:19]
 
 

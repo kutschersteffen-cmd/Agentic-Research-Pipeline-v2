@@ -250,6 +250,18 @@ def test_the_applied_list_says_a_company_without_a_filing_has_no_report_even_if_
     assert (entries["E"], entries["A"], entries["F"]) == (False, True, False)
 
 
+def test_a_company_rated_without_a_report_is_to_be_read_when_a_report_comes_in_whatever_its_date(pg, monkeypatch, tmp_path):  # AC-32
+    rating = ratings_module.CompanyRating(company_id="E", name="E", run_id="r", rated_at="2027-03-01T10:00:00", activity_id="a", activity="a", rating="None",
+                                          confidence=0.0, rationale="x", not_read="known_only", decision="open")
+    monkeypatch.setattr(companies_module, "hits_of", lambda refs, *_a: ({c.company_id: Hits() for c in refs}, {c.company_id: set() for c in refs}))
+    monkeypatch.setattr(companies_module, "latest_filings", lambda ids, cut_off=None: {})
+    monkeypatch.setattr(companies_module, "_on_disk", lambda _d, _c: Filing(title="Annual report 2027"))  # a file, no date of arrival
+    listed = companies_module.company_list([CompanyRef(company_id="E", name="E")], CompanyScope(), Rated([rating], ["E"]), None, documents_dir=tmp_path,
+                                           esef=False, activities=1, reported_revenue_default=False, words=WORDS)
+    assert [(r.action, r.filing) for r in listed.rows] == [("read", "Annual report 2027")]
+    assert not companies_module._is_new(Filing(title="x"), rating.model_copy(update={"not_read": "not_found"}))
+
+
 def test_a_company_whose_only_report_is_later_than_the_cut_off_stays_missing(pg, monkeypatch, tmp_path):  # AC-33
     monkeypatch.setattr(companies_module, "hits_of", lambda refs, *_a: ({c.company_id: Hits(segment_names=[SEGMENT]) for c in refs}, {c.company_id: set() for c in refs}))
     monkeypatch.setattr(companies_module, "latest_filings", lambda ids, cut_off=None: {} if cut_off else {"E": Filing(title="Annual report 2027")})
