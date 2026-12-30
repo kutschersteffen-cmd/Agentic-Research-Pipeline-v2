@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { codesShown, shortTitle, sameSettings, toggledCode, toggledValues } from "../src/pages/theme-builder/settingsLogic.ts";
 import type { FullScope } from "../src/pages/theme-builder/themeApi.ts";
 
-const SCOPE: FullScope = { source_id: "p1", regions: [], sectors: [], industry_codes: [], without_code: true, search_words: true, passages: 12, reported_revenue: null, company_reading: true, check_anyway: [], read_again: false, profile: null, study: null };
+const SCOPE: FullScope = { source_id: "p1", regions: [], sectors: [], industry_codes: [], without_code: true, search_words: true, passages: 12, reported_revenue: null, company_reading: true, link_types: true, links: null, check_anyway: [], read_again: false, profile: null, study: null };
 const CODES = codesShown([{ code: "27", count: 2, title: "x" }, { code: "28", count: 2, title: "y" }, { code: "35", count: 1, title: "z" }], []);
 
 test("saves nothing when every value is on, and keeps the last one on (AC-35)", () => {
@@ -36,4 +36,7 @@ test("shortens a title", () => {
 test("compares lists without their order", () => {
   assert.equal(sameSettings({ ...SCOPE, regions: ["a", "b"] }, { ...SCOPE, regions: ["b", "a"] }), true);
   assert.equal(sameSettings(SCOPE, { ...SCOPE, passages: 24 }), false);
+  assert.equal(sameSettings(SCOPE, { ...SCOPE, link_types: false }), false);
+  assert.equal(sameSettings(SCOPE, { ...SCOPE, links: ["makes"] }), false);
+  assert.equal(sameSettings({ ...SCOPE, links: ["makes", "uses"] }, { ...SCOPE, links: ["uses", "makes"] }), true);
 });

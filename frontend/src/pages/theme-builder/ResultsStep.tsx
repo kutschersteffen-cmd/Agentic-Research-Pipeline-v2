@@ -3,7 +3,7 @@ import { useCallback, useDeferredValue, useEffect, useRef, useState } from "reac
 import { saveBlob } from "../../api/client";
 import { stepHref } from "./address";
 import { Failure, Field, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
-import { RatingEvidence } from "./RatingEvidence";
+import { HowLinked, RatingEvidence } from "./RatingEvidence";
 import { EXPOSURE, TIERS, isUnclear, notRead, ratingCounts } from "./RatingCells";
 import { RatingsList } from "./RatingsList";
 import { ReadingPanel, whyUnclear } from "./ReadingView";
@@ -44,7 +44,7 @@ function ApprovedTheme({ theme, onSendUniverse }: { theme: ThemeState; onSendUni
 const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
 const UNDERWAY = new Set<string>(["pending", "running"]);
 
-function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOwn: boolean) {
+function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOwn: boolean, noRatings: boolean) {
   const { state, sent_at } = theme.ratings;
   if (sent_at) return "This theme is done. A new filing shows up under Themes & Radar.";
   if (state === "approved") return "The ratings are approved and the list is saved. Send it to the project Themes in Argus, which keeps the numbers up to date.";
@@ -52,6 +52,7 @@ function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOw
   if (!complete && theme.ratings.unclear > 0) return "Some assignments are still open, so the list is not complete. Decide them before you submit the ratings.";
   if (!complete) return "The run is not finished, so the list is not complete. Finish the run before you submit the ratings.";
   if (state === "sent_back") return "The approver sent the ratings back. Change them, then submit them again.";
+  if (noRatings) return "Nobody has a rating yet.";
   return "Each company has a rating for how much it does in this theme. Open the source to check it, correct it if it is wrong, then submit the ratings.";
 }
 
@@ -113,7 +114,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const just = rows.find((r) => r.company_id === saved && r.correction);
   const reading = useReading(ref, row);
   return (
-    <StepPage title="Results" theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, mine, approvesOwn)} actions={<>
+    <StepPage title="Results" theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, mine, approvesOwn, noRatings)} actions={<>
       {editable && <a className="button-link secondary" href={stepHref("companies", ref)}><Icon name="Back" />Back</a>}
       {editable && !noRatings && <button type="button" disabled={!complete || unrated.length > 0 || unclearRows.length > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
       {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
@@ -150,7 +151,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
       {searching ? <FindList companies={entries} text={looked} selected={picked && "id" in picked ? picked.id : undefined} onDetails={details} />
         : field ? <StopList theme={theme} field={field} selected={picked && "id" in picked ? picked.id : undefined} onDetails={details} onShowAll={noRatings ? undefined : () => setChoice(null)} search={!finder} />
         : !noRatings && <RatingsList
-          rows={ofOutcome ? rows.filter((r) => ofOutcome.has(r.company_id)) : shown} of={rows.length} search={!finder} selected={row} canCorrect={(r) => editable && inList(r)}
+          rows={ofOutcome ? rows.filter((r) => ofOutcome.has(r.company_id)) : shown} of={rows.length} search={!finder} links={rows.some((r) => r.links != null)} selected={row} canCorrect={(r) => editable && inList(r)}
           onSource={(r) => pick({ kind: "source", id: r.company_id })} onCorrect={(r) => pick({ kind: "correct", id: r.company_id })}
           head={choice?.kind === "outcome"
             ? <div className="tb-actions"><h3>{OUTCOME_NAMES[choice.outcome]}: {ofOutcome!.size}</h3><button type="button" className="secondary" onClick={() => setChoice(null)}>Show all ratings</button></div>
@@ -198,6 +199,7 @@ function SourcePanel({ row, way, withFilters, reading, onCorrect, onClose }: { r
     <>
       <p>{!notRead(row) && `Confidence ${Math.round(row.confidence * 100)}%. `}Activity: {row.activity}.</p>
       <RatingEvidence rating={row} reason={notRead(row) ? "What ARP did" : "Why ARP rated it so"} />
+      <HowLinked rating={row} />
     </>
   );
   return (
@@ -223,7 +225,7 @@ function CorrectPanel({ row, reading, busy, error, onSave, onClose }: { row: Com
   const [nonPublic, setNonPublic] = useState(row.correction?.non_public ?? false);
   return (
     <SidePanel title={unclear ? `Choose the exposure of ${row.name}` : `Correct ${row.name}`} onClose={onClose}>
-      {unclear && <p>{whyUnclear(row)}</p>}
+      {unclear && <p>{row.risks == null ? row.rationale : whyUnclear(row)}</p>}
       <Field label="New exposure">
         <select value={rating} onChange={(e) => setRating(e.target.value as Tier | "")}>
           {unclear && <option value="" disabled>Choose a level</option>}

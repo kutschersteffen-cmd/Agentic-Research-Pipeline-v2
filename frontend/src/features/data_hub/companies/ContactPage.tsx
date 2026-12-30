@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CompanyLogo } from "../../../components/ui/CompanyLogo";
 import { PANEL_DOCKED, useContextSelection, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import { dayMonth } from "../../../lib/issuer360";
 import { useMe } from "../../../lib/reviewer";
@@ -154,7 +155,7 @@ export function ContactPage({ companyRef, contactId }: { companyRef: string; con
   const error = ledger.error ?? page.error ?? meetings.error;
   return (
     <div className="page wb-page">
-      <header className="page-bar"><h1>{head?.name ?? "Company"}</h1></header>
+      <header className="page-bar">{head && <CompanyLogo company={head.id} name={head.name} size="page" />}<h1>{head?.name ?? "Company"}</h1></header>
       {error ? <p className="error-text" role="alert">{apiMessage(error)}</p>
         : !head || !page.data || !meetings.data ? <p className="muted loading" role="status">Loading…</p>
         : <Loaded companyRef={companyRef} companyId={head.id} name={head.name} page={page.data} meetings={meetings.data} contactId={contactId} />}

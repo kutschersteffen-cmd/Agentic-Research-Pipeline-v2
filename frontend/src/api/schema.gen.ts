@@ -3742,6 +3742,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company-logos/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query Company Logos
+         * @description The logo of each company, under the ref it was asked for with. A company without a logo is not in the answer.
+         */
+        post: operations["query_company_logos_api_company_logos_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/company-risks": {
         parameters: {
             query?: never;
@@ -19013,6 +19033,31 @@ export interface components {
             runs: {
                 [key: string]: string;
             };
+        };
+        /** CompanyLogo */
+        CompanyLogo: {
+            /**
+             * Image
+             * @description A data: address, because an <img> address cannot carry the sign-in header.
+             */
+            image: string;
+            /** Wide */
+            wide: boolean;
+        };
+        /** CompanyLogos */
+        CompanyLogos: {
+            /** Logos */
+            logos: {
+                [key: string]: components["schemas"]["CompanyLogo"];
+            };
+        };
+        /** CompanyLogosQuery */
+        CompanyLogosQuery: {
+            /**
+             * Companies
+             * @description Registry ids, older company keys or ISINs.
+             */
+            companies: string[];
         };
         /** CompanyEffect */
         CompanyEffect: {
@@ -54941,6 +54986,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["arp__db__company_ledger_models__CompanyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_company_logos_api_company_logos_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyLogosQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyLogos"];
                 };
             };
             /** @description Validation Error */

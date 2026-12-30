@@ -6427,6 +6427,60 @@
     "title": "ExtractStarted",
     "type": "object"
    },
+   "CompanyLogo": {
+    "properties": {
+     "image": {
+      "description": "A data: address, because an <img> address cannot carry the sign-in header.",
+      "title": "Image",
+      "type": "string"
+     },
+     "wide": {
+      "title": "Wide",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "image",
+     "wide"
+    ],
+    "title": "CompanyLogo",
+    "type": "object"
+   },
+   "CompanyLogos": {
+    "properties": {
+     "logos": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/CompanyLogo"
+      },
+      "title": "Logos",
+      "type": "object"
+     }
+    },
+    "required": [
+     "logos"
+    ],
+    "title": "CompanyLogos",
+    "type": "object"
+   },
+   "CompanyLogosQuery": {
+    "properties": {
+     "companies": {
+      "description": "Registry ids, older company keys or ISINs.",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Companies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies"
+    ],
+    "title": "CompanyLogosQuery",
+    "type": "object"
+   },
    "CompanyEffect": {
     "properties": {
      "company": {
@@ -100442,6 +100496,48 @@
      }
     },
     "summary": "Get Company List",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/company-logos/query": {
+   "post": {
+    "description": "The logo of each company, under the ref it was asked for with. A company without a logo is not in the answer.",
+    "operationId": "query_company_logos_api_company_logos_query_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyLogosQuery"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyLogos"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Query Company Logos",
     "tags": [
      "companies"
     ]

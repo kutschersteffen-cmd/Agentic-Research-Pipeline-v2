@@ -41,13 +41,14 @@ export function toggledCode(shown: CodeCount[], scope: FullScope, code: string |
   return codes.length === all.length && withoutCode ? { industry_codes: [], without_code: true } : { industry_codes: codes, without_code: withoutCode };
 }
 
-type Settings = Pick<CompanyScope, "regions" | "sectors" | "industry_codes" | "without_code" | "search_words" | "passages" | "reported_revenue" | "company_reading">;
+type Settings = Pick<CompanyScope, "regions" | "sectors" | "industry_codes" | "without_code" | "search_words" | "passages" | "reported_revenue" | "company_reading" | "link_types" | "links">;
 const same = (a: string[] = [], b: string[] = []) => a.length === b.length && [...a].sort().every((v, i) => v === [...b].sort()[i]);
 
 /** Whether the settings of the page are the ones that were saved. */
 export const sameSettings = (a: Settings, b: Settings): boolean =>
   same(a.regions, b.regions) && same(a.sectors, b.sectors) && same(a.industry_codes, b.industry_codes) && a.without_code === b.without_code &&
-  a.search_words === b.search_words && a.passages === b.passages && a.reported_revenue === b.reported_revenue && a.company_reading === b.company_reading;
+  a.search_words === b.search_words && a.passages === b.passages && a.reported_revenue === b.reported_revenue && a.company_reading === b.company_reading &&
+  a.link_types === b.link_types && same(a.links ?? [], b.links ?? []) && (a.links == null) === (b.links == null);
 
 export const profileChanged = (scope: FullScope, profile: ThemeProfile | undefined): boolean => !!profile && !sameSettings(scope, profile.settings);
 

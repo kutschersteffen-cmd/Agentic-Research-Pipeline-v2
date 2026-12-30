@@ -3,13 +3,16 @@ import { Icon } from "../../components/Icon";
 import { Switch } from "../../components/ui/Switch";
 import { count } from "./parts";
 import { codesShown, shortTitle, toggledCode, toggledValues, valuesOn, withSaved, type Patch } from "./settingsLogic";
-import type { FullScope, ThemeCompanies } from "./themeApi";
+import { AS_THEME_SAYS, LINK_NAMES, LINK_TYPES, clickedLink, leftOutByLinks } from "./linkTypes";
+import type { CompanyRating, FullScope, ThemeCompanies } from "./themeApi";
 
 type Source = { source_id: string; name: string; company_count?: number | null };
 type Props = {
   list: ThemeCompanies; scope: FullScope; sources: Source[]; disabled: boolean;
   /** The ratings of the last run that no search word led to; null while nothing was rated. */
   noSearchWord: number | null;
+  /** The ratings of the last run, for what a choice of links would leave out. */
+  ratings?: CompanyRating[];
   onChange: (patch: Patch) => void;
 };
 
@@ -37,7 +40,7 @@ function Values({ label, all, saved, disabled, onChange }: { label: string; all:
 }
 
 /** The choices of a run in two groups: who can be checked, and how ARP reads and rates them. A change is saved at once. */
-export function SettingsTable({ list, scope, sources, disabled, noSearchWord, onChange }: Props) {
+export function SettingsTable({ list, scope, sources, disabled, noSearchWord, ratings, onChange }: Props) {
   const left = (by: string) => list.left_out.filter((c) => c.by === by).length;
   const codes = codesShown(list.industry_codes, scope.industry_codes);
   // "Must match" with every code on saves nothing, so the page keeps the choice until it is reloaded.
@@ -78,6 +81,21 @@ export function SettingsTable({ list, scope, sources, disabled, noSearchWord, on
         ), left("industry_code"))}
         {row("Report", "Always", list.rows.filter((r) => r.action === "missing").length)}
         {group("2. How ARP reads and rates them")}
+        {row("Type of link", (
+          <>
+            <small className="muted">Which links count as being in the theme</small>
+            <div className="chips" role="group" aria-label="Type of link">
+              <Toggle on={scope.links == null} disabled={disabled} onClick={() => { const patch = clickedLink(scope.links, "theme"); if (patch) onChange(patch); }}>{AS_THEME_SAYS}</Toggle>
+              {LINK_TYPES.map((t) => <Toggle key={t} on={scope.links?.includes(t) ?? false} disabled={disabled} onClick={() => { const patch = clickedLink(scope.links, t); if (patch) onChange(patch); }}>{LINK_NAMES[t]}</Toggle>)}
+            </div>
+          </>
+        ), leftOutByLinks(ratings, scope.links))}
+        {row("Read the type of link", (
+          <div className="tb-switch-hint">
+            <Switch label="Read the type of link" on={scope.link_types} disabled={disabled} onChange={(link_types) => onChange({ link_types })} />
+            <small className="muted">One more model call per company</small>
+          </div>
+        ))}
         {row("Search words", <Choice label="Search words" value={scope.search_words ? "match" : "off"} options={[["off", "Off"], ["match", "Must match"]]} disabled={disabled} onChange={(v) => onChange({ search_words: v === "match" })} />,
           !scope.search_words ? "–" : noSearchWord === null ? "Known after a run" : `${noSearchWord} in the last run`)}
         {row("Passages per activity", <Choice label="Passages per activity" value={scope.passages} options={[[6, "6"], [12, "12"], [24, "24"]]} disabled={disabled} onChange={(passages) => onChange({ passages })} />)}
