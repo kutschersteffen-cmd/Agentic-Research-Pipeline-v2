@@ -72,9 +72,11 @@ export function DeliveryTab({ theme, onSendUniverse }: { theme: ThemeState; onSe
       </div>
       <Failure of={step.error ?? accept.error} />
       {editable && lines.length > 0 && (
-        <ul className="tl-open" aria-label="What is still open">
-          {lines.map((l) => <li key={l.text}><Note tone="warn" action={<a className="button-link secondary" href={tabHref(ref, l.tab)}>{l.tab === "changes" ? "Go to Changes" : "Go to Review"}</a>}>{l.text}</Note></li>)}
-        </ul>
+        <Note tone="warn">
+          <ul className="tl-open" aria-label="What is still open">
+            {lines.map((l) => <li key={l.text}><span>{l.text}</span><a className="button-link secondary" href={tabHref(ref, l.tab)}>{l.tab === "changes" ? "Go to Changes" : "Go to Review"}</a></li>)}
+          </ul>
+        </Note>
       )}
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Overview.</Note>}

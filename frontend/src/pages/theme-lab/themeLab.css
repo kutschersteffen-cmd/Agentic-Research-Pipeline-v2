@@ -23,6 +23,7 @@
 .tl-changes .tl-decide { white-space: nowrap; text-align: right; }
 .tl-changes .tl-decide > * + * { margin-left: 8px; }
 .tl-open { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.tl-open li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 .tl-quarters { display: flex; flex-direction: column; gap: 10px; }
 @media (max-width: 860px) {
   .tl-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
