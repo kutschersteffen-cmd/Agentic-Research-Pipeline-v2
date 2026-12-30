@@ -29,7 +29,7 @@ const GROUP = { name: "Industry", choices: ["Energy trading", "Power generation"
 const caseOf = (state: string, over: Partial<CalcCase> = {}): CalcCase => ({ case_id: "k1", company_id: "b", year: 2025, state, author: "Alice", reason: "Checked", body: { values: { ft: { own: 5000000, source: "Report" } } },
   note: null, decided_by: null, result: row("b", { value: 25.2 }), ...over }) as CalcCase;
 
-interface World { role: string; group: unknown; rows: CalcResult[]; cases: CalcCase[]; calls: string[]; me: object; conflict: boolean; draft: unknown; objects?: boolean }
+interface World { role: string; group: unknown; rows: CalcResult[]; cases: CalcCase[]; calls: string[]; me: object; conflict: boolean; draft: unknown; objects?: boolean; previewed?: CalcResult[] }
 
 function stub(over: Partial<World> = {}): World {
   const w: World = { role: "analyst", group: null, rows: [row("a"), row("b")], cases: [], calls: [], me: {}, conflict: false, draft: null, ...over };
@@ -48,7 +48,7 @@ function stub(over: Partial<World> = {}): World {
     if (path === `${P}/calculations/c1` && method === "GET")
       return json({ calculation_id: "c1", rev: 2, name: "Renewable share", unit: "%", released: released(), draft: w.draft, suggestion: null, versions: [{ version: 1, body: released(), released_by: "u1", released_at: "2026-12-29T10:00:00Z" }], years: [2025], inputs: [] });
     if (path === `${P}/calculations/c1/draft` && w.conflict) return json({ detail: "Someone else changed this calculation. Load it again." }, 409);
-    if (path === `${P}/calculations/c1/try`) return json({ errors: [null], works_for: [2], rows: w.rows });
+    if (path === `${P}/calculations/c1/try`) return json({ errors: [null], works_for: [2], rows: w.previewed && text.includes('"case":{') ? w.previewed : w.rows });
     if (path === `${P}/calculations/c1/results`) return json({ year: 2025, rows: w.rows });
     if (path === `${P}/calculations/c1/values`)
       return json({ fields: [{ field_id: "ft", name: "Total energy use", year: 2025, values: [
@@ -245,6 +245,17 @@ describe("the case in the panel", () => {
     const total = await inputRow("Total energy use");
     expect(total.getByText("Several objects have a value: choose one below")).toBeTruthy();
     expect(total.queryByText("Not found in the report")).toBeNull();
+  });
+  it("keeps the stored state in the state line while the preview is not about a check", async () => {
+    const objects = [{ type_id: "energy", name: "Energy use", chosen: null, options: ["Beta SE", "Beta AG"] }];
+    const refused = "Several objects of Energy use: Beta AG, Beta SE. Choose one.";
+    const w = stub({ rows: [row("a"), row("b", { state: "refused", value: null, reason: refused, objects })], previewed: [row("a"), row("b", { objects })] }); // the preview: calculated
+    mount();
+    const choice = await (await panel()).findByRole("combobox", { name: "Which object" });
+    await pickIn(choice, "Beta AG");
+    await waitFor(() => expect(w.calls.some((c) => c.startsWith("POST /c1/try") && c.includes("Beta AG"))).toBe(true));
+    await waitFor(() => expect(document.querySelector(".calc-panel .calc-state")?.textContent).toContain(refused));
+    expect(document.querySelector(".calc-panel .calc-state")?.textContent).not.toContain("Calculated");
   });
   it("lets a person choose which object counts, as a case", async () => {
     const objects = [{ type_id: "energy", name: "Energy use", chosen: "Beta SE", options: ["Beta SE", "Beta AG, a name that is much too long to fit on one line of the panel"] }];

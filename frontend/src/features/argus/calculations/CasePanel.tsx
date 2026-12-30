@@ -56,7 +56,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
   });
   // The check shown is the first one the case does not accept; once something is changed it is the preview's, and while that loads there is none.
   const shown = touched !== null && ready ? own : result;
-  const view = shown ?? result; // what the state line says: the same row as the check below it
+  const view = shown && (shown.state === "check" || result.state === "check") ? shown : result; // the state line follows the preview only where a check stands: it is the same row as the check below it
   const check = shown?.state === "check" && shown.reason && !form.accepted.includes(shown.reason) ? shown.reason : null;
   const changedAfter = !!check && check.endsWith(CHANGED_AFTER); // settled by saving the case again, never accepted
   const accept = canEdit && check && !changedAfter ? check : null;
