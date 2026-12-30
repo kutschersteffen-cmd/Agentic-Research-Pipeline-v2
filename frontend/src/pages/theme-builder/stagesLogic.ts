@@ -51,7 +51,7 @@ export const reasonLines = (f: Field): string[] => (f.reasons.length === 1 ? [f.
 /** The companies with this outcome, the heading of their list included. */
 export const withOutcome = (companies: StageCompany[], o: Outcome) => companies.filter((c) => c.outcome === o);
 
-export const MAX_DOTS = 1500;
+const MAX_DOTS = 1500;
 /** How many companies one dot stands for. */
 export const dotUnit = (all: number) => Math.max(1, Math.ceil(all / MAX_DOTS));
 export const dotsOf = (n: number, unit: number) => Math.ceil(n / unit);
@@ -76,7 +76,8 @@ export function layout(all: number, inside: number, go: number): Dot[] {
   for (let k = 0; k < 200; k++) {
     points = [];
     let column = 0;
-    for (let x = s / 2 + 2; x < WIDTH - 3; x += s * 0.92, column++) {
+    const edge = Math.min(6, s * 0.33) + 1;
+    for (let x = s / 2 + 2; x <= WIDTH - edge; x += s * 0.92, column++) {
       const q = half(x);
       const m = Math.max(1, Math.floor((2 * q) / s));
       for (let j = 0; j < m; j++) points.push({ x, y: (j - (m - 1) / 2 + (column % 2 ? 0.22 : -0.22) * (m > 1 ? 1 : 0)) * s, q });
@@ -112,8 +113,9 @@ export function wayOf(c: StageCompany, withFilters: boolean): { steps: string[];
   return { steps, stop: null };
 }
 
-/** The line under the heading: where the settings come from and what they are. `wordsMustMatch`: what the newest run used; null before a run. */
-export function settingsLine(scope: FullScope, profile: ThemeProfile | undefined, wordsMustMatch: boolean | null): string {
+/** The line under the heading: where the settings come from and what they are. `profile`: null while the profiles are being read (nothing is said about a change yet), undefined if it no longer exists.
+ * `wordsMustMatch`: what the newest run used; null before a run. */
+export function settingsLine(scope: FullScope, profile: ThemeProfile | undefined | null, wordsMustMatch: boolean | null): string {
   const codes = scope.industry_codes.length === 0 && scope.without_code ? "all industry codes" : `industry codes: ${[...scope.industry_codes, ...(scope.without_code ? ["no code"] : [])].join(", ")}`;
   const parts = [
     scope.regions.length ? `regions: ${scope.regions.join(", ")}` : "all regions",
@@ -121,6 +123,6 @@ export function settingsLine(scope: FullScope, profile: ThemeProfile | undefined
     codes,
     wordsMustMatch === false ? "the model reads all reports" : "search words must match",
   ];
-  const head = scope.profile ? (profile && !profileChanged(scope, profile) ? `Profile “${scope.profile}”:` : `Profile “${scope.profile}” (changed):`) : "Settings:";
+  const head = scope.profile ? (profile === null || (profile && !profileChanged(scope, profile)) ? `Profile “${scope.profile}”:` : `Profile “${scope.profile}” (changed):`) : "Settings:";
   return `${head} ${parts.join(", ")}.`;
 }

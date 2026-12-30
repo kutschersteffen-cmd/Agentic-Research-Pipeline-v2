@@ -23,13 +23,13 @@ const NOTE: Partial<Record<Field["stage"], string>> = {
 };
 
 /** The companies that stopped at one stage, each with its reason. */
-export function StopList({ theme, field, selected, onDetails, onShowAll }: Details & { theme: ThemeState; field: Field; onShowAll: () => void }) {
+export function StopList({ theme, field, selected, onDetails, onShowAll, search }: Details & { theme: ThemeState; field: Field; onShowAll?: () => void; search: boolean }) {
   const note = NOTE[field.stage];
   return (
     <section className="tb-section">
-      <div className="tb-section-head"><h3>{STAGE_NAMES[field.stage]}: {field.button}</h3><button type="button" className="secondary" onClick={onShowAll}>Show all ratings</button></div>
+      <div className="tb-section-head"><h3>{STAGE_NAMES[field.stage]}: {field.button}</h3>{onShowAll && <button type="button" className="secondary" onClick={onShowAll}>Show all ratings</button>}</div>
       {note && <p>{note} <a href={stepHref("companies", refOf(theme))}>Go to Companies</a></p>}
-      <ListWindow rows={field.out} name={(c) => c.name} find="Find a company">{(found) => (
+      <ListWindow rows={field.out} name={(c) => c.name} find="Find a company" search={search}>{(found) => (
         <table className="tb-table phone-rows" aria-label="Companies">
           <Head stage={false} />
           <tbody>
@@ -45,10 +45,14 @@ export function StopList({ theme, field, selected, onDetails, onShowAll }: Detai
   );
 }
 
+/** Rows drawn at most: a few thousand rows, each with a button, take a second to draw after one letter. */
+const SHOWN = 200;
+
 /** Every company of the run that fits the words in the search field, at whatever stage it stands. */
 export function FindList({ companies, text, selected, onDetails }: Details & { companies: StageCompany[]; text: string }) {
   const words = text.trim().toLowerCase();
-  const found = companies.filter((c) => c.name.toLowerCase().includes(words));
+  const all = companies.filter((c) => c.name.toLowerCase().includes(words));
+  const found = all.slice(0, SHOWN);
   return (
     <div className="tb-table-wrap" data-long>
       <table className="tb-table phone-rows" aria-label="Companies of the run">
@@ -61,6 +65,7 @@ export function FindList({ companies, text, selected, onDetails }: Details & { c
           ))}
         </tbody>
       </table>
+      {all.length > SHOWN && <p className="muted">The first {SHOWN} of {all.length.toLocaleString("en-US")} companies. Type more of the name to narrow the list.</p>}
       {found.length === 0 && <p className="muted">Nothing found for “{text.trim()}”.</p>}
     </div>
   );

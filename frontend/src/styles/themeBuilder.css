@@ -210,7 +210,7 @@
 .tb-go { fill: var(--cat-1); }
 .tb-stop { fill: var(--arp-ink3); opacity: 0.55; }
 .tb-ring { fill: none; stroke: var(--arp-ink); stroke-width: 2; pointer-events: none; }
-:root:root .tb-drop, :root:root .tb-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; height: auto; min-height: 0; padding: 8px 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: none; color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
+:root:root .tb-drop, :root:root .tb-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; white-space: normal; width: 100%; height: auto; min-height: 0; padding: 8px 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: none; color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
 :root:root .tb-drop:hover:not(:disabled), :root:root .tb-card:hover { background: var(--arp-hover); }
 :root:root .tb-drop[aria-pressed="true"], :root:root .tb-card[aria-pressed="true"] { border-color: var(--arp-btn); background: var(--arp-sel); }
 :root:root .tb-drop:disabled { color: var(--arp-ink2); cursor: default; opacity: 1; }

@@ -13,6 +13,15 @@ describe("the dots of a field", () => {
     expect(dots.filter((d) => d.go).length).toBe(go);
     expect(dots.every((d) => d.x > 0 && d.x < 240 && d.y > 0 && d.y < 220)).toBe(true);
   });
+  it.each([1, 7, 498, 1500])("keeps every dot whole inside the field (%i companies)", (n) => {
+    const dots = layout(n + 10, n, Math.floor(n / 2));
+    expect(dots.every((d) => d.x - d.r >= 0 && d.x + d.r <= 240 && d.y - d.r >= 0 && d.y + d.r <= 220)).toBe(true);
+  });
+  it("gives a small group its own dot at 5,000 companies, each group rounded up (AC-39)", () => {
+    const [go, out] = [dotsOf(1247, 4), dotsOf(3, 4)];
+    const dots = layout(dotsOf(5000, 4), go + out, go);
+    expect(dots.filter((d) => !d.go).length).toBe(1);
+  });
   it("lets one dot stand for several companies above 1,500 (AC-39)", () => {
     expect([dotUnit(1500), dotUnit(1501), dotUnit(5000)]).toEqual([1, 2, 4]);
     expect(dotsOf(5000, 4)).toBe(1250);
@@ -34,6 +43,7 @@ describe("the line with the settings (AC-50, AC-53)", () => {
     expect(settingsLine({ ...SCOPE, sectors: ["Industrials"], profile: "Narrow" }, { name: "Narrow", built_in: false, saved_at: null, saved_by: null, settings: { ...SCOPE, sectors: ["Industrials"] } }, true))
       .toBe("Profile “Narrow”: all regions, sectors: Industrials, all industry codes, search words must match.");
     expect(settingsLine({ ...SCOPE, industry_codes: ["27", "28"], without_code: false, regions: ["Europe"] }, undefined, false)).toBe("Settings: regions: Europe, all sectors, industry codes: 27, 28, the model reads all reports.");
+    expect(settingsLine({ ...SCOPE, profile: "Standard" }, null, null)).toBe("Profile “Standard”: all regions, all sectors, all industry codes, search words must match.");
     expect(settingsLine({ ...SCOPE, profile: "Gone" }, undefined, null)).toBe("Profile “Gone” (changed): all regions, all sectors, all industry codes, search words must match.");
   });
 });

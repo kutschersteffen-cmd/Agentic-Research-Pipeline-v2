@@ -1263,7 +1263,7 @@ describe("step 5, Results, how the list came about", () => {
     open("#/rdLab/results/t1/1");
     await click("Table");
     const row = (await screen.findByRole("row", { name: /Search words/ })).querySelectorAll("td");
-    expect([...row].map((c) => c.textContent)).toEqual(["11", "5", "No search word in the report: 5", "6"]);
+    expect([...row].map((c) => c.textContent)).toEqual(["11", "5", "No search word in the report", "6"]);
   });
   it("shows the way of a company through the stages, with and without a rating (AC-33, AC-34)", async () => {
     open("#/rdLab/results/t1/1");
@@ -1304,6 +1304,38 @@ describe("step 5, Results, how the list came about", () => {
     answers[`GET ${T}/stages`] = stages(many(5000));
     open("#/rdLab/results/t1/1");
     expect(await screen.findByText("One dot is 4 companies.")).toBeTruthy();
+  });
+  it("keeps the stage chosen when a second grey dot of it is clicked; only the button takes it back (AC-40)", async () => {
+    open("#/rdLab/results/t1/1");
+    const dots = (await section()).querySelectorAll("svg.tb-dots")[1].querySelectorAll("circle.tb-stop");
+    expect(dots.length).toBe(5);
+    fireEvent.click(dots[0]);
+    fireEvent.click(dots[1]);
+    expect((await screen.findByRole("button", { name: /5 dropped out/ })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("heading", { name: /Search words: 5 dropped out/ })).toBeTruthy();
+    await click(/5 dropped out/);
+    expect(screen.getByRole("button", { name: /5 dropped out/ }).getAttribute("aria-pressed")).toBe("false");
+  });
+  it("shows the error, not 'no finished run', when nobody has a rating and the stages cannot be read (AC-44)", async () => {
+    answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = new Refused(500, "The stages are not available.");
+    open("#/rdLab/results/t1/1");
+    expect(await screen.findByText("The stages are not available.")).toBeTruthy();
+    expect(screen.queryByText("There is no finished run yet.")).toBeNull();
+  });
+  it("draws at most 200 rows of a search over the whole run and says how many fit (AC-27)", async () => {
+    answers[`GET ${T}/stages`] = stages(Array.from({ length: 250 }, (_, i) => stopped(`c${i}`, "report", "no_report")));
+    open("#/rdLab/results/t1/1");
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Find any company of the run" }), { target: { value: "c" } });
+    const table = await screen.findByRole("table", { name: "Companies of the run" });
+    expect(within(table).getAllByRole("row").length).toBe(201);
+    expect(screen.getByText("The first 200 of 250 companies. Type more of the name to narrow the list.")).toBeTruthy();
+  });
+  it("offers no way back to the ratings when there are none (AC-35)", async () => {
+    answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = stages(MIXED.filter((c) => c.stopped_at));
+    open("#/rdLab/results/t1/1");
+    await click(/9 not checked/);
+    expect(await screen.findByRole("heading", { name: /Report: 9 not checked/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show all ratings" })).toBeNull();
   });
   it("says so when the stages cannot be read, and keeps the ratings (AC-44)", async () => {
     answers[`GET ${T}/stages`] = new Refused(500, "The stages are not available.");

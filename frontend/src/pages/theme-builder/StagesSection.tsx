@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { ShowSwitch } from "../../components/charts/widget/Widget";
 import { stepHref } from "./address";
 import { Failure, Loading, Section } from "./parts";
@@ -9,7 +9,8 @@ const n = (x: number) => x.toLocaleString("en-US");
 
 type Props = {
   theme: ThemeState; stages: Stages; run: RunView | null | undefined; choice: Choice | null; picked?: string;
-  onChoose: (c: Choice) => void; onPick: (companyId: string) => void;
+  /** `open`: a click on a dot chooses the stage; only a second click on the button takes it back. */
+  onChoose: (c: Choice, open?: boolean) => void; onPick: (companyId: string) => void;
 };
 
 /** One field of dots: the companies that got to the stage, the ones that go on in petrol, the ones that stop here in grey. A dot is one company, or `unit` of them. */
@@ -18,7 +19,8 @@ function Dots({ field, all, unit, picked, onPick, onChoose }: { field: Field; al
     const going = field.inside.filter((c) => c.stopped_at !== field.stage);
     let goIndex = 0;
     let stopIndex = 0;
-    return layout(dotsOf(all, unit), dotsOf(field.inside.length, unit), dotsOf(going.length, unit)).map((dot) => {
+    const goDots = dotsOf(going.length, unit);
+    return layout(dotsOf(all, unit), goDots + dotsOf(field.out.length, unit), goDots).map((dot) => {
       const company: StageCompany | undefined = unit === 1 ? (dot.go ? going[goIndex] : field.out[stopIndex]) : undefined;
       if (dot.go) goIndex++; else stopIndex++;
       return { dot, company };
@@ -27,7 +29,7 @@ function Dots({ field, all, unit, picked, onPick, onChoose }: { field: Field; al
   return (
     <svg className="tb-dots" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${n(field.inside.length)} ${field.inside.length === 1 ? "company" : "companies"}, ${n(field.out.length)} of them stop here`}>
       {cells.map(({ dot, company }, k) => {
-        const act = () => { if (company) onPick(company.company_id); if (!dot.go) onChoose({ kind: "stage", stage: field.stage }); };
+        const act = () => { if (company) onPick(company.company_id); if (!dot.go) onChoose({ kind: "stage", stage: field.stage }, true); };
         return (
           <g key={k}>
             {company && company.company_id === picked && <circle cx={dot.x} cy={dot.y} r={dot.r + 3} className="tb-ring" />}
@@ -41,7 +43,7 @@ function Dots({ field, all, unit, picked, onPick, onChoose }: { field: Field; al
   );
 }
 
-function Chart({ fields, outs, total, unit, choice, picked, onChoose, onPick }: { fields: Field[]; outs: StageCompany[]; total: number; unit: number; choice: Choice | null; picked?: string; onChoose: Props["onChoose"]; onPick: Props["onPick"] }) {
+const Chart = memo(function Chart({ fields, outs, total, unit, choice, picked, onChoose, onPick }: { fields: Field[]; outs: StageCompany[]; total: number; unit: number; choice: Choice | null; picked?: string; onChoose: Props["onChoose"]; onPick: Props["onPick"] }) {
   return (
     <div className="tb-flow" style={{ gridTemplateColumns: `repeat(${fields.length}, minmax(104px, 1fr)) minmax(150px, 190px)` }}>
       {fields.map((f) => (
@@ -69,7 +71,7 @@ function Chart({ fields, outs, total, unit, choice, picked, onChoose, onPick }: 
       </div>
     </div>
   );
-}
+});
 
 function StageTable({ fields, choice, onChoose }: { fields: Field[]; choice: Choice | null; onChoose: Props["onChoose"] }) {
   return (
@@ -81,7 +83,7 @@ function StageTable({ fields, choice, onChoose }: { fields: Field[]; choice: Cho
             <th scope="row">{STAGE_NAMES[f.stage]}</th>
             <td className="tb-number" data-label="Companies in">{n(f.inside.length)}</td>
             <td className="tb-number" data-label="Dropped out">{f.out.length ? <button type="button" className="link" aria-pressed={same(choice, { kind: "stage", stage: f.stage })} onClick={() => onChoose({ kind: "stage", stage: f.stage })}>{n(f.out.length)}</button> : 0}</td>
-            <td data-label="Why">{f.out.length ? f.reasons.map(([name, count]) => `${name}: ${n(count)}`).join("; ") : "–"}</td>
+            <td data-label="Why">{f.out.length ? reasonLines(f).join("; ") : "–"}</td>
             <td className="tb-number" data-label="Go on">{n(f.inside.length - f.out.length)}</td>
           </tr>
         ))}
@@ -91,7 +93,7 @@ function StageTable({ fields, choice, onChoose }: { fields: Field[]; choice: Cho
 }
 
 /** "How the list came about": how many companies went into each stage, how many stopped there and why. A click chooses what the list below shows. */
-export function StagesSection({ theme, stages, run, choice, picked, onChoose, onPick }: Props) {
+export const StagesSection = memo(function StagesSection({ theme, stages, run, choice, picked, onChoose, onPick }: Props) {
   const [show, setShow] = useState<"chart" | "table">("chart");
   const profiles = useProfiles();
   const fields = useMemo(() => fieldsOf(stages.companies, stages.list_stored), [stages]);
@@ -103,7 +105,7 @@ export function StagesSection({ theme, stages, run, choice, picked, onChoose, on
     <Section title="How the list came about" actions={<ShowSwitch show={show} onShow={setShow} />}>
       {scope && (
         <p className="tb-settings-line">
-          {settingsLine(scope, profiles.data?.find((p) => p.name === scope.profile), run?.settings ? run.settings.search_words : null)}{" "}
+          {settingsLine(scope, profiles.data ? profiles.data.find((p) => p.name === scope.profile) : null, run?.settings ? run.settings.search_words : null)}{" "}
           <a className="button-link secondary" href={stepHref("companies", refOf(theme))}>Change filters</a>
         </p>
       )}
@@ -115,7 +117,7 @@ export function StagesSection({ theme, stages, run, choice, picked, onChoose, on
       {!stages.list_stored && <p className="muted">Companies without a report were not stored with this run, so they are missing here.</p>}
     </Section>
   );
-}
+});
 
 /** While the stages load the section keeps its height; if they cannot be read, it says so and the page goes on. */
 export const StagesPlaceholder = ({ error }: { error: unknown }) => (
