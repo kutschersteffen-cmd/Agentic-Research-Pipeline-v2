@@ -23,6 +23,7 @@ from arp.domains.rd_lab.theme_builder.review_changes import MEMBERS, Change, Cha
 from arp.domains.rd_lab.theme_builder.review_store import (
     Answer,
     ApprovedList,
+    BaseRef,
     Decision,
     LeaveRule,
     Review,
@@ -107,6 +108,7 @@ class Context:
     """What the changes of a review need from its version."""
 
     review: Review
+    base: ApprovedList
     applied: AppliedList | None
     workspace: ThemeWorkspace
     runs: list[RunManifest]  # of the version, newest first
@@ -119,7 +121,7 @@ class Layer:
     def __init__(self, ctx: Context) -> None:
         self.ctx, self.review = ctx, ctx.review
         self.cut_off = CutOff(ctx.review.cut_off, ctx.review.started_at) if ctx.review.cut_off else None
-        self.base_rows = [CompanyRating.model_validate(r) for r in ctx.review.base.ratings]
+        self.base_rows = [CompanyRating.model_validate(r) for r in ctx.base.ratings]
         self.cs: ChangeSet | None = None
         self.rows: list[CompanyRating] = []
         self._registry: dict[str, object] = {}
@@ -128,7 +130,7 @@ class Layer:
         return self._registry.get(company_id, company_id)
 
     def _inputs(self, draft: list[CompanyRating]) -> Inputs:
-        review, applied, base = self.review, self.ctx.applied, self.review.base
+        review, applied, base = self.review, self.ctx.applied, self.ctx.base
         base_companies = None if base.companies is None else {c["company_id"]: c.get("left_out_by") for c in base.companies}
         in_index = {c.company_id for c in applied.companies} if applied else None if base_companies is None else set(base_companies)
         left_out = applied.left_out() if applied else {}
@@ -144,7 +146,7 @@ class Layer:
 
     def _settings_differ(self, applied: AppliedList | None) -> bool:
         """The base has settings, the version has a run since, and its settings or the applied links differ from them."""
-        base, runs = self.review.base, self.ctx.runs
+        base, runs = self.ctx.base, self.ctx.runs
         if base.settings is None or not runs or runs[0].created_at <= base.approved_at:
             return False
         used = run_settings(runs[0], self.ctx.default_passages).model_dump(mode="json")
@@ -204,6 +206,10 @@ class Reviews:
         return ApprovedList(version=version, approved_at=source["ratified_at"], approved_by=source.get("ratified_by") or "", submitted_by=source.get("submitted_by") or "",
                             ratings=source["submitted_ratings"])
 
+    def base_of(self, taxonomy: Taxonomy, review: Review) -> ApprovedList:
+        """The approved list the review compares with."""
+        return next(a for a in self.store.get(taxonomy.taxonomy_id).approved if review.base.names(a))
+
     def base(self, taxonomy_id: str) -> ApprovedList | None:
         return max(self.approved(taxonomy_id), key=lambda a: a.approved_at, default=None)
 
@@ -256,14 +262,14 @@ class Reviews:
     def open_of(self, taxonomy: Taxonomy) -> Review | None:
         return next((r for r in self.store.get(taxonomy.taxonomy_id).reviews if r.state == "open" and r.version == taxonomy.version), None)
 
-    def view(self, review: Review, live: tuple[list[Change], Summary, list[Member]] | None) -> ReviewView:
+    def view(self, taxonomy: Taxonomy, review: Review, live: tuple[list[Change], Summary, list[Member]] | None) -> ReviewView:
         """The review with its changes: the frozen ones from the submit on, else the ones of `live`."""
         if review.changes is not None:
             changes = [Change.model_validate(c) for c in review.changes]
             summary, members = Summary.model_validate(review.summary), [Member.model_validate(m) for m in review.members or []]
         else:
             changes, summary, members = live
-        return ReviewView(**row_of(review).model_dump(), leave_rule=review.leave_rule, started_by=review.started_by, base=base_info(review.base),
+        return ReviewView(**row_of(review).model_dump(), leave_rule=review.leave_rule, started_by=review.started_by, base=base_info(self.base_of(taxonomy, review)),
                           changes=changes, summary=summary, members=members)
 
     # --- changing -------------------------------------------------------------------------------------------------
@@ -293,13 +299,15 @@ class Reviews:
                 raise GovernanceError(f"The ratings of version {version.version} wait for approval. Finish that first.", 409)
         review = Review(
             review_id=f"rev_{uuid4().hex[:10]}", name=name, version=taxonomy.version, cut_off=cut_off.isoformat() if cut_off else None,
-            due=due.isoformat() if due else None, leave_rule=leave_rule, base=base, base_kept=self._kept_leaves(doc, base), started_by=user, started_at=_now(),
+            due=due.isoformat() if due else None, leave_rule=leave_rule, base=BaseRef.of(base), base_kept=self._kept_leaves(doc, base), started_by=user, started_at=_now(),
             sent_at_before=self.builder.get(taxonomy.taxonomy_id, taxonomy.version).sent_at)
         open_for_run(self.workspaces, self.builder, taxonomy, user)
 
         def add(stored: ReviewDoc) -> None:
             if (other := open_review_of(stored)) is not None:  # two starts at the same moment: checked again under the lock of the document
                 raise GovernanceError(f'The review "{other.name}" is still open.', 409)
+            if not any(review.base.names(a) for a in stored.approved):  # a list from before the reviews is kept in the document from now on
+                stored.approved.append(base)
             stored.reviews.append(review)
 
         self.store.change(taxonomy.taxonomy_id, add)
@@ -315,9 +323,13 @@ class Reviews:
         self.ensure_changeable(self.get(taxonomy, review_id), taxonomy)
         return self._edit(taxonomy, review_id, lambda r: [setattr(r, k, v.isoformat() if isinstance(v, date) else v) for k, v in fields.items()])
 
-    def _edit(self, taxonomy: Taxonomy, review_id: str, change) -> Review:
+    def _edit(self, taxonomy: Taxonomy, review_id: str, change, *, open_only: bool = True) -> Review:
+        """`change` is applied under the lock of the document; an open-only change to a review that was ended meanwhile answers 409."""
         def edit(doc: ReviewDoc) -> None:
-            change(next(r for r in doc.reviews if r.review_id == review_id and r.version == taxonomy.version))
+            review = next(r for r in doc.reviews if r.review_id == review_id and r.version == taxonomy.version)
+            if open_only and review.state != "open":
+                raise GovernanceError(CHANGED, 409)
+            change(review)
 
         return next(r for r in self.store.change(taxonomy.taxonomy_id, edit).reviews if r.review_id == review_id)
 
@@ -383,7 +395,7 @@ class Reviews:
         """The review is over. If its base is of this version, that list is the approved one again; else this version stays a draft."""
         review = self.get(taxonomy, review_id)
         self.ensure_changeable(review, taxonomy)
-        base, workspace = review.base, workspace_of(self.workspaces, taxonomy)
+        base, workspace = self.base_of(taxonomy, review), workspace_of(self.workspaces, taxonomy)
         if base.version == taxonomy.version:
             restore_ratified(self.workspaces, workspace, ratings=base.ratings, submitted_by=base.submitted_by, ratified_by=base.approved_by,
                              ratified_at=datetime.fromisoformat(base.approved_at), actor=user)
@@ -407,5 +419,5 @@ class Reviews:
         review = self.open_of(taxonomy)
         if review is None:
             return None
-        return Layer(Context(review=review, applied=applied, workspace=workspace_of(self.workspaces, taxonomy), runs=runs, default_passages=default_passages))
+        return Layer(Context(review=review, base=self.base_of(taxonomy, review), applied=applied, workspace=workspace_of(self.workspaces, taxonomy), runs=runs, default_passages=default_passages))
 

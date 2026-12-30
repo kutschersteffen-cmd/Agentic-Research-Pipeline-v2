@@ -18,6 +18,7 @@ from arp.platform.llm.base import LLMUsage
 from arp.research import pipeline as research_pipeline
 from arp.research.matcher_agents import AdjudicatorOutput
 from arp.research.pipeline import CompanyMatchesResult, _match_company, create_theme_run
+from arp.research.wide_search import WideSearch
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.thematic import AgentOpinion, ExposureEstimate, MatchVerdict
 from tests.taxonomy_schema_helpers import registered_schema
@@ -124,3 +125,25 @@ async def test_similar_meaning_ranks_by_the_reports_filed_by_the_cut_off(tmp_pat
     await meaning_search._score_company(company, theme, registry, _settings(tmp_path), gate, "2027-02-26")
     await meaning_search._score_company(company, theme, registry, _settings(tmp_path), gate, None)
     assert seen == [[OLD], [OLD, NEW]]
+
+
+async def test_a_run_hands_its_cut_off_to_similar_meaning(tmp_path, monkeypatch, pg):  # AC-27
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    store = RunStore(pg, settings.runs_dir)
+    theme, _ = _theme()
+    wide = WideSearch(can_find=["meaning"], meaning_companies=["c1"])
+    run_id = create_theme_run(theme, [CompanyRef(company_id="c1", name="Acme")], settings, store, extraction_schema=registered_schema(*theme.activities),
+                              wide=wide, cut_off="2027-02-26")
+    seen = []
+
+    async def hits(*_args, cut_off=None, **_kwargs):
+        seen.append(cut_off)
+        return {}
+
+    async def match(*_args, **_kwargs):
+        return CompanyMatchesResult([], LLMUsage(), 0.0)
+
+    monkeypatch.setattr(research_pipeline.meaning_search, "meaning_hits", hits)
+    monkeypatch.setattr(research_pipeline, "_match_company", match)
+    await resume_run(run_id, settings=settings, run_store=store, registry=DocumentSourceRegistry([]), llm=object(), verifier_llm=object())
+    assert seen == ["2027-02-26"]
