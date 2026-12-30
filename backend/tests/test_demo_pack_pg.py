@@ -19,7 +19,10 @@ from sqlalchemy import create_engine, pool, text
 from sqlalchemy.engine import make_url
 
 from arp.config import Settings
+from arp.core.auth import Principal
 from arp.db.migrations import alembic_config, upgrade_head
+from arp.db.session import transaction
+from arp.domains.data_hub.public import merge_companies
 from arp.schemas.portfolio import DataPointObservation
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
@@ -81,6 +84,25 @@ def test_ac62c_export_keeps_the_observations_in_the_database_and_out_of_the_fold
         assert (legacy / "f1.jsonl").exists()
 
 
+def test_a_package_holds_no_logos_also_not_after_a_merge(tmp_path, monkeypatch):  # company-logos, Rules
+    keep, drop, picture = uuid.uuid4(), uuid.uuid4(), b"drawn picture"
+    with _database(None) as dsn:
+        upgrade_head(dsn)
+        monkeypatch.setenv("ARP_POSTGRES_DSN", dsn)
+        for company, name in [(keep, "Alpha"), (drop, "Beta")]:
+            demo_pack._psql(dsn, f"insert into companies (id, name) values ('{company}', '{name}')")
+            demo_pack._psql(dsn, f"insert into company_logos values ('{company}', '\\x{picture.hex()}', false, 'drawn', '2026-12-30')")
+        with transaction(dsn) as session:
+            merge_companies(session, keep, drop, Principal(user_id="ana", name="Ana", role="analyst"))
+        assert demo_pack._psql(dsn, "select count(*) from company_logos") == "1"
+        out = tmp_path / "pack.tar.gz"
+        assert demo_pack.export(_settings(dsn, tmp_path), out) == 0
+        with tarfile.open(out) as tar:
+            sql = tar.extractfile("demo-pack/db.sql").read().decode()
+    assert "CREATE TABLE public.company_logos" in sql
+    assert picture.hex() not in sql
+
+
 @pytest.mark.parametrize(("sql", "said"), [
     ("insert into people (sec_number, name) values ('0000000011', 'Muster Erika')", "1 rows"),
     ("insert into blocked_people (sec_number) values ('0000000011')", "1 rows"),
@@ -120,7 +142,7 @@ def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(t
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
         assert "ok theme exposures: ['synced 0 runs, 0 exposures; skipped 0 runs']" in capsys.readouterr().out
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0056_one_company_id"
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0057_company_logos"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows

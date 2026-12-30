@@ -414,8 +414,11 @@ These elements make an ARP screen recognisable. Use them as specified; don't inv
 ### Icons
 One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a meaning (Company, Document, Save, Failed) and its Lucide drawing. A component names the meaning, `<Icon name="Save" />`, and never imports a drawing. The main sidebar keeps its own drawings (`lineIcons.ts`).
 - **Where:** in front of a page's name in the left panes and tab bars, in front of the verb on a button, for the kind of a row where a list mixes kinds (Inbox, run types), and in a run's status.
-- **Not:** on the level under a page or group of a left pane, such as the views of Proxy Desk or the projects of Argus (words on a thin line, `.wb-sub`), on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads (except the arrows of a column that sorts), in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
+- **Not:** on the level under a page or group of a left pane, such as the views of Proxy Desk or the projects of Argus (words on a branch line), on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads (except the arrows of a column that sorts), in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
 - **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status, except in a left pane (Icon Accent Rule); amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
+
+### Branch line
+What hangs under a parent and is shown with a line has one form in the whole app: a 1px line in `--arp-segLine` runs down beside the items and bends to each name in a 10px curve; at the last one it ends in the bend. It is the class `branch` on the list (`workbench.css`): the views and SEC filings under Proxy Desk, the projects of Argus, the steps of a research question, the figures of a report page, the conditions of a group. Never a straight line beside such a list. A line between two areas, beside a quote or in a timeline is not a branch.
 
 ### Status markers
 Status markers may be circles or icons. A progress track is one thin bar (4 to 8px) in the run colour or the accent on the well (`--arp-hover` in a table), with its figure beside it. In a table it is `Progress`, 72 × 4px in front of the count.
@@ -510,7 +513,8 @@ They come from `components/ui`; a new screen never builds its own.
 - **Scrollbar:** 10px wide with a round 6px thumb, stated once in `styles/scroll.css`.
 
 ### People and attachments
-- **Avatar** (`Avatar`): the initials in a round 32px mark, 24px in a table, 12px text, in front of the written name of a person or company; never alone.
+- **Avatar** (`Avatar`): the initials in a round 32px mark, 24px in a table, 12px text, in front of the written name of a person; never alone.
+- **Company logo** (`CompanyLogo`): a company has a square tile, a person a round one. 20px with a 4px corner in a row, 28px with a 6px corner before a heading, `--arp-line` edge, white under a logo in Marine and in Schneeweiß. Without a logo, and for a wide one in a row, it shows the initials on `--arp-hover`. It has its size from the start, is empty while the logo is on its way, and stands only before the written name: the name cell of a table of companies and the heading of a page about one.
 - **Attachment** (`Attachment`): a small card with an icon, the name, its kind in 12px (`Table`, `Image`, `Completed run`) and an X that takes it out.
 
 ### Failed reads

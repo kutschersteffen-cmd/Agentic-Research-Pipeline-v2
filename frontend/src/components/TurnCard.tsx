@@ -352,6 +352,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
     return (
       <>
         <p className="error-text" role="alert">{t.error}</p>
+        {t.choice && <a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Choose in the chat</a>}
         {exploration}
       </>
     );

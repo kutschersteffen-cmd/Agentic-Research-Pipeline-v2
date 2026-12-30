@@ -15,7 +15,7 @@ export function FilingsList({ open }: { open: string | null }) {
     <div className="wb-filings">
       <h3>SEC filings</h3>
       {search}
-      <ul className="wb-list-views scroll-box" aria-label="SEC filings">
+      <ul className="branch scroll-box" aria-label="SEC filings">
         {shown.map(({ m, ticker }) => (
           <li key={m.meeting_id}>
             <a href={`#/proxybeacon/research?meeting=${encodeURIComponent(m.meeting_id)}`} aria-current={open === m.meeting_id ? "page" : undefined}>

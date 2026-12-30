@@ -29,7 +29,7 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** The icon of a page, by the name its pane or tab shows. A name that is not here gets no icon; the level under a page in a left pane has none (`.wb-sub`). */
+/** The icon of a page, by the name its pane or tab shows. A name that is not here gets no icon; the level under a page in a left pane has none (`.branch`). */
 export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Calculations: "Calculation", Inspector: "Source",
   "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",

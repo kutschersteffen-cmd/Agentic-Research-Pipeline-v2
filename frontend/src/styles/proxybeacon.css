@@ -69,8 +69,10 @@
 .pb-ruleform .pb-check-field { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .pb-ruleform textarea { min-height: 64px; width: 100%; }
 .pb-ruleform input, .pb-ruleform select { max-width: 100%; }
-.pb-cond-group { display: flex; flex-direction: column; gap: 8px; border-left: 1px solid var(--arp-line); padding-left: 10px; }
-.pb-cond-nested { margin-left: 8px; }
+.pb-cond-group { display: flex; flex-direction: column; gap: 8px; }
+.pb-cond-group > .branch { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pb-cond-group > .branch > li { --bend: 16px; --branch-gap: 8px; min-width: 0; }
+.pb-cond-group > .branch > li:has(> .pb-cond-group) { --bend: 10px; } /* at the word Match */
 .pb-cond-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pb-cond-row input[type="number"], .pb-cond-row input[type="text"] { width: 96px; }
 .pb-json { overflow-x: auto; font-size: 12px; margin: 0; }

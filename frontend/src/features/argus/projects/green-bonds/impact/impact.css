@@ -50,7 +50,8 @@
 #main .aprj .gbc-list a[aria-current] { background: var(--arp-sel); }
 .gbc-list strong, .gbc-pick strong { font-weight: 500; }
 .gbc-list .mono { white-space: nowrap; }
-.gbc-figures { display: grid; gap: 8px; margin: 2px 0 12px 10px; padding-left: 4px; border-left: 1px solid var(--arp-line); }
+.gbc-figures { display: grid; gap: 8px; margin: 2px 0 12px; }
+.gbc-figures .branch > li { --bend: 20px; --branch-gap: 2px; margin-left: 24px; }
 .gbc-figure { display: grid; gap: 8px; padding: 10px; border-radius: var(--r-sm); }
 .gbc-figure[data-picked] { background: var(--arp-sel); }
 .gbc-figure p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
