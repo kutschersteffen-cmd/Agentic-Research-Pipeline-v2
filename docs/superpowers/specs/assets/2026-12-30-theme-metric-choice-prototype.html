@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme Lab Metrikwahl</title>
+<meta name="claude:search" content="Klickbarer Prototyp für ein Theme Lab: Taxonomie eines Anlagethemas ansehen, Metriken auswählen, daraus ein Extraktionsschema erzeugen und erfundene Firmenberichte damit durchsuchen. Zeigt, wer beteiligt ist, wer profitiert und wer verliert, mit Zitaten. Ruhige Arbeitsoberfläche mit Listen und Schaltern.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#08090a);--soft:light-dark(#f8f8f8,#0f1011);--sel:light-dark(#ededef,#23252a);--line:light-dark(#e9e8ea,#202122);--edge:light-dark(#8b8a91,#6a6b73);--ink:light-dark(#071426,#eaf1f7);--ink2:light-dark(#455b6e,#a8b0bd);--act:#2b6cd9;--link:light-dark(#1f66d1,#5c9bf5);--amber:light-dark(#9a5218,#f0a06e);--red:light-dark(#c8281e,#f06a7d);--green:light-dark(#1a7a2f,#6fd08c);--mark:light-dark(#f6e2b3,#5a4a20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+h1{font-size:24px;line-height:1.2;margin:0}h2{font-size:18px;line-height:1.3;margin:0;text-wrap:balance}h3{font-size:15px;margin:0}p{margin:0;max-width:70ch;text-wrap:pretty}
+small,.m{color:var(--ink2);font-size:13px}button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;background:none;font-weight:500;transition:background .15s ease-out}
+button:hover{background:var(--sel)}button:disabled{opacity:.5;cursor:default}
+button.p{background:var(--act);border-color:var(--act);color:#fff}button.p:hover{background:#235bb9}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.ok{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
+@media(pointer:coarse){button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+html{scroll-padding:64px 0 90px}
+header{padding-block:20px 12px;display:grid;gap:4px}
+nav{position:sticky;top:0;z-index:3;background:var(--bg);border-block:1px solid var(--line)}
+nav .wrap{display:grid;grid-template-columns:repeat(4,1fr);max-width:1120px}
+nav a{display:grid;padding:9px 4px;color:var(--ink2);text-decoration:none;font-weight:500;border-bottom:2px solid transparent}
+nav a small{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav a[aria-current]{color:var(--ink);border-color:var(--act)}
+main{padding-block:24px 110px;display:grid;gap:24px}
+section{display:grid;gap:12px;align-content:start}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:28px 32px;align-items:start}
+.list{border-top:1px solid var(--line)}
+.row{border-bottom:1px solid var(--line)}
+.line{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;min-height:56px;gap:4px 8px}
+.line.n{grid-template-columns:minmax(0,1fr) auto}
+.ex{border:0;border-radius:0;text-align:left;padding:8px 0;min-height:56px;font-weight:500;display:grid;width:100%;align-content:center}
+.ex:hover{background:none;color:var(--link)}.ex small{font-weight:400}
+.sw{appearance:none;width:34px;height:20px;border-radius:99px;background:var(--edge);position:relative;margin:0;cursor:pointer;transition:background .15s}
+.sw::before{content:"";position:absolute;inset:-12px -5px}.sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:translate .15s ease-out}
+.sw:checked{background:var(--act)}.sw:checked::after{translate:14px 0}
+.more{padding:4px 0 18px;display:grid;gap:12px}
+dl{margin:0;display:grid;gap:10px}dt{font-size:13px;color:var(--ink2)}dd{margin:0;max-width:72ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:99px;font-size:13px;min-height:32px;padding:3px 12px;font-weight:400;text-align:left;border-color:var(--line);color:var(--ink2)}
+.chip[aria-pressed=true]{background:var(--sel);color:var(--ink);border-color:var(--edge)}
+.tag{font-size:13px;color:var(--ink2);white-space:nowrap}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-block:10px max(10px,env(safe-area-inset-bottom));z-index:3}
+.bar .wrap{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.bar button{flex:none}
+.note{border-block:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.field{display:grid;gap:4px;max-width:36rem}.field input,.field select,.field textarea,#q{width:100%;border:1px solid var(--edge);border-radius:8px;background:none;padding:8px 10px;font-size:16px;min-height:44px}
+#q{max-width:260px}option{color:#111}
+pre{overflow:auto;max-height:380px;background:var(--soft);border-radius:8px;padding:12px;font-size:13px;margin:0}
+summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:500;color:var(--link)}
+.split{display:flex;height:12px;gap:2px}.split i{display:block;min-width:4px}
+.out{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.6fr);gap:2px 16px;padding:10px 0;width:100%;border:0;border-radius:0;text-align:left;font-weight:400;align-items:center;min-height:56px}
+.out b{font-weight:500}.out:hover{background:var(--soft)}
+blockquote{margin:4px 0 0;padding:10px 12px;background:var(--soft);border-radius:8px;font:15px/1.55 "Source Serif 4",Georgia,serif}mark{background:var(--mark);color:inherit}
+.steps{display:grid;gap:0;border-top:1px solid var(--line)}.steps div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top;font-weight:400}th{color:var(--ink2);font-size:13px}
+@media(max-width:640px){.out{grid-template-columns:minmax(0,1fr) auto}.out .w{grid-column:1/-1}nav a small{display:none}nav a{text-align:center;padding:12px 0}.line .tag{display:none}.bar small{font-size:13px}}
+</style>
+<header class="wrap"><h1>Energieinfrastruktur und Elektrifizierung</h1><small>Prototyp für das Theme Lab. Firmen, Berichte und Zahlen sind erfunden.</small></header>
+<nav aria-label="Schritte"><div class="wrap" id="nav"></div></nav>
+<main class="wrap" id="main"></main>
+<div class="bar"><div class="wrap" id="bar"></div></div>
+<div id="live" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
+<script>
+/* ---------- Taxonomie: side "A" = Aktivität des Themas, "B" = betroffenes Geschäft außerhalb des Themas ---------- */
+const NODES=[
+{id:'grid_equipment',side:'A',name:'Netzausrüstung',in:'Herstellung von Transformatoren, Schaltanlagen, Kabeln und Netzsteuerung.',out:'Handel mit Bauteilen; allgemeine Elektronik ohne Bezug zum Stromnetz.',win:'Profitiert, wenn Aufträge schneller wachsen als die Fertigung und die Preise mitziehen.',risk:'Verliert Marge, wenn neue Werke zu spät laufen oder Kupfer teurer wird, ohne dass Verträge das weitergeben.',words:['transformator','schaltanlage','kabel','netztechnik']},
+{id:'grid_operation',side:'A',name:'Netzbetrieb',in:'Betrieb von Übertragungs- und Verteilnetzen für Strom.',out:'Gasnetze; Stromvertrieb ohne eigenes Netz.',win:'Profitiert, wenn die Aufsicht neue Investitionen anerkennt und verzinst.',risk:'Verliert, wenn Zinsen schneller steigen als die erlaubte Rendite.',words:['stromnetz','verteilnetz','übertragungsnetz']},
+{id:'storage',side:'A',name:'Stromspeicher',in:'Herstellung und Betrieb von Batteriespeichern für Netz, Gewerbe und Haushalt.',out:'Batterien für Fahrzeuge und Geräte.',win:'Profitiert, wenn Projekte langfristige Verträge haben.',risk:'Verliert, wenn Zellpreise schneller fallen als die eigenen Kosten.',words:['batteriespeicher','speicher']},
+{id:'clean_power',side:'A',name:'Emissionsarme Stromerzeugung',in:'Stromerzeugung aus Wind, Sonne, Wasser und Kernkraft.',out:'Strom aus Kohle und Gas; reiner Kauf von Herkunftsnachweisen.',win:'Profitiert, wenn Strom zu festen Preisen verkauft ist.',risk:'Verliert, wenn viel Wind und Sonne zur selben Zeit den Preis drücken.',words:['windpark','solarpark','wasserkraft','erneuerbare']},
+{id:'electrified_heat',side:'A',name:'Elektrische Wärme und Antriebe',in:'Herstellung von Wärmepumpen, Elektrokesseln und elektrischen Industrieantrieben.',out:'Gas- und Ölheizungen; Installation ohne eigenes Produkt.',win:'Profitiert, wenn Strom im Verhältnis zu Gas günstiger wird.',risk:'Verliert, wenn Förderung ausläuft und Bestellungen einbrechen.',words:['wärmepumpe','elektrokessel','elektroantrieb']},
+{id:'fossil_power',side:'B',mech:'Verdrängung',by:'Emissionsarme Stromerzeugung',name:'Kohle- und Gasstrom',in:'Stromerzeugung aus Kohle und Gas.',out:'Kraftwerke, die nur als bezahlte Reserve bereitstehen.',win:'Gewinnt nur, wenn die Reserveleistung bezahlt wird.',risk:'Verliert Laufzeit. Kraftwerke werden früher abgeschrieben.',words:['kohlekraftwerk','gaskraftwerk','braunkohle']},
+{id:'gas_heat',side:'B',mech:'Verdrängung',by:'Elektrische Wärme und Antriebe',name:'Gasnetze und Gasheizungen',in:'Betrieb von Gasverteilnetzen und Herstellung von Gasheizungen.',out:'Ferngasleitungen; Industriegase.',win:'Gewinnt nur, wenn das Netz für andere Gase genutzt und bezahlt wird.',risk:'Verliert Kunden. Die Netzkosten verteilen sich auf weniger Anschlüsse.',words:['gasnetz','gasheizung','gaskessel']},
+{id:'copper_users',side:'B',mech:'Teurere Vorprodukte',by:'Netzausrüstung',name:'Kupferintensive Hersteller',in:'Hersteller außerhalb des Themas, bei denen Kupfer und Elektroblech einen großen Teil der Kosten ausmachen.',out:'Hersteller, die höhere Preise vertraglich weitergeben.',win:'Gewinnt nicht durch das Thema. Kann die Belastung aber durch Preisklauseln begrenzen.',risk:'Verliert Marge, weil Netze und Rechenzentren um dieselben Metalle konkurrieren.',words:['kupfer','elektroblech']},
+{id:'power_retail',side:'B',mech:'Neue Konkurrenz',by:'Stromspeicher',name:'Stromvertrieb ohne eigenes Netz',in:'Verkauf von Strom an Haushalte und Gewerbe.',out:'Versorger, deren Gewinn vor allem aus Netzen oder Erzeugung kommt.',win:'Gewinnt, wenn er selbst Speicher und flexible Tarife anbietet.',risk:'Verliert Absatz, wenn Kunden eigenen Strom erzeugen und speichern.',words:['stromvertrieb','stromabsatz']}];
+const N=Object.fromEntries(NODES.map(n=>[n.id,n]));
+/* ---------- Metriken. now: heute schon im ARP-Schema. hard: zählt für das Urteil. sig: +1/-1/0 je Seite ---------- */
+const GROUPS=[['Beteiligung','Wie stark ist die Firma dabei?'],['Nachfrage','Ist das Geschäft schon bestellt?'],['Investition','Wohin fließt das Geld?'],['Entwicklung','Wie weit ist das Angebot?'],['Ertrag','Kommt es im Ergebnis an?'],['Verlustsignale','Was geht verloren?']];
+const T={pct:'Prozent',amt:'Betrag',num:'Zahl',txt:'Text',enum:'Auswahl',bool:'Ja oder nein'};
+const METRICS=[
+{k:'revenue_pct',g:0,name:'Umsatzanteil',t:'pct',s:'AB',now:1,hard:1,def:'Anteil des Geschäfts am gesamten Umsatz.',A:'Die Firma ist stark am Thema beteiligt. Das sagt noch nicht, dass sie gewinnt.',B:'Ab 20 % hängt ein wesentlicher Teil der Firma am bedrohten Geschäft.',trap:'Segmente passen oft nicht genau zur Aktivität.',words:['umsatzanteil','des umsatzes'],sig:{B:v=>v>=20?-1:0}},
+{k:'revenue_amount',g:0,name:'Umsatz',t:'amt',s:'AB',now:1,def:'Umsatz mit diesem Geschäft im letzten Jahr.',A:'Zeigt die Größe. Basis für Auftragsreichweite und Book-to-Bill.',B:'Zeigt, wie viel Umsatz auf dem Spiel steht.',trap:'Der Konzernumsatz zählt nicht.',words:['umsatz']},
+{k:'opex_pct',g:0,name:'Opex-Anteil',t:'pct',s:'A',now:1,def:'Anteil des Geschäfts an den gesamten Betriebskosten.',A:'Die Firma betreibt das Geschäft bereits in größerem Umfang.',trap:'Wird selten berichtet, meist nur nach EU-Taxonomie.',words:['opex','betriebsausgaben']},
+{k:'backlog',g:1,name:'Auftragsbestand',t:'amt',s:'A',now:1,def:'Unterschriebene, noch nicht gelieferte Aufträge.',A:'Künftiger Umsatz ist vertraglich gesichert. Aussagekräftig erst im Verhältnis zum Umsatz.',trap:'Rahmenverträge und Optionen zählen nicht.',words:['auftragsbestand','order backlog']},
+{k:'backlog_cover',g:1,name:'Auftragsreichweite',t:'num',unit:' Jahre',s:'A',hard:1,from:['backlog','revenue_amount'],calc:(a,b)=>a/b,rule:'Auftragsbestand geteilt durch Umsatz',def:'So viele Jahre Umsatz sind schon bestellt.',A:'Ab 1 Jahr gilt die Nachfrage als belegt.',trap:'Lange Reichweite kann auch heißen, dass die Fertigung nicht nachkommt.',words:[],sig:{A:v=>v>=1?1:0}},
+{k:'order_intake',g:1,name:'Auftragseingang',t:'amt',s:'A',def:'Neue Aufträge im letzten Jahr.',A:'Zeigt die aktuelle Nachfrage früher als der Umsatz.',trap:'Einzelne Großaufträge verzerren ein Jahr.',words:['auftragseingang','order intake']},
+{k:'book_to_bill',g:1,name:'Book-to-Bill',t:'num',unit:'',s:'A',hard:1,from:['order_intake','revenue_amount'],calc:(a,b)=>a/b,rule:'Auftragseingang geteilt durch Umsatz',def:'Verhältnis von neuen Aufträgen zu Umsatz.',A:'Ab 1,1 wächst die Nachfrage. Unter 0,9 schrumpft sie.',trap:'Nur bei Projekt- und Anlagengeschäft sinnvoll.',words:[],sig:{A:v=>v>=1.1?1:v<.9?-1:0}},
+{k:'partnerships',g:1,name:'Partnerschaften und Abnahmeverträge',t:'txt',s:'A',now:1,def:'Genannte Partner, Zuschüsse und Abnahmeverträge.',A:'Hinweis auf Interesse. Allein kein Beleg für Gewinn.',trap:'Absichtserklärungen klingen oft wie Verträge.',words:['partnerschaft','abnahmevertrag']},
+{k:'news_momentum',g:1,name:'Aktuelle Ereignisse',t:'txt',s:'A',now:1,def:'Start, Investition, Ausbau oder Auftrag mit Datum.',A:'Hinweis auf Bewegung. Allein kein Beleg für Gewinn.',trap:'Firmen berichten gute Nachrichten häufiger als schlechte.',words:['angekündigt','in betrieb genommen']},
+{k:'capex_amount',g:2,name:'Capex-Betrag',t:'amt',s:'AB',now:1,def:'Investitionen in dieses Geschäft im letzten Jahr.',A:'Zeigt, wie viel Geld fest zugesagt ist.',B:'Dieses Kapital kann verloren gehen, wenn das Geschäft schrumpft.',trap:'Mehrjahrespläne nicht mit Jahreswerten mischen.',words:['capex','investitionen von']},
+{k:'capex_pct',g:2,name:'Capex-Anteil',t:'pct',s:'AB',now:1,hard:1,def:'Anteil des Geschäfts an allen Investitionen.',A:'Die Firma baut das Geschäft aus. Aussagekräftig im Vergleich zum Umsatzanteil.',B:'Ab 20 % bindet die Firma weiter viel Geld im bedrohten Geschäft.',trap:'Wartung und Ausbau werden selten getrennt.',words:['investitionsanteil','der investitionen'],sig:{B:v=>v>=20?-1:0}},
+{k:'capex_lead',g:2,name:'Capex-Vorsprung',t:'num',unit:' Punkte',s:'A',hard:1,from:['capex_pct','revenue_pct'],calc:(a,b)=>a-b,rule:'Capex-Anteil minus Umsatzanteil',def:'So viel stärker investiert die Firma, als sie heute umsetzt.',A:'Ab 10 Punkten verschiebt die Firma ihr Geschäft in das Thema.',trap:'Hohe Investitionen sind eine Wette, noch kein Gewinn.',words:[],sig:{A:v=>v>=10?1:0}},
+{k:'capacity',g:2,name:'Kapazität',t:'num',s:'A',now:1,def:'Bestehende oder geplante Kapazität mit Einheit.',A:'Zeigt die Größe des Angebots.',trap:'Bestehend und geplant stehen heute in einem Feld.',words:['kapazität von','leistung von']},
+{k:'capacity_change',g:2,name:'Kapazitätsausbau',t:'pct',s:'A',hard:1,def:'Beschlossener Ausbau gegenüber heute.',A:'Ab 10 % rechnet die Firma fest mit mehr Nachfrage.',trap:'Bauen alle zugleich aus, fallen später die Preise.',words:['kapazitätsausbau','erweitert'],sig:{A:v=>v>=10?1:0}},
+{k:'rd_pct',g:3,name:'F&E-Quote',t:'pct',s:'A',now:1,def:'Ausgaben für Forschung und Entwicklung im Verhältnis zum Umsatz.',A:'Wichtig bei jungen Themen, in denen es noch kaum Umsatz gibt.',trap:'Oft nur für die ganze Firma genannt.',words:['forschungsquote','forschung und entwicklung']},
+{k:'rd_amount',g:3,name:'F&E-Betrag',t:'amt',s:'A',now:1,def:'Ausgaben für Forschung und Entwicklung in diesem Geschäft.',A:'Zeigt den Einsatz vor dem Markteintritt.',trap:'Aktivierte Entwicklungskosten fehlen oft.',words:['f&e-ausgaben','forschungsausgaben']},
+{k:'rd_programme',g:3,name:'F&E-Programm',t:'txt',s:'A',now:1,def:'Name und Zweck eines Forschungsprogramms.',A:'Hinweis auf einen späteren Einstieg.',trap:'Kein Beleg für ein Produkt.',words:['forschungsprogramm','forschungsprojekt']},
+{k:'milestone',g:3,name:'Entwicklungsstand',t:'enum',s:'A',now:1,def:'Labor, Pilot, Demonstration, erste Anlage oder Serie.',A:'Je näher an der Serie, desto geringer das technische Risiko.',trap:'Der Stand gilt je Produkt, nicht für die Firma.',words:['pilotanlage','serienfertigung','erste kommerzielle']},
+{k:'stage_ideation',g:3,name:'Nachweis Forschungsphase',t:'bool',s:'A',now:1,def:'Der Bericht belegt Forschung oder einen Prototyp.',A:'Sehr früher Bezug zum Thema.',trap:'Mehrere Phasen können zugleich gelten.',words:['prototyp','forschungsprogramm']},
+{k:'stage_innovation',g:3,name:'Nachweis Pilotphase',t:'bool',s:'A',now:1,def:'Der Bericht belegt Pilot, Demonstration oder einen ersten Auftrag.',A:'Der Markteintritt steht bevor.',trap:'Ein Pilot führt nicht immer zu Umsatz.',words:['pilotanlage','erste kommerzielle']},
+{k:'stage_commercial',g:3,name:'Nachweis Marktphase',t:'bool',s:'A',now:1,def:'Der Bericht belegt laufenden Verkauf oder Serienfertigung.',A:'Das Geschäft läuft bereits.',trap:'Sagt nichts über die Größe.',words:['serienfertigung','auftragsbestand']},
+{k:'margin_change',g:4,name:'Veränderung der Marge',t:'num',unit:' Punkte',s:'AB',hard:1,def:'Veränderung der operativen Marge des Geschäfts gegenüber dem Vorjahr.',A:'Ab +1 Punkt kommt das Wachstum im Ergebnis an. Ab −1 Punkt trägt die Firma die Kosten.',B:'Ab −1 Punkt drückt das Thema bereits auf das Ergebnis.',trap:'Einmaleffekte herausrechnen.',words:['marge'],sig:{A:v=>v>=1?1:v<=-1?-1:0,B:v=>v>=1?1:v<=-1?-1:0}},
+{k:'volume_change',g:4,name:'Veränderung der Menge',t:'pct',s:'AB',hard:1,def:'Veränderung von Absatz oder Stückzahl gegenüber dem Vorjahr.',A:'Ab +5 % wächst das Geschäft auch ohne Preiseffekt.',B:'Ab −5 % ist der Rückgang bereits sichtbar.',trap:'Wetter und Konjunktur können den Wert verzerren.',words:['absatz','stückzahl','menge'],sig:{A:v=>v>=5?1:v<=-5?-1:0,B:v=>v>=5?1:v<=-5?-1:0}},
+{k:'impairment',g:5,name:'Außerplanmäßige Abschreibung',t:'amt',s:'B',hard:1,def:'Wertminderung auf Anlagen dieses Geschäfts.',B:'Die Firma rechnet selbst mit geringeren Erträgen.',trap:'Kommt oft spät. Fehlt sie, ist das keine Entwarnung.',words:['abschreibung','wertminderung'],sig:{B:v=>v>0?-1:0}},
+{k:'closures',g:5,name:'Stilllegungen',t:'txt',s:'B',hard:1,def:'Beschlossene Schließung von Anlagen mit Datum.',B:'Der Umsatz fällt absehbar weg.',trap:'Entschädigungen können den Verlust ausgleichen.',words:['stilllegung','stillgelegt'],sig:{B:()=>-1}},
+{k:'input_cost',g:5,name:'Kostenanteil knapper Vorprodukte',t:'pct',s:'B',on:['copper_users'],hard:1,def:'Anteil von Kupfer und Elektroblech an den Materialkosten.',B:'Ab 15 % trifft ein Preisanstieg das Ergebnis deutlich.',trap:'Preisklauseln und Absicherung mitlesen.',words:['materialkosten'],sig:{B:v=>v>=15?-1:0}},
+{k:'pass_through',g:5,name:'Preisweitergabe',t:'txt',s:'B',on:['copper_users'],def:'Regelung, nach der höhere Materialkosten an Kunden weitergegeben werden.',B:'Mildert das Risiko, hebt es aber nicht auf.',trap:'Gilt oft nur für Neuverträge.',words:['preisklausel','preisgleitklausel']}];
+const REC=['revenue_pct','revenue_amount','backlog','backlog_cover','order_intake','book_to_bill','partnerships','capex_pct','capex_lead','capacity_change','margin_change','volume_change','impairment','closures','input_cost'];
+/* ---------- Erfundene Firmen. Werte: [Knoten, Metrik, Zahl, Text] ---------- */
+const CO=[
+['Nordtrafo AG',[[41,'Transformatoren trugen 2.340 Mio. € bei, das entspricht 78 % des Umsatzes.',[['grid_equipment','revenue_pct',78],['grid_equipment','revenue_amount',2340]]],[43,'Der Auftragsbestand für Transformatoren stieg auf 5.850 Mio. €, der Auftragseingang auf 3.510 Mio. €.',[['grid_equipment','backlog',5850],['grid_equipment','order_intake',3510]]],[57,'Das Werk für Transformatoren wird bis 2028 um 40 % erweitert.',[['grid_equipment','capacity_change',40]]],[62,'Die Marge bei Transformatoren verbesserte sich um 2,4 Prozentpunkte.',[['grid_equipment','margin_change',2.4]]]]],
+['Kabelwerke Hansen',[[22,'Der Umsatz mit Kabeln für Stromnetze lag bei 1.020 Mio. €, 34 % des Umsatzes.',[['grid_equipment','revenue_pct',34],['grid_equipment','revenue_amount',1020]]],[24,'Bei Kabeln beträgt der Auftragsbestand 1.632 Mio. €.',[['grid_equipment','backlog',1632]]],[31,'52 % der Investitionen flossen in neue Linien für Kabel.',[['grid_equipment','capex_pct',52]]],[48,'Kupfer macht 22 % der Materialkosten im übrigen Geschäft aus. Bei Neuverträgen gilt eine Preisklausel.',[['copper_users','input_cost',22],['copper_users','pass_through','Preisklausel bei Neuverträgen']]]]],
+['Stromnetz Mitte',[[12,'Das Stromnetz steht für 91 % des Umsatzes.',[['grid_operation','revenue_pct',91]]],[19,'Capex im Stromnetz erreichte 2.100 Mio. €, das sind 96 % der Investitionen.',[['grid_operation','capex_amount',2100],['grid_operation','capex_pct',96]]],[23,'Die Anschlussleistung im Stromnetz wird bis 2029 um 18 % erweitert.',[['grid_operation','capacity_change',18]]]]],
+['Voltspeicher SE',[[15,'Batteriespeicher kamen auf 12 % des Umsatzes.',[['storage','revenue_pct',12]]],[18,'48 % der Investitionen gingen in Batteriespeicher.',[['storage','capex_pct',48]]],[29,'Die erste kommerzielle Anlage für Batteriespeicher läuft seit März.',[['storage','milestone','erste kommerzielle Anlage'],['storage','stage_innovation','ja']]],[36,'Fallende Zellpreise drückten die Marge bei Batteriespeichern um 3,0 Prozentpunkte.',[['storage','margin_change',-3]]]]],
+['Windpark Küste',[[9,'Unsere Windparks erwirtschafteten 88 % des Umsatzes.',[['clean_power','revenue_pct',88]]],[14,'Die Windparks haben eine Leistung von 4,2 GW.',[['clean_power','capacity',4.2]]],[27,'Niedrige Preise in windreichen Stunden senkten die Marge der Windparks um 1,8 Prozentpunkte.',[['clean_power','margin_change',-1.8]]]]],
+['Wärmetechnik Berg',[[33,'Wärmepumpen stehen für 41 % des Umsatzes, ihre Stückzahl stieg um 18 %.',[['electrified_heat','revenue_pct',41],['electrified_heat','volume_change',18]]],[35,'63 % der Investitionen gehen in Wärmepumpen.',[['electrified_heat','capex_pct',63]]],[38,'Gasheizungen machen noch 38 % des Umsatzes aus. Die Stückzahl der Gasheizungen fiel um 21 %.',[['gas_heat','revenue_pct',38],['gas_heat','volume_change',-21]]]]],
+['Revier Kraft',[[17,'Braunkohle und Gaskraftwerke lieferten 64 % des Umsatzes.',[['fossil_power','revenue_pct',64]]],[52,'Auf ein Braunkohle-Kraftwerk entfiel eine außerplanmäßige Abschreibung von 480 Mio. €.',[['fossil_power','impairment',480]]],[53,'Zwei Blöcke für Braunkohle werden 2028 stillgelegt.',[['fossil_power','closures','zwei Blöcke, 2028']]],[60,'Solarparks tragen bisher 6 % des Umsatzes bei.',[['clean_power','revenue_pct',6]]]]],
+['Stadtgas West',[[11,'Das Gasnetz trägt 72 % des Umsatzes.',[['gas_heat','revenue_pct',72]]],[20,'65 % der Investitionen flossen in das Gasnetz.',[['gas_heat','capex_pct',65]]],[21,'Die durchgeleitete Menge im Gasnetz ging um 6 % zurück.',[['gas_heat','volume_change',-6]]]]],
+['Hausgeräte Lindner',[[44,'Kupfer und Elektroblech machen 19 % der Materialkosten aus.',[['copper_users','input_cost',19]]],[45,'Höhere Preise für Kupfer senkten die Marge um 1,2 Prozentpunkte.',[['copper_users','margin_change',-1.2]]]]],
+['Energievertrieb Plus',[[8,'Der Stromvertrieb erzielt 83 % des Umsatzes.',[['power_retail','revenue_pct',83]]],[13,'Im Stromvertrieb fiel der Absatz um 9 %, weil mehr Kunden eigenen Solarstrom nutzen.',[['power_retail','volume_change',-9]]]]],
+['Planwerk Consulting',[[6,'Wir haben eine Partnerschaft für Batteriespeicher angekündigt.',[['storage','partnerships','Partnerschaft für Batteriespeicher'],['storage','news_momentum','Partnerschaft angekündigt']]]]],
+['Büropark Immobilien',[[5,'Die Vermietungsquote unserer Bürogebäude lag bei 93 %.',[]]]]];
+/* ---------- Zustand ---------- */
+const S={v:'taxonomie',nodes:NODES.map(n=>n.id),sel:{},words:{},own:[],open:null,q:'',sch:null,ver:0,res:null,busy:-1,filt:'',form:0};
+const all=()=>[...METRICS,...S.own], M=k=>all().find(m=>m.k===k);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const de=(v,d=1)=>typeof v==='number'?v.toLocaleString('de-DE',{maximumFractionDigits:d}):esc(v);
+const pl=(n,a,b)=>`${de(n)} ${n===1?a:b}`;
+const fits=(m,n)=>m.s.includes(N[n].side)&&(!m.on||m.on.includes(n));
+const possible=m=>S.nodes.filter(n=>fits(m,n)), chosen=m=>(S.sel[m.k]||[]).filter(n=>S.nodes.includes(n));
+const setAll=ks=>{S.sel={};for(const k of ks)S.sel[k]=NODES.map(n=>n.id).filter(n=>fits(M(k),n))};
+const wordsOf=m=>S.words[m.k]||m.words;
+/* Schema: gelesene Felder und gerechnete Werte je Knoten. Eingaben gerechneter Werte kommen von selbst dazu. */
+function build(nodes=S.nodes){const read=[],calc=[];for(const n of nodes){const need=new Map();for(const m of all()){if(!chosen(m).includes(n))continue;if(m.from){calc.push({n,k:m.k});for(const k of m.from)if(!need.has(k))need.set(k,m.k)}else need.set(m.k,'')}for(const m of all())if(need.has(m.k))read.push({n,k:m.k,for:need.get(m.k),w:[...wordsOf(m)],nw:N[n].words})}return{nodes:[...nodes],read,calc}}
+const sig=x=>JSON.stringify([x.nodes,x.read,x.calc]);
+const stale=()=>S.sch&&sig(S.sch)!==sig(build());
+const fid=(n,k)=>`electrification_${n}_${k}`;
+const has=(t,ws)=>ws.find(w=>w&&t.toLowerCase().includes(w.toLowerCase()));
+/* Suche: eine Textstelle zählt, wenn sie ein Wort der Metrik und ein Wort des Geschäfts enthält. */
+function run(sch){return CO.map(([name,ps])=>{const f=[];for(const r of sch.read){const m=M(r.k);for(const[p,t,vals]of ps){const w=has(t,r.w),nw=has(t,r.nw);if(!w||!nw)continue;const v=vals.find(x=>x[0]===r.n&&x[1]===r.k);if(v)f.push({n:r.n,k:r.k,v:v[2],p,t,w});else if(m.own)f.push({n:r.n,k:r.k,v:'Textstelle gefunden',p,t,w});else continue;break}}
+for(const c of sch.calc){const m=M(c.k),[a,b]=m.from.map(k=>f.find(x=>x.n===c.n&&x.k===k));if(a&&b&&typeof a.v==='number'&&typeof b.v==='number'&&(m.k==='capex_lead'||b.v))f.push({n:c.n,k:c.k,v:m.calc(a.v,b.v),calc:m.rule})}
+for(const x of f){const m=M(x.k),r=m.sig?.[N[x.n].side];x.s=r?r(x.v):0}
+const up=f.some(x=>x.s>0),dn=f.some(x=>x.s<0),A=f.filter(x=>N[x.n].side==='A');
+const sh=A.filter(x=>x.k==='revenue_pct').reduce((s,x)=>s+x.v,0);
+const part=!A.length?'Nicht beteiligt':!sh?'Anteil offen':sh>=50?'Hoch':sh>=20?'Mittel':'Gering';
+return{name,f,sh,part,imp:!f.length?'Kein Bezug':up&&dn?'Gemischt':up?'Profitiert':dn?'Verliert':'Unklar'}})}
+const val=x=>{const m=M(x.k);if(typeof x.v!=='number')return esc(x.v);const plus=/_change$|_lead$/.test(x.k)&&x.v>0?'+':'';const u=x.k==='capacity'?' GW':m.t==='pct'?' %':m.t==='amt'?' Mio. €':m.unit||'';return plus+de(x.v).replace('-','−')+u};
+/* ---------- Ansichten ---------- */
+const STEPS=[['taxonomie','Taxonomie'],['metriken','Metriken'],['schema','Schema'],['suche','Suche']];
+const isOpen=id=>S.open===id;
+const expander=(id,t,sub)=>`<button class="ex" id="x-${id}" data-open="${id}" aria-expanded="${isOpen(id)}"><span>${t}</span>${sub?`<small>${sub}</small>`:''}</button>`;
+const sw=(id,on,attr,label)=>`<input type="checkbox" role="switch" class="sw" id="${id}" ${on?'checked':''} ${attr} aria-label="${esc(label)}">`;
+const dl=a=>`<dl>${a.filter(x=>x[1]).map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
+const V={
+taxonomie(){const side=(s,h,p)=>`<section><h2>${h}</h2><p class="m">${p}</p><div class="list">${NODES.filter(n=>n.side===s).map(n=>`<div class="row"><div class="line">${sw('n-'+n.id,S.nodes.includes(n.id),`data-node="${n.id}"`,n.name)}${expander(n.id,n.name,s==='B'?`${n.mech} durch: ${n.by}`:'')}<span class="tag"></span></div>${isOpen(n.id)?`<div class="more">${dl([['Zählt dazu',n.in],['Zählt nicht dazu',n.out],['Gewinnt, wenn',n.win],['Verliert, wenn',n.risk],['Suchwörter',n.words.join(', ')]])}</div>`:''}</div>`).join('')}</div></section>`;
+return`<section><h2>Eine Taxonomie mit zwei Seiten findet auch die Verlierer</h2><p>Bisher beschreibt sie nur, welche Geschäfte zum Thema gehören. Hier kommen die Geschäfte dazu, die durch das Thema unter Druck geraten. Beteiligung und Wirkung werden getrennt beurteilt.</p></section><div class="two">${side('A','Aktivitäten des Themas','Wer das betreibt, ist beteiligt.')}${side('B','Betroffene Geschäfte','Wer das betreibt, kann verlieren.')}</div>
+<section><h2>Was daraus folgt</h2><div class="list">${[['Beteiligt ist nicht gleich Gewinner','Beteiligung kommt aus dem Umsatzanteil: hoch ab 50 %, mittel ab 20 %, sonst gering.'],['Dieselbe Metrik bedeutet je Seite etwas anderes','Viel Capex in Netzausrüstung ist Ausbau. Viel Capex im Gasnetz ist gebundenes Kapital.'],['Ein Urteil braucht einen harten Beleg','Aufträge, Investitionen, Mengen, Margen oder Abschreibungen zählen. Partnerschaften und Ankündigungen allein ergeben „Unklar“.'],['Spricht beides aus dem Bericht, ist das Urteil „Gemischt“','ARP verrechnet Gewinn- und Verlustsignale nicht miteinander.']].map(([a,b])=>`<div class="row" style="padding:12px 0"><h3>${a}</h3><p class="m">${b}</p></div>`).join('')}</div></section>`},
+metriken(){const q=S.q.toLowerCase(),sum=all().filter(m=>chosen(m).length).length;
+const row=m=>{const c=chosen(m),p=possible(m);return`<div class="row"><div class="line">${sw('m-'+m.k,c.length>0,`data-metric="${m.k}" ${p.length?'':'disabled'}`,m.name)}${expander(m.k,esc(m.name),esc(m.def))}<span class="tag">${m.from?'Wird berechnet':m.own?'Eigene':m.now?'Heute im Schema':'Neu'}</span></div>${isOpen(m.k)?`<div class="more">${dl([['Bei Aktivitäten des Themas',m.A&&esc(m.A)],['Bei betroffenen Geschäften',m.B&&esc(m.B)],['Worauf achten',m.trap],['Berechnung',m.rule],['Zählt für das Urteil',m.sig?'Ja, als harter Beleg':m.from||m.hard?'Ja':'Nein, dient als Information'],['Stand in ARP',m.from?'Neu, Code rechnet den Wert aus':m.own?'Von dir angelegt':m.now?'Heute im Schema':'Neu, noch nicht im Schema']])}<div><small>Gilt für</small><div class="chips" role="group" aria-label="Gilt für">${p.map(n=>`<button class="chip" id="c-${m.k}-${n}" data-chip="${m.k}|${n}" aria-pressed="${c.includes(n)}">${N[n].name}</button>`).join('')||'<small>Kein gewähltes Geschäft</small>'}</div></div>${m.own?`<div><button id="del" data-act="del" data-k="${m.k}">Metrik löschen</button></div>`:''}</div>`:''}</div>`};
+const gs=GROUPS.map(([g,f],i)=>{const ms=all().filter(m=>m.g===i&&(m.name+m.def).toLowerCase().includes(q));return ms.length?`<section><div><h2>${f}</h2><small>${g}</small></div><div class="list">${ms.map(row).join('')}</div></section>`:''}).join('');
+return`<section><h2>Welche Metriken soll ARP suchen?</h2><p>Tippe auf eine Metrik, um ihre Bedeutung zu sehen und sie einzelnen Geschäften zuzuordnen.</p><div class="head"><div class="chips">${[['rec','Empfohlen'],['now','Wie heute'],['all','Alle'],['none','Keine']].map(([k,t])=>`<button id="p-${k}" data-preset="${k}">${t}</button>`).join('')}</div><input id="q" type="search" placeholder="Metrik suchen" aria-label="Metrik suchen" value="${esc(S.q)}"></div></section>${gs?`<div class="two">${gs}</div>`:`<p>Keine Metrik passt zu „${esc(S.q)}“.</p>`}
+<section><h2>Eigene Metrik</h2>${S.form?`<form id="own" class="more" novalidate><label class="field" for="o-name">Name<input id="o-name" maxlength="50" autocomplete="off"></label><label class="field" for="o-def">Was genau soll ARP suchen?<textarea id="o-def" rows="2"></textarea></label><label class="field" for="o-words">Suchwörter, mit Komma getrennt<input id="o-words" autocomplete="off" placeholder="zum Beispiel: Solarstrom, Zellpreise"></label><label class="field" for="o-type">Art des Werts<select id="o-type">${Object.entries(T).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label><label class="field" for="o-g">Frage<select id="o-g">${GROUPS.map((g,i)=>`<option value="${i}">${g[1]}</option>`).join('')}</select></label><p id="o-err" class="bad" role="alert"></p><div class="chips"><button id="o-add">Metrik anlegen</button><button type="button" id="o-no" data-act="form">Abbrechen</button></div></form>`:`<div><button id="o-open" data-act="form">Metrik anlegen</button></div>`}</section>`},
+schema(){const b=build(),st=stale();if(!b.read.length)return`<section><h2>Noch keine Felder</h2><p>Wähle zuerst mindestens eine Metrik.</p><div><button class="p" data-go="metriken" id="e1">Metriken wählen</button></div></section>`;
+return`<section><h2>${pl(b.read.length,'Feld liest','Felder liest')} ARP je Firma, ${pl(b.calc.length,'Wert rechnet','Werte rechnet')} der Code aus</h2><p>Das Schema entsteht aus deiner Auswahl. Die Suche nutzt genau die freigegebene Version.</p>${S.sch?`<div class="note"><span class="${st?'warn':''}">${st?`Deine Auswahl weicht von der freigegebenen Version ${S.ver} ab.`:`Version ${S.ver} ist freigegeben und entspricht deiner Auswahl.`}</span></div>`:''}</section><div class="two">${b.nodes.map(n=>{const r=b.read.filter(x=>x.n===n),c=b.calc.filter(x=>x.n===n);return r.length?`<section><div><h2>${N[n].name}</h2><small>${N[n].side==='A'?'Aktivität':'Betroffenes Geschäft'}, ${pl(r.length,'Feld','Felder')}</small></div><div class="list">${r.map(x=>{const m=M(x.k),id=`f-${n}-${x.k}`;return`<div class="row"><div class="line n">${expander(id,esc(m.name),x.for?`Wird für ${M(x.for).name} mitgelesen`:'')}<span class="tag">${T[m.t]}</span></div>${isOpen(id)?`<div class="more">${dl([['Definition',esc(m.def)],['Anweisung an ARP',instr(m,n)],['Wörter des Geschäfts',N[n].words.join(', ')],['Feld-ID',`<code>${esc(fid(n,x.k))}</code>`]])}<label class="field" for="w-${n}-${x.k}">Suchwörter der Metrik<input id="w-${n}-${x.k}" data-words="${x.k}" value="${esc(x.w.join(', '))}"><small>Gilt für diese Metrik in allen Geschäften.</small></label></div>`:''}</div>`}).join('')}${c.map(x=>`<div class="row"><div class="line n"><div class="ex" style="cursor:default;color:inherit"><span>${M(x.k).name}</span><small>${M(x.k).rule}</small></div><span class="tag">Berechnet</span></div></div>`).join('')}</div></section>`:''}).join('')}</div><details><summary>Schema als JSON</summary><div class="more"><div><button id="copy" data-act="copy">JSON kopieren</button></div><pre tabindex="0" id="json">${esc(json(b))}</pre></div></details>`},
+suche(){if(!S.sch)return`<section><h2>Noch kein freigegebenes Schema</h2><p>Die Suche startet, sobald du ein Schema freigegeben hast.</p><div><button class="p" data-go="schema" id="e2">Zum Schema</button></div></section>`;
+const st=stale()?`<div class="note"><span class="warn">Deine Auswahl ist noch nicht in Version ${S.ver}. Die Suche nutzt die alte Version.</span><button data-go="schema" id="e3">Zum Schema</button></div>`:'';
+if(S.busy>=0){const L=['Textstellen suchen','Werte lesen','Zitate prüfen','Wirkung ableiten'];return`<section><h2>ARP durchsucht ${CO.length} Berichte</h2><p>Schema Version ${S.ver}, ${pl(S.sch.read.length,'Feld','Felder')} je Firma.</p><div class="steps">${L.map((l,i)=>`<div><span>${l}</span><span class="${i<S.busy?'ok':'m'}">${i<S.busy?'Fertig':i===S.busy?'Läuft':'Wartet'}</span></div>`).join('')}</div></section>`}
+if(!S.res)return`<section><h2>Bereit für die Suche</h2><p>Version ${S.ver} sucht ${pl(S.sch.read.length,'Feld','Felder')} in den Berichten von ${CO.length} Beispielfirmen.</p>${st}</section>`;
+const R=S.res.rows,K=[['Profitiert','ok','--green'],['Gemischt','','--link'],['Verliert','bad','--red'],['Unklar','warn','--amber'],['Kein Bezug','m','--edge']],cnt=k=>R.filter(r=>r.imp===k).length,cls=Object.fromEntries(K.map(k=>[k[0],k[1]]));
+const lost=R.filter((r,i)=>r.f.length&&!S.res.a[i].f.length),swap=R.filter((r,i)=>r.f.length&&S.res.a[i].f.length&&r.imp!==S.res.a[i].imp),sl=R.filter(r=>r.imp!=='Kein Bezug'),list=R.filter(r=>!S.filt||r.imp===S.filt);
+const names=a=>a.map(r=>r.name).join(', ');
+return`<section><h2>${pl(sl.length,'Firma hat','Firmen haben')} einen Bezug zum Thema, ${pl(cnt('Verliert'),'verliert','verlieren')}</h2><div class="split" aria-hidden="true">${K.map(k=>cnt(k[0])?`<i style="flex:${cnt(k[0])};background:var(${k[2]})"></i>`:'').join('')}</div><div class="chips" role="group" aria-label="Nach Wirkung filtern">${K.map(k=>`<button class="chip" id="r-${k[0]}" data-filt="${k[0]}" aria-pressed="${S.filt===k[0]}"><span class="${k[1]}">${k[0]}</span> ${cnt(k[0])}</button>`).join('')}</div>${st}
+${lost.length||swap.length?`<div class="note"><p>${lost.length?`<b>${pl(lost.length,'Firma','Firmen')} nur über die betroffenen Geschäfte gefunden:</b> ${names(lost)}.`:''} ${swap.length?`<b>Anderes Urteil als ohne sie:</b> ${names(swap)}.`:''}</p></div>`:''}</section>
+<section><div class="list">${list.map(r=>{const id='co-'+R.indexOf(r),hard=r.f.filter(x=>x.s);return`<div class="row"><button class="out" id="x-${id}" data-open="${id}" aria-expanded="${isOpen(id)}"><b>${r.name}</b><span class="${cls[r.imp]}">${r.imp}</span><small class="w">${r.f.length?`Beteiligung: ${r.part}${r.sh?` (${de(r.sh)} %)`:''}. ${hard.length?hard.slice(0,2).map(x=>`${x.k==='revenue_pct'?'Betroffener Umsatz':M(x.k).name} ${val(x)}`).join(', '):'Kein harter Beleg'}`:'Keines der Felder im Bericht gefunden'}</small></button>${isOpen(id)?`<div class="more">${r.f.length?`${r.imp==='Unklar'?'<p class="warn">Der Bericht enthält keinen harten Beleg. Hier entscheidet eine Person.</p>':''}${[...r.f].sort((a,b)=>Math.abs(b.s)-Math.abs(a.s)).map(x=>`<div><div class="head"><span><b>${esc(M(x.k).name)}: ${val(x)}</b> <small>${N[x.n].name}</small></span><small class="${x.s>0?'ok':x.s<0?'bad':''}">${x.s>0?'Spricht für Gewinn':x.s<0?'Spricht für Verlust':'Information'}</small></div>${x.calc?`<small>${x.calc}</small>`:`<blockquote>${mark(x.t,x.w)} <small>Seite ${x.p}</small></blockquote>`}</div>`).join('')}`:'<p>ARP hat den Bericht gelesen, aber keine Textstelle zu den gewählten Feldern gefunden.</p>'}</div>`:''}</div>`}).join('')||'<p style="padding:16px 0">Keine Firma mit diesem Urteil.</p>'}</div></section>`}};
+const mark=(t,w)=>{const i=t.toLowerCase().indexOf(w.toLowerCase());return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+w.length))+'</mark>'+esc(t.slice(i+w.length))};
+const instr=(m,n)=>`Nur auslesen, was der Bericht ausdrücklich zu „${N[n].name}“ nennt, mit wörtlichem Zitat. Nie schätzen oder ableiten. ${esc(m.def)}`;
+const DT={pct:'percentage',amt:'currency_amount',num:'number',txt:'string',enum:'enum',bool:'boolean'};
+const json=b=>JSON.stringify({schema_id:`sch_electrification_v${S.ver+(stale()||!S.sch?1:0)}`,fields:b.read.map(x=>{const m=M(x.k);return{field_id:fid(x.n,x.k),name:`${N[x.n].name}: ${m.name}`,description:m.def,data_type:DT[m.t],...(m.t==='enum'?{allowed_values:['lab','pilot','demonstration','first_commercial','series_production']}:{}),extraction_instructions:instr(m,x.n).replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c)),required:false,seed_keywords:[...x.nw,...x.w]}}),computed:b.calc.map(x=>({field_id:fid(x.n,x.k),name:`${N[x.n].name}: ${M(x.k).name}`,formula:M(x.k).rule,inputs:M(x.k).from.map(k=>fid(x.n,k))}))},null,2);
+const say=t=>{document.getElementById('live').textContent=t};
+function render(){const b=build(),ms=all().filter(m=>chosen(m).length).length,act=document.activeElement?.id;
+const sub=[pl(S.nodes.length,'Geschäft','Geschäfte'),ms+' gewählt',S.sch?`Version ${S.ver}${stale()?', geändert':''}`:'Nicht freigegeben',S.busy>=0?'Läuft':S.res?'Ergebnis da':'Offen'];
+document.getElementById('nav').innerHTML=STEPS.map(([k,t],i)=>`<a href="#${k}" id="t-${k}" ${S.v===k?'aria-current="step"':''}>${t}<small>${sub[i]}</small></a>`).join('');
+document.getElementById('main').innerHTML=V[S.v]();
+const nx={taxonomie:['data-go="metriken"','Metriken wählen'],metriken:['data-go="schema"','Schema ansehen'],schema:S.sch&&!stale()?['data-go="suche"','Zur Suche']:['data-act="release"',`Version ${S.ver+1} freigeben`],suche:['data-act="run"',S.busy>=0?'Suche läuft':S.res?'Neu suchen':'Suche starten']}[S.v];
+document.getElementById('bar').innerHTML=`<small>${pl(ms,'Metrik','Metriken')}, ${pl(b.read.length,'Feld','Felder')} je Firma</small><button class="p" id="next" ${nx[0]} ${(S.v==='schema'&&!b.read.length)||(S.v==='suche'&&(!S.sch||S.busy>=0))?'disabled':''}>${nx[1]}</button>`;
+if(act)document.getElementById(act)?.focus({preventScroll:true})}
+const go=v=>{if(location.hash!=='#'+v)location.hash=v;else show()};
+const show=()=>{const v=location.hash.slice(1);S.v=STEPS.some(s=>s[0]===v)?v:'taxonomie';S.open=null;render();scrollTo(0,0)};
+function start(){S.res=null;S.filt='';S.open=null;S.busy=0;const sch=S.sch,slow=matchMedia('(prefers-reduced-motion:reduce)').matches?0:550;render();const step=()=>{S.busy++;if(S.busy>3){S.busy=-1;const an=sch.nodes.filter(n=>N[n].side==='A');S.res={rows:run(sch),a:run({nodes:an,read:sch.read.filter(x=>an.includes(x.n)),calc:sch.calc.filter(x=>an.includes(x.n))})};say('Suche fertig')}render();if(S.busy>=0)setTimeout(step,slow)};setTimeout(step,slow)}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+if(d.go)return go(d.go);
+if(d.open)S.open=isOpen(d.open)?null:d.open;
+else if(d.chip){const[k,n]=d.chip.split('|'),a=S.sel[k]||[];S.sel[k]=a.includes(n)?a.filter(x=>x!==n):[...a,n]}
+else if(d.preset)setAll({rec:REC,now:METRICS.filter(m=>m.now).map(m=>m.k),all:all().map(m=>m.k),none:[]}[d.preset]);
+else if(d.filt)S.filt=S.filt===d.filt?'':d.filt;
+else if(d.act==='form')S.form=!S.form;
+else if(d.act==='del'){S.own=S.own.filter(m=>m.k!==d.k);delete S.sel[d.k];if(S.sch){S.sch.read=S.sch.read.filter(x=>x.k!==d.k)}S.res=null}
+else if(d.act==='release'){S.sch=build();S.ver++;S.res=null;say(`Version ${S.ver} freigegeben`)}
+else if(d.act==='run')return start();
+else if(d.act==='copy'){navigator.clipboard.writeText(document.getElementById('json').textContent).then(()=>{t.textContent='Kopiert';say('JSON kopiert')},()=>{t.textContent='Kopieren nicht möglich, bitte Text markieren'});return}
+else return;
+render();if(d.act==='form')document.getElementById(S.form?'o-name':'o-open')?.focus()});
+document.addEventListener('change',e=>{const d=e.target.dataset;
+if(d.node){S.nodes=NODES.map(n=>n.id).filter(n=>n===d.node?e.target.checked:S.nodes.includes(n))}
+else if(d.metric){S.sel[d.metric]=e.target.checked?NODES.map(n=>n.id).filter(n=>fits(M(d.metric),n)):[]}
+else if(d.words){S.words[d.words]=e.target.value.split(',').map(w=>w.trim()).filter(Boolean)}
+else return;setTimeout(render)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){const p=e.target.selectionStart;S.q=e.target.value;render();try{document.getElementById('q').setSelectionRange(p,p)}catch{}}});
+document.addEventListener('submit',e=>{e.preventDefault();const g=i=>document.getElementById(i).value.trim(),name=g('o-name'),w=g('o-words').split(',').map(x=>x.trim()).filter(Boolean),err=!name?'Gib der Metrik einen Namen.':!g('o-def')?'Beschreibe, was ARP suchen soll.':!w.length?'Gib mindestens ein Suchwort an.':'';
+if(err){document.getElementById('o-err').textContent=err;return}
+const k='own_'+Date.now().toString(36);S.own.push({k,own:1,name,def:g('o-def'),t:g('o-type'),g:+g('o-g'),s:'AB',A:'',B:'',words:w});S.sel[k]=NODES.map(n=>n.id);S.form=0;S.open=k;render();document.getElementById('x-'+k)?.scrollIntoView({block:'center'});say('Metrik angelegt')});
+addEventListener('hashchange',show);
+const boot=d=>{if(d&&d.sel)Object.assign(S,d,{busy:-1});else setAll(REC);show()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+</script></body></html>
