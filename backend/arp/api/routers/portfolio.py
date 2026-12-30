@@ -15,6 +15,7 @@ from arp.api.routers.ask import ERROR_DETAIL as ASK_ERROR_DETAIL
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
 from arp.db.session import require_dsn
+from arp.domains.stewardiq.monthly_run import MonthlyRunResult, load_status, run_month
 from arp.domains.stewardiq.portfolio_monitor.ask_chart import chart_for_answer
 from arp.domains.stewardiq.portfolio_monitor.chart_spec import PortfolioChartSpec
 from arp.domains.stewardiq.portfolio_monitor.monitor import (
@@ -30,7 +31,6 @@ from arp.platform.llm.base import LLMClient
 from arp.portfolio import aggregation, qa_agent, qa_audit
 from arp.portfolio.climate import esg_intake
 from arp.portfolio.monitoring import evaluator as monitoring_evaluator
-from arp.portfolio.monthly_run import MonthlyRunResult, load_status, run_month
 from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.portfolio import (
     Portfolio,
@@ -324,7 +324,7 @@ def transition_monitoring_alert(
 @router.post("/monitoring/evaluate-now")
 def evaluate_monitoring_now(store: PostgresPortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)) -> dict:
     """Manual trigger for demo/testing -- runs the exact same entrypoints
-    the scheduler uses (see monitoring/scheduler.py), same discipline as
+    the scheduler uses (see domains/stewardiq/monthly_schedule.py), same discipline as
     discovery's manual-vs-scheduled split."""
     threshold_alerts = monitoring_evaluator.evaluate_threshold_rules(store)
     news_alerts = monitoring_evaluator.evaluate_news_triggers(store)

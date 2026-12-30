@@ -5,17 +5,15 @@ latest ESG load are `ok`. Re-running a month adds no alerts (the evaluators skip
 
 from __future__ import annotations
 
-import calendar
-from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
 
 from arp.config import Settings
+from arp.core.months import month_end
 from arp.db.session import require_dsn
 from arp.db.source_loads import latest_load
-from arp.portfolio.climate.esg_intake import MONTH
-from arp.portfolio.monitoring.evaluator import evaluate_news_triggers, evaluate_threshold_rules, list_alerts
+from arp.domains.data_hub.public import MONTH, evaluate_news_triggers, evaluate_threshold_rules, list_alerts
 from arp.stewardship import alerts_feed, monitoring, vote_ledger_feed
 from arp.stewardship.alerts_feed import LIVE
 from arp.stewardship.config_store import PolicyStore
@@ -25,11 +23,6 @@ from arp.storage.postgres_engagement_store import PostgresEngagementStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 GRADE_LETTERS = "ABCDEF"  # the transition grades of arp/showcase/simulate.py GRADES
-
-
-def month_end(month: str) -> str:
-    first = datetime.strptime(month, "%Y-%m")  # ValueError if malformed
-    return f"{month}-{calendar.monthrange(first.year, first.month)[1]:02d}"
 
 
 class MonthlyRunResult(BaseModel):

@@ -12,12 +12,12 @@ from arp.api import data_hub_datasets
 from arp.api.auth import ROLE_RANK, Principal, current_user, require_holdings_reader, require_role
 from arp.api.deps import Limit, Offset, settings_dep
 from arp.config import Settings
+from arp.core.months import previous_month_end
 from arp.domains.argus.projects import datasets, store
 from arp.domains.data_hub.states import accept, compare, loads, overview, pulls, released_values, steps, views
 from arp.domains.data_hub.states.files import Upload
 from arp.domains.data_hub.states.store import Person
 from arp.domains.data_hub.states.tables import table_csv
-from arp.holdings.intake import previous_month_end
 
 router = APIRouter(prefix="/api/data-hub", tags=["data-hub"], dependencies=[Depends(require_holdings_reader)])
 datasets_router = APIRouter(prefix="/api/data-hub/datasets", tags=["data-hub"])  # what companies report, no holdings

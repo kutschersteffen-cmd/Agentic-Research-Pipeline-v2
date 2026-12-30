@@ -8,11 +8,12 @@ import httpx
 
 from arp.config import Settings
 from arp.core.errors import ClientInputError
+from arp.core.months import month_end
 from arp.db.session import transaction
 from arp.domains.data_hub.states import views
 from arp.domains.data_hub.states.files import Upload
 from arp.domains.data_hub.states.loads import LoadOptions, load_file, note_rejected
-from arp.domains.data_hub.states.store import ARP, Invalid, Person, ever_released, load_heads, month_end
+from arp.domains.data_hub.states.store import ARP, Invalid, Person, ever_released, load_heads
 from arp.portfolio.climate.esg_api_source import check_pull, fetch_esg
 
 PROVIDER = "default"  # the scheduled pull's

@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-import arp.orchestration.reground as reground
+import arp.domains.data_hub.publishing.reground as reground
 import arp.orchestration.resume as resume
 from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep

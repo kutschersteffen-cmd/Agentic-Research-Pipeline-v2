@@ -14,8 +14,8 @@ from arp.db.session import transaction
 from arp.domains.data_hub.states import pulls
 from arp.domains.data_hub.states.matching import match, set_aside
 from arp.domains.data_hub.states.store import LOAD_IT_IN_THE_HUB
-from arp.portfolio.monitoring import scheduler as monitoring
-from arp.portfolio.monitoring.scheduler import PortfolioMonitoringScheduler
+from arp.domains.stewardiq import monthly_schedule as monitoring
+from arp.domains.stewardiq.monthly_schedule import PortfolioMonitoringScheduler
 from arp.schemas.portfolio_monitoring import PortfolioMonitoringScheduleConfig
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.data_hub_helpers import APPROVER, FUND, NEW, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin

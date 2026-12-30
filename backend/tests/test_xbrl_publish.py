@@ -9,7 +9,7 @@ import os
 import httpx
 import pytest
 
-import arp.orchestration.reground as R
+import arp.domains.data_hub.publishing.reground as R
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.ingestion.edgar import EdgarDocumentSource
