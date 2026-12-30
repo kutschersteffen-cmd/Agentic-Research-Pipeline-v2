@@ -19,6 +19,8 @@ function Changes({ c }: { c: CalcCase }) {
   if (c.body.formula) lines.push(`Its own formula: ${c.body.formula}`);
   for (const text of c.body.accepted ?? []) lines.push(`The check “${text}” is accepted.`);
   if (c.result?.state === "check" && c.result.reason) lines.push(`Check: ${c.result.reason}`);
+  const types = new Map((c.result?.objects ?? []).map((o) => [o.type_id, o.name]));
+  for (const [type, name] of Object.entries(c.body.objects ?? {})) lines.push(`${types.get(type) ?? type}: ${name}`);
   if (!lines.length && !parts.length) return null;
   return (
     <>

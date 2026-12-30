@@ -73,12 +73,12 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); setMe(null); });
 
 describe("what a case says", () => {
   it("turns what a person changed into the body the server takes, and sees what is missing", () => {
-    const form = { values: { ft: { kind: "own" as const, own: "5000000", source: " Report " }, fe: { kind: "leave_out" as const } }, parts: { A: "Steel" }, formula: " ", accepted: [] };
-    expect(bodyOf(form)).toEqual({ values: { ft: { own: 5000000, source: "Report" }, fe: { leave_out: true } }, parts: { A: "Steel" } });
+    const form = { values: { ft: { kind: "own" as const, own: "5000000", source: " Report " }, fe: { kind: "leave_out" as const } }, parts: { A: "Steel" }, objects: { energy: "Alpha SE" }, formula: " ", accepted: [] };
+    expect(bodyOf(form)).toEqual({ values: { ft: { own: 5000000, source: "Report" }, fe: { leave_out: true } }, parts: { A: "Steel" }, objects: { energy: "Alpha SE" } });
     expect(usable(form)).toBe(true);
     expect(usable({ ...form, values: { ft: { kind: "own", own: "", source: "Report" } } })).toBe(false);
     expect(usable({ ...form, values: { ft: { kind: "own", own: "5", source: " " } } })).toBe(false);
-    expect(usable({ values: {}, parts: {}, formula: null, accepted: [] })).toBe(false);
+    expect(usable({ values: {}, parts: {}, objects: {}, formula: null, accepted: [] })).toBe(false);
     expect(formOf(bodyOf(form)).values.ft).toEqual({ kind: "own", own: "5000000", source: "Report" });
   });
   it("names the case of a row: the approved one counts before the one that waits", () => {
@@ -169,11 +169,12 @@ describe("the case in the panel", () => {
     setMe({ user_id: "u2", role: "approver", name: "Bob" } as never);
     const result = row("b", { state: "check", reason: "Check scope: x.", inputs: [input("ft", "Total energy use", 5000000, { origin: "own" })] });
     stub({ me: { user_id: "u2", name: "Bob", role: "approver" },
-      cases: [caseOf("proposed", { body: { values: { ft: { own: 5000000, source: "Annual report, p. 12" } }, parts: { Trading: "Energy trading" }, formula: "[Renewable energy] * 2", accepted: ["Check scope: x."] }, result })] });
+      cases: [caseOf("proposed", { body: { values: { ft: { own: 5000000, source: "Annual report, p. 12" } }, parts: { Trading: "Energy trading" }, objects: { energy: "Beta AG" }, formula: "[Renewable energy] * 2", accepted: ["Check scope: x."] }, result: { ...result, objects: [{ type_id: "energy", name: "Energy use", chosen: "Beta AG", options: [] }] } })] });
     mount();
     const notice = within(await screen.findByRole("region", { name: CASE_WAITING }));
     expect(notice.getByText(/Total energy use is set to .*Source: Annual report, p. 12/)).toBeTruthy();
     expect(notice.getByText("Trading: Energy trading")).toBeTruthy();
+    expect(notice.getByText("Energy use: Beta AG")).toBeTruthy();
     expect(notice.getByText("Its own formula: [Renewable energy] * 2")).toBeTruthy();
     expect(notice.getByText("The check “Check scope: x.” is accepted.")).toBeTruthy();
     expect(notice.getByText("Check: Check scope: x.")).toBeTruthy();
@@ -217,6 +218,22 @@ describe("the case in the panel", () => {
     fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Looked at it again" } });
     fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
     await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ values: { ft: { own: 5000000, source: "Report" } } }));
+  });
+  it("shows the object and its answers under an input, and says what was counted as gross", async () => {
+    stub({ rows: [row("a"), row("b", { inputs: [input("ft", "Total energy use", 5263457, { object: "Beta SE", answers: { level: "group" }, assumed: { net: "gross" } })] })] });
+    mount();
+    const total = await inputRow("Total energy use");
+    expect(total.getByText("Beta SE, group")).toBeTruthy();
+    expect(total.getByText("Counted as gross: the report does not say.")).toBeTruthy();
+  });
+  it("lets a person choose which object counts, as a case", async () => {
+    const objects = [{ type_id: "energy", name: "Energy use", chosen: "Beta SE", options: ["Beta SE", "Beta AG, a name that is much too long to fit on one line of the panel"] }];
+    const w = stub({ rows: [row("a"), row("b", { objects })] });
+    mount();
+    await pickIn(await (await panel()).findByRole("combobox", { name: "Which object" }), "Beta AG, a name that is much too long to fit on one line of the panel");
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "The AG is the reporting entity" } });
+    fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ objects: { energy: "Beta AG, a name that is much too long to fit on one line of the panel" } }));
   });
   it("writes another formula for this company only", async () => {
     const w = stub();

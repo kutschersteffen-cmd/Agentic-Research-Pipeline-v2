@@ -14,6 +14,7 @@ from arp.core.rule_formula import (
     FormulaField,
     Read,
     Refused,
+    Tree,
     Unit,
     calculate,
     fit,
@@ -32,6 +33,7 @@ from arp.domains.argus.calculations.model import (
     base_unit_of,
     in_base,
 )
+from arp.domains.argus.calculations.objects import Reading, Resolved, is_object_row, missing_answers, resolve, row_of
 from arp.domains.argus.calculations.shares import as_text, shares_of
 from arp.normalise.parsing import to_number
 
@@ -49,12 +51,22 @@ class _Cells:
         self.fields = {f.id: f for f in fields}
         self.single: dict[tuple[str, int], Cell] = {}
         self.rows: dict[tuple[str, int], list[Cell]] = defaultdict(list)
+        self.objects: list[Cell] = []  # the rows of objects, the newest run first
+        self.of_object: dict[tuple[str, int], list[Cell]] = defaultdict(list)
         self.origin: dict[tuple[str, int], Origin] = {}  # what a case put in place of a single cell
         for cell in cells:
             if (cell.basis or "").startswith(SEGMENT):
                 self.rows[cell.field_id, cell.year].append(cell)
+            elif is_object_row(cell):
+                self.objects.append(cell)
+                self.of_object[cell.field_id, cell.year].append(cell)
             else:
                 self.single[cell.field_id, cell.year] = cell
+
+    def shown_at(self, slot: tuple[str, int]) -> list:
+        """What a case notes about an input: its cell's value, unit and basis; for a field of objects all its rows."""
+        rows = self.of_object.get(slot)
+        return shown_rows(rows) if rows else shown(self.single.get(slot))
 
     def apply(self, values: Mapping[str, Choice], year: int, alternatives: Mapping[tuple[str, int], list[Cell]]) -> list[str]:
         """Puts a case's own, picked and left-out inputs in place of the cells; returns the names of the inputs whose cell is not what the
@@ -66,7 +78,7 @@ class _Cells:
                 continue
             slot = (field_id, int(at) if at else year)
             name = self.fields[field_id].name
-            if choice.shown is not None and choice.shown != shown(self.single.get(slot)):
+            if choice.shown is not None and choice.shown != self.shown_at(slot):
                 changed.append(name)
             if choice.leave_out:
                 self.single.pop(slot, None)
@@ -108,14 +120,63 @@ class _Cells:
         unit, factor = in_base(cell.unit)
         return Fact(value * factor, unit, part=part_name(cell))
 
-    def inputs(self, reads: Iterable[Read], year: int) -> tuple[Input, ...]:
+    def inputs(self, reads: Iterable[Read], year: int, way: Resolved | None = None) -> tuple[Input, ...]:
         found = []
         for read in reads:
             one = Input(read.field_id, read.label(self.fields[read.field_id].name, year), read.year,
                         origin=self.origin.get((read.field_id, read.year), "read") if not read.all_rows else "read")
-            rows = [replace(one, cell=c, part=part_name(c) if read.all_rows else None) for c in self.of(read)]
+            reading = way.readings.get((read.field_id, read.year)) if way and (read.field_id, read.year) not in self.origin else None
+            if reading and not reading.own_cell:
+                found.append(_object_input(one, reading))
+                continue
+            rows = [replace(_object_input(one, Reading(row_of(c))) if is_object_row(c) else replace(one, cell=c), part=part_name(c) if read.all_rows else None)
+                    for c in self.of(read)]
             found += rows or [one]
         return tuple(found)
+
+    def way(self, calculation: Calculation, tree: Tree, year: int, wanted: Mapping[str, str]) -> _Way:
+        """The facts for one way: for a field of objects the row `resolve` chose, which needs the way's reads of the object type."""
+        if not calculation.object_fields:
+            return _Way(self, None)
+        names = {f.id: f for f in calculation.fields}
+        asked: list[tuple[str, int]] = []
+
+        def probe(read: Read) -> list[Fact]:
+            slot = (read.field_id, read.year)
+            if read.field_id in calculation.object_fields and not read.all_rows and slot not in self.origin:
+                asked.append(slot)
+                f = names[read.field_id]
+                return [Fact(1.0, in_base(f.unit, percent=f.percent)[0])]  # what the row will be is not known yet
+            return self.facts(read)
+
+        calculate(tree, calculation.fields, probe, year)
+        return _Way(self, resolve(calculation, self.objects, asked, year, wanted) if asked else None)
+
+
+class _Way:
+    """What one way reads: the cells, and for a field of objects the row that was chosen for it."""
+
+    def __init__(self, held: _Cells, resolved: Resolved | None) -> None:
+        self.held, self.resolved = held, resolved
+
+    def facts(self, read: Read) -> list[Fact]:
+        reading = self.resolved.readings.get((read.field_id, read.year)) if self.resolved and not read.all_rows else None
+        if reading is None or reading.own_cell or (read.field_id, read.year) in self.held.origin:
+            return self.held.facts(read)
+        if reading.refused:
+            raise Refused(reading.refused)
+        return [self.held._fact(reading.row.cell, self.held.fields[read.field_id])] if reading.row else []
+
+    def inputs(self, reads: Iterable[Read], year: int) -> tuple[Input, ...]:
+        return self.held.inputs(reads, year, self.resolved)
+
+
+def _object_input(one: Input, reading: Reading) -> Input:
+    """The input of a read of an object field: the row chosen, or nothing found."""
+    row = reading.row
+    if row is None:
+        return one
+    return replace(one, cell=row.cell, object=row.cell.object_name, answers=dict(row.answers), assumed=dict(row.assumed))
 
 
 def number_of(cell: Cell) -> float | None:
@@ -140,24 +201,27 @@ def _in_unit_of(f: FormulaField, value: float, unit: Unit | None) -> float:
 
 
 def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: Mapping[str, str] | None = None, case: OwnCase | None = None,
-          alternatives: Mapping[tuple[str, int], list[Cell]] | None = None) -> Result:
+          alternatives: Mapping[tuple[str, int], list[Cell]] | None = None, objects: Mapping[str, str] | None = None) -> Result:
     """The result for the company the `cells` belong to; rows for segments stand in them newest run first, without rejected ones.
     `answers`: part name -> a choice of the group list, `Not assigned` or `Leave out`; the parts of `case` when it has any, if you pass none.
+    `objects`: type id -> the object to read, likewise the case's; both win over the calculation's.
     `alternatives`: the company's stored values per field and year, for the values a case picks."""
     if case and case.formula:
         calculation = replace(calculation, ways=[case.formula])
     held = _Cells(cells, calculation.fields)
     changed = held.apply(case.values, year, alternatives or {}) if case else []
-    way, made, asked = _first_way(calculation, held, year)
+    wanted = {**calculation.objects, **(objects or (case.objects if case else {}))}
+    way, made, asked, read = _first_way(calculation, held, year, wanted)
     cell = held.single.get((calculation.result.id, year))
     printed = _printed(calculation.result, cell)
     result = Result(
         "calculated",
         unit=_unit_text(calculation.result, printed),
-        inputs=held.inputs(made.reads, year),
+        inputs=read.inputs(made.reads, year),
         printed=printed.value if printed else cell and cell.value,
         printed_unit=None if printed or cell is None or cell.value is None else cell.unit,
         reads=asked,
+        objects=read.resolved.choices if read.resolved else (),
     )
     if made.refused:
         return replace(result, state="refused", reason=made.refused)
@@ -173,26 +237,34 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
     except Refused as why:
         return replace(result, state="refused", reason=str(why))
     gone = f"{changed[0]} changed after the case was approved." if changed else None  # settled by saving the case again, never by accepting it
-    notes = [*([gone] if gone else []), *_scope_notes(result.inputs, calculation.scope), *share_notes]
+    notes = [*([gone] if gone else []), *_scope_notes(result.inputs, calculation.scope), *_answer_notes(result.inputs, calculation), *share_notes]
     accepted = set(case.accepted) if case else set()
     still = [n for n in notes if n == gone or n not in accepted]  # the analyst accepted the checks of these texts, and no other
     state, reason = _state(still[0] if still else None, result.inputs)
     return replace(result, state=state, reason=reason, way=way)
 
 
-def _first_way(calculation: Calculation, held: _Cells, year: int) -> tuple[int, Calculated, tuple[Read, ...]]:
+def _first_way(calculation: Calculation, held: _Cells, year: int, wanted: Mapping[str, str]) -> tuple[int, Calculated, tuple[Read, ...], _Way]:
     """The first way that lacks no input, with its number; else the first that is refused, or the way that lacks the fewest.
     The reads of every way that was tried come last: a result stays right only while none of them has changed."""
-    tried: list[tuple[int, Calculated]] = []
+    tried: list[tuple[int, Calculated, _Way]] = []
     for n, tree in enumerate(calculation.ways, 1):
-        made = calculate(tree, calculation.fields, held.facts, year)
-        tried.append((n, made))
+        read = held.way(calculation, tree, year, wanted)
+        made = _tie_refused(calculate(tree, calculation.fields, read.facts, year), read)
+        tried.append((n, made, read))
         if not made.missing:  # it works, or it is refused and lacks nothing: no reason to look further
             break
-    asked = tuple(dict.fromkeys(read for _, made in tried for read in made.reads))
+    asked = tuple(dict.fromkeys(read for _, made, _ in tried for read in made.reads))
     last = tried[-1]
     best = last if not last[1].missing and not last[1].refused else min(tried, key=lambda way: 0 if way[1].refused else len(way[1].missing))
-    return *best, asked
+    return best[0], best[1], asked, best[2]
+
+
+def _tie_refused(made: Calculated, read: _Way) -> Calculated:
+    """Objects that lack the same are a choice nobody made, but only where the way would give a value."""
+    if read.resolved and read.resolved.ties and (made.number is not None or made.parts is not None):
+        return replace(made, number=None, worked=None, parts=None, refused=next(iter(read.resolved.ties.values())))
+    return made
 
 
 def _unit_text(f: FormulaField, number: Fact | None) -> str | None:
@@ -226,10 +298,16 @@ def _with_number(f: FormulaField, number: Fact, worked: str, result: Result, pri
 def _scope_notes(inputs: tuple[Input, ...], scope: str | None) -> list[str]:
     """One check for each input of another scope than the calculation's, or without a scope for each input of another basis than the first
     input with one."""
-    stated = [(i.name, i.cell.basis) for i in inputs if i.cell and i.cell.basis and i.part is None and i.cell.value is not None]
+    stated = [(i.name, i.cell.basis) for i in inputs if i.cell and i.cell.basis and i.part is None and i.cell.value is not None and not is_object_row(i.cell)]
     if scope:
         return [f"Check scope: {name} is {basis}, not {scope}." for name, basis in stated if basis.casefold() != scope.casefold()]
     return [f"Check scope: {stated[0][0]} is {stated[0][1]}, {name} is {basis}." for name, basis in stated[1:] if basis.casefold() != stated[0][1].casefold()]
+
+
+def _answer_notes(inputs: tuple[Input, ...], calculation: Calculation) -> list[str]:
+    """One check for each row of an object, in the order of the formula, for each key the report does not say."""
+    return [f"{i.name}: the report does not say {key}." for i in inputs if i.origin == "read" and i.cell and is_object_row(i.cell)
+            for key in missing_answers(row_of(i.cell), calculation.object_fields[i.field_id])]
 
 
 def _state(note: str | None, inputs: tuple[Input, ...]) -> tuple[State, str | None]:
@@ -242,12 +320,21 @@ def _state(note: str | None, inputs: tuple[Input, ...]) -> tuple[State, str | No
 
 def parts_for(cases: Mapping[tuple[str, int], OwnCase], company: str, year: int) -> Mapping[str, str]:
     """The parts of the company's case for the year; else those of its nearest earlier year with parts, else of its nearest later year."""
+    return _nearest(cases, company, year, "parts")
+
+
+def objects_for(cases: Mapping[tuple[str, int], OwnCase], company: str, year: int) -> Mapping[str, str]:
+    """The objects of the company's case for the year, found like its parts."""
+    return _nearest(cases, company, year, "objects")
+
+
+def _nearest(cases: Mapping[tuple[str, int], OwnCase], company: str, year: int, what: str) -> Mapping[str, str]:
     own = cases.get((company, year))
-    if own and own.parts:
-        return own.parts
-    years = sorted(y for (c, y), case in cases.items() if c == company and case.parts)
+    if own and getattr(own, what):
+        return getattr(own, what)
+    years = sorted(y for (c, y), case in cases.items() if c == company and getattr(case, what))
     near = next((y for y in reversed(years) if y < year), None) or next((y for y in years if y > year), None)
-    return cases[company, near].parts if near is not None else {}
+    return getattr(cases[company, near], what) if near is not None else {}
 
 
 def held(cells: Iterable[Cell]) -> _Cells:
@@ -259,7 +346,13 @@ def fingerprint(cells: Iterable[Cell] | _Cells, reads: Iterable[Read]) -> list:
     """What the cells say about each read: the value, unit, basis, scale and whether it is settled, and for rows of segments the run and
     each row's own. Equal fingerprints mean the same result."""
     found = cells if isinstance(cells, _Cells) else held(cells)
-    return [[r.field_id, r.year, r.all_rows, [_seen(c, r.all_rows) for c in found.of(r)]] for r in reads]
+    return [[r.field_id, r.year, r.all_rows, [*(_seen(c, r.all_rows) for c in found.of(r)), *(["object", *x] for x in _objects_seen(found, r))]]
+            for r in reads]
+
+
+def _objects_seen(found: _Cells, read: Read) -> list[list]:
+    """What every row of an object of the field and year says, with its run: a change among them changes the result."""
+    return sorted((_seen(c, True) for c in found.of_object.get((read.field_id, read.year), ())), key=repr)
 
 
 PICKED = "pick"  # in the place of `all_rows` in a watched entry that is a value a case picked
@@ -289,6 +382,11 @@ def picks_hold(watched: Iterable[list], alternatives: Mapping[tuple[str, int], l
 def shown(cell: Cell | None) -> list:
     """What a cell says, as a case stores it to notice a change: value, unit and basis; a cell that does not exist says nothing."""
     return [None, None, None] if cell is None else [cell.value, cell.unit, cell.basis]
+
+
+def shown_rows(cells: Iterable[Cell]) -> list:
+    """What the rows of an object field say, as a case stores it: value, unit and basis of each."""
+    return sorted(([c.value, c.unit, c.basis] for c in cells), key=repr)
 
 
 def _seen(cell: Cell, row: bool) -> list:

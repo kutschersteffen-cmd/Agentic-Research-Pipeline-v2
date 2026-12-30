@@ -285,7 +285,7 @@ def _case_card_for(project: Project, start: CaseStart, args: CaseArgs, question:
     chosen = _fields(args.values, calculation.fields, reads, row.name)
     values = _values(args.values, chosen, year, question)
     body = CaseBody(values=({k: v for k, v in (base.values or {}).items() if k.partition("@")[0] in reads} | values) or None,
-                    parts=base.parts, formula=formula, accepted=base.accepted)
+                    parts=base.parts, formula=formula, objects=base.objects, accepted=base.accepted)
     reason = (args.reason or "").strip()
     if not reason:
         raise Invalid(f"Say why {name} is different.")
@@ -385,6 +385,8 @@ def _case_card(project: Project, row: store.Row, new: NewCase, company: str, pre
         if x.own is not None:
             changes.append(_row(f"Source of {label}", None, x.source or ""))
     changes += [_row(part, None, choice) for part, choice in (body.parts or {}).items()]
+    types = {o.type_id: o.type_name for o in preview.calculation.object_fields.values()}
+    changes += [_row(f"Object of {types.get(type_id, type_id)}", preview.calculation.objects.get(type_id), name) for type_id, name in (body.objects or {}).items()]
     changes += [_row("Accepted check", None, text) for text in body.accepted or ()]
     now = next((r for r in stored if (r.company_id, r.year) == (new.company_id, year)), None)
     changes += [_row("Result", _result_text(now), _result_text(preview.result)), _row("Reason", None, new.reason)]

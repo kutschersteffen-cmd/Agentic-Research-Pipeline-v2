@@ -31310,6 +31310,21 @@
     "additionalProperties": false,
     "description": "What a person writes: 1 to 5 ways as text, the scope the inputs must fit, and the group list that `shares` sorts the parts into.",
     "properties": {
+     "figures": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "For fields with one value per object: the answer to read per key (`level`, `net`, `gas`, `s2`, …). Without an entry `level` is `group`, `net` is `gross`.",
+      "title": "Figures"
+     },
      "group": {
       "anyOf": [
        {
@@ -31319,6 +31334,23 @@
         "type": "null"
        }
       ]
+     },
+     "objects": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "maxLength": 200,
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Object type id -> the name of the object to read for every company.",
+      "title": "Objects"
      },
      "scope": {
       "anyOf": [
@@ -31708,6 +31740,23 @@
       "description": "A formula for this company only, in place of all ways.",
       "title": "Formula"
      },
+     "objects": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "maxLength": 200,
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Object type id -> the object to read for this company, in place of the calculation's.",
+      "title": "Objects"
+     },
      "parts": {
       "anyOf": [
        {
@@ -31939,6 +31988,22 @@
    },
    "InputView": {
     "properties": {
+     "answers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "The answers (key -> answer) the row states.",
+      "title": "Answers",
+      "type": "object"
+     },
+     "assumed": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "`{\"net\": \"gross\"}` when a row without an answer was read as gross.",
+      "title": "Assumed",
+      "type": "object"
+     },
      "document": {
       "anyOf": [
        {
@@ -31969,6 +32034,18 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "object": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A row of an object: its name as printed.",
+      "title": "Object"
      },
      "origin": {
       "enum": [
@@ -32129,6 +32206,47 @@
     "title": "NewCase",
     "type": "object"
    },
+   "ObjectView": {
+    "properties": {
+     "chosen": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The object read; null when none was.",
+      "title": "Chosen"
+     },
+     "name": {
+      "description": "The object type's name.",
+      "title": "Name",
+      "type": "string"
+     },
+     "options": {
+      "description": "The objects with a row left after the answers, by name.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "type_id": {
+      "title": "Type Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type_id",
+     "name",
+     "options",
+     "chosen"
+    ],
+    "title": "ObjectView",
+    "type": "object"
+   },
    "Queued": {
     "properties": {
      "queued": {
@@ -32189,6 +32307,14 @@
        "$ref": "#/components/schemas/InputView"
       },
       "title": "Inputs",
+      "type": "array"
+     },
+     "objects": {
+      "description": "For each object type the way reads: the options and the object read.",
+      "items": {
+       "$ref": "#/components/schemas/ObjectView"
+      },
+      "title": "Objects",
       "type": "array"
      },
      "open_case": {

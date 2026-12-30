@@ -1,4 +1,4 @@
-import { numberText, type CalcInput, type StoredValue } from "../../../lib/argusCalculations";
+import { numberText, objectText, type CalcInput, type StoredValue } from "../../../lib/argusCalculations";
 import { reviewHref } from "../../../lib/argusFlow";
 import type { Change } from "./caseForm";
 
@@ -20,6 +20,8 @@ export function InputRow({ i, source, change, others, open, canChange, fieldUnit
   return (
     <li className="calc-input">
       <div><span id={`in-${i.field_id}-${i.year}`}>{i.name}</span><span className="mono">{picked ? shown(picked.value, picked.unit) : value}</span></div>
+      {objectText(i) && <div className="muted calc-object">{objectText(i)}</div>}
+      {i.assumed?.net === "gross" && <div className="muted">Counted as gross: the report does not say.</div>}
       <div className="muted">
         {origin !== "read" && WORDS[origin]}
         {origin === "read" && !found && "Not found in the report"}

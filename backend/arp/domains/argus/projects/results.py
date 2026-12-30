@@ -13,7 +13,15 @@ from pydantic import BaseModel, Field, model_serializer
 from sqlalchemy import select
 
 from arp.argus.flows import FlowStore, safe_key
-from arp.argus.ledger_grid import GridCell, Status, busiest_year, cells_keeping_decided, companies_with_value, segment_cells
+from arp.argus.ledger_grid import (
+    GridCell,
+    Status,
+    busiest_year,
+    cells_keeping_decided,
+    companies_with_value,
+    object_cells,
+    segment_cells,
+)
 from arp.argus.ledger_grid import stored_values as ledger_stored_values
 from arp.argus.run_list import run_list
 from arp.config import get_settings
@@ -171,6 +179,12 @@ def _year_shown(cells: list[GridCell]) -> int | None:
     return busiest_year(c.year for c in cells if _holds(c))
 
 
+def _calculated_year(project: Project, addon_id: str | None, run_store: RunStore, flows: FlowStore) -> int | None:
+    """The newest year with a current calculated value for a field of the schema: the year of a schema whose fields are all of objects."""
+    return max((v.year for v in overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows),
+                                                          lambda companies: stored_values(project, run_store, flows, companies))), default=None)
+
+
 def _schema_version(run_store: RunStore, run_id: str, cache: dict[str, int | None]) -> int | None:
     if run_id not in cache:
         manifest = run_store.load_manifest(run_id)
@@ -193,7 +207,7 @@ def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: s
     if not fields or not universe:
         return ProjectResults(year=None, fields=fields, sectors=sectors, rows=[ResultRow(company_id=i, name=n, values={}) for i, n, _ in universe])
     cells = _cells(ref, run_store, flows, universe, _inputs(schema)) if schema else []
-    year = _year_shown(cells)
+    year = _year_shown(cells) or _calculated_year(project, addon_id, run_store, flows)
     wanted = {f.field_id for f in fields}
     versions: dict[str, int | None] = {}
     values: dict[str, dict[str, ResultCell]] = {rid: {} for rid, _, _ in universe}
@@ -245,12 +259,17 @@ def calculation_cells(project: Project, run_store: RunStore, flows: FlowStore) -
         if schema is None:
             continue
         grid = _cells(ref, run_store, flows, universe, _inputs(schema))
-        rows = segment_cells(run_store, _flow_years(flows), fields={f.field_id for f in schema.fields}, companies=set(companies))
+        wanted = {"fields": {f.field_id for f in schema.fields}, "companies": set(companies)}
+        rows = [*segment_cells(run_store, _flow_years(flows), **wanted), *object_cells(run_store, _flow_years(flows), **wanted)]
         for c in rows:
             c.company_id = companies[c.company_id.lower()]
         for c in [*grid, *rows]:
-            out[c.company_id].append(Cell(c.field_id, c.year, c.value, c.unit, c.status, c.basis, c.hidden_scale, c.run_id, c.item_key))
+            out[c.company_id].append(_cell_of(c))
     return out
+
+
+def _cell_of(c: GridCell) -> Cell:
+    return Cell(c.field_id, c.year, c.value, c.unit, c.status, c.basis, c.hidden_scale, c.run_id, c.item_key, c.object_name)
 
 
 def stored_values(project: Project, run_store: RunStore, flows: FlowStore, company_ids: Iterable[str]) -> dict[str, dict[tuple[str, int], list[Cell]]]:
@@ -260,8 +279,11 @@ def stored_values(project: Project, run_store: RunStore, flows: FlowStore, compa
     fields = {f.field_id for ref in [project.schema_ref, *(a.schema_ref for a in project.addons)] if (schema := _schema(ref)) for f in schema.fields}
     out: dict[str, dict[tuple[str, int], list[Cell]]] = {rid: {} for rid in keys}
     by_key = {key: rid for rid, key in keys.items()}
-    for (company, field_id, year), found in ledger_stored_values(run_store, _flow_years(flows), fields=fields, companies=set(keys.values())).items():
-        out[by_key[company]][field_id, year] = [Cell(c.field_id, c.year, c.value, c.unit, c.status, c.basis, c.hidden_scale, c.run_id, c.item_key) for c in found]
+    wanted = set(keys.values())
+    for (company, field_id, year), found in ledger_stored_values(run_store, _flow_years(flows), fields=fields, companies=wanted).items():
+        out[by_key[company]][field_id, year] = [_cell_of(c) for c in found]
+    for c in object_cells(run_store, _flow_years(flows), fields=fields, companies=wanted):  # a case may pick any row of an object field
+        out[by_key[c.company_id.lower()]].setdefault((c.field_id, c.year), []).append(_cell_of(c))
     return out
 
 
@@ -330,8 +352,8 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
     universe = _universe(project)
     sectors = _sector_of_companies(universe)
     cells = _cells(ref, run_store, flows, universe, _inputs(schema)) if schema else []
-    default_year = _year_shown(cells)
-    shown = _newest_years(cells, years, default_year)
+    default_year = _year_shown(cells) or _calculated_year(project, addon_id, run_store, flows)
+    shown = _newest_years(cells, years, default_year) or ([default_year] if default_year else [])
     versions: dict[str, int | None] = {}
     row = {rid: n for n, (rid, _, _) in enumerate(universe)}
     column = {f.field_id: n for n, f in enumerate(schema.fields)} if schema else {}

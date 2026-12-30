@@ -67,7 +67,8 @@
 .calc-parts { margin: 0; padding: 0; list-style: none; }
 .calc-part { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; }
 .calc-part > :first-child { overflow-wrap: anywhere; }
-.calc-part > .ui-select { grid-column: 1 / -1; }
+.calc-part > :is(.ui-select, .calc-object) { grid-column: 1 / -1; }
+.calc-object { overflow-wrap: anywhere; }
 
 /* The head stays in view while the rows pass; with collapsed borders the row above shows a cut line over it. */
 .calc-table > table.plain-table { border-collapse: separate; border-spacing: 0; }

@@ -247,6 +247,9 @@ export interface FieldDefinition {
   planned_field_id?: string | null;
   /** Where in a standard the field was drafted from (schema from a document); empty for every other field. */
   source_refs?: S["SourceRef"][];
+  /** A field with one value per object: the type's id, and per key the answers that tell two values of one object apart. */
+  object_type?: string | null;
+  distinguish?: Record<string, string[]>;
 }
 
 export type SchemaRef = S["SchemaRef"];
@@ -256,6 +259,8 @@ export interface DataPointSchema {
   name: string;
   description: string;
   fields: FieldDefinition[];
+  /** What the fields with an `object_type` describe. */
+  object_types?: { type_id: string; name: string }[];
   created_at: string;
   version?: number;
   release_flag?: boolean;

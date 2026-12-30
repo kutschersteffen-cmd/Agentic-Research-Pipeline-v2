@@ -8,7 +8,7 @@ import type { Project, S } from "../../../types";
 import { CaseNotice } from "./CaseNotice";
 import { InputRow } from "./CaseInputs";
 import { State } from "./CompanyTable";
-import { bodyOf, formOf, keyOf, partsFor, usable, type Change, type Form } from "./caseForm";
+import { bodyOf, formOf, keyOf, objectsFor, partsFor, usable, type Change, type Form } from "./caseForm";
 import { useProjectFields } from "./useProjectFields";
 
 const NOT_ASSIGNED = "Not assigned";
@@ -33,13 +33,14 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
   const sourced = useQuery({ queryKey: [...mine, "sources", year], queryFn: () => calcApi.results(id, calculationId, year, companyId), staleTime: 0 });
   const sourceOf = (i: CalcInput) => sourced.data?.rows.find((r) => r.company_id === companyId)?.inputs.find((s) => s.field_id === i.field_id && s.year === i.year && s.part === i.part);
   const [touched, setTouched] = useState<Form | null>(null); // null: nothing changed, the approved case (if any) is the starting point
-  const form = touched ?? { ...formOf(approved?.body), parts: partsFor(cases.data?.cases ?? [], year) }; // the choices that count in this year, also those of another year
+  const form = touched ?? { ...formOf(approved?.body), parts: partsFor(cases.data?.cases ?? [], year), objects: objectsFor(cases.data?.cases ?? [], year) }; // the choices that count in this year, also those of another year
   const [open, setOpen] = useState<string | null>(null); // the input whose `Change` is open
   const [reason, setReason] = useState("");
   const change = (patch: Partial<Form>) => setTouched({ ...form, ...patch });
   const setValue = (key: string, next: Change | null) => change({ values: next ? { ...form.values, [key]: next } : without(form.values, key) });
 
   const group = released?.group ?? null;
+  const choices = (result.objects ?? []).filter((o) => o.options.length > 0);
   const parts = [...new Set(result.inputs.flatMap((i) => (i.part ? [i.part] : [])))];
   const ready = canEdit && !!released && touched !== null && usable(form);
   const typed = bodyOf(form), body = useDebounced(typed, 400);
@@ -103,6 +104,25 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
                     options={[{ value: "", label: "Not chosen", disabled: true }, ...group.choices.map((c) => ({ value: c, label: c })), { value: NOT_ASSIGNED, label: NOT_ASSIGNED }, { value: LEAVE_OUT, label: LEAVE_OUT }]} />
                 )}
                 {(!canEdit || !group) && form.parts[i.part!] && <span className="muted">{form.parts[i.part!]}</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {choices.length > 0 && (
+        <>
+          <h3 className="aprj-sub">Which object</h3>
+          <ul className="calc-parts">
+            {choices.map((o) => (
+              <li key={o.type_id} className="calc-part">
+                <span>{o.name}</span>
+                {canEdit ? (
+                  <Select name={choices.length > 1 ? `Which object, ${o.name}` : "Which object"} value={form.objects[o.type_id] ?? ""}
+                    onChange={(name) => change({ objects: name ? { ...form.objects, [o.type_id]: name } : without(form.objects, o.type_id) })}
+                    options={[{ value: "", label: o.chosen ? `${o.chosen}, as now` : "Not chosen", disabled: !o.chosen && !form.objects[o.type_id] }, ...o.options.map((n) => ({ value: n, label: n }))]} />
+                ) : <span className="muted">{form.objects[o.type_id] ?? o.chosen ?? "Not chosen"}</span>}
+                {canEdit && (form.objects[o.type_id] ?? o.chosen ?? "").length > 28 && <span className="muted calc-object">{form.objects[o.type_id] ?? o.chosen}</span>}
               </li>
             ))}
           </ul>

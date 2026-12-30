@@ -26967,7 +26967,21 @@ export interface components {
          * @description What a person writes: 1 to 5 ways as text, the scope the inputs must fit, and the group list that `shares` sorts the parts into.
          */
         Body: {
+            /**
+             * Figures
+             * @description For fields with one value per object: the answer to read per key (`level`, `net`, `gas`, `s2`, …). Without an entry `level` is `group`, `net` is `gross`.
+             */
+            figures?: {
+                [key: string]: string;
+            } | null;
             group?: components["schemas"]["GroupBody"] | null;
+            /**
+             * Objects
+             * @description Object type id -> the name of the object to read for every company.
+             */
+            objects?: {
+                [key: string]: string;
+            } | null;
             /** Scope */
             scope?: string | null;
             /** Ways */
@@ -27080,6 +27094,13 @@ export interface components {
              */
             formula?: string | null;
             /**
+             * Objects
+             * @description Object type id -> the object to read for this company, in place of the calculation's.
+             */
+            objects?: {
+                [key: string]: string;
+            } | null;
+            /**
              * Parts
              * @description Part name -> a choice of the group list, `Not assigned` or `Leave out`.
              */
@@ -27165,6 +27186,20 @@ export interface components {
         /** InputView */
         InputView: {
             /**
+             * Answers
+             * @description The answers (key -> answer) the row states.
+             */
+            answers?: {
+                [key: string]: string;
+            };
+            /**
+             * Assumed
+             * @description `{"net": "gross"}` when a row without an answer was read as gross.
+             */
+            assumed?: {
+                [key: string]: string;
+            };
+            /**
              * Document
              * @description The document the value was read from; only in an answer for one company.
              */
@@ -27175,6 +27210,11 @@ export interface components {
             item_key: string | null;
             /** Name */
             name: string;
+            /**
+             * Object
+             * @description A row of an object: its name as printed.
+             */
+            object?: string | null;
             /**
              * Origin
              * @enum {string}
@@ -27218,6 +27258,26 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** ObjectView */
+        ObjectView: {
+            /**
+             * Chosen
+             * @description The object read; null when none was.
+             */
+            chosen: string | null;
+            /**
+             * Name
+             * @description The object type's name.
+             */
+            name: string;
+            /**
+             * Options
+             * @description The objects with a row left after the answers, by name.
+             */
+            options: string[];
+            /** Type Id */
+            type_id: string;
+        };
         /** Queued */
         Queued: {
             /** Queued */
@@ -27238,6 +27298,11 @@ export interface components {
             gap: number | null;
             /** Inputs */
             inputs: components["schemas"]["InputView"][];
+            /**
+             * Objects
+             * @description For each object type the way reads: the options and the object read.
+             */
+            objects?: components["schemas"]["ObjectView"][];
             /** Open Case */
             open_case?: string | null;
             /** Parts */

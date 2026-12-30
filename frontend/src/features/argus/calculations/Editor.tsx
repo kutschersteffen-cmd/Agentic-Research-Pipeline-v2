@@ -39,6 +39,12 @@ const choicesOf = (text: string) => text.split("\n").map((c) => c.trim()).filter
 const wayLabel = (i: number, n: number) => (n === 1 ? "Formula" : i === 0 ? "Way 1" : `Way ${i + 1}, used when way ${i} lacks an input`);
 const asProblem = (e: { message: string; start: number; end: number } | null): Problem | null => (e ? { part: "formula", message: e.message, start: e.start, end: e.end, unknown: null } : null);
 
+/** A choice map with `key` set to `value`, or without it when the value is empty; undefined when nothing is left. */
+const withKey = (map: Record<string, string> | null | undefined, key: string, value: string) => {
+  const next = Object.fromEntries(Object.entries({ ...map, [key]: value }).filter(([, v]) => v));
+  return Object.keys(next).length ? next : undefined;
+};
+
 /** `#/argus/projects/<id>/calculations/<calculation id>[/<company id>]`: the formula, what it gives for every company, and one company's page. */
 export function Editor({ project, calculationId, companyId, search }: { project: Project; calculationId: string; companyId: string | null; search: string }) {
   const id = project.project_id;
@@ -49,7 +55,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const list = useQuery(calcListQuery(id));
   // Only for the company names, under a key of its own: the Results page's copy of the same answer is not the editor's to refresh.
   const names = useQuery({ queryKey: [...calcKeys.all(id), "names"], queryFn: () => projectApi.results(id), staleTime: 60_000 });
-  const { fields } = useProjectFields(project);
+  const { fields, objectTypes: typeNames } = useProjectFields(project);
   const defs = useMemo(() => fields.map((f) => f.field), [fields]);
 
   const view = calc.data;
@@ -61,6 +67,10 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const asked = useDebounced(body, 400);
   const [scopeOpen, setScopeOpen] = useState<boolean | null>(null); // null: open while a scope, a group list or `shares` is in use; a person's own choice wins
   const [choiceText, setChoiceText] = useState<string | null>(null); // the choices as typed, with their empty lines; the body holds the others
+  const objectFields = defs.filter((f) => f.object_type && body.ways.some((w) => w.toLowerCase().includes(inFormula(f, defs).toLowerCase())));
+  const answerKeys = [...new Set(objectFields.flatMap((f) => Object.keys(f.distinguish ?? {})))];
+  const objectTypes = [...new Set(objectFields.map((f) => f.object_type!))];
+  const withNames = (type: string) => [...new Set(rows.flatMap((r) => r.objects?.filter((o) => o.type_id === type).flatMap((o) => o.options) ?? []))].sort();
   const groupIncomplete = !!body.group && body.group.choices.length < 2;
   const checking = edit !== null && !sameBody(asked, body); // the 400 ms before the typed text is checked
 
@@ -238,7 +248,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
         <summary>What a formula can do</summary>
         <ul className="swb-functions">{FUNCTIONS.map(([call, meaning]) => <li key={call}><span className="mono">{call}</span> <span className="muted">{meaning}</span></li>)}</ul>
       </details>
-      <details className="calc-more" open={scopeOpen ?? (!!body.scope || !!body.group || body.ways.some((w) => /shares\(/.test(w)))} onToggle={(e) => setScopeOpen(e.currentTarget.open)}>
+      <details className="calc-more" open={scopeOpen ?? (!!body.scope || !!body.group || objectFields.length > 0 || body.ways.some((w) => /shares\(/.test(w)))} onToggle={(e) => setScopeOpen(e.currentTarget.open)}>
         <summary>Scope and group list</summary>
         <div className="calc-form">
           <label className="field-label">Scope the inputs must cover
@@ -255,6 +265,23 @@ export function Editor({ project, calculationId, companyId, search }: { project:
             </label>
           )}
           {groupIncomplete && <p className="muted" role="status">A group list needs at least two choices.</p>}
+          {answerKeys.map((key) => {
+            const answers = [...new Set(objectFields.flatMap((f) => f.distinguish?.[key] ?? []))];
+            return (
+              <label key={key} className="field-label">Which figures: {key}
+                <Select name={`Which figures, ${key}`} value={body.figures?.[key] ?? ""} disabled={!canEdit}
+                  options={[{ value: "", label: "As the report says, else the default" }, ...answers.map((a) => ({ value: a, label: a }))]}
+                  onChange={(a) => change({ ...body, figures: withKey(body.figures, key, a) })} />
+              </label>
+            );
+          })}
+          {objectTypes.map((type) => (
+            <label key={type} className="field-label">Which object{objectTypes.length > 1 ? `: ${typeNames[type] ?? type}` : ""}
+              <input value={body.objects?.[type] ?? ""} maxLength={200} disabled={!canEdit} list={`objects-${type}`} placeholder="Name as printed; empty: the only one there is"
+                onChange={(e) => change({ ...body, objects: withKey(body.objects, type, e.target.value) })} />
+              <datalist id={`objects-${type}`}>{withNames(type).map((n) => <option key={n} value={n} />)}</datalist>
+            </label>
+          ))}
         </div>
       </details>
 
