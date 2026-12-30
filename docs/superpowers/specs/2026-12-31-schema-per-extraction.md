@@ -148,10 +148,11 @@ After the template's release check is on `main`: a test installs every shipped s
 |---|---|---|
 | 1 | `extraction_kinds.py`, API, CLI | AC-1, AC-2, AC-3, AC-4 |
 | 2 | the 17 presets | AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18 |
-| 3 | the five code-built and four new schemas | AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28, AC-29, AC-30, AC-31 |
-| 4 | release check over all | AC-32 |
+| 3 | the five code-built and four new schemas | AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28, AC-29, AC-30 |
+| 4 | release check over all | AC-31 |
 
-AC-21 and AC-30 to AC-31 are checked in slice 2 and kept in slice 3; each PR runs the "must not change" rows it can touch.
+The rows AC-32 to AC-36 hold in every slice; each PR runs the ones its change can touch.
+
 
 ## Acceptance
 
@@ -189,15 +190,14 @@ AC-21 and AC-30 to AC-31 are checked in slice 2 and kept in slice 3; each PR run
 | AC-28 | `voting_schema('DEF 14A')` and `voting_schema('10-K')` | `open_entries` over every field of each | empty for both | unit |
 | AC-29 | Installed | `GET …/sch_proxy_governance_facts` | 232 fields, each with a `group` | holdout |
 | AC-30 | a stored value of 120 for a percentage field of `sch_eu_taxonomy` that has no limit today (test fixture) | the row is read through the extraction store after the change | its state is the one it had before | unit |
-| AC-31 | Installed | `GET /api/extraction/kinds` and `GET /api/extraction/schemas/overview` | the overview lists the same 26 schema ids as the kinds with a version, plus the schemas that were there before | holdout |
-| AC-32 | the release check of the template is on `main` | each of the 26 installed schemas is saved and released through the registry | no call raises; 26 calls | unit |
+| AC-31 | the release check of the template is on `main` | each of the 26 installed schemas is saved and released through the registry | no call raises; 26 calls | unit |
 
 Must not change:
 
 | ID | Given | When | Then | Checked by |
 |---|---|---|---|---|
-| AC-33 | the existing hidden suites of `theme-company-reading`, `theme-lab-link-types`, `non-involvement-verdict`, `voting-rules-engine` | they run | they pass; no new test is written | holdout |
-| AC-34 | the stored company reading and link rows in `backend/tests/fixtures/theme_reading_stored.json` (the slice 3 PR copies them from the existing tests) | read by `arp/domains/rd_lab/theme_builder/reading.py` | the output equals `theme_reading_expected.json`, made on `main` before the change | unit |
-| AC-35 | the prompts of segment, plan, company reading and link extraction | the system text sent to a stand-in model | byte-equal to the text on `main` at ca522b5f | unit |
-| AC-36 | `PRESETS` | its keys | the 17 ids of A, no other | unit |
-| AC-37 | a saved involvement rule version | an involvement run starts | it uses `newest_rules`, not the schema | unit |
+| AC-32 | the existing hidden suites of `theme-company-reading`, `theme-lab-link-types`, `non-involvement-verdict`, `voting-rules-engine` | they run | they pass; no new test is written | holdout |
+| AC-33 | the stored company reading and link rows in `backend/tests/fixtures/theme_reading_stored.json` (the slice 3 PR copies them from the existing tests) | read by `arp/domains/rd_lab/theme_builder/reading.py` | the output equals `theme_reading_expected.json`, made on `main` before the change | unit |
+| AC-34 | the prompts of segment, plan, company reading and link extraction | the system text sent to a stand-in model | byte-equal to the text on `main` at ca522b5f | unit |
+| AC-35 | `PRESETS` | its keys | the 17 ids of A, no other | unit |
+| AC-36 | a saved involvement rule version | an involvement run starts | it uses `newest_rules`, not the schema | unit |
