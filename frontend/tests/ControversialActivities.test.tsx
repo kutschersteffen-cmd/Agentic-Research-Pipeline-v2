@@ -28,11 +28,13 @@ const RULES = {
 let overview: Record<string, unknown>;
 let sent: [string, string, unknown][];
 let refuse: string | null;
+let rules: Omit<typeof RULES, "nli_threshold"> & { nli_threshold: number | null };
 beforeEach(() => {
   setMe({ user_id: "u1", name: "Ana", role: "analyst" } as unknown as Parameters<typeof setMe>[0]);
   overview = OVERVIEW;
   sent = [];
   refuse = null;
+  rules = RULES;
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: Request | string, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), "http://localhost"), init);
@@ -43,10 +45,11 @@ beforeEach(() => {
       if (refuse) return json({ detail: refuse }, 409);
       if (url.pathname.endsWith("/preview")) return json({ before: { involved: 1, limited: 0 }, after: { involved: 0, limited: 1 } });
       if (url.pathname.endsWith("/collect")) overview = { ...overview, collection: "running" };
-      return request.method === "PUT" && !url.pathname.endsWith("/rules") ? json(null, 204) : json({ ...RULES, version: 2 });
+      if (request.method === "PUT" && url.pathname.endsWith("/rules")) rules = { ...rules, ...JSON.parse(text), version: 2 };
+      return request.method === "PUT" && !url.pathname.endsWith("/rules") ? json(null, 204) : json({ ...rules, version: 2 });
     }
     if (url.pathname.endsWith("/involvement")) return json(overview);
-    if (url.pathname.endsWith("/involvement/rules")) return json(RULES);
+    if (url.pathname.endsWith("/involvement/rules")) return json(rules);
     if (url.pathname.endsWith("/ledger")) return json({ head: {}, tab: "sources", content: { documents: [{ doc_id: "ar", title: "Annual report 2025", doc_type: "report", published_at: null }] } });
     return json({ detail: "unexpected " + url.pathname }, 500);
   }));
@@ -124,6 +127,23 @@ describe("the rules", () => {
     const { version: _version, saved_by: _by, saved_at: _at, ...rules } = RULES;
     const typed = { ...rules, max_unexplained_pct: 0.1, activities: [{ ...RULES.activities[0], search_words: ["coal", "lignite"] }] };
     expect(sent).toEqual([["POST", "/api/involvement/rules/preview", typed], ["PUT", "/api/involvement/rules", { ...typed, base_version: 1 }]]);
+  });
+
+  it("an empty text match switches the check off, a number switches it on", async () => { // AC-88
+    const save = async (value: string) => {
+      fireEvent.click(await button("Rules"));
+      fireEvent.change(await screen.findByLabelText("Text match counts as named from, 0 to 1"), { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Preview" })).toBeNull());
+    };
+    rules = { ...RULES, nli_threshold: null };
+    show(<Block />);
+    fireEvent.click(await button("Rules"));
+    expect((await screen.findByLabelText("Text match counts as named from, 0 to 1") as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await save("0.8");
+    await save("");
+    expect(sent.map(([, , body]) => (body as typeof RULES).nli_threshold)).toEqual([0.8, null]);
   });
 
   it("closing the window gives the focus back to its button, also when the rules were still loading", async () => {

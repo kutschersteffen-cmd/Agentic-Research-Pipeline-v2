@@ -20548,7 +20548,7 @@ export interface components {
              */
             min_confidence: "high" | "medium" | "low";
             /** Nli Threshold */
-            nli_threshold: number;
+            nli_threshold: number | null;
             /** Open Wording */
             open_wording: string[];
             /** Require Search */
@@ -29342,7 +29342,7 @@ export interface components {
              */
             min_confidence: "high" | "medium" | "low";
             /** Nli Threshold */
-            nli_threshold: number;
+            nli_threshold: number | null;
             /** Open Wording */
             open_wording: string[];
             /** Require Search */
@@ -29374,7 +29374,7 @@ export interface components {
              */
             min_confidence: "high" | "medium" | "low";
             /** Nli Threshold */
-            nli_threshold: number;
+            nli_threshold: number | null;
             /** Open Wording */
             open_wording: string[];
             /** Require Search */

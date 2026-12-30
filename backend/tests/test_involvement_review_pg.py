@@ -98,6 +98,7 @@ def test_the_export_has_the_verdicts_the_evidence_and_the_rules(client):  # AC-6
     assert ["Gambling", "Segment Cars", "unlikely, high"] in [row[:3] for row in evidence_rows]
     assert [c.data_type for row in book["Evidence"] for c in row if c.value == "=1+1"] == ["s"]
     assert ["Unexplained revenue, at most, % of group revenue", 1] in [row[:2] for row in rule_rows]
+    assert ["Text match counts as named from, 0 to 1", "off"] in [row[:2] for row in rule_rows]
     assert load_workbook(BytesIO(client.get(f"{DEMO}/export.xlsx?year=2020").content)).sheetnames == book.sheetnames  # a year without evidence
 
 
@@ -148,13 +149,14 @@ def test_new_rules_act_at_once(client):  # AC-43, AC-44, AC-45, AC-46
     assert (saved["version"], saved["saved_by"]) == (2, "Ana") and saved["saved_at"]
     s = state(client)
     assert (s["rules_version"], s["by_id"]["gambling"]["verdict"]) == (2, "limited")
+    assert (saved["nli_threshold"], put_rules(client, nli_threshold=0.8).json()["nli_threshold"]) == (None, 0.8)
     r = put_rules(client, max_unexplained_pct=101)
     assert r.status_code == 422 and "max_unexplained_pct" in json.dumps(r.json()["detail"])
     r = put_rules(client, base_version=1)
     assert (r.status_code, r.json()["detail"]) == (409, "The rules were changed meanwhile.")
     now = client.get(RULES).json()
     now.pop("require_search")
-    r = client.put(RULES, json={**now, "base_version": 2})
+    r = client.put(RULES, json={**now, "base_version": 3})
     assert r.status_code == 422 and "require_search" in json.dumps(r.json()["detail"])
 
 

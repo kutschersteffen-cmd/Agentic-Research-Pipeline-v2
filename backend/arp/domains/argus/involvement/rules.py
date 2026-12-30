@@ -52,7 +52,7 @@ class VerdictRules(BaseModel):
     min_confidence: Level
     use_profile: bool
     require_search: bool
-    nli_threshold: float = Field(ge=0, le=1)
+    nli_threshold: float | None = Field(ge=0, le=1)  # None: the entailment score is ignored
     open_wording: list[Text]
     activities: list[Activity] = Field(min_length=1)
 
