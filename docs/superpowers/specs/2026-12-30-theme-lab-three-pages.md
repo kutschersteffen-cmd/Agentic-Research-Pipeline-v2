@@ -1,6 +1,6 @@
 # Theme Lab: an overview and three pages
 
-Status: Draft, waits for the owner's approval
+Status: Approved by the owner on 2026-12-30
 Slug: `theme-lab-three-pages`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency. No change in `arp/config.py`. No new kind of model call; a run can use other models or more text than today if the analyst chooses so.
 Size: `L`, five slices, one PR each. Each PR says `Spec: theme-lab-three-pages` and has a line `Rows:` with its ids from "Slices".
