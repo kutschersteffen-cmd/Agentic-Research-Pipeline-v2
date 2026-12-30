@@ -178,6 +178,15 @@ describe("the case in the panel", () => {
     expect(notice.getByText("The check “Check scope: x.” is accepted.")).toBeTruthy();
     expect(notice.getByText("Check: Check scope: x.")).toBeTruthy();
   });
+  it("colours only the words that ask a person: the check of an approved case, not its name", async () => {
+    stub({ rows: [row("a"), row("b", { state: "check", reason: "The parts add up to 114.9 % of Total revenue.", case_id: "k1" })], cases: [caseOf("approved")] });
+    mount();
+    const cell = (await screen.findAllByText("Own case, approved"))[0].closest(".calc-state")!;
+    const words = [...cell.querySelectorAll(".calc-word")].map((e) => e.textContent);
+    expect(words).toEqual(["The parts add up to 114.9 % of Total revenue."]);
+    expect(cell.querySelector(".calc-word")!.closest(".calc-state")).toBe(cell);
+    expect(screen.getAllByText("Own case, approved")[0].classList.contains("calc-word")).toBe(false);
+  });
   it("accepts a check with its note", async () => {
     const w = stub({ rows: [row("a"), row("b", { state: "check", reason: "Check scope: Renewable energy is location-based, Total energy use is market-based." })] });
     mount();

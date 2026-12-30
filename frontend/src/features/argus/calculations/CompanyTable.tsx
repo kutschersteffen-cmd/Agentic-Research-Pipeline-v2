@@ -7,7 +7,7 @@ export function State({ r, ways }: { r: CalcResult; ways: number }) {
   return (
     <span className="calc-state" data-marker={MARKER[r.state]}>
       <span>
-        {own && r.case_id ? <>{own}{r.state !== "calculated" && <small className="muted">{stateText(r, ways)}</small>}</> : stateText(r, ways)}
+        {own && r.case_id ? <>{own}{r.state !== "calculated" && <small className="calc-word">{stateText(r, ways)}</small>}</> : <span className="calc-word">{stateText(r, ways)}</span>}
         {own && !r.case_id && <small className="calc-case-tag">{own}</small>}
         {own && r.case_id && r.open_case && <small className="calc-case-tag">Another case waits for approval</small>}
       </span>

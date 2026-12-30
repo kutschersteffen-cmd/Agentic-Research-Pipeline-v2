@@ -41,7 +41,7 @@
 .calc-case-tag { color: var(--arp-amber); }
 .calc-state::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--arp-ink3); border-radius: 1px; }
 .calc-state[data-marker="calculated"]::before { background: var(--arp-green); }
-.calc-state[data-marker="waiting"] { color: var(--arp-amber); }
+.calc-state[data-marker="waiting"] .calc-word { color: var(--arp-amber); } /* only the words that ask a person: not "Own case, approved" */
 .calc-state[data-marker="waiting"]::before { background: var(--arp-amberDot); }
 .calc-state[data-marker="none"]::before { background: none; border: 1px solid var(--arp-ink3); }
 .calc-state[data-marker="refused"]::before { background: var(--arp-red); }
