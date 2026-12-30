@@ -45,7 +45,7 @@ from arp.schemas.taxonomy import Taxonomy
 Tier = Literal["Unclear", "High", "Medium", "Low", "None"]  # Unclear: the readings of the revenue share do not agree on one level
 Decision = Literal["open", "belongs", "left_out"]
 Verdict = Literal["include", "exclude", "uncertain"]
-NotRead = Literal["no_search_word", "no_matching_chunks", "not_found", "no_similar_meaning", "screened_out"]
+NotRead = Literal["no_search_word", "no_matching_chunks", "not_found", "no_similar_meaning", "screened_out", "known_only"]
 RatingsState = Literal["draft", "in_review", "sent_back", "approved"]
 _TIER = {estimate: tier for tier, estimate in ESTIMATE_OF_TIER.items()}
 UNFINISHED = {JobStatus.PENDING, JobStatus.RUNNING, JobStatus.CANCELLED, JobStatus.FAILED}
@@ -206,7 +206,7 @@ def _rating(
     `chosen`: the types of link that count; none: as the theme says."""
     decision, stored = _decision(matches), stored_reading(reading)
     read_level = _reading_level(matches, decision, stored)
-    best = max(_in_matches(matches, decision) if read_level else matches, key=lambda m: (_RANK[_tier(m)], m["confidence"]))
+    best = max(_in_matches(matches, decision) if read_level else matches, key=lambda m: (m.get("evidence_status") == "known_only", _RANK[_tier(m)], m["confidence"]))
     proven = _proven_links(matches, StoredLinks.model_validate(company_links) if company_links is not None else None)
     return _counted_by_links(CompanyRating(
         company_id=best["company_id"], name=best["name"], run_id=run.run_id,
@@ -247,12 +247,14 @@ def rated_companies(run_store: RunStore, runs: list[RunManifest], links: list[st
     """One rating per company over the version's runs, without corrections, best rating first. A company without a report has none.
     `links`: the types of link that count; none: as the theme says. `cut_off`: the rating of an older run counts where the newest is skipped."""
     newest: dict[str, CompanyRating] = {}
+    known: dict[str, CompanyRating] = {}  # a company no report was read for, but ARP knows something of: it never replaces a rating made from a report
     for run in runs:
         for row in decided_results(run_store, run.run_id):
             matches = row.get("company_matches") or []
             if matches and not without_report(matches) and matches[0]["company_id"] not in newest and not (cut_off and cut_off.skips(run, row.get("report"))):
-                newest[matches[0]["company_id"]] = _rating(run, matches, row.get("company_reading"), row.get("company_links"), links, row.get("found_by"), row.get("report"))
-    return sorted(newest.values(), key=lambda r: (-_RANK[r.rating], r.name.casefold()))
+                rating = _rating(run, matches, row.get("company_reading"), row.get("company_links"), links, row.get("found_by"), row.get("report"))
+                (known if rating.not_read == "known_only" else newest).setdefault(rating.company_id, rating)
+    return sorted({**known, **newest}.values(), key=lambda r: (-_RANK[r.rating], r.name.casefold()))
 
 
 def corrected(ratings: list[CompanyRating], workspace: ThemeWorkspace) -> list[CompanyRating]:

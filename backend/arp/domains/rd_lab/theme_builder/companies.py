@@ -25,7 +25,7 @@ from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, wit
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.domains.rd_lab.universe_companies import country_region
 from arp.research import meaning_search
-from arp.research.wide_search import Hits, Way, WideSearch
+from arp.research.wide_search import Hits, Place, Way, WideSearch
 from arp.schemas.common import CompanyRef, DocType, JobStatus, RunManifest
 from arp.storage.document_store import files_on_disk
 
@@ -66,6 +66,8 @@ class Found(BaseModel):
     code: int | None  # null without industry codes
     segments: int
     chain: int | None  # null while the version has no rating
+    pages: int  # companies of the index with a search word in a text of their Company Page (spec theme-lab-known-data)
+    earlier: int  # ... in the name of a box an earlier result of another theme put them in
 
 
 class ThemeCompanies(BaseModel):
@@ -105,6 +107,7 @@ class RunSettingsUsed(BaseModel):
     meaning_top: int
     small_models: bool | None
     code_must_match: bool  # the run left out the companies without the industry codes of the scope
+    find_in: list[Place]  # the places of stored data the search words were also looked up in; none for a run from before
 
 
 class RunView(BaseModel):
@@ -162,6 +165,8 @@ def _online(ref: CompanyRef, esef: bool, cut_off: str | None = None) -> Filing |
 
 
 def _is_new(filing: Filing, rating: CompanyRating) -> bool:
+    if rating.not_read == "known_only":  # rated without a report: any report is news
+        return True
     return filing.added_at is not None and filing.added_at.isoformat()[:19] > rating.rated_at[:19]
 
 
@@ -205,11 +210,15 @@ def _divisions(registry: dict[str, UUID]) -> dict[UUID, set[str]]:
     return found
 
 
-def hits_of(refs: list[CompanyRef], rated: Rated, scope: CompanyScope, words: dict[str, list[str]]) -> tuple[dict[str, Hits], dict[str, set[str]]]:
-    """The real hits of each company by the ways that need no report, and its industry divisions. `words` are the search words of each activity."""
+def hits_of(
+    refs: list[CompanyRef], rated: Rated, scope: CompanyScope, words: dict[str, list[str]], taxonomy_id: str | None = None,
+) -> tuple[dict[str, Hits], dict[str, set[str]]]:
+    """The real hits of each company by the ways that need no report, and its industry divisions. `words` are the search words of each activity.
+    `taxonomy_id`: the theme itself; its own earlier results are no hit."""
     divisions = _divisions(rated.registry)
     division_of = {c.company_id: divisions.get(rated.registry.get(c.company_id), set()) for c in refs}
-    return index_hits(refs, rated.registry, division_of, rated.ratings, scope.industry_codes, words), division_of
+    hits = index_hits(refs, rated.registry, division_of, rated.ratings, scope.industry_codes, words, taxonomy_id=taxonomy_id)
+    return hits, division_of
 
 
 def _left_out_by(ref: CompanyRef, scope: CompanyScope, divisions: set[str], hits: Hits) -> LeftOutBy | None:
@@ -245,10 +254,11 @@ def _filters_changed(refs: list[CompanyRef], by: dict[str, LeftOutBy | None], ra
 def company_list(
     refs: list[CompanyRef], scope: CompanyScope, rated: Rated, applied: AppliedList | None, *,
     documents_dir: Path, esef: bool, activities: int, reported_revenue_default: bool, words: dict[str, list[str]], cut_off: str | None = None,
+    taxonomy_id: str | None = None,
 ) -> ThemeCompanies:
     """The companies of the index: the ones that pass the analyst's filters as rows, the others as `left_out`. `words` are the search words
     of each activity of the theme, by activity id. `cut_off`: a review's day; a later filing is no filing here (spec theme-lab-quarterly-review)."""
-    hits, division_of = hits_of(refs, rated, scope, words)
+    hits, division_of = hits_of(refs, rated, scope, words, taxonomy_id)
     by = {c.company_id: _left_out_by(c, scope, division_of[c.company_id], hits[c.company_id]) for c in refs}
     chosen = [c for c in refs if by[c.company_id] is None]
     stored = latest_filings([c.company_id for c in chosen], cut_off)
@@ -259,7 +269,9 @@ def company_list(
         rating = rated.of(ref.company_id)
         new = bool(filing and rating and _is_new(filing, rating))
         again = scope.read_again and filing is not None
-        action: Action = "has_result" if rating and not new and not again else "read" if filing else "missing"
+        known_hit = filing is None and ref.company_id not in known and bool(
+            (scope.search_words or "words" in scope.can_find) and hits[ref.company_id].stored(scope.find_in))  # no report at all, but ARP stores a hit
+        action: Action = "has_result" if rating and not new and not again else "read" if filing or known_hit else "missing"
         if action == "read" and ref.company_id in stored:
             filing = _newer_upload(documents_dir, ref.company_id, known[ref.company_id]) or filing
         rows.append(CompanyRow(company_id=ref.company_id, name=ref.name, region=country_region(ref.country), sector=ref.sector,
@@ -272,13 +284,14 @@ def company_list(
         industry_codes=_industry_codes(list(division_of.values())), no_code=sum(not d for d in division_of.values()), activities=activities,
         reported_revenue_default=reported_revenue_default, filters_changed=_filters_changed(refs, by, rated, applied, scope),
         found=Found(code=sum(h.code for h in hits.values()) if scope.industry_codes else None, segments=sum(bool(h.segments) for h in hits.values()),
-                    chain=sum(h.chain for h in hits.values()) if rated.ratings else None))
+                    chain=sum(h.chain for h in hits.values()) if rated.ratings else None,
+                    pages=sum(bool(h.pages) for h in hits.values()), earlier=sum(bool(h.earlier) for h in hits.values())))
 
 
 def applied_entries(listed: ThemeCompanies, rated: Rated) -> list[AppliedCompany]:
     """The list as the applied list keeps it: a company that has a rating stands under the id of each of its ratings."""
     return [
-        *(AppliedCompany(company_id=rating_id, name=r.name, has_report=r.action != "missing", left_out_by=None) for r in listed.rows for rating_id in rated.rating_ids(r.company_id)),
+        *(AppliedCompany(company_id=rating_id, name=r.name, has_report=r.filing is not None, left_out_by=None) for r in listed.rows for rating_id in rated.rating_ids(r.company_id)),
         *(AppliedCompany(company_id=rating_id, name=c.name, has_report=None, left_out_by=c.by) for c in listed.left_out for rating_id in rated.rating_ids(c.company_id))]
 
 
@@ -310,7 +323,7 @@ def run_settings(run: RunManifest, default_passages: int) -> RunSettingsUsed:
         search_words=params.get("search_words", True), passages=params.get("passages") or default_passages,
         reported_revenue=bool(params.get("theme_revenue_share")), company_reading=bool(params.get("company_reading")),
         link_types=bool(params.get("link_types")), can_find=wide.can_find, must_match=wide.must_match, meaning_top=wide.meaning_top,
-        small_models=wide.small_models, code_must_match=wide.code_must_match)
+        small_models=wide.small_models, code_must_match=wide.code_must_match, find_in=wide.find_in)
 
 
 def run_view(

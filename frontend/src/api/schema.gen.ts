@@ -34611,7 +34611,7 @@ export interface components {
             /** Name */
             name: string;
             /** Not Read */
-            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out") | null;
+            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out" | "known_only") | null;
             /** Rating */
             rating?: string | null;
             /**
@@ -34628,6 +34628,8 @@ export interface components {
             code_must_match: boolean;
             /** Company Reading */
             company_reading: boolean;
+            /** Find In */
+            find_in: ("segments" | "pages" | "earlier")[];
             /** Link Types */
             link_types: boolean;
             /** Meaning Top */
@@ -34702,6 +34704,10 @@ export interface components {
             chain: number | null;
             /** Code */
             code: number | null;
+            /** Earlier */
+            earlier: number;
+            /** Pages */
+            pages: number;
             /** Segments */
             segments: number;
         };
@@ -34848,7 +34854,7 @@ export interface components {
             /** Name */
             name: string;
             /** Not Read */
-            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out") | null;
+            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out" | "known_only") | null;
             /** Opportunities */
             opportunities?: number | null;
             /** Rated At */
@@ -35265,6 +35271,8 @@ export interface components {
              * @default true
              */
             company_reading: boolean;
+            /** Find In */
+            find_in?: ("segments" | "pages" | "earlier")[];
             /** Industry Codes */
             industry_codes?: string[];
             /**
@@ -35330,6 +35338,8 @@ export interface components {
              * @default true
              */
             company_reading: boolean;
+            /** Find In */
+            find_in?: ("segments" | "pages" | "earlier")[];
             /** Industry Codes */
             industry_codes?: string[];
             /**
@@ -43063,8 +43073,24 @@ export interface components {
              * @default false
              */
             code: boolean;
+            /** Earlier */
+            earlier?: components["schemas"]["StoredHit"][];
+            /** Pages */
+            pages?: components["schemas"]["StoredHit"][];
+            /** Segment Names */
+            segment_names?: components["schemas"]["StoredHit"][];
             /** Segments */
             segments?: string[];
+        };
+        /**
+         * StoredHit
+         * @description The first stored text that holds a search word of an activity, cut to a few lines.
+         */
+        StoredHit: {
+            /** Activity Id */
+            activity_id: string;
+            /** Text */
+            text: string;
         };
         /**
          * WideSearch
@@ -43080,6 +43106,8 @@ export interface components {
              * @default false
              */
             code_must_match: boolean;
+            /** Find In */
+            find_in?: ("segments" | "pages" | "earlier")[];
             /** Hits */
             hits?: {
                 [key: string]: components["schemas"]["Hits"];
@@ -46728,7 +46756,7 @@ export interface components {
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
-            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_found" | "no_similar_meaning" | "screened_out" | "not_assessed") | null;
+            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_found" | "no_similar_meaning" | "screened_out" | "not_assessed" | "known_only") | null;
             exposure_estimate: components["schemas"]["ExposureEstimate"];
             /**
              * Flagged For Review

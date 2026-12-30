@@ -37,7 +37,7 @@ from arp.research.revenue_exposure.catalogue import by_company as catalogue_by_c
 from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.risk_assessment import assess_risk
-from arp.research.wide_search import WAYS, WideSearch
+from arp.research.wide_search import PLACES, WAYS, WideSearch
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
@@ -248,8 +248,10 @@ async def _match_company(
         )
         matches.append(match)
         usages.extend(activity_usages)
-    if not documents and (unread := registry.unread_error(company)) and all(m.evidence_status == "no_documents" for m in matches):
+    if not documents and (unread := registry.unread_error(company)) and all(m.evidence_status in ("no_documents", "known_only") for m in matches):
         raise unread  # a report that could not be read is an error, not a missing report
+    if wide and any(m.evidence_status == "known_only" for m in matches):  # the company waits for a person through that pair alone
+        matches = [m.model_copy(update={"flagged_for_review": False}) if m.evidence_status == "no_documents" else m for m in matches]
     risk = None
     if theme.kind == "risk" and not screening:  # the screening phase has no final matches to assess
         risk, risk_usages = await assess_risk(theme, documents, matches, llm)
@@ -273,7 +275,7 @@ async def _match_company(
     result = CompanyMatchesResult(
         matches, combine_usage(*usages) if usages else LLMUsage(), cost, isic_code=company_sector, isic_from_model=isic_from_model,
         risk=risk, reading=reading, older_report=older, links=links, report=_report_of(documents),
-        found_by=None if wide is None else [w for w in WAYS if any(w in (m.found_by or ()) for m in matches)],
+        found_by=None if wide is None else [w for w in (*WAYS, *PLACES[1:]) if any(w in (m.found_by or ()) for m in matches)],
         small_models_failed=small_models is True and any(
             m.evidence_status in ("selected", "not_assessed") and (m.funnel is None or m.funnel.rerank_max is None) for m in matches),
     )
