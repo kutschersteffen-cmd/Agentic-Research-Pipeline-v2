@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 from arp.reporting.standard.company_stewardship import _lines
@@ -15,9 +16,22 @@ _PILLARS = {"E": "Environment", "S": "Social", "G": "Governance", "none": "Witho
 
 def engagement_report(report, today: date) -> ReportContent:
     """`report` is the `DeskReport` of the desk; reporting does not import the domain."""
-    sections = [Section(s.title, tuple(line for text in s.text.splitlines() for line in _lines(text)) or (said("Not written yet."),)) for s in report.sections]
+    texts = {s.key: Section(s.title, tuple(line for text in s.text.splitlines() for line in _lines(text)) or (said("Not written yet."),)) for s in report.sections}
+    sections = _in_parts(report.code.sections, texts) if report.code else texts.values()
     figures = Section("Figures", table=Table(("Figure", "Value"), tuple(_figures(report.figures)), (4.5, 1.5)))
-    return ReportContent(report.title, *subtitle_and_day(report, today), (*sections, figures, *(_case(c) for c in report.case_studies)), running_text=True)
+    return ReportContent(report.title, *subtitle_and_day(report, today), (*sections, figures, *(_case(c) for c in report.case_studies), *_signed(report.code)), running_text=True)
+
+
+def _in_parts(groups, texts: dict[str, Section]):
+    for group in groups:
+        yield Section(group.title)
+        yield from (replace(texts[key], part=True) for key in group.parts)
+
+
+def _signed(code):
+    if code and (s := code.signature):
+        day = f"{s.approved_on.day} {s.approved_on:%B %Y}"
+        yield Section("Approval", (said(Label(f"Approved by {s.body} on {day} and signed by {s.name}, {s.role}.")),))
 
 
 def subtitle_and_day(report, today: date) -> tuple[str, date]:

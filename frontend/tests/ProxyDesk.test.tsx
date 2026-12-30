@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
+import * as companyLogos from "../src/lib/companyLogos";
 import * as reviewer from "../src/lib/reviewer";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { checkReason, factName, factText, itemFacts, mainReason, reviewsApi, subjectName, type Correction, type RatingIn, type Reviews, type VoteRating } from "../src/features/stewardiq/proxybeacon/reviews";
@@ -159,6 +160,18 @@ describe("Research & Ballot", () => {
     expect(within(parts[1]).getByText("75%")).toBeTruthy();
     expect(screen.getByText("2025: $56m, +3%")).toBeTruthy();
     expect(within(ballot).getAllByRole("button", { expanded: false }).map((b) => b.textContent)).toEqual(["Elect Anna Berg", "Advisory vote on pay", "Report on pay gaps"]);
+  });
+
+  it("puts the company's logo in front of its name, found by registry id or else by ISIN", async () => { // spec company-logos
+    const logo = vi.spyOn(companyLogos, "useCompanyLogo").mockReturnValue({ tile: { current: null }, logo: { image: "data:image/webp;base64,AAAA", wide: true } });
+    mount({ sub: "research", search: OPEN, meeting: { ...MEETING, company_uuid: "c1", isin: "US0000000001" } });
+    const name = await screen.findByRole("heading", { name: "Test Corp" }); // the logo adds nothing to the name that is read out
+    expect(name.firstElementChild!.querySelector("img")).toBeTruthy();
+    expect(logo).toHaveBeenLastCalledWith("c1");
+    cleanup();
+    mount({ sub: "research", search: OPEN, meeting: { ...MEETING, isin: "US0000000001" } });
+    await screen.findByRole("heading", { name: "Test Corp" });
+    expect(logo).toHaveBeenLastCalledWith("US0000000001");
   });
 
   it("draws the policy's limit on a bar, and keeps it back while the recommendation is hidden", async () => {

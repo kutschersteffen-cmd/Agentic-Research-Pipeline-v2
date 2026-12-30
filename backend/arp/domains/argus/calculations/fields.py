@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from arp.config import get_settings
 from arp.core.rule_formula import FormulaField
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.calculations.model import ObjectField
 from arp.domains.argus.projects.model import Project
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, SchemaRef
 
@@ -50,6 +51,20 @@ class ProjectSchemas:
                     names.add(f.name.strip().casefold())
         return fields
 
+    def object_fields(self) -> dict[str, ObjectField]:
+        """The fields with one value per object, by id."""
+        out = {}
+        for s in self.schemas:
+            types = {t.type_id: t.name for t in s.schema.object_types}
+            for f in s.schema.fields:
+                if f.object_type:
+                    out[f.field_id] = ObjectField(f.object_type, types.get(f.object_type, f.object_type), {k: tuple(a) for k, a in f.distinguish.items()})
+        return out
+
+    def object_types(self) -> dict[str, str]:
+        """The object types of the project's schemas: type id -> name."""
+        return {t.type_id: t.name for s in self.schemas for t in s.schema.object_types}
+
     def definition(self, field_id: str) -> tuple[Schema, FieldDefinition] | None:
         return next(((s, f) for s in self.schemas for f in s.schema.fields if f.field_id == field_id), None)
 
@@ -65,4 +80,4 @@ def project_schemas(project: Project) -> ProjectSchemas:
 
 def can_be_calculated(f: FieldDefinition) -> bool:
     """A number or a text that no formula of the schema or the extraction already works out."""
-    return not f.computed_from and not f.derived_rule and formula_field(f).kind in ("number", "text")
+    return not f.computed_from and not f.derived_rule and not f.object_type and formula_field(f).kind in ("number", "text")

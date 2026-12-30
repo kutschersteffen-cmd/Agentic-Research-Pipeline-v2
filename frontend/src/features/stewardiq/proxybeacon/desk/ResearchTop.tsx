@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
+import { CompanyLogo } from "../../../../components/ui/CompanyLogo";
 import { Menu, MenuItem } from "../../../../components/ui/Menu";
 import { Modal } from "../../../../components/ui/Modal";
 import { deskApi, deskKeys, type MeetingProfile } from "../deskApi";
@@ -10,8 +11,8 @@ import { CsvButtons } from "./CsvButtons";
 
 // The top of Research & Ballot: the company line, the memo and the findings that stand on no item.
 
-export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo, memoAllowed }: {
-  profile: MeetingProfile; meetingId: string; canWrite: boolean; onCommittees: () => void; onMemo: () => Promise<void>; memoAllowed: boolean;
+export function CompanyLine({ profile, company, meetingId, canWrite, onCommittees, onMemo, memoAllowed }: {
+  profile: MeetingProfile; company: string | null; meetingId: string; canWrite: boolean; onCommittees: () => void; onMemo: () => Promise<void>; memoAllowed: boolean;
 }) {
   const [writing, setWriting] = useState(false);
   const sec = profile.cik ? `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(profile.cik)}&type=DEF+14A` : null;
@@ -20,7 +21,7 @@ export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo
       <div>
         <div className="dk-company">
           {profile.ticker && <span className="dk-ticker">{profile.ticker}</span>}
-          <h2>{profile.company}</h2>
+          <h2 className="ui-company"><CompanyLogo company={company} name={profile.company} size="page" /><span>{profile.company}</span></h2>
           {profile.cik && <span className="pd-quiet dk-mono">CIK {profile.cik}</span>}
         </div>
         <p className="dk-meta">

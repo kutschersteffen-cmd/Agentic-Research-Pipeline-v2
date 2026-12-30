@@ -12,7 +12,7 @@ from arp.reporting.standard.content import Cell, ReportContent, Table, cell_text
 
 @dataclass(frozen=True)
 class Block:
-    kind: str  # "title", "text", "heading" or "table"
+    kind: str  # "title", "text", "heading", "part" (a smaller heading) or "table"
     text: str = ""
     table: Table | None = None
 
@@ -25,7 +25,7 @@ def clean(text: str) -> str:
 def blocks(content: ReportContent) -> list[Block]:
     out = [Block("title", content.title), Block("text", content.subtitle), Block("text", f"As of {content.as_of.isoformat()}")]
     for sec in content.sections:
-        out.append(Block("heading", sec.heading))
+        out.append(Block("part" if sec.part else "heading", sec.heading))
         out += [Block("text", sentence_text(s)) for s in sec.sentences]
         if (table := table_of(sec)) is not None:
             out.append(Block("table", table=table))

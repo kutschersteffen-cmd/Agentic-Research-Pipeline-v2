@@ -173,7 +173,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   return (
     <div className="dk-page dk-research">
       <CompanyLine
-        profile={p} meetingId={meetingId} canWrite={canWrite} memoAllowed={allVisible}
+        profile={p} company={data.company_uuid ?? data.isin} meetingId={meetingId} canWrite={canWrite} memoAllowed={allVisible}
         onMemo={async () => { await qc.prefetchQuery(memoQuery(meetingId, memoVersion)); setMemo(true); }} // written first: the window comes in its full size
         onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
       />

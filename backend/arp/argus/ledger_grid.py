@@ -20,6 +20,7 @@ from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import FINAL_STATES, ItemState, item_states
 from arp.normalise.value import hides_scale
 from arp.schemas.common import RunManifest
+from arp.schemas.object_types import BASIS_PREFIX
 from arp.schemas.review import LIST_ITEM_BASES, results_field_key
 
 MAX_GRID_COMPANIES = 200
@@ -48,6 +49,7 @@ class GridCell(BaseModel):
     item_key: str
     hidden_scale: bool = Field(exclude=True)  # the report states a scale the unit lacks; for the matrix of a project only
     basis: str | None = Field(default=None, exclude=True)  # what the value is based on (`location-based`, `segment:Offshore`); for calculations only
+    object_name: str | None = Field(default=None, exclude=True)  # a row of an object (`basis` `object:…`): the object's name as printed
 
 
 class LedgerGrid(BaseModel):
@@ -74,10 +76,13 @@ class _Candidate(NamedTuple):
 
 
 _FIELD_KEYS = ("field_id", "field_name", "value", "unit", "route", "value_state", "period_end", "basis", "canonical_value", "canonical_unit",
-               "computed_used", "raw_value_text")
+               "computed_used", "raw_value_text", "object_name")
 _RECORD_KEYS = ("company_id", "name", "issuer_key")
 _scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # store -> run id -> (cache key, candidates)
 _segment_scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # the same for the rows for segments
+_object_scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # and for the rows of objects
+Kind = Literal["single", "segment", "object"]
+_SCANS: dict[Kind, WeakKeyDictionary] = {"single": _scans, "segment": _segment_scans, "object": _object_scans}
 
 
 def _instant(iso: str) -> datetime:
@@ -102,17 +107,32 @@ def _is_dropped(state: ItemState | None) -> bool:
                 and state.effective.get("reason_code") != "not_disclosed")
 
 
+def _is_kind(basis: str, kind: Kind) -> bool:
+    if kind == "segment":
+        return basis.startswith(SEGMENT_BASIS)
+    if kind == "object":
+        return basis.startswith(BASIS_PREFIX)
+    return not basis.startswith(LIST_ITEM_BASES)
+
+
 def _run_candidates(run_store: RunStore, m: RunManifest, flow_year: int | None) -> list[_Candidate]:
     """The candidates of one run: per company, field and year the field with the latest `period_end`, then the first."""
-    return _candidates(run_store, m, flow_year, segments=False)
+    return _candidates(run_store, m, flow_year, "single")
 
 
 def _run_segments(run_store: RunStore, m: RunManifest, flow_year: int | None) -> list[_Candidate]:
     """The rows of one run for a segment, each with its own key."""
-    return _candidates(run_store, m, flow_year, segments=True)
+    return _candidates(run_store, m, flow_year, "segment")
 
 
-def _candidates(run_store: RunStore, m: RunManifest, flow_year: int | None, *, segments: bool) -> list[_Candidate]:
+def _run_objects(run_store: RunStore, m: RunManifest, flow_year: int | None) -> list[_Candidate]:
+    """The rows of one run of an object, each with its own key."""
+    return _candidates(run_store, m, flow_year, "object")
+
+
+def _candidates(run_store: RunStore, m: RunManifest, flow_year: int | None, kind: Kind) -> list[_Candidate]:
+    """The candidates of one run: per company, field and year the field with the latest `period_end`, then the first; the rows for segments
+    and of objects each with its own key."""
     states = item_states(run_store, m.run_id)
     queued = {r["item_key"] for r in run_store.read_review_queue(m.run_id) if r.get("item_key")}
     schema = load_run_schema(run_store, m.run_id)
@@ -125,13 +145,13 @@ def _candidates(run_store: RunStore, m: RunManifest, flow_year: int | None, *, s
         record = {k: full[k] for k in _RECORD_KEYS if k in full}
         for full_f in full.get("fields", []):
             basis = str(full_f.get("basis") or "")
-            if basis.startswith(SEGMENT_BASIS) != segments or (not segments and basis.startswith(LIST_ITEM_BASES)):
+            if not _is_kind(basis, kind):
                 continue
             f = {k: full_f[k] for k in _FIELD_KEYS if k in full_f}
             year = _year_of(f, flow_year, m.created_at)
             key = results_field_key(record, f)
             state = states.get(key)
-            slot = (company_id.lower(), f["field_id"], year, *((key,) if segments else ()))
+            slot = (company_id.lower(), f["field_id"], year, *((key,) if kind != "single" else ()))
             end = str(f.get("period_end") or "")
             if slot not in best or end > best[slot][0]:
                 when = _instant(state.rows[-1].get("decided_at", "") if state else m.created_at)
@@ -140,11 +160,11 @@ def _candidates(run_store: RunStore, m: RunManifest, flow_year: int | None, *, s
     return [c for _, c in best.values()]
 
 
-def _scan(run_store: RunStore, runs: list[RunManifest], flow_years: dict[str, int], *, segments: bool = False) -> list[list[_Candidate]]:
+def _scan(run_store: RunStore, runs: list[RunManifest], flow_years: dict[str, int], kind: Kind = "single") -> list[list[_Candidate]]:
     """The candidates of every run, newest run first; a run is read again only when its rows or its year changed.
     Requests run in threads, so a call never changes the dict it reads: it builds a new one and swaps it in.
-    `segments`: the rows for segments instead of the single values."""
-    kept_scans = _segment_scans if segments else _scans
+    `kind`: the rows for segments or of objects instead of the single values."""
+    kept_scans = _SCANS[kind]
     kept = kept_scans.get(run_store, {})
     stamps = run_store.content_stamps([m.run_id for m in runs])
     fresh: dict[str, tuple[tuple, list[_Candidate]]] = {}
@@ -152,7 +172,7 @@ def _scan(run_store: RunStore, runs: list[RunManifest], flow_years: dict[str, in
         flow_year = flow_years.get(m.run_id) or flow_years.get(str(m.params.get("batch_id")))
         key = (stamps[m.run_id], flow_year, m.created_at)
         old = kept.get(m.run_id)
-        fresh[m.run_id] = old if old and old[0] == key else (key, (_run_segments if segments else _run_candidates)(run_store, m, flow_year))
+        fresh[m.run_id] = old if old and old[0] == key else (key, {"single": _run_candidates, "segment": _run_segments, "object": _run_objects}[kind](run_store, m, flow_year))
     kept_scans[run_store] = fresh  # a run that is gone drops out here
     return [fresh[m.run_id][1] for m in runs]
 
@@ -192,6 +212,7 @@ def _cell(c: _Candidate, company_id: str) -> GridCell:
         status = "calculated"
     return GridCell(company_id=company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
                     unit=unit, status=status, run_id=c.run_id, item_key=c.item_key, basis=c.field.get("basis") or None,
+                    object_name=c.field.get("object_name") or None,
                     # a correction is in the unit the value had, so only a new unit settles the scale
                     hidden_scale=unit == c.field.get("unit") and hides_scale(unit, c.field.get("raw_value_text")))
 
@@ -332,7 +353,16 @@ def segment_cells(run_store: RunStore, flow_years: dict[str, int], *, fields: se
     """Every row for a segment (`basis` `segment:…`) a person did not reject, newest run first; a company's rows of one field, year and
     run come together. `companies`: keys in lower case. Values are not held to decisions: a row is settled or open as its own status says."""
     out = []
-    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years, segments=True):
+    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years, "segment"):
+        out += [_cell(c, c.company_id) for c in candidates if c.field["field_id"] in fields and c.company_id.lower() in companies and not c.dropped]
+    return out
+
+
+def object_cells(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> list[GridCell]:
+    """Every row of an object (`basis` `object:…`) a person did not reject, newest run first, each with its own key and the object's name as
+    printed. `companies`: keys in lower case. Like the rows for segments, a row is settled or open as its own status says."""
+    out = []
+    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years, "object"):
         out += [_cell(c, c.company_id) for c in candidates if c.field["field_id"] in fields and c.company_id.lower() in companies and not c.dropped]
     return out
 

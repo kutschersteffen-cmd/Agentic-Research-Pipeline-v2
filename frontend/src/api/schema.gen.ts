@@ -7461,6 +7461,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/reports/{report_id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign Report */
+        post: operations["sign_report_api_engagement_desk_reports__report_id__sign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/search": {
         parameters: {
             query?: never;
@@ -27096,7 +27113,21 @@ export interface components {
          * @description What a person writes: 1 to 5 ways as text, the scope the inputs must fit, and the group list that `shares` sorts the parts into.
          */
         Body: {
+            /**
+             * Figures
+             * @description For fields with one value per object: the answer to read per key (`level`, `net`, `gas`, `s2`, …). Without an entry `level` is `group`, `net` is `gross`.
+             */
+            figures?: {
+                [key: string]: string;
+            } | null;
             group?: components["schemas"]["GroupBody"] | null;
+            /**
+             * Objects
+             * @description Object type id -> the name of the object to read for every company.
+             */
+            objects?: {
+                [key: string]: string;
+            } | null;
             /** Scope */
             scope?: string | null;
             /** Ways */
@@ -27200,14 +27231,21 @@ export interface components {
         CaseBody: {
             /**
              * Accepted
-             * @description The text of the check the analyst accepts.
+             * @description The texts of the checks the analyst accepts: up to 20 of up to 500 characters. A single text counts as a list of one.
              */
-            accepted?: string | null;
+            accepted?: string[] | null;
             /**
              * Formula
              * @description A formula for this company only, in place of all ways.
              */
             formula?: string | null;
+            /**
+             * Objects
+             * @description Object type id -> the object to read for this company, in place of the calculation's.
+             */
+            objects?: {
+                [key: string]: string;
+            } | null;
             /**
              * Parts
              * @description Part name -> a choice of the group list, `Not assigned` or `Leave out`.
@@ -27294,6 +27332,20 @@ export interface components {
         /** InputView */
         InputView: {
             /**
+             * Answers
+             * @description The answers (key -> answer) the row states.
+             */
+            answers?: {
+                [key: string]: string;
+            };
+            /**
+             * Assumed
+             * @description `{"net": "gross"}` when a row without an answer was read as gross.
+             */
+            assumed?: {
+                [key: string]: string;
+            };
+            /**
              * Document
              * @description The document the value was read from; only in an answer for one company.
              */
@@ -27304,6 +27356,11 @@ export interface components {
             item_key: string | null;
             /** Name */
             name: string;
+            /**
+             * Object
+             * @description A row of an object: its name as printed.
+             */
+            object?: string | null;
             /**
              * Origin
              * @enum {string}
@@ -27347,6 +27404,26 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** ObjectView */
+        ObjectView: {
+            /**
+             * Chosen
+             * @description The object read; null when none was.
+             */
+            chosen: string | null;
+            /**
+             * Name
+             * @description The object type's name.
+             */
+            name: string;
+            /**
+             * Options
+             * @description The objects with a row left after the answers, by name.
+             */
+            options: string[];
+            /** Type Id */
+            type_id: string;
+        };
         /** Queued */
         Queued: {
             /** Queued */
@@ -27367,6 +27444,11 @@ export interface components {
             gap: number | null;
             /** Inputs */
             inputs: components["schemas"]["InputView"][];
+            /**
+             * Objects
+             * @description For each object type the way reads: the options and the object read.
+             */
+            objects?: components["schemas"]["ObjectView"][];
             /** Open Case */
             open_case?: string | null;
             /** Parts */
@@ -27421,10 +27503,22 @@ export interface components {
         };
         /** StoredValue */
         StoredValue: {
+            /**
+             * Answers
+             * @description The answers (key -> answer) the row states.
+             */
+            answers?: {
+                [key: string]: string;
+            };
             /** Basis */
             basis: string | null;
             /** Item Key */
             item_key: string;
+            /**
+             * Object
+             * @description A row of an object: its name as printed.
+             */
+            object?: string | null;
             /** Run Id */
             run_id: string;
             /** Status */
@@ -36929,6 +37023,10 @@ export interface components {
             case_studies?: components["schemas"]["PickedCase"][] | null;
             /** Due */
             due?: string | null;
+            /** Eligible Items */
+            eligible_items?: number | null;
+            /** Rhythms */
+            rhythms?: components["schemas"]["PartRhythm"][] | null;
             /**
              * Sections
              * @default []
@@ -36949,6 +37047,7 @@ export interface components {
             authors: string[];
             /** Case Studies */
             case_studies: components["schemas"]["ReportCase"][];
+            code: components["schemas"]["CodeView"] | null;
             /** Due */
             due: string | null;
             figures: components["schemas"]["ReportFigures"];
@@ -37030,6 +37129,8 @@ export interface components {
             kind: "client" | "uk_code" | "icswg" | "annual" | "voice";
             /** Open Points */
             open_points: number;
+            /** Signed */
+            signed: boolean | null;
             /**
              * State
              * @enum {string}
@@ -37039,6 +37140,25 @@ export interface components {
             title: string;
             /** Year */
             year: number;
+        };
+        /** ReportSignatureIn */
+        ReportSignatureIn: {
+            /**
+             * Approved On
+             * Format: date
+             */
+            approved_on: string;
+            /** Body */
+            body: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "Chair" | "Chief Executive" | "Chief Investment Officer";
+            /** Version */
+            version: number;
         };
         /** SectionText */
         SectionText: {
@@ -37186,6 +37306,99 @@ export interface components {
             report_id?: string | null;
             /** Text */
             text: string;
+        };
+        /** CodeGroup */
+        CodeGroup: {
+            /** Key */
+            key: string;
+            /** Parts */
+            parts: string[];
+            /** Short */
+            short: string;
+            /** Title */
+            title: string;
+        };
+        /** CodePart */
+        CodePart: {
+            /** Follows Record */
+            follows_record: boolean;
+            /** Kept */
+            kept: boolean;
+            /** Key */
+            key: string;
+            last: components["schemas"]["LastText"] | null;
+            /** Question */
+            question: string;
+            /**
+             * Rhythm
+             * @enum {string}
+             */
+            rhythm: "yearly" | "on_change";
+            /** Same Pct */
+            same_pct: number | null;
+            /** Segments */
+            segments: components["schemas"]["Segment"][];
+            /** Title */
+            title: string;
+        };
+        /**
+         * CodeView
+         * @description What the page shows of a report under the UK Code beside its texts.
+         */
+        CodeView: {
+            /** Eligible Items */
+            eligible_items: number | null;
+            /** Parts */
+            parts: components["schemas"]["CodePart"][];
+            /** Sections */
+            sections: components["schemas"]["CodeGroup"][];
+            signature: components["schemas"]["Signature"] | null;
+        };
+        /** LastText */
+        LastText: {
+            /** Page */
+            page?: number | null;
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+        };
+        /** PartRhythm */
+        PartRhythm: {
+            /** Key */
+            key: string;
+            /**
+             * Rhythm
+             * @enum {string}
+             */
+            rhythm: "yearly" | "on_change";
+        };
+        /** Segment */
+        Segment: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "kept" | "added" | "removed";
+            /** Text */
+            text: string;
+        };
+        /** Signature */
+        Signature: {
+            /**
+             * Approved On
+             * Format: date
+             */
+            approved_on: string;
+            /** Body */
+            body: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "Chair" | "Chief Executive" | "Chief Investment Officer";
         };
         /** GapIn */
         GapIn: {
@@ -62318,6 +62531,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReportSendBackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_report_api_engagement_desk_reports__report_id__sign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSignatureIn"];
             };
         };
         responses: {

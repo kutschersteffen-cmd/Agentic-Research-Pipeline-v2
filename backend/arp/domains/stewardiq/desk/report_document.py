@@ -3,45 +3,20 @@ functions; `reports.py` loads what they need and stores what they return."""
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, NamedTuple
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, model_validator
 
 from arp.domains.stewardiq.desk.lists import STALE, DeskError
+from arp.domains.stewardiq.desk.report_sections import SECTIONS, Kind
+from arp.domains.stewardiq.desk.uk_code import CodeView, Signature, StoredCode
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval
 from arp.domains.stewardiq.voice.report import VoiceReport
 from arp.schemas.common import now_iso
 
-Kind = Literal["client", "uk_code", "icswg", "annual", "voice"]
 State = Literal["draft", "in_review", "approved"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20_000)]
 
-
-class SectionKind(NamedTuple):
-    key: str
-    title: str
-    question: str  # asked while the section has no text
-    follows_record: bool = False  # filled from the record until a person writes something else
-
-
-_SUMMARY = SectionKind("summary", "What we did", "What did we do in the year?", True)
-_FOCUS = SectionKind("focus", "What we focused on", "What did we focus on?", True)
-_NOT_SUCCEEDED = SectionKind("not_succeeded", "Where we did not succeed", "Which goals did we miss, and why?")
-_NEXT = SectionKind("next", "What comes next", "Which steps and promises are open?")
-SECTIONS: dict[Kind, tuple[SectionKind, ...]] = {
-    "client": (_SUMMARY, _FOCUS, _NOT_SUCCEEDED, _NEXT),
-    "annual": (_SUMMARY, _FOCUS, _NOT_SUCCEEDED, _NEXT),
-    "icswg": (),
-    "voice": (),
-    "uk_code": (
-        SectionKind("principle_1", "Principle 1: Stewardship and investment", "How do stewardship and investment work together?"),
-        SectionKind("principle_2", "Principle 2: Market-wide and systemic risks", "How do we identify and respond to these risks?"),
-        SectionKind("principle_3", "Principle 3: Engagement", "How did we engage?", True),
-        SectionKind("principle_4", "Principle 4: Rights and responsibilities", "How did we use our votes and other rights?"),
-        SectionKind("principle_5", "Principle 5: External managers", "How do we choose and oversee external managers?"),
-        SectionKind("principle_6", "Principle 6: Service providers", "How do we oversee our service providers?"),
-    ),
-}
 PUBLIC: tuple[Kind, ...] = ("annual", "uk_code")  # anyone can read them, so they name no company without its yes
 FOR_PORTFOLIOS: tuple[Kind, ...] = ("client", "voice")
 CASES_ASKED: dict[Kind, int] = {"icswg": 3}
@@ -69,6 +44,7 @@ class Frozen(BaseModel):
     figures: dict
     case_studies: list[ReportCase]
     voice: VoiceReport | None = None
+    code: CodeView | None = None  # null in a report sent before the UK Code had parts
 
 
 class StoredReport(BaseModel):
@@ -87,6 +63,13 @@ class StoredReport(BaseModel):
     approved_by: str | None = None
     approved_at: str | None = None
     frozen: Frozen | None = None
+    code: StoredCode | None = None  # of the kind `uk_code` only
+
+    @model_validator(mode="after")
+    def _with_code(self) -> StoredReport:
+        if self.kind == "uk_code" and self.code is None and self.frozen is None:
+            self.code = StoredCode()
+        return self
 
 
 class OpenPoint(BaseModel):
@@ -95,9 +78,16 @@ class OpenPoint(BaseModel):
     proposal: str | None = None
 
 
+def told_by_people(report: StoredReport) -> dict[str, str]:
+    """What a person wrote for this report, or kept from the last one."""
+    kept = {k: t for k in report.code.last_texts if (t := report.code.kept_text(k))} if report.code else {}
+    return {**kept, **report.texts}
+
+
 def texts_of(report: StoredReport, record: dict[str, str | None]) -> dict[str, str]:
     """The text of every section, empty where nothing is written and nothing may be filled in."""
-    return {s.key: report.texts.get(s.key) or (s.follows_record and record.get(s.key)) or "" for s in SECTIONS[report.kind]}
+    told = told_by_people(report)
+    return {s.key: report.texts.get(s.key) or (s.follows_record and record.get(s.key)) or told.get(s.key, "") for s in SECTIONS[report.kind]}
 
 
 def open_points(report: StoredReport, record: dict[str, str | None], cases: list[ReportCase], names: list[str]) -> list[OpenPoint]:
@@ -141,12 +131,28 @@ def send_back(report: StoredReport, reason: str) -> StoredReport:
     return _next(report, state="draft", sent_back=reason, frozen=None)
 
 
+def sign(report: StoredReport, version: int, signature: Signature) -> StoredReport:
+    """The only step an approved report still takes."""
+    if report.kind != "uk_code":
+        raise DeskError(422, "Only the UK Stewardship Code report is signed.")
+    if version != report.version:
+        raise DeskError(409, STALE)
+    if report.state != "approved":
+        raise DeskError(409, "Only an approved report is signed.")
+    if report.code is None:
+        raise DeskError(422, "This report was approved before reports were signed.")
+    if report.code.signature:
+        raise DeskError(409, "This report is signed.")
+    return _next(report, code=report.code.model_copy(update={"signature": signature}))
+
+
 def copied(report: StoredReport, by: str) -> StoredReport:
     """A draft with the texts people wrote; their authors stay authors."""
     if report.state != "approved":
         raise DeskError(409, "Only an approved report gets a new version.")
     keep = report.model_dump(include={"kind", "year", "title", "audience", "portfolio_ids", "due", "texts", "case_studies"})
-    return StoredReport(**keep, authors=[*report.authors, *({by} - {*report.authors})])
+    code = report.code and report.code.model_copy(update={"signature": None})
+    return StoredReport(**keep, code=code, authors=[*report.authors, *({by} - {*report.authors})])
 
 
 def _next(report: StoredReport, **changes) -> StoredReport:

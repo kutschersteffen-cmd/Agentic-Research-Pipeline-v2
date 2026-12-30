@@ -14,7 +14,7 @@ from arp.api.routers.engagement_desk import DeskUser
 from arp.api.routers.standard_reports import MEDIA, released_file
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.desk.engagements import today
-from arp.domains.stewardiq.desk.reports import ChangedReport, DeskReport, NewReport, ReportLine, Reports
+from arp.domains.stewardiq.desk.reports import ChangedReport, DeskReport, NewReport, ReportLine, Reports, ReportSignatureIn
 from arp.reporting.standard.content import prepare
 from arp.reporting.standard.engagement_report import engagement_report
 from arp.reporting.standard.voice_influence import voice_influence
@@ -73,6 +73,11 @@ def send_report_for_reading(report_id: str, body: SeenReport, reports: ReportsDe
 @router.post(f"{ONE}/approve")
 def approve_report(report_id: str, body: SeenReport, reports: ReportsDep, user: UserDep) -> DeskReport:
     return reports.approve(report_id, body.version, user.name, user.role, user.approves_own)
+
+
+@router.post(f"{ONE}/sign")
+def sign_report(report_id: str, body: ReportSignatureIn, reports: ReportsDep, user: UserDep) -> DeskReport:
+    return reports.sign(report_id, body, user.role)
 
 
 @router.post(f"{ONE}/send-back")

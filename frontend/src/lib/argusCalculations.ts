@@ -114,11 +114,17 @@ export const gapText = (gap: number | null | undefined): string => (typeof gap =
 type Marker = "calculated" | "waiting" | "none" | "refused";
 export const MARKER: Record<CalcResult["state"], Marker> = { calculated: "calculated", check: "waiting", waiting: "waiting", missing: "none", refused: "refused" };
 
-/** The words of a row's state: what the server says, and for a value the way that gave it when there are several. */
-export function stateText(r: Pick<CalcResult, "state" | "reason" | "way">, ways: number): string {
-  if (r.state === "calculated") return ways > 1 && r.way ? `Calculated, way ${r.way}` : "Calculated";
+/** Whether a value was read from a row of an object that does not say gross or net, and counted as gross. */
+const countedAsGross = (r: Pick<CalcResult, "inputs">): boolean => (r.inputs ?? []).some((i) => i.assumed?.net === "gross");
+
+/** The words of a row's state: what the server says, and for a value the way that gave it when there are several, and what was assumed. */
+export function stateText(r: Pick<CalcResult, "state" | "reason" | "way" | "inputs">, ways: number): string {
+  if (r.state === "calculated") return `Calculated${ways > 1 && r.way ? `, way ${r.way}` : ""}${countedAsGross(r) ? ", counted as gross" : ""}`;
   return r.reason ?? r.state;
 }
+
+/** The object an input was read from, with its answers, in small text: `Alpha SE, group`. */
+export const objectText = (i: Pick<CalcInput, "object" | "answers">): string => [i.object, ...Object.values(i.answers ?? {})].filter(Boolean).join(", ");
 
 export const CASE_APPROVED = "Own case, approved";
 export const CASE_WAITING = "Own case, waits for approval";
@@ -129,5 +135,7 @@ export const caseText = (r: Pick<CalcResult, "case_id" | "open_case">): string |
 export const unknownName = (message: string): string | null => /^No field “(.+)” in this schema\.$/.exec(message)?.[1] ?? null;
 
 export const MAX_WAYS = 5;
+const some = (x: Record<string, string> | null | undefined) => (x && Object.keys(x).length ? x : null);
 export const sameBody = (a: CalculationBody | null | undefined, b: CalculationBody | null | undefined) =>
-  JSON.stringify([a?.ways ?? [], a?.scope ?? null, a?.group ?? null]) === JSON.stringify([b?.ways ?? [], b?.scope ?? null, b?.group ?? null]);
+  JSON.stringify([a?.ways ?? [], a?.scope ?? null, a?.group ?? null, some(a?.figures), some(a?.objects)])
+  === JSON.stringify([b?.ways ?? [], b?.scope ?? null, b?.group ?? null, some(b?.figures), some(b?.objects)]);

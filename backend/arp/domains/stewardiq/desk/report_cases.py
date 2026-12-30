@@ -9,7 +9,7 @@ from arp.domains.stewardiq.case_studies.content import Inputs, build, mention
 from arp.domains.stewardiq.case_studies.document import slot_of
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.case_studies.versions import NONE
-from arp.domains.stewardiq.desk.report_document import PUBLIC, ReportCase, StoredReport
+from arp.domains.stewardiq.desk.report_document import PUBLIC, ReportCase, StoredReport, told_by_people
 
 
 class Source(NamedTuple):
@@ -34,7 +34,7 @@ def cases_of(report: StoredReport, sources: dict[str, Source]) -> list[ReportCas
 
 
 def needs_names_check(report: StoredReport) -> bool:
-    return report.kind in PUBLIC and bool(report.texts)
+    return report.kind in PUBLIC and bool(told_by_people(report))
 
 
 def names_told(report: StoredReport, sources: dict[str, Source], not_to_be_named: list[Inputs]) -> list[str]:
@@ -42,7 +42,7 @@ def names_told(report: StoredReport, sources: dict[str, Source], not_to_be_named
     nowhere, and those whose case study stands in this report without the name."""
     if not needs_names_check(report):
         return []
-    text = "\n".join(report.texts.values())
+    text = "\n".join(told_by_people(report).values())
     picked = [s.inputs for i, s in sources.items() if i in report.case_studies and s.doc.get("naming") != "named"]
     return sorted({name for inputs in [*not_to_be_named, *picked] if (name := mention(text, inputs))})
 
