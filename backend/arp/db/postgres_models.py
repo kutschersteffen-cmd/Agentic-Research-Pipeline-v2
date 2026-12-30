@@ -3,11 +3,9 @@ arp/db/models.py, on the same `Base`): portfolios, securities, holdings and secu
 (arp/storage/postgres_portfolio_store.py), chunk embeddings (pgvector),
 published facts/releases/events (arp/publish/facts.py) and the BI-published rows.
 
-`legacy_companies` is the portfolio store's company table, keyed by universe id; it is not the
-registry (`companies`). Tables that predate the registry keep their legacy keys (issuer_key/
-issuer_scheme, universe id) and carry the registry company in `company_id` (`company_uuid` where
-`company_id` already holds the universe id), set by the live writers and backfilled by `rekey_company_ids`
-(arp/db/company_rekey.py).
+A company is named by its registry id (`companies.id`), as uuid or as text. Tables that predate the registry also keep
+the keys they came with (issuer_key/issuer_scheme) and carry the registry company in `company_id` or `company_uuid`, set
+by the live writers and backfilled by `rekey_company_ids` (arp/db/company_rekey.py).
 
 Tables earlier versions wrote and no model defines any more (`company_records`,
 `legacy_company_facts`, `document_registry`, `index_checkpoints`, `engagement_issues`,
@@ -68,22 +66,6 @@ class PortfolioModel(Base):
     tags: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
 
 
-class CompanyModel(Base):
-    __tablename__ = "legacy_companies"
-
-    company_id: Mapped[str] = mapped_column(String, primary_key=True)
-    name: Mapped[str] = mapped_column(String)
-    ticker: Mapped[str | None] = mapped_column(String, nullable=True)
-    website: Mapped[str | None] = mapped_column(String, nullable=True)
-    cik: Mapped[str | None] = mapped_column(String, nullable=True)
-    country: Mapped[str | None] = mapped_column(String, nullable=True)
-    sector: Mapped[str | None] = mapped_column(String, nullable=True)
-    isic_code: Mapped[str | None] = mapped_column(String, nullable=True)
-    nace_code: Mapped[str | None] = mapped_column(String, nullable=True)
-    nace_rev: Mapped[str | None] = mapped_column(String, nullable=True)
-    gics_code: Mapped[str | None] = mapped_column(String, nullable=True)
-
-
 class LinkRuleModel(Base):
     """Value-chain link rules (arp/research/value_chain/links.py), one per subject; parts hold EXIOBASE sector names or
     region + sector names, never node ids."""
@@ -105,8 +87,7 @@ class SecurityModel(Base):
     name: Mapped[str] = mapped_column(String)
     asset_class: Mapped[str] = mapped_column(String)
     currency: Mapped[str] = mapped_column(String)
-    company_id: Mapped[str | None] = mapped_column(ForeignKey("legacy_companies.company_id"), nullable=True)
-    # `company_id` above is the universe id (legacy_companies); this is the registry company.
+    company_id: Mapped[str | None] = mapped_column(String, nullable=True)  # `company_uuid` as text
     company_uuid: Mapped[uuid.UUID | None] = _company_ref("securities", "company_uuid")
 
 

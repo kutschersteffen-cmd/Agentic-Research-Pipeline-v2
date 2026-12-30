@@ -109,16 +109,31 @@ def _older_pages(submissions: dict, filed_from: str | None, filed_to: str | None
     return [p["name"] for p in pages if (not filed_from or p["filingTo"] >= filed_from) and (not filed_to or p["filingFrom"] <= filed_to)]
 
 
+def _filed(d: SourceDocument, fallback: str) -> str:
+    """The day a filing was filed; a filing read from the store has no date, its title ends with the period."""
+    in_title = re.search(r"(\d{4}-\d\d-\d\d)\)$", d.title)
+    return (d.published_at or (in_title[1] if in_title else fallback))[:10]
+
+
+def _is_stale(d: SourceDocument, oldest: str) -> bool:
+    return (d.source_url or "").startswith(ARCHIVES_PREFIX) and _filed(d, oldest) < oldest
+
+
+def _oldest_day() -> str:
+    return (date.today() - timedelta(days=ANNUAL_DOC_MAX_AGE_DAYS)).isoformat()
+
+
 def without_stale_filings(documents: list[SourceDocument]) -> list[SourceDocument]:
     """Drops an SEC filing too old to say what the company does today. A company that left the SEC still has its last one
     there (Advantest: 2015); without it the company counts as not read, not as "none"."""
-    oldest = (date.today() - timedelta(days=ANNUAL_DOC_MAX_AGE_DAYS)).isoformat()
+    oldest = _oldest_day()
+    return [d for d in documents if not _is_stale(d, oldest)]
 
-    def filed(d: SourceDocument) -> str:  # a filing read from the store has no date; its title ends with the period
-        in_title = re.search(r"(\d{4}-\d\d-\d\d)\)$", d.title)
-        return (d.published_at or (in_title[1] if in_title else oldest))[:10]
 
-    return [d for d in documents if not (d.source_url or "").startswith(ARCHIVES_PREFIX) or filed(d) >= oldest]
+def newest_stale_filing(documents: list[SourceDocument]) -> SourceDocument | None:
+    """The newest of the filings `without_stale_filings` drops, by the same date; none if it keeps all."""
+    oldest = _oldest_day()
+    return max((d for d in documents if _is_stale(d, oldest)), key=lambda d: _filed(d, oldest), default=None)
 
 
 class EdgarDocumentSource(DocumentSource):

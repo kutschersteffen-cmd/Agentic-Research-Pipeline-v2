@@ -9,11 +9,13 @@ from arp.api.main import app
 from arp.config import Settings
 from arp.discovery.match_rules import MatchRule, apply_identifier_rules
 from arp.holdings import security_master
+from arp.portfolio.climate.esg_intake import FIELD_IDS, ingest_esg_bytes
 from arp.schemas.common import CompanyRef
 from arp.schemas.issuer import issuer_key
 from arp.schemas.portfolio import HolderConfig, Holding, Portfolio, SecurityRef
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.data_hub_helpers import esg_file
 
 ISIN, ISIN2, LEI = "US0378331005", "DE0007164600", "5493001KJTIIGC8Y1R12"
 HEADER = ",".join(security_master.COLUMNS)
@@ -70,6 +72,26 @@ def test_a_new_load_replaces_the_master(env):
     security_master.load(store, idmap, csv(f"ISS-2,B,{ISIN2},,,,,,,"), "m.csv")
     assert idmap.resolve("ISIN", ISIN) == [] and idmap.resolve("ISIN", ISIN2) == ["ISS-2"]
     assert {r.issuer_key for r in idmap.rows()} == {"ISS-2"}
+
+
+def test_an_esg_file_may_name_a_registry_company_by_its_issuer_id(env):
+    store, idmap = env
+    apple = store.save_company(CompanyRef(company_id="aapl", name="Apple", isin=ISIN))
+    store.save_company(CompanyRef(company_id="sap", name="SAP", isin=ISIN2))
+    lines = [f"I-A,Apple,{ISIN},,,,,,,", f"OLD,SAP,{ISIN2},,,,,,,2020-01-01"]
+    for _ in range(2):  # loading it again adds nothing
+        security_master.load(store, idmap, csv(*lines), "m.csv")
+    ingest_esg_bytes(store, esg_file(**{"I-A": 5}), "esg.csv", provider="default", month="2026-11", source_ref=None)
+    assert [o.value for o in store.load_observations(apple, FIELD_IDS[0])] == [5]
+    assert store.get_company("OLD") is None  # its identifier ended
+
+
+def test_an_issuer_of_two_companies_is_left_out(env):
+    store, idmap = env
+    store.save_company(CompanyRef(company_id="aapl", name="Apple", isin=ISIN))
+    store.save_company(CompanyRef(company_id="sap", name="SAP", isin=ISIN2))
+    security_master.load(store, idmap, csv(f"I-A,x,{ISIN},,,,,,,", f"I-A,x,{ISIN2},,,,,,,"), "m.csv")
+    assert store.get_company("I-A") is None
 
 
 def test_unmatched_lists_held_securities_the_master_does_not_know(env):

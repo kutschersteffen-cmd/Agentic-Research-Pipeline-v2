@@ -20,12 +20,28 @@ TEXT_ID_COLUMNS = (
     ("document_chunks", "company_id"),
     ("portfolio_events", "company_id"),
     ("portfolio_observations", "company_id"),
+    ("stw_events", "company_id"),
     ("desk_uploads", "saved_company_id"),
     ("desk_uploads", "detected_company_id"),
     ("ontology_action_logs", "company_id"),
 )
+# The same in rows whose `company_uuid` or `company_id` names the company too: moved, but not counted a second time.
+SECOND_ID_COLUMNS = (
+    ("securities", "company_id"),
+    ("security_resolutions", "company_id"),
+    ("stw_client_exceptions", "legacy_company_id"),
+    ("portfolio_events", "scope_id"),
+)
+# (table, JSON column, condition) of the rows that also name the company inside a document.
+JSON_COLUMNS = (
+    ("portfolio_events", "payload", "true"),
+    ("portfolio_observations", "payload", "company_id = :keep"),  # after its text column moved
+    ("app_log_rows", "body", "log LIKE 'stewardship\\_%'"),
+)
 ENGAGEMENT_LISTS = "engagement_lists"
-JSON_NAMESPACES = ("theme_tracking", ENGAGEMENT_LISTS, "engagement_expectations", "engagement_campaigns", "tracker_meetings")  # app_documents namespaces whose payload names companies by UUID
+JSON_NAMESPACES = ("theme_tracking", ENGAGEMENT_LISTS, "engagement_expectations", "engagement_campaigns", "tracker_meetings",
+                   "alert_rules", "portfolio_groups", "stewardship_drafts")  # app_documents namespaces whose payload names companies by UUID
+_TRIGGER_ID = "left(encode(sha256(convert_to({} || '|' || (t->>'rule'), 'UTF8')), 'hex'), 16)"  # `trigger_store.trigger_id`
 
 
 def merged_into(session: Session, company_id: UUID) -> UUID | None:
@@ -92,12 +108,19 @@ def _delete_colliding(session: Session, table: str, column: str, keep: UUID, dro
 def _move_text_ids(session: Session, keep: UUID, drop: UUID) -> Counter:
     moved: Counter = Counter()
     spellings = [str(drop), str(drop).upper()]
-    for table, column in TEXT_ID_COLUMNS:
+    for table, column in (*TEXT_ID_COLUMNS, *SECOND_ID_COLUMNS):
         n = session.execute(text(f'UPDATE "{table}" SET "{column}" = :keep WHERE "{column}" = ANY(:old)'),
                             {"keep": str(keep), "old": spellings}).rowcount
-        if n:
+        if n and (table, column) in TEXT_ID_COLUMNS:
             moved[f"{table}.{column}"] = n
+    _move_stewardship_company(session, str(keep), str(drop))
+    _move_decisions(session, str(keep), str(drop))
+    _move_link_rule(session, str(keep), str(drop))
     _join_list_entries(session, str(keep), str(drop))
+    _leave_out_of_lists(session, str(keep), str(drop))
+    for table, column, condition in JSON_COLUMNS:
+        session.execute(text(f"""UPDATE "{table}" SET "{column}" = replace("{column}"::text, :old, :keep)::jsonb
+                                 WHERE {condition} AND position(:old in "{column}"::text) > 0"""), {"keep": str(keep), "old": str(drop)})
     for namespace in JSON_NAMESPACES:
         n = session.execute(
             text("UPDATE app_documents SET payload = replace(payload::text, :old, :keep)::jsonb "
@@ -106,6 +129,48 @@ def _move_text_ids(session: Session, keep: UUID, drop: UUID) -> Counter:
         if n:
             moved[f"app_documents.payload[{namespace}]"] = n
     return moved
+
+
+def _move_stewardship_company(session: Session, keep: str, drop: str) -> None:
+    """The stewardship company stored under `drop`'s id becomes `keep`'s, or its rows join the one `keep` has."""
+    names = {"keep": keep, "drop": drop}
+    external_id = session.scalar(text("SELECT external_id FROM stw_companies WHERE company_id = :drop"), names)
+    session.execute(text("""
+        INSERT INTO stw_companies SELECT (jsonb_populate_record(c, jsonb_build_object('company_id', CAST(:keep AS text), 'external_id', NULL))).*
+        FROM stw_companies c WHERE company_id = :drop ON CONFLICT DO NOTHING"""), names)
+    children = [(t.name, fk.parent.name) for t in Base.metadata.sorted_tables for fk in t.foreign_keys if fk.column.table.name == "stw_companies"]
+    for table, column in children:
+        session.execute(text(f'UPDATE "{table}" SET "{column}" = :keep WHERE "{column}" = :drop'), names)
+    session.execute(text("DELETE FROM stw_companies WHERE company_id = :drop"), names)
+    if external_id:  # unique, so only once the other row is gone
+        session.execute(text("UPDATE stw_companies SET external_id = :external_id WHERE company_id = :keep AND external_id IS NULL"), names | {"external_id": external_id})
+
+
+def _move_decisions(session: Session, keep: str, drop: str) -> None:
+    """A decision names its stewardship trigger by an id made of company and rule, so it gets the id `keep`'s trigger has."""
+    session.execute(text(f"""
+        UPDATE app_log_rows r SET body = r.body || jsonb_build_object('trigger_id', ids.new) FROM (
+            SELECT DISTINCT {_TRIGGER_ID.format("CAST(:drop AS text)")} AS old, {_TRIGGER_ID.format("CAST(:keep AS text)")} AS new
+            FROM app_log_rows, jsonb_array_elements(body->'triggers') t WHERE log = 'stewardship_triggers' AND t->>'issuer_id' = :drop) ids
+        WHERE r.log = 'stewardship_triggers' AND r.body->>'trigger_id' = ids.old"""), {"keep": keep, "drop": drop})
+
+
+def _move_link_rule(session: Session, keep: str, drop: str) -> None:
+    names = {"keep": f"company:{keep}", "drop": f"company:{drop}"}
+    session.execute(text("DELETE FROM value_chain_link_rules WHERE subject = :drop AND EXISTS (SELECT 1 FROM value_chain_link_rules WHERE subject = :keep)"), names)
+    session.execute(text("UPDATE value_chain_link_rules SET subject = :keep WHERE subject = :drop"), names)
+
+
+def _leave_out_of_lists(session: Session, keep: str, drop: str) -> None:
+    """Where an alert rule or a version of a company group names both companies, only `keep` stays."""
+    rows = session.execute(text("""SELECT namespace, doc_key, payload FROM app_documents WHERE namespace IN ('alert_rules', 'portfolio_groups')
+        AND position(:keep in payload::text) > 0 AND position(:drop in payload::text) > 0 FOR UPDATE"""), {"keep": keep, "drop": drop})
+    for namespace, key, payload in rows.all():
+        for ids in [payload.get("company_ids") or [], *(v["members"] for v in payload.get("versions") or [])]:
+            if keep in ids and drop in ids:
+                ids.remove(drop)
+        session.execute(text("UPDATE app_documents SET payload = CAST(:payload AS jsonb) WHERE namespace = :ns AND doc_key = :key"),
+                        {"payload": json.dumps(payload), "ns": namespace, "key": key})
 
 
 def _join_list_entries(session: Session, keep: str, drop: str) -> None:

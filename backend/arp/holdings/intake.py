@@ -8,10 +8,11 @@ import json
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from arp.core.errors import ClientInputError
+from arp.core.months import previous_month_end
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.source_loads import LoadRecord, record_load
 from arp.holdings.validate import RowError, Validated, iso_date
@@ -171,10 +172,6 @@ def _save_company_of(store, isin: str, company: str | None) -> None:
 
 def _content(holdings: list[Holding]) -> list[dict]:
     return [h.model_dump(exclude={"source_ref"}) for h in holdings]
-
-
-def previous_month_end(today: date) -> str:
-    return (today.replace(day=1) - timedelta(days=1)).isoformat()
 
 
 def holder_status(store, today: date) -> list[dict]:

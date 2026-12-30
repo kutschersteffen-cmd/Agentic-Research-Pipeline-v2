@@ -291,12 +291,9 @@ def companies_with_value(run_store: RunStore, flow_years: dict[str, int], *, fie
     return {company for company, own in slots.items() if any(holds(ranked) for ranked in own.values())}
 
 
-def cells_keeping_decided(
-    run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str], inputs: dict[str, list[str]] | None = None,
-) -> list[GridCell]:
-    """The winning cell of every company, field and year, where a value a person decided is never replaced by a later one
-    nobody has decided (an Argus project's rule; the ledger's newest value wins). `companies`: keys in lower case.
-    `inputs`: computed field -> the fields it is made from; with it a computed value must fit them (`_Standing`)."""
+def _ranked(run_store: RunStore, flow_years: dict[str, int], fields: set[str], companies: set[str]) -> tuple[dict[_Slot, list[_Candidate]], dict]:
+    """Every slot's candidates the person did not reject, the one a project shows first (what a person decided comes before anything later
+    nobody has decided), and what each run stored in each slot."""
     ranked: dict[_Slot, list[_Candidate]] = defaultdict(list)
     values: dict[tuple[str, _Slot], dict] = {}
     for candidates in _scan(run_store, run_store.extraction_runs(), flow_years):  # newest run first, so a time tie goes to it
@@ -309,10 +306,26 @@ def cells_keeping_decided(
                 ranked[slot].append(c)
     for rows in ranked.values():
         rows.sort(key=_keeping_decided, reverse=True)
+    return ranked, values
+
+
+def cells_keeping_decided(
+    run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str], inputs: dict[str, list[str]] | None = None,
+) -> list[GridCell]:
+    """The winning cell of every company, field and year, where a value a person decided is never replaced by a later one
+    nobody has decided (an Argus project's rule; the ledger's newest value wins). `companies`: keys in lower case.
+    `inputs`: computed field -> the fields it is made from; with it a computed value must fit them (`_Standing`)."""
+    ranked, values = _ranked(run_store, flow_years, fields, companies)
     if inputs is None:
         return [_cell(rows[0], rows[0].company_id) for rows in ranked.values()]
     standing = _Standing(dict(ranked), inputs, values)
     return [standing.cell(slot) for slot in ranked]
+
+
+def stored_values(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> dict[_Slot, list[GridCell]]:
+    """Every value a company has stored for a field and year, in any run, that a person did not reject: the one a project shows first.
+    These are the values a case can pick. `companies`: keys in lower case."""
+    return {slot: [_cell(c, c.company_id) for c in rows] for slot, rows in _ranked(run_store, flow_years, fields, companies)[0].items()}
 
 
 def segment_cells(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> list[GridCell]:

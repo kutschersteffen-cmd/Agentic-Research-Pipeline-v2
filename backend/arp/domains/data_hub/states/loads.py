@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
+from arp.core.months import month_end
 from arp.db.session import transaction
 from arp.domains.data_hub.states import master_files, views
 from arp.domains.data_hub.states.columns import REMEMBERED, headers_key
@@ -36,7 +37,6 @@ from arp.domains.data_hub.states.store import (
     heads_of,
     load_heads,
     loads_of,
-    month_end,
     new_id,
     newest_day,
     put_load,

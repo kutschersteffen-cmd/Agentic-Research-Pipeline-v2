@@ -173,11 +173,11 @@
   },
   "GET /api/data-hub/datasets": {
     "flat": true,
-    "max_sql": 7
+    "max_sql": 6
   },
   "GET /api/data-hub/datasets/values": {
     "flat": true,
-    "max_sql": 9,
+    "max_sql": 8,
     "query": {
       "portfolio": "perf-p1"
     }
@@ -201,24 +201,24 @@
   },
   "GET /api/data-hub/master/twice": {
     "flat": true,
-    "max_sql": 22
+    "max_sql": 21
   },
   "GET /api/data-hub/master/unmatched": {
     "flat": true,
-    "max_sql": 14
+    "max_sql": 13
   },
   "GET /api/data-hub/points/no_esg/companies": {
     "flat": true,
-    "max_sql": 14
+    "max_sql": 13
   },
   "GET /api/data-hub/points/no_esg/companies.csv": {
     "class": "export",
     "flat": true,
-    "max_sql": 14
+    "max_sql": 13
   },
   "GET /api/data-hub/state": {
     "flat": true,
-    "max_sql": 22
+    "max_sql": 21
   },
   "GET /api/data-hub/states": {
     "flat": true,
@@ -442,7 +442,7 @@
   },
   "GET /api/portfolio/companies": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
   },
   "GET /api/portfolio/emissions-history": {
     "class": "page",
@@ -911,7 +911,7 @@
       ]
     },
     "flat": true,
-    "max_sql": 51
+    "max_sql": 53
   },
   "POST /api/semantic/query/aggregate-holdings": {
     "body": {
@@ -919,7 +919,7 @@
       "metric_id": "open_engagements"
     },
     "flat": true,
-    "max_sql": 22
+    "max_sql": 23
   },
   "POST /api/semantic/query/facts": {
     "body": {
@@ -930,7 +930,7 @@
       "trust_floor": "include_simulated"
     },
     "flat": true,
-    "max_sql": 10
+    "max_sql": 9
   },
   "POST /api/semantic/query/resolve-entities": {
     "body": {

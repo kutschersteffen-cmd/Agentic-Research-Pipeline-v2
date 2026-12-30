@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from arp.core.rule_formula import FormulaError, FormulaField, Tree, write_calculation
 from arp.core.rule_formula.tree import walk
 from arp.domains.argus.calculations.fields import ProjectSchemas
-from arp.domains.argus.calculations.model import Calculation, Cell, Group, Input, Result, read_way
-from arp.domains.argus.calculations.solve import fingerprint, solve
+from arp.domains.argus.calculations.model import Calculation, Cell, Group, Input, OwnCase, Result, read_way
+from arp.domains.argus.calculations.solve import fingerprint, parts_for, pick_watch, solve
 from arp.domains.argus.calculations.views import Body, GroupBody
 from arp.schemas.datapoints import FieldDefinition
 
@@ -68,7 +68,7 @@ def result_field(schemas: ProjectSchemas, field_id: str) -> tuple[FormulaField, 
 def input_json(i: Input) -> dict:
     c = i.cell
     return {"field_id": i.field_id, "name": i.name, "year": i.year, "part": i.part, "value": c.value if c else None, "unit": c.unit if c else None,
-            "status": c.status if c else None, "origin": "read", "run_id": c.run_id if c else None, "item_key": c.item_key if c else None}
+            "status": c.status if c else None, "origin": i.origin, "run_id": c.run_id if c else None, "item_key": c.item_key if c else None}
 
 
 def result_json(r: Result) -> dict:
@@ -81,6 +81,7 @@ def result_json(r: Result) -> dict:
 class Made:
     result: Result
     watched: list
+    case_id: str | None = None  # the approved case this result is made with
 
 
 def years_of(cells_by_company: Mapping[str, list[Cell]], companies: Iterable[str], read: set[str]) -> list[int]:
@@ -88,20 +89,29 @@ def years_of(cells_by_company: Mapping[str, list[Cell]], companies: Iterable[str
     return sorted({c.year for company in companies for c in cells_by_company.get(company, ()) if c.field_id in read})
 
 
+def one_result(calculation: Calculation, stored: dict, cells: list[Cell], year: int, case: OwnCase | None, answers: Mapping[str, str],
+               alternatives: Mapping[tuple[str, int], list[Cell]] | None = None) -> Made:
+    """One company's result for a year, made with its case if it has one. A formula that reads a field the schema lost is refused."""
+    gone = missing_field(stored, calculation.fields) or (case and case.formula and missing_field({"ways": [case.formula], "names": case.names}, calculation.fields))
+    if gone:
+        return Made(Result("refused", reason=gone), [])
+    read = {*field_ids(*stored["ways"]), calculation.result.id, *(field_ids(case.formula) if case and case.formula else ())}
+    cells = [c for c in cells if c.field_id in read]
+    made = solve(calculation, cells, year, answers, case, alternatives)
+    return Made(made, [*fingerprint(cells, made.reads), *(pick_watch(case.values, year, alternatives or {}) if case else [])], case and case.case_id)
+
+
 def results_of(calculation: Calculation, stored: dict, cells_by_company: Mapping[str, list[Cell]], companies: list[str],
-               years: list[int] | None = None) -> dict[tuple[str, int], Made]:
-    """Every company's result for each year. A formula that reads a field the schema lost is refused everywhere."""
-    gone = missing_field(stored, calculation.fields)
-    read = set(field_ids(*stored["ways"])) | {calculation.result.id}
+               years: list[int] | None = None, cases: Mapping[tuple[str, int], OwnCase] | None = None,
+               alternatives: Mapping[str, Mapping[tuple[str, int], list[Cell]]] | None = None) -> dict[tuple[str, int], Made]:
+    """Every company's result for each year, made with the approved `cases` (company, year -> case). A year a case is for counts for its company."""
+    cases = cases or {}
+    shared = years if years is not None else years_of(cells_by_company, companies, set(field_ids(*stored["ways"])))
     out: dict[tuple[str, int], Made] = {}
-    for year in years if years is not None else years_of(cells_by_company, companies, read - {calculation.result.id}):
-        for company in companies:
-            if gone:
-                out[company, year] = Made(Result("refused", reason=gone), [])
-                continue
-            cells = [c for c in cells_by_company.get(company, ()) if c.field_id in read]
-            made = solve(calculation, cells, year)
-            out[company, year] = Made(made, fingerprint(cells, made.reads))
+    for company in companies:
+        for year in years if years is not None else sorted({*shared, *(y for c, y in cases if c == company)}):
+            out[company, year] = one_result(calculation, stored, cells_by_company.get(company, []), year, cases.get((company, year)),
+                                            parts_for(cases, company, year), (alternatives or {}).get(company))
     return out
 
 

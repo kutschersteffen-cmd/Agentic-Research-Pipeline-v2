@@ -276,11 +276,11 @@ async def generate_demo_dataset(
     record_load(store, LoadRecord(kind="esg", source_id="default", month=dates[-1][:7], status="ok", content_hash="demo"))
 
     news_source = MockNewsSource()
-    already_ingested = {(n.company_id, n.headline) for n in store.list_news()}
     news_count = 0
     for company in companies:
+        already_ingested = {n.headline for n in store.list_news(company.company_id)}
         for item in await news_source.fetch(company):
-            if (item.company_id, item.headline) in already_ingested:
+            if item.headline in already_ingested:
                 continue  # news_id is randomly generated per fetch, so dedupe on content to keep re-seeding idempotent
             store.append_news(item)
             news_count += 1

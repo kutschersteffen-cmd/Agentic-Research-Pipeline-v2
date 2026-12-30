@@ -9,6 +9,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import AlertRule
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.postgres_helpers import registry_id
 
 SECURITIES = (("C1EQ", "equity", "C1"), ("C1CASH", "cash", "C1"), ("OTHER", "equity", "OTHER"),
               ("_CURRENCYUSD", "other", "C2"))
@@ -31,7 +32,8 @@ def evaluate(tmp_path, pg):
                     market_value_eur=mv) for sid, mv in lines.items()])
         client = TestClient(app)
         assert client.post("/api/portfolio/monitoring/evaluate-now").status_code == 200
-        return {a["company_id"]: a["observed_value"] for a in client.get("/api/portfolio/monitoring/alerts").json()}
+        own = {registry_id(pg, cid): cid for cid in ("C1", "C2", "OTHER")}
+        return {own[a["company_id"]]: a["observed_value"] for a in client.get("/api/portfolio/monitoring/alerts").json()}
 
     yield run
     app.dependency_overrides.pop(get_portfolio_store, None)

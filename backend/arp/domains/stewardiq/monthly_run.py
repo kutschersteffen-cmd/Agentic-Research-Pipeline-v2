@@ -5,17 +5,15 @@ latest ESG load are `ok`. Re-running a month adds no alerts (the evaluators skip
 
 from __future__ import annotations
 
-import calendar
-from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
 
 from arp.config import Settings
+from arp.core.months import month_end
 from arp.db.session import require_dsn
 from arp.db.source_loads import latest_load
-from arp.portfolio.climate.esg_intake import MONTH
-from arp.portfolio.monitoring.evaluator import evaluate_news_triggers, evaluate_threshold_rules, list_alerts
+from arp.domains.data_hub.public import MONTH, evaluate_news_triggers, evaluate_threshold_rules, list_alerts
 from arp.stewardship import alerts_feed, monitoring, vote_ledger_feed
 from arp.stewardship.alerts_feed import LIVE
 from arp.stewardship.config_store import PolicyStore
@@ -25,11 +23,6 @@ from arp.storage.postgres_engagement_store import PostgresEngagementStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 GRADE_LETTERS = "ABCDEF"  # the transition grades of arp/showcase/simulate.py GRADES
-
-
-def month_end(month: str) -> str:
-    first = datetime.strptime(month, "%Y-%m")  # ValueError if malformed
-    return f"{month}-{calendar.monthrange(first.year, first.month)[1]:02d}"
 
 
 class MonthlyRunResult(BaseModel):
@@ -79,7 +72,7 @@ def run_month(
     live = [a for a in list_alerts(store) if a.status in LIVE]
     held: dict[str, str] = {}
     sample = from_portfolio(store, as_of=obs_as_of, held_isins_out=held)
-    votes = vote_ledger_feed.ledger_rows_for_settings(settings, sample["issuers"], held)
+    votes = vote_ledger_feed.ledger_rows_for_settings(settings, held)
     for fields in (vote_ledger_feed.issuer_fields(votes), alerts_feed.issuer_fields(live)):
         for issuer in sample["issuers"]:
             issuer["fields"].update(fields.get(issuer["issuer_id"], {}))

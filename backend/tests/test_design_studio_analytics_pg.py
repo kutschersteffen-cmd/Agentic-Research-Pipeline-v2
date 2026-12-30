@@ -10,6 +10,9 @@ from arp.api import deps
 from arp.api.auth import current_user
 from arp.api.main import app
 from arp.core.auth import Principal
+from arp.db import models as m
+from arp.db.companies import resolve
+from arp.db.session import transaction
 from tests.test_semantic_query import DEV, _company, _datapoint, _portfolio, engine, portfolio_store  # noqa: F401
 
 URL = "/api/design-studio"
@@ -179,7 +182,7 @@ def test_a_saved_universe_carries_the_identifiers_the_register_holds_and_guesses
     assert (by_name["Nel ASA"].isin, by_name["Nel ASA"].lei, by_name["Nel ASA"].cik) == (None, None, None)
 
 
-def test_a_company_that_the_registry_does_not_know_is_sent_by_its_universe_id(api, world, monkeypatch):
+def test_a_company_is_also_sent_by_an_older_id_of_its(api, world, monkeypatch):
     _house(monkeypatch, "comp_a", "comp_b")
     monkeypatch.setattr("arp.api.routers.design_studio_send.save_universe", lambda s, refs, name: {"path": f"/u/{name}", "company_count": len(refs)})
     ids = [world["a"], "comp_b", "comp_nope"]
@@ -214,3 +217,11 @@ def test_handoff_refusals(api, world, monkeypatch):
     assert (res.status_code, res.json()["detail"]) == (422, "None of these companies is in the house universe.")
     assert "Never made" not in [p["name"] for p in api.get("/api/stewardship/programmes").json()["programmes"]]
     assert api.post(f"{URL}/handoff", json={"company_ids": []}).status_code == 422
+
+
+def test_handoff_finds_a_company_a_run_filed_under_its_isin(api, world, monkeypatch, pg):
+    with transaction(pg) as s:
+        company = resolve(s, [(m.IdScheme.ISIN, "DE0000000077")], name="Held by ISIN", allow_create=True).company_id
+    _house(monkeypatch, str(company))
+    sent = api.post(f"{URL}/handoff", json={"company_ids": ["isin_DE0000000077"], "programme_name": "From a run"})
+    assert (sent.status_code, sent.json()["added"]) == (201, [str(company)])

@@ -2,7 +2,7 @@ from arp.portfolio import qa_agent
 from arp.portfolio.qa_agent import _ParsedQuestion
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
-from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 
 def _setup(pg, tmp_path):
@@ -18,7 +18,7 @@ def _setup(pg, tmp_path):
         "p1", "2026-01-01",
         [Holding(portfolio_id="p1", security_id="bmw_eq", as_of_date="2026-01-01", quantity=1, price=1_000_000, market_value=1_000_000, fx_rate_to_eur=1.0, market_value_eur=1_000_000)],
     )
-    return store, securities, companies
+    return store, *portfolio_directories(store)
 
 
 async def test_answer_question_resolvable_computes_real_number(tmp_path, fake_llm, pg):
@@ -32,7 +32,7 @@ async def test_answer_question_resolvable_computes_real_number(tmp_path, fake_ll
     assert answer.result.total_market_value_eur == 1_000_000
     assert "1,000,000" in answer.answer_text
     # the LLM only chose the query; the spec it produced is inspectable, not just the answer text
-    assert answer.spec.security_filter == {"company_id": "bmw"}
+    assert answer.spec.security_filter == {"company_id": store.get_company("bmw").company_id}
 
 
 async def test_answer_text_names_the_company_of_a_company_id_filter(tmp_path, fake_llm, pg):
@@ -41,7 +41,7 @@ async def test_answer_text_names_the_company_of_a_company_id_filter(tmp_path, fa
 
     answer, _usage = await qa_agent.answer_question("How much BMW?", fake_llm({"_ParsedQuestion": [parsed]}), store, securities, companies)
 
-    assert "company_id=bmw (BMW AG)" in answer.answer_text
+    assert f"company_id={store.get_company('bmw').company_id} (BMW AG)" in answer.answer_text
 
 
 async def test_answer_question_unresolvable_asks_for_clarification(tmp_path, fake_llm, pg):

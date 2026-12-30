@@ -6,6 +6,7 @@ from collections import Counter
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from arp.core.auth import Principal
@@ -37,6 +38,9 @@ FOLLOWERS = (
     ("vote_items", "item_id", "company_uuid", "EXISTS (SELECT 1 FROM vote_meetings m WHERE m.meeting_id = t.meeting_id AND m.company_uuid = :drop)"),
     ("vote_decisions", "decision_id", "company_uuid", "EXISTS (SELECT 1 FROM vote_items i WHERE i.item_id = t.item_id AND i.company_uuid = :drop)"),
 )
+TEXT_ID_BACK = {  # the follower's text id goes back with it; a meeting has one only where the stewardship company exists
+    "securities": ":drop_id", "vote_meetings": "(SELECT company_id FROM stw_companies WHERE company_id = :drop_id)",
+}  # fmt: skip
 PARTS = ("document_chunks",)  # pieces of a document that is counted already
 
 
@@ -93,8 +97,9 @@ def undo_change(session: Session, change_id: UUID, by: Principal) -> DataChange:
 
 def _undo_merge(session: Session, change: DataChange, by: Principal) -> DataChange:
     keep, drop = change.payload["keep"], change.payload["drop"]
-    undone = undo(session, change.change_id, by, mend=lambda *row: _mend_engagement_list(keep, drop, *row))
+    undone = undo(session, change.change_id, by, keep_inserted=("stw_companies",), mend=lambda *row: _mend(keep, drop, *row))
     _send_followers_back(session, keep, drop, change.payload["apart"])
+    _drop_unused_stewardship_company(session, change.change_id)
     return undone
 
 
@@ -108,10 +113,36 @@ def _apart(session: Session, keep: UUID, drop: UUID) -> dict[str, list]:
 
 def _send_followers_back(session: Session, keep: str, drop: str, apart: dict[str, list]) -> None:
     """Holdings and votes loaded after the merge went to `keep` because of an ISIN or security that is `drop`'s again."""
+    ids = {"keep": UUID(keep), "drop": UUID(drop), "keep_id": keep, "drop_id": drop}
     for table, key, column, hangs in FOLLOWERS:
+        text_id = f", company_id = CASE WHEN t.company_id = :keep_id THEN {TEXT_ID_BACK[table]} ELSE t.company_id END" if table in TEXT_ID_BACK else ""
         session.execute(
-            text(f"UPDATE {table} t SET {column} = :drop WHERE t.{column} = :keep AND {hangs} AND NOT t.{key} = ANY(:apart)"),
-            {"keep": UUID(keep), "drop": UUID(drop), "apart": apart.get(table, [])})
+            text(f"UPDATE {table} t SET {column} = :drop{text_id} WHERE t.{column} = :keep AND {hangs} AND NOT t.{key} = ANY(:apart)"),
+            ids | {"apart": apart.get(table, [])})
+
+
+def _drop_unused_stewardship_company(session: Session, change_id: UUID) -> None:
+    """The stewardship company the merge added goes again, unless it was edited or something was filed under it since."""
+    try:
+        with session.begin_nested():
+            session.execute(text("""DELETE FROM stw_companies t USING change_journal j
+                WHERE j.change_id = :change AND j.table_name = 'stw_companies' AND j.op = 'I' AND to_jsonb(t) = j.new_row"""), {"change": change_id})
+    except IntegrityError:  # a row still names it
+        pass
+
+
+def _mend(keep: str, drop: str, table: str, old: dict, new: dict, now: dict) -> dict | None:
+    if table == "app_documents" and now["namespace"] in ("alert_rules", "portfolio_groups"):
+        return _mend_document(old["payload"], new["payload"], now["payload"])
+    return _mend_engagement_list(keep, drop, table, old, new, now)
+
+
+def _mend_document(was: dict, wrote: dict, payload: dict) -> dict | None:
+    """Only the fields the merge changed go back, unless one of them was edited as well."""
+    changed = {key: value for key, value in was.items() if wrote.get(key) != value}
+    if any(payload.get(key) != wrote.get(key) for key in changed):
+        return None
+    return {"payload": {**payload, **changed}}
 
 
 def _mend_engagement_list(keep: str, drop: str, table: str, old: dict, new: dict, now: dict) -> dict | None:

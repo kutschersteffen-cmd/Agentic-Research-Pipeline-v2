@@ -33,7 +33,7 @@ import openpyxl
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.source_loads import LoadRecord, record_load_once
 from arp.schemas.common import CompanyRef
-from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
+from arp.schemas.portfolio import NOT_A_COMPANY, Holding, Portfolio, SecurityRef
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
@@ -222,20 +222,23 @@ def _import_rows(
         sec_type = r.get("Type of Security")
         if sec_type not in ASSET_CLASS:
             other_asset_classes.add("(blank)" if sec_type in _BLANK else str(sec_type))
-        store.save_company(
-            CompanyRef(
+        asset_class = ASSET_CLASS.get(sec_type, "other")
+        if asset_class in NOT_A_COMPANY:
+            company_id = None
+        else:
+            company_id = store.save_company(CompanyRef(
                 company_id=company_id,
+                isin=isin,
                 name=name,
                 country=_translate(r.get("Country"), COUNTRY, untranslated),
                 sector=_translate(r.get("Industry Classification"), SECTOR, untranslated),
-            )
-        )
+            ))
         store.save_security(
             SecurityRef(
                 security_id=isin,
                 isin=isin,
                 name=name,
-                asset_class=ASSET_CLASS.get(sec_type, "other"),
+                asset_class=asset_class,
                 currency=str(r.get("Currency") or "EUR").strip(),
                 company_id=company_id,
             )

@@ -11,6 +11,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
+from arp.db.companies import registry_ids
 from arp.db.postgres_models import (
     StwActivityModel,
     StwCompanyModel,
@@ -22,7 +23,7 @@ from arp.db.postgres_models import (
     VoteMeetingModel,
 )
 from arp.db.session import transaction
-from arp.db.stewardship_keys import _company, _safe, meeting_key  # noqa: F401
+from arp.db.stewardship_keys import _company, meeting_key  # noqa: F401
 from arp.schemas.common import new_id, now_iso
 from arp.schemas.engagement import (
     ActivityType,
@@ -227,9 +228,10 @@ def _apply_engagement_plan(
         s.add(StwEventModel(source=source, company_id=company, event_type="intake_upserted", detail=detail, at=_ts(now_iso())))
         touched.add(company)
 
+    registry = registry_ids(s, names)
     for company, name in names.items():
         if s.get(StwCompanyModel, company) is None:
-            s.add(StwCompanyModel(company_id=company, source=source, name=name, created_at=_ts(now_iso()), updated_at=_ts(now_iso())))
+            s.add(StwCompanyModel(company_id=company, company_uuid=registry.get(company), source=source, name=name, created_at=_ts(now_iso()), updated_at=_ts(now_iso())))
             report.created += 1
             log(company, "stw_companies", company, ["name"])
     s.flush()
@@ -394,11 +396,11 @@ def intake_votes(rows: list[dict], dsn: str, source: str, excel_rows: bool = Fal
             if any(r.row == n for r in bad):  # keys are only built for rows that passed validation
                 continue
             # key only on an id that resolved: an unknown company_id beside an ISIN/CUSIP must not name the meeting
-            known = row["company_id"] if row["company_id"] and _company(s, row["company_id"], None) else None
-            key = meeting_key(known, row["isin"], row["cusip"])
-            # the meeting's company: the row's company_id, else isin_<ISIN>, whichever has a stw_companies row first
-            owns = (row["company_id"], f"isin_{row['isin']}" if row["isin"] else None)
-            company = next((c for c in owns if c and _safe(c) and s.get(StwCompanyModel, c)), None)
+            known = _company(s, row["company_id"], None)
+            key = meeting_key(row["company_id"] if known else None, row["isin"], row["cusip"])
+            # the meeting's company: the one its company_id names, else its ISIN, whichever has a stw_companies row first
+            owns = (known, _company(s, None, row["isin"]))
+            company = next((c for c in owns if c and s.get(StwCompanyModel, c)), None)
             if row["external_id"] in seen:
                 bad.append(Rejection(sheet="votes", row=n, field="external_id", reason="duplicate in batch"))
             seen.add(row["external_id"])

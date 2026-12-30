@@ -3,15 +3,19 @@ through identifier aliases (`company_identifiers`)."""
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Collection
+from contextlib import suppress
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ARRAY, String, any_, cast, literal, or_, select
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from arp.core.gics import sector_name
+from arp.core.regions import country_name
 from arp.db.company_merge import move_rows, refuse_unless_mergeable
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.schemas.common import CompanyRef
@@ -40,6 +44,12 @@ def identifiers_of(company: CompanyRef) -> list[tuple[IdScheme, str]]:
 
 
 def _active(session: Session, scheme: str, value: str) -> UUID | None:
+    if scheme == IdScheme.UNIVERSE:  # what a file or a run calls a company: also its registry id, which is no stored alias
+        return registry_ids(session, [value]).get(value)
+    return _stored(session, scheme, value)
+
+
+def _stored(session: Session, scheme: str, value: str) -> UUID | None:
     return session.scalar(
         select(CompanyIdentifier.company_id).where(
             CompanyIdentifier.scheme == str(scheme),
@@ -58,7 +68,8 @@ def company_for(
     isin: str | None = None, universe_id: str | None = None,
 ) -> UUID | None:
     """The company a legacy-keyed row names, or None: an INTERNAL issuer key that is a company UUID
-    (followed through a merge), else the active LEI, UNIVERSE or ISIN alias. Never creates one."""
+    (followed through a merge), else the active LEI alias, the
+    registry id or UNIVERSE alias `universe_id` is, or the ISIN alias. Never creates one."""
     if issuer_key and issuer_scheme == "INTERNAL":
         try:
             key = UUID(issuer_key)
@@ -69,10 +80,59 @@ def company_for(
             if merged or session.get(Company, key):
                 return merged or key
     lei = issuer_key if issuer_scheme == "LEI" else None
-    for scheme, value in ((IdScheme.LEI, lei), (IdScheme.UNIVERSE, universe_id), (IdScheme.ISIN, isin)):
-        if value and normalise_identifier(scheme, value) and (found := _active(session, scheme, value)):
-            return found
-    return None
+    if lei and (found := _active(session, IdScheme.LEI, lei)):
+        return found
+    if universe_id and (found := registry_ids(session, [universe_id]).get(universe_id)):
+        return found
+    return _active(session, IdScheme.ISIN, isin) if isin else None
+
+
+def _any(values: Collection, kind):
+    """`= ANY(...)` with the values as one array: Postgres takes at most 65,535 parameters, and a Security Master can have more issuers."""
+    return any_(literal(list(values), ARRAY(kind)))
+
+
+def registry_ids(session: Session, keys: Collection[str]) -> dict[str, UUID]:
+    """The company each of `keys` names: its registry id (followed through a merge) or an older id, which is a `UNIVERSE`
+    alias or `isin_<ISIN>`. A key that names no company is left out."""
+    if not keys:
+        return {}
+    spellings: dict[str, dict[str, list[str]]] = {
+        scheme: defaultdict(list) for scheme in (IdScheme.ISIN, IdScheme.UNIVERSE, IdScheme.MERGED_INTO)}
+    own: dict[UUID, list[str]] = defaultdict(list)
+    for key in keys:
+        value = normalise_identifier(IdScheme.UNIVERSE, key)
+        for scheme in (IdScheme.UNIVERSE, IdScheme.MERGED_INTO):
+            spellings[scheme][value].append(key)
+        if value.startswith("ISIN_"):
+            spellings[IdScheme.ISIN][value.removeprefix("ISIN_")].append(key)
+        with suppress(ValueError):
+            own[UUID(key)].append(key)
+    named = select(literal("own").label("scheme"), cast(Company.id, String), Company.id).where(Company.id == _any(own, PGUUID)).union_all(
+        select(CompanyIdentifier.scheme, CompanyIdentifier.value, CompanyIdentifier.company_id).where(
+            or_(*((CompanyIdentifier.scheme == scheme) & (CompanyIdentifier.value == _any(values, String)) for scheme, values in spellings.items())),
+            CompanyIdentifier.valid_to.is_(None)))
+    counts_last = [IdScheme.ISIN, IdScheme.UNIVERSE, "own", IdScheme.MERGED_INTO]  # the last one that names a company wins
+    rows = sorted(session.execute(named), key=lambda row: counts_last.index(row.scheme))
+    return {key: company_id for scheme, value, company_id in rows
+            for key in (own[company_id] if scheme == "own" else spellings[scheme][value])}
+
+
+def add_issuer_ids(session: Session, issuers: dict[str, list[tuple[str, str]]]) -> None:
+    """Records the id a Security Master file gives an issuer as an older id of its company, so that files which name the issuer
+    find it. `issuers`: the (scheme, value) identifiers of each. An issuer of no company, or of several, is left out."""
+    ids = {issuer: [(scheme, normalise_identifier(scheme, value)) for scheme, value in given] for issuer, given in issuers.items()}
+    values = {value for given in ids.values() for _, value in given}
+    owner = {(scheme, value): company_id for scheme, value, company_id in session.execute(
+        select(CompanyIdentifier.scheme, CompanyIdentifier.value, CompanyIdentifier.company_id).where(
+            CompanyIdentifier.value == _any(values, String), CompanyIdentifier.valid_to.is_(None)))}
+    known = registry_ids(session, issuers)
+    new: dict[str, UUID] = {}
+    for issuer, given in ids.items():
+        owners = {owner[i] for i in given if i in owner}
+        if issuer not in known and len(owners) == 1:
+            new.setdefault(normalise_identifier(IdScheme.UNIVERSE, issuer), owners.pop())
+    session.add_all(CompanyIdentifier(company_id=company_id, scheme=str(IdScheme.UNIVERSE), value=value) for value, company_id in new.items())
 
 
 def run_company(company: Company, company_id: str, activity_codes: list[str]) -> CompanyRef:
@@ -111,7 +171,7 @@ def resolve(
                     session.flush()
                 company_id = company.id if created else owners[0]
                 for scheme, value in ids:
-                    if found[(scheme, value)] is None:
+                    if found[(scheme, value)] is None or (scheme == IdScheme.UNIVERSE and _must_keep(session, company_id, value)):
                         session.add(CompanyIdentifier(company_id=company_id, scheme=str(scheme), value=value))
                 session.flush()
             return Resolution(company_id, created, [])
@@ -122,10 +182,20 @@ def resolve(
     raise AssertionError("unreachable")
 
 
+def _must_keep(session: Session, company_id: UUID, value: str) -> bool:
+    """Whether a key that names the company without an alias is stored as one: rows filed under `isin_<ISIN>` are read by the
+    alias, and a company without an older id stays filed under its registry id (see `keep_key`)."""
+    if value == normalise_identifier(IdScheme.UNIVERSE, str(company_id)):
+        return universe_id(session, company_id) is None
+    return value.startswith("ISIN_") and _stored(session, IdScheme.UNIVERSE, value) is None
+
+
 def resolve_company(session: Session, company: CompanyRef) -> Resolution:
     attrs = {
         k: v for k, v in company.model_dump(include={"country", "sector", "isic_code", "fiscal_year_end", "regimes"}).items() if v
     }
+    if company.country:
+        attrs["country"] = country_name(company.country)
     return resolve(session, identifiers_of(company), name=company.name, allow_create=True, attrs=attrs)
 
 
@@ -134,6 +204,21 @@ def universe_id(session: Session, company_id: UUID) -> str | None:
     return session.scalar(select(CompanyIdentifier.value).where(
         CompanyIdentifier.company_id == company_id, CompanyIdentifier.scheme == str(IdScheme.UNIVERSE),
         CompanyIdentifier.valid_to.is_(None)).order_by(CompanyIdentifier.id).limit(1))
+
+
+def keep_key(session: Session, company_id: UUID, key: str) -> bool:
+    """Records `key` (a list's own id, or the registry id) as a `UNIVERSE` alias, so that a later list with another id does not
+    change the key the company's documents are filed under. False when it is another company's, or empty."""
+    value = normalise_identifier(IdScheme.UNIVERSE, key)
+    if not value or _active(session, IdScheme.UNIVERSE, value) not in (None, company_id):
+        return False
+    if _stored(session, IdScheme.UNIVERSE, value) is None:
+        try:
+            with session.begin_nested():
+                session.add(CompanyIdentifier(company_id=company_id, scheme=str(IdScheme.UNIVERSE), value=value))
+        except IntegrityError:  # another upload took it first
+            return False
+    return True
 
 
 def universe_key(session: Session, company_id: UUID) -> str:

@@ -24,6 +24,7 @@ from arp.stewardship.config_store import StreamStore  # noqa: E402
 from arp.stewardship.intake import intake_votes  # noqa: E402
 from arp.stewardship.universe import HouseUniverseSetting  # noqa: E402
 from arp.storage.portfolio_store_factory import build_portfolio_store  # noqa: E402
+from tests.postgres_helpers import registry_id
 
 FIXTURES = Path(__file__).parent / "fixtures" / "house_universe_cache"
 RECORD = os.environ.get("ARP_RECORD_MAIN_ANSWERS") == "1"
@@ -96,6 +97,14 @@ def answers() -> dict:
     return out
 
 
+def _in_older_ids(value, dsn: str):
+    """`value` with the ids of the recorded answers, which are from before a company had one id."""
+    body = json.dumps(value, default=str)
+    for cid in ("C1", "C2"):
+        body = body.replace(registry_id(dsn, cid), cid)
+    return json.loads(body)
+
+
 def _record(name: str, value) -> None:
     FIXTURES.mkdir(parents=True, exist_ok=True)
     (FIXTURES / name).write_text(json.dumps(value, indent=1, sort_keys=True, default=str) + "\n")
@@ -113,7 +122,7 @@ def test_record_main_answers_fixture_w(fixture_w):
 
 @pytest.mark.skipif(not RECORD, reason="records the main answers; set ARP_RECORD_MAIN_ANSWERS=1")
 def test_record_main_monthly_run(store_s, monkeypatch):
-    from arp.portfolio import monthly_run
+    from arp.domains.stewardiq import monthly_run
     seen: dict = {}
     real_from_portfolio = monthly_run.from_portfolio
 
@@ -162,7 +171,7 @@ def logs(caplog):
 
 
 def _ghg(result: dict, cid: str = "C1"):
-    return next(i for i in result["issuers"] if i["issuer_id"] == cid)["fields"].get("portfolio.ghg_intensity")
+    return next(i for i in result["issuers"] if i["name"] == f"Company {cid}")["fields"].get("portfolio.ghg_intensity")
 
 
 def _append(store, value: float, cid: str = "C1") -> None:
@@ -313,10 +322,10 @@ def _strip_retired_tiers(body: dict) -> dict:
 
 
 @pytest.mark.parametrize(("data", "fixture"), [("store_s", "main_answers_store_s.json"), ("fixture_w", "main_answers_fixture_w.json")])
-def test_every_answer_equals_main(data, fixture, request):
+def test_every_answer_equals_main(data, fixture, pg, request):
     # AC-38
     request.getfixturevalue(data)
-    assert _strip_retired_tiers(answers()) == _strip_retired_tiers(json.loads((FIXTURES / fixture).read_text()))
+    assert _strip_retired_tiers(_in_older_ids(answers(), pg) if data == "store_s" else answers()) == _strip_retired_tiers(json.loads((FIXTURES / fixture).read_text()))
 
 
 def test_one_check_per_request(store_s, logs):
@@ -426,13 +435,13 @@ def test_new_folders_rebuild(store_s, logs, monkeypatch, tmp_path, pg):
     monkeypatch.setenv("ARP_IDENTIFIER_MAP_PATH", str(new / "map" / "identifier_map.jsonl"))
     get_settings.cache_clear()
     HouseUniverseSetting(get_settings().postgres_dsn).set("portfolio", "tests")
-    c1 = next(i for i in house.house_universe()["issuers"] if i["issuer_id"] == "C1")
+    c1 = next(i for i in house.house_universe()["issuers"] if i["name"] == "Company C1")
     assert c1["sector"] == "S2 Sector" and len(logs(BUILT)) == 2
 
 
-def test_the_monthly_run_is_unchanged(store_s, monkeypatch):
+def test_the_monthly_run_is_unchanged(store_s, pg, monkeypatch):
     # AC-41
-    from arp.portfolio import monthly_run
+    from arp.domains.stewardiq import monthly_run
 
     house.house_universe()  # a kept build of the latest date exists
     seen: dict = {}
@@ -447,7 +456,7 @@ def test_the_monthly_run_is_unchanged(store_s, monkeypatch):
     monkeypatch.setattr(monthly_run, "from_portfolio", _capture)
     assert monthly_run.run_month(store_s, get_settings(), MONTH, portfolio_ids=["P1"]).status == "ran"
     recorded = json.loads((FIXTURES / "main_monthly_run.json").read_text())
-    assert json.loads(json.dumps({"universe": seen["universe"], "held_isins": seen.get("held_isins")}, default=str)) == recorded
+    assert _in_older_ids({"universe": seen["universe"], "held_isins": seen.get("held_isins")}, pg) == recorded
 
 
 def test_a_change_during_a_builds_pause_is_seen_by_the_next_caller(store_s, monkeypatch):

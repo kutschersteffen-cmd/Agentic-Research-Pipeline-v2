@@ -6,7 +6,6 @@ from collections import defaultdict
 from datetime import timedelta
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import aliased
 
 from arp.db import models as m
 from arp.db.companies import normalise_identifier
@@ -20,16 +19,15 @@ DEMO_SOURCES = ("mock_voice_seed", FILING_SOURCE, "cockpit_demo")
 HOUSE_SOURCE = "vds"  # the votes of our own funds (loaded by arp.domains.stewardiq.vds_load)
 
 
-def ledger_rows_for_settings(settings, house_issuers: list[dict] | None = None, held_isins: dict | None = None) -> list[dict]:
+def ledger_rows_for_settings(settings, held_isins: dict | None = None) -> list[dict]:
     """`ledger_rows` using the DSN and vote monitoring window from `settings`."""
     from arp.db.session import require_dsn
 
-    return ledger_rows(require_dsn(settings), VOTE_WINDOW_DAYS, house_issuers, held_isins)
+    return ledger_rows(require_dsn(settings), VOTE_WINDOW_DAYS, held_isins)
 
 
-def ledger_rows(dsn: str, window_days: int, house_issuers: list[dict] | None = None, held_isins: dict | None = None) -> list[dict]:
-    """One row per decision on a meeting within `window_days` before the ledger's newest meeting_date.
-    `house_issuers`: `house_universe()["issuers"]` when the caller already built it (building it twice is slow)."""
+def ledger_rows(dsn: str, window_days: int, held_isins: dict | None = None) -> list[dict]:
+    """One row per decision on a meeting within `window_days` before the ledger's newest meeting_date."""
     M, D = VoteMeetingModel, VoteDecisionModel
     with transaction(dsn) as s:
         newest = s.scalar(select(func.max(VoteMeetingModel.meeting_date)))
@@ -52,9 +50,9 @@ def ledger_rows(dsn: str, window_days: int, house_issuers: list[dict] | None = N
         if not found:
             return []
         held = {} if held_isins is None else held_isins  # ISIN -> house issuer holding it in the latest snapshot
-        # monitoring keys on house issuer ids: the house issuer that holds the ISIN wins; else the stw_companies
-        # key (set only for a known company); else the registry's universe id for the ISIN; else `isin_<ISIN>`
-        by_isin = _registry_ids(s, {r.isin for r in found if r.isin and not held.get(r.isin) and r.company_id is None}, house_issuers)
+        # monitoring keys on house issuer ids: the house issuer that holds the ISIN wins; else the stewardship company
+        # (set only for a known one); else the registry company of the ISIN; else `isin_<ISIN>`
+        by_isin = _registry_ids(s, {r.isin for r in found if r.isin and not held.get(r.isin) and r.company_id is None})
         rows = []
         for r in found:
             company_id = held.get(r.isin or "") or r.company_id or by_isin.get(r.isin or "")
@@ -106,27 +104,9 @@ def issuer_fields(rows: list[dict]) -> dict[str, dict]:
     return dict(fields)
 
 
-def _registry_ids(s, isins: set[str], house_issuers: list[dict] | None) -> dict[str, str]:
-    """ISIN -> the house issuer the company registry names for it (through the company's active UNIVERSE ids), else
-    `isin_<ISIN>`: a company outside the house universe keeps the showcase key. One query for every ISIN."""
-    if not isins:
-        return {}
-    isin, universe = m.CompanyIdentifier, aliased(m.CompanyIdentifier)
-    keys = {normalise_identifier(m.IdScheme.ISIN, i) for i in isins}
-    q = (
-        select(isin.value, universe.value)
-        .outerjoin(universe, (universe.company_id == isin.company_id) & (universe.scheme == m.IdScheme.UNIVERSE) & universe.valid_to.is_(None))
-        .where(isin.scheme == m.IdScheme.ISIN, isin.value.in_(keys), isin.valid_to.is_(None))
-    )
-    values: dict[str, list[str]] = {}  # an active ISIN names one company (uq_company_identifiers_active)
-    for key, value in s.execute(q):
-        if value:
-            values.setdefault(key, []).append(value)
-    house: dict[str, str] = {}
-    if values and house_issuers:  # the registry upper-cases UNIVERSE values; issuer ids keep their case
-        house = {i["issuer_id"].upper(): i["issuer_id"] for i in house_issuers}
-    out = {}
-    for i in isins:
-        found = values.get(normalise_identifier(m.IdScheme.ISIN, i), ())
-        out[i] = next((house[v.upper()] for v in found if v.upper() in house), f"isin_{i}")
-    return out
+def _registry_ids(s, isins: set[str]) -> dict[str, str]:
+    """ISIN -> the id of the registry company it names, else `isin_<ISIN>`."""
+    keys = {normalise_identifier(m.IdScheme.ISIN, i): i for i in isins}
+    ids = m.CompanyIdentifier
+    q = select(ids.value, ids.company_id).where(ids.scheme == m.IdScheme.ISIN, ids.value.in_(keys), ids.valid_to.is_(None))
+    return {i: f"isin_{i}" for i in isins} | {keys[value]: str(company) for value, company in s.execute(q)}

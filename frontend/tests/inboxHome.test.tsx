@@ -470,6 +470,17 @@ describe("deciding a task part by part", () => {
   });
 });
 
+it("Next task goes to a task of the list, not to one that arrived meanwhile and is held back", async () => {
+  server.parts = server.parts.map((p, i) => (i < 2 ? { ...p, status: "done", label: "Approved" } : p));
+  await openHeat();
+  server.you = [task("NEW"), ...server.you];
+  await press("Approve");
+  expect(await screen.findByRole("button", { name: "Show 1 new task" })).toBeTruthy();
+  await press("Next task");
+  await waitFor(() => expect(address()).toBe("?task=B"));
+  expect(row("Task NEW")).toBeUndefined();
+});
+
 describe("a press too many", () => {
   it("does not decide the company that has just come up", async () => {
     server.part = { buttons: BUTTONS as InboxPart["buttons"] }; // every company has Approve in the same place

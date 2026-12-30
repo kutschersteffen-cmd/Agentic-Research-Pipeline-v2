@@ -10,10 +10,11 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory, AlertRule, BreachType
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.postgres_helpers import registry_id
 
 ALERTS = "/api/portfolio/monitoring/alerts"
-DB = "isin_DE0005140008"
-OLD = f"Single name > 0.5%: {DB} = 60.00% of NAV gt 0.50%"
+DB = "isin_DE0005140008"  # an older id; `env["db"]` is the registry id
+OLD = "Single name > 0.5%: {} = 60.00% of NAV gt 0.50%"
 NEW = "Single name > 0.5%: DEUTSCHE BANK AG = 60.00% of NAV gt 0.50%"
 
 
@@ -31,7 +32,7 @@ def env(tmp_path, pg):
     rule = AlertRule(name="Single name > 0.5%", rule_type="concentration_threshold", comparator="gt", threshold_value=0.005)
     store.save_rule(rule)
     app.dependency_overrides[get_portfolio_store] = lambda: store
-    yield {"client": TestClient(app), "store": store, "rule": rule}
+    yield {"client": TestClient(app), "store": store, "rule": rule, "db": registry_id(pg, DB), "old": OLD.format(registry_id(pg, DB))}
     app.dependency_overrides.pop(get_portfolio_store, None)
 
 
@@ -45,15 +46,15 @@ def test_new_alert_names_company_and_skips_cash(env):  # AC-1..AC-5
     evaluate_threshold_rules(env["store"])
     alerts = env["client"].get(ALERTS).json()
     assert [(a["company_id"], a["company_name"], a["rationale"], a["observed_value"]) for a in alerts] == [
-        (DB, "DEUTSCHE BANK AG", NEW, 0.6)]
-    assert "company_name" not in env["store"].list_alert_events(DB)[0]["alert"]
+        (env["db"], "DEUTSCHE BANK AG", NEW, 0.6)]
+    assert "company_name" not in env["store"].list_alert_events(env["db"])[0]["alert"]
 
 
 def test_old_rationale_is_named_on_read_and_store_untouched(env):  # AC-6..AC-8
-    _store_old(env["store"], env["rule"], DB, OLD)
+    _store_old(env["store"], env["rule"], env["db"], env["old"])
     [alert] = env["client"].get(ALERTS).json()
     assert (alert["company_name"], alert["rationale"]) == ("DEUTSCHE BANK AG", NEW)
-    assert env["store"].list_alert_events(DB)[0]["alert"]["rationale"] == OLD
+    assert env["store"].list_alert_events(env["db"])[0]["alert"]["rationale"] == env["old"]
 
 
 def test_unknown_company_reads_as_today(env):  # AC-9, AC-10
@@ -65,18 +66,18 @@ def test_unknown_company_reads_as_today(env):  # AC-9, AC-10
 
 def test_field_threshold_gets_name_but_rationale_kept(env):  # AC-11, AC-12
     text = "Carbon cap: climate_carbon_intensity = 80 gt 50"
-    _store_old(env["store"], env["rule"], DB, text, BreachType.DATA_CAUSED, rule_id="rule_carbon")
+    _store_old(env["store"], env["rule"], env["db"], text, BreachType.DATA_CAUSED, rule_id="rule_carbon")
     [alert] = env["client"].get(ALERTS).json()
     assert (alert["company_name"], alert["rationale"]) == ("DEUTSCHE BANK AG", text)
 
 
 def test_company_with_cash_and_equity_lines_still_alerts(env):
     store = env["store"]
-    store.save_security(SecurityRef(security_id="DBCASH", name="DBCASH", asset_class="cash", currency="EUR", company_id=DB))
+    store.save_security(SecurityRef(security_id="DBCASH", name="DBCASH", asset_class="cash", currency="EUR", company_id=env["db"]))
     store.save_snapshot("p1", "2026-11-03", [
         Holding(portfolio_id="p1", security_id=sid, as_of_date="2026-11-03", quantity=1, price=mv, market_value=mv, market_value_eur=mv)
         for sid, mv in (("DE0005140008", 10), ("DBCASH", 10), ("CASHEUR", 80))])
-    assert [a.company_id for a in evaluate_threshold_rules(store, as_of="2026-11-03")] == [DB]
+    assert [a.company_id for a in evaluate_threshold_rules(store, as_of="2026-11-03")] == [env["db"]]
 
 
 # alerts-company-names-fixes: deleted or renamed rules, and the status-change answer.
@@ -85,35 +86,35 @@ def _transition(env, scope_id, alert_id):
 
 
 def test_deleted_rule_rationale_is_named(env):  # AC-1, AC-2
-    _store_old(env["store"], env["rule"], DB, OLD, rule_id="rule_gone")
+    _store_old(env["store"], env["rule"], env["db"], env["old"], rule_id="rule_gone")
     [alert] = env["client"].get(ALERTS).json()
     assert (alert["company_name"], alert["rationale"]) == ("DEUTSCHE BANK AG", NEW)
 
 
 def test_renamed_rule_keeps_old_name_and_names_company(env):  # AC-3
     env["store"].save_rule(env["rule"].model_copy(update={"name": "Top holding cap"}))
-    _store_old(env["store"], env["rule"], DB, OLD)
+    _store_old(env["store"], env["rule"], env["db"], env["old"])
     [alert] = env["client"].get(ALERTS).json()
     assert alert["rationale"] == NEW
 
 
 def test_only_the_id_before_equals_is_swapped(env):  # AC-4
-    _store_old(env["store"], env["rule"], DB, f"{DB} cap: {DB} = 60.00% of NAV gt 0.50%")
+    _store_old(env["store"], env["rule"], env["db"], f"{env['db']} cap: {env['db']} = 60.00% of NAV gt 0.50%")
     [alert] = env["client"].get(ALERTS).json()
-    assert alert["rationale"] == f"{DB} cap: DEUTSCHE BANK AG = 60.00% of NAV gt 0.50%"
+    assert alert["rationale"] == f"{env['db']} cap: DEUTSCHE BANK AG = 60.00% of NAV gt 0.50%"
 
 
 def test_status_change_answer_matches_list_and_store_untouched(env):  # AC-8, AC-9, AC-12 (old-way alert), AC-17, AC-18
-    _store_old(env["store"], env["rule"], DB, OLD, rule_id="rule_gone")
+    _store_old(env["store"], env["rule"], env["db"], env["old"], rule_id="rule_gone")
     [listed] = env["client"].get(ALERTS).json()
-    response = _transition(env, DB, listed["alert_id"])
+    response = _transition(env, env["db"], listed["alert_id"])
     assert response.status_code == 200
     answer = response.json()
     assert (answer["status"], answer["company_name"], answer["rationale"]) == ("acknowledged", "DEUTSCHE BANK AG", NEW)
     [after] = env["client"].get(ALERTS).json()
     assert {k: after[k] for k in ("status", "company_name", "rationale")} == {k: answer[k] for k in ("status", "company_name", "rationale")}
-    raised = env["store"].list_alert_events(DB)[0]["alert"]
-    assert raised["rationale"] == OLD and "company_name" not in raised
+    raised = env["store"].list_alert_events(env["db"])[0]["alert"]
+    assert raised["rationale"] == env["old"] and "company_name" not in raised
 
 
 def test_status_change_unknown_company_and_field_threshold_unchanged(env):  # AC-10, AC-11, AC-13, AC-14
@@ -122,16 +123,16 @@ def test_status_change_unknown_company_and_field_threshold_unchanged(env):  # AC
     [alert] = env["client"].get(ALERTS).json()
     answer = _transition(env, "isin_XX0000000000", alert["alert_id"]).json()
     assert (answer["company_name"], answer["rationale"]) == (None, unknown)
-    carbon = f"Carbon cap: {DB} = 80 gt 50"
-    _store_old(env["store"], env["rule"], DB, carbon, BreachType.DATA_CAUSED)
-    assert [a["rationale"] for a in env["client"].get(ALERTS).json() if a["company_id"] == DB] == [carbon]
-    carbon_id = next(a["alert_id"] for a in env["client"].get(ALERTS).json() if a["company_id"] == DB)
-    assert _transition(env, DB, carbon_id).json()["rationale"] == carbon
+    carbon = f"Carbon cap: {env['db']} = 80 gt 50"
+    _store_old(env["store"], env["rule"], env["db"], carbon, BreachType.DATA_CAUSED)
+    assert [a["rationale"] for a in env["client"].get(ALERTS).json() if a["company_id"] == env["db"]] == [carbon]
+    carbon_id = next(a["alert_id"] for a in env["client"].get(ALERTS).json() if a["company_id"] == env["db"])
+    assert _transition(env, env["db"], carbon_id).json()["rationale"] == carbon
 
 
 def test_status_change_unknown_alert_is_404(env):  # AC-19
-    response = _transition(env, DB, "nope")
-    assert (response.status_code, response.json()["detail"]) == (404, f"No alert 'nope' in scope '{DB}'")
+    response = _transition(env, env["db"], "nope")
+    assert (response.status_code, response.json()["detail"]) == (404, f"No alert 'nope' in scope '{env['db']}'")
 
 
 def test_alerts_with_no_company_do_not_read_the_company_directory(env):

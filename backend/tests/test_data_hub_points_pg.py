@@ -8,7 +8,6 @@ from uuid import UUID
 import pytest
 
 from arp.db.models import Company, CompanyIdentifier
-from arp.db.postgres_models import CompanyModel
 from arp.db.session import transaction
 from arp.domains.data_hub.states import matching
 from arp.domains.data_hub.states.held import held_securities
@@ -127,7 +126,7 @@ def test_the_overview_of_a_large_state_is_fast(hub):
     securities = [isin(10_000 + n) for n in range(2_500)]
     with transaction(hub.dsn) as s:
         companies = [Company(name=f"Company {n}") for n in range(2_500)]
-        s.add_all([*companies, *(CompanyModel(company_id=f"c{n}", name=f"Company {n}") for n in range(2_500))])
+        s.add_all(companies)
         s.flush()
         for n, company in enumerate(companies):
             s.add_all([CompanyIdentifier(company_id=company.id, scheme="ISIN", value=securities[n]),

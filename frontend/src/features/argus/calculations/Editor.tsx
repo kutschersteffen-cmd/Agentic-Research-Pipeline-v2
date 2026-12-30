@@ -97,7 +97,22 @@ export function Editor({ project, calculationId, companyId, search }: { project:
     onSuccess: async () => { await put(); void queryClient.invalidateQueries({ queryKey: projectKeys.one(id) }); whenStepEnds(queryClient, id); },
     onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId), exact: true }),
   });
-  const discard = useMutation({ mutationFn: async () => (view!.draft ? calcApi.saveDraft(id, calculationId, view!.rev, null) : view!), onSuccess: async () => { save.reset(); release.reset(); await put(); } });
+  // After a conflict the draft on the server is the other person's: `Discard changes` then drops only what this person typed.
+  const conflict = [save, release].some((m) => m.isError && /Someone else/.test(errorDetail(m.error)));
+  const discard = useMutation({
+    mutationFn: async () => (view!.draft && !(conflict && unsaved) ? calcApi.saveDraft(id, calculationId, view!.rev, null) : view!),
+    onSuccess: async () => { save.reset(); release.reset(); await put(); },
+  });
+
+  // `Use it` or `Discard` on the agent's suggestion
+  const suggest = useMutation({
+    mutationFn: (take: boolean) => calcApi.suggestion(id, calculationId, view!.rev, take),
+    onSuccess: async (_, take) => { // `Discard` leaves what the person typed; `Use it` replaces it
+      if (take) return put();
+      await queryClient.invalidateQueries({ queryKey: calcQuery(id, calculationId).queryKey, exact: true });
+      void queryClient.invalidateQueries({ queryKey: [...calcKeys.all(id), "list"] });
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: calcKeys.one(id, calculationId), exact: true }) });
 
   // `Write the formula`
   const [say, setSay] = useState("");
@@ -124,7 +139,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const showPanel = useShowPanel();
   // After the address changed: the shell closes a panel a page opened when the route changes, so the pick cannot open it itself.
   useEffect(() => { if (companyId) showPanel(); }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useCompanyPanel(companyId ? nameOf.get(companyId) ?? companyId : null, rowOf, ways, `${view?.name ?? ""} · ${year}`);
+  useCompanyPanel({ project, calc: view, companyId, name: companyId ? nameOf.get(companyId) ?? companyId : null, year, result: rowOf, ways, title: `${view?.name ?? ""} · ${year}`, canEdit });
 
   if (calc.isError) return <LoadError what="The calculation" error={calc.error} />;
   if (!view) return <p className="muted loading" role="status">Loading…</p>;
@@ -152,7 +167,20 @@ export function Editor({ project, calculationId, companyId, search }: { project:
           </div>
         )}
       </div>
-      {[save, release, discard].map((m, i) => m.isError && <p key={i} className="error-text" role="alert">{errorDetail(m.error)}{m !== discard && unsaved && /Someone else/.test(errorDetail(m.error)) && " The newest version is loaded and your text is kept; saving it now replaces what the other person saved."}</p>)}
+      {[save, release, discard, suggest].map((m, i) => m.isError && <p key={i} className="error-text" role="alert">{errorDetail(m.error)}{m !== discard && m !== suggest && unsaved && /Someone else/.test(errorDetail(m.error)) && " The newest version is loaded and your text is kept; saving it now replaces what the other person saved, and Discard changes drops only your text."}</p>)}
+
+      {view.suggestion && (
+        <div className="calc-proposal" data-box="agent" role="group" aria-label="Suggestion from the agent">
+          <ProposedTag>Proposed</ProposedTag>
+          {view.suggestion.ways.map((w, i) => <pre key={i} className="mono">{w}</pre>)}
+          {canEdit && (
+            <div className="calc-row">
+              <button type="button" disabled={suggest.isPending} onClick={() => suggest.mutate(true)}>{view.draft || unsaved ? "Replace my draft" : "Use it"}</button>
+              <button type="button" className="secondary" disabled={suggest.isPending} onClick={() => suggest.mutate(false)}>Discard</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {canEdit && (
         <div className="calc-say">

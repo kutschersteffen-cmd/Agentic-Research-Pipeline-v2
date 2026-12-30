@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db import models as m
-from arp.db.companies import lookup, normalise_identifier, universe_key
+from arp.db.companies import keep_key, universe_key
 from arp.db.doc_identity import family_id_for, published_at_for, reporting_year
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn, transaction
@@ -216,15 +216,14 @@ def check(file: Incoming, settings: Settings, detect: Callable[[str], tuple[str,
 
 def filing_key(session: Session, company_id: UUID) -> str:
     """The key the company's documents are filed under, safe as a folder name. A company without such a key is filed under its
-    central id, which then becomes one of its keys: registering a document under an unknown key would create a new company."""
+    registry id, which then stays its key."""
     key, central = universe_key(session, company_id), str(company_id)
     try:
         safe_id(key)
     except UnsafeIdentifierError:  # a provisional key such as ARP:<id>
         key = central
-    if key == central and lookup(session, m.IdScheme.UNIVERSE, central) is None:
-        session.add(m.CompanyIdentifier(company_id=company_id, scheme=str(m.IdScheme.UNIVERSE),
-                                        value=normalise_identifier(m.IdScheme.UNIVERSE, central)))
+    if key == central:
+        keep_key(session, company_id, central)
     return key
 
 

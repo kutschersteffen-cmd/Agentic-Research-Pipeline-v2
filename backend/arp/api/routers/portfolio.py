@@ -15,6 +15,7 @@ from arp.api.routers.ask import ERROR_DETAIL as ASK_ERROR_DETAIL
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
 from arp.db.session import require_dsn
+from arp.domains.stewardiq.monthly_run import MonthlyRunResult, load_status, run_month
 from arp.domains.stewardiq.portfolio_monitor.ask_chart import chart_for_answer
 from arp.domains.stewardiq.portfolio_monitor.chart_spec import PortfolioChartSpec
 from arp.domains.stewardiq.portfolio_monitor.monitor import (
@@ -30,14 +31,18 @@ from arp.platform.llm.base import LLMClient
 from arp.portfolio import aggregation, qa_agent, qa_audit
 from arp.portfolio.climate import esg_intake
 from arp.portfolio.monitoring import evaluator as monitoring_evaluator
-from arp.portfolio.monthly_run import MonthlyRunResult, load_status, run_month
 from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.portfolio import (
     Portfolio,
     PortfolioGroup,
 )
 from arp.schemas.portfolio_monitoring import Alert, AlertRule, AlertStatus, AlertTransition
-from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, holdings_date_label, portfolio_directories
+from arp.storage.postgres_portfolio_store import (
+    PostgresPortfolioStore,
+    as_run_companies,
+    holdings_date_label,
+    portfolio_directories,
+)
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 logger = logging.getLogger(__name__)
@@ -145,7 +150,7 @@ def holdings_universe(
     unresolved = sum(1 for r in result.rows if r.group_value not in companies)
     label, newest = holdings_date_label(holdings, between="_to_")
     name = "holdings_" + ("_".join(req.portfolio_ids) if req.portfolio_ids else "all") + f"_{label}"
-    return {**save_universe(settings, held, name[:80]), "as_of": newest, "unresolved": unresolved}
+    return {**save_universe(settings, as_run_companies(store, held), name[:80]), "as_of": newest, "unresolved": unresolved}
 
 
 class AskRequest(BaseModel):
@@ -324,7 +329,7 @@ def transition_monitoring_alert(
 @router.post("/monitoring/evaluate-now")
 def evaluate_monitoring_now(store: PostgresPortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)) -> dict:
     """Manual trigger for demo/testing -- runs the exact same entrypoints
-    the scheduler uses (see monitoring/scheduler.py), same discipline as
+    the scheduler uses (see domains/stewardiq/monthly_schedule.py), same discipline as
     discovery's manual-vs-scheduled split."""
     threshold_alerts = monitoring_evaluator.evaluate_threshold_rules(store)
     news_alerts = monitoring_evaluator.evaluate_news_triggers(store)
