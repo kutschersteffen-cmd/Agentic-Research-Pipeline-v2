@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { stepHref, type LookupAddress } from "./address";
 import { Failure, Loading, Note, StepPage } from "./parts";
-import { refOf, useThemes } from "./themeApi";
+import { nextStepOf, refOf, useThemes } from "./themeApi";
 
 /** A link that names a theme without its version, or a run of a theme: goes to the theme's next step, or to the companies of the run's version. */
 export function FindTheme({ address }: { address: LookupAddress }) {
@@ -22,7 +22,7 @@ export function FindTheme({ address }: { address: LookupAddress }) {
   const newest = themes.data?.filter((t) => t.taxonomy_id === id).at(-1);
   if (newest) {
     const ref = refOf(newest);
-    const to = runId ? stepHref("companies", { ...ref, version: params?.taxonomy_version ?? 1 }) : stepHref(newest.next_step, ref);
+    const to = runId ? stepHref("companies", { ...ref, version: params?.taxonomy_version ?? 1 }) : stepHref(nextStepOf(newest), ref);
     return <Navigate to={to.slice(1)} replace />;
   }
   return (

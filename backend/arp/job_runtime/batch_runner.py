@@ -207,6 +207,8 @@ async def run_company_batch(
     # A trial run, or one whose `outputs` leave out `database`, writes its results and observations but applies no facts.
     trial = bool(manifest) and not applies_facts(manifest.params)
 
+    unrecorded: dict[str, float] = {}  # companies that finished but whose cost the run has not counted yet: the cost limit counts it too
+
     def _commit(company: CompanyRef, result: ResultT, row: dict) -> None:
         """The result row, its observations and facts, and its review items, in one transaction
         (spec §3.1), retried with backoff while the database is unreachable (spec §5); then the
@@ -216,6 +218,7 @@ async def run_company_batch(
         cost = cost_usd(result) if cost_usd else 0.0
         if not still_mine():  # nothing is stored, but the calls were made: their cost stays in the run's total
             _keep_cost(job_manager, run_id, getattr(result, "usage", None), cost)
+            unrecorded.pop(company.company_id, None)
             return
         items = review_items(company, result) if review_items else []
         errors: list[dict] = []
@@ -236,6 +239,7 @@ async def run_company_batch(
             usage=getattr(result, "usage", None),
             cost_delta_usd=cost,
         )
+        unrecorded.pop(company.company_id, None)
 
     async def _write_result(company: CompanyRef, result: ResultT, row: dict) -> None:
         await asyncio.to_thread(_commit, company, result, row)
@@ -256,14 +260,16 @@ async def run_company_batch(
 
     async def _worker(company: CompanyRef) -> ResultT:
         with on_company(company.company_id):
-            return await until_stopped(worker(company), run_store, run_id)
+            result = await until_stopped(worker(company), run_store, run_id)
+        unrecorded[company.company_id] = cost_usd(result) if cost_usd else 0.0  # before the next company may start
+        return result
 
     def _cancel_check() -> bool:
         current = run_store.load_manifest(run_id)
         if current is None:
             return False
         limit = current.params.get("cost_limit_usd")  # an Argus settings profile's limit; spent so far counts finished companies
-        if limit and not current.cancel_requested and current.estimated_cost_usd >= limit:
+        if limit and not current.cancel_requested and current.estimated_cost_usd + sum(unrecorded.values()) >= limit:
             current = job_manager.stop_for_cost(run_id)
         return current.cancel_requested
 

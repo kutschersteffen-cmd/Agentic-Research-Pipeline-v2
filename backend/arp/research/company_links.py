@@ -72,7 +72,7 @@ def link_passages(matches: list[CompanyMatch], documents: dict[str, SourceDocume
     included = [m for m in selected if m.verdict == MatchVerdict.INCLUDE]
     chosen: dict[str, DocumentChunk] = {}
     for group in (included, [m for m in selected if m not in included]):
-        ranked = [sorted(m.evidence, key=lambda e: e.rank or len(m.evidence) + 1) for m in group]
+        ranked = [sorted(m.selection, key=lambda e: e.rank or len(m.selection) + 1) for m in group]
         for position in range(max((len(refs) for refs in ranked), default=0)):
             for refs in ranked:
                 ref = refs[position] if position < len(refs) else None

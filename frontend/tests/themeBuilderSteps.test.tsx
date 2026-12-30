@@ -559,6 +559,39 @@ describe("step 3, Schema", () => {
   });
 });
 
+describe("step 3, Schema, a draft that waits for the approval", () => {
+  const waiting = () => approved({ schema: { approved_version: null, approved_by: null, approved_at: null, draft_version: 1 }, next_step: "machine", next_text: "The schema is not approved yet." });
+  const draft = { schema_id: "sch_t1_v1", version: 1, fields: [] };
+  it("lets an approver release the draft and keeps the way to Companies shut until then", async () => {
+    asApprover();
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    answers[`GET ${T}/schema-draft`] = { schema: draft };
+    answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = draft;
+    open("#/rdLab/schema/t1/1");
+    expect(await screen.findByText(/It is not approved yet/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Next: Companies" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
+    await press("Approve schema");
+    expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draft });
+  });
+  it("tells an analyst that an approver has to do it, and sends the theme's next step to the Schema step", async () => {
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/schema/t1/1");
+    expect(await screen.findByText(/An approver has to approve it/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve schema" })).toBeNull();
+  });
+  it("opens the Schema step from the list of themes when the next step is the Theme Machine", async () => {
+    answers["GET /api/theme-builder/themes"] = [waiting()];
+    open("#/rdLab");
+    expect((await screen.findByRole("link", { name: "The schema is not approved yet." })).getAttribute("href")).toBe("#/rdLab/schema/t1/1");
+  });
+  it("opens the Schema step from the Overview when the theme's next step is the Theme Machine", async () => {
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/overview/t1/1");
+    expect((await screen.findByRole("link", { name: /Next step/ })).getAttribute("href")).toBe("#/rdLab/schema/t1/1");
+  });
+});
+
 describe("step 4, Companies", () => {
   const row = (company_id: string, action: "read" | "has_result" | "missing", over = {}) => ({ company_id, name: `Company ${company_id}`, action, filing: action === "missing" ? null : `${company_id}.pdf`, new_filing: false, region: "Europe", sector: "Utilities", ...over });
   const list = (over: Partial<ThemeCompanies> = {}) => ({ scope: SCOPE, regions: ["Europe"], sectors: ["Utilities", "Industrials"], total: 3, rows: [row("a", "read"), row("b", "has_result"), row("c", "missing")],

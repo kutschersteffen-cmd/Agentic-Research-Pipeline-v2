@@ -14,10 +14,11 @@ import numpy as np
 
 from arp import models
 from arp.config import Settings
+from arp.db.schema_choice import SchemaChoice
 from arp.retrieval.embeddings import EMBED_MODEL_NAME
 from arp.retrieval.sections import CHUNKER_VERSION, Chunk, chunks_of, sections_of
 from arp.schemas.common import DocumentChunk, SourceDocument
-from arp.schemas.datapoints import DataPointSchema
+from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.thematic import ActivityDefinition, FunnelRecord, ThemeDefinition
 
 # Stage words (spec amendment B): early-stage evidence must reach the funnel, not only revenue language.
@@ -53,18 +54,21 @@ class RoleProbeResult:
 
 
 def _schema_search_additions(
-    schema: DataPointSchema | None, activity: ActivityDefinition, fields: list,
+    schema: DataPointSchema | None, activity: ActivityDefinition, fields: list, choice: SchemaChoice | None = None,
 ) -> tuple[list, tuple[str, ...], tuple[str, ...]]:
-    """Extract analyst-added keywords and declarative search queries from active, non-retired schema fields."""
+    """Extract analyst-added keywords and declarative search queries from active, non-retired schema fields. With a stored choice
+    the fields that were switched off count too (they are `parked`), so a value that is off never changes what a search finds."""
     if schema is None:
         return fields, (), ()
-    from arp.research.taxonomy_schema import _taxonomy_id, activity_field_set
+    from arp.research.taxonomy_schema import _taxonomy_id, activity_field_set, all_fields_of
 
-    defaults = {f.field_id: f for f in activity_field_set(activity, _taxonomy_id(schema), 1)}
+    tid = _taxonomy_id(schema)
+    defaults = {f.field_id: f for f in (all_fields_of(activity, tid, 1) if choice else activity_field_set(activity, tid, 1))}
     active_fields = [f for f in fields if f.status != "retired"]
     questions: dict[str, str] = {}
     extras: dict[str, str] = {}
-    for field in schema.fields:
+    parked = [FieldDefinition.model_validate(v) for v in choice.parked.values()] if choice else []
+    for field in [*schema.fields, *parked]:
         base = defaults.get(field.field_id)
         if base is None or field.status == "retired":
             continue
@@ -81,14 +85,16 @@ def _schema_search_additions(
 
 
 def funnel_query(
-    theme: ThemeDefinition | None, activity: ActivityDefinition, schema: DataPointSchema | None = None,
+    theme: ThemeDefinition | None, activity: ActivityDefinition, schema: DataPointSchema | None = None, choice: SchemaChoice | None = None,
 ) -> FunnelQuery:
+    """`choice`: what the schema's theme chose to ask (spec theme-lab-draft-schema). The names and words of the four percentage
+    fields then come from the activity, not from the schema, so switching a value off never changes which companies are found."""
     # deferred: taxonomy_schema imports the storage layer
     from arp.research.taxonomy_schema import activity_fields, schema_fields_for_activity
 
-    raw_fields = (schema_fields_for_activity(schema, activity.activity_id) if schema is not None
+    raw_fields = (schema_fields_for_activity(schema, activity.activity_id) if schema is not None and choice is None
                   else activity_fields(activity, theme.theme_id if theme else "", 0))
-    fields, search_queries, extra_keywords = _schema_search_additions(schema, activity, raw_fields)
+    fields, search_queries, extra_keywords = _schema_search_additions(schema, activity, raw_fields, choice)
     keywords: list[str] = []
     for kw in [*activity.seed_keywords, *(k for f in fields for k in f.seed_keywords), *extra_keywords, *STAGE_WORDS]:
         if kw.lower() not in {k.lower() for k in keywords}:

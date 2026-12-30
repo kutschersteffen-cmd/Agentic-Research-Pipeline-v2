@@ -12,6 +12,7 @@ from arp.config import Settings
 from arp.db.company_universe import with_registry_ids
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
+from arp.db.schema_choice import choice_of_schema
 from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.base import filed_by_day
@@ -42,7 +43,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
 from arp.schemas.review import sector_item_key
-from arp.schemas.thematic import CompanyMatch, RiskAssessment, ThemeDefinition
+from arp.schemas.thematic import CompanyMatch, FunnelRecord, RiskAssessment, ThemeDefinition
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master_all
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_company_universe
@@ -245,6 +246,7 @@ async def _match_company(
             search_words=search_words,
             wide=wide,
             small_models=small_models is True,
+            funnel=wide.scores.get(company.company_id, {}).get(activity.activity_id) if wide and funnel_thresholds is not None else None,
         )
         matches.append(match)
         usages.extend(activity_usages)
@@ -282,6 +284,16 @@ async def _match_company(
     return _with_screen_cost(result, screen)
 
 
+def _earlier_scores(run_store: RunStore, run_id: str) -> dict[str, dict[str, FunnelRecord]]:
+    """The small models' scores of a run: company id -> activity id -> the record, for a pair they gave a score for."""
+    scores: dict[str, dict[str, FunnelRecord]] = {}
+    for row in run_store.read_results(run_id):
+        for match in row.get("company_matches") or []:
+            if (funnel := match.get("funnel")) and funnel.get("rerank_max") is not None:
+                scores.setdefault(match["company_id"], {})[match["activity_id"]] = FunnelRecord.model_validate(funnel)
+    return scores
+
+
 def create_theme_run(
     theme: ThemeDefinition,
     companies: list[CompanyRef],
@@ -307,6 +319,9 @@ def create_theme_run(
     wide: WideSearch | None = None,
     meaning_refs: list[CompanyRef] | None = None,
     cut_off: str | None = None,
+    model_choice: str = "normal",
+    cost_limit_usd: float | None = None,
+    search: str | None = None,
 ) -> str:
     """Creates the run manifest synchronously (fast, file-only) so an API
     caller gets a run_id back immediately; execute_theme_run does the actual
@@ -352,6 +367,11 @@ def create_theme_run(
             "passages": passages,  # per activity; null: the setting `evidence_max_chunks`
             **(wide.model_dump(mode="json") if wide else {}),  # the ways that find a company (spec theme-lab-wide-search)
             "cut_off": cut_off,  # reports published after this day are not used (spec theme-lab-quarterly-review); a resumed run keeps it
+            "model_choice": model_choice,  # the Theme Builder's `models` setting: `normal` is the app's models, else the two models of that mode
+            "llm_model": settings.llm_model,
+            "llm_verifier_model": settings.llm_verifier_model,
+            "cost_limit_usd": cost_limit_usd,  # the run stops when finished companies cost that much; null: no limit
+            **({"search": search} if search else {}),  # the search the run was started with: every, narrow or wide
         },
         len(companies),
         model=settings.llm_model,
@@ -512,11 +532,15 @@ async def execute_theme_run(
         schema = SchemaRegistry(settings.postgres_dsn).get(params["extraction_schema_id"], params["extraction_schema_version"])
 
     # Build once per activity, not once per issuer and screening phase.
-    search_plans = {a.activity_id: funnel_query(theme, a, schema) for a in theme.activities} if schema else None
+    choice = choice_of_schema(settings.postgres_dsn, schema.schema_id, schema.version) if schema else None  # what the theme's schema was built with
+    search_plans = {a.activity_id: funnel_query(theme, a, schema, choice) for a in theme.activities} if schema else None
 
     wide = WideSearch.from_params(params) if "can_find" in params else None
     if wide is not None and "meaning" in (*wide.can_find, *wide.must_match):  # before the first company: the ranks need all of them
         wide.meaning = await meaning_search.meaning_hits(run_id, theme, wide, registry=registry, settings=settings, run_store=run_store, cut_off=params.get("cut_off"))
+
+    if wide is not None and wide.small_models and wide.meaning_from:  # a repeated run: only the pairs without a score go to the small models
+        wide.scores = _earlier_scores(run_store, wide.meaning_from)
 
     def match(company: CompanyRef, **phase) -> Awaitable[CompanyMatchesResult]:
         return _match_company(

@@ -1,8 +1,9 @@
 import type { components } from "../../api/schema.gen";
+import { useMe } from "../../lib/reviewer";
 import { schemaHref } from "../../lib/schemaAddress";
 import { stepHref } from "./address";
 import { Failure, Loading, Note, Section, SidePanel, StepPage, usePick, useRights } from "./parts";
-import { buildSchema, refOf, useSchema, useThemeAction, type ThemeState } from "./themeApi";
+import { approveSchema, buildSchema, refOf, useSchema, useThemeAction, type ThemeState } from "./themeApi";
 
 type SchemaField = components["schemas"]["FieldDefinition"];
 
@@ -40,8 +41,11 @@ export function SchemaStep({ theme }: { theme: ThemeState | null }) {
 function ReadSchema({ theme }: { theme: ThemeState }) {
   const ref = refOf(theme);
   const { canEdit } = useRights();
+  const me = useMe();
   const schema = useSchema(ref);
   const build = useThemeAction(() => buildSchema(ref));
+  const approve = useThemeAction(() => approveSchema(ref));
+  const waits = theme.next_step === "machine"; // a draft with chosen values that nobody approved yet
   const { picked, pick, close } = usePick<string>();
   const workbench = schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`);
   const fields = schema.data?.fields ?? [];
@@ -50,14 +54,20 @@ function ReadSchema({ theme }: { theme: ThemeState }) {
     <StepPage
       title="Schema" theme={theme} question={QUESTION}
       intro="ARP built this list from the approved graph. A run looks for these values in every filing. To change them, open the Schema Workbench in Design Studio."
-      actions={schema.data && <>
+      actions={waits ? <>
+        <a className="button-link secondary" href={workbench}>Open in Schema Workbench</a>
+        {me?.role === "approver" && <button type="button" disabled={approve.isPending} aria-busy={approve.isPending} onClick={() => approve.mutate(undefined)}>Approve schema</button>}
+      </> : schema.data && <>
         <a className="button-link secondary" href={workbench}>Open in Schema Workbench</a>
         <a className="button-link" href={stepHref("companies", ref)}>Next: Companies</a>
       </>}
     >
-      <Failure of={schema.error ?? build.error} />
+      <Failure of={schema.error ?? build.error ?? approve.error} />
       {schema.isPending && <Loading />}
-      {schema.data === null && (
+      {schema.data === null && waits && (
+        <Note>ARP built a draft of this schema. It is not approved yet, so no run can use it. {me?.role === "approver" ? "Approve it to go on." : "An approver has to approve it."}</Note>
+      )}
+      {schema.data === null && !waits && (
         <Note action={canEdit && <button type="button" disabled={build.isPending} aria-busy={build.isPending} onClick={() => build.mutate(undefined)}>Build the schema</button>}>This theme was approved before ARP built schemas by itself.</Note>
       )}
       {(schema.data?.version ?? 1) > 1 && <Note>Changed in the Schema Workbench: schema version {schema.data?.version} is released. New runs use it.</Note>}

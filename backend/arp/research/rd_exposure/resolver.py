@@ -43,6 +43,8 @@ async def resolve_rd_intensity(
     specific activity (see research/taxonomy_schema.py).
     """
     field_id = field_id_for(schema, activity.activity_id, "rd")
+    if field_id not in {f.field_id for f in schema.fields}:  # switched off: no model call (spec theme-lab-draft-schema)
+        return MetricExposure(source="unresolved"), LLMUsage()
     extracted, usage = await extract_schema_fields(
         company, schema, [field_id], documents=documents, registry=registry, llm=llm, settings=settings
     )
