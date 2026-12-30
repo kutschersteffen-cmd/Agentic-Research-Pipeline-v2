@@ -161,24 +161,30 @@ class Bench:
         applied = self.applied.get(taxonomy.taxonomy_id, taxonomy.version)
         return applied.left_out() if applied else {}
 
+    def links(self, taxonomy: Taxonomy) -> list[str] | None:
+        """The types of link that count, as the applied list has them; none: as the theme says."""
+        applied = self.applied.get(taxonomy.taxonomy_id, taxonomy.version)
+        return applied.scope.links if applied else None
+
     def newest_run(self, taxonomy: Taxonomy) -> RunView | None:
         runs = self.runs_of(taxonomy)
-        rows = ratings.ratings_before_filter(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy))
+        rows = ratings.ratings_before_filter(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy), self.links(taxonomy))
         return run_view(self.runs, runs[0], rows, self.settings.evidence_max_chunks, self.left_out(taxonomy)) if runs else None
 
     def ratings(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
         """The ratings of the list: without the companies an applied filter left out."""
-        return ratings.ratings_now(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.left_out(taxonomy))
+        return ratings.ratings_now(
+            self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.left_out(taxonomy), self.links(taxonomy))
 
     def ratings_before_filter(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
-        return ratings.ratings_before_filter(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy))
+        return ratings.ratings_before_filter(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.links(taxonomy))
 
     def state(self, taxonomy: Taxonomy) -> ThemeState:
         runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
         key = (taxonomy.taxonomy_id, taxonomy.version)
         return overview.theme_state(
             taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
-            ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy)), workspace)
+            ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy)), workspace)
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -446,7 +452,7 @@ def _scope_for_run(t: ThemeBench, body: RunIn) -> CompanyScope:
             raise HTTPException(409, "There is no run to repeat.")
         used = run_settings(runs[0], t.b.settings.evidence_max_chunks)
         scope = scope.model_copy(update={"search_words": used.search_words, "passages": used.passages, "reported_revenue": used.reported_revenue,
-                                         "company_reading": used.company_reading})
+                                         "company_reading": used.company_reading, "link_types": used.link_types})
     return scope if body.company_reading is None else scope.model_copy(update={"company_reading": body.company_reading})
 
 
@@ -464,7 +470,7 @@ def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn)
     schema = approval.ensure_schema(taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
     ratings.open_for_run(t.b.workspaces, t.b.builder, taxonomy, t.b.user.user_id)
     return RunRequest(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, schema_version=schema.version,
-                      companies=[known[c] for c in dict.fromkeys(company_ids)], company_reading=scope.company_reading,
+                      companies=[known[c] for c in dict.fromkeys(company_ids)], company_reading=scope.company_reading, link_types=scope.link_types,
                       search_words=scope.search_words, passages=scope.passages, reported_revenue=scope.reported_revenue)
 
 
@@ -534,7 +540,7 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-submit", response_model=ThemeState)
 def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
-    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy))
+    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy))
     return t.b.state(t.taxonomy)
 
 

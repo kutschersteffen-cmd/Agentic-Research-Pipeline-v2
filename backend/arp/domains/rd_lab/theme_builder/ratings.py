@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable
 from typing import Literal, get_args
-from urllib.parse import quote
 
 from pydantic import BaseModel
 
@@ -37,6 +36,7 @@ from arp.domains.rd_lab.theme_builder.reading import level, shares, stored_readi
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, builder_key
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace, ThemeWorkspaceStore
 from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, decided_results
+from arp.research.company_links import LINK_NAMES, LINK_TYPES, ProvenLink, StoredLinks, cited_document
 from arp.research.company_reading import Level, StoredReading
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.taxonomy import Taxonomy
@@ -57,6 +57,14 @@ class RatingSource(BaseModel):
     title: str
     page: int | None = None
     url: str | None = None
+
+
+class RatingLink(BaseModel):
+    """A link of the company to the theme that its quote proves."""
+
+    type: str  # one of `LINK_TYPES`
+    activity: str
+    source: RatingSource
 
 
 class Correction(BaseModel):
@@ -85,6 +93,8 @@ class CompanyRating(BaseModel):
     share_high: float | None = None
     risks: int | None = None  # how many risks and opportunities the reading shows
     opportunities: int | None = None
+    links: list[RatingLink] | None = None  # the proven links, in the order of `LINK_TYPES`, then of the activities; none for a run that did not name them
+    left_out_by_link: bool = False  # the company counted by its verdict, but none of the links that count is proven (spec theme-lab-link-types)
 
 
 def runs_of(manifests: Iterable[RunManifest], taxonomy_id: str, version: int) -> list[RunManifest]:
@@ -100,10 +110,7 @@ def _source(match: dict) -> RatingSource | None:
     cited = next((c for c in match.get("citations") or [] if (c.get("quote") or "").strip()), None)
     if cited is None:
         return None
-    title = cited.get("source_filename") or cited.get("location") or str(cited["doc_type"])
-    url = cited.get("source_url")
-    if cited.get("company_id") and cited.get("source_filename"):
-        url = f"/api/documents/{cited['company_id']}/{cited['doc_type']}/{quote(cited['source_filename'])}/raw"
+    title, url = cited_document(cited)
     return RatingSource(quote=cited["quote"], title=title, page=cited.get("page"), url=url)
 
 
@@ -138,16 +145,60 @@ def _reading_numbers(reading: StoredReading | None) -> dict:
     return {"share_low": low, "share_high": high, "risks": len(shown.risks), "opportunities": len(shown.opportunities)}
 
 
-def _rating(run: RunManifest, matches: list[dict], reading: dict | None = None) -> CompanyRating:
-    """The best activity's rating, or the level of the company's reading. A company a person left out has none, whatever its other activities say."""
+def _proven_links(matches: list[dict], stored: StoredLinks | None) -> list[tuple[ProvenLink, str]] | None:
+    """The links whose quote was found, each with the name of its activity, in the order of `LINK_TYPES`, then of the activities; none without stored links."""
+    if stored is None:
+        return None
+    names = {m["activity_id"]: m["activity_name"] for m in matches}
+    order = list(names)
+    found = [link for link in stored.links if link.evidence.found and link.activity_id in names]
+    return [(link, names[link.activity_id]) for link in sorted(found, key=lambda x: (LINK_TYPES.index(x.type), order.index(x.activity_id)))]
+
+
+def _link_source(link: ProvenLink) -> RatingSource:
+    document = link.evidence.document
+    return RatingSource(quote=link.evidence.quote, title=document.title if document else "", page=link.evidence.page, url=document.url if document else None)
+
+
+def link_names(types: Iterable[str]) -> str:
+    """The names of these types, each once, in the order of `LINK_TYPES`."""
+    chosen = set(types)
+    return ", ".join(LINK_NAMES[t] for t in LINK_TYPES if t in chosen)
+
+
+def _counted_by_links(rating: CompanyRating, matches: list[dict], proven: list[tuple[ProvenLink, str]] | None, chosen: list[str] | None) -> CompanyRating:
+    """Which links count (spec theme-lab-link-types): a verdict `include` needs a proven chosen link; without it, a proven chosen link makes the company
+    `Unclear` until a person chooses its level. Not for a company a person decided, one without stored links, or one that reported revenue put in."""
+    if chosen is None or proven is None or rating.decision is not None or any(
+            m["verdict"] == "include" and m.get("evidence_status") != "selected" for m in matches):
+        return rating
+    counting = [(link, activity) for link, activity in proven if link.type in chosen]
+    if any(m["verdict"] == "include" for m in matches):
+        if counting:
+            return rating
+        return rating.model_copy(update={
+            "rating": "None", "verdict": "exclude", "left_out_by_link": True, "rationale": rating.rationale + ("" if proven else " No type of link was proven.")})
+    if not counting:
+        return rating
+    first, activity = counting[0]
+    return rating.model_copy(update={
+        "rating": "Unclear", "verdict": "include", "activity_id": first.activity_id, "activity": activity, "source": _link_source(first),
+        "rationale": f"It counts because of its type of link: {link_names(link.type for link, _ in counting)}."})
+
+
+def _rating(run: RunManifest, matches: list[dict], reading: dict | None = None, company_links: dict | None = None, chosen: list[str] | None = None) -> CompanyRating:
+    """The best activity's rating, or the level of the company's reading. A company a person left out has none, whatever its other activities say.
+    `chosen`: the types of link that count; none: as the theme says."""
     decision, stored = _decision(matches), stored_reading(reading)
     read_level = _reading_level(matches, decision, stored)
     best = max(_in_matches(matches, decision) if read_level else matches, key=lambda m: (_RANK[_tier(m)], m["confidence"]))
-    return CompanyRating(
+    proven = _proven_links(matches, StoredLinks.model_validate(company_links) if company_links is not None else None)
+    return _counted_by_links(CompanyRating(
         company_id=best["company_id"], name=best["name"], run_id=run.run_id,
         rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
         rating=read_level or ("None" if decision == "left_out" else _tier(best)), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
-        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **_reading_numbers(stored))
+        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **_reading_numbers(stored),
+        links=None if proven is None else [RatingLink(type=link.type, activity=activity, source=_link_source(link)) for link, activity in proven]), matches, proven, chosen)
 
 
 def without_report(matches: list[dict]) -> bool:
@@ -155,14 +206,15 @@ def without_report(matches: list[dict]) -> bool:
     return bool(matches) and all(m.get("evidence_status") == "no_documents" for m in matches)
 
 
-def rated_companies(run_store: RunStore, runs: list[RunManifest]) -> list[CompanyRating]:
-    """One rating per company over the version's runs, without corrections, best rating first. A company without a report has none."""
+def rated_companies(run_store: RunStore, runs: list[RunManifest], links: list[str] | None = None) -> list[CompanyRating]:
+    """One rating per company over the version's runs, without corrections, best rating first. A company without a report has none.
+    `links`: the types of link that count; none: as the theme says."""
     newest: dict[str, CompanyRating] = {}
     for run in runs:
         for row in decided_results(run_store, run.run_id):
             matches = row.get("company_matches") or []
             if matches and not without_report(matches) and matches[0]["company_id"] not in newest:
-                newest[matches[0]["company_id"]] = _rating(run, matches, row.get("company_reading"))
+                newest[matches[0]["company_id"]] = _rating(run, matches, row.get("company_reading"), row.get("company_links"), links)
     return sorted(newest.values(), key=lambda r: (-_RANK[r.rating], r.name.casefold()))
 
 
@@ -172,34 +224,36 @@ def corrected(ratings: list[CompanyRating], workspace: ThemeWorkspace) -> list[C
     rows = []
     for row in ratings:
         entry = latest.get(row.company_id)
-        if entry is None or row.decision == "left_out" or entry["new_tier"] not in _RANK or entry["at"][:19] < row.rated_at[:19]:
+        if entry is None or row.decision == "left_out" or entry["new_tier"] not in _RANK or entry["at"][:19] < row.rated_at[:19] or entry.get("undone"):
             rows.append(row)
             continue
         if entry["new_tier"] == row.rating:  # an undone correction
             rows.append(row)
             continue
-        rows.append(row.model_copy(update={"rating": entry["new_tier"], "verdict": "exclude" if entry["new_tier"] == "None" else "include", "correction": Correction(
+        rows.append(row.model_copy(update={"rating": entry["new_tier"], "verdict": "exclude" if entry["new_tier"] == "None" else "include", "left_out_by_link": False, "correction": Correction(
             before=row.rating, reason=entry["rationale"], by=entry["actor"], non_public=entry.get("mnpi", False))}))
     return rows
 
 
-def ratings_now(run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace, left_out: Collection[str] = ()) -> list[CompanyRating]:
+def ratings_now(
+    run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace, left_out: Collection[str] = (), links: list[str] | None = None,
+) -> list[CompanyRating]:
     """The submitted or approved list as it was submitted; before that, what the runs and the people say now, without the companies
-    in `left_out`: the ones an applied filter left out (spec theme-lab-run-settings)."""
+    in `left_out`: the ones an applied filter left out (spec theme-lab-run-settings). `links`: the types of link that count, from the applied list."""
     if workspace.submitted_ratings is not None:
         return [CompanyRating.model_validate(row) for row in workspace.submitted_ratings]
-    rows = corrected(rated_companies(run_store, runs), workspace) if runs else []
+    rows = corrected(rated_companies(run_store, runs, links), workspace) if runs else []
     return [r for r in rows if r.company_id not in left_out]
 
 
-def ratings_before_filter(run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace) -> list[CompanyRating]:
+def ratings_before_filter(run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace, links: list[str] | None = None) -> list[CompanyRating]:
     """Every company with a rating, also the ones an applied filter left out. A submitted list has only the ones it was submitted with,
     so the others come from the runs and the corrections."""
-    now = ratings_now(run_store, runs, workspace)
+    now = ratings_now(run_store, runs, workspace, links=links)
     if workspace.submitted_ratings is None:
         return now
     submitted = {r.company_id for r in now}
-    return now + [r for r in corrected(rated_companies(run_store, runs), workspace) if r.company_id not in submitted]
+    return now + [r for r in corrected(rated_companies(run_store, runs, links), workspace) if r.company_id not in submitted]
 
 
 def workspace_of(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy) -> ThemeWorkspace:
@@ -228,17 +282,17 @@ def correct(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy, row: CompanyRat
         raise GovernanceError("The ratings wait for approval. Take them back before you change one.", 409)
     record_override(workspaces, workspace.taxonomy_id, OverrideRequest(
         expected_version=workspace.version, company_id=row.company_id, activity_id=row.activity_id, old_tier=row.rating,
-        new_tier=tier, rationale=reason, mnpi=non_public), actor=user)
+        new_tier=tier, rationale=reason, mnpi=non_public, undone=row.correction is not None and tier == row.correction.before), actor=user)
 
 
 def submit_ratings(
     workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, run_store: RunStore, runs: list[RunManifest], user: str,
-    left_out: Collection[str] = (),
+    left_out: Collection[str] = (), links: list[str] | None = None,
 ) -> None:
     if runs and runs[0].status in UNFINISHED:
         raise GovernanceError("The run is not finished, so the list is not complete.", 409)
     workspace = workspace_of(workspaces, taxonomy)  # read before the ratings: a correction in between makes this version stale
-    rows = ratings_now(run_store, runs, workspace, left_out)
+    rows = ratings_now(run_store, runs, workspace, left_out, links)
     still_open = sum(r.decision == "open" for r in rows)
     if still_open:
         raise GovernanceError(f"{still_open} unclear assignments are still to decide.", 409)
@@ -308,5 +362,6 @@ def export_ratings(workspace: ThemeWorkspace, taxonomy: Taxonomy, rows: list[Com
         ExportRow(
             company_id=r.company_id, name=r.name, isin=refs[r.company_id].isin or "", lei=refs[r.company_id].lei or "", exposure=r.rating, provenance=r.source.title if r.source else "",
             quote=r.source.quote if r.source else "", filing_url=(r.source.url or "") if r.source else "",
-            mnpi=r.correction is not None and r.correction.non_public, **readings.get(r.company_id, {}))
+            mnpi=r.correction is not None and r.correction.non_public, links="; ".join(LINK_NAMES[t] for t in LINK_TYPES if t in {link.type for link in r.links or []}),
+            **readings.get(r.company_id, {}))
         for r in rows if r.rating != "None"]))

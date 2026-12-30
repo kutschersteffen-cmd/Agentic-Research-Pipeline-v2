@@ -24829,6 +24829,12 @@
       "title": "Field Request Budget",
       "type": "integer"
      },
+     "link_types": {
+      "default": false,
+      "description": "Also name how each company is linked to the theme (makes it, supplies parts, runs it, holds a stake, develops it), with a quote: one more model call per company. Not with a deep-check or field-request budget.",
+      "title": "Link Types",
+      "type": "boolean"
+     },
      "passages": {
       "anyOf": [
        {
@@ -49952,6 +49958,11 @@
       "title": "Lei",
       "type": "string"
      },
+     "links": {
+      "default": "",
+      "title": "Links",
+      "type": "string"
+     },
      "mnpi": {
       "default": false,
       "title": "Mnpi",
@@ -50785,6 +50796,10 @@
       "title": "Company Reading",
       "type": "boolean"
      },
+     "link_types": {
+      "title": "Link Types",
+      "type": "boolean"
+     },
      "passages": {
       "title": "Passages",
       "type": "integer"
@@ -50802,7 +50817,8 @@
      "search_words",
      "passages",
      "reported_revenue",
-     "company_reading"
+     "company_reading",
+     "link_types"
     ],
     "title": "RunSettingsUsed",
     "type": "object"
@@ -51331,6 +51347,25 @@
       ],
       "title": "Decision"
      },
+     "left_out_by_link": {
+      "default": false,
+      "title": "Left Out By Link",
+      "type": "boolean"
+     },
+     "links": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/RatingLink"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Links"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -51491,6 +51526,29 @@
      "non_public"
     ],
     "title": "Correction",
+    "type": "object"
+   },
+   "RatingLink": {
+    "description": "A link of the company to the theme that its quote proves.",
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "source": {
+      "$ref": "#/components/schemas/RatingSource"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "activity",
+     "source"
+    ],
+    "title": "RatingLink",
     "type": "object"
    },
    "RatingSource": {
@@ -51962,7 +52020,8 @@
          "no_matching_chunks",
          "not_in_theme",
          "not_judged",
-         "left_out"
+         "left_out",
+         "link"
         ],
         "type": "string"
        },
@@ -52143,6 +52202,32 @@
       "title": "Industry Codes",
       "type": "array"
      },
+     "link_types": {
+      "default": true,
+      "title": "Link Types",
+      "type": "boolean"
+     },
+     "links": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "makes",
+          "supplies",
+          "uses",
+          "holds",
+          "develops"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Links"
+     },
      "passages": {
       "default": 12,
       "enum": [
@@ -52245,6 +52330,32 @@
       },
       "title": "Industry Codes",
       "type": "array"
+     },
+     "link_types": {
+      "default": true,
+      "title": "Link Types",
+      "type": "boolean"
+     },
+     "links": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "makes",
+          "supplies",
+          "uses",
+          "holds",
+          "develops"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Links"
      },
      "passages": {
       "default": 12,
