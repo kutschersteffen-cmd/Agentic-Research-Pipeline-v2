@@ -23,6 +23,8 @@ export function proposal(r: CompanyRating): string {
 
 /** Approve needs a level: an unclear or missing level is chosen with Override. */
 export const hasLevel = (r: CompanyRating) => r.rating !== "Unclear" && r.rating !== "None";
+/** Approve answers a company the run flagged, or approves the clear result of one nobody decided; a row a person corrected or the review keeps has their word already. */
+export const canApprove = (r: CompanyRating) => hasLevel(r) && (r.decision != null || (r.correction == null && !r.kept));
 export const NO_LEVEL = "ARP has no level for it. Choose one with Override.";
 
 /** The row to go to after `id` was decided: the next one that needs you, else the first one that does; none if `id` was the last. */

@@ -617,6 +617,11 @@ def _rating_of(t: ThemeBench, company_id: str) -> ratings.CompanyRating:
     return row
 
 
+def _forget_approval(t: ThemeBench, company_id: str) -> None:
+    """A person's word on a company replaces the approval of its clear result, and taking the word back does not bring the approval back."""
+    ClearStore(t.b.dsn).drop(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version), lambda c: c == company_id)
+
+
 def _assign(t: ThemeBench, row: ratings.CompanyRating, decision: str, comment: str) -> None:
     """Records `decision` on every flagged pair of the company."""
     for item in t.b.runs.read_review_queue(row.run_id):
@@ -637,6 +642,7 @@ def decide_assignment(company_id: str, body: AssignmentIn, t: ThemeBench = Depen
         "belongs": ("approve", "It belongs to the theme"), "left_out": ("reject", "Left out of the theme"), "open": ("escalate", "Decision undone"),
     }[body.decision]
     _assign(t, row, decision, f"{comment}: {body.note}" if body.note and body.decision != "open" else comment)
+    _forget_approval(t, company_id)
     return t.b.state(t.taxonomy)
 
 
@@ -663,6 +669,7 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
     if row.kept:  # a row the review keeps: the level of the draft takes the keep back
         layer, draft = t.b.primed(t.taxonomy)
         t.b.reviews.correct_kept(t.taxonomy, row, body.rating, body.reason, body.non_public, layer, draft, t.b.user.user_id)
+        _forget_approval(t, company_id)
         return t.b.state(t.taxonomy)
     workspace = ratings.workspace_of(t.b.workspaces, t.taxonomy)
     if row.decision == "open" and body.rating == "None":
@@ -675,6 +682,7 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
     ratings.correct(t.b.workspaces, t.taxonomy, row, body.rating, body.reason, body.non_public, t.b.user.user_id)
     if undoing and row.decision == "belongs" and ratings.set_by_correction(t.b.runs, row.run_id, company_id):
         _assign(t, row, "escalate", "Decision undone")
+    _forget_approval(t, company_id)
     return t.b.state(t.taxonomy)
 
 
@@ -682,10 +690,14 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
 def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     t.b.reviews.guard(t.taxonomy)
     layer = t.b.layer(t.taxonomy)
-    approvals, decided = ClearStore(t.b.dsn).get(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version)), clear.decided_in(layer)
-    ratings.submit_ratings(
-        t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy), layer,
-        lambda rows: clear.counts(rows, "draft", approvals, decided)[0])
+    decided = clear.decided_in(layer)
+
+    def submit(approvals: clear.ClearDoc) -> None:
+        ratings.submit_ratings(
+            t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy), layer,
+            lambda rows: clear.counts(rows, "draft", approvals, decided)[0])
+
+    ClearStore(t.b.dsn).hold(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version), submit)  # nobody takes an approval back while the list is submitted
     if layer is not None:  # the changes are fixed from here on
         t.b.reviews.freeze(t.taxonomy, layer.view(None))
     return t.b.state(t.taxonomy)
@@ -843,6 +855,8 @@ def decide_review(
     t.b.reviews.ensure_changeable(t.b.reviews.get(t.taxonomy, review_id), t.taxonomy)
     layer, _ = t.b.primed(t.taxonomy)
     t.b.reviews.decide(t.taxonomy, review_id, body.answers, layer, t.b.user.user_id)
+    answered = {layer.canon(c) for c in body.answers}
+    ClearStore(t.b.dsn).drop(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version), lambda c: layer.canon(c) in answered)
     return _review_view(t, portfolios, review_id)
 
 
@@ -884,5 +898,6 @@ def approve_clear_results(body: ClearIn, t: ThemeBench = Depends(theme_bench)) -
         raise HTTPException(409, "The run is not finished, so the list is not complete.")
     ratings.ensure_draft(ratings.workspace_of(t.b.workspaces, t.taxonomy))
     _, rows, decided, key = _clear_groups(t)
-    ClearStore(t.b.dsn).set(key, rows, body.company_ids, body.approved, t.b.user.user_id, decided)
+    ClearStore(t.b.dsn).set(
+        key, rows, body.company_ids, body.approved, t.b.user.name, decided, lambda: ratings.ensure_draft(ratings.workspace_of(t.b.workspaces, t.taxonomy)))
     return _clear_groups(t)[0]

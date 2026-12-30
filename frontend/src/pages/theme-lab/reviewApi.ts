@@ -37,6 +37,10 @@ export async function decide(t: ThemeRef, row: CompanyRating, verdict: Verdict):
     await correctRating(t, id, { rating: verdict.level, reason: verdict.reason, non_public: false });
     return () => correctRating(t, id, { rating: row.rating, reason: UNDONE, non_public: false });
   }
+  if (verdict.kind === "approve" && row.decision == null) { // a result nobody had to decide: what is approved is the clear result, and the note has no decision to go with
+    await setClear(t, [id], true);
+    return () => setClear(t, [id], false);
+  }
   if (verdict.kind === "approve") {
     if (row.decision === "left_out") await assign(t, id, "open");
     await assign(t, id, "belongs", verdict.note);

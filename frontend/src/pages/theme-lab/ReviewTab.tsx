@@ -8,7 +8,7 @@ import { Way } from "../theme-builder/StageLists";
 import { PAGES, searchHref } from "../theme-builder/address";
 import { Failure, Field, ListWindow, Loading, Note, Section, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
 import { refOf, useRatings, useRunView, useStages, useThemeAction, type CompanyRating, type ThemeState } from "../theme-builder/themeApi";
-import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, hasLevel, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
+import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, canApprove, hasLevel, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
 import { decide, setClear, useClear, type ClearGroup, type Verdict } from "./reviewApi";
 
 const TITLE = PAGES[2][1];
@@ -51,16 +51,17 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
   const editable = canEdit && (theme.ratings.state === "draft" || theme.ratings.state === "sent_back");
   const { clear_open: clearOpen, points_open: pointsOpen } = theme.ratings;
 
+  /** Another company is picked: what was typed for the one before belongs to it, so it goes. */
+  const go = (id: string) => { setOverriding(false); setNote(""); pick(id); };
+
   const undo = useThemeAction((back: () => Promise<unknown>) => back());
   const record = useThemeAction(async ({ row, verdict }: { row: CompanyRating; verdict: Verdict }) => ({ row, verdict, back: await decide(ref, row, verdict) }), ({ row, verdict, back }) => {
     const after = nextOpen(rows, row.company_id);
     setSaid({ text: `${VERB[verdict.kind]} ${row.name}.`, undo: () => undo.mutate(back) });
-    setOverriding(false);
-    setNote("");
-    if (after) pick(after); else close();
+    if (after) go(after); else { setOverriding(false); setNote(""); close(); }
   });
   const bulk = useThemeAction(async ({ chosen, kind }: { chosen: CompanyRating[]; kind: "approve" | "reject" }) => {
-    const doable = chosen.filter((r) => kind === "reject" || hasLevel(r));
+    const doable = chosen.filter((r) => kind === "reject" || canApprove(r));
     for (const row of doable) await decide(ref, row, { kind, note: "" });
     return { skipped: chosen.length - doable.length };
   }, ({ skipped }) => {
@@ -77,11 +78,11 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
   const way = row ? entries.find((c) => c.company_id === row.company_id) : undefined;
   const without = run.data?.rows.filter((r) => r.status === "no_report").length ?? 0;
   const busy = record.isPending || bulk.isPending;
-  const verdict = (kind: "approve" | "reject") => row && editable && !busy && (kind === "reject" || hasLevel(row)) && record.mutate({ row, verdict: { kind, note: note.trim() } });
+  const verdict = (kind: "approve" | "reject") => row && editable && !busy && (kind === "reject" || canApprove(row)) && record.mutate({ row, verdict: { kind, note: note.trim() } });
   useKeys({
     a: () => verdict("approve"), r: () => verdict("reject"), e: () => { if (row && editable) setOverriding(true); },
-    ArrowDown: () => { const next = neighbour(shown, picked ?? undefined, 1); if (next) pick(next); },
-    ArrowUp: () => { const next = neighbour(shown, picked ?? undefined, -1); if (next) pick(next); },
+    ArrowDown: () => { const next = neighbour(shown, picked ?? undefined, 1); if (next) go(next); },
+    ArrowUp: () => { const next = neighbour(shown, picked ?? undefined, -1); if (next) go(next); },
   });
 
   if (!ratings.data) return <StepPage title={TITLE} theme={theme} question={QUESTION}>{ratings.error ? <Failure of={ratings.error} /> : <Loading />}</StepPage>;
@@ -105,7 +106,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
             <button type="button" className="secondary" disabled={busy} onClick={() => bulk.mutate({ chosen: rows.filter((r) => checked.has(r.company_id)), kind: "reject" })}>Reject {checked.size}</button>
           </div>
         )}
-      </>}>{(found) => (
+      </>}>{(found) => found.length === 0 ? null : (
         <table className="tb-table phone-rows" aria-label="Companies to review">
           <thead><tr>
             {editable && <th className="tb-w-check"><span className="visually-hidden">Select</span></th>}
@@ -115,7 +116,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
             {found.map((r) => (
               <tr key={r.company_id} aria-selected={picked === r.company_id}>
                 {editable && <td><input type="checkbox" aria-label={`Select ${r.name}`} checked={checked.has(r.company_id)} onChange={(e) => setChecked((now) => { const next = new Set(now); if (e.target.checked) next.add(r.company_id); else next.delete(r.company_id); return next; })} /></td>}
-                <td className="tb-company"><button type="button" className="link-button" onClick={() => { setOverriding(false); setNote(""); pick(r.company_id); }}><strong>{r.name}</strong></button></td>
+                <td className="tb-company"><button type="button" className="tl-pick" onClick={() => go(r.company_id)}><strong>{r.name}</strong></button></td>
                 <td data-label="ARP proposes">{proposal(r)}</td>
                 <td className="tb-w-confidence" data-label="Confidence">{r.not_read ? "–" : <ConfidenceBadge value={r.confidence} />}</td>
                 <td data-label="Decision"><ReviewTag of={r} /></td>
@@ -131,7 +132,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
         {(clear.data ?? []).filter((g) => g.companies.length > 0).map((g) => (
           <Group key={g.group} group={g} editable={editable} busy={approveGroup.isPending} seeing={seeing === g.group} rows={rows}
             onSee={() => setSeeing(seeing === g.group ? null : g.group)} onApprove={(ids, approved) => approveGroup.mutate({ ids, approved })}
-            onCorrect={(id) => { setOverriding(true); pick(id); }} />
+            onCorrect={(id) => { go(id); setOverriding(true); }} />
         ))}
         {without > 0 && <p className="muted">{count(without, "company has", "companies have")} no report. {without === 1 ? "It is" : "They are"} not part of the list.</p>}
       </Section>
@@ -144,7 +145,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
       )}
 
       {row && (
-        <SidePanel title={row.name} onClose={() => { close(); setOverriding(false); }}>
+        <SidePanel title={row.name} onClose={() => { close(); setOverriding(false); setNote(""); }}>
           <p>ARP proposes: {proposal(row)}.{!row.not_read && ` Confidence ${Math.round(row.confidence * 100)}%.`}</p>
           {row.decided_by && <p>{row.decision === "left_out" ? "Rejected" : "Approved"} by {row.decided_by}{row.note ? `: “${row.note}”` : "."}</p>}
           {row.correction && <p>Overridden by {row.correction.by}: from {EXPOSURE[row.correction.before]} to {EXPOSURE[row.rating]}. Reason: “{row.correction.reason}”</p>}
@@ -157,7 +158,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
               <Field label="Note"><textarea rows={3} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} /></Field>
               {!hasLevel(row) && <p className="muted">{NO_LEVEL}</p>}
               <div className="tb-actions">
-                <button type="button" disabled={busy || !hasLevel(row)} aria-keyshortcuts="A" onClick={() => verdict("approve")}><Icon name="Approve" />Approve <kbd>A</kbd></button>
+                <button type="button" disabled={busy || !canApprove(row)} aria-keyshortcuts="A" onClick={() => verdict("approve")}><Icon name="Approve" />Approve <kbd>A</kbd></button>
                 <button type="button" className="secondary" disabled={busy} aria-keyshortcuts="E" onClick={() => setOverriding(true)}><Icon name="Edit" />Override <kbd>E</kbd></button>
                 <button type="button" className="secondary" disabled={busy} aria-keyshortcuts="R" onClick={() => verdict("reject")}><Icon name="Reject" />Reject <kbd>R</kbd></button>
               </div>

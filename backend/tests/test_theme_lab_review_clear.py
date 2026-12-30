@@ -59,7 +59,7 @@ def test_a_list_is_submitted_only_after_every_clear_result_is_approved(lab):  # 
 def test_the_approval_shows_who_and_when_and_can_be_taken_back(lab):
     state = the_run(lab)
     shown = {c["company_id"]: c for g in approve(lab, state, "NEL") for c in g["companies"]}
-    assert shown["NEL"]["approved_by"] == "ana" and shown["NEL"]["approved_at"] and shown["SUN"]["approved_by"] is None
+    assert shown["NEL"]["approved_by"] == "Ana" and shown["NEL"]["approved_at"] and shown["SUN"]["approved_by"] is None
     assert lab.call("GET", at(state))["ratings"]["clear_open"] == 2
     approve(lab, state, "NEL", approved=False)
     assert lab.call("GET", at(state))["ratings"]["clear_open"] == 3
@@ -144,3 +144,30 @@ def test_an_open_company_cannot_be_corrected_to_none(lab):  # AC-97
     assert lab.call("POST", f"{at(state)}/ratings/GHS/correction", {"rating": "None", "reason": "No"}, 422)["detail"] == "Reject the company instead."
     row = next(r for r in lab.call("GET", f"{at(state)}/ratings") if r["company_id"] == "GHS")
     assert (row["decision"], row["correction"]) == ("open", None)
+
+
+def test_an_approval_does_not_come_back_when_a_correction_is_undone(lab):  # AC-91
+    state = the_run(lab)
+    approve(lab, state, "NEL")
+    lab.call("POST", f"{at(state)}/ratings/NEL/correction", {"rating": "Low", "reason": "Smaller", "non_public": False})
+    lab.call("POST", f"{at(state)}/ratings/NEL/correction", {"rating": "High", "reason": "Undone", "non_public": False})
+    assert groups(lab, state)["in_theme"] == ["NEL"]
+    assert all(c["approved_by"] is None for g in lab.call("GET", f"{at(state)}/clear") for c in g["companies"] if c["company_id"] == "NEL")
+
+
+def test_an_approval_does_not_come_back_when_a_decision_is_undone(lab):
+    state = the_run(lab)
+    approve(lab, state, "NEL")
+    lab.call("POST", f"{at(state)}/companies/NEL/assignment", {"decision": "left_out"}, status=409)  # the run was sure: nothing to decide
+    approve(lab, state, "NEL", approved=False)
+    lab.call("POST", f"{at(state)}/ratings/NEL/correction", {"rating": "Low", "reason": "Smaller", "non_public": False})
+    approve(lab, state, "SUN")
+    lab.call("POST", f"{at(state)}/ratings/SUN/correction", {"rating": "Low", "reason": "A link", "non_public": False})
+    lab.call("POST", f"{at(state)}/ratings/SUN/correction", {"rating": "None", "reason": "Undone", "non_public": False})
+    assert next(c for g in lab.call("GET", f"{at(state)}/clear") for c in g["companies"] if c["company_id"] == "SUN")["approved_by"] is None
+
+
+def test_a_group_shows_the_name_of_who_approved(lab):  # AC-105
+    state = the_run(lab)
+    approve(lab, state, "NEL")
+    assert next(c for g in lab.call("GET", f"{at(state)}/clear") for c in g["companies"] if c["company_id"] == "NEL")["approved_by"] == ANA.name

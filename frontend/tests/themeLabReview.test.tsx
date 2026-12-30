@@ -76,6 +76,39 @@ describe("Review", () => {
     expect(screen.queryByRole("row", { name: /Nel ASA/ })).toBeNull();
   });
 
+  it("keeps Next: Result off while only clear results are open", async () => {
+    answers[`GET ${T}/ratings`] = [A];
+    show(theme(0, 3));
+    expect(await screen.findByRole("heading", { name: "Nothing left to review" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Next: Result" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("table", { name: "Companies to review" })).toBeNull();
+    expect(screen.getByText("Nothing needs a decision.")).toBeTruthy();
+  });
+
+  it("approves the clear result of a company that nobody had to decide, with the key A under All", async () => {
+    show(theme(1, 3));
+    fireEvent.click(await screen.findByRole("button", { name: /^All/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Nel ASA" }));
+    fireEvent.keyDown(document.body, { key: "a" });
+    expect(await sent(`PUT ${T}/clear`)).toEqual({ company_ids: ["NEL"], approved: true });
+    expect(calls.some((c) => c.what.endsWith("/assignment"))).toBe(false);
+    const toast = (await screen.findByText("Approved Nel ASA.")).closest(".toast") as HTMLElement;
+    fireEvent.click(within(toast).getByRole("button", { name: /Undo/ }));
+    await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/clear`).map((c) => (c.body as { approved: boolean }).approved)).toEqual([true, false]));
+  });
+
+  it("does not carry a typed note to the company the arrow key picks next", async () => {
+    show(theme(1, 3));
+    fireEvent.click(await screen.findByRole("button", { name: /^All/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Green Hydrogen Systems" }));
+    const note = await screen.findByLabelText("Note");
+    fireEvent.change(note, { target: { value: "Pilot plant only" } });
+    (note as HTMLTextAreaElement).blur();
+    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+    expect(await screen.findByRole("heading", { name: "Nel ASA" })).toBeTruthy();
+    expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe("");
+  });
+
   it("approves with the note, and a toast offers Undo", async () => {
     show(theme(1, 3));
     fireEvent.click(await screen.findByRole("button", { name: "Green Hydrogen Systems" }));
@@ -173,6 +206,15 @@ describe("Result", () => {
     cleanup();
     render(<Preliminary theme={theme(7, 0)} />);
     expect(screen.getByRole("status").textContent).toContain("Preliminary. 7 points are open.");
+    cleanup();
+    render(<Preliminary theme={theme(1, 0)} />);
+    expect(screen.getByRole("status").textContent).toContain("Preliminary. 1 point is open.");
+    cleanup();
+    render(<Preliminary theme={theme(0, 1)} />);
+    expect(screen.getByRole("status").textContent).toContain("Preliminary. 1 clear result is open.");
+    cleanup();
+    render(<Preliminary theme={theme(1, 1)} />);
+    expect(screen.getByRole("status").textContent).toContain("Preliminary. 1 point and 1 clear result are open.");
     cleanup();
     render(<Preliminary theme={theme(0, 0)} />);
     expect(screen.queryByRole("status")).toBeNull();

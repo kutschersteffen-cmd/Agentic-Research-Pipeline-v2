@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -22,6 +22,7 @@ NAMESPACE = "theme_lab_clear"
 Group = Literal["in_theme", "no_link", "not_found"]
 GROUPS: tuple[Group, ...] = ("in_theme", "no_link", "not_found")
 _IN_THEME = {"High", "Medium", "Low"}
+T = TypeVar("T")
 
 
 class Approval(BaseModel):
@@ -116,16 +117,39 @@ class ClearStore:
         stored = self._repo.get_many(keys)
         return {k: ClearDoc.model_validate(stored.get(k) or {}) for k in keys}
 
+    def hold(self, key: str, work: Callable[[ClearDoc], T]) -> T:
+        """Runs `work` with the approvals while nobody can change them: a submit reads them here, so a take-back cannot slip in between."""
+        done: list[T] = []
+
+        def keep(stored: dict | None) -> dict:
+            done.append(work(ClearDoc.model_validate(stored or {})))
+            return stored or {}
+
+        self._repo.update(key, keep)
+        return done[0]
+
+    def drop(self, key: str, matches: Callable[[str], bool]) -> None:
+        """Forgets the approvals of the companies that `matches`: a person's word on a company (a decision, a correction, an answer of the review, or
+        taking one back) replaces an approval of the result, which must not come back when that word is undone."""
+        def edit(stored: dict | None) -> dict:
+            doc = ClearDoc.model_validate(stored or {})
+            doc.approvals = {c: a for c, a in doc.approvals.items() if not matches(c)}
+            return doc.model_dump(mode="json")
+
+        self._repo.update(key, edit)
+
     def set(
         self, key: str, rows: list[CompanyRating], company_ids: Collection[str], approved: bool, user: str, decided: Callable[[str], bool] = lambda _id: False,
+        guard: Callable[[], None] = lambda: None,
     ) -> ClearDoc:
-        """Approves these companies, or takes the approval back. Nothing is stored if one of them is in no group."""
+        """Approves these companies, or takes the approval back. Nothing is stored if one of them is in no group. `guard` runs under the lock and may refuse."""
         by_id = {r.company_id: r for r in rows if group_of(r) is not None and not decided(r.company_id)}
         if any(c not in by_id for c in company_ids):
             raise GovernanceError("The results have changed. Look at them again.", 422)
         at = datetime.now(UTC).isoformat()
 
         def edit(stored: dict | None) -> dict:
+            guard()
             doc = ClearDoc.model_validate(stored or {})
             for company_id in company_ids:
                 if approved:
