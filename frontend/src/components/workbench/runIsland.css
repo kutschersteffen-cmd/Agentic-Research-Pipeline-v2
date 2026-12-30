@@ -1,8 +1,10 @@
-/* The island of the background work (RunIsland): it floats, so it is round and has a shadow; the list opens in its place. */
-.run-island { position: fixed; z-index: 70; bottom: 16px; left: calc(50% + var(--nav-w) / 2); display: grid; justify-items: center; width: max-content; max-width: calc(100vw - 24px); translate: -50% 0; transition: opacity var(--dur) var(--ease); }
+/* The island of the background work (RunIsland): it floats, so it is round and has a shadow; the list opens in its place. It stands in the
+   middle of the page's column and is no wider, so it never lies over the buttons of a panel beside it. */
+#main { anchor-name: --page; }
+.run-island { position: fixed; z-index: 70; bottom: 16px; left: anchor(--page center, calc(50% + var(--nav-w) / 2)); display: grid; justify-items: center; width: max-content; max-width: calc(anchor-size(--page width, 100vw) - 24px); translate: -50% 0; transition: opacity var(--dur) var(--ease); }
 .run-island[data-high] { bottom: 208px; } /* above the chat box */
 .run-island[data-covered] { top: 52px; bottom: auto; }
-:root:root .run-island-body { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 44px; max-width: min(420px, 100vw - 24px); margin: 0; padding: 0 18px; border: 1px solid var(--arp-ghostEdge); border-radius: 22px; background: var(--arp-rail); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font: 400 14px/20px var(--font-sans); text-align: left; }
+:root:root .run-island-body { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 44px; max-width: min(420px, 100%); margin: 0; padding: 0 18px; border: 1px solid var(--arp-ghostEdge); border-radius: 22px; background: var(--arp-rail); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font: 400 14px/20px var(--font-sans); text-align: left; }
 :root:root button.run-island-body:hover { background: var(--arp-hover); }
 .run-island-body b { overflow: hidden; color: var(--arp-ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .run-island-body > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -25,10 +27,11 @@
 .run-island-list ul + h2 { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--arp-line); }
 .run-island-list li a { display: grid; gap: 2px; padding: 8px; border-radius: var(--r-sm); color: var(--arp-ink2); font-size: 13px; font-weight: 400; line-height: 18px; text-decoration: none; }
 .run-island-list li a:hover { background: var(--arp-hover); }
+@media (max-width: 1100px) { :root:has(.toasts > .toast) .run-island { margin-bottom: 88px; } } /* a page has a message of its own: both can be read */
 @media (max-width: 759px) {
   .run-island, .run-island[data-high] { bottom: 68px; left: 50%; } /* above the bar at the bottom */
   .run-island[data-high] { display: none; } /* between the chat box and the title there is room for the answer only */
-  .run-island[data-high]:has(.run-island-news) { display: grid; top: 52px; bottom: auto; }
+  .run-island[data-high]:has(.run-island-news) { display: grid; top: 104px; bottom: auto; } /* below the buttons under the page bar */
   .run-island[data-covered] { top: 52px; bottom: auto; }
   .run-island[data-away] { opacity: 0; pointer-events: none; }
 }

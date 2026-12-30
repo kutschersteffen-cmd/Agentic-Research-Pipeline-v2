@@ -410,7 +410,7 @@ function App() {
           phone={phone}
         />
       </div>
-      <RunIsland running={watch.running} ended={watch.ended} news={watch.news} onSeen={watch.onSeen} high={/^\/agent(\/|$)/.test(location.pathname)} covered={panel.shown && !panel.docked} />
+      <RunIsland running={watch.running} ended={watch.ended} news={watch.news} onSeen={watch.onSeen} high={onAgent || (active === "argus" && route.params[0] === "desk")} covered={panel.shown && !panel.docked} />
       <KeyShortcuts pageKeys={pageKeys} />
       {paletteOpen && (
         <CommandPalette

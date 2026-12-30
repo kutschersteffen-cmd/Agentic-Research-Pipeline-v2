@@ -35,6 +35,7 @@ export function RunIsland({ running, ended, news, onSeen, high, covered = false 
   const [held, setHeld] = useState(false);
   const scrolling = useScrolling();
   const box = useRef<HTMLDivElement>(null);
+  const inside = useRef(false); // the focus is in the island
   useAway(open, box, setOpen);
   const seen = useRef(onSeen);
   seen.current = onSeen;
@@ -44,20 +45,22 @@ export function RunIsland({ running, ended, news, onSeen, high, covered = false 
     return () => clearTimeout(timer);
   }, [news, held]);
   const there = (running.length > 0 && !covered) || news !== null;
-  // The list goes when a run is over: else it would open by itself, and take the focus, with the next run. No blur tells that its focus went.
+  // The list goes when a run is over: else it would open by itself with the next run. What had the focus may be gone with it, and no blur tells
+  // so: then the focus goes to the island's button, or to the page.
   useEffect(() => {
-    if (there && !news) return;
-    setOpen(false);
+    if (!there || news) setOpen(false);
+    if (inside.current && document.activeElement === document.body) (box.current?.querySelector<HTMLElement>(":scope > button") ?? document.getElementById("main"))?.focus();
     setHeld(box.current?.contains(document.activeElement) ?? false);
-  }, [there, news]);
+  }, [there, news, open]);
   const one = running.length === 1 ? running[0] : null;
   const onBlur = (e: FocusEvent) => {
+    inside.current = false;
     setHeld(false);
     if (e.relatedTarget && !box.current?.contains(e.relatedTarget)) setOpen(false);
   };
   return (
     <div className="run-island" data-high={high || undefined} data-covered={covered || undefined} data-away={(scrolling && !news && !open) || undefined} ref={box}
-      onPointerMove={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={onBlur}>
+      onPointerMove={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => { inside.current = true; setHeld(true); }} onBlur={onBlur}>
       <div role="status">
         {news && (
           <div className="run-island-body run-island-news" data-failed={news.failed || undefined}>

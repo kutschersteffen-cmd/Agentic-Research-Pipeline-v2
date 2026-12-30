@@ -122,6 +122,21 @@ describe("the island", () => {
     expect(seen).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
+  it("gives the focus back to its button, and to the page when it is gone", () => {
+    const more = { ended: [], onSeen: () => undefined, high: false };
+    render(<main id="main" tabIndex={-1} />);
+    const { rerender } = island({ running: [run("a")] });
+    fireEvent.click(screen.getByRole("button"));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(document.activeElement!);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /background work/ }));
+    fireEvent.click(document.activeElement!);
+    rerender(<RunIsland running={[]} news={{ text: "Done.", href: "#/theme/a", failed: false }} {...more} />);
+    expect(document.activeElement?.id).toBe("main");
+    act(() => screen.getByRole("button", { name: "Dismiss" }).focus());
+    rerender(<RunIsland running={[run("b")]} news={null} {...more} />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /background work/ }));
+  });
   it("says that a run is over and goes after a while; a failed one stays until it is dismissed", () => {
     vi.useFakeTimers();
     const seen = vi.fn();
