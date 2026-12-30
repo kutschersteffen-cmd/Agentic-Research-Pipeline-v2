@@ -43,13 +43,14 @@ function useRefresh() {
   };
 }
 
-/** Runs one of `actions` and shows its answer; in the lists the new lead stands at once, not only when they are read again. */
-export function useEngagementChange(id: string) {
+/** Runs one of `actions` and shows its answer, which names its engagement: one hook may serve several. In the lists the new lead stands at once, not only when they are read again. */
+export function useEngagementChange() {
   const cache = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: (send: () => Promise<OnePage>) => send(),
     onSuccess: (page) => {
+      const id = page.engagement_id;
       cache.setQueryData(pageKey(id), page);
       cache.setQueriesData<Row[]>({ queryKey: [...DESK, "engagements"] }, (rows) => rows?.map((r) => (r.engagement_id === id ? { ...r, lead: page.lead } : r)));
       refresh(pageKey(id));

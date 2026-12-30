@@ -7,7 +7,7 @@ import { useFields } from "./useFields";
 export function GoalForm({ page, onDone }: { page: OnePage; onDone: () => void }) {
   const before = { goal: page.goal ?? "", until: page.objective?.target_date ?? "" };
   const { form, bind } = useFields({ ...before, measured_by: page.objective?.measured_by ?? "", lead: page.lead ?? "", reason: "" });
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   const changes = !!page.objective && (form.goal.trim() !== before.goal || form.until !== before.until);
   return (
     <DeskForm title={page.purpose === "information" ? "Turn into an engagement" : "Edit goal"} save="Save" pending={save.isPending} error={save.error} onCancel={onDone}

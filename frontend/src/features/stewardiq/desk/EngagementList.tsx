@@ -71,14 +71,16 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
   const board = state === "open" && params.get("view") === "board";
   const setView = (view: "list" | "board") => setParams((p) => { const next = new URLSearchParams(p); if (view === "board") next.set("view", "board"); else next.delete("view"); return next; }, { replace: true });
   const [said, setSaid] = useState<Said | null>(null);
-  const [handed, setHanded] = useState(""); // the engagement whose hand-over `Undo` takes back
-  const back = useEngagementChange(handed);
+  const back = useEngagementChange();
   const leadChanged = (row: Row, before: string, now: string) => {
-    setHanded(row.engagement_id);
-    setSaid({ text: `${now} leads ${row.company} now.`, undo: before ? () => undo.current(row, before) : undefined });
+    setSaid({ text: `${now} leads ${row.company} now.`, undo: before ? () => undo(row, before) : undefined });
   };
-  const undo = useRef((_row: Row, _lead: string) => {});
-  undo.current = (row, lead) => back.mutate(() => actions.handOver(row.engagement_id, { lead, note: null }), { onError: (err) => setSaid({ text: `${row.company} could not be given back to ${lead}: ${detailOf(err)}`, lasting: true }) });
+  // Told from the request: the callbacks of `mutate` run for the last call only.
+  const undo = (row: Row, lead: string) => back.mutate(() => actions.handOver(row.engagement_id, { lead, note: null }).catch((err: unknown) => {
+    setSaid({ text: `${row.company} could not be given back to ${lead}: ${detailOf(err)}`, lasting: true });
+    throw err;
+  }));
+  const namesOpen = useRef(false); // the click that closes an open list of names opens no engagement
   const names = me?.role === "viewer" ? null : [...new Set([...rows.map((e) => e.lead), me?.name].filter((n): n is string => !!n))];
   const led = rows.filter((e) => leads === "all" || e.lead === me?.name);
   const escalated = (e: Row) => e.escalation.length > 0;
@@ -101,11 +103,11 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
       {picked.length === 0 && state === "closed" && show === "all" && leads === "all" ? <EmptyCard title="No closed engagement yet" text="An engagement moves here when all its goals are done." />
         : picked.length === 0 ? <p className="muted">{show !== "all" ? "None." : leads === "mine" ? "None that you lead." : "None yet."}</p> : board ? <EngagementBoard rows={shown} /> : (
         <div className="scroll-box" tabIndex={0} role="region" aria-label="Engagements">
-          <table className="co-table dk-table" data-list={state}>
+          <table className="co-table dk-table" data-list={state} onPointerDownCapture={(event) => { namesOpen.current = !!event.currentTarget.querySelector("[aria-expanded=true]"); }}>
             <thead><tr>{COLUMNS[state].filter(has).map((name) => <th key={name} scope="col" className={state === "open" && (name === "Theme" || name === "Lead") ? "dk-wide" : undefined}>{name}</th>)}</tr></thead>
             <tbody>
               {shown.map((e) => (
-                <tr key={e.engagement_id} onClick={(event) => { if (!(event.target as HTMLElement).closest("a, button, .ui-layer")) void navigate(engagementPath(e.engagement_id).slice(1)); }}>
+                <tr key={e.engagement_id} onClick={(event) => { if (!namesOpen.current && !(event.target as HTMLElement).closest("a, button, .ui-layer")) void navigate(engagementPath(e.engagement_id).slice(1)); }}>
                   <td><a href={engagementPath(e.engagement_id)}>{e.company}</a></td>
                   <td className="dk-of dk-goal-cell">{goalText(e)}<Marks escalated={state === "open" && escalated(e)} vote={votes(e)} /></td>
                   {state === "open" ? <OpenCells row={e} has={has} leads={names} onLead={leadChanged} onRefused={(row, why) => setSaid({ text: `The lead of ${row.company} was not changed: ${why}`, lasting: true })} /> : <ClosedCells row={e} />}

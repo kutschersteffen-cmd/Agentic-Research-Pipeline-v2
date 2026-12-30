@@ -15,7 +15,7 @@ export function CheckForm({ engagementId, promise, onDone }: { engagementId: str
   const [evidence, setEvidence] = useState("");
   const [rest, setRest] = useState("");
   const [due, setDue] = useState("");
-  const save = useEngagementChange(engagementId);
+  const save = useEngagementChange();
   const body = { evidence, ...(kept === "partly" && { rest, rest_due: due }) };
   return (
     <DeskForm title="Check the promise" save="Save" pending={save.isPending} error={save.error} onCancel={onDone}

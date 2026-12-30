@@ -6,7 +6,7 @@ import { RecordCheck } from "./RecordCheck";
 
 /** The joint engagement on the page: waiting until compliance has checked it, then with the name of the checker. */
 export function Joint({ page, joint, mayChange, onChange }: { page: OnePage; joint: NonNullable<OnePage["joint"]>; mayChange: boolean; onChange: () => void }) {
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   return (
     <section>
       <h2>Joint engagement</h2>

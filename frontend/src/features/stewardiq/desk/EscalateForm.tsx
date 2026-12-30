@@ -11,7 +11,7 @@ const NOTES: Partial<Record<EscalationStep, string>> = { vote_against_management
 export function EscalateForm({ page, onDone }: { page: OnePage; onDone: () => void }) {
   const [step, setStep] = useState<EscalationStep | null>(null);
   const { form, bind } = useFields({ reason: "", agreed_with: "", next_step: "", next_step_due: "" });
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   const steps = nextEscalations(page.escalation_stage);
   return (
     <DeskForm title="Escalate" save={steps.length ? "Save" : undefined} pending={save.isPending} error={save.error} onCancel={onDone}

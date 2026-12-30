@@ -14,12 +14,12 @@ const byGroup = <T extends string>(options: Option<T>[]) => {
 
 /** A list to pick one of. Inside a `<label>` it takes its name from there, else from `name`. `quiet`: a value in a table row that can be
  * changed there; it looks like the text of the row until the pointer or the focus is on it. */
-export function Select<T extends string>({ name, id, value, options, disabled, quiet, onChange }: {
-  name?: string; id?: string; value: T; options: Option<T>[]; disabled?: boolean; quiet?: boolean; onChange: (value: T) => void;
+export function Select<T extends string>({ name, id, value, options, disabled, busy, quiet, onChange }: {
+  name?: string; id?: string; value: T; options: Option<T>[]; disabled?: boolean; /** Not to be changed for a moment; unlike `disabled` it keeps the focus. */ busy?: boolean; quiet?: boolean; onChange: (value: T) => void;
 }) {
   const { place, portal } = useListLayer();
   return (
-    <Base.Root value={value} items={options} disabled={disabled} modal={false} onValueChange={(v) => { if (v !== null) onChange(v); }}>
+    <Base.Root value={value} items={options} disabled={disabled} readOnly={busy} modal={false} onValueChange={(v) => { if (v !== null) onChange(v); }}>
       <Base.Trigger id={id} aria-label={name} className={quiet ? "ui-select ui-quiet" : "ui-select"}><Base.Value /></Base.Trigger>
       {place}
       <Base.Portal {...portal}>

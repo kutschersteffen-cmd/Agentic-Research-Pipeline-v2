@@ -283,6 +283,39 @@ describe("the ideas of December 2026", () => {
     expect(await screen.findByText("Alpha Steel could not be given back to Ana: Closed meanwhile.")).toBeTruthy();
     expect(sent.map(([, path, body]) => [path, body.lead])).toEqual([["/e1/hand-over", "Ben"], ["/e1/hand-over", "Ana"]]);
   });
+  it("puts a slow Undo on its own engagement, and tells its refusal after a later change", async () => {
+    open();
+    await pickIn(await screen.findByRole("combobox", { name: "Lead of Beta Power" }), "Ana");
+    await screen.findByText("Ana leads Beta Power now.");
+    const answered = vi.mocked(fetch);
+    const answers: ((r: Response) => void)[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => (new Request(input, init).method === "GET" ? answered(input, init) : new Promise<Response>((done) => answers.push(done))));
+    press("Undo");
+    await waitFor(() => expect(answers.length).toBe(1));
+    await pickIn(screen.getByRole("combobox", { name: "Lead of Alpha Steel" }), "Ben");
+    await waitFor(() => expect(answers.length).toBe(2));
+    answers[1](json({ ...PAGE, lead: "Ben" }));
+    await screen.findByText("Ben leads Alpha Steel now.");
+    press("Undo");
+    await waitFor(() => expect(answers.length).toBe(3));
+    answers[0](json({ detail: "Closed meanwhile." }, 409));
+    expect(await screen.findByText("Beta Power could not be given back to Ben: Closed meanwhile.")).toBeTruthy();
+    press("Dismiss");
+    expect(screen.queryByText(/could not be given back/)).toBeNull();
+  });
+  it("opens no engagement with the click that closes the list of names", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("combobox", { name: "Lead of Beta Power" }));
+    const row = screen.getByRole("link", { name: "Alpha Steel" }).closest("tr")!;
+    fireEvent.pointerDown(row);
+    fireEvent.click(row);
+    expect(screen.getByText("/engagements")).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Lead of Beta Power" }).getAttribute("aria-expanded")).toBe("false"));
+    fireEvent.pointerDown(row);
+    fireEvent.click(row);
+    expect(await screen.findByText("/engagements/e1")).toBeTruthy();
+  });
   it("lets a viewer read the lead, not change it", async () => {
     setMe({ user_id: "u", name: "Vic", role: "viewer", roles: [], entitled_sources: null, wall_id: null, approves_own: false } as unknown as Parameters<typeof setMe>[0]);
     open();
