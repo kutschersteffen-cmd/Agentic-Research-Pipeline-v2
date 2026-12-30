@@ -4,7 +4,9 @@ import { Icon } from "../../../../components/Icon";
 import type { S } from "../../../../types";
 import { send } from "./api";
 import { LastAnswer } from "./LastAnswer";
+import { SourcesPanel } from "./SourcesPanel";
 import { ReportSection, type Change } from "./ReportSection";
+import { plural } from "../figures/content.ts";
 import { lastName, partState, RHYTHMS, type Code, type CodePart, type Report } from "./reports";
 import type { Drafts } from "./useDrafts";
 
@@ -32,7 +34,7 @@ function EligibleItems({ report, code, change }: { report: Report; code: Code; c
   );
 }
 
-function Part({ part, section, onLast, ...rest }: Omit<Props, "engagement"> & { part: CodePart; section: Section; onLast: () => void }) {
+function Part({ part, section, onBeside, ...rest }: Omit<Props, "engagement"> & { part: CodePart; section: Section; onBeside: (what: "last" | "sources") => void }) {
   const { report, code, change, drafts, mayChange } = rest;
   const state = partState(part, section.text, section.from_record);
   const beside = !part.follows_record && <Rhythm part={part} report={report} change={change} mayChange={mayChange} />;
@@ -40,7 +42,14 @@ function Part({ part, section, onLast, ...rest }: Omit<Props, "engagement"> & { 
   const below = (
     <>
       {section.text && number}
-      {part.last && <p className="uk-state">{state && <span>{state}</span>}<button type="button" className="link-button" onClick={onLast} aria-label={`${lastName(part.last.source)}: ${part.title}`}>{lastName(part.last.source)}</button></p>}
+      {(state || part.last) && (
+        <p className="uk-state">
+          {state && <span className={part.unchecked ? "dk-amber" : undefined}>{state}</span>}
+          {part.unchecked && mayChange && <button type="button" className="wg-button" disabled={change.isPending} aria-label={`Use this text: ${part.title}`} onClick={() => change.mutate(() => send.change(report, { checked: [part.key] }))}><Icon name="Done" />Use this text</button>}
+          {part.last && <button type="button" className="link-button" onClick={() => onBeside("last")} aria-label={`${lastName(part.last.source)}: ${part.title}`}>{lastName(part.last.source)}</button>}
+          {part.sources.length > 0 && <button type="button" className="link-button" onClick={() => onBeside("sources")} aria-label={`Sources: ${part.title}`}>{plural(part.sources.length, "source")}</button>}
+        </p>
+      )}
     </>
   );
   return <ReportSection report={report} section={section} change={change} drafts={drafts} mayChange={mayChange} part={{ beside, below, asks: number }} />;
@@ -50,7 +59,7 @@ function Part({ part, section, onLast, ...rest }: Omit<Props, "engagement"> & { 
 export function CodeReport({ engagement, ...props }: Props) {
   const { report, code, change, drafts, mayChange } = props;
   const [params, setParams] = useSearchParams();
-  const [beside, setBeside] = useState<string | null>(null);
+  const [beside, setBeside] = useState<{ key: string; what: "last" | "sources" } | null>(null);
   const at = Math.max(code.sections.findIndex((s) => s.key === params.get("section")), 0);
   const section = code.sections[at];
   const nav = useRef<HTMLElement>(null);
@@ -68,6 +77,7 @@ export function CodeReport({ engagement, ...props }: Props) {
   const waits = (s: Code["sections"][number]) => report.open_points.some((p) => s.parts.includes(p.section) || (s.key === "p3" && p.section === "case_studies"));
   const part = (key: string) => code.parts.find((p) => p.key === key)!;
   const text = (key: string) => report.sections.find((s) => s.key === key)!;
+  const looked = beside && part(beside.key);
   const [before, after] = [code.sections[at - 1], code.sections[at + 1]];
   return (
     <div className="uk-report">
@@ -76,15 +86,16 @@ export function CodeReport({ engagement, ...props }: Props) {
       </nav>
       <div className="uk-section" key={section.key}>
         <h3 ref={heading}>{section.title}</h3>
-        {section.parts.map((key) => <Part key={key} {...props} part={part(key)} section={text(key)} onLast={() => setBeside(key)} />)}
+        {section.parts.map((key) => <Part key={key} {...props} part={part(key)} section={text(key)} onBeside={(what) => setBeside({ key, what })} />)}
         {section.key === "p3" && engagement}
         <div className="uk-turn">
           {before ? <button type="button" className="wg-button" onClick={() => open(before.key)}>{before.short}</button> : <span />}
           {after && <button type="button" className="wg-button" onClick={() => open(after.key)}>{after.short}</button>}
         </div>
       </div>
-      {beside && part(beside).last && <LastAnswer part={part(beside)} last={part(beside).last!} onClose={() => setBeside(null)} busy={change.isPending}
-        onTake={mayChange && !part(beside).kept ? (words) => change.mutate(() => send.change(report, { sections: [{ key: beside, text: words }] }), { onSuccess: () => drafts.set(beside, null) }) : null} />}
+      {looked && beside?.what === "sources" && <SourcesPanel part={looked} onClose={() => setBeside(null)} />}
+      {looked?.last && beside?.what === "last" && <LastAnswer part={looked} last={looked.last} onClose={() => setBeside(null)} busy={change.isPending}
+        onTake={mayChange && !looked.kept ? (words) => change.mutate(() => send.change(report, { sections: [{ key: looked.key, text: words }] }), { onSuccess: () => drafts.set(looked.key, null) }) : null} />}
     </div>
   );
 }

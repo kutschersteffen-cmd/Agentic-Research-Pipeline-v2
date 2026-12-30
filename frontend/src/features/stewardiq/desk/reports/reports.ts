@@ -60,10 +60,26 @@ export function classCounts(goals: Pick<ClosedGoal, "voice_class" | "goal_type">
 export type Code = NonNullable<Report["code"]>;
 export type CodePart = Code["parts"][number];
 export const RHYTHMS: Record<CodePart["rhythm"], string> = { yearly: "Every year", on_change: "Only on change" };
-/** Where the text of a part stands against the last report. */
+/** Where the text of a part stands: against the last report, or as a draft by ARP. */
 export function partState(part: CodePart, text: string, fromRecord: boolean): string | null {
-  if (!text || !part.last || fromRecord) return null;
+  if (!text || fromRecord) return null;
+  if (part.unchecked) return "New, please check";
+  if (part.sources.length) return "Checked";
+  if (!part.last) return null;
   return part.kept ? `Kept from ${part.last.source}` : "Changed";
 }
+export type ReportDocument = S["ReportDocumentLine"];
+export type DocumentKind = NonNullable<ReportDocument["kind"]>;
+export const DOCUMENT_KINDS: Record<DocumentKind, string> = {
+  last_report: "Earlier report", statement: "Stewardship statement", policy: "Policy", activity: "Text about an activity", other: "Other",
+};
+/** What a document most likely is, by its file name; the person decides. */
+export function kindOfFile(name: string): DocumentKind {
+  const n = name.toLowerCase();
+  return /policy|guideline|principles/.test(n) ? "policy" : /statement/.test(n) ? "statement" : /report|uksc|stewardship.?code/.test(n) ? "last_report" : /note|minutes|event|case|activit/.test(n) ? "activity" : "other";
+}
+const SOURCE_KINDS: Record<CodePart["sources"][number]["kind"], string> = { entry: "Approved answer", document: "Document", figure: "Figure from the record", case_study: "Released case study" };
+export const sourceName = (s: CodePart["sources"][number]): string => [SOURCE_KINDS[s.kind], s.place].filter(Boolean).join(", ");
+
 /** `2025 answer` for a report that has its year in the title. */
 export const lastName = (source: string): string => `${/\b20\d\d\b/.exec(source)?.[0] ?? "Last"} answer`;

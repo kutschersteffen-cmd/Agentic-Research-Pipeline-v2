@@ -6,6 +6,7 @@ from __future__ import annotations
 from arp.db.session import transaction
 from arp.db.table_versions import kept
 from arp.domains.stewardiq.desk.report_record import ReportFigures
+from arp.domains.stewardiq.desk.uk_code import PARTS
 from arp.domains.stewardiq.vote_stats import OwnVotes, own_votes
 
 NO_AI = "No text of this report was drafted with AI."
@@ -18,7 +19,15 @@ def votes_of(dsn: str, year: int) -> OwnVotes:
 
 
 def code_texts(year: int, votes: OwnVotes, figures: ReportFigures, eligible_items: int | None) -> dict[str, str | None]:
-    return {"glance": _glance(year, votes, figures), "ai_use": NO_AI, "principle_4": _voted(year, votes), "eligible": _eligible(votes, eligible_items)}
+    return {"glance": _glance(year, votes, figures), "principle_4": _voted(year, votes), "eligible": _eligible(votes, eligible_items)}
+
+
+def ai_use(drafted: int, all_checked: bool) -> str:
+    """How AI took part, the one sentence that depends on the other parts: `drafted` of them began as a draft by ARP."""
+    if not drafted:
+        return NO_AI
+    text = f"ARP, the software of our stewardship team, drafted {drafted} of {len(PARTS)} texts of this report from our own records and documents."
+    return f"{text} A person checked every one of them." if all_checked else text
 
 
 def _glance(year: int, votes: OwnVotes, figures: ReportFigures) -> str:

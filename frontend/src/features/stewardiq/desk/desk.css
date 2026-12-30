@@ -232,9 +232,9 @@
 .dk-row > .dk-tick { color: var(--arp-ink); }
 .dk-source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .dk-source textarea { flex: 1 0 100%; }
-.dk-source label.wg-button { display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
+:is(.dk-source, .uk-drop) label.wg-button { display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
 .page.dk-page .dk-source input.dk-file { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; opacity: 0; }
-.dk-source label:has(+ .dk-file:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
+.dk-source label:has(+ .dk-file:focus-visible), .uk-drop label.wg-button:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
 .dk-questions { display: grid; justify-items: start; gap: 10px; margin: 0; padding: 0; border: 0; }
 .dk-add > .dk-questions { grid-template-columns: minmax(0, 1fr); }
 .dk-questions legend { padding: 0 0 4px; }

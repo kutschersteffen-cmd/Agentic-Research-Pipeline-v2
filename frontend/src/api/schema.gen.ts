@@ -7339,6 +7339,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/report-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Report Documents */
+        get: operations["list_report_documents_api_engagement_desk_report_documents_get"];
+        put?: never;
+        /** Upload Report Document */
+        post: operations["upload_report_document_api_engagement_desk_report_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/report-documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Report Document */
+        delete: operations["delete_report_document_api_engagement_desk_report_documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/reports": {
         parameters: {
             query?: never;
@@ -7387,6 +7422,43 @@ export interface paths {
         put?: never;
         /** Approve Report */
         post: operations["approve_report_api_engagement_desk_reports__report_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Report
+         * @description ARP writes what is open or unchecked; `code.drafting` says how far it is.
+         */
+        post: operations["draft_report_api_engagement_desk_reports__report_id__draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/draft/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop Report Draft */
+        post: operations["stop_report_draft_api_engagement_desk_reports__report_id__draft_stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -29307,7 +29379,7 @@ export interface components {
             /** Segment */
             segment?: string | null;
             /** @default {} */
-            source: components["schemas"]["TextSource"];
+            source: components["schemas"]["arp__domains__argus__involvement__model__TextSource"];
             /** Text */
             text?: string | null;
         };
@@ -29385,7 +29457,7 @@ export interface components {
          * TextSource
          * @description Where a text stands. `doc_year` is the financial year the document reports on, None when it is unknown.
          */
-        TextSource: {
+        arp__domains__argus__involvement__model__TextSource: {
             /** Doc Id */
             doc_id?: string | null;
             /** Doc Year */
@@ -36982,6 +37054,36 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ReportDocumentLine */
+        ReportDocumentLine: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * From
+             * @enum {string}
+             */
+            from: "report" | "rfp";
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: ("last_report" | "statement" | "policy" | "activity" | "other") | null;
+            /** Name */
+            name: string;
+            /** Pages */
+            pages: number | null;
+            /** Uploaded By */
+            uploaded_by: string;
+        };
+        /** ReportDocuments */
+        ReportDocuments: {
+            /** Approved Answers */
+            approved_answers: number;
+            /** Documents */
+            documents: components["schemas"]["ReportDocumentLine"][];
+        };
         /**
          * ReportFigures
          * @description Engagements with an answered contact in the year, as everywhere on the desk.
@@ -37021,6 +37123,8 @@ export interface components {
         ChangedReport: {
             /** Case Studies */
             case_studies?: components["schemas"]["PickedCase"][] | null;
+            /** Checked */
+            checked?: string[] | null;
             /** Due */
             due?: string | null;
             /** Eligible Items */
@@ -37327,6 +37431,8 @@ export interface components {
             /** Key */
             key: string;
             last: components["schemas"]["LastText"] | null;
+            /** Own Words Pct */
+            own_words_pct?: number | null;
             /** Question */
             question: string;
             /**
@@ -37338,14 +37444,30 @@ export interface components {
             same_pct: number | null;
             /** Segments */
             segments: components["schemas"]["Segment"][];
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["arp__domains__stewardiq__desk__uk_code__TextSource"][];
             /** Title */
             title: string;
+            /**
+             * Unchecked
+             * @default false
+             */
+            unchecked: boolean;
         };
         /**
          * CodeView
          * @description What the page shows of a report under the UK Code beside its texts.
          */
         CodeView: {
+            /**
+             * Draft Failed
+             * @default false
+             */
+            draft_failed: boolean;
+            drafting?: components["schemas"]["Drafting"] | null;
             /** Eligible Items */
             eligible_items: number | null;
             /** Parts */
@@ -37353,6 +37475,13 @@ export interface components {
             /** Sections */
             sections: components["schemas"]["CodeGroup"][];
             signature: components["schemas"]["Signature"] | null;
+        };
+        /** Drafting */
+        Drafting: {
+            /** At */
+            at: number;
+            /** Steps */
+            steps: string[];
         };
         /** LastText */
         LastText: {
@@ -37399,6 +37528,25 @@ export interface components {
              * @enum {string}
              */
             role: "Chair" | "Chief Executive" | "Chief Investment Officer";
+        };
+        /**
+         * TextSource
+         * @description What a text ARP drafted rests on, as it stood on the day of the draft.
+         */
+        arp__domains__stewardiq__desk__uk_code__TextSource: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "entry" | "document" | "figure" | "case_study";
+            /** Place */
+            place?: string | null;
+            /** Quote */
+            quote?: string | null;
+            /** Title */
+            title: string;
+            /** Value */
+            value?: string | null;
         };
         /** GapIn */
         GapIn: {
@@ -48294,6 +48442,24 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_upload_report_document_api_engagement_desk_report_documents_post */
+        Body_upload_report_document_api_engagement_desk_report_documents_post: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "last_report" | "statement" | "policy" | "activity" | "other";
         };
         /** Body_upload_source_api_benchmarks__benchmark_id__source_post */
         Body_upload_source_api_benchmarks__benchmark_id__source_post: {
@@ -62234,6 +62400,88 @@ export interface operations {
             };
         };
     };
+    list_report_documents_api_engagement_desk_report_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDocuments"];
+                };
+            };
+        };
+    };
+    upload_report_document_api_engagement_desk_report_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_report_document_api_engagement_desk_report_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDocumentLine"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_document_api_engagement_desk_report_documents__document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_reports_api_engagement_desk_reports_get: {
         parameters: {
             query?: never;
@@ -62396,6 +62644,72 @@ export interface operations {
                 "application/json": components["schemas"]["SeenReport"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_report_api_engagement_desk_reports__report_id__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_report_draft_api_engagement_desk_reports__report_id__draft_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
