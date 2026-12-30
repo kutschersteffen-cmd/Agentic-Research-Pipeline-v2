@@ -9749,6 +9749,34 @@
     "title": "SentOn",
     "type": "object"
    },
+   "DrawnReport": {
+    "properties": {
+     "format": {
+      "enum": [
+       "docx",
+       "pdf",
+       "pptx",
+       "xlsx"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "pictures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ReportPicture"
+      },
+      "maxItems": 30,
+      "title": "Pictures",
+      "type": "array"
+     }
+    },
+    "required": [
+     "format"
+    ],
+    "title": "DrawnReport",
+    "type": "object"
+   },
    "ReportSendBackIn": {
     "properties": {
      "reason": {
@@ -59815,6 +59843,251 @@
     "title": "QuestionTheme",
     "type": "object"
    },
+   "DeskChart": {
+    "additionalProperties": false,
+    "properties": {
+     "filters": {
+      "$ref": "#/components/schemas/WidgetFilters",
+      "default": {
+       "against_only": false,
+       "area": [],
+       "category": [],
+       "company": [],
+       "country": [],
+       "fund": [],
+       "guideline": [],
+       "legal_entity": [],
+       "meeting_type": [],
+       "month": [],
+       "pillar": [],
+       "proponent": [],
+       "region": [],
+       "sector": [],
+       "source": [],
+       "topic": [],
+       "vote": [],
+       "year": []
+      }
+     },
+     "id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Id",
+      "type": "string"
+     },
+     "palette": {
+      "default": "App",
+      "enum": [
+       "App",
+       "Lavender Press",
+       "Newsprint",
+       "Night Edition",
+       "Gazette Mono",
+       "Swiss Poster",
+       "Forest Ochre",
+       "Riso Pastel"
+      ],
+      "title": "Palette",
+      "type": "string"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "source": {
+      "const": "desk",
+      "title": "Source",
+      "type": "string"
+     },
+     "values": {
+      "default": true,
+      "title": "Values",
+      "type": "boolean"
+     },
+     "widget": {
+      "$ref": "#/components/schemas/FigureWidget"
+     }
+    },
+    "required": [
+     "id",
+     "section",
+     "source",
+     "widget"
+    ],
+    "title": "DeskChart",
+    "type": "object"
+   },
+   "ReportPicture": {
+    "additionalProperties": false,
+    "description": "A chart as the browser drew it: its rows and, unless it is a table, its picture.",
+    "properties": {
+     "chart_id": {
+      "title": "Chart Id",
+      "type": "string"
+     },
+     "columns": {
+      "items": {
+       "maxLength": 100,
+       "type": "string"
+      },
+      "maxItems": 24,
+      "minItems": 1,
+      "title": "Columns",
+      "type": "array"
+     },
+     "png": {
+      "anyOf": [
+       {
+        "maxLength": 4194304,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Png"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "maxItems": 200,
+      "title": "Rows",
+      "type": "array"
+     },
+     "subtitle": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subtitle"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "total_rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total Rows"
+     },
+     "words": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Words",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "columns",
+     "rows",
+     "chart_id"
+    ],
+    "title": "ReportPicture",
+    "type": "object"
+   },
+   "VotesChart": {
+    "additionalProperties": false,
+    "properties": {
+     "filters": {
+      "$ref": "#/components/schemas/WidgetFilters",
+      "default": {
+       "against_only": false,
+       "area": [],
+       "category": [],
+       "company": [],
+       "country": [],
+       "fund": [],
+       "guideline": [],
+       "legal_entity": [],
+       "meeting_type": [],
+       "month": [],
+       "pillar": [],
+       "proponent": [],
+       "region": [],
+       "sector": [],
+       "source": [],
+       "topic": [],
+       "vote": [],
+       "year": []
+      }
+     },
+     "id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Id",
+      "type": "string"
+     },
+     "palette": {
+      "default": "App",
+      "enum": [
+       "App",
+       "Lavender Press",
+       "Newsprint",
+       "Night Edition",
+       "Gazette Mono",
+       "Swiss Poster",
+       "Forest Ochre",
+       "Riso Pastel"
+      ],
+      "title": "Palette",
+      "type": "string"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "source": {
+      "const": "votes",
+      "title": "Source",
+      "type": "string"
+     },
+     "values": {
+      "default": true,
+      "title": "Values",
+      "type": "boolean"
+     },
+     "widget": {
+      "$ref": "#/components/schemas/Widget"
+     }
+    },
+    "required": [
+     "id",
+     "section",
+     "source",
+     "widget"
+    ],
+    "title": "VotesChart",
+    "type": "object"
+   },
    "NotePoint": {
     "description": "A note a person has to decide on.",
     "properties": {
@@ -60009,6 +60282,115 @@
     "title": "ReportDocuments",
     "type": "object"
    },
+   "KeyVote": {
+    "properties": {
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "enum": [
+         "passed",
+         "not_passed",
+         "withdrawn"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     }
+    },
+    "required": [
+     "item_id"
+    ],
+    "title": "KeyVote",
+    "type": "object"
+   },
+   "KeyVoteLine": {
+    "description": "With what our records say of it.",
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "boolean"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "day": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Day"
+     },
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "proponent": {
+      "title": "Proponent",
+      "type": "string"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "enum": [
+         "passed",
+         "not_passed",
+         "withdrawn"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "vote": {
+      "title": "Vote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "company",
+     "day",
+     "item",
+     "proponent",
+     "vote",
+     "against_management",
+     "reason"
+    ],
+    "title": "KeyVoteLine",
+    "type": "object"
+   },
    "ReportFigures": {
     "description": "Engagements with an answered contact in the year, as everywhere on the desk.",
     "properties": {
@@ -60122,6 +60504,35 @@
       ],
       "title": "Case Studies"
      },
+     "charts": {
+      "anyOf": [
+       {
+        "items": {
+         "discriminator": {
+          "mapping": {
+           "desk": "#/components/schemas/DeskChart",
+           "votes": "#/components/schemas/VotesChart"
+          },
+          "propertyName": "source"
+         },
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/VotesChart"
+          },
+          {
+           "$ref": "#/components/schemas/DeskChart"
+          }
+         ]
+        },
+        "maxItems": 30,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Charts"
+     },
      "checked": {
       "anyOf": [
        {
@@ -60159,6 +60570,21 @@
        }
       ],
       "title": "Eligible Items"
+     },
+     "key_votes": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/KeyVote"
+        },
+        "maxItems": 10,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key Votes"
      },
      "rhythms": {
       "anyOf": [
@@ -60638,6 +61064,28 @@
      "text"
     ],
     "title": "SectionText",
+    "type": "object"
+   },
+   "SentReport": {
+    "properties": {
+     "pictures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ReportPicture"
+      },
+      "maxItems": 30,
+      "title": "Pictures",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "SentReport",
     "type": "object"
    },
    "CompanyHit": {
@@ -61248,6 +61696,28 @@
    "CodeView": {
     "description": "What the page shows of a report under the UK Code beside its texts.",
     "properties": {
+     "charts": {
+      "default": [],
+      "items": {
+       "discriminator": {
+        "mapping": {
+         "desk": "#/components/schemas/DeskChart",
+         "votes": "#/components/schemas/VotesChart"
+        },
+        "propertyName": "source"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/VotesChart"
+        },
+        {
+         "$ref": "#/components/schemas/DeskChart"
+        }
+       ]
+      },
+      "title": "Charts",
+      "type": "array"
+     },
      "check_failed": {
       "default": false,
       "title": "Check Failed",
@@ -61278,6 +61748,14 @@
        }
       ],
       "title": "Eligible Items"
+     },
+     "key_votes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/KeyVoteLine"
+      },
+      "title": "Key Votes",
+      "type": "array"
      },
      "notes": {
       "default": [],
@@ -112840,6 +113318,56 @@
     "tags": [
      "engagement"
     ]
+   },
+   "post": {
+    "description": "The file of a draft with charts, which only the browser can draw.",
+    "operationId": "post_report_file_api_engagement_desk_reports__report_id__file_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DrawnReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.presentationml.presentation": {},
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Report File",
+    "tags": [
+     "engagement"
+    ]
    }
   },
   "/api/engagement/desk/reports/{report_id}/new-version": {
@@ -112936,6 +113464,53 @@
     ]
    }
   },
+  "/api/engagement/desk/reports/{report_id}/pictures": {
+   "get": {
+    "description": "The charts of a report that was sent, as they were read.",
+    "operationId": "get_report_pictures_api_engagement_desk_reports__report_id__pictures_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ReportPicture"
+         },
+         "title": "Response Get Report Pictures Api Engagement Desk Reports  Report Id  Pictures Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report Pictures",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/reports/{report_id}/review": {
    "post": {
     "operationId": "send_report_for_reading_api_engagement_desk_reports__report_id__review_post",
@@ -112954,7 +113529,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/SeenReport"
+        "$ref": "#/components/schemas/SentReport"
        }
       }
      },

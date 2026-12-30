@@ -96,10 +96,11 @@ def findings(text: str, own_words: list[str], ours: Vocabulary, sourced: set[str
     return list(once.values())
 
 
-def noted(part: str, found: list[Finding], kept: list[Kept]) -> list[Note]:
-    """The findings of a part as notes, without the wordings a person keeps there."""
-    fine = {_plain(k.hit) for k in kept if k.part == part}
-    return [Note(id=_id(part, f), part=part, **f.model_dump()) for f in found if _plain(f.hit) not in fine]
+def noted(part: str, text: str, found: list[Finding], kept: list[Kept]) -> list[Note]:
+    """The findings of a part as notes, without those that stand only in wordings a person keeps there."""
+    fine = [span for k in kept if k.part == part for span in places(text, k.hit)]
+    return [Note(id=_id(part, f), part=part, **f.model_dump()) for f in found
+            if not all(any(at <= start and end <= to for at, to in fine) for start, end in places(text, f.hit))]
 
 
 def replaced(text: str, hit: str, fix: str, leave: Iterable[str] = ()) -> str:

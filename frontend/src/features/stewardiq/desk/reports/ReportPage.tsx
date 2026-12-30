@@ -7,13 +7,17 @@ import { useMe } from "../../../../lib/reviewer";
 import { needsOther } from "../../../../lib/reviewKeys";
 import { Switch } from "../../voting/Switch";
 import { useDeskSettings } from "../standardsApi";
-import { downloadReport, send, useReportChange, useReportDelete } from "./api";
+import { downloadReport, send, useReportChange, useReportDelete, useReportPictures } from "./api";
 import { CasePicks } from "./CasePicks";
 import { CodeReport } from "./CodeReport";
 import { figureRows, formatsOf, pointsOpen, reportPath, REPORTS, type Format, type Report } from "./reports";
 import { ReportSection, type Change } from "./ReportSection";
 import { SignForm } from "./SignForm";
+import type { Chart, Picture } from "./charts";
+import { Preview } from "./Preview";
+import { useChartData, useCharts } from "./useCharts";
 import { useDrafts } from "./useDrafts";
+import { useDrawn, type Drawn } from "./useDrawn";
 import { VoiceContent } from "./VoiceContent";
 import { Drafting } from "./Drafting";
 import { Check } from "./Notes";
@@ -31,7 +35,7 @@ function SendBack({ report, change, onDone }: { report: Report; change: Change; 
 }
 
 /** Where the report stands and the one step that comes next. */
-function NextStep({ report, change, mayChange }: { report: Report; change: Change; mayChange: boolean }) {
+function NextStep({ report, change, drawn, mayChange }: { report: Report; change: Change; drawn: Drawn; mayChange: boolean }) {
   const me = useMe();
   const second = useDeskSettings().data?.second_reader_reports ?? true;
   const navigate = useNavigate();
@@ -54,7 +58,7 @@ function NextStep({ report, change, mayChange }: { report: Report; change: Chang
       {mayChange && (
         <span className="wg-actions">
           {mayDraft && <button type="button" className={drafted ? "wg-button" : "btn-primary"} disabled={change.isPending} onClick={() => run(() => send.draft(report))}><Icon name="Edit" />{drafted ? "Draft again" : "Draft the whole report"}</button>}
-          {report.state === "draft" && <button type="button" className={mayDraft && !drafted ? "wg-button" : "btn-primary"} disabled={open > 0 || change.isPending} onClick={() => run(() => send.forReading(report))}><Icon name="Send" />Send for reading</button>}
+          {report.state === "draft" && <button type="button" className={mayDraft && !drafted ? "wg-button" : "btn-primary"} disabled={open > 0 || change.isPending || drawn.busy} aria-busy={drawn.busy} onClick={() => drawn.draw((pictures) => run(() => send.forReading(report, pictures)))}><Icon name="Send" />Send for reading</button>}
           {report.state === "in_review" && <button type="button" className="wg-button" onClick={() => setSendingBack(true)}>Send back</button>}
           {report.state === "in_review" && mayApprove && <button type="button" className="btn-primary" disabled={change.isPending} onClick={() => run(() => send.approval(report))}><Icon name="Approve" />Approve</button>}
           {report.state === "approved" && report.code && !signature && me?.role === "approver" && <button type="button" className="btn-primary" onClick={() => setSigning(true)}><Icon name="Approve" />Record the signature</button>}
@@ -65,14 +69,16 @@ function NextStep({ report, change, mayChange }: { report: Report; change: Chang
   );
 }
 
-function Download({ report }: { report: Report }) {
+function Download({ report, drawn }: { report: Report; drawn: Drawn }) {
   const formats = formatsOf(report.kind);
   const [format, setFormat] = useState(Object.keys(formats)[0] as Format);
-  const file = useMutation({ mutationFn: () => downloadReport(report, format) });
+  const file = useMutation({ mutationFn: (pictures: Picture[]) => downloadReport(report, format, pictures) });
+  const busy = file.isPending || drawn.busy;
+  const start = () => (report.state === "draft" ? drawn.draw(file.mutate) : file.mutate([]));
   return (
     <span className="wg-actions">
       {Object.keys(formats).length > 1 && <Switch label="Format" options={formats as Record<Format, string>} value={format} onChange={setFormat} />}
-      <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}><Icon name="Download" />Download</button>
+      <button type="button" className="wg-button" disabled={busy} aria-busy={busy} onClick={start}><Icon name="Download" />Download</button>
       {file.isError && <span className="error-text" role="alert">{detailOf(file.error)}</span>}
     </span>
   );
@@ -98,7 +104,8 @@ function Delete({ report }: { report: Report }) {
   );
 }
 
-const VIEWS = { report: "Report", sources: "Sources", check: "Check" };
+const VIEWS = { report: "Report", sources: "Sources", check: "Check", preview: "Preview" };
+const NO_CHARTS: Chart[] = [];
 type View = keyof typeof VIEWS;
 
 /** One report from draft to approved: what comes next on top, then the report as it will read. */
@@ -108,16 +115,20 @@ export function ReportPage({ report }: { report: Report }) {
   const mayChange = useMe()?.role !== "viewer";
   const writing = report.code?.drafting;
   const drafting = mayChange && report.state === "draft" && !writing;
+  const charts = useCharts(report, change);
+  const data = useChartData(report.year, report.state === "draft" ? charts.charts : NO_CHARTS);
+  const { kept, failed, retry } = useReportPictures(report);
+  const drawn = useDrawn(report.year, charts.charts);
   const [params, setParams] = useSearchParams();
   const asked = params.get("view") as View;
   const view = asked in VIEWS ? asked : "report";
-  const record = (
+  const record = (mayPick: boolean) => (
     <>
       <section>
         <h3>Figures {report.year}</h3>
         <dl className="dk-saved">{figureRows(report.figures).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       </section>
-      <CasePicks report={report} change={change} mayChange={drafting} />
+      <CasePicks report={report} change={change} mayChange={mayPick} />
     </>
   );
   return (
@@ -125,15 +136,18 @@ export function ReportPage({ report }: { report: Report }) {
       <p className="dk-back"><a href={`${REPORTS}?year=${report.year}`}>All reports</a></p>
       <div className="dk-head">
         <div><h2 className="dk-goal">{report.title}</h2><p className="muted">For {report.code ? `the ${report.audience}, one document` : report.audience}{!drafting && report.due ? `, due ${dayMonth(report.due)}` : ""}</p></div>
-        <Download report={report} />
+        {(mayChange || report.state !== "draft" || !charts.charts.length) && <Download report={report} drawn={drawn} />}
       </div>
-      {writing ? <Drafting report={report} drafting={writing} change={change} mayChange={mayChange} /> : <NextStep report={report} change={change} mayChange={mayChange} />}
+      {writing ? <Drafting report={report} drafting={writing} change={change} mayChange={mayChange} /> : <NextStep report={report} change={change} drawn={drawn} mayChange={mayChange} />}
       {report.code?.draft_failed && <p className="error-text" role="alert">The draft could not be written. Try again.</p>}
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
+      {drawn.error && <p className="error-text" role="alert">{drawn.error}</p>}
+      {failed && <p className="error-text" role="alert">The charts of this report could not be loaded. <button type="button" className="link-button" onClick={retry}>Try again</button></p>}
+      {drawn.stage}
       {drafting && <Due report={report} change={change} />}
       {report.code && <Switch label="View" options={VIEWS} value={view} onChange={(v) => setParams(v === "report" ? {} : { view: v }, { replace: true })} />}
-      {report.code && view === "sources" ? <Sources report={report} mayChange={drafting} /> : report.code && view === "check" ? <Check report={report} code={report.code} change={change} mayChange={drafting} onOpen={(section) => setParams({ section })} /> : report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
-      {report.voice ? <VoiceContent voice={report.voice} year={report.year} /> : !report.code && record}
+      {report.code && view === "sources" ? <Sources report={report} mayChange={drafting} /> : report.code && view === "check" ? <Check report={report} code={report.code} change={change} mayChange={drafting} onOpen={(section) => setParams({ section })} /> : report.code && view === "preview" ? <Preview report={report} code={report.code} charts={charts.charts} data={data} kept={kept} record={record(false)} /> : report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record(drafting)} charts={charts} data={data} kept={kept} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
+      {report.voice ? <VoiceContent voice={report.voice} year={report.year} /> : !report.code && record(drafting)}
       {drafting && <Delete report={report} />}
     </div>
   );

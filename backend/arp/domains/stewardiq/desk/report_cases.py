@@ -9,7 +9,8 @@ from arp.domains.stewardiq.case_studies.content import Inputs, build, mention
 from arp.domains.stewardiq.case_studies.document import slot_of
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.case_studies.versions import NONE
-from arp.domains.stewardiq.desk.report_document import PUBLIC, ReportCase, StoredReport, ToldName, told_by_people
+from arp.domains.stewardiq.desk.report_charts import ReportPicture
+from arp.domains.stewardiq.desk.report_document import KEY_VOTES, PUBLIC, ReportCase, StoredReport, ToldName, told_by_people
 
 
 class Source(NamedTuple):
@@ -34,18 +35,30 @@ def cases_of(report: StoredReport, sources: dict[str, Source]) -> list[ReportCas
 
 
 def needs_names_check(report: StoredReport) -> bool:
-    return report.kind in PUBLIC and bool(told_by_people(report))
+    return report.kind in PUBLIC and bool(told_by_people(report) or (report.code and report.code.charts))
 
 
 def names_told(report: StoredReport, sources: dict[str, Source], not_to_be_named: list[Inputs]) -> list[ToldName]:
     """The companies a text of a public report names although they are shown without their name: those that may be named
     nowhere, and those whose case study stands in this report without the name. Under the UK Code each point stands at the
-    part that names the company."""
+    part that names the company, or at the section of the chart whose title does; the key votes may name every company."""
     if not needs_names_check(report):
         return []
-    picked = [s.inputs for i, s in sources.items() if i in report.case_studies and s.doc.get("naming") != "named"]
-    told = told_by_people(report).items()
-    return sorted({ToldName(key if report.code else "case_studies", name) for key, text in told for inputs in [*not_to_be_named, *picked] if (name := mention(text, inputs))})
+    told = [(key if report.code else "case_studies", text, "A text") for key, text in told_by_people(report).items() if key != KEY_VOTES]
+    told += [(c.section, c.widget.title, f"The chart “{c.widget.title}”") for c in (report.code.charts if report.code else [])]
+    unnamed = _unnamed(report, sources, not_to_be_named)
+    return sorted({ToldName(section, name, where) for section, text, where in told for inputs in unnamed if (name := mention(text, inputs))})
+
+
+def names_drawn(report: StoredReport, sources: dict[str, Source], not_to_be_named: list[Inputs], pictures: list[ReportPicture]) -> list[ToldName]:
+    """The same companies in the pictures of its charts."""
+    charts, unnamed = {c.id: c for c in report.code.charts}, _unnamed(report, sources, not_to_be_named)
+    drawn = [(charts[p.chart_id], p) for p in pictures]
+    return [ToldName(c.section, name, f"The chart “{p.title}”") for c, p in drawn for inputs in unnamed if (name := mention(p.says(c.widget.table), inputs))]
+
+
+def _unnamed(report: StoredReport, sources: dict[str, Source], not_to_be_named: list[Inputs]) -> list[Inputs]:
+    return [*not_to_be_named, *(s.inputs for i, s in sources.items() if i in report.case_studies and s.doc.get("naming") != "named")]
 
 
 def _case(engagement_id: str, source: Source) -> ReportCase:

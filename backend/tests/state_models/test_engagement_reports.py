@@ -12,6 +12,7 @@ from arp.domains.stewardiq.desk import report_document as document
 from arp.domains.stewardiq.desk import reports as reports_module
 from arp.domains.stewardiq.desk.desk_settings import change_settings, desk_settings
 from arp.domains.stewardiq.desk.lists import DeskError
+from arp.domains.stewardiq.desk.report_charts import ReportPicture
 from arp.domains.stewardiq.desk.report_sections import SECTIONS
 from arp.domains.stewardiq.desk.reports import ChangedReport, DecidedNotes, DraftStopped, NewReport, Reports, ReportSignatureIn
 from arp.domains.stewardiq.desk.uk_code import LastText, TextSource
@@ -20,7 +21,7 @@ from tests.test_stewardiq_war_room import db, needs_pg  # noqa: F401
 
 KNOWN_BROKEN: dict[str, str] = {}
 COVERS = ("arp/domains/stewardiq/desk/report_document.py", "arp/domains/stewardiq/desk/reports.py", "arp/domains/stewardiq/desk/uk_code.py")
-SYNC = "56734d3f81076dc1259f7129f6abc3786eaf7c6e"
+SYNC = "a805a54a3271f07a58856a78ff284f5ba0470e04"
 
 ROLES = {"A": "approver", "B": "approver", "C": "analyst"}
 PEOPLE = st.sampled_from(sorted(ROLES))
@@ -41,7 +42,7 @@ class ReportMachine(RuleBasedStateMachine):
         self.dsn, self.reports = dsn, Reports(dsn, sees_holdings=True)
         self.id = self.reports.create(NewReport(kind="uk_code", year=2026), "A").id
         self.wrote = {self.id: {"A"}}  # who wrote each report, kept apart from the stored authors
-        self.approved: dict[str, dict] = {}
+        self.approved: dict[str, tuple[dict, list]] = {}  # the report and its pictures
         self.settled: dict[str, dict[str, str]] = {self.id: {}}  # what a person wrote or checked
         self.second_reader(True)
 
@@ -172,14 +173,14 @@ class ReportMachine(RuleBasedStateMachine):
         self.sign_as(by, stale)
 
     def sign_as(self, by, stale):
-        before = self.approved.get(self.id)
+        before, pictures = self.approved.get(self.id, (None, []))
         if not self.attempt(lambda: self.reports.sign(self.id, ReportSignatureIn(version=self.version(stale), **SIGNATURE), ROLES[by])):
             return
         assert (before and before["code"]["signature"] is None) or "R4" in KNOWN_BROKEN, "R4: signed twice or before it was approved"
         after = self.reports.get(self.id).model_dump()
         signed = {**before, "version": before["version"] + 1, "code": {**before["code"], "signature": after["code"]["signature"]}}
         assert after == signed or "R1" in KNOWN_BROKEN, "R1: the signature changed the report"
-        self.approved[self.id] = after
+        self.approved[self.id] = after, pictures
 
     @rule(stale=STALE)
     def send(self, stale):
@@ -187,7 +188,8 @@ class ReportMachine(RuleBasedStateMachine):
 
     def send_as_it_is(self, stale):
         unchecked = document.unchecked_parts(self.reports._stored(self.id))
-        if self.attempt(lambda: self.reports.send_for_reading(self.id, self.version(stale))):
+        drawn = [ReportPicture(chart_id=c.id, title=c.widget.title, columns=["A"], rows=[[f"sent {self.version(0)}"]]) for c in self.reports._stored(self.id).code.charts]
+        if self.attempt(lambda: self.reports.send_for_reading(self.id, self.version(stale), drawn)):
             assert not unchecked or "R6" in KNOWN_BROKEN, "R6: sent with a text nobody checked"
             self.stopped.update(run for run, report_id in self.jobs.items() if report_id == self.id)
 
@@ -216,7 +218,10 @@ class ReportMachine(RuleBasedStateMachine):
         report = self.reports.get(self.id)
         assert all(s.text for s in report.sections) or "R2" in KNOWN_BROKEN, "R2: approved with open points"
         assert not (self.needs_second and by in self.wrote[self.id]) or "R3" in KNOWN_BROKEN, "R3: an author approved"
-        self.approved[self.id] = report.model_dump()
+        self.approved[self.id] = self.whole(self.id)
+
+    def whole(self, report_id):
+        return self.reports.get(report_id).model_dump(), self.reports.pictures(report_id)
 
     @rule()
     def return_it(self):
@@ -239,7 +244,7 @@ class ReportMachine(RuleBasedStateMachine):
     @invariant()
     def approved_reports_stay(self):
         for key, before in self.approved.items():
-            assert self.reports.get(key).model_dump() == before or "R1" in KNOWN_BROKEN, "R1: an approved report changed"
+            assert self.whole(key) == before or "R1" in KNOWN_BROKEN, "R1: an approved report changed"
 
 
 @needs_pg

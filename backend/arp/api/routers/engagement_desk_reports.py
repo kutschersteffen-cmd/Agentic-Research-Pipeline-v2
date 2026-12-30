@@ -4,11 +4,11 @@ viewer and changing an analyst, through the router-level `authorize`."""
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store, settings_dep
@@ -20,6 +20,7 @@ from arp.core.errors import NotConfigured
 from arp.db.runs import RunStore
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.desk.engagements import today
+from arp.domains.stewardiq.desk.report_charts import MAX_CHARTS, ReportPicture
 from arp.domains.stewardiq.desk.reports import (
     ChangedReport,
     DecidedNotes,
@@ -28,6 +29,7 @@ from arp.domains.stewardiq.desk.reports import (
     ReportLine,
     Reports,
     ReportSignatureIn,
+    SentReport,
 )
 from arp.job_runtime.job_manager import JobManager
 from arp.llm.factory import build_llm_client
@@ -37,11 +39,18 @@ from arp.reporting.standard.voice_influence import voice_influence
 
 router = APIRouter(prefix="/api/engagement/desk/reports", tags=["engagement"])
 ONE = "/{report_id}"
+Format = Literal["docx", "pdf", "pptx", "xlsx"]
+FILES = {200: {"content": {MEDIA[f]: {} for f in get_args(Format)}}}
 FORMATS = {"icswg": ("xlsx",), "voice": ("pdf", "pptx", "xlsx")}
 
 
 class SeenReport(BaseModel):
     version: int  # the one the caller saw
+
+
+class DrawnReport(BaseModel):
+    format: Format
+    pictures: list[ReportPicture] = Field([], max_length=MAX_CHARTS)
 
 
 class ReportSendBackIn(BaseModel):
@@ -96,8 +105,8 @@ def delete_report(report_id: str, reports: ReportsDep) -> None:
 
 
 @router.post(f"{ONE}/review")
-def send_report_for_reading(report_id: str, body: SeenReport, reports: ReportsDep) -> DeskReport:
-    return reports.send_for_reading(report_id, body.version)
+def send_report_for_reading(report_id: str, body: SentReport, reports: ReportsDep) -> DeskReport:
+    return reports.send_for_reading(report_id, body.version, body.pictures)
 
 
 @router.post(f"{ONE}/approve")
@@ -142,10 +151,26 @@ def new_report_version(report_id: str, reports: ReportsDep, user: UserDep) -> De
     return reports.new_version(report_id, user.name)
 
 
-@router.get(f"{ONE}/file", response_class=Response, responses={200: {"content": {MEDIA[f]: {} for f in ("docx", "pdf", "pptx", "xlsx")}}})
-def get_report_file(report_id: str, reports: ReportsDep, format: Literal["docx", "pdf", "pptx", "xlsx"] = "docx") -> Response:
-    report = reports.get(report_id)
+@router.get(f"{ONE}/pictures")
+def get_report_pictures(report_id: str, reports: ReportsDep) -> list[ReportPicture]:
+    """The charts of a report that was sent, as they were read."""
+    return reports.pictures(report_id)
+
+
+@router.post(f"{ONE}/file", response_class=Response, responses=FILES)
+def post_report_file(report_id: str, body: DrawnReport, reports: ReportsDep) -> Response:
+    """The file of a draft with charts, which only the browser can draw."""
+    return _file(report_id, reports, body.format, body.pictures)
+
+
+@router.get(f"{ONE}/file", response_class=Response, responses=FILES)
+def get_report_file(report_id: str, reports: ReportsDep, format: Format = "docx") -> Response:
+    return _file(report_id, reports, format, [])
+
+
+def _file(report_id: str, reports: Reports, format: str, drawn: list[ReportPicture]) -> Response:
+    report, pictures = reports.for_file(report_id, drawn)
     if format not in FORMATS.get(report.kind, ("docx", "pdf")):
         raise HTTPException(422, "The ICSWG questionnaire is an Excel file, the VOICE influence report is PDF, PowerPoint or Excel, the other reports are Word or PDF.")
-    content = voice_influence(report, today(), format) if report.kind == "voice" else engagement_report(report, today())
+    content = voice_influence(report, today(), format) if report.kind == "voice" else engagement_report(report, today(), pictures)
     return released_file(prepare(content, format), format, report.title)

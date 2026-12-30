@@ -9,9 +9,10 @@ from typing import Annotated, Literal, NamedTuple
 from pydantic import BaseModel, StringConstraints, model_validator
 
 from arp.domains.stewardiq.desk.lists import STALE, DeskError
+from arp.domains.stewardiq.desk.report_key_votes import KeyVoteLine
 from arp.domains.stewardiq.desk.report_sections import SECTIONS, Kind
 from arp.domains.stewardiq.desk.uk_code import PARTS, CodeView, Drafted, LastText, Signature, StoredCode, TextSource
-from arp.domains.stewardiq.desk.uk_code_notes import KINDS, Finding, Kept, Note, before, replaced
+from arp.domains.stewardiq.desk.uk_code_notes import KINDS, Finding, Kept, Note, before, places, replaced
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval
 from arp.domains.stewardiq.voice.report import VoiceReport
 from arp.schemas.common import now_iso
@@ -21,6 +22,7 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20_000
 
 PUBLIC: tuple[Kind, ...] = ("annual", "uk_code")  # anyone can read them, so they name no company without its yes
 FOR_PORTFOLIOS: tuple[Kind, ...] = ("client", "voice")
+KEY_VOTES = "key_votes"  # the part that may name every company: the votes are public
 CASES_ASKED: dict[Kind, int] = {"icswg": 3}
 TITLES: dict[Kind, str] = {
     "client": "Client report", "uk_code": "UK Stewardship Code", "icswg": "ICSWG questionnaire", "annual": "Annual stewardship report",
@@ -47,6 +49,7 @@ class Frozen(BaseModel):
     case_studies: list[ReportCase]
     voice: VoiceReport | None = None
     code: CodeView | None = None  # null in a report sent before the UK Code had parts
+    pictures: str | None = None  # of its charts, by their key in `KeptPictures`
 
 
 class Job(BaseModel):
@@ -113,10 +116,15 @@ def unchecked_parts(report: StoredReport) -> list[str]:
 
 
 class ToldName(NamedTuple):
-    """A company a text names but may not."""
+    """A company a text or the title of a chart names but may not."""
 
     section: str  # where the point stands
     name: str
+    where: str = "A text"
+
+    @property
+    def said(self) -> str:
+        return f"{self.where} names {self.name}, but its case study is shown without its name."
 
 
 def by_arp(report: StoredReport) -> set[str]:
@@ -124,16 +132,20 @@ def by_arp(report: StoredReport) -> set[str]:
     return report.code.by_arp(report.texts) if report.code else set()
 
 
-def open_points(report: StoredReport, record: dict[str, str | None], cases: list[ReportCase], names: list[ToldName], notes: Iterable[Note] = ()) -> list[OpenPoint]:
+def open_points(report: StoredReport, record: dict[str, str | None], cases: list[ReportCase], names: list[ToldName], notes: Iterable[Note] = (),
+                key_votes: list[KeyVoteLine] | None = None) -> list[OpenPoint]:
     texts = texts_of(report, record)
     asked_of = {k: _to_check(report, k) for k in unchecked_parts(report)}
     points = [OpenPoint(section=s.key, question=asked_of.get(s.key, s.question), proposal=None if s.key in asked_of else record.get(s.key))
-              for s in SECTIONS[report.kind] if not texts[s.key] or s.key in asked_of]
+              for s in SECTIONS[report.kind] if s.key in asked_of or not (texts[s.key] or (s.key == KEY_VOTES and key_votes))]
+    points += [OpenPoint(section=KEY_VOTES, question="How did this vote end?") for v in key_votes or () if v.result is None]
+    if report.code and len(key_votes or ()) < len(report.code.key_votes):
+        points.append(OpenPoint(section=KEY_VOTES, question=f"A key vote is not in our records of {report.year} any more. Take it out."))
     asked = CASES_ASKED.get(report.kind, 0)
     about_cases = [f"{asked} case studies are needed, {len(cases)} picked."] if len(cases) < asked else []
     about_cases += [f"The case study of {c.company} is not released." for c in cases if not c.released]
     points += [OpenPoint(section="case_studies", question=q) for q in about_cases]
-    points += [OpenPoint(section=n.section, question=f"A text names {n.name}, but its case study is shown without its name.") for n in names]
+    points += [OpenPoint(section=n.section, question=n.said) for n in names]
     return points + [NotePoint(section=n.part, question=f"“{n.hit}”: {n.why}", proposal=n.fix, note=n.id) for n in notes]
 
 
@@ -172,7 +184,7 @@ def decide(report: StoredReport, version: int, by: str, texts: dict[str, str], n
             drafted[note.part] = Drafted(sources=[TextSource(kind="document", title=last.source, place=place, quote=last.text)], from_last=True)
         elif note.part in report.code.by_arp(report.texts):  # kept from the last report, which a person checked
             drafted.setdefault(note.part, Drafted(sources=[], checked=True))
-        leave = [*before(note, (n for n in notes.values() if n.part == note.part)), *(hit for part, hit in kept_before if part == note.part)]
+        leave = [*before(note, (n for n in notes.values() if n.part == note.part)), *(hit for part, hit in kept_before if part == note.part and places(hit, note.hit))]
         written[note.part] = replaced(written.get(note.part) or texts[note.part], note.hit, note.fix, leave)
     kept = [*report.code.kept_words, *(Kept(part=n.part, hit=n.hit, by=by, at=now_iso()) for n in (notes[i] for i in keep))]
     return _next(report, texts=written, authors=_with_author(report, by), sent_back=None, code=report.code.model_copy(update={"drafted": drafted, "kept_words": kept}))

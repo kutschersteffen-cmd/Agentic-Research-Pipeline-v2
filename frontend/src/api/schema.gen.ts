@@ -7513,7 +7513,11 @@ export interface paths {
         /** Get Report File */
         get: operations["get_report_file_api_engagement_desk_reports__report_id__file_get"];
         put?: never;
-        post?: never;
+        /**
+         * Post Report File
+         * @description The file of a draft with charts, which only the browser can draw.
+         */
+        post: operations["post_report_file_api_engagement_desk_reports__report_id__file_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7548,6 +7552,26 @@ export interface paths {
         put?: never;
         /** Decide On Notes */
         post: operations["decide_on_notes_api_engagement_desk_reports__report_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report Pictures
+         * @description The charts of a report that was sent, as they were read.
+         */
+        get: operations["get_report_pictures_api_engagement_desk_reports__report_id__pictures_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -20374,6 +20398,19 @@ export interface components {
              * Format: date
              */
             sent_on: string;
+        };
+        /** DrawnReport */
+        DrawnReport: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "docx" | "pdf" | "pptx" | "xlsx";
+            /**
+             * Pictures
+             * @default []
+             */
+            pictures: components["schemas"]["ReportPicture"][];
         };
         /** ReportSendBackIn */
         ReportSendBackIn: {
@@ -37080,6 +37117,125 @@ export interface components {
              */
             theme_id: "corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual";
         };
+        /** DeskChart */
+        DeskChart: {
+            /**
+             * @default {
+             *       "against_only": false,
+             *       "area": [],
+             *       "category": [],
+             *       "company": [],
+             *       "country": [],
+             *       "fund": [],
+             *       "guideline": [],
+             *       "legal_entity": [],
+             *       "meeting_type": [],
+             *       "month": [],
+             *       "pillar": [],
+             *       "proponent": [],
+             *       "region": [],
+             *       "sector": [],
+             *       "source": [],
+             *       "topic": [],
+             *       "vote": [],
+             *       "year": []
+             *     }
+             */
+            filters: components["schemas"]["WidgetFilters"];
+            /** Id */
+            id: string;
+            /**
+             * Palette
+             * @default App
+             * @enum {string}
+             */
+            palette: "App" | "Lavender Press" | "Newsprint" | "Night Edition" | "Gazette Mono" | "Swiss Poster" | "Forest Ochre" | "Riso Pastel";
+            /** Section */
+            section: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "desk";
+            /**
+             * Values
+             * @default true
+             */
+            values: boolean;
+            widget: components["schemas"]["FigureWidget"];
+        };
+        /**
+         * ReportPicture
+         * @description A chart as the browser drew it: its rows and, unless it is a table, its picture.
+         */
+        ReportPicture: {
+            /** Chart Id */
+            chart_id: string;
+            /** Columns */
+            columns: string[];
+            /** Png */
+            png?: string | null;
+            /** Rows */
+            rows: (string | number | null)[][];
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Title */
+            title: string;
+            /** Total Rows */
+            total_rows?: number | null;
+            /**
+             * Words
+             * @default
+             */
+            words: string;
+        };
+        /** VotesChart */
+        VotesChart: {
+            /**
+             * @default {
+             *       "against_only": false,
+             *       "area": [],
+             *       "category": [],
+             *       "company": [],
+             *       "country": [],
+             *       "fund": [],
+             *       "guideline": [],
+             *       "legal_entity": [],
+             *       "meeting_type": [],
+             *       "month": [],
+             *       "pillar": [],
+             *       "proponent": [],
+             *       "region": [],
+             *       "sector": [],
+             *       "source": [],
+             *       "topic": [],
+             *       "vote": [],
+             *       "year": []
+             *     }
+             */
+            filters: components["schemas"]["WidgetFilters"];
+            /** Id */
+            id: string;
+            /**
+             * Palette
+             * @default App
+             * @enum {string}
+             */
+            palette: "App" | "Lavender Press" | "Newsprint" | "Night Edition" | "Gazette Mono" | "Swiss Poster" | "Forest Ochre" | "Riso Pastel";
+            /** Section */
+            section: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "votes";
+            /**
+             * Values
+             * @default true
+             */
+            values: boolean;
+            widget: components["schemas"]["Widget"];
+        };
         /**
          * NotePoint
          * @description A note a person has to decide on.
@@ -37153,6 +37309,37 @@ export interface components {
             /** Documents */
             documents: components["schemas"]["ReportDocumentLine"][];
         };
+        /** KeyVote */
+        KeyVote: {
+            /** Item Id */
+            item_id: string;
+            /** Result */
+            result?: ("passed" | "not_passed" | "withdrawn") | null;
+        };
+        /**
+         * KeyVoteLine
+         * @description With what our records say of it.
+         */
+        KeyVoteLine: {
+            /** Against Management */
+            against_management: boolean;
+            /** Company */
+            company: string;
+            /** Day */
+            day: string | null;
+            /** Item */
+            item: string;
+            /** Item Id */
+            item_id: string;
+            /** Proponent */
+            proponent: string;
+            /** Reason */
+            reason: string | null;
+            /** Result */
+            result?: ("passed" | "not_passed" | "withdrawn") | null;
+            /** Vote */
+            vote: string;
+        };
         /**
          * ReportFigures
          * @description Engagements with an answered contact in the year, as everywhere on the desk.
@@ -37200,12 +37387,16 @@ export interface components {
         ChangedReport: {
             /** Case Studies */
             case_studies?: components["schemas"]["PickedCase"][] | null;
+            /** Charts */
+            charts?: (components["schemas"]["VotesChart"] | components["schemas"]["DeskChart"])[] | null;
             /** Checked */
             checked?: string[] | null;
             /** Due */
             due?: string | null;
             /** Eligible Items */
             eligible_items?: number | null;
+            /** Key Votes */
+            key_votes?: components["schemas"]["KeyVote"][] | null;
             /** Rhythms */
             rhythms?: components["schemas"]["PartRhythm"][] | null;
             /**
@@ -37365,6 +37556,16 @@ export interface components {
             key: string;
             /** Text */
             text: string;
+        };
+        /** SentReport */
+        SentReport: {
+            /**
+             * Pictures
+             * @default []
+             */
+            pictures: components["schemas"]["ReportPicture"][];
+            /** Version */
+            version: number;
         };
         /** CompanyHit */
         CompanyHit: {
@@ -37558,6 +37759,11 @@ export interface components {
          */
         CodeView: {
             /**
+             * Charts
+             * @default []
+             */
+            charts: (components["schemas"]["VotesChart"] | components["schemas"]["DeskChart"])[];
+            /**
              * Check Failed
              * @default false
              */
@@ -37570,6 +37776,11 @@ export interface components {
             drafting?: components["schemas"]["Drafting"] | null;
             /** Eligible Items */
             eligible_items: number | null;
+            /**
+             * Key Votes
+             * @default []
+             */
+            key_votes: components["schemas"]["KeyVoteLine"][];
             /**
              * Notes
              * @default []
@@ -63008,6 +63219,44 @@ export interface operations {
             };
         };
     };
+    post_report_file_api_engagement_desk_reports__report_id__file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawnReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     new_report_version_api_engagement_desk_reports__report_id__new_version_post: {
         parameters: {
             query?: never;
@@ -63074,6 +63323,37 @@ export interface operations {
             };
         };
     };
+    get_report_pictures_api_engagement_desk_reports__report_id__pictures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPicture"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     send_report_for_reading_api_engagement_desk_reports__report_id__review_post: {
         parameters: {
             query?: never;
@@ -63085,7 +63365,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SeenReport"];
+                "application/json": components["schemas"]["SentReport"];
             };
         };
         responses: {

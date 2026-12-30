@@ -20,7 +20,7 @@ export const READY_MADE: Record<Place, Record<string, Kind[]>> = {
 export const MOST_WIDGETS = 30; // the server takes no more
 
 const newWidget = (kind: Kind): BoardWidget => ({ id: randomId(), kind, table: false, ...KINDS[kind] });
-const fromStored = ({ title, kind, size = 3, table = false, chart = "bar" }: StoredWidget): BoardWidget =>
+export const fromStored = ({ title, kind, size = 3, table = false, chart = "bar" }: StoredWidget): BoardWidget =>
   ({ id: randomId(), title, kind, size, ...(chart === "table" ? { table: true, chart: KINDS[kind].chart } : { table, chart }) });
 export const stored = ({ id: _, ...widget }: BoardWidget): StoredWidget => widget;
 
