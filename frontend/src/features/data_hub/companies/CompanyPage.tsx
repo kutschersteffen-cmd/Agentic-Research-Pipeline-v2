@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CompanyLogo } from "../../../components/ui/CompanyLogo";
 import { SourcePanel } from "../../../components/SourcePanel";
 import { api } from "../../../api/client";
 import { useContextSelection, useShowPanel, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
@@ -109,6 +110,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
   return (
     <div className="page wb-page">
       <header className="page-bar">
+        <CompanyLogo company={head.id} name={head.name} size="page" />
         <h1>{head.name}</h1>
       </header>
       <div className="page-sub co-sub">

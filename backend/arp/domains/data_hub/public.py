@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import arp.domains.data_hub.company_graph as company_graph
 import arp.domains.data_hub.filing_reads as filing_reads
+import arp.domains.data_hub.logos as logos
 import arp.domains.data_hub.sec_library as sec_library
 import arp.domains.data_hub.sec_load as sec_load
 import arp.domains.data_hub.sec_run as sec_run
@@ -131,6 +132,7 @@ __all__ = [
     "import_backbone",
     "legacy_keys",
     "list_alerts",
+    "logos",
     "lookup_backbone_code",
     "merge_companies",
     "merge_preview",
