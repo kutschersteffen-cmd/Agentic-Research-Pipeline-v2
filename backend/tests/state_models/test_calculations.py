@@ -32,7 +32,7 @@ class CalculationMachine(RuleBasedStateMachine):
     def __init__(self, http, settings_, runs, dsn) -> None:
         super().__init__()
         reset_postgres_tables(dsn)  # every sequence starts from one company and no calculation
-        self.client, self.settings, self.run_store, self.dsn = http, settings_, runs, dsn
+        self.client, self.settings, self.run_store, self.engine = http, settings_, runs, create_engine(dsn)
         self.company = _company("Beta")
         self.client.patch(ESG, json={"universe": [self.company]})
         assert _copy(self.client, _schema(settings_)).status_code == 200
@@ -40,6 +40,9 @@ class CalculationMachine(RuleBasedStateMachine):
         self.printed = False  # a run holds a printed value of the result field
         self.calculation: dict | None = None
         self.released: dict[int, list[str]] = {}  # version -> its ways, as released
+
+    def teardown(self) -> None:
+        self.engine.dispose()
 
     def _store(self, fields: list[dict], approve: bool) -> None:
         self.runs += 1
@@ -108,7 +111,7 @@ class CalculationMachine(RuleBasedStateMachine):
                 f"C2: a calculated value is shown while an input is open or missing ({energy}, {total})")
             assert abs(cell["value"] - energy["value"] / total["value"] * 100) < 1e-6, "C2: the calculated value is not from the inputs shown"
             assert cell["calculation"]["version"] in self.released, "C3: a calculated value of a version that was never released"
-        with create_engine(self.dsn).connect() as conn:
+        with self.engine.connect() as conn:
             waiting = conn.execute(text("SELECT count(*) FROM jobs WHERE kind = 'project_calculations' AND status = 'queued'")).scalar_one()
             current = conn.execute(text("SELECT count(*) - count(DISTINCT (company_id, year)) FROM calculation_results WHERE replaced_at IS NULL")).scalar_one()
         assert waiting <= 1, f"C4: {waiting} calculation jobs wait for one project"
