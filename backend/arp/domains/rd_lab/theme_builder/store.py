@@ -52,7 +52,7 @@ class RunSettings(BaseModel):
     industry_codes: list[Division] = Field(default_factory=list)
     without_code: bool = True  # with a filter on codes, companies without a code pass
     search_words: bool = True  # false: the model also reads companies whose report holds none of the search words
-    passages: Literal[6, 12, 24] = 12  # passages the model gets per activity
+    passages: Literal[6, 10, 12, 20, 24] = 12  # passages the model gets per activity
     reported_revenue: bool | None = None  # null: the setting `theme_revenue_share_enabled`
     company_reading: bool = True  # also read revenue share, risks and opportunities
     link_types: bool = True  # also name how each company is linked to the theme: one more model call per company
@@ -62,6 +62,7 @@ class RunSettings(BaseModel):
     meaning_top: Literal[25, 50, 100] = 50  # how many companies per activity Similar meaning finds
     small_models: bool | None = None  # the two small models leave companies out; none: as the server's setting says, without leaving anybody out
     find_in: list[Place] = Field(default_factory=lambda: list(PLACES))  # what ARP already stores that the search words are also looked up in (spec theme-lab-known-data)
+    near_words: bool = True  # a search word of several words is also found where its words stand a little apart
 
     @field_validator("links")
     @classmethod

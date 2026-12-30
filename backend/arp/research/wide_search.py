@@ -64,6 +64,7 @@ class WideSearch(BaseModel):
     must_match: list[Way] = Field(default_factory=list)  # `meaning`, `segments`, `chain`; the words and the code have their own settings
     meaning_top: Literal[25, 50, 100] = 50
     find_in: list[Place] = Field(default_factory=list)  # the places of stored data that count; a run from before has none
+    near_words: bool = False  # a search word of several words is also found where its words stand a little apart
     small_models: bool | None = None
     code_must_match: bool = False  # the scope has industry codes and `code` is not in `can_find`
     check_anyway: list[str] = Field(default_factory=list)

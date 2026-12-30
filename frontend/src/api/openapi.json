@@ -24696,6 +24696,25 @@
     "title": "StudyOpened",
     "type": "object"
    },
+   "WordsIn": {
+    "additionalProperties": false,
+    "properties": {
+     "words": {
+      "description": "The search words of the activity; empty ones and repeats are dropped, at most 60 stay.",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 500,
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "words"
+    ],
+    "title": "WordsIn",
+    "type": "object"
+   },
    "arp__api__routers__theme_builder__DecideIn": {
     "additionalProperties": false,
     "properties": {
@@ -51431,6 +51450,10 @@
       "title": "Must Match",
       "type": "array"
      },
+     "near_words": {
+      "title": "Near Words",
+      "type": "boolean"
+     },
      "passages": {
       "title": "Passages",
       "type": "integer"
@@ -51466,7 +51489,8 @@
      "meaning_top",
      "small_models",
      "code_must_match",
-     "find_in"
+     "find_in",
+     "near_words"
     ],
     "title": "RunSettingsUsed",
     "type": "object"
@@ -53602,11 +53626,18 @@
       "title": "Must Match",
       "type": "array"
      },
+     "near_words": {
+      "default": true,
+      "title": "Near Words",
+      "type": "boolean"
+     },
      "passages": {
       "default": 12,
       "enum": [
        6,
+       10,
        12,
+       20,
        24
       ],
       "title": "Passages",
@@ -53790,11 +53821,18 @@
       "title": "Must Match",
       "type": "array"
      },
+     "near_words": {
+      "default": true,
+      "title": "Near Words",
+      "type": "boolean"
+     },
      "passages": {
       "default": 12,
       "enum": [
        6,
+       10,
        12,
+       20,
        24
       ],
       "title": "Passages",
@@ -76136,6 +76174,11 @@
       },
       "title": "Must Match",
       "type": "array"
+     },
+     "near_words": {
+      "default": false,
+      "title": "Near Words",
+      "type": "boolean"
      },
      "small_models": {
       "anyOf": [
@@ -136712,6 +136755,77 @@
      }
     },
     "summary": "Decide Box",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}/words": {
+   "put": {
+    "description": "Replaces the search words of an activity box of a draft; the box keeps its status.",
+    "operationId": "set_box_words_api_theme_builder_themes__taxonomy_id___version__boxes__node_id__words_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "node_id",
+      "required": true,
+      "schema": {
+       "title": "Node Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WordsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GraphNode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Box Words",
     "tags": [
      "theme-builder"
     ]

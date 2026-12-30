@@ -108,6 +108,7 @@ class RunSettingsUsed(BaseModel):
     small_models: bool | None
     code_must_match: bool  # the run left out the companies without the industry codes of the scope
     find_in: list[Place]  # the places of stored data the search words were also looked up in; none for a run from before
+    near_words: bool  # words that stand a little apart counted; false for a run from before
 
 
 class RunView(BaseModel):
@@ -217,7 +218,7 @@ def hits_of(
     `taxonomy_id`: the theme itself; its own earlier results are no hit."""
     divisions = _divisions(rated.registry)
     division_of = {c.company_id: divisions.get(rated.registry.get(c.company_id), set()) for c in refs}
-    hits = index_hits(refs, rated.registry, division_of, rated.ratings, scope.industry_codes, words, taxonomy_id=taxonomy_id)
+    hits = index_hits(refs, rated.registry, division_of, rated.ratings, scope.industry_codes, words, near_words=scope.near_words, taxonomy_id=taxonomy_id)
     return hits, division_of
 
 
@@ -323,7 +324,7 @@ def run_settings(run: RunManifest, default_passages: int) -> RunSettingsUsed:
         search_words=params.get("search_words", True), passages=params.get("passages") or default_passages,
         reported_revenue=bool(params.get("theme_revenue_share")), company_reading=bool(params.get("company_reading")),
         link_types=bool(params.get("link_types")), can_find=wide.can_find, must_match=wide.must_match, meaning_top=wide.meaning_top,
-        small_models=wide.small_models, code_must_match=wide.code_must_match, find_in=wide.find_in)
+        small_models=wide.small_models, code_must_match=wide.code_must_match, find_in=wide.find_in, near_words=wide.near_words)
 
 
 def run_view(
