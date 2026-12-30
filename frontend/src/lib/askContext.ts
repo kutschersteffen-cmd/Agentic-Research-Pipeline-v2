@@ -13,7 +13,7 @@ const HOME_LABEL = "Everything you can see";
 export const turnWorkspaceName = (workspace: string): string =>
   workspace === "home" ? "Home" : WORKSPACES.find((w) => TURN_WORKSPACE[w.id] === workspace)?.name ?? workspace;
 
-type AskKind = "Home" | "Workspace" | "Run" | "Company" | "Theme";
+type AskKind = "Home" | "Workspace" | "Run" | "Company" | "Theme" | "Project";
 /** What the Ask tab asks about: shown as `label` over `kind`, sent as `context` (spec app-a1b-layout, slice 2). */
 export type AskPage = { label: string; kind: AskKind; context: TurnContext };
 
@@ -44,10 +44,22 @@ export function formatQuestion(question: string, format: OutputFormatId): string
   return label ? `${trimmed}\n[Output format: ${label}]` : trimmed;
 }
 
+/** A page of an Argus project: its id, and what the address of the tab Calculations holds (`calculations/<calculation>/<company>?year=<y>`). */
+function projectContext(projectId: string, more: string[], params: URLSearchParams): TurnContext {
+  const [page, calculation, company] = more;
+  const year = Number(params.get("year"));
+  const held = page === "calculations";
+  return {
+    workspace: "argus", project_id: projectId,
+    ...(held && calculation ? { calculation_id: calculation } : {}), ...(held && calculation && company ? { company_id: company } : {}),
+    ...(held && Number.isInteger(year) && year > 0 ? { year } : {}),
+  };
+}
+
 /** The page open at `hash` (`#/argus/run/R1`) as an Ask target. `title` is the page's title, as the tab shows it without ` · ARP`. */
 export function askContext(hash: string, title: string): AskPage {
   const [rawPath, rawQuery = ""] = hash.replace(/^#\/?/, "").split("?");
-  const [tab, a, b] = rawPath.split("/").map(safeDecode);
+  const [tab, a, b, ...more] = rawPath.split("/").map(safeDecode);
   const params = new URLSearchParams(rawQuery);
   if ((tab === "rfp" || (tab === "agent" && params.get("mode") === "rfp")) && params.get("project")) {
     return {
@@ -56,6 +68,7 @@ export function askContext(hash: string, title: string): AskPage {
       context: { workspace: "stewardiq", document: { kind: "rfp", id: params.get("project")! } },
     };
   }
+  if (tab === "argus" && a === "projects" && b && b !== "new") return { label: title, kind: "Project", context: projectContext(b, more, params) };
   if (tab === "argus" && b && ["monitor", "run", "inspector", "review"].includes(a)) return { label: title, kind: "Run", context: { workspace: "argus", run_id: b } };
   if (tab === "argus" && a === "ledger" && b) return { label: title, kind: "Company", context: { workspace: "argus", company_id: b } };
   if (tab === "companies" && a) return { label: title, kind: "Company", context: { workspace: "data_hub", company_id: a } };
@@ -72,6 +85,7 @@ const SUGGESTIONS: Record<AskKind, string[]> = {
   Run: ["Which values in this run need review?", "Which values were flagged and why?"],
   Company: ["Which documents back this company's latest values?", "What changed since the last report?"],
   Theme: ["Which companies are exposed to this theme?", "Which sources back this theme?"],
+  Project: ["Which calculations are still open?", "Run the calculations"],
 };
 
 /** Workspace-tailored starter prompts for the Ask drawer. */

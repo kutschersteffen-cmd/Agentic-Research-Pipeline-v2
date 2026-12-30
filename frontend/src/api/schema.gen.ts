@@ -17122,20 +17122,35 @@ export interface components {
         };
         /**
          * ChangeProposal
-         * @description A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval.
+         * @description A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval; the `state` of a
+         *     suggestion or a run is what its button did (spec calculation-workbench, "In the chat").
          */
         ChangeProposal: {
             /** Action Id */
             action_id?: string | null;
             /** Changes */
             changes: components["schemas"]["ChangeRow"][];
+            /** Command */
+            command?: {
+                [key: string]: unknown;
+            } | null;
             /** Decided By */
             decided_by?: string | null;
+            /**
+             * Kind
+             * @default approval
+             * @enum {string}
+             */
+            kind: "approval" | "suggestion" | "run";
+            /** Link */
+            link?: string | null;
             /** Note */
             note?: string | null;
-            request: components["schemas"]["ActionProposal"];
+            /** Pressed By */
+            pressed_by?: string | null;
+            request?: components["schemas"]["ActionProposal"] | null;
             /** State */
-            state?: ("PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED") | null;
+            state?: ("PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED" | "SAVED" | "STARTED" | "ALREADY_WAITING") | null;
             /** Subject */
             subject: string;
             /** Title */
@@ -17824,9 +17839,13 @@ export interface components {
          * @description What the person is looking at; ids are passed on as given, in the id space the screen uses.
          */
         TurnContext: {
+            /** Calculation Id */
+            calculation_id?: string | null;
             /** Company Id */
             company_id?: string | null;
             document?: components["schemas"]["TurnDocument"] | null;
+            /** Project Id */
+            project_id?: string | null;
             /** Run Id */
             run_id?: string | null;
             /** Taxonomy Id */
@@ -17836,6 +17855,8 @@ export interface components {
              * @enum {string}
              */
             workspace: "home" | "argus" | "rd_lab" | "transition" | "stewardiq" | "data_hub";
+            /** Year */
+            year?: number | null;
         };
         /** TurnDocument */
         TurnDocument: {
