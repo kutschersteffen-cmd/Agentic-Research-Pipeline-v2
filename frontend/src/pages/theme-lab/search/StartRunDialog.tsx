@@ -77,7 +77,7 @@ export function StartRunDialog({ list, scope, plan, ratings, disabled, pending, 
         <p>Expected cost: {cost == null ? "Not known yet. No run like this one has finished." : `about ${cost.toFixed(2)} USD`}</p>
         <label className="tb-field tl-limit">
           <span>Cost limit in USD</span>
-          <input type="number" inputMode="decimal" min="0" step="any" value={limit} disabled={disabled} aria-invalid={!limitOk} onChange={(e) => setLimit(e.target.value)} />
+          <input type="number" aria-label="Cost limit in USD" inputMode="decimal" min="0" step="any" value={limit} disabled={disabled} aria-invalid={!limitOk} onChange={(e) => setLimit(e.target.value)} />
           <small className={limitOk ? "muted" : "tl-warn"}>{typed === null ? "No limit" : limitOk ? `The run stops when the finished companies cost ${typed} USD.` : "The limit must be above 0."}</small>
         </label>
         {ids.length === 0 && !applying && <small className="muted">{count(0, "company", "companies")} to read in this choice.</small>}

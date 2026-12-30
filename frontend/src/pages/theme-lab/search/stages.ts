@@ -1,4 +1,3 @@
-import { count } from "../../theme-builder/parts";
 import type { RunPlan, ThemeCompanies, ThemeState } from "../../theme-builder/themeApi";
 import type { Coverage } from "../coverage";
 
@@ -41,7 +40,7 @@ export function numbersOf(list: ThemeCompanies, coverage: Coverage[] | undefined
   };
 }
 
-export const companiesText = (n: number) => count(n, "company", "companies");
+export const companiesText = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "company" : "companies"}`;
 
 /** The calls of the next run, as far as the plan knows them. */
 export const callsOf = (plan: RunPlan | undefined, companies: number): number | null => (plan ? plan.calls_per_company * companies : null);

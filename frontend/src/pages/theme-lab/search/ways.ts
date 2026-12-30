@@ -17,13 +17,15 @@ export function levelOf(scope: ScopeNow, way: Way): Level {
   return (scope.must_match as string[]).includes(way) ? "require" : scope.can_find.includes(way) ? "include" : "off";
 }
 
+/** The order the server keeps the ways in. */
+const SERVER_ORDER: Way[] = ["words", "code", "meaning", "segments", "chain"];
 const without = <T extends string>(list: T[], way: string): T[] => list.filter((w) => w !== way);
 
 /** What to save when `way` is set to `level`. `allCodes` are the divisions of the index: "Include" and "Require" for the industry need at least one, and the page saves them all.
  * "Include" and "Require" for the industry are the one setting that already holds codes, so the codes the analyst chose stay. */
 export function setLevel(scope: ScopeNow, way: Way, level: Level, allCodes: string[]): ScopeChange {
   const found = without(scope.can_find, way);
-  const include = level === "include" ? [...scope.can_find.filter((w) => w !== way), way] : found;
+  const include = level === "include" ? SERVER_ORDER.filter((w) => w === way || found.includes(w)) : found;
   if (way === "words") return { search_words: level === "require", can_find: include };
   if (way === "code") {
     if (level === "off") return { industry_codes: [], without_code: true, can_find: found };
