@@ -271,7 +271,7 @@ def test_a_company_rated_under_two_ids_is_left_out_and_taken_back_under_both(env
     rated = lab.Rated([rating("E"), rating("DE000E")], ["E"])
     listed = lab.ThemeCompanies.model_construct(rows=[], left_out=[lab.LeftOut(company_id="DE000E", name="Epsilon", by="industry_code")])
     assert {c.company_id: c.left_out_by for c in lab.applied_entries(listed, rated)} == {"E": "industry_code", "DE000E": "industry_code"}
-    passing = lab.ThemeCompanies.model_construct(rows=[lab.CompanyRow.model_construct(company_id="DE000E", name="Epsilon", action="has_result")], left_out=[])
+    passing = lab.ThemeCompanies.model_construct(rows=[lab.CompanyRow.model_construct(company_id="DE000E", name="Epsilon", action="has_result", filing="Report")], left_out=[])
     assert {c.company_id: c.left_out_by for c in lab.applied_entries(passing, rated)} == {"E": None, "DE000E": None}  # the filter is taken off again
 
 

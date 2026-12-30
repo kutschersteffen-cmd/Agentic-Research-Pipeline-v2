@@ -291,7 +291,7 @@ def company_list(
 def applied_entries(listed: ThemeCompanies, rated: Rated) -> list[AppliedCompany]:
     """The list as the applied list keeps it: a company that has a rating stands under the id of each of its ratings."""
     return [
-        *(AppliedCompany(company_id=rating_id, name=r.name, has_report=r.action != "missing" and not (r.action == "read" and r.filing is None), left_out_by=None) for r in listed.rows for rating_id in rated.rating_ids(r.company_id)),
+        *(AppliedCompany(company_id=rating_id, name=r.name, has_report=r.filing is not None, left_out_by=None) for r in listed.rows for rating_id in rated.rating_ids(r.company_id)),
         *(AppliedCompany(company_id=rating_id, name=c.name, has_report=None, left_out_by=c.by) for c in listed.left_out for rating_id in rated.rating_ids(c.company_id))]
 
 

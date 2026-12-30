@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from sqlalchemy import event
@@ -24,15 +24,16 @@ from arp.domains.rd_lab.theme_builder.stages import theme_stages
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.job_runtime.job_manager import JobManager
 from arp.llm.factory import build_llm_client
-from arp.research.pipeline import _match_company
+from arp.research.pipeline import _match_company, create_theme_run
 from arp.research.wide_search import Hits, StoredHit, WideSearch
 from arp.schemas.common import CompanyRef
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from tests import test_theme_builder_api as api
+from tests.taxonomy_schema_helpers import registered_schema
 from tests.test_company_reading import calls, standins  # noqa: F401  (fixture)
 from tests.test_theme_builder_api import at, env  # noqa: F401  (the fixture `six` needs it)
 from tests.test_theme_lab_run_settings import SIX, choose
-from tests.test_theme_lab_wide_search import WITHOUT_WORD, Reports, results, run_with, statuses
+from tests.test_theme_lab_wide_search import THEME, WITHOUT_WORD, Reports, results, run_with, statuses
 
 pytestmark = pytest.mark.usefixtures("pg")
 
@@ -96,6 +97,67 @@ def test_the_earlier_results_of_other_themes_count_by_their_newest_run_and_never
         assert included_box_names(s, {own}) == {own: ["Robot makers"]}
 
 
+def test_the_page_texts_are_the_current_ones_of_a_field_newest_period_first_and_a_list_gives_each_of_its_texts(pg):  # AC-15, AC-18
+    def fact(session, uuid, value, field_id="company_note", period_end=None, route=m.Route.AUTO_ACCEPT):
+        run_id = f"r_{field_id}_{route}_{period_end}_{value}"
+        session.add(m.Run(run_id=run_id, run_type="extraction", status=m.JobStatus.COMPLETED))
+        session.flush()
+        record(session, [ObservationIn(company_id=uuid, field_id=field_id, field_version=1, source_kind=m.SourceKind.EXTRACTION, period_end=period_end, value=value,
+                                       value_state=m.ValueState.FOUND, route=route, run_id=run_id)])
+
+    with transaction(pg) as s:
+        c = ensure_universe_company(s, "C")
+        fact(s, c, "Old note.", period_end=date(2024, 12, 31))
+        fact(s, c, "New note.", period_end=date(2025, 12, 31))
+        fact(s, c, "Undated note.")
+        fact(s, c, ["First of a list.", "Second of a list."], "company_tags")
+        fact(s, c, "Decision text.", "vote_decision:x:y")
+        fact(s, c, "Replaced.", "company_motto")
+        s.query(m.CompanyFact).filter_by(field_id="company_motto").update({"valid_to": NOW})  # no longer the current value
+        fact(s, c, 12, "company_year")  # a number is no text
+        found = hits_module._page_texts(s, {c})[c]
+    assert found == ["New note.", "Old note.", "Undated note.", "First of a list.", "Second of a list."]
+
+
+def test_an_earlier_result_counts_only_from_a_finished_run_and_a_box_that_is_not_rejected(pg):  # AC-16
+    with transaction(pg) as s:
+        d, r = (ensure_universe_company(s, name) for name in "DR")
+        s.add(ThemeGraphModel(taxonomy_id="OTHER", taxonomy_version=1, created_by="test"))
+        s.flush()
+        for node, status in (("n_ok", "approved"), ("n_no", "rejected")):
+            s.add(ThemeGraphNodeModel(taxonomy_id="OTHER", taxonomy_version=1, node_id=node, kind="BusinessActivity", name=node, activity_id="a1",
+                                      sources=[], status=status, proposer={"kind": "user"}, proposed_at=NOW, methodology_version="v1"))
+        for run_id, status in (("fin", m.JobStatus.COMPLETED), ("run", m.JobStatus.RUNNING)):
+            s.add(m.Run(run_id=run_id, run_type="theme", status=status, created_at=NOW))
+        s.flush()
+        for company, run_id, node in ((d, "fin", "n_ok"), (d, "fin", "n_no"), (r, "run", "n_ok")):
+            s.add(Exposure(company_id=company, run_id=run_id, taxonomy_id="OTHER", taxonomy_version=1, node_id=node, activity_id="a1", verdict="include", exposure_estimate="minor"))
+        s.flush()
+        assert included_box_names(s, {d, r}) == {d: ["n_ok"]}
+
+
+def test_a_company_found_by_a_stored_text_has_the_places_in_found_by(standins, run_store):  # AC-5
+    found = results(run_store, known_run(standins, run_store))
+    assert [found[c]["found_by"] for c in "BCD"] == [["segments"], ["pages"], ["earlier"]]
+
+
+def test_the_list_asks_for_the_earlier_results_of_the_other_themes_only_and_so_does_the_run(known, monkeypatch):  # AC-17
+    asked = []
+    original = hits_module.included_box_names
+    monkeypatch.setattr(hits_module, "included_box_names", lambda s, wanted, without_taxonomy=None: asked.append(without_taxonomy) or original(s, wanted, without_taxonomy))
+    choose(known)
+    known.call("POST", f"{at(known.state)}/run", {"company_ids": ["A"]}, 201)
+    assert asked and set(asked) == {known.state["taxonomy_id"]}
+
+
+def test_a_company_rated_without_a_report_and_without_a_filing_has_no_report_in_the_applied_list():  # AC-13
+    rating = ratings_module.CompanyRating(company_id="E", name="E", run_id="r", rated_at="2027-03-01T10:00:00", activity_id="a", activity="a", rating="None",
+                                          confidence=0.0, rationale="x", not_read="known_only", decision="open")
+    row = companies_module.CompanyRow.model_construct(company_id="E", name="E", action="has_result", filing=None)
+    listed = ThemeCompanies.model_construct(rows=[row], left_out=[])
+    assert [e.has_report for e in applied_entries(listed, Rated([rating], ["E"]))] == [False]
+
+
 def test_a_long_text_is_cut_to_the_300_characters_that_start_at_the_hit():  # AC-37
     text = "x" * 499 + " robots " + "y" * 493
     assert len(text) == 1000
@@ -103,6 +165,45 @@ def test_a_long_text_is_cut_to_the_300_characters_that_start_at_the_hit():  # AC
     short = "robots " + "y" * 600
     assert hits_module._stored_hits(WORDS, [short])[0].text == short[:300] + "…"
     assert hits_module._stored_hits(WORDS, ["z" * 499 + " robot"])[0].text == "…" + ("z" * 499 + " robot")[500:]
+
+
+@pytest.mark.parametrize(("text", "expected_start"), [
+    ("We make electrolyzers", "electrolyzers"),  # the American spelling is a hit of "electrolyser", so the text is cut there
+    ("Hydrogen is a gas. We sell hydrogen generation units.", "hydrogen generation units"),  # not at the first word of the phrase
+    ("Robotics is a trend. We sell a robot arm.", "robot arm"),  # not at "Robotics", which is no hit of "robot"
+])
+def test_a_long_text_is_cut_where_the_rule_that_found_the_hit_finds_it(text, expected_start):  # AC-37
+    words = {"a1": ["electrolyser" if "lyzer" in text else "hydrogen generation" if "generation" in text else "robot"]}
+    long = "x " * 200 + text + " " + "y " * 200
+    shown = hits_module._stored_hits(words, [long])[0].text
+    assert shown.startswith("…" + expected_start) and shown.endswith("…") and len(shown) <= 302
+
+
+def test_the_stored_texts_are_looked_at_as_a_whole_first_and_a_word_across_two_texts_is_no_hit():
+    two = {"a1": ["hydrogen generation"]}
+    assert hits_module._stored_hits(two, ["Hydrogen", "generation of power"]) == []
+    assert hits_module._stored_hits(two, ["Nothing", "We sell hydrogen generation units."]) == [StoredHit(activity_id="a1", text="We sell hydrogen generation units.")]
+
+
+def test_a_run_that_was_stopped_goes_on_with_the_places_it_started_with(standins, run_store):  # AC-23
+    from arp.orchestration.resume import resume_run
+
+    settings = standins[0]
+    wide = WideSearch(find_in=["segments"], hits={"B": Hits(segment_names=[SEGMENT]), "C": Hits(pages=[PAGE])})  # C's text is of a place the run does not look in
+    run_id = create_theme_run(THEME, SIX_COMPANIES[:3], settings, run_store, search_words=True, extraction_schema=registered_schema(*THEME.activities), wide=wide)
+    JobManager(run_store).request_cancel(run_id)
+    llm = build_llm_client(settings)
+    asyncio.run(resume_run(run_id, llm=llm, verifier_llm=llm, registry=SIX_REPORTS, settings=settings, run_store=run_store))
+    assert statuses(run_store, run_id) == {"A": "no_search_word", "B": "selected", "C": "no_search_word"}
+
+
+def test_a_stored_hit_does_not_overrule_a_must_match_of_similar_meaning(standins, run_store):  # AC-36
+    from tests import test_theme_lab_meaning as meaning
+
+    meaning.scores_of(standins, meaning.thirty_scores())
+    wide = meaning.wide(must_match=["meaning"], meaning_top=25, find_in=ALL, hits={"D": Hits(earlier=[EARLIER])})  # D: far down, but ARP stores a hit
+    run_id = run_with(standins, run_store, wide, search_words=True, registry=meaning.REPORTS)
+    assert statuses(run_store, run_id)["D"] == "no_similar_meaning"
 
 
 def test_the_first_text_with_a_hit_is_shown_and_a_segment_comes_first_in_alphabetical_order():

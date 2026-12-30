@@ -76,28 +76,34 @@ def _page_texts(session: Session, ids: Collection[UUID]) -> dict[UUID, list[str]
 
 def _shown(text: str, words: list[str]) -> str:
     """The text, or if it is long, its first 300 characters, or the 300 that start at the hit with "…" before and after."""
-    if len(text) <= SHOWN_LENGTH:
-        return text
-    hits = [m.start() for word in words if (m := _hit_in(text, word))]
-    start = min(hits, default=0) if min(hits, default=0) >= SHOWN_LENGTH else 0
+    if len(text) <= SHOWN_LENGTH or names_hold_word(prepared([text[:SHOWN_LENGTH]]), words):
+        return text if len(text) <= SHOWN_LENGTH else text[:SHOWN_LENGTH] + "…"
+    start = _hit_start(text, words)
     end = start + SHOWN_LENGTH
     return ("…" if start else "") + text[start:end] + ("…" if end < len(text) else "")
 
 
-def _hit_in(text: str, word: str) -> re.Match | None:
-    """Where a search word, or the first of its words, stands in the text as it was written."""
-    first = (word.split() or [word])[0]
-    stem = re.sub(r"(ies|y|s)$", "", first) if len(first) >= 6 else first
-    return re.search(re.escape(stem), text, re.IGNORECASE)
+def _hit_start(text: str, words: list[str]) -> int:
+    """Where the first hit starts in the text as it was written: the last place from which a few words on still hold it, by the rule that found it."""
+    tokens = [m.span() for m in re.finditer(r"\S+", text)]
+    width = max(len(w.split()) for w in words)  # one more than the words: a word may be hyphenated over a line break
+
+    def holds(i: int) -> bool:
+        return i < len(tokens) and names_hold_word(prepared([text[tokens[i][0]:tokens[min(i + width, len(tokens) - 1)][1]]]), words)
+
+    first = next((i for i in range(len(tokens)) if holds(i)), 0)
+    while holds(first + 1):
+        first += 1
+    return tokens[first][0]
 
 
 def _stored_hits(wanted: dict[str, list[str]], texts: list[str]) -> list[StoredHit]:
     """One entry per activity whose search words a text holds: the first text that does, cut for showing. `wanted` are the words as `prepared` gives them."""
-    if not texts:
-        return []
-    normal = [(text, prepared([text])) for text in texts]
+    together = prepared([" ".join(texts)])  # one look at all texts; most companies hold no word at all
+    named = {activity: words for activity, words in wanted.items() if names_hold_word(together, words)}
+    normal = [(text, prepared([text])) for text in texts] if named else []
     found = []
-    for activity, words in wanted.items():
+    for activity, words in named.items():
         for text, name in normal:
             if matching := [w for w in words if names_hold_word(name, [w])]:
                 found.append(StoredHit(activity_id=activity, text=_shown(text, matching)))
