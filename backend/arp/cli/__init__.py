@@ -3,6 +3,7 @@ from __future__ import annotations
 import typer
 from typer.core import TyperGroup
 
+from arp.cli._shared import load_settings_or_exit, require_database
 from arp.cli.agent import agent_app
 from arp.cli.argus import argus_app
 from arp.cli.authority_library import authority_library_app
@@ -23,6 +24,7 @@ from arp.cli.identity import identity_app
 from arp.cli.involvement import involvement_app
 from arp.cli.io_tables import io_app
 from arp.cli.jobs import jobs_app
+from arp.cli.ontology import ontology_app
 from arp.cli.plan import plan_app
 from arp.cli.portfolio import portfolio_app
 from arp.cli.publish import publish_app
@@ -76,12 +78,7 @@ def _require_postgres(ctx: typer.Context) -> None:
     (local input-output table files only) need neither."""
     import sys
 
-    from pydantic import ValidationError
-
-    from arp.config import get_settings
-    from arp.db.session import require_cutover, require_postgres
-
-    if "--help" in sys.argv[1:] or ctx.invoked_subcommand == "io":
+    if "--help" in sys.argv[1:] or ctx.invoked_subcommand in ("io", "ontology"):
         return
     if ctx.invoked_subcommand == "risk-view" and sys.argv[1:3] != ["risk-view", "import"]:  # run|batch|golden: local files only
         return
@@ -89,22 +86,10 @@ def _require_postgres(ctx: typer.Context) -> None:
         return
     if sys.argv[1:3] in (["report", "sheet"], ["report", "flow"]):  # fixture slides or a Mermaid file in, files out
         return
-    try:
-        settings = get_settings()
-    except ValidationError as exc:  # one plain line per error, not a terminal-wrapped traceback
-        for error in exc.errors():
-            where = f"{'.'.join(map(str, error['loc']))}: " if error["loc"] else ""
-            typer.echo(where + error["msg"].removeprefix("Value error, "), err=True)
-        raise typer.Exit(1) from exc
+    settings = load_settings_or_exit()
     if ctx.invoked_subcommand == "preflight":  # reports an unreachable or unmigrated database as its own line
         return
-    try:
-        require_postgres(settings)
-        if ctx.invoked_subcommand != "db":
-            require_cutover(settings)
-    except RuntimeError as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(1) from exc
+    require_database(settings, cutover=ctx.invoked_subcommand != "db")
 
 
 @app.command("preflight")
@@ -122,6 +107,7 @@ def preflight_cmd(base_url: str = typer.Option("http://127.0.0.1:8000", help="Wh
 
 app.add_typer(theme_app, name="theme")
 app.add_typer(theme_graph_app, name="theme-graph")
+app.add_typer(ontology_app, name="ontology")
 app.add_typer(bom_app, name="bom")
 app.add_typer(theme_catalog_app, name="theme-catalog")
 app.add_typer(theme_tracking_app, name="theme-tracking")
