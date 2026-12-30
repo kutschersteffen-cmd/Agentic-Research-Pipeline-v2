@@ -8,7 +8,7 @@ or "SOEC"), and every report must be English, because the search words usually a
 from __future__ import annotations
 
 import re
-from bisect import bisect_right
+from collections import Counter
 
 from arp.normalise.locale import detect_language
 from arp.schemas.common import SourceDocument
@@ -47,29 +47,35 @@ def _in(text: str, word: str) -> bool:
 def _near(text: str, word: str) -> bool:
     """A search word of several words is found where all its words stand, in any order, within `n + 3` words of the text (`n`: its words),
     each by the rule for single words. "hydrogen generation" finds "hydrogen based energy generation", not a text where the two are far apart."""
-    parts = word.split()
-    if len(parts) < 2:
+    parts = Counter(p for part in word.split() if (p := re.sub(r"^\W+|\W+$", "", part)))
+    size = parts.total()
+    if size < 2 or any(_stem(part) not in text for part in parts):  # most reports lack one of the words
         return False
-    starts = [m.start() for m in re.finditer(r"\S+", text)]
-    events = sorted((bisect_right(starts, m.start()) - 1, i) for i, part in enumerate(parts) for m in _matches(text, part))
-    seen: dict[int, int] = {}
-    low = 0
-    for position, part in events:
-        seen[part] = seen.get(part, 0) + 1
-        while position - events[low][0] > len(parts) + 2:  # a window of n + 3 consecutive words
+    events: list[tuple[int, str]] = []  # the place of each found word, counted in words of the text
+    seen: Counter[str] = Counter()
+    low = position = last = 0
+    for start, part in sorted((m.start(), p) for p in parts for m in _matches(text, p)):
+        position += text.count(" ", last, start)  # one space between two words, see `_normalised`
+        last = start
+        events.append((position, part))
+        seen[part] += 1
+        while position - events[low][0] > size + 2:  # a window of n + 3 consecutive words
             seen[events[low][1]] -= 1
-            if not seen[events[low][1]]:
-                del seen[events[low][1]]
             low += 1
-        if len(seen) == len(parts):
+        if seen >= parts:  # "end to end" needs two "end"
             return True
     return False
+
+
+def _stem(word: str) -> str:
+    """The part of a word that stands in a text whatever its ending."""
+    return re.sub(r"(ies|y|s)$", "", word) if len(word) >= _LONG_LENGTH else word
 
 
 def _matches(text: str, word: str) -> list[re.Match]:
     """Where a single word is found in a text, by the rule of `_in`."""
     if len(word) >= _LONG_LENGTH:
-        return list(re.finditer(re.escape(re.sub(r"(ies|y|s)$", "", word)), text))
+        return list(re.finditer(re.escape(_stem(word)), text))
     return list(re.finditer(rf"\b{re.escape(word)}(?:e?s)?\b", text)) if word in text else []
 
 

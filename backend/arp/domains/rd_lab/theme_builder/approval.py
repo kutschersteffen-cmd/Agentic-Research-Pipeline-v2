@@ -101,10 +101,14 @@ def set_words(taxonomies: TaxonomyStore, builder: BuilderStore, taxonomy: Taxono
         node.synonyms = cleaned
         session.flush()
         activity_id, shown = node.activity_id, GraphNode.model_validate(node)
-    if activity_id and any(a.activity_id == activity_id for a in taxonomy.theme.activities):
-        activities = [a.model_copy(update={"seed_keywords": list(dict.fromkeys([shown.name, *cleaned]))}) if a.activity_id == activity_id else a
-                      for a in taxonomy.theme.activities]
-        taxonomies.replace_draft(taxonomy.taxonomy_id, taxonomy.version, taxonomy.name, taxonomy.theme.model_copy(update={"activities": activities}))
+    if activity_id:
+        keywords = list(dict.fromkeys([shown.name, *cleaned]))
+
+        def edit(draft: Taxonomy) -> Taxonomy:
+            activities = [a.model_copy(update={"seed_keywords": keywords}) if a.activity_id == activity_id else a for a in draft.theme.activities]
+            return draft.model_copy(update={"theme": draft.theme.model_copy(update={"activities": activities})})
+
+        taxonomies.change_draft(taxonomy.taxonomy_id, taxonomy.version, edit)
     return shown
 
 

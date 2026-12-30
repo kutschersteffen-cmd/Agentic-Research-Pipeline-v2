@@ -189,7 +189,8 @@ def test_the_stored_texts_are_looked_at_as_a_whole_first_and_a_word_across_two_t
 
 
 def test_a_word_cut_by_the_300th_character_is_no_hit_and_words_that_stand_apart_are_a_hit_only_with_near_words():  # AC-37, AC-42
-    cut = "x " * 148 + "Robot" + "ics is a trend. " + "y " * 100 + "We sell a robot arm."  # "Robot" ends at the 300th character
+    cut = "x " * 146 + "xx " + "Robotics is a trend. " + "y " * 100 + "We sell a robot arm."
+    assert cut[:300].endswith("Robot") and cut[300] == "i"  # "Robot" ends at the 300th character
     shown = hits_module._stored_hits({"a1": ["robot"]}, [cut], False)[0].text
     assert shown.startswith("…") and "robot arm" in shown
     apart = {"a1": ["hydrogen generation"]}

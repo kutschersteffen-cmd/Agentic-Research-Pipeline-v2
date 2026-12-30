@@ -7,8 +7,10 @@ import asyncio
 
 import pytest
 
+from arp.domains.rd_lab.theme_builder import companies as companies_module
 from arp.domains.rd_lab.theme_builder import hits as hits_module
 from arp.domains.rd_lab.theme_builder.companies import run_settings
+from arp.job_runtime.job_manager import JobManager
 from arp.llm.factory import build_llm_client
 from arp.research.pipeline import create_theme_run, execute_theme_run
 from arp.research.search_words import names_hold_word, prepared, words_not_found
@@ -16,7 +18,8 @@ from arp.research.wide_search import WideSearch
 from arp.schemas.common import CompanyRef, RunManifest, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
 from tests.test_company_reading import standins  # noqa: F401  (fixture)
-from tests.test_theme_builder_api import ANA, BEN, at, env  # noqa: F401  (the fixture)
+from tests.test_theme_builder_api import ANA, BEN, FORM, at, env  # noqa: F401  (the fixture)
+from tests.test_theme_lab_known_data import known  # noqa: F401  (the fixture)
 from tests.test_theme_lab_run_settings import INDEX, choose, six  # noqa: F401  (the fixture)
 from tests.test_theme_lab_wide_search import Reports, statuses
 
@@ -56,6 +59,20 @@ def test_the_words_of_a_wording_count_only_within_n_plus_3_words_of_each_other_i
     assert holds("R&D of electrolyser stacks", "R&D stacks") and not holds("R and D of stacks", "R&D stacks")
     assert holds("one two hydrogen three four generation five", "hydrogen generation") and not holds("hydrogen one two three four generation", "hydrogen generation")
     assert holds("fuel cell stack costs fall", "stack cell fuel")  # three words: a window of six
+
+
+def test_all_the_words_of_a_wording_are_needed_each_as_often_as_the_wording_has_it_and_a_lone_sign_is_no_word():  # AC-42
+    assert not holds("We plan to go to the end of the market", "end to end") and holds("from end to end of the line", "end to end")
+    assert not holds("sells to business customers", "business to business")
+    assert holds("automation for food & beverage", "food & beverage automation") and holds("services for oil and gas", "oil & gas services")
+    assert holds("U.S. made robots", "robots U.S.") and not holds("made in Europe", "robots U.S.")
+
+
+def test_a_wording_with_a_word_that_is_not_in_the_text_is_not_looked_at_any_further(monkeypatch):
+    from arp.research import search_words
+
+    monkeypatch.setattr(search_words, "_matches", lambda *_: pytest.fail("the text was searched although a word is missing"))
+    assert not search_words._near("we make electrolysers", "hydrogen generation")
 
 
 def test_a_search_word_of_one_word_is_not_changed_by_the_setting():
@@ -164,6 +181,66 @@ def test_the_words_of_a_theme_that_cannot_be_changed_are_refused(env):  # AC-50,
     draft = env.propose(env.call("POST", f"{at(state)}/versions", {"instruction": "More"}, 201))
     env.builder.change(draft["taxonomy_id"], draft["version"], lambda r: setattr(r.build, "state", "running"))
     assert put_words(env, draft, activity_box(env, draft), ["x"], 409)
+
+
+def test_the_words_are_counted_after_they_are_cleaned(env):  # AC-55, AC-56
+    state = env.new_theme()
+    node = activity_box(env, state)
+    assert len(put_words(env, state, node, [f"word{n}" for n in range(60)] + ["", "  ", "WORD1", " word2 "])["synonyms"]) == 60  # 64 given, 60 left
+    assert put_words(env, state, node, [" " + "x" * 100 + "  "])["synonyms"] == ["x" * 100]
+
+
+def two_activities(env) -> dict:
+    return env.propose(env.call("POST", "/themes", {**FORM, "activities": [{"name": "Electrolyser manufacturing"}, {"name": "Stack manufacturing"}]}, 201))
+
+
+def test_a_word_taken_out_leaves_the_words_of_the_other_activities_and_the_old_words_of_this_one(env):  # AC-48
+    state = two_activities(env)
+    first, second = (env.boxes(state)[name]["node_id"] for name in ("Electrolyser manufacturing", "Stack manufacturing"))
+    put_words(env, state, first, ["old", "older"])
+    put_words(env, state, second, ["stacked"])
+    put_words(env, state, first, ["new"])
+    words = {a.name: a.seed_keywords for a in env.taxonomies.get(state["taxonomy_id"], state["version"]).theme.activities}
+    assert words == {"Electrolyser manufacturing": ["Electrolyser manufacturing", "new"], "Stack manufacturing": ["Stack manufacturing", "stacked"]}
+
+
+def test_two_boxes_saved_at_the_same_moment_both_keep_their_new_words(env):  # AC-48
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from arp.domains.rd_lab.theme_builder.approval import set_words
+    from arp.domains.rd_lab.theme_graph import load_taxonomy
+
+    state = two_activities(env)
+    names = ("Electrolyser manufacturing", "Stack manufacturing")
+    ids = [env.boxes(state)[name]["node_id"] for name in names]
+    taxonomy = load_taxonomy(env.taxonomies, state["taxonomy_id"], state["version"])
+    for node in ids:
+        set_words(env.taxonomies, env.builder, taxonomy, node, ["old"])
+    for attempt in range(6):
+        barrier = Barrier(2)
+
+        def save(node: str, word: str, together: Barrier) -> None:
+            together.wait()
+            set_words(env.taxonomies, env.builder, taxonomy, node, [word])
+
+        with ThreadPoolExecutor(2) as pool:
+            for future in [pool.submit(save, node, f"new{attempt}{i}", barrier) for i, node in enumerate(ids)]:
+                future.result()
+        words = {a.name: a.seed_keywords for a in env.taxonomies.get(state["taxonomy_id"], state["version"]).theme.activities}
+        assert words == {name: [name, f"new{attempt}{i}"] for i, name in enumerate(names)}
+
+
+def test_the_setting_of_words_apart_goes_into_the_list_and_into_the_run(known, monkeypatch):  # AC-41, AC-44
+    asked = []
+    original = companies_module.index_hits
+    monkeypatch.setattr(companies_module, "index_hits", lambda *a, **k: asked.append(k.get("near_words")) or original(*a, **k))
+    for near in (True, False):
+        choose(known, near_words=near)
+        started = known.call("POST", f"{at(known.state)}/run", {"company_ids": ["A"]}, 201)
+        assert known.runs.load_manifest(started["run_id"]).params["near_words"] is near
+        JobManager(known.runs).finish_run(started["run_id"])
+    assert asked and asked[0] is True and asked[-1] is False and set(asked) == {True, False}
 
 
 def test_at_most_60_words_of_at_most_100_characters(env):  # AC-55, AC-56
