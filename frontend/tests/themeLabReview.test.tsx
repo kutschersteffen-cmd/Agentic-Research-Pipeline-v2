@@ -220,6 +220,13 @@ describe("Result", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("puts a company left out for having no report under the filters", () => {
+    const left = { company_id: "D", name: "Delta", stopped_at: "filters", reason: "no_report", outcome: null, detail: "ARP has no report of this company, and you left these out." } as unknown as StageCompany;
+    const filters = fieldsOf([left], false).find((f) => f.stage === "filters")!;
+    expect(filters.out.map((c) => c.company_id)).toEqual(["D"]);
+    expect(filters.reasons).toEqual([["No report found", 1]]);
+  });
+
   it("names the way that found a company", () => {
     render(<FoundBy rating={{ found_by: ["code"] }} />);
     expect(screen.getByText("Found by: industry.")).toBeTruthy();

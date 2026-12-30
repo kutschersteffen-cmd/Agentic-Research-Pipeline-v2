@@ -10,6 +10,7 @@ import pytest
 from arp.api.auth import Principal, authorize
 from arp.api.main import app
 from tests.test_theme_builder_api import ANA, BEN, at, env  # noqa: F401 -- `env` is the fixture of that module
+from tests.test_theme_lab_three_pages_slice1 import SIX, store_document
 
 
 @pytest.fixture
@@ -171,3 +172,17 @@ def test_a_group_shows_the_name_of_who_approved(lab):  # AC-105
     state = the_run(lab)
     approve(lab, state, "NEL")
     assert next(c for g in lab.call("GET", f"{at(state)}/clear") for c in g["companies"] if c["company_id"] == "NEL")["approved_by"] == ANA.name
+
+
+def test_a_company_without_a_report_that_was_left_out_stands_under_the_filters(lab, monkeypatch):  # AC-111
+    from tests import test_theme_builder_api as api
+
+    monkeypatch.setattr(api, "REFS", SIX[:3])
+    for ref in SIX[:2]:
+        store_document(lab.dsn, ref.company_id, "Annual report 2025")  # C has none
+    state = lab.approved_theme()
+    lab.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2", "without_report": "leave_out"})
+    lab.call("POST", f"{at(state)}/companies/apply")
+    lab.finished_run(state, {"A": ("pure_play", False), "B": ("none", False)})
+    stopped = {c["company_id"]: (c["stopped_at"], c["reason"]) for c in lab.call("GET", f"{at(state)}/stages")["companies"] if c["stopped_at"] == "filters"}
+    assert stopped == {"C": ("filters", "no_report")}
