@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store, settings_dep
 from arp.api.routers.engagement_desk import DeskUser
-from arp.api.routers.standard_reports import MEDIA, download, released_file
+from arp.api.routers.standard_reports import MEDIA, REPORTING_EXTRA, download, released_file
 from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
 from arp.core.errors import NotConfigured
@@ -36,7 +36,6 @@ from arp.job_runtime.job_manager import JobManager
 from arp.llm.factory import build_llm_client
 from arp.reporting.standard.content import prepare
 from arp.reporting.standard.engagement_report import DRAFT, engagement_report
-from arp.reporting.standard.engagement_slides import slides_pptx
 from arp.reporting.standard.voice_influence import voice_influence
 
 router = APIRouter(prefix="/api/engagement/desk/reports", tags=["engagement"])
@@ -183,6 +182,10 @@ def get_report_slides(report_id: str, reports: ReportsDep, audience: Annotated[A
 @router.post(f"{ONE}/slides", response_class=Response, responses={200: {"content": {MEDIA["pptx"]: {}}}})
 def post_report_slides(report_id: str, body: DrawnSlides, reports: ReportsDep, audience: Annotated[Audience, Query(alias="for")] = "board") -> Response:
     """The slides as PowerPoint. The browser draws the charts of a draft."""
+    try:
+        from arp.reporting.standard.engagement_slides import slides_pptx
+    except ImportError as exc:
+        raise HTTPException(503, REPORTING_EXTRA) from exc
     report, slides, pictures = reports.for_slides(report_id, audience, body.pictures)
     data = slides_pptx(slides, pictures, "" if report.code.signature else DRAFT)
     return download(data, "pptx", f"{report.title}, {'governing body' if audience == 'board' else 'clients'}")
