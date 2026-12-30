@@ -287,3 +287,17 @@ def test_a_list_damaged_inside_is_not_kept(client, reg, pg):  # AC-36
     view = search(client, pg, company(client))
     assert [n["message"] for n in notes(view, "PET")] == ["Brazilian register (CVM) did not answer (no connection)."]
     assert not list((Path(get_settings().cache_dir) / "registers").glob("*.bin"))  # nothing unreadable is kept
+
+
+def test_a_year_in_the_pdf_beats_the_reference_date_in_the_name(client, reg, pg, tmp_path):  # AC-30
+    from arp.db.doc_identity import reporting_year
+
+    lists(reg, [ipe(CNPJ, 5, "Dados", STATEMENTS, "s.pdf")])  # the company typed the filing day as the reference date
+    empty_year(reg, YEAR - 1)
+    front = "Petrobras Demonstracoes financeiras em 31 de dezembro de 2025"
+    reg.folder.joinpath("s.pdf").write_bytes(make_pdf(tmp_path / "s.pdf", [front, FILLER], n_pages=2).read_bytes())
+    reg.answers[LINK.format("s.pdf")] = {"status": 200, "headers": {"content-type": "application/pdf"}, "file": "s.pdf"}
+    reg.save()
+    [file] = search(client, pg, company(client))["files"]
+    assert file["check"] == "✓ Petrobras, 2025" and reporting_year(file["filename"], front) == 2025
+    assert reporting_year(file["filename"], "") == 2025  # the name alone says it too

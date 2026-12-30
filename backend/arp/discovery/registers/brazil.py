@@ -18,7 +18,7 @@ import arp.discovery.registers.notes as notes
 from arp.db.doc_identity import reporting_year
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.registers.client import RegisterSession
-from arp.discovery.registers.names import file_title
+from arp.discovery.registers.names import file_title, with_year
 from arp.discovery.registers.result import RegisterResult
 from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveredDocument
@@ -152,14 +152,16 @@ async def _fetch_lists(session: RegisterSession, today: date) -> Lists | int:
 async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, doc_type: str,
                 known: dict[str, DiscoveredDocument]) -> tuple[DiscoveredDocument | None, int | str]:
     """The report as a stored document, or why not: the status the server gave, 0 for no connection, or a text."""
-    candidate = CandidateDocumentLink(url=filing.link, doc_type=DocType(doc_type), link_text=file_title(filing.title, filing.protocol, None if reporting_year(filing.title, "") else filing.period.year))
+    candidate = CandidateDocumentLink(url=filing.link, doc_type=DocType(doc_type), link_text=file_title(filing.title, filing.protocol))
     stored = await session.download(company, candidate, REGISTER, known)
     if stored and Path(stored[0].local_path).read_bytes()[:5] == b"%PDF-":
-        # The year is the one the PDF's title gives, else the reference date's: a few companies type the filing day as the
-        # reference date (B3 "Relatório Anual 2025", dated 2026-03-30), so the title is the better source. The period end
-        # (decision 10) is always the reference date.
+        # The year is the one the subject states, else the one the PDF states, else the reference date's: a few companies type
+        # the filing day as the reference date (B3 "Relatório Anual 2025", dated 2026-03-30). The file name is made to read this
+        # year too, so step 2 and the later steps agree. The period end (decision 10) is always the reference date.
+        year = reporting_year(filing.title, "") or stored[0].reporting_year or filing.period.year
         update = {"filing_register": REGISTER, "company_match": "identifier", "period_end": filing.period.isoformat(),
-                  "reporting_year": stored[0].reporting_year or filing.period.year}
+                  "reporting_year": year}
+        update["local_path"] = str(with_year(Path(stored[0].local_path), filing.title, filing.protocol, year))
         return stored[0].model_copy(update=update), 200
     if stored:  # a page and not a report
         Path(stored[0].local_path).unlink(missing_ok=True)

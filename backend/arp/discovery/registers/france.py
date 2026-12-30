@@ -14,7 +14,7 @@ import arp.discovery.registers.notes as notes
 from arp.db.doc_identity import reporting_year
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.registers.client import RegisterSession
-from arp.discovery.registers.names import file_title
+from arp.discovery.registers.names import file_title, with_year
 from arp.discovery.registers.result import RegisterResult
 from arp.ingestion.esef import parse_file
 from arp.schemas.common import CompanyRef, DocType
@@ -119,10 +119,8 @@ async def _load(session: RegisterSession, company: CompanyRef, filing: Filing, k
         return None, "no report in the file"
     year = int(end[:4]) if end else doc.reporting_year or reporting_year(filing.title, "")
     update = {"filing_register": REGISTER, "company_match": "identifier", "reporting_year": year, "period_end": end}
-    if end and reporting_year(path.name, "") != year:  # "2025-2026" in the title: later steps read the year from the name
-        renamed = path.with_name(file_title(filing.title, Path(urlparse(filing.url).path).stem, year) + path.suffix)
-        path.replace(renamed)
-        update["local_path"] = str(renamed)
+    if end and year:  # "2025-2026" in the title: later steps read the year from the name
+        update["local_path"] = str(with_year(path, filing.title, Path(urlparse(filing.url).path).stem, year))
     return doc.model_copy(update=update), 200
 
 

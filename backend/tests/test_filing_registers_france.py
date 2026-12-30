@@ -533,3 +533,17 @@ def test_a_title_with_two_years_is_stored_under_the_year_of_the_period_end(clien
     assert reporting_year(file["filename"], "") == 2026 and "2025" not in file["filename"]
     assert (file["check"], file["passes"]) == ("✓ Air Liquide, 2026", True)
     assert reporting_year("Document-d-enregistrement-universel-2025-2026-air", "") is None  # what it was before
+
+
+def test_a_long_title_keeps_its_year_and_number(client, reg, pg, monkeypatch):  # AC-27
+    from arp.db.doc_identity import reporting_year
+    from arp.discovery.registers import france
+
+    monkeypatch.setattr(france, "package_period_end", lambda path: "2026-03-31")
+    title = "REMY COINTREAU DOCUMENT D'ENREGISTREMENT 2025-2026 INCLUANT LE RAPPORT FINANCIER ANNUEL ET LE RAPPORT DE GESTION"
+    reg.lists(ISIN, row(40, title, "FC953635280_20260630.zip"))
+    reg.file("FC953635280_20260630.zip", PACKAGE)
+    reg.save()
+    [file] = search(client, pg, flow(client, AIR, year=2025))["files"]
+    assert len(Path(file["filename"]).stem) <= 80 and reporting_year(file["filename"], "") == 2026
+    assert file["filename"].endswith("-2026-FC953635280_20260630.zip")
