@@ -11,7 +11,7 @@ from pydantic import BaseModel, StringConstraints, model_validator
 from arp.domains.stewardiq.desk.lists import STALE, DeskError
 from arp.domains.stewardiq.desk.report_sections import SECTIONS, Kind
 from arp.domains.stewardiq.desk.uk_code import PARTS, CodeView, Drafted, LastText, Signature, StoredCode, TextSource
-from arp.domains.stewardiq.desk.uk_code_notes import Finding, Kept, Note, replaced
+from arp.domains.stewardiq.desk.uk_code_notes import KINDS, Finding, Kept, Note, before, replaced
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval
 from arp.domains.stewardiq.voice.report import VoiceReport
 from arp.schemas.common import now_iso
@@ -138,8 +138,10 @@ def open_points(report: StoredReport, record: dict[str, str | None], cases: list
 
 
 def _to_check(report: StoredReport, key: str) -> str:
-    by_arp = key in report.texts and not report.code.drafted[key].from_last
-    return "ARP wrote this text. Check it." if by_arp else f"This text comes from {report.code.last_texts[key].source}. Check it."
+    drafted = report.code.drafted.get(key) if key in report.texts else None
+    if drafted and not drafted.from_last:
+        return "ARP wrote this text. Check it."
+    return f"This text comes from {drafted.sources[0].title if drafted else report.code.last_texts[key].source}. Check it."
 
 
 def change(report: StoredReport, version: int, by: str, texts: dict[str, str], **more) -> StoredReport:
@@ -160,7 +162,8 @@ def decide(report: StoredReport, version: int, by: str, texts: dict[str, str], n
     if {*use, *keep} - notes.keys():
         raise DeskError(409, STALE)
     written, drafted = dict(report.texts), dict(report.code.drafted)
-    for note in (notes[i] for i in use):
+    kept_before = [(k.part, k.hit) for k in report.code.kept_words]
+    for note in sorted((notes[i] for i in use), key=lambda n: KINDS.index(n.kind)):
         if note.fix is None:
             raise DeskError(422, "This note has no suggestion.")
         if note.part not in written and note.part in unchecked_parts(report):
@@ -169,7 +172,8 @@ def decide(report: StoredReport, version: int, by: str, texts: dict[str, str], n
             drafted[note.part] = Drafted(sources=[TextSource(kind="document", title=last.source, place=place, quote=last.text)], from_last=True)
         elif note.part in report.code.by_arp(report.texts):  # kept from the last report, which a person checked
             drafted.setdefault(note.part, Drafted(sources=[], checked=True))
-        written[note.part] = replaced(written.get(note.part) or texts[note.part], note.hit, note.fix)
+        leave = [*before(note, (n for n in notes.values() if n.part == note.part)), *(hit for part, hit in kept_before if part == note.part)]
+        written[note.part] = replaced(written.get(note.part) or texts[note.part], note.hit, note.fix, leave)
     kept = [*report.code.kept_words, *(Kept(part=n.part, hit=n.hit, by=by, at=now_iso()) for n in (notes[i] for i in keep))]
     return _next(report, texts=written, authors=_with_author(report, by), sent_back=None, code=report.code.model_copy(update={"drafted": drafted, "kept_words": kept}))
 

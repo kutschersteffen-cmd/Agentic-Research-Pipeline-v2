@@ -69,7 +69,7 @@ def vocabulary(texts: Iterable[str]) -> Vocabulary:
         numbers=frozenset(numbers(text)))
 
 
-_NUMBER = re.compile(r"(?<![\w.,/])(\d[\d,’']*(?:\.\d+)?)(\s?(?:%|per cent\b|percent\b))?(?![\w/]|[.,]\d)")
+_NUMBER = re.compile(r"(?<![\w.,/])(\d+(?:[,’']\d+)*(?:\.\d+)?)(?:(\s?(?:%|per cent\b|percent\b))|(?:bn|mn|tn|k|m)\b)?(?![\w/]|[.,]\d)")
 
 
 def numbers(text: str) -> set[str]:
@@ -102,9 +102,32 @@ def noted(part: str, found: list[Finding], kept: list[Kept]) -> list[Note]:
     return [Note(id=_id(part, f), part=part, **f.model_dump()) for f in found if _plain(f.hit) not in fine]
 
 
-def replaced(text: str, hit: str, fix: str) -> str:
-    """`fix` in every place of `hit`, with a capital letter where `hit` has one."""
-    return _words(hit).sub(lambda m: fix[0].upper() + fix[1:] if m.group()[0].isupper() else fix, text)
+def replaced(text: str, hit: str, fix: str, leave: Iterable[str] = ()) -> str:
+    """`fix` in every place of `hit` outside the wordings `leave`: with a capital letter where it begins a sentence, and after
+    the article it needs."""
+    held = [span for words in leave for span in places(text, words)]
+
+    def put(m: re.Match[str]) -> str:
+        start, end = m.span("hit")
+        if any(start < to and at < end for at, to in held):
+            return m.group()
+        article, new = m["article"] or "", fix
+        if article and fix[0].isalpha():
+            article = article[0] + ("n" if _VOWEL_SOUND.match(fix) else "") + article[len(article.rstrip()):]
+        elif m["hit"][0].isupper() and _SENTENCE_START.search(text[:start]):
+            new = fix[0].upper() + fix[1:]
+        return article + new
+
+    return re.sub(rf"(?P<article>\ban?\s+)?(?P<hit>{_words(hit).pattern})", put, text, flags=re.IGNORECASE)
+
+
+def before(note: Finding, others: Iterable[Finding]) -> list[str]:
+    """The wordings of the notes that win over this one where both fit."""
+    return [n.hit for n in others if KINDS.index(n.kind) < KINDS.index(note.kind)]
+
+
+_VOWEL_SOUND = re.compile(r"(?!uni|us[ei]|eu|one\b)[aeiou]", re.IGNORECASE)
+_SENTENCE_START = re.compile(r"(?:^|[.!?:\n])[\s\"“‘(•–-]*$")
 
 
 def _candidates(text: str, own_words: list[str], ours: Vocabulary, sourced: set[str]) -> Iterator[Finding]:
@@ -137,7 +160,7 @@ def _needs_source(m: re.Match[str]) -> bool:
     if _LAW.search(m.string[:m.start()]):  # the name of a law or a standard, no figure
         return False
     whole = re.sub(r"\D", "", m[1].split(".")[0])
-    is_year = m[1].isdigit() and 1900 <= int(m[1]) <= 2100
+    is_year = m.group().isdigit() and 1900 <= int(m[1]) <= 2100
     return bool(m[2]) or (len(whole) >= 3 and not is_year)
 
 

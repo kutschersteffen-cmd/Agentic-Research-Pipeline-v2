@@ -25,17 +25,19 @@ const REPORT = {
 
 let report: Report;
 let documents: object;
+let words: string[] | null; // null: they cannot be loaded
 let uploads: string[];
 let sent: { path: string; body: Record<string, unknown> }[];
 const signIn = (role: string) => setMe({ user_id: "ana", name: "ana", role, roles: [], entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
 
 beforeEach(() => {
   [report, sent, uploads, documents] = [REPORT, [], [], { documents: [], approved_answers: 0 }];
+  words = [];
   signIn("analyst");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
-    if (pathname.endsWith("/report-words")) return json({ words: [] });
+    if (pathname.endsWith("/report-words") && request.method === "GET") return words ? json({ words }) : json({ detail: "No." }, 422);
     if (pathname.endsWith("/report-documents")) {
       if (init?.body instanceof FormData || request.method === "POST") { const form = await request.formData(); uploads.push(`${form.get("kind")} ${form.get("day")}`); return json({}, 201); }
       return json(documents);
@@ -137,6 +139,17 @@ describe("the report under the UK Stewardship Code", () => {
     fireEvent.change(screen.getByLabelText(/^Date of the document/), { target: { value: "2026-05-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(() => expect(uploads).toEqual(["policy 2026-05-01"]));
+  });
+  it("adds no word to a list that could not be loaded", async () => {
+    words = null;
+    open("?view=sources");
+    expect(await screen.findByText(/^The list could not be loaded/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add the word" })).toBeNull();
+    words = ["market-leading"];
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.change(await screen.findByLabelText("Word or phrase"), { target: { value: "unique" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add the word" }));
+    await waitFor(() => expect(sent[0]?.body).toEqual({ words: ["market-leading", "unique"] }));
   });
   it("says when an earlier report is too new to be read for this one", async () => {
     const document = (id: string, day: string) => ({ id, name: `${id}.pdf`, kind: "last_report", day, pages: 1, uploaded_by: "ana", from: "report" });

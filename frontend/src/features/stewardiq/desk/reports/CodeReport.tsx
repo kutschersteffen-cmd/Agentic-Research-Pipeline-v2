@@ -49,7 +49,7 @@ function Part({ part, section, onBeside, ...rest }: Omit<Props, "engagement"> & 
         <p className="uk-state">
           {state && <span className={part.unchecked ? "dk-amber" : undefined}>{state}</span>}
           {part.unchecked && mayChange && <button type="button" className="wg-button" disabled={change.isPending} aria-label={`Use this text: ${part.title}`} onClick={() => change.mutate(() => send.change(report, { checked: [part.key] }))}><Icon name="Done" />Use this text</button>}
-          {notes.length > 0 && <button type="button" className="link-button dk-amber" onClick={() => onBeside("notes")} aria-label={`Notes: ${part.title}`}>{plural(notes.length, "note")}</button>}
+          {notes.length > 0 && <button type="button" className="link-button uk-waiting" onClick={() => onBeside("notes")} aria-label={`Notes: ${part.title}`}>{plural(notes.length, "note")}</button>}
           {part.last && <button type="button" className="link-button" onClick={() => onBeside("last")} aria-label={`${lastName(part.last.source)}: ${part.title}`}>{lastName(part.last.source)}</button>}
           {part.sources.length > 0 && <button type="button" className="link-button" onClick={() => onBeside("sources")} aria-label={`Sources: ${part.title}`}>{plural(part.sources.length, "source")}</button>}
         </p>

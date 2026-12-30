@@ -53,7 +53,7 @@ class ReportMachine(RuleBasedStateMachine):
         return True
 
     def version(self, stale: int) -> int:
-        return self.reports.get(self.id).version - stale
+        return self.reports._stored(self.id).version - stale
 
     @rule(on=st.booleans())
     def second_reader(self, on):

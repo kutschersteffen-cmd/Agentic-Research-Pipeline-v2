@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from arp.domains.stewardiq.desk.report_check import Contradiction, Contradictions
-from arp.domains.stewardiq.desk.uk_code_notes import Finding, findings, vocabulary
+from arp.domains.stewardiq.desk.uk_code_notes import Finding, findings, replaced, vocabulary
 from arp.platform.llm.base import LLMUsage
 from tests.job_helpers import run_queued
 from tests.test_desk_reports import _approved, _new, _step, _write
@@ -131,7 +131,11 @@ def test_a_used_suggestion_is_no_check(db, api, model):  # noqa: F811
     asked = {p["section"]: p["question"] for p in used["open_points"]}
     assert (asked["approach"], asked["initiatives"]) == ("This text comes from Report.docx. Check it.", "ARP wrote this text. Check it.")
     assert "drafted 1 of 26 texts" in _text(used, "ai_use")
-    checked = _write(api, used, checked=["approach", "initiatives"])
+    _upload(api, "Other.docx", _docx("It says nothing of the approach."), kind="last_report")  # takes the place of the one before
+    again = _drafted(api, db, used)
+    assert _part(again, "approach")["last"] is None
+    assert "This text comes from Report.docx. Check it." in [p["question"] for p in again["open_points"] if p["section"] == "approach"]
+    checked = _write(api, again, checked=["approach", "initiatives"])
     assert not {"approach", "initiatives"} & {p["section"] for p in checked["open_points"]}
 
 
@@ -192,6 +196,21 @@ def test_a_contradiction_counts_only_with_its_quote(db, api, checker):  # noqa: 
 
 
 @needs_pg
+def test_a_suggestion_leaves_an_open_contradiction(db, api, checker):  # noqa: F811
+    _upload(api, "Policy.docx", _docx("We met eleven investee companies.", "An investee company.", "Each investee company."), kind="policy")
+    report = _texts(api, people="We met nine portfolio companies. A portfolio company answered. The portfolio companies vote.")
+    checker.contradictions = {"nine": Contradictions(found=[_against(hit="nine portfolio companies", quote="We met eleven investee companies.", fix="eleven investee companies")])}
+    checked = _check(api, db, report)
+    terms = _decide(api, checked, use=["portfolio companies", "portfolio company"])
+    assert _text(terms, "people") == "We met nine portfolio companies. An investee company answered. The investee companies vote."
+    assert _notes(terms, "kind") == [("conflict",)]
+    kept = _decide(api, terms, keep=["nine portfolio companies"])
+    assert _notes(kept) == []
+    everything = _decide(api, _check(api, db, _texts(api, people=_text(report, "people"))), use=["portfolio companies", "portfolio company", "nine portfolio companies"])
+    assert _text(everything, "people") == "We met eleven investee companies. An investee company answered. The investee companies vote."
+
+
+@needs_pg
 def test_a_check_that_fails_is_told_from_a_draft_that_fails(db, api, checker):  # noqa: F811
     report = _texts(api, people="We have nine people.")
     checker.contradictions = {"nine": RuntimeError("no answer")}
@@ -213,9 +232,24 @@ def test_the_first_kind_wins_on_the_same_words():
 
 @pytest.mark.parametrize("text", [
     "We follow Directive 2024/825 and § 134.", "In 2026 we held 57 meetings, 1.5°C in view.", "Our sustainable investments.", "The leverage of the company rose.",
-    "Clients in Greenland.", "The neutral vote."])
+    "Clients in Greenland.", "The neutral vote.", "In 2019, we voted. Since 1 January 2019, we meet."])
 def test_what_is_no_note(text):
     assert findings(text, ["green"], NOTHING, set(), []) == []
+
+
+@pytest.mark.parametrize("text, hit", [("We manage EUR 912bn.", "912bn"), ("It was £1,250m, then.", "1,250m"), ("They hold 4,711, we less.", "4,711")])
+def test_an_amount_needs_a_source(text, hit):
+    assert [(f.kind, f.hit) for f in findings(text, [], NOTHING, set(), [])] == [("number", hit)]
+    assert findings(text, [], vocabulary(["912 billion, 1250 million and 4711 people"]), set(), []) == []
+
+
+@pytest.mark.parametrize("text, hit, fix, reads", [
+    ("A portfolio company, a portfolio company.", "portfolio company", "investee company", "An investee company, an investee company."),
+    ("It is an unwavering commitment.", "unwavering commitment", "commitment", "It is a commitment."),
+    ("Our Focus Themes are clear. Focus Themes help.", "Focus Themes", "focus areas", "Our focus areas are clear. Focus areas help."),
+    ("An\nold term.", "old", "used", "A\nused term."), ("“Leveraging” data", "leveraging", "using", "“Using” data")])
+def test_a_suggestion_fits_its_sentence(text, hit, fix, reads):
+    assert replaced(text, hit, fix) == reads
 
 
 @pytest.mark.parametrize("text, hit", [

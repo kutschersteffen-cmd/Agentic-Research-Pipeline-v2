@@ -75,6 +75,7 @@
 .uk-mark { background: color-mix(in srgb, var(--arp-amberDot) 18%, transparent); color: inherit; text-decoration: underline 2px var(--arp-amberDot); text-underline-offset: 4px; }
 .uk-check { display: grid; gap: 22px; }
 .dk-report .uk-check > .dk-head { flex-flow: row wrap; align-items: center; }
+.uk-check > .dk-head .wg-actions { flex-wrap: wrap; }
 .uk-check select { width: auto; margin: 0; }
 .dk-report :is(.uk-notes, .uk-asks, .uk-words), .uk-notes { margin: 0; padding: 0; list-style: none; }
 .uk-check .uk-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 0 32px; align-items: start; }
@@ -86,3 +87,4 @@
 .dk-report .uk-asks small { margin: 0; }
 .dk-report .uk-asks small.dk-amber { color: var(--arp-amber); }
 .uk-words li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); overflow-wrap: anywhere; }
+.page.pf-page.dk-page .link-button.uk-waiting { color: var(--arp-amber); }
