@@ -8,7 +8,7 @@ is; from then on that stored list counts, so what the second person approves can
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from typing import Literal, Protocol, get_args
 
@@ -36,7 +36,7 @@ from arp.domains.rd_lab.theme_builder.approval import CHANGED
 from arp.domains.rd_lab.theme_builder.reading import level, shares, stored_reading, view
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, builder_key
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace, ThemeWorkspaceStore
-from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, decided_results
+from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, decided_results, latest_decisions
 from arp.research.company_links import LINK_NAMES, LINK_TYPES, ProvenLink, StoredLinks, cited_document
 from arp.research.company_reading import Level, StoredReading
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
@@ -106,6 +106,9 @@ class CompanyRating(BaseModel):
     left_out_by_link: bool = False  # the company counted by its verdict, but none of the links that count is proven (spec theme-lab-link-types)
     found_by: list[str] | None = None  # the ways that found the company (spec theme-lab-wide-search); none for a run that had no ways
     report: RatingReport | None = None  # the newest document the matching used; none for a run from before it was kept
+    decided_by: str | None = None  # who decided an unclear company, when, and the note they gave; none without a decision (spec theme-lab-three-pages)
+    decided_at: str | None = None
+    note: str | None = None
     kept: bool = False  # a review keeps the row of the last approved list, or a company out of it (spec theme-lab-quarterly-review)
 
 
@@ -135,6 +138,16 @@ def _decision(matches: list[dict]) -> Decision | None:
     if any(d in (None, "escalate") for d in decided):
         return "open"
     return "left_out" if all(d == "reject" for d in decided) else "belongs"
+
+
+def _decided_by(matches: list[dict], decision: Decision | None) -> dict:
+    """Who made the company's decision, when, and the note after "Text: " of the comment; the newest decision of its flagged pairs counts."""
+    if decision not in ("belongs", "left_out"):
+        return {}
+    newest = max((m for m in matches if m.get("flagged_for_review") and m.get("decided_by") and m.get("decided_at")), key=lambda m: m["decided_at"], default=None)
+    if newest is None:
+        return {}
+    return {"decided_by": newest["decided_by"], "decided_at": newest["decided_at"], "note": (newest.get("decision_comment") or "").partition(": ")[2]}
 
 
 def _in_matches(matches: list[dict], decision: Decision | None) -> list[dict]:
@@ -212,7 +225,7 @@ def _rating(
         company_id=best["company_id"], name=best["name"], run_id=run.run_id,
         rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
         rating=read_level or ("None" if decision == "left_out" else _tier(best)), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
-        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **_reading_numbers(stored),
+        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **_reading_numbers(stored), **_decided_by(matches, decision),
         links=None if proven is None else [RatingLink(type=link.type, activity=activity, source=_link_source(link)) for link, activity in proven],
         found_by=found_by, report=None if report is None else RatingReport.model_validate(report)), matches, proven, chosen)
 
@@ -324,14 +337,29 @@ def _rated(rows: list[CompanyRating]) -> int:
     return sum(r.rating != "None" for r in rows)
 
 
-def correct(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy, row: CompanyRating, tier: Tier, reason: str, non_public: bool, user: str) -> None:
-    if tier == "Unclear" and not (row.correction and row.correction.before == "Unclear"):  # only undoing a correction of an unclear exposure
-        raise GovernanceError("Unclear is not an exposure you can choose.", 422)
-    workspace = workspace_of(workspaces, taxonomy)
+BY_CORRECTION = "It belongs to the theme (by a correction)"  # the comment of a decision that a correction of an open company made
+
+
+def ensure_draft(workspace: ThemeWorkspace) -> None:
+    """The ratings can change only while they are a draft."""
     if workspace.lifecycle_state == "ratified":
         raise GovernanceError("The ratings are approved. A new run opens them again.", 409)
     if workspace.lifecycle_state == "in_review":
         raise GovernanceError("The ratings wait for approval. Take them back before you change one.", 409)
+
+
+def set_by_correction(run_store: RunStore, run_id: str, company_id: str) -> bool:
+    """The company's decision was made by a correction (so undoing the correction takes the decision back)."""
+    return any(
+        (d.get("comment") or "").startswith(BY_CORRECTION) and d["decision"] != "escalate"
+        for key, d in latest_decisions(run_store, run_id).items() if key.startswith(f"{company_id}:"))
+
+
+def correct(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy, row: CompanyRating, tier: Tier, reason: str, non_public: bool, user: str) -> None:
+    if tier == "Unclear" and not (row.correction and row.correction.before == "Unclear"):  # only undoing a correction of an unclear exposure
+        raise GovernanceError("Unclear is not an exposure you can choose.", 422)
+    workspace = workspace_of(workspaces, taxonomy)
+    ensure_draft(workspace)
     record_override(workspaces, workspace.taxonomy_id, OverrideRequest(
         expected_version=workspace.version, company_id=row.company_id, activity_id=row.activity_id, old_tier=row.rating,
         new_tier=tier, rationale=reason, mnpi=non_public, undone=row.correction is not None and tier == row.correction.before), actor=user)
@@ -339,8 +367,9 @@ def correct(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy, row: CompanyRat
 
 def submit_ratings(
     workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, run_store: RunStore, runs: list[RunManifest], user: str,
-    left_out: Collection[str] = (), links: list[str] | None = None, review: ReviewLayer | None = None,
+    left_out: Collection[str] = (), links: list[str] | None = None, review: ReviewLayer | None = None, clear_open: Callable[[list[CompanyRating]], int] | None = None,
 ) -> None:
+    """`clear_open`: how many clear results of these rows nobody approved yet (spec theme-lab-three-pages)."""
     if runs and runs[0].status in UNFINISHED:
         raise GovernanceError("The run is not finished, so the list is not complete.", 409)
     workspace = workspace_of(workspaces, taxonomy)  # read before the ratings: a correction in between makes this version stale
@@ -359,6 +388,9 @@ def submit_ratings(
     if review is not None and (open_changes := review.undecided()):
         raise GovernanceError(
             "1 change of the review is still to decide." if open_changes == 1 else f"{open_changes} changes of the review are still to decide.", 409)
+    if clear_open is not None and (unapproved := clear_open(rows)):
+        raise GovernanceError(
+            "1 clear result is not approved yet. Approve it under Review." if unapproved == 1 else f"{unapproved} clear results are not approved yet. Approve them under Review.", 409)
     submit_for_review(workspaces, workspace.taxonomy_id, SubmitReviewRequest(
         expected_version=workspace.version, company_count=_rated(rows)), actor=user, ratings=[r.model_dump(mode="json") for r in rows])
     builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "ratings_reason", None))

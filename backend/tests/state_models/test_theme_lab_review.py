@@ -95,6 +95,7 @@ class ReviewMachine(RuleBasedStateMachine):
 
     @rule()
     def submit(self):
+        self.env.approve_clear(at(self.state))  # the clear results are approved first (spec theme-lab-three-pages)
         self.call(ANA, "POST", "/ratings-submit")
 
     @rule()

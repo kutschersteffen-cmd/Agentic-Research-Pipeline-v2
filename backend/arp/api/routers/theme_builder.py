@@ -30,8 +30,9 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.argus import public as argus
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.governance import snapshot_repo_for
-from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings, reading, review_changes
+from arp.domains.rd_lab.theme_builder import approval, clear, describe, overview, proposals, ratings, reading, review_changes
 from arp.domains.rd_lab.theme_builder.applied import AppliedStore, LeftOutBy
+from arp.domains.rd_lab.theme_builder.clear import ClearGroup, ClearStore
 from arp.domains.rd_lab.theme_builder.companies import (
     Rated,
     RunView,
@@ -48,7 +49,7 @@ from arp.domains.rd_lab.theme_builder.review_store import Answer, LeaveRule
 from arp.domains.rd_lab.theme_builder.reviews import Layer, ReviewRow, Reviews, ReviewView
 from arp.domains.rd_lab.theme_builder.saved_settings import SavedProfiles, SavedStudies, ThemeProfile, ThemeStudy
 from arp.domains.rd_lab.theme_builder.stages import Stages, theme_stages
-from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope
+from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope, builder_key
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research import meaning_search
@@ -131,6 +132,7 @@ class StudyOpened(BaseModel):
 
 class AssignmentIn(_Body):
     decision: Literal["belongs", "left_out", "open"]
+    note: str = Field(default="", max_length=2000, description="Why; kept with the decision and shown in Review.")
 
 
 class CorrectionIn(_Body):
@@ -207,10 +209,12 @@ class Bench:
     def state(self, taxonomy: Taxonomy) -> ThemeState:
         runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
         key = (taxonomy.taxonomy_id, taxonomy.version)
+        layer, record = self.layer(taxonomy, runs), self.builder.get(*key)
+        rows = ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy), layer)
+        approvals = ClearStore(self.dsn).get(builder_key(*key))
         return overview.theme_state(
-            taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
-            ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy), self.layer(taxonomy, runs)), workspace,
-            self.reviews.info(taxonomy.taxonomy_id))
+            taxonomy, record, rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None, rows, workspace, self.reviews.info(taxonomy.taxonomy_id),
+            clear.counts(rows, ratings.ratings_state(workspace, record), approvals, clear.decided_in(layer)))
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -256,7 +260,7 @@ def _check_files(sources: list[BuilderSource], settings: Settings) -> None:
 
 @router.get("/themes", response_model=list[ThemeState])
 def themes(b: Bench = Depends(bench)) -> list[ThemeState]:
-    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks)
+    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, ClearStore(b.dsn))
 
 
 @router.post("/themes", status_code=201, response_model=ThemeState)
@@ -586,6 +590,13 @@ def _rating_of(t: ThemeBench, company_id: str) -> ratings.CompanyRating:
     return row
 
 
+def _assign(t: ThemeBench, row: ratings.CompanyRating, decision: str, comment: str) -> None:
+    """Records `decision` on every flagged pair of the company."""
+    for item in t.b.runs.read_review_queue(row.run_id):
+        if item.get("company_id") == row.company_id and not item["item_key"].startswith("isic:"):
+            submit_review(t.b.runs, row.run_id, item_key=item["item_key"], decision=decision, principal=t.b.user, edited_value=None, comment=comment)
+
+
 @router.post("/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", response_model=ThemeState)
 def decide_assignment(company_id: str, body: AssignmentIn, t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     """Decides an unclear company as a whole: every pair of it the run was not sure about. `open` undoes the decision."""
@@ -598,9 +609,7 @@ def decide_assignment(company_id: str, body: AssignmentIn, t: ThemeBench = Depen
     decision, comment = {
         "belongs": ("approve", "It belongs to the theme"), "left_out": ("reject", "Left out of the theme"), "open": ("escalate", "Decision undone"),
     }[body.decision]
-    for item in t.b.runs.read_review_queue(row.run_id):
-        if item.get("company_id") == company_id and not item["item_key"].startswith("isic:"):
-            submit_review(t.b.runs, row.run_id, item_key=item["item_key"], decision=decision, principal=t.b.user, edited_value=None, comment=comment)
+    _assign(t, row, decision, f"{comment}: {body.note}" if body.note and body.decision != "open" else comment)
     return t.b.state(t.taxonomy)
 
 
@@ -627,8 +636,18 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
     if row.kept:  # a row the review keeps: the level of the draft takes the keep back
         layer, draft = t.b.primed(t.taxonomy)
         t.b.reviews.correct_kept(t.taxonomy, row, body.rating, body.reason, body.non_public, layer, draft, t.b.user.user_id)
-    else:
-        ratings.correct(t.b.workspaces, t.taxonomy, row, body.rating, body.reason, body.non_public, t.b.user.user_id)
+        return t.b.state(t.taxonomy)
+    workspace = ratings.workspace_of(t.b.workspaces, t.taxonomy)
+    if row.decision == "open" and body.rating == "None":
+        raise HTTPException(422, "Reject the company instead.")
+    if row.decision == "open" and body.rating != "Unclear":  # the level is the person's word that it belongs; the decision comes first so the correction counts
+        ratings.ensure_draft(workspace)
+        _assign(t, row, "approve", f"{ratings.BY_CORRECTION}: {body.reason}")
+        row = _rating_of(t, company_id)
+    undoing = row.correction is not None and body.rating == row.correction.before
+    ratings.correct(t.b.workspaces, t.taxonomy, row, body.rating, body.reason, body.non_public, t.b.user.user_id)
+    if undoing and row.decision == "belongs" and ratings.set_by_correction(t.b.runs, row.run_id, company_id):
+        _assign(t, row, "escalate", "Decision undone")
     return t.b.state(t.taxonomy)
 
 
@@ -636,7 +655,10 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
 def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     t.b.reviews.guard(t.taxonomy)
     layer = t.b.layer(t.taxonomy)
-    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy), layer)
+    approvals, decided = ClearStore(t.b.dsn).get(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version)), clear.decided_in(layer)
+    ratings.submit_ratings(
+        t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy), layer,
+        lambda rows: clear.counts(rows, "draft", approvals, decided)[0])
     if layer is not None:  # the changes are fixed from here on
         t.b.reviews.freeze(t.taxonomy, layer.view(None))
     return t.b.state(t.taxonomy)
@@ -804,3 +826,36 @@ def cancel_review(review_id: str, t: ThemeBench = Depends(theme_bench), portfoli
     layer, _ = t.b.primed(t.taxonomy)
     t.b.reviews.cancel(t.taxonomy, review_id, t.b.user.user_id, layer.view(None))
     return _review_view(t, portfolios, review_id)
+
+
+# --- step 5, Review: the clear results ---------------------------------------------------------------------------
+
+
+class ClearIn(_Body):
+    company_ids: list[str] = Field(min_length=1, max_length=5000)
+    approved: bool
+
+
+def _clear_groups(t: ThemeBench) -> tuple[list[ClearGroup], list[ratings.CompanyRating], Callable[[str], bool], str]:
+    layer = t.b.layer(t.taxonomy)
+    rows = t.b.ratings(t.taxonomy, layer)
+    key, decided = builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version), clear.decided_in(layer)
+    return clear.groups(rows, ClearStore(t.b.dsn).get(key), decided), rows, decided, key
+
+
+@router.get("/themes/{taxonomy_id}/{version}/clear", response_model=list[ClearGroup])
+def clear_results(t: ThemeBench = Depends(theme_bench)) -> list[ClearGroup]:
+    """The results nobody has to decide, in three groups; a person approves each group as a whole."""
+    return _clear_groups(t)[0]
+
+
+@router.put("/themes/{taxonomy_id}/{version}/clear", response_model=list[ClearGroup])
+def approve_clear_results(body: ClearIn, t: ThemeBench = Depends(theme_bench)) -> list[ClearGroup]:
+    """Approves these companies' clear results, or takes the approval back. 422 if one of them needs a person or has a new result."""
+    runs = t.b.runs_of(t.taxonomy)
+    if runs and runs[0].status in ratings.UNFINISHED:
+        raise HTTPException(409, "The run is not finished, so the list is not complete.")
+    ratings.ensure_draft(ratings.workspace_of(t.b.workspaces, t.taxonomy))
+    _, rows, decided, key = _clear_groups(t)
+    ClearStore(t.b.dsn).set(key, rows, body.company_ids, body.approved, t.b.user.user_id, decided)
+    return _clear_groups(t)[0]

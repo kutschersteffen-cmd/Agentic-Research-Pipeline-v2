@@ -15458,6 +15458,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Clear Results
+         * @description The results nobody has to decide, in three groups; a person approves each group as a whole.
+         */
+        get: operations["clear_results_api_theme_builder_themes__taxonomy_id___version__clear_get"];
+        /**
+         * Approve Clear Results
+         * @description Approves these companies' clear results, or takes the approval back. 422 if one of them needs a person or has a new result.
+         */
+        put: operations["approve_clear_results_api_theme_builder_themes__taxonomy_id___version__clear_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/companies": {
         parameters: {
             query?: never;
@@ -25114,6 +25138,12 @@ export interface components {
              * @enum {string}
              */
             decision: "belongs" | "left_out" | "open";
+            /**
+             * Note
+             * @description Why; kept with the decision and shown in Review.
+             * @default
+             */
+            note: string;
         };
         /** BoxDecisionIn */
         BoxDecisionIn: {
@@ -25127,6 +25157,13 @@ export interface components {
              * @default
              */
             reason: string;
+        };
+        /** ClearIn */
+        ClearIn: {
+            /** Approved */
+            approved: boolean;
+            /** Company Ids */
+            company_ids: string[];
         };
         /** CorrectionIn */
         CorrectionIn: {
@@ -34554,6 +34591,27 @@ export interface components {
              */
             why: string;
         };
+        /** ClearCompany */
+        ClearCompany: {
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved By */
+            approved_by?: string | null;
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+        };
+        /** ClearGroup */
+        ClearGroup: {
+            /** Companies */
+            companies: components["schemas"]["ClearCompany"][];
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "in_theme" | "no_link" | "not_found";
+        };
         /** CodeCount */
         CodeCount: {
             /** Code */
@@ -34739,6 +34797,16 @@ export interface components {
         };
         /** RatingsSummary */
         RatingsSummary: {
+            /**
+             * Clear Open
+             * @default 0
+             */
+            clear_open: number;
+            /**
+             * Points Open
+             * @default 0
+             */
+            points_open: number;
             /** Rated */
             rated: number;
             /** Reason */
@@ -34835,6 +34903,10 @@ export interface components {
             /** Confidence */
             confidence: number;
             correction?: components["schemas"]["Correction"] | null;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Decided By */
+            decided_by?: string | null;
             /** Decision */
             decision?: ("open" | "belongs" | "left_out") | null;
             /** Found By */
@@ -34855,6 +34927,8 @@ export interface components {
             name: string;
             /** Not Read */
             not_read?: ("no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out" | "known_only") | null;
+            /** Note */
+            note?: string | null;
             /** Opportunities */
             opportunities?: number | null;
             /** Rated At */
@@ -78378,6 +78452,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_results_api_theme_builder_themes__taxonomy_id___version__clear_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_clear_results_api_theme_builder_themes__taxonomy_id___version__clear_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearGroup"][];
                 };
             };
             /** @description Validation Error */

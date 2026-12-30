@@ -24406,6 +24406,13 @@
       ],
       "title": "Decision",
       "type": "string"
+     },
+     "note": {
+      "default": "",
+      "description": "Why; kept with the decision and shown in Review.",
+      "maxLength": 2000,
+      "title": "Note",
+      "type": "string"
      }
     },
     "required": [
@@ -24436,6 +24443,30 @@
      "decision"
     ],
     "title": "BoxDecisionIn",
+    "type": "object"
+   },
+   "ClearIn": {
+    "additionalProperties": false,
+    "properties": {
+     "approved": {
+      "title": "Approved",
+      "type": "boolean"
+     },
+     "company_ids": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 5000,
+      "minItems": 1,
+      "title": "Company Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_ids",
+     "approved"
+    ],
+    "title": "ClearIn",
     "type": "object"
    },
    "CorrectionIn": {
@@ -51148,6 +51179,72 @@
     "title": "Reading",
     "type": "object"
    },
+   "ClearCompany": {
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name"
+    ],
+    "title": "ClearCompany",
+    "type": "object"
+   },
+   "ClearGroup": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/ClearCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "group": {
+      "enum": [
+       "in_theme",
+       "no_link",
+       "not_found"
+      ],
+      "title": "Group",
+      "type": "string"
+     }
+    },
+    "required": [
+     "group",
+     "companies"
+    ],
+    "title": "ClearGroup",
+    "type": "object"
+   },
    "CodeCount": {
     "properties": {
      "code": {
@@ -51761,6 +51858,16 @@
    },
    "RatingsSummary": {
     "properties": {
+     "clear_open": {
+      "default": 0,
+      "title": "Clear Open",
+      "type": "integer"
+     },
+     "points_open": {
+      "default": 0,
+      "title": "Points Open",
+      "type": "integer"
+     },
      "rated": {
       "title": "Rated",
       "type": "integer"
@@ -52081,6 +52188,28 @@
        }
       ]
      },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
      "decision": {
       "anyOf": [
        {
@@ -52157,6 +52286,17 @@
        }
       ],
       "title": "Not Read"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      },
      "opportunities": {
       "anyOf": [
@@ -136712,6 +136852,126 @@
      }
     },
     "summary": "Decide Box",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/clear": {
+   "get": {
+    "description": "The results nobody has to decide, in three groups; a person approves each group as a whole.",
+    "operationId": "clear_results_api_theme_builder_themes__taxonomy_id___version__clear_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ClearGroup"
+         },
+         "title": "Response Clear Results Api Theme Builder Themes  Taxonomy Id   Version  Clear Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Clear Results",
+    "tags": [
+     "theme-builder"
+    ]
+   },
+   "put": {
+    "description": "Approves these companies' clear results, or takes the approval back. 422 if one of them needs a person or has a new result.",
+    "operationId": "approve_clear_results_api_theme_builder_themes__taxonomy_id___version__clear_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ClearIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ClearGroup"
+         },
+         "title": "Response Approve Clear Results Api Theme Builder Themes  Taxonomy Id   Version  Clear Put",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Clear Results",
     "tags": [
      "theme-builder"
     ]

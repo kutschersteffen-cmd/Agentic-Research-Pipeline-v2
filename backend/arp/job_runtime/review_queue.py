@@ -98,6 +98,7 @@ def apply_review(match: dict, decision: dict | None) -> None:
     match["review_decision"] = decision["decision"]
     if decision["decision"] != "escalate":  # an escalation decides nothing: an audited override keeps standing
         match["decided_at"] = decision.get("decided_at")  # so a later audited override in a workspace can still win
+        match["decided_by"], match["decision_comment"] = decision.get("reviewer"), decision.get("comment")
     if decision["decision"] == "reject":
         match["exposure_estimate"] = "none"
         match["verdict"] = "exclude"
