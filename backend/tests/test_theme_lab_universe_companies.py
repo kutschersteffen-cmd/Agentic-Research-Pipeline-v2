@@ -85,7 +85,8 @@ def test_unknown_source_is_404(client, source_id):
 @pytest.mark.parametrize(
     ("country", "region"),
     [("DE", "Europe"), ("Germany", "Europe"), ("no", "Europe"), ("GB", "Europe"), ("US", "North America"), ("United States", "North America"),
-     ("JP", "APAC Developed"), ("CN", "EM / RoW"), ("Brazil", "EM / RoW"), ("", None), (None, None)],
+     ("JP", "APAC Developed"), ("CN", "EM / RoW"), ("Brazil", "EM / RoW"), ("Croatia", "Europe"), ("Russia", "Europe"), ("RU", "Europe"),
+     ("Czechia", "Europe"), ("", None), (None, None)],
 )
 def test_country_maps_to_a_step_1_region(country, region):
     assert country_region(country) == region

@@ -113,6 +113,13 @@ def test_model_off_or_not_built(tmp_path, monkeypatch):
         resolve_indirect_exposure_model(Settings())
 
 
+def test_a_country_name_gives_the_same_region_as_its_code(built):
+    built()
+    by_name, by_code = _exposure(C27, {"B07"}, "China"), _exposure(C27, {"B07"}, "CN")
+    assert by_name.regional == by_code.regional and by_name.regional.region == "CN"
+    assert by_name.upstream_exposure == by_code.upstream_exposure
+
+
 def test_exposure_in_company_region(built):
     built()
     r = _exposure(C27, {"B07"}, "CN")
