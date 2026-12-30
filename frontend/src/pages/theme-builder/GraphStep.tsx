@@ -102,7 +102,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
       </Section>
       {picked && (
         <SidePanel title={`Use ${picked.name}`} onClose={close}>
-          <p>This graph is approved and has a schema. You go straight to the schema and then choose companies.</p>
+          <p>This graph is approved and has a schema. You open it in Theme Machine and then choose companies.</p>
           {aboutOf(picked) && <><h3>What is it about?</h3><p>{aboutOf(picked)}</p></>}
           <div className="tb-actions">
             <a className="button-link" href={machineHref(refOf(picked))}>Use this graph</a>

@@ -16,12 +16,12 @@ const HANDED_OVER = [
 const typeOf = (f: SchemaField) => TYPE_NAME[f.data_type] ?? f.data_type;
 const capital = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 /** A generated field is named `<activity>: <value>`; a field added in the Schema Workbench may have no activity. */
-export function splitName(f: SchemaField): [activity: string, value: string] {
+function splitName(f: SchemaField): [activity: string, value: string] {
   const at = f.name.lastIndexOf(": ");
   return at < 0 ? ["Added in the Schema Workbench", f.name] : [f.name.slice(0, at), f.name.slice(at + 2)];
 }
 
-export function byActivity(fields: SchemaField[]) {
+function byActivity(fields: SchemaField[]) {
   const groups = new Map<string, SchemaField[]>();
   for (const f of fields) groups.set(splitName(f)[0], [...(groups.get(splitName(f)[0]) ?? []), f]);
   return [...groups];
