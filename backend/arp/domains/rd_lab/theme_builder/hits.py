@@ -97,7 +97,7 @@ def _hit_start(text: str, words: list[str]) -> int:
     return tokens[first][0]
 
 
-def _stored_hits(wanted: dict[str, list[str]], texts: list[str]) -> list[StoredHit]:
+def _stored_hits(wanted: dict[str, list[str]], texts: list[str], near: bool) -> list[StoredHit]:
     """One entry per activity whose search words a text holds: the first text that does, cut for showing. `wanted` are the words as `prepared` gives them."""
     together = prepared([" ".join(texts)])  # one look at all texts; most companies hold no word at all
     named = {activity: words for activity, words in wanted.items() if names_hold_word(together, words)}
@@ -105,7 +105,7 @@ def _stored_hits(wanted: dict[str, list[str]], texts: list[str]) -> list[StoredH
     found = []
     for activity, words in named.items():
         for text, name in normal:
-            if matching := [w for w in words if names_hold_word(name, [w])]:
+            if matching := [w for w in words if names_hold_word(name, [w], near)]:
                 found.append(StoredHit(activity_id=activity, text=_shown(text, matching)))
                 break
     return found
@@ -125,7 +125,7 @@ def _in_theme_chain(session: Session, rated: set[UUID]) -> set[UUID]:
 
 def index_hits(
     refs: list[CompanyRef], registry: dict[str, UUID], divisions: dict[str, set[str]], ratings: list[CompanyRating],
-    industry_codes: list[str], words: dict[str, list[str]], *, taxonomy_id: str | None = None,
+    industry_codes: list[str], words: dict[str, list[str]], *, near_words: bool = False, taxonomy_id: str | None = None,
 ) -> dict[str, Hits]:
     """The real hits of each company of the index, by its company id. `words` are the search words of each activity; `ratings` are the ones
     before the applied filter, so applying the same settings again changes nothing. `taxonomy_id`: the earlier results of this theme itself are no hit."""
@@ -141,7 +141,7 @@ def index_hits(
         named = prepared(names.get(uuid, []))
         hits[ref.company_id] = Hits(
             code=bool(set(industry_codes) & divisions.get(ref.company_id, set())), chain=uuid in linked,
-            segments=[activity for activity, activity_words in wanted.items() if names_hold_word(named, activity_words)],
-            segment_names=_stored_hits(wanted, sorted(names.get(uuid, []), key=str.casefold)),
-            pages=_stored_hits(wanted, pages.get(uuid, [])), earlier=_stored_hits(wanted, earlier.get(uuid, [])))
+            segments=[activity for activity, activity_words in wanted.items() if names_hold_word(named, activity_words, near_words)],
+            segment_names=_stored_hits(wanted, sorted(names.get(uuid, []), key=str.casefold), near_words),
+            pages=_stored_hits(wanted, pages.get(uuid, []), near_words), earlier=_stored_hits(wanted, earlier.get(uuid, []), near_words))
     return hits

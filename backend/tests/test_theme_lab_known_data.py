@@ -74,7 +74,7 @@ def test_a_text_of_the_company_page_with_a_search_word_is_a_hit_and_what_is_not_
         text_fact(s, pending, "Sells robots.", route=m.Route.REVIEW)
         found = hits_module._page_texts(s, {c, pending})
     assert found == {c: ["Sells robots to car makers."]}
-    assert hits_module._stored_hits(WORDS, found[c]) == [PAGE]
+    assert hits_module._stored_hits(WORDS, found[c], False) == [PAGE]
 
 
 def test_the_earlier_results_of_other_themes_count_by_their_newest_run_and_never_those_of_the_theme_itself(pg):  # AC-16, AC-17
@@ -161,10 +161,10 @@ def test_a_company_rated_without_a_report_and_without_a_filing_has_no_report_in_
 def test_a_long_text_is_cut_to_the_300_characters_that_start_at_the_hit():  # AC-37
     text = "x" * 499 + " robots " + "y" * 493
     assert len(text) == 1000
-    assert hits_module._stored_hits(WORDS, [text])[0].text == "…" + text[500:800] + "…"
+    assert hits_module._stored_hits(WORDS, [text], False)[0].text == "…" + text[500:800] + "…"
     short = "robots " + "y" * 600
-    assert hits_module._stored_hits(WORDS, [short])[0].text == short[:300] + "…"
-    assert hits_module._stored_hits(WORDS, ["z" * 499 + " robot"])[0].text == "…" + ("z" * 499 + " robot")[500:]
+    assert hits_module._stored_hits(WORDS, [short], False)[0].text == short[:300] + "…"
+    assert hits_module._stored_hits(WORDS, ["z" * 499 + " robot"], False)[0].text == "…" + ("z" * 499 + " robot")[500:]
 
 
 @pytest.mark.parametrize(("text", "expected_start"), [
@@ -207,8 +207,8 @@ def test_a_stored_hit_does_not_overrule_a_must_match_of_similar_meaning(standins
 
 
 def test_the_first_text_with_a_hit_is_shown_and_a_segment_comes_first_in_alphabetical_order():
-    assert hits_module._stored_hits(WORDS, ["Nothing here", "Robot arms", "Cobot cells"]) == [StoredHit(activity_id="a1", text="Robot arms")]
-    assert hits_module._stored_hits(WORDS, []) == []
+    assert hits_module._stored_hits(WORDS, ["Nothing here", "Robot arms", "Cobot cells"], False) == [StoredHit(activity_id="a1", text="Robot arms")]
+    assert hits_module._stored_hits(WORDS, [], False) == []
 
 
 # --- the model reads what is found, the others wait for a person ------------------------------------------------------------
@@ -386,7 +386,7 @@ def test_the_stored_hits_take_the_same_number_of_queries_for_ten_companies_and_f
         listener = lambda _c, _cur, statement, *_a: seen.append(statement)  # noqa: E731
         event.listen(engine(), "before_cursor_execute", listener)
         try:
-            hits_module.index_hits(refs, registry, {}, [], [], WORDS, taxonomy_id="T")
+            hits_module.index_hits(refs, registry, {}, [], [], WORDS, near_words=True, taxonomy_id="T")
         finally:
             event.remove(engine(), "before_cursor_execute", listener)
         return len(seen)
