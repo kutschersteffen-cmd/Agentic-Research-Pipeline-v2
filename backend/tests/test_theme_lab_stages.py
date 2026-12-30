@@ -163,7 +163,7 @@ def test_a_region_filter_names_the_companies_no_run_read(six):  # AC-2  # noqa: 
 
 
 def _rating(company_id: str, **more) -> CompanyRating:
-    return CompanyRating(company_id=company_id, name="Epsilon", run_id="r", rated_at="t", activity_id="a", activity="x", rating="High", confidence=1.0, rationale="Because.", **more)
+    return CompanyRating(**{"company_id": company_id, "name": "Epsilon", "run_id": "r", "rated_at": "t", "activity_id": "a", "activity": "x", "rating": "High", "confidence": 1.0, "rationale": "Because.", **more})
 
 
 def _same_company(monkeypatch, *ids: str) -> None:
@@ -197,6 +197,49 @@ def test_a_company_the_filters_left_out_takes_the_id_of_the_run_that_knows_it(st
     run = _run(store, failed=["X"])
     answer = lab.theme_stages(store, [run], [], _applied(AppliedCompany(company_id="Y", name="Epsilon", has_report=None, left_out_by="sector")))
     assert [(c.company_id, c.stopped_at, c.reason) for c in answer.companies] == [("X", "filters", "sector")]
+
+
+def test_a_company_the_run_was_created_over_and_never_reached_is_not_read_yet(store):  # rule 10
+    run = _run(store, results=[match("x", evidence_status="selected")])
+    store.save_companies(run.run_id, [*store.load_companies(run.run_id), CompanyRef(company_id="late", name="Late AG")])
+    answer = lab.theme_stages(store, [run], [], _applied(AppliedCompany(company_id="late", name="Late AG", has_report=True, left_out_by=None)))
+    assert [(c.company_id, c.stopped_at, c.reason, c.detail) for c in answer.companies if c.company_id == "late"] == [("late", "report", "not_read_yet", "The run did not get to this company.")]
+
+
+def test_the_rating_of_a_read_company_that_nobody_judged_or_found_nothing_in(store):  # AC-16, rule 5
+    rated = [_rating("a", rating="None", verdict="uncertain"), _rating("b", rating="None", not_read="no_matching_chunks"), _rating("c", rating="None", not_read="no_search_word")]
+    answer = lab.theme_stages(store, [_run(store)], rated, None)
+    assert {c.company_id: (c.stopped_at, c.reason) for c in answer.companies} == {"a": ("theme", "not_judged"), "b": ("words", "no_matching_chunks"), "c": ("words", "no_search_word")}
+
+
+def test_the_name_comes_from_the_newest_run_that_knows_the_company_and_not_from_the_list(store):
+    run = seed.seed_theme_run(store, "tax", [], failed=[{"company_id": "X", "name": "Run name", "error": "x"}])
+    answer = lab.theme_stages(store, [store.load_manifest(run["run_id"])], [], _applied(AppliedCompany(company_id="X", name="List name", has_report=True, left_out_by=None)))
+    assert [c.name for c in answer.companies] == ["Run name"]
+
+
+def test_two_ratings_of_one_company_show_the_better_one(store, monkeypatch):
+    _same_company(monkeypatch, "X", "Y")
+    answer = lab.theme_stages(store, [_run(store)], [_rating("X", rating="None"), _rating("Y", rating="High")], None)
+    assert [(c.company_id, c.outcome) for c in answer.companies] == [("Y", "High")]
+
+
+def test_a_failure_of_one_id_comes_before_the_old_report_of_the_other(store, monkeypatch):
+    _same_company(monkeypatch, "X", "Y")
+    run = _run(store, results=[match("X", evidence_status="no_documents")], failed=["Y"])
+    answer = lab.theme_stages(store, [run], [], None)
+    assert [(c.stopped_at, c.reason) for c in answer.companies] == [("report", "failed")]
+
+
+def test_every_run_is_read_once_however_many_companies_there_are(store, monkeypatch):
+    reads: list[str] = []
+    real = lab._read
+    monkeypatch.setattr(lab, "_read", lambda s, run: (reads.append(run.run_id), real(s, run))[1])
+    for size in (5, 60):
+        reads.clear()
+        run = _run(store, results=[match(f"c{i}", evidence_status="no_documents") for i in range(size)])
+        answer = lab.theme_stages(store, [run], [], _applied(*(AppliedCompany(company_id=f"g{i}", name=f"G{i}", has_report=True, left_out_by=None) for i in range(size))))
+        assert (len(reads), len(answer.companies)) == (1, 2 * size)
 
 
 # --- an old filing is named ----------------------------------------------------------------------------------------

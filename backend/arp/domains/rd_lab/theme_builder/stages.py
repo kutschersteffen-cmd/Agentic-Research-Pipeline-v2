@@ -88,16 +88,25 @@ def _read(store: RunStore, run: RunManifest) -> _Run:
     return seen
 
 
+_OUTCOME_RANK: dict[str, int] = {"High": 0, "Medium": 1, "Low": 2, "needs_person": 3}
+
+
+def _rank(c: StageCompany) -> int:
+    """A company that goes on comes before one that stopped."""
+    return _OUTCOME_RANK.get(c.outcome or "", len(_OUTCOME_RANK))
+
+
 def _unrated(ids: list[str], name: str, run: _Run | None, has_report: bool | None) -> StageCompany:
     """A company without a rating: the newest run that knows it decides; without one, the applied list."""
     if run is None:
         if has_report is False:
             return _stopped(ids[0], name, "report", "no_report", "ARP has no report of this company.")
         return _stopped(ids[0], name, "report", "not_read_yet", "The run did not get to this company.")
-    company_id = next(i for i in ids if run.knows(i))
+    known = [i for i in ids if run.knows(i)]
+    company_id = next((i for i in known if i in run.errors), known[0])  # a failure comes before an old report
     if company_id in run.errors:
         return _stopped(company_id, name, "report", "failed", _plain_error(run.errors[company_id]))
-    row = run.results.get(company_id)
+    row = next((run.results[i] for i in known if i in run.results), None)
     if row is not None and without_report(row.get("company_matches") or []):
         older = row.get("older_report")
         return _stopped(company_id, name, "report", "no_usable_report", f"The newest report is too old: {older}." if older else "The run found no report it could use.")
@@ -108,16 +117,12 @@ def theme_stages(store: RunStore, runs: list[RunManifest], ratings: list[Company
     """Null if the version has no run. `runs` come newest first; `ratings` are `ratings_now`."""
     if not runs:
         return None
-    reads: dict[str, _Run] = {}
-
-    def run_of(run: RunManifest) -> _Run:
-        return reads.setdefault(run.run_id, _read(store, run))
-
+    read_runs = [_read(store, run) for run in runs]  # once per run, however many companies there are
     in_applied = {c.company_id: c for c in applied.companies} if applied else {}
-    names = {i: c.name for i, c in in_applied.items()}
-    for run in reversed(runs):  # the newest run's name counts
-        names |= {i: c.name for i, c in run_of(run).refs.items()}
-    ids = [*in_applied, *(r.company_id for r in ratings), *names, *(i for run in runs for i in (*run_of(run).results, *run_of(run).errors))]
+    run_names: dict[str, str] = {}
+    for read in reversed(read_runs):  # the newest run's name counts
+        run_names |= {i: c.name for i, c in read.refs.items()}
+    ids = [*in_applied, *(r.company_id for r in ratings), *run_names, *(i for read in read_runs for i in (*read.results, *read.errors))]
     registry = _registry_ids(list(dict.fromkeys(ids)))
     groups: dict[object, list[str]] = {}
     for i in dict.fromkeys(ids):
@@ -127,12 +132,12 @@ def theme_stages(store: RunStore, runs: list[RunManifest], ratings: list[Company
     left_out = applied.left_out() if applied else {}
     companies = []
     for members in groups.values():
-        rating = next((rating_of[i] for i in members if i in rating_of), None)
-        if rating is not None:
-            companies.append(_rated(rating))
+        rated = [_rated(rating_of[i]) for i in members if i in rating_of]
+        if rated:
+            companies.append(min(rated, key=_rank))  # two ratings of one company: the better one
             continue
-        run = next((run_of(r) for r in runs if any(run_of(r).knows(i) for i in members)), None)
-        name = next((names[i] for i in members if i in names), members[0])
+        run = next((read for read in read_runs if any(read.knows(i) for i in members)), None)
+        name = next((run_names[i] for i in members if i in run_names), None) or next((in_applied[i].name for i in members if i in in_applied), members[0])
         if by := next((left_out[i] for i in members if i in left_out), None):  # before every other rule
             companies.append(_stopped(next((i for i in members if run and run.knows(i)), members[0]), name, "filters", by, _FILTER_DETAIL[by]))
             continue
