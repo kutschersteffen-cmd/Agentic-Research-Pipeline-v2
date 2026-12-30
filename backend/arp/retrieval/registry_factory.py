@@ -77,4 +77,4 @@ def _xbrl_source(settings: Settings):
         submissions_ttl_hours=settings.edgar_submissions_ttl_hours,
         indexing_config=IndexingConfig.from_settings(settings),  # the blob store tagged values are frozen into
     )
-    return XbrlFactSource(edgar, settings.cache_dir, ttl_hours=settings.xbrl_facts_ttl_hours)
+    return XbrlFactSource(edgar, settings.cache_dir)

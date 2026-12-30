@@ -10,7 +10,6 @@ from sqlalchemy import Subquery, and_, func, select
 from sqlalchemy.orm import Session
 
 from arp.argus.flows import safe_key
-from arp.config import get_settings
 from arp.db.companies import run_company, universe_keys
 from arp.db.company_merge import not_merged_away
 from arp.db.models import Company, CompanyIdentifier, IdScheme
@@ -86,5 +85,5 @@ def register_refs(session: Session, ids: list[UUID]) -> list[CompanyRef]:
     by_id = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(ids)))}
     known = [k for k in ids if k in by_id]
     filed = universe_keys(session, known)
-    activities = activity_codes(known, min_pct=get_settings().sector_activity_min_pct, session=session)
+    activities = activity_codes(known, session=session)
     return [run_company(by_id[k], safe_key(filed[k]), activities.get(k, [])) for k in known]

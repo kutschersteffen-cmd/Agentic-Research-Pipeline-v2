@@ -186,6 +186,14 @@ def test_a_search_that_finds_nothing_is_on_record(world):  # AC-10
     assert (found.documents, found.passages, found.search_complete) == (3, [], True)
 
 
+def test_a_line_on_fossil_fuel_activities_is_found_for_coal_oil_and_gas(world):
+    line = "Involvement in activities related to fossil fuel activities: N/A, Acme is not involved in these activities"
+    world.document("ar", f"{REPORT}# Disclosure index\n{line}\n", "Annual report 2025")
+    world.index()
+    found = {s.activity for s in world.collect().searches if any(line in p.text for p in s.passages)}
+    assert found == {"thermal_coal", "thermal_coal_trade", "oil", "oil_trade", "gas", "gas_trade"}
+
+
 def _pages(n: int, sentence: str) -> str:
     """`n` passages that hold the sentence: each under its own heading, so each is its own chunk."""
     return "".join(f"# Part {i}\n{sentence} Number {i}.\n" for i in range(n))

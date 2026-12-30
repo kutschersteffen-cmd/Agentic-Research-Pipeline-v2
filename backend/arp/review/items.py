@@ -18,7 +18,7 @@ from arp.job_runtime.review_queue import (
 from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import ReviewItem, ReviewItemKind, field_item_key, held_item_key, period_key
-from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE
 
 if TYPE_CHECKING:
     from arp.core.auth import Principal

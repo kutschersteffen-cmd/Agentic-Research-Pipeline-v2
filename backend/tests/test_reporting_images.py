@@ -2,7 +2,6 @@
 
 import hashlib
 import io
-import json
 import re
 
 import click
@@ -27,6 +26,8 @@ from arp.schemas.reporting import (
     Storyline,
 )
 from arp.storage.reporting_store import ReportingStore
+
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
 
 
 def _png(w, h, colour="#ff0000") -> bytes:
@@ -88,7 +89,7 @@ def test_cli_registers_an_image_with_alt_and_focus(tmp_path, plan, store):
     result = plan("--image", f"hero={tmp_path / 'quad.png'}", "--image-alt", "hero=Landing page", "--image-focus", "hero=0.2,0.5")
     assert result.exit_code == 0, result.output
     [m] = store.list_reports()
-    request = json.loads(store.request_path(m.report_id).read_text())
+    request = store.load_request(m.report_id).model_dump(mode="json")
     [img] = request["images"]
     assert (img["name"], img["media_type"], img["width"], img["height"], img["alt"], img["focus"]) == (
         "hero", "image/png", 2000, 1000, "Landing page", [0.2, 0.5])
@@ -159,7 +160,7 @@ def test_api_uploads_creates_and_serves_an_image(client, store):
     rid = r.json()["report_id"]
     got = client.get(f"/api/reports/{rid}/images/shot")
     assert got.status_code == 200 and got.headers["content-type"] == "image/png" and got.content == _quad()
-    [img] = json.loads(store.request_path(rid).read_text())["images"]
+    [img] = store.load_request(rid).model_dump(mode="json")["images"]
     assert (img["focus"], img["alt"], img["width"], img["height"]) == ([0.2, 0.5], "", 2000, 1000)
     assert client.get(f"/api/reports/{rid}/images/x").status_code == 404
     assert client.get(f"/api/reports/{rid}/images/..%2Fmanifest").status_code == 404

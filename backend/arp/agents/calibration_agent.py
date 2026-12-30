@@ -143,7 +143,6 @@ class CalibrationAgentScheduler(IntervalScheduler):
     def _default_config(self) -> CalibrationScheduleConfig:
         return CalibrationScheduleConfig(
             enabled=self.settings.calibration_agent_schedule_enabled,
-            interval_hours=self.settings.calibration_agent_schedule_interval_hours,
         )
 
     async def _run(self, config: CalibrationScheduleConfig) -> None:

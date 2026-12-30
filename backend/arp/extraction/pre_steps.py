@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+MIN_IDENTITY_CONFIDENCE = 0.7  # a wrong company gives well-cited but wrong documents, and no later check sees it
 LABELS = {"identity": "Identity", "content_search": "Content search", "document_mgmt": "Document management", "parse_index": "Parse & index"}
 
 
@@ -122,8 +123,6 @@ async def _identity(company: CompanyRef, settings: Settings, llm: LLMClient):
         llm=llm,
         edgar=EdgarDocumentSource(settings.edgar_user_agent, settings.cache_dir),
         search_client=build_web_search_client(settings.discovery_user_agent),
-        max_search_results=settings.identity_resolution_max_search_results,
-        confidence_threshold=settings.identity_resolution_confidence_threshold,
         identifier_map=IdentifierMapStore(settings.postgres_dsn),
     )
     if usages:
@@ -136,7 +135,7 @@ async def _identity(company: CompanyRef, settings: Settings, llm: LLMClient):
         or (
             rule == "ambiguous"
             and result.verdict == IdentityVerdict.RESOLVED
-            and result.confidence >= settings.identity_resolution_confidence_threshold
+            and result.confidence >= MIN_IDENTITY_CONFIDENCE
         )
     )
     if usable:
@@ -169,8 +168,6 @@ async def _content_search(company: CompanyRef, settings: Settings):
         raise _Unusable("no homepage found for the company", {"homepage": None, "links": 0, "found_homepage": False})
     config = CrawlConfig(
         user_agent=settings.discovery_user_agent,
-        max_depth=settings.discovery_max_crawl_depth,
-        max_pages=settings.discovery_max_pages_per_company,
         request_delay_seconds=settings.discovery_request_delay_seconds,
     )
     try:

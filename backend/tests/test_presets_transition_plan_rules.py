@@ -16,9 +16,9 @@ from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.extraction.routing import route
-from arp.presets.transition_plan import REQUIRES_YES, SCHEMA_ID, build_transition_plan_schema
 from arp.schemas.common import Citation, CompanyRef, DocType, PeriodPlan, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldDefinition, FieldQuality
+from arp.transition_data.presets.plan import REQUIRES_YES, SCHEMA_ID, build_transition_plan_schema
 
 _SNAPSHOT = json.loads((Path(__file__).parent / "fixtures" / "transition_plan_questions_snapshot.json").read_text())
 _HELPERS = [  # field_id, name, data_type, unit, seed_keywords

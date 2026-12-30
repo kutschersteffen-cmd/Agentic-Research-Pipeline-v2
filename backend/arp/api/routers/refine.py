@@ -13,7 +13,7 @@ from arp.api.auth import ROLE_RANK, Principal, current_user
 from arp.api.deps import get_reporting_store, get_run_store, settings_dep
 from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
-from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
@@ -115,14 +115,14 @@ def _doc(doc_id: str, kind: str = Depends(_kind)) -> str:
 def _check_doc(kind: str, doc_id: str, store: ReportingStore) -> None:
     if kind != "rfp":
         try:
-            folder = store.reports_dir / safe_id(doc_id, label="report_id")
+            manifest = store.load_manifest(doc_id)
         except UnsafeIdentifierError:
             raise HTTPException(404, "Report not found") from None
-        if not (folder / "manifest.json").exists():  # first: load_deck goes through report_dir(), which creates the folder
+        if manifest is None:
             raise HTTPException(404, "Report not found")
         if kind == "storyline":
             storyline = store.load_storyline(doc_id)
-            if storyline is None or storyline.approved or store.load_manifest(doc_id).status != ReportStatus.STORYLINE_READY:
+            if storyline is None or storyline.approved or manifest.status != ReportStatus.STORYLINE_READY:
                 raise HTTPException(409, NO_STORYLINE)
         elif store.load_deck(doc_id) is None:
             raise HTTPException(409, NO_DECK)

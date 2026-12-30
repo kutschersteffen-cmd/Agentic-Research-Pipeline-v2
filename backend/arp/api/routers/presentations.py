@@ -15,7 +15,7 @@ from arp.api.auth import ROLE_RANK, Principal, current_user
 from arp.api.deps import get_reporting_store, get_run_store, settings_dep
 from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
-from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.core.safe_path import UnsafeIdentifierError
 from arp.db.session import require_dsn
 from arp.job_runtime.job_manager import JobManager
 from arp.runtime.job_handlers import mark_report_failed
@@ -114,10 +114,9 @@ def list_presentations(store: ReportingStore = Depends(get_reporting_store)) -> 
 def get_presentation_sources(report_id: str, store: ReportingStore = Depends(get_reporting_store)) -> PresentationSources:
     """What the deck was gathered from (the Sources view); 404 for an unknown id or a report not made in Present."""
     try:
-        folder = store.reports_dir / safe_id(report_id, label="report_id")
+        manifest = store.load_manifest(report_id)
     except UnsafeIdentifierError:
         raise HTTPException(404, REPORT_NOT_FOUND) from None
-    manifest = store.load_manifest(report_id) if (folder / "manifest.json").exists() else None  # never creates a folder
     if manifest is None or manifest.presentation is None:
         raise HTTPException(404, REPORT_NOT_FOUND)
     request = store.load_request(report_id)  # None while still pending

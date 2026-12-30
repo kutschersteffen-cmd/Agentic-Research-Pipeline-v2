@@ -44,7 +44,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
     mutationFn: async (what: "stop" | "continue") => { await (what === "stop" ? api.cancelRun(run.run_id) : api.resumeRun(run.run_id)); },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["theme-builder"] }),
   });
-  const retry = useThemeAction((ids: string[]) => startRun(ref, ids));
+  const retry = useThemeAction((ids: string[]) => startRun(ref, ids, run.company_reading));
   const decide = useThemeAction((d: { id: string; decision: "belongs" | "left_out" | "open" }) => decideCompany(ref, d.id, d.decision), (_, d) => {
     const next = d.decision === "open" ? undefined : unclear.find((r) => r.company_id !== d.id);
     if (next) pick(next.company_id); else close();

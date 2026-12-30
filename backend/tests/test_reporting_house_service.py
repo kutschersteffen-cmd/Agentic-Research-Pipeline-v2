@@ -27,6 +27,8 @@ from arp.schemas.reporting import (
 from arp.schemas.visuals import NextAction
 from arp.storage.reporting_store import ReportingStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 _REQ = ReportRequest(title="T", qualitative_notes="notes", goal="g", layout=LayoutInstructions(output_format=OutputFormat.HOUSE_DECK))
 
 

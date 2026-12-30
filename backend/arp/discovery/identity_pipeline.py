@@ -84,8 +84,6 @@ async def execute_identity_run(
             llm=llm,
             edgar=edgar,
             search_client=search_client,
-            max_search_results=settings.identity_resolution_max_search_results,
-            confidence_threshold=settings.identity_resolution_confidence_threshold,
             identifier_map=idmap,
             lookup_user_agent=settings.discovery_user_agent,
             transport=transport,

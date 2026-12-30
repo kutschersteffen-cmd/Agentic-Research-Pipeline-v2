@@ -29,8 +29,8 @@ Detail behind the "Checks" section of [`AGENTS.md`](../../AGENTS.md).
   `arp/ingestion`, chunking or presets, or whose spec has a "Retrieval recall" row.
 - **Golden set** (real model): PRs touching `arp/extraction`, `arp/llm`, `arp/platform/llm`, `arp/golden_set`,
   `arp/grounding.py` or model settings in `arp/config.py` run `arp golden-set run` in CI and fail if any case
-  fails. PRs touching `arp/transition_barrier/{extraction,golden,fetching}.py`,
-  `arp/transition_data/rule_book.py`, `arp/transition_barrier/data` or `tests/golden/transition_barrier` also run
+  fails. PRs touching `arp/domains/transition/barrier/{extraction,golden,fetching}.py`,
+  `arp/transition_data/rule_book.py`, `arp/transition_data/data/barrier` or `tests/golden/transition_barrier` also run
   `arp transition-barrier golden`. Needs the `ARP_ANTHROPIC_API_KEY` repo secret; without it the check warns and
   passes.
 - **Questions of formula rules** (real model): `arp golden-set rule-questions --cases

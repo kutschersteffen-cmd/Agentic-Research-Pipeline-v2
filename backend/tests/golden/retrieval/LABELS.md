@@ -22,7 +22,7 @@ exact file that was labelled; cases mode downloads a missing file and checks the
    The Heidelberg Materials labels were made on a copy from hauptversammlung.de (SHA-256 `21a39ce7…`)
    that differs from the publisher's file only in its save date. The publisher's file was parsed too,
    and every gold span is in its text; `documents.json` records the publisher's file.
-2. For each of the 64 indicators in `arp/transition_plan/data/indicators.json`, the labeller (Claude,
+2. For each of the 64 indicators in `arp/transition_data/data/indicators.json`, the labeller (Claude,
    `labelled_by: "agent"`) read the question and guideline and decided whether the report answers YES.
    For each YES, `span_text` is the shortest passage that answers it, copied exactly from the parsed
    `full_text` (soft hyphens and table padding included). Indicators answered NO have no case.

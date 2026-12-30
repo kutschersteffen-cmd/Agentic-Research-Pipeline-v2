@@ -16,7 +16,7 @@ from arp.db.runs import RunStore
 from arp.extraction.steps import StepSettings
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
 
 RESUME = "Transition-plan runs can no longer be resumed: start a new transition-plan assessment."
 COMPANIES = [CompanyRef(company_id="c1", name="Acme"), CompanyRef(company_id="c2", name="Beta")]
@@ -108,7 +108,7 @@ def test_failed_extraction_run_still_resumes(api):  # AC-62
 
 def _release_preset(pg):
     from arp.db.fields import SchemaRegistry
-    from arp.presets.transition_plan import build_transition_plan_schema
+    from arp.transition_data.presets.plan import build_transition_plan_schema
 
     reg = SchemaRegistry(pg)
     saved = reg.save(build_transition_plan_schema())

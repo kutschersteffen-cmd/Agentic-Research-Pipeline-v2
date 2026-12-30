@@ -16,7 +16,7 @@ _lock = threading.Lock()  # ponytail: one per-process lock; across API processes
 
 
 def _path(settings: Settings):
-    return settings.qa_audit_path or settings.portfolios_dir / "qa_audit.jsonl"
+    return settings.portfolios_dir / "qa_audit.jsonl"
 
 
 def record_answer(

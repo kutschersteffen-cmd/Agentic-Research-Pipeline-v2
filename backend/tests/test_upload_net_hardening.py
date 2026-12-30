@@ -40,6 +40,8 @@ from arp.stewardship.intake_excel import read_workbook, template
 from arp.storage.reporting_store import ReportingStore
 from tests.fixtures.frame_template import frame_fonts, make_frame_pptx
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 MSG = "unreadable file: decompressed size too large"
 BOMB_BYTES = 20_000_000
 

@@ -8,10 +8,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from arp.presets.transition_delivery_kpis import SCHEMA_ID as DELIVERY_SCHEMA_ID
-from arp.presets.transition_delivery_kpis import build_transition_delivery_kpis_schema
-from arp.presets.transition_plan import SCHEMA_ID as PLAN_SCHEMA_ID
-from arp.presets.transition_plan import build_transition_plan_schema
 from arp.schemas.datapoints import (
     ApplicabilityRules,
     CheckConfig,
@@ -20,6 +16,10 @@ from arp.schemas.datapoints import (
     FieldDefinition,
 )
 from arp.schemas.rules import ComputedFrom, ComputedRule
+from arp.transition_data.presets.delivery_kpis import SCHEMA_ID as DELIVERY_SCHEMA_ID
+from arp.transition_data.presets.delivery_kpis import build_transition_delivery_kpis_schema
+from arp.transition_data.presets.plan import SCHEMA_ID as PLAN_SCHEMA_ID
+from arp.transition_data.presets.plan import build_transition_plan_schema
 
 SCHEMA_ID = "sch_sector_kpis"
 

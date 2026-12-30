@@ -462,7 +462,7 @@ def _prefetch_signals() -> None:
 
     from arp.config import get_settings
     from arp.emerging_themes import pipeline
-    from arp.emerging_themes.scheduler import default_sources
+    from arp.emerging_themes.scheduler import GDELT_MAX_RECORDS, default_sources
     from arp.runtime.schedulers import get_signal_store
 
     settings, store = get_settings(), get_signal_store()
@@ -472,7 +472,7 @@ def _prefetch_signals() -> None:
     for source in default_sources(settings):  # GDELT one query at a time: a reset connection costs one query, not four
         if source.name == "gdelt":
             terms = source._query_terms
-            sources += [type(source)(query_terms=[t], max_records=settings.emerging_themes_gdelt_max_records) for t in terms]
+            sources += [type(source)(query_terms=[t], max_records=GDELT_MAX_RECORDS) for t in terms]
         else:
             sources.append(source)
 

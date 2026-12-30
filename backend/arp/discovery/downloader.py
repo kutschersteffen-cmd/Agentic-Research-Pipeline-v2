@@ -91,6 +91,7 @@ async def download_documents(
     transport: httpx.AsyncBaseTransport | None = None,
     known: dict[str, DiscoveredDocument] | None = None,
     max_bytes: int = 200_000_000,
+    check_hosts: bool = True,
 ) -> list[DiscoveredDocument]:
     """Downloads each candidate link into
     `documents_dir/<company_id>/<doc_type>/<slug>` and returns the resulting
@@ -105,6 +106,8 @@ async def download_documents(
 
     A body over `max_bytes` is refused while it streams: the candidate is skipped like a failed download
     (no blob, no working copy, no capture record).
+
+    `check_hosts=False` leaves out the SSRF check of each request's host: only for answers that come from test stand-ins.
     """
     discovered: list[DiscoveredDocument] = []
     rejected_shas = {d.sha256 for d in (known or {}).values() if d.review == "rejected" and d.sha256}
@@ -118,7 +121,7 @@ async def download_documents(
         headers=headers,
         timeout=timeout_seconds,
         follow_redirects=True,
-        event_hooks={"request": [ssrf_guard_request_hook]},
+        event_hooks={"request": [ssrf_guard_request_hook] if check_hosts else []},
         transport=transport,
     ) as client:
         for candidate in candidates:
@@ -183,9 +186,11 @@ async def download_documents(
                 continue  # the bytes a reviewer dropped, at another URL: captured, not kept
 
             content_type = resp.headers.get("content-type", "").split(";")[0].strip()
-            ext = _EXT_BY_CONTENT_TYPE.get(content_type)
+            url_ext = Path(urlparse(candidate.url).path).suffix.lower()
+            ext = ".zip" if url_ext == ".xbri" else _EXT_BY_CONTENT_TYPE.get(content_type)  # .xbri: an ESEF package is a ZIP
+            if content.startswith(b"%PDF-"):
+                ext = ".pdf"  # a download script's address says nothing about the file
             if ext is None:
-                url_ext = Path(urlparse(candidate.url).path).suffix.lower()
                 ext = url_ext if url_ext in (".pdf", ".html", ".htm", ".txt", ".xhtml", ".zip") else ".html"
 
             dest_dir = documents_dir / safe_company_id / candidate.doc_type.value

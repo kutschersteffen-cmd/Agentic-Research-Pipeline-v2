@@ -15,6 +15,8 @@ from arp.schemas.visuals import ImageItem, ImageVisual
 from arp.storage.reporting_store import ReportingStore
 from tests.test_reporting_image_hero import FILES
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 _STORY = StorylineSlide(headline="The landing page leads with the answer.", purpose="p", visual="image")
 
 

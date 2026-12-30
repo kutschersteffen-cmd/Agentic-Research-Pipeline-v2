@@ -77,7 +77,7 @@ corporate climate transition
 disclosures"](https://iopscience.iop.org/article/10.1088/2515-7620/ad9e88)**
 (Environmental Research Communications, 2024; working paper:
 [SSRN 4826207](https://ssrn.com/abstract=4826207)). The assessment is the
-preset `transition_plan_indicators` (`backend/arp/presets/transition_plan.py`),
+preset `transition_plan_indicators` (`backend/arp/transition_data/presets/plan.py`),
 run through the generic field pipeline (`POST /api/extraction/start` with
 profile `transition_plan`; run type `extraction`). Runs stored by the earlier
 dedicated pipeline (run type `transition_plan`) stay readable -- results,
@@ -98,7 +98,7 @@ implementation) -- i.e., companies talk more than they walk.
 
 The 64 indicators (identifier, exact question text, expert-centric
 guideline, walk/talk classification) are bundled verbatim in
-`backend/arp/transition_plan/data/indicators.json`, sourced from the
+`backend/arp/transition_data/data/indicators.json`, sourced from the
 paper's own reference implementation
 ([github.com/tobischimanski/transition_NLP](https://github.com/tobischimanski/transition_NLP))
 rather than retyped from the PDF, so wording exactly matches what the
@@ -143,7 +143,7 @@ view; Decision Studio gets the walk/talk disclosed counts and the
 ### The sector-level counterpart
 
 This assessment scores a *company's* credibility. The companion **Transition
-Barrier Assessment** (`backend/arp/transition_barrier/`) scores whether the
+Barrier Assessment** (`backend/arp/domains/transition/barrier/`) scores whether the
 transition is feasible in that company's sector and region at all -- a 105-cell
 matrix of 35 criteria x EU/US/China, rated H/M/L against explicit rubrics and
 backed by 86 verified sources. Read together they separate ambition from
@@ -320,7 +320,7 @@ confidence with zero LLM calls (the correct default at scale, since that's
 the overwhelmingly common outcome). With this tier enabled, that shortcut
 is upgraded: if the company's own industry shows structural exposure to
 the activity's core sectors above `confidence_review_threshold`'s sibling
-setting (`indirect_exposure_review_threshold`, default 0.3), it's routed to
+constant (`INDIRECT_EXPOSURE_REVIEW_THRESHOLD`, 0.3), it's routed to
 the review queue instead of silently excluded.
 
 **Two directions are tracked separately** rather than blended into one
@@ -666,7 +666,7 @@ a coarse name-based diff (`name.strip().lower()` set difference) to report which
 merged-output activities are worth surfacing as "new" in a `TaxonomyResearchFinding`. That
 diff is deliberately coarse and documented as such: `merge_taxonomies`'s own LLM step does
 the real semantic dedup/MECE work, this just labels its output for the finding. A taxonomy
-below `taxonomy_researcher_min_authority_score` on every candidate source, or with nothing
+below `MIN_AUTHORITY_SCORE` (0.6) on every candidate source, or with nothing
 new after merging, is reported as `proposed=False` with a plain-English reason and no store
 write at all.
 
@@ -676,8 +676,7 @@ auto-apply" contract the taxonomy library already enforces for every other write
 (`POST /api/taxonomies/{id}/ratify` is the only way a version becomes `RATIFIED`) covers the
 agent automatically: it can call `new_version()` freely, and a human still has to review and
 ratify separately before any run can use the new activities under a `require_ratified_
-taxonomy` gate. Default schedule is weekly (`taxonomy_researcher_schedule_interval_hours`
-default 168) -- taxonomies don't drift as fast as company disclosures do.
+taxonomy` gate. The schedule is weekly -- taxonomies don't drift as fast as company disclosures do.
 
 **Calibration Agent** (`arp/agents/calibration_agent.py`) flags theme-run verdicts that may
 be stale, not verdicts that are wrong. `check_company_staleness` is a pure timestamp
@@ -704,8 +703,8 @@ additional `review_queue.py` integration: that queue is scoped per-run and would
 duplicate what a calibration run's own results already provide. Scanning is scoped to
 completed **theme** runs only for v1 (the same scope `load_theme_run_matches` already uses
 for ranking/export/diff) -- a `DriftFlag` never re-runs classification or edits a prior
-verdict itself; re-running is always a separate, human-triggered theme run. Default
-schedule is daily (`calibration_agent_schedule_interval_hours` default 24).
+verdict itself; re-running is always a separate, human-triggered theme run. The
+schedule is daily.
 
 ## The taxonomy library: defining and deriving activities
 

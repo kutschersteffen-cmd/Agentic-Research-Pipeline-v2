@@ -11,7 +11,7 @@ from arp.job_runtime.review_queue import (
     latest_decisions,
     record_review_decision,
 )
-from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE
 
 # Shared logic behind the near-identical review-queue endpoints in
 # themes.py, extraction.py, financials.py, voting.py, identity.py --

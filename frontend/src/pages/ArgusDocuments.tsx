@@ -266,6 +266,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
             {flow.companies.map((c) => {
               const mine = flow.files.filter((f) => f.company_id === c.company_id);
               const has = mine.some((f) => !f.duplicate_of && f.state !== "removed");
+              const notes = (flow.register_notes ?? []).filter((n) => n.company_id === c.company_id && n.state !== "loaded" && !(n.state === "none" && n.doc_type === "sustainability_report"));
               return (
                 <tbody key={c.company_id} aria-label={`Documents of ${c.name}`} data-drop-active={over === c.company_id ? "true" : undefined} {...dropOn(c.company_id)}>
                   <tr className="argus-doc-co">
@@ -300,6 +301,18 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
                       </div>
                     </th>
                   </tr>
+                  {notes.length > 0 && (
+                    <tr className="argus-doc-notes">
+                      <td colSpan={5}>
+                        {notes.map((n) => (
+                          <p key={`${n.register}:${n.doc_type}:${n.state}`} className="await-text">
+                            {n.message}
+                            {n.link && <> <a href={n.link} target="_blank" rel="noreferrer">Open in the register</a></>}
+                          </p>
+                        ))}
+                      </td>
+                    </tr>
+                  )}
                   {mine.map((f) => (
                     <tr key={f.key} className={f.passes ? undefined : "argus-row-await"}>
                       <td data-label="Document" className="argus-file">

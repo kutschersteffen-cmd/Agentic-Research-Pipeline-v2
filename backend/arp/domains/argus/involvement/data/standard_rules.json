@@ -474,7 +474,9 @@
         "Kohlehandel",
         "Kohleabbau",
         "coal",
-        "coal royalties"
+        "coal royalties",
+        "fossil fuel activities",
+        "fossil fuel sector"
       ],
       "related_nace": [
         "05",
@@ -515,7 +517,9 @@
         "coal",
         "coal trade",
         "trading coal",
-        "Kohlevertrieb"
+        "Kohlevertrieb",
+        "fossil fuel activities",
+        "fossil fuel sector"
       ],
       "related_nace": [
         "05",
@@ -555,7 +559,9 @@
         "Ölförderung",
         "Raffinerie",
         "oil pipeline",
-        "oil pipelines"
+        "oil pipelines",
+        "fossil fuel activities",
+        "fossil fuel sector"
       ],
       "related_nace": [
         "06.10",
@@ -603,7 +609,9 @@
         "Tankstelle",
         "Tankstellen",
         "Heizöl",
-        "Ölhandel"
+        "Ölhandel",
+        "fossil fuel activities",
+        "fossil fuel sector"
       ],
       "related_nace": [
         "06.10",
@@ -649,7 +657,9 @@
         "gas network",
         "gas networks",
         "Gasnetz",
-        "Gasspeicher"
+        "Gasspeicher",
+        "fossil fuel activities",
+        "fossil fuel sector"
       ],
       "related_nace": [
         "06.20",
@@ -692,7 +702,9 @@
         "Gaskunden",
         "supplies gas",
         "gas marketing",
-        "gas business"
+        "gas business",
+        "fossil fuel activities",
+        "fossil fuel sector"
       ],
       "related_nace": [
         "06.20",

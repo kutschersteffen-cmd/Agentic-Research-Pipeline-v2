@@ -40,8 +40,7 @@ class CalculationMachine(RuleBasedStateMachine):
     def __init__(self, http, settings_, runs, dsn) -> None:
         super().__init__()
         reset_postgres_tables(dsn)  # every sequence starts from one company and no calculation
-        self.client, self.settings, self.run_store, self.dsn = http, settings_, runs, dsn
-        self.engine = create_engine(dsn)
+        self.client, self.settings, self.run_store, self.engine = http, settings_, runs, create_engine(dsn)
         self.company = _company("Beta")
         self.client.patch(ESG, json={"universe": [self.company]})
         assert _copy(self.client, _schema(settings_)).status_code == 200
@@ -51,6 +50,9 @@ class CalculationMachine(RuleBasedStateMachine):
         self.released: dict[int, list[str]] = {}  # version -> its ways, as released
         self.cases: dict[str, dict] = {}  # case id -> its state and author, as the rules say they must be
         self.approved_once: set[str] = set()
+
+    def teardown(self) -> None:
+        self.engine.dispose()
 
     def _store(self, fields: list[dict], approve: bool) -> None:
         self.runs += 1
@@ -182,9 +184,6 @@ class CalculationMachine(RuleBasedStateMachine):
     def the_step_is_queued_twice(self):
         for _ in range(2):
             step.queue(ESG.rsplit("/", 1)[1], self.settings)
-
-    def teardown(self) -> None:
-        self.engine.dispose()
 
     @invariant()
     def rules_hold(self):

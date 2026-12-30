@@ -35,8 +35,6 @@ class PortfolioMonitoringScheduler(IntervalScheduler):
     def _default_config(self) -> PortfolioMonitoringScheduleConfig:
         return PortfolioMonitoringScheduleConfig(
             enabled=self.settings.portfolio_monitoring_schedule_enabled,
-            interval_hours=self.settings.portfolio_monitoring_schedule_interval_hours,
-            news_min_severity=self.settings.portfolio_monitoring_news_min_severity,
         )
 
     async def _run(self, config: PortfolioMonitoringScheduleConfig) -> None:

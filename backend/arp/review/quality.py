@@ -1,8 +1,8 @@
 """Reviewer quality loop (E56): known-answer items seeded into the queue, per-reviewer agreement
 and overturn rates, and gold cases grown from corrections a second reviewer confirmed.
 
-Which items are known answers lives only in `settings.review_quality_dir/known.jsonl`; the seeded
-run itself is an ordinary trial extraction run, so a reviewer cannot tell the items apart."""
+Both are JSON documents in Postgres. Which items are known answers stands only there; the seeded run
+itself is an ordinary trial extraction run, so a reviewer cannot tell the items apart."""
 
 from __future__ import annotations
 
@@ -17,16 +17,19 @@ import time
 from collections import defaultdict
 from dataclasses import dataclass
 from itertools import takewhile
-from pathlib import Path
+
+from sqlalchemy.exc import DBAPIError
 
 from arp.checks.numeric import candidates, parse_number
 from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
-from arp.core.atomic_io import atomic_write_text
-from arp.core.jsonl_io import append_jsonl, read_jsonl
+from arp.core.atomic_io import read_text_utf8
+from arp.core.jsonl_io import read_jsonl_numbered
 from arp.core.whole_numbers import spaced_thousands
 from arp.db.fields import SchemaRegistry
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
+from arp.db.session import require_dsn
 from arp.extraction import extractor_agent, verifier_agent
 from arp.extraction.aggregator import build_extracted_fields
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
@@ -49,18 +52,14 @@ from arp.planning.periods import plan_periods, union_planned
 from arp.platform.llm.base import LLMUsage
 from arp.retrieval.content_store_factory import content_store_for
 from arp.review.items import REVIEWABLE_RUN_TYPES
-from arp.schemas.common import Citation, CompanyRef, DocType, ProvenanceInfo, SourceDocument, new_id
+from arp.schemas.common import Citation, CompanyRef, DocType, ProvenanceInfo, SourceDocument, new_id, now_iso
 from arp.schemas.datapoints import DataPointSchema, ExtractionRecord, FieldDefinition
 from arp.schemas.golden_set import GoldenSetCase, load_cases
 from arp.schemas.issuer import issuer_key
 from arp.schemas.review import field_item_key, period_key
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.locks import KeyedLock
 
 logger = logging.getLogger(__name__)
-KNOWN = "known.jsonl"
-GOLD = "extraction_cases.json"
-_LOCKS = KeyedLock(lock_path=lambda d: Path(d) / ".lock")
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 
@@ -100,9 +99,49 @@ def _perturb(value):
     return None  # a text value: claim "not disclosed"
 
 
-def _cases(settings: Settings) -> list[GoldenSetCase]:
-    grown = settings.review_quality_dir / GOLD
-    return load_cases() + (load_cases(grown) if grown.exists() else [])
+def _known_answers(settings: Settings) -> JsonDocumentRepo:
+    return JsonDocumentRepo(require_dsn(settings), "review_known_answers")
+
+
+def _gold_cases(settings: Settings) -> JsonDocumentRepo:
+    return JsonDocumentRepo(require_dsn(settings), "review_gold_cases")
+
+
+def confirmed_corrections(settings: Settings) -> list[GoldenSetCase]:
+    """The gold cases grown from corrections a second reviewer confirmed."""
+    return [GoldenSetCase.model_validate(case) for _, case in _gold_cases(settings).list_items()]
+
+
+def import_files(settings: Settings) -> tuple[int, int, list[str]]:
+    """`arp db init-postgres`: copies what older versions kept in `review_quality_dir` into Postgres, once per database, so a
+    gold case taken back later stays away. Returns how many (known answers, gold cases) it added and what it skipped as
+    damaged; the files are not touched."""
+    known, gold = settings.review_quality_dir / "known.jsonl", settings.review_quality_dir / "extraction_cases.json"
+    marker = JsonDocumentRepo(require_dsn(settings), "review_quality_import")
+    if not (known.exists() or gold.exists()) or marker.exists("done"):
+        return 0, 0, []
+    skipped: list[str] = []
+    answers = cases = 0
+    for n, row in read_jsonl_numbered(known):
+        try:
+            answers += _known_answers(settings).put_if_absent(_item(row["run_id"], row["item_key"]), row)
+        except (KeyError, TypeError, DBAPIError):
+            skipped.append(f"skipped damaged line {n} in {known}")
+    try:
+        stored = json.loads(read_text_utf8(gold)) if gold.exists() else []
+        if not isinstance(stored, list):
+            raise ValueError("not a list")
+    except (OSError, ValueError):
+        stored = []
+        skipped.append(f"skipped unreadable file {gold}")
+    for n, row in enumerate(stored, 1):
+        try:
+            case = GoldenSetCase.model_validate(row)
+            cases += _gold_cases(settings).put_if_absent(case.case_id, case.model_dump(mode="json"))
+        except (ValueError, DBAPIError):
+            skipped.append(f"skipped damaged case {n} in {gold}")
+    marker.put_if_absent("done", {"at": now_iso()})
+    return answers, cases, skipped
 
 
 def _prompt_version(system: str) -> str:
@@ -220,7 +259,7 @@ async def _record(
 def seed_known_answers(run_store: RunStore, settings: Settings, *, count: int, seed: int | None = None) -> str:
     """One trial extraction run of `count` review items: half carry the gold value, half a wrong copy."""
     rng = random.Random(seed)
-    cases = _cases(settings)
+    cases = load_cases() + confirmed_corrections(settings)
     shuffled = rng.sample(cases, len(cases))
 
     def take(xs: list, k: int) -> list:
@@ -262,16 +301,14 @@ def seed_known_answers(run_store: RunStore, settings: Settings, *, count: int, s
         run_id, companies, run_store=run_store, worker=_worker, result_to_json=lambda r: r.record.model_dump(mode="json"),
         review_items=review_items, cost_usd=lambda r: r.cost_usd, concurrency=1,
     ))
-    d = settings.review_quality_dir
-    d.mkdir(parents=True, exist_ok=True)
-    with _LOCKS.acquire(str(d)):
-        for k in known:
-            append_jsonl(d / KNOWN, k)
+    answers = _known_answers(settings)
+    for k in known:
+        answers.put(_item(run_id, k["item_key"]), k)
     return run_id
 
 
 def _known(settings: Settings) -> dict[tuple[str, str], dict]:
-    return {(k["run_id"], k["item_key"]): k for k in read_jsonl(settings.review_quality_dir / KNOWN)}
+    return {(k["run_id"], k["item_key"]): k for _, k in _known_answers(settings).list_items()}
 
 
 def _rate(n: int, d: int) -> float:
@@ -323,15 +360,15 @@ def reviewer_stats(run_store: RunStore, settings: Settings) -> list[ReviewerStat
 
 def drop_confirmed_correction(run_id: str, item_key: str, settings: Settings) -> None:
     """Removes the gold case of a correction whose confirmation was taken back."""
-    path = settings.review_quality_dir / GOLD
-    with _LOCKS.acquire(str(settings.review_quality_dir)):
-        if path.exists():
-            cases = json.loads(path.read_text())
-            atomic_write_text(path, json.dumps([c for c in cases if c.get("case_id") != _case_id(run_id, item_key)], indent=2))
+    _gold_cases(settings).delete(_case_id(run_id, item_key))
+
+
+def _item(run_id: str, item_key: str) -> str:
+    return f"{run_id}:{item_key}"
 
 
 def _case_id(run_id: str, item_key: str) -> str:
-    return f"review:{run_id}:{item_key}"
+    return f"review:{_item(run_id, item_key)}"
 
 
 def record_confirmed_correction(
@@ -366,10 +403,4 @@ def record_confirmed_correction(
         expected_value=value,
         expect_not_disclosed=value is None,
     )
-    d = settings.review_quality_dir
-    d.mkdir(parents=True, exist_ok=True)
-    path = d / GOLD
-    with _LOCKS.acquire(str(d)):
-        cases = json.loads(path.read_text()) if path.exists() else []
-        cases = [c for c in cases if c.get("case_id") != case.case_id] + [case.model_dump(mode="json")]
-        atomic_write_text(path, json.dumps(cases, indent=2))
+    _gold_cases(settings).put(case.case_id, case.model_dump(mode="json"))
