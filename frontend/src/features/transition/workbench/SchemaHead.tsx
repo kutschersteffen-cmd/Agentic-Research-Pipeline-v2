@@ -1,11 +1,10 @@
-import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useContext, type ReactNode } from "react";
 import { api } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
-import { schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
 import { useSource } from "./queries";
+import { useGo, WindowPlace } from "./place";
 import { WORKSPACE_NAMES } from "./tables";
 import { Icon } from "../../../components/Icon";
 
@@ -18,12 +17,11 @@ function headLine(schema: DataPointSchema, row: SchemaOverviewRow | undefined, h
 
 /** The next steps of a schema: test it, and release a draft. `quiet` where another button is the main one. */
 export function NextSteps({ latest, quiet }: { latest: DataPointSchema; quiet?: boolean }) {
-  const navigate = useNavigate();
-  const to = (part: string) => () => void navigate(`${schemaPath(latest.schema_id)}/${part}`);
+  const go = useGo(latest.schema_id);
   return (
     <>
-      <button type="button" className="secondary" onClick={to("test")}>Test</button>
-      {!latest.release_flag && <button type="button" className={quiet ? "secondary" : undefined} onClick={to("release")}><Icon name="Approve" />Release</button>}
+      <button type="button" className="secondary" onClick={() => go("test")}>Test</button>
+      {!latest.release_flag && <button type="button" className={quiet ? "secondary" : undefined} onClick={() => go("release")}><Icon name="Approve" />Release</button>}
     </>
   );
 }
@@ -39,9 +37,10 @@ export function SchemaHead({ latest, row, holds, hint, message, children }: {
   children: ReactNode;
 }) {
   const source = useSource(latest.schema_id);
+  const inWindow = !!useContext(WindowPlace); // its head has the name already
   return (
     <>
-      <h2>{latest.name}</h2>
+      {!inWindow && <h2>{latest.name}</h2>}
       <p className="swb-line">
         {headLine(latest, row, holds)}
         {source && <> · read from <FileLink open url={api.schemaDraftDocumentUrl(source.draft_id)} name={source.file_name}>{source.file_name}</FileLink></>}

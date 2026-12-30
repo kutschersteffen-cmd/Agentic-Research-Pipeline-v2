@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Question } from "../../../components/ui/Modal";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
-import { WORKBENCH, schemaPath } from "../../../lib/schemaAddress";
+import { WORKBENCH } from "../../../lib/schemaAddress";
 import type { DataPointSchema, FieldDefinition, SchemaOverviewRow } from "../../../types";
 import { PreviewHitsButton } from "../../data_hub/definitions/PreviewHitsButton";
 import { fieldTags, schemaChanges } from "../../data_hub/definitions/schemaEdit";
@@ -20,9 +19,9 @@ import { SchemaRules } from "./SchemaRules";
 import { SchemaTest } from "./SchemaTest";
 import { countOf } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
+import { useGo, useSchemaLeave } from "./place";
 import { useArrival } from "./useArrival";
 import { useKeepFocus } from "./useKeepFocus";
-import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { Icon } from "../../../components/Icon";
 
@@ -49,9 +48,9 @@ export function SchemaView({ schemaId, part, row }: { schemaId: string; part: st
 }
 
 function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {
-  const navigate = useNavigate();
   const arrival = useArrival();
   const [latest, setLatest] = useState(stored);
+  const go = useGo(latest.schema_id);
   const { shown, work, note, error, busy, setError, start, drop, keep, store, refresh } = useSchemaWork(latest, arrival.note);
   const mayEdit = useMayEdit(latest.schema_id);
   const asked = latest.fields.find((f) => f.field_id === arrival.fieldId); // `Change the field` of a test
@@ -78,7 +77,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
 
   const show = (next: Shows | null, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setProblem(null); setError(null); };
   const dropWork = () => { drop(); show(null); };
-  const { ask, question } = useLeaveQuestion(unsaved, dropWork);
+  const { ask, question } = useSchemaLeave(unsaved, dropWork);
   /** Runs `then`, after the question when the open form holds input that is not saved. Not during a save: that closes the window itself. */
   const leaveForm = (then: () => void) => {
     if (busy) return;
@@ -123,7 +122,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
     if (label || wrong || blocked) return;
     const fields = withField(shown, edited, form);
     if (!(await keep(fields))) return;
-    if (arrival.forRelease && edited?.field_id === arrival.fieldId) return void navigate(`${schemaPath(latest.schema_id)}/release`);
+    if (arrival.forRelease && edited?.field_id === arrival.fieldId) return go("release");
     if (side === "new") setFieldId(fields[fields.length - 1].field_id);
     show(null);
   };
@@ -134,7 +133,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const remove = async () => { if (await keep(shown.fields.filter((f) => f !== field))) show(null); };
 
   if (part === "versions") {
-    const back = () => void navigate(schemaPath(latest.schema_id));
+    const back = () => go("");
     return (
       <SchemaVersions
         latest={latest} mayEdit={mayEdit} generated={row?.workspace === "R&D Lab"}
@@ -158,9 +157,9 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
           ) : (
             <>
               {mayEdit && latest.release_flag && <button type="button" className="secondary" onClick={() => startWork(latest)}><Icon name="Edit" />Edit</button>}
-              <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/rules`)}>Rules</button>
+              <button type="button" className="secondary" onClick={() => go("rules")}>Rules</button>
               {mayEdit && <NextSteps latest={latest} />}
-              <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/versions`)}><Icon name="History" />Versions and use</button>
+              <button type="button" className="secondary" onClick={() => go("versions")}><Icon name="History" />Versions and use</button>
             </>
           )}
         </SchemaHead>

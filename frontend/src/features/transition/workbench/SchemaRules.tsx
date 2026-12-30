@@ -1,8 +1,6 @@
 import { Fragment, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { isNoteOnly, LEVELS, ruleIdOf, schemaRules } from "../../../lib/fieldRules";
 import { randomId } from "../../../lib/randomId";
-import { schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, FieldDefinition, RuleSuggestion, SchemaOverviewRow } from "../../../types";
 import { Entry } from "./FieldDetails";
 import { FormulaForm } from "./FormulaForm";
@@ -13,8 +11,8 @@ import { brokenText, brokenTextOf, checkForm, formOfRule, newRuleForm, previewOf
 import { Suggestions, useSuggestions } from "./RuleSuggestions";
 import { NextSteps, SchemaHead } from "./SchemaHead";
 import { choosable, countOf } from "./tables";
-import { useArrival, type Arrival } from "./useArrival";
-import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
+import { useGo, useSchemaLeave } from "./place";
+import { useArrival } from "./useArrival";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
 import { Icon } from "../../../components/Icon";
@@ -28,9 +26,9 @@ const SAVED = "Saved. The rule applies from the next test.";
 /** `#/transition/workbench/<schema id>/rules`: the rules of a schema, left the list, right the chosen one. Every change is stored at once;
  * the first change of a released schema makes its next version. */
 export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: SchemaOverviewRow | undefined }) {
-  const navigate = useNavigate();
   const arrival = useArrival();
   const [latest, setLatest] = useState(stored);
+  const go = useGo(latest.schema_id);
   const { note, error, busy, setNote, setError, store } = useSchemaWork(latest);
   const [editing, setEditing] = useState(false); // `Edit` was pressed on a released schema
   const mayEdit = useMayEdit(latest.schema_id);
@@ -54,7 +52,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
   const canEdit = mayEdit && (editing || !latest.release_flag);
 
   const show = (next: Side, content = newRuleForm("compare")) => { setSide(next); setForm(content); setError(null); moved(); if (next !== "read") setNote(null); };
-  const { ask, question } = useLeaveQuestion(formChanged, () => show("read"));
+  const { ask, question } = useSchemaLeave(formChanged, () => show("read"));
   /** Runs `then`, after the question when the open form holds input that is not saved. */
   const leaveForm = (then: () => void) => (formChanged ? ask(then) : then());
 
@@ -72,7 +70,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
   const keep = async (next: { fields: FieldDefinition[]; id: string }) => {
     if (!(await save(next.fields, SAVED))) return;
     setChosenId(next.id);
-    if (arrival.forRelease && old && ruleIdOf(old) === arrival.ruleId) void navigate(`${schemaPath(latest.schema_id)}/release`);
+    if (arrival.forRelease && old && ruleIdOf(old) === arrival.ruleId) go("release");
   };
   const submit = async () => {
     if (checked.ok) await keep(withRule(fields, form, old, randomId()));
@@ -95,7 +93,6 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
   const holds = rules.length ? `${countOf(rules.length, "rule")} on ${countOf(fields.length, "field")}` : "no rules yet";
   const plausibility = plausibilityOf(fields);
   const bare = !rules.length && !plausibility.length && side === "read";
-  const toField = (fieldId: string) => leaveForm(() => void navigate(schemaPath(latest.schema_id), { state: { fieldId, edit: true } satisfies Arrival }));
   return (
     <div className={bare ? "swb-split swb-split-wide" : "swb-split"}>
       <section className="swb-left" aria-label="Schema">
@@ -103,7 +100,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
           {canEdit && <button type="button" disabled={busy} onClick={() => leaveForm(() => show("new"))}><Icon name="Add" />New rule</button>}
           {canEdit && <button type="button" className="secondary" disabled={busy || suggested.running} aria-busy={busy || suggested.running} onClick={suggested.ask}>Suggest rules</button>}
           {mayEdit && !canEdit && <button type="button" className="secondary" onClick={() => setEditing(true)}><Icon name="Edit" />Edit</button>}
-          <button type="button" className="secondary" onClick={() => void navigate(schemaPath(latest.schema_id))}>Fields</button>
+          <button type="button" className="secondary" onClick={() => go("")}>Fields</button>
           {canEdit && <NextSteps latest={latest} quiet />}
         </SchemaHead>
         {error && (side === "read" || side === "delete") && <p className="error-text" role="alert">{error}</p>}
@@ -121,7 +118,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
                       <tr key={ruleIdOf(r)} {...choosable(side !== "new" && r === chosen, () => { if (r !== chosen || side !== "edit") leaveForm(() => { setChosenId(ruleIdOf(r)); show("read"); }); })}><td>{r.sentence}</td></tr>
                     ))}
                     {limits.map(({ field_id, name, sentences }) => (
-                      <tr key={field_id}><td>{sentences.map((s) => <Fragment key={s}>{s} </Fragment>)}{canEdit && <button type="button" className="link-button" aria-label={`Change the limits of ${name}`} onClick={() => toField(field_id)}>Change</button>}</td></tr>
+                      <tr key={field_id}><td>{sentences.map((s) => <Fragment key={s}>{s} </Fragment>)}{canEdit && <button type="button" className="link-button" aria-label={`Change the limits of ${name}`} onClick={() => go("", { fieldId: field_id, edit: true })}>Change</button>}</td></tr>
                     ))}
                   </tbody>
                 );

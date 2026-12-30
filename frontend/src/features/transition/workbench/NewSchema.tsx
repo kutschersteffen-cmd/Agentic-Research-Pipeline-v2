@@ -12,7 +12,7 @@ import { ReadyMade } from "./ReadyMade";
 import { NO_ACTIVITY, NOTHING_PICKED, type Activity, type Picked, type StartWith, type Way } from "./schemaStart";
 import { activitySchema, describeSchema, indicatorSchema, readyMadeSchema, readyValuesQuery, useVersions } from "./queries";
 import { keepOrigin } from "./tables";
-import type { Arrival } from "./useArrival";
+import type { Arrival } from "./place";
 import { WideSplit } from "./WideSplit";
 import { Icon } from "../../../components/Icon";
 
