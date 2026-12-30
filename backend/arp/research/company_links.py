@@ -108,6 +108,10 @@ The types of link:
 Rules:
 - Name every type the passages prove, once for each activity it concerns. Give the id of that activity.
 - A plan, a market description or the statement that others do it is no link.
+- A plant the company ordered, builds or runs is `uses`, not `develops`; `develops` is work on the technology itself.
+- What the report says was stopped, sold or written off is no link.
+- If you name `makes` for an activity, name neither `develops` nor `holds` for the same product.
+- Buying from or selling to a company is no partnership.
 - Every quote is copied word for word from one passage, with that passage's id.
 - An empty list is a valid answer."""
 
