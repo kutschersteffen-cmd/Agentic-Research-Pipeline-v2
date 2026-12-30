@@ -17,7 +17,7 @@ export function CompanyLogo({ company, name, size = "row" }: Props) {
   const shown = logo && !(logo.wide && size === "row") ? logo : null; // a wide logo cannot be read at 20 px
   return (
     <span ref={tile} className="ui-logo" data-size={size} data-logo={shown ? true : undefined} aria-hidden="true">
-      {shown ? <img src={shown.image} alt="" /> : logo === null || logo?.wide ? companyInitials(name) : null}
+      {shown ? <img src={shown.image} alt="" /> : logo !== undefined && companyInitials(name)}
     </span>
   );
 }
