@@ -194,9 +194,9 @@ export const WORKSPACES: Workspace[] = [
         outcome: "A ratified theme, a reviewed universe and published scores.",
         steps: [
           { tab: "emergingThemes", label: "Spot", does: "Candidate themes from filings and news, gated on corporate action.", handsOn: "Promoted theme", carried: true, runTypes: ["emerging_themes"] },
-          { tab: "rdLab", sub: "graph", label: "Define", does: "The theme's graph and activities, approved by a second person, then the schema.", handsOn: "Approved theme", carried: true, runTypes: ["taxonomy_research"] },
+          { tab: "rdLab", sub: "machine", label: "Define", does: "The theme's graph and activities, approved by a second person, then the schema.", handsOn: "Approved theme", carried: true, runTypes: ["taxonomy_research"] },
           { tab: "rdLab", sub: "companies", label: "Match", does: "Companies matched to activities with exposure estimates and cited rationale.", handsOn: "Theme universe", carried: true, runTypes: ["theme"], reviewedElsewhere: true },
-          { tab: "rdLab", sub: "results", label: "Review", does: "Check and approve the ratings.", handsOn: "Reviewed universe", carried: true, runTypes: ["theme"] },
+          { tab: "rdLab", sub: "search", label: "Review", does: "Check and approve the ratings.", handsOn: "Reviewed universe", carried: true, runTypes: ["theme"] },
           { tab: "agent", sub: "?mode=presentation", label: "Report", does: "Committee deck." },
         ],
       },

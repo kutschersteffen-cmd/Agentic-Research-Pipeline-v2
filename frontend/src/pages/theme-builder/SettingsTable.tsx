@@ -4,16 +4,19 @@ import { Switch } from "../../components/ui/Switch";
 import { count } from "./parts";
 import { codesShown, shortTitle, toggledCode, toggledValues, valuesOn, withSaved, type Patch } from "./settingsLogic";
 import { AS_THEME_SAYS, LINK_NAMES, LINK_TYPES, clickedLink, leftOutByLinks } from "./linkTypes";
-import type { CompanyRating, FullScope, ThemeCompanies } from "./themeApi";
+import type { CompanyRating, ThemeCompanies } from "./themeApi";
+import type { ScopeNow } from "../theme-lab/useScope";
 
 type Source = { source_id: string; name: string; company_count?: number | null };
 type Props = {
-  list: ThemeCompanies; scope: FullScope; sources: Source[]; disabled: boolean;
+  /** The page shows one part of the settings: who can be checked (Companies), or how ARP searches, reads and rates them (Search). */
+  part: "companies" | "search";
+  list: ThemeCompanies; scope: ScopeNow; sources: Source[]; disabled: boolean;
   /** The ratings of the last run that no search word led to; null while nothing was rated. */
   noSearchWord: number | null;
   /** The ratings of the last run, for what a choice of links would leave out. */
   ratings?: CompanyRating[];
-  onChange: (patch: Patch) => void;
+  onChange: (patch: Patch & { without_report?: "keep" | "leave_out" }) => void;
 };
 
 /** One button of a row of values: pressed means the value is on; the check mark tells it without colour. It keeps its place when off, so the buttons after it do not move. */
@@ -40,8 +43,8 @@ function Values({ label, all, saved, disabled, onChange }: { label: string; all:
 }
 
 /** The choices of a run in two groups: who can be checked, and how ARP reads and rates them. A change is saved at once. */
-export function SettingsTable({ list, scope, sources, disabled, noSearchWord, ratings, onChange }: Props) {
-  const left = (by: string) => list.left_out.filter((c) => c.by === by).length;
+export function SettingsTable({ part, list, scope, sources, disabled, noSearchWord, ratings, onChange }: Props) {
+  const left = (by: string) => list.left_out.filter((c) => (c.by as string) === by).length;
   const codes = codesShown(list.industry_codes, scope.industry_codes);
   // "Must match" with every code on saves nothing, so the page keeps the choice until it is reloaded.
   const [matching, setMatching] = useState(false);
@@ -54,7 +57,7 @@ export function SettingsTable({ list, scope, sources, disabled, noSearchWord, ra
     <table className="tb-table tb-settings phone-rows" aria-label="Settings">
       <thead><tr><th>Setting</th><th>Your choice</th><th className="tb-w-number">Leaves out</th></tr></thead>
       <tbody>
-        {group("1. Who can be checked")}
+        {part === "companies" && <>
         {row("Index or portfolio", (
           <select aria-label="Index or portfolio" value={scope.source_id ?? ""} disabled={disabled} onChange={(e) => { setMatching(false); onChange({ source_id: e.target.value || null, regions: [], sectors: [], industry_codes: [], without_code: true, check_anyway: [] }); }}>
             <option value="">Choose one</option>
@@ -63,6 +66,13 @@ export function SettingsTable({ list, scope, sources, disabled, noSearchWord, ra
         ))}
         {row("Region", <Values label="Region" all={list.regions} saved={scope.regions} disabled={disabled || !scope.source_id} onChange={(regions) => onChange({ regions })} />, left("region"))}
         {row("Sector", <Values label="Sector" all={list.sectors} saved={scope.sectors} disabled={disabled || !scope.source_id} onChange={(sectors) => onChange({ sectors })} />, left("sector"))}
+        {row("Companies without a report", (
+          <Choice label="Companies without a report" value={scope.without_report ?? "keep"} options={[["keep", "Keep them"], ["leave_out", "Leave them out"]]} disabled={disabled || !scope.source_id}
+            onChange={(without_report) => onChange({ without_report })} />
+        ), scope.without_report === "leave_out" ? left("no_report") : 0)}
+        </>}
+        {part === "search" && <>
+        {group("1. Who can be checked")}
         {row("Industry code", (
           <>
             <Choice label="Industry code" value={filtered ? "match" : "off"} options={[["off", "Off"], ["match", "Must match"]]} disabled={disabled || !scope.source_id}
@@ -79,7 +89,6 @@ export function SettingsTable({ list, scope, sources, disabled, noSearchWord, ra
             )}
           </>
         ), left("industry_code"))}
-        {row("Report", "Always", list.rows.filter((r) => r.action === "missing").length)}
         {group("2. How ARP reads and rates them")}
         {row("Type of link", (
           <>
@@ -102,6 +111,7 @@ export function SettingsTable({ list, scope, sources, disabled, noSearchWord, ra
         {row("Reported revenue decides", <Switch label="Reported revenue decides" on={revenue} disabled={disabled} onChange={(next) => onChange({ reported_revenue: next === list.reported_revenue_default ? null : next })} />)}
         {row("Revenue share, risks and opportunities", <Switch label="Revenue share, risks and opportunities" on={scope.company_reading} disabled={disabled} onChange={(company_reading) => onChange({ company_reading })} />)}
         {row("Companies with a result", <Choice label="Companies with a result" value={scope.read_again ? "again" : "keep"} options={[["keep", "Keep the result"], ["again", "Read again"]]} disabled={disabled} onChange={(v) => onChange({ read_again: v === "again" })} />)}
+        </>}
       </tbody>
     </table>
   );

@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import { ShowSwitch } from "../../components/charts/widget/Widget";
-import { stepHref } from "./address";
+import { companiesHref } from "./address";
 import { Failure, Loading, Section } from "./parts";
 import { settingsLine, same, OUTCOMES, OUTCOME_NAMES, STAGE_NAMES, dotUnit, dotsOf, fieldsOf, keyText, layout, reasonLines, whyOf, withOutcome, wordsOf, HEIGHT, WIDTH, type Choice, type Field } from "./stagesLogic";
 import { refOf, useProfiles, type FullScope, type RunView, type StageCompany, type Stages, type ThemeState } from "./themeApi";
@@ -106,7 +106,7 @@ export const StagesSection = memo(function StagesSection({ theme, stages, run, c
       {scope && (
         <p className="tb-settings-line">
           {settingsLine(scope, profiles.data ? profiles.data.find((p) => p.name === scope.profile) : null, run?.settings ? run.settings.search_words : null)}{" "}
-          <a className="button-link secondary" href={stepHref("companies", refOf(theme))}>Change filters</a>
+          <a className="button-link secondary" href={companiesHref(refOf(theme))}>Change filters</a>
         </p>
       )}
       {show === "chart" ? <Chart fields={fields} outs={outs} total={total} unit={unit} choice={choice} picked={picked} onChoose={onChoose} onPick={onPick} /> : <StageTable fields={fields} choice={choice} onChoose={onChoose} />}
