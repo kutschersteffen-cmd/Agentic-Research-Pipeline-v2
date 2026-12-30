@@ -158,19 +158,21 @@
 .tb-w-risks { width: 80px; }
 /* The ratings list has two more columns than the other tables. Beside an open panel it has no room for Confidence, and what is
    left scrolls sideways while the buttons stay in view. */
-.tb-ratings :is(.tb-w-verdict, .tb-w-review) { width: 96px; }
-.tb-ratings .tb-w-exposure { width: 112px; }
-.tb-ratings .tb-w-share { width: 124px; }
+.tb-ratings .tb-w-review { width: 96px; }
+.tb-ratings .tb-w-verdict { width: 92px; }
+.tb-ratings .tb-w-exposure { width: 104px; }
+.tb-ratings .tb-w-share { width: 116px; }
+.tb-ratings .tb-w-confidence { width: 96px; }
 .tb-ratings .tb-w-risks { width: 92px; white-space: nowrap; }
-.tb-ratings .tb-w-link { width: 150px; }
+.tb-ratings .tb-w-link { width: 112px; }
 /* Too little room: the columns go in this order, and the company's panel shows what they held: Link, Risks / Opp., Share of revenue,
    Confidence. Then Source and Correct keep only their icons (their names stay for screen readers and as a tooltip). */
 @media (min-width: 760px) { /* a phone shows every column, as lines of the company's block */
-  @container (max-width: 1180px) { .tb-ratings .tb-w-link { display: none; } }
-  @container (max-width: 1030px) { .tb-ratings .tb-w-risks { display: none; } }
-  @container (max-width: 940px) { .tb-ratings .tb-w-share { display: none; } }
-  @container (max-width: 810px) { .tb-ratings .tb-w-confidence { display: none; } }
-  @container (max-width: 700px) { .tb-ratings .tb-btn-word { display: none; } .tb-ratings .tb-w-actions { width: 110px; } }
+  @container (max-width: 1065px) { .tb-ratings .tb-w-link { display: none; } }
+  @container (max-width: 955px) { .tb-ratings .tb-w-risks { display: none; } }
+  @container (max-width: 860px) { .tb-ratings .tb-w-share { display: none; } }
+  @container (max-width: 745px) { .tb-ratings .tb-w-confidence { display: none; } }
+  @container (max-width: 650px) { .tb-ratings .tb-btn-word { display: none; } .tb-ratings .tb-w-actions { width: 110px; } }
 }
 @media (min-width: 760px) {
   .tb-ratings :is(th, td):last-child { position: sticky; right: 0; z-index: 1; background: var(--arp-ground); }
@@ -178,8 +180,8 @@
   .tb-ratings tr[aria-selected="true"] > td:last-child { background: var(--arp-sel); }
 }
 .tb-w-confidence { width: 104px; }
-.tb-ratings .tb-company { min-width: 150px; overflow-wrap: anywhere; } /* a name breaks inside a word only when one word alone is wider than the column */
-@media (min-width: 760px) { @container (max-width: 700px) { .tb-ratings .tb-company { min-width: 110px; } } }
+.tb-ratings .tb-company { min-width: 130px; overflow-wrap: anywhere; } /* a name breaks inside a word only when one word alone is wider than the column */
+@media (min-width: 760px) { @container (max-width: 650px) { .tb-ratings .tb-company { min-width: 110px; } } }
 .tb-w-review { width: 150px; }
 .tb-table .proposed-tag { margin: 0; vertical-align: middle; }
 .tb-table-wrap > .muted { margin: 12px 0 0; }
