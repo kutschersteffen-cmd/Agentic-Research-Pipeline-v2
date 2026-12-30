@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { setLeaveGuard } from "../../lib/leaveGuard";
 import { useLeaveQuestion } from "../../lib/useLeaveQuestion";
-import { go, graphHref, stepHref } from "./address";
+import { go, graphHref, machineHref } from "./address";
 import { Failure, Field, FileDrop, Note, Pill, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { aboutOf, refOf, saveDescription, useThemeAction, type Description, type ThemeState } from "./themeApi";
 import { Icon } from "../../components/Icon";
@@ -17,7 +17,7 @@ const UPLOAD = ["theme-source-upload"];
 export const activitiesOf = (t: ThemeState): Activity[] => [...t.activities.map((name) => ({ name, belongs: true })), ...t.not_in_theme.map((name) => ({ name, belongs: false }))];
 
 /** The form a graph is built from: name, description, sources and what belongs to the theme. `theme` is a draft whose graph is built again. */
-export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; signal: { radar_id: string; label: string } | null }) {
+export function DescribeTheme({ theme, signal, onClose }: { theme: ThemeState | null; signal: { radar_id: string; label: string } | null; onClose?: () => void }) {
   const { canEdit } = useRights();
   const [name, setName] = useState(theme?.name ?? signal?.label ?? "");
   const [description, setDescription] = useState(theme?.description ?? "");
@@ -30,7 +30,7 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
   const uploading = useIsMutating({ mutationKey: UPLOAD }) > 0; // a graph built now would miss the source
   const build = useThemeAction(
     (body: Description) => saveDescription(theme && refOf(theme), body),
-    (t) => { setLeaveGuard(null); go(stepHref("graph", refOf(t))); },
+    (t) => { setLeaveGuard(null); go(machineHref(refOf(t))); onClose?.(); },
   );
   const addSource = (s: Source) => setSources((all) => (all.some((x) => x.title === s.title && x.url === s.url) ? all : [...all, s]));
   const built = theme !== null && theme.boxes > 0;
@@ -42,7 +42,7 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
   const ready = canEdit && !waiting && name.trim() && description.trim() && all.some((a) => a.belongs);
   return (
     <StepPage
-      title="Theme Graph" theme={theme ?? undefined} name={name || undefined}
+      title="Theme Machine" theme={theme ?? undefined} name={name || undefined}
       intro="Every theme starts from a theme graph. Say what it is about and what does not belong. ARP builds the graph from this."
       actions={<>
         {!theme && <a className="button-link secondary" href={graphHref("choose", { signal: signal?.radar_id })}><Icon name="Back" />Back</a>}
@@ -52,14 +52,15 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
         >
           {built ? "Build the graph again" : "Build the graph"}
         </button>
-        {built && <a className="button-link" href={stepHref("activities", refOf(theme))}>Next: Activities</a>}
+        {built && onClose && <button type="button" className="secondary" onClick={onClose}>Close the form</button>}
+        {built && !onClose && <a className="button-link" href={machineHref(refOf(theme))}>Next: Check the graph</a>}
       </>}
     >
       {question}
       <Failure of={build.error} />
       {theme?.build.state === "failed" && <Note tone="bad">The graph could not be built: {theme.build.error} Build the graph again.</Note>}
-      {built && !waiting && theme.build.state !== "failed" && <Note tone="good">The graph is ready: {count(theme.boxes, "box", "boxes")}, {theme.boxes_open} to check. You see it under Activities.</Note>}
-      {waiting && <Note tone="warn">This theme waits for approval. Take it back under Activities before you change it.</Note>}
+      {built && !waiting && theme.build.state !== "failed" && <Note tone="good">The graph is ready: {count(theme.boxes, "box", "boxes")}, {theme.boxes_open} to check. You check them on this page.</Note>}
+      {waiting && <Note tone="warn">This theme waits for approval. Take it back before you change it.</Note>}
       {signal && !theme && <Note>Started from the radar signal of the same name. The name is filled in, the rest is up to you.</Note>}
       <fieldset className="tb-form" disabled={!canEdit || waiting}>
         <Field label="Name"><input className="tb-short" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: Electrolyser makers" maxLength={200} /></Field>
