@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -176,6 +176,10 @@ class TaxonomyStore:
 
     def replace_draft(self, taxonomy_id: str, version: int, name: str, theme: ThemeDefinition) -> Taxonomy:
         """Rewrites a draft version in place (the Theme Builder edits one draft until it is approved). A ratified version never changes."""
+        return self.change_draft(taxonomy_id, version, lambda draft: draft.model_copy(update={"name": name, "theme": theme}))
+
+    def change_draft(self, taxonomy_id: str, version: int, edit: Callable[[Taxonomy], Taxonomy]) -> Taxonomy:
+        """`replace_draft` for a change of one part: `edit` gets the draft as it is stored now, so two changes at the same moment both stay."""
 
         def updater(stored: dict | None) -> dict:
             if stored is None:
@@ -183,7 +187,7 @@ class TaxonomyStore:
             draft = Taxonomy.model_validate(stored)
             if draft.status == TaxonomyStatus.RATIFIED:
                 raise ValueError(f"{taxonomy_id} v{version} is ratified and cannot change")
-            return draft.model_copy(update={"name": name, "theme": theme}).model_dump(mode="json")
+            return edit(draft).model_dump(mode="json")
 
         with self.lock(taxonomy_id):
             return Taxonomy.model_validate(self._versions_repo.update(self._version_key(taxonomy_id, version), updater))

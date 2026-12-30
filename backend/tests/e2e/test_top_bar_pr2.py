@@ -62,7 +62,7 @@ def test_drawing_now_accent(page):  # noqa: F811
     _runs_stub(page, [{"run_id": "e2e-cal-now", "run_type": "taxonomy_research", "status": "running"}])
     _open(page, "/#/rdLab")
     steps = page.get_by_role("navigation", name="Theme Lab").get_by_role("group", name="Theme", exact=True).locator("li")
-    assert steps.count() == 6  # Overview and the five steps
+    assert steps.count() == 3  # the three pages of a theme
     assert page.locator(HEAD_BAR).count() == 1
 
 

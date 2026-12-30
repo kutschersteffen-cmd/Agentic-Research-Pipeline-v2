@@ -189,7 +189,7 @@ def test_themelab(walk, tmp_path):
     def draft() -> dict:
         return api(f"/api/theme-builder/themes/{state['draft']}")
 
-    @w.step("open Themes & Radar")
+    @w.step("open the Overview")
     def _():
         approved = [t for t in api("/api/theme-builder/themes") if t["status"] == "approved"]
         state["a"], state["b"] = [f"{t['taxonomy_id']}/{t['version']}" for t in approved[:2]]
@@ -197,15 +197,15 @@ def test_themelab(walk, tmp_path):
         _seed_theme_run(approved[1]["taxonomy_id"], ["Journey Gamma plc", "Journey Delta ASA"], w.width)
         w.go("#/rdLab")
         if w.phone:  # the phone starts on the list of screens
-            page.get_by_role("link", name="Themes & Radar").click()
-        page.get_by_role("table", name="Themes").get_by_role("link", name=approved[0]["name"]).first.wait_for()
+            page.get_by_role("link", name="Overview", exact=True).click()
+        page.get_by_role("table", name="Your lists").get_by_role("link", name=approved[0]["name"]).first.wait_for()
         return w.text()[:120]
 
-    @w.step("Companies lists the run of theme A, and of theme B its own")
+    @w.step("the tab Run lists the run of theme A, and of theme B its own")
     def _():
-        w.go(f"#/rdLab/companies/{state['a']}")
+        w.go(f"#/rdLab/search/{state['a']}/run")
         assert companies() == ["Journey Alpha AG", "Journey Beta SA"]
-        w.go(f"#/rdLab/companies/{state['b']}")
+        w.go(f"#/rdLab/search/{state['b']}/run")
         run_table.get_by_text("Journey Gamma plc").wait_for()
         assert companies() == ["Journey Delta ASA", "Journey Gamma plc"]
 
@@ -221,7 +221,7 @@ def test_themelab(walk, tmp_path):
 
     @w.step("describe a new theme with an uploaded source and build its graph", fresh=True)
     def _():
-        w.go("#/rdLab/graph/new")
+        w.go("#/rdLab/machine/new")
         page.get_by_label("Name", exact=True).fill(f"Journey theme {w.width}")
         page.get_by_label("What is this theme about?").fill("Companies that make machines which split water.")
         page.get_by_role("button", name="Upload PDF").click()
@@ -230,14 +230,13 @@ def test_themelab(walk, tmp_path):
         page.get_by_label("Activity", exact=True).fill("Makes electrolysers")
         page.get_by_role("button", name="Add activity").click()
         page.get_by_role("button", name="Build the graph").click()
-        page.get_by_role("link", name="Next: Activities").wait_for(timeout=40_000)
-        state["draft"] = page.url.split("/graph/")[1]
+        page.get_by_role("button", name="Submit theme").wait_for(timeout=40_000)
+        state["draft"] = page.url.split("/machine/")[1]
         assert [s["title"].startswith("authority-note") for s in draft()["sources"]] == [True], draft()["sources"]
         return f"{draft()['boxes']} boxes"
 
     @w.step("check every box, then submit the theme")
     def _():
-        page.get_by_role("link", name="Next: Activities").click()
         for _ in range(draft()["boxes_open"]):
             open_before = draft()["boxes_open"]
             page.locator(".tg-card[data-proposed]").first.click()

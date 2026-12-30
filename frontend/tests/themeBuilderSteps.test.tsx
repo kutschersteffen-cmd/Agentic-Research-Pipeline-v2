@@ -27,7 +27,7 @@ const theme = ({ ratings, build, ...over }: Overrides = {}): ThemeState => ({
   ratings: { rated: 0, unclear: 0, state: "draft", reason: null, sent_at: null, sent_count: 0, submitted_by: null, ...ratings } as ThemeState["ratings"],
   ...over,
 });
-const approved = (over: Overrides = {}) => theme({ status: "approved", boxes: 3, approved_by: "boss", ...over });
+const approved = (over: Overrides = {}) => theme({ status: "approved", boxes: 3, approved_by: "boss", next_step: "companies", ...over });
 const finished = (over: Overrides = {}) => approved({ run_id: "r1", run_status: "completed", ...over });
 
 const node = (node_id: string, kind: GraphNode["kind"], name: string, over: Partial<GraphNode> = {}) =>
@@ -311,6 +311,13 @@ describe("the pages of a theme", () => {
     await screen.findByRole("heading", { level: 1, name: "Theme Machine" });
     expect(screen.queryByRole("heading", { name: "Theme Graph" })).toBeNull(); // a theme without boxes has nothing to draw
   });
+  it("has the headings of Theme Machine in order, also for a draft that has no other version (AC-43)", async () => {
+    answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 2 });
+    open("#/rdLab/machine/t1/1");
+    await screen.findByRole("group", { name: "Theme graph" });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["About this theme", "Sources", "Theme Graph", "Versions"]);
+    expect(screen.queryByRole("table", { name: /schema/i })).toBeNull();
+  });
   it("asks for a theme when none is open", async () => {
     open("#/rdLab/search");
     expect((await screen.findByRole("link", { name: "Go to Theme Machine" })).getAttribute("href")).toBe("#/rdLab/machine");
@@ -329,6 +336,25 @@ describe("the pages of a theme", () => {
     open("#/rdLab");
     const row = within(await screen.findByRole("table", { name: "Your lists" })).getAllByRole("row")[1];
     expect([...row.children].map((c) => c.textContent).slice(3, 5)).toEqual(["Reviewed", "Sent 2 Dec 2026"]);
+  });
+  it.each<[string, ThemeState, string[]]>([
+    ["a draft", theme({ boxes: 4, boxes_open: 2 }), ["2 of 4 boxes to check *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
+    ["a theme that waits for approval", theme({ boxes: 4, status: "in_review" }), ["In review *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
+    ["a schema that waits", approved({ next_step: "machine" }), ["Approved, version 1 *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
+    ["no index", approved({ next_step: "companies" }), ["Approved, version 1", "Not chosen yet *", "No run yet", "Not submitted yet", "–"]],
+    ["no run", approved({ next_step: "search", source_name: "World", source_count: 1249 }), ["Approved, version 1", "1,249, World", "No run yet *", "Not submitted yet", "–"]],
+    ["a stopped run", finished({ next_step: "run", run_status: "cancelled" }), ["Approved, version 1", "Not chosen yet", "Stopped *", "Not submitted yet", "–"]],
+    ["a failed run", finished({ next_step: "run", run_status: "failed" }), ["Approved, version 1", "Not chosen yet", "Failed *", "Not submitted yet", "–"]],
+    ["an unclear level (AC-52)", finished({ next_step: "review", source_name: "World", source_count: 2, ratings: { unclear: 0, unclear_levels: 1 } }), ["Approved, version 1", "2, World", "1 point to review *", "Not submitted yet", "–"]],
+    ["ratings to submit", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Not submitted yet *", "–"]],
+    ["ratings that wait for approval", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { state: "in_review", unclear: 1, unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Waits for approval *", "–"]],
+    ["an open review", finished({ next_step: "changes", source_name: "World", source_count: 2, ratings: { unclear_levels: 0 }, open_review: { review_id: "r", name: "Q1 2027", version: 1 } as never }), ["Approved, version 1", "2, World", "Reviewed", "Not submitted yet", "Q1 2027"]],
+  ])("the row of the Overview, * for a cell that waits for a person: %s", async (_, t, expected) => {
+    answers["GET /api/theme-builder/themes"] = [t];
+    open("#/rdLab");
+    const row = within(await screen.findByRole("table", { name: "Your lists" })).getAllByRole("row")[1];
+    expect([...row.children].slice(1).map((c) => c.textContent + (c.querySelector(".tb-warn") ? " *" : ""))).toEqual(expected);
+    expect([...row.children].slice(1).map((c) => c.getAttribute("data-label"))).toEqual(["1. Theme Machine", "2. Companies", "3. Search & Results", "Delivery", "Next review"]); // the phone shows them
   });
 });
 
@@ -583,6 +609,47 @@ describe("Theme Machine, the Schema window", () => {
   });
 });
 
+describe("Theme Machine, a schema draft that waits for the approval", () => {
+  const waiting = () => approved({ schema: { approved_version: null, approved_by: null, approved_at: null, draft_version: 1 }, next_step: "machine", next_text: "The schema is not approved yet." });
+  const draft = { schema_id: "sch_t1_v1", version: 1, fields: [] };
+  it("lets an approver release the draft; the way to Companies stays open (AC-42)", async () => {
+    asApprover();
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    answers[`GET ${T}/schema-draft`] = { schema: draft };
+    answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = draft;
+    open("#/rdLab/machine/t1/1");
+    expect(await screen.findByText(/It is not approved yet/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Next: Companies" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
+    await press("Approve schema");
+    expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draft });
+  });
+  it("the window Schema says that the draft waits, and does not offer to build it again", async () => {
+    answers[`GET ${T}`] = approved({ next_step: "machine" }); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/machine/t1/1");
+    await press("Schema");
+    const shown = within(await screen.findByRole("dialog", { name: "Schema" }));
+    expect(await shown.findByText(/It is not approved yet, so no run can use it/)).toBeTruthy();
+    expect(shown.getByRole("link", { name: "Open in Schema Workbench" })).toBeTruthy();
+    expect(shown.queryByRole("button", { name: "Build the schema" })).toBeNull();
+  });
+  it("tells an analyst that an approver has to do it", async () => {
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/machine/t1/1");
+    expect(await screen.findByText(/An approver has to approve it/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve schema" })).toBeNull();
+  });
+  it("opens the Theme Machine from the Overview and from the old address while the schema waits", async () => {
+    answers["GET /api/theme-builder/themes"] = [waiting()];
+    open("#/rdLab");
+    expect((await screen.findByRole("link", { name: "Electrolyser makers" })).getAttribute("href")).toBe("#/rdLab/machine/t1/1");
+    cleanup();
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/overview/t1/1");
+    await waitFor(() => expect(window.location.hash).toBe("#/rdLab/machine/t1/1"));
+  });
+});
+
 describe("Companies and Search & Results", () => {
   const row = (company_id: string, action: "read" | "has_result" | "missing", over = {}) => ({ company_id, name: `Company ${company_id}`, action, filing: action === "missing" ? null : `${company_id}.pdf`, new_filing: false, region: "Europe", sector: "Utilities", ...over });
   const list = (over: Partial<ThemeCompanies> = {}) => ({ scope: SCOPE, regions: ["Europe"], sectors: ["Utilities", "Industrials"], total: 3, rows: [row("a", "read"), row("b", "has_result"), row("c", "missing")],
@@ -702,6 +769,16 @@ describe("Companies and Search & Results", () => {
     await press("Upload report for Company a");
     expect(await screen.findByText(/^There is already: .+\. If it is too old/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Upload report for Company b" })).toBeNull();
+  });
+  it("says what the run does with a company that has no stored report, and offers the way that helps", async () => {
+    const none = { reports: 0, newest_report: null };
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+    answers[`GET ${T}/companies`] = list({ rows: [row("a", "read", { filing: "Annual report from the SEC" }), row("b", "read", { filing: null })], left_out: [{ company_id: "c", name: "Company c", by: "no_report" }, { company_id: "d", name: "Company d", by: "sector" }] });
+    answers[`GET ${T}/companies/coverage`] = [cover("a", { ...none, fetchable: true }), cover("b", none), cover("c", none), cover("d")];
+    open("#/rdLab/companies/t1/1");
+    const rows = within(await screen.findByRole("table", { name: "Companies" })).getAllByRole("row").slice(1);
+    expect(rows.map((r) => [r.children[6].textContent, r.children[7].textContent])).toEqual([
+      ["ARP looks for its report", "Upload report"], ["ARP knows something", "Upload report"], ["Left out: no report", "Upload report"], ["Left out: sector", "Check anyway"]]);
   });
   it("tells a viewer what a run will do with each company, without an upload", async () => {
     setMe({ user_id: "vi", display_name: "Vi", role: "viewer" } as never);

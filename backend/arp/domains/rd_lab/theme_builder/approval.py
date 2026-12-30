@@ -13,9 +13,11 @@ from arp.db.fields import SchemaRegistry
 from arp.db.postgres_models import ThemeGraphEdgeModel, ThemeGraphNodeModel, ThemeKnowledgeEntryModel
 from arp.db.session import transaction
 from arp.domains.rd_lab.governance import GovernanceError
+from arp.domains.rd_lab.theme_builder import schema_draft
 from arp.domains.rd_lab.theme_builder.describe import require_editable
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, SignOff
 from arp.domains.rd_lab.theme_graph import Conflict, Invalid, NotFound, in_graph, read_graph_or_empty, require_writable
+from arp.domains.rd_lab.theme_graph_models import GraphNode
 from arp.domains.rd_lab.theme_graph_review import stamp_review
 from arp.domains.rd_lab.theme_graph_schema import graph_words
 from arp.research.taxonomy_schema import build_taxonomy_schema, schema_id_for
@@ -67,6 +69,48 @@ def decide_box(taxonomy: Taxonomy, builder: BuilderStore, node_id: str, decision
         stamp_review(node, _STATUS[decision], user, reason.strip())
         session.flush()
         _settle_links(session, taxonomy, node, user)
+
+
+MAX_WORDS, MAX_WORD_LENGTH = 60, 100
+
+
+def _clean_words(words: list[str]) -> list[str]:
+    """The search words without spaces at the ends, empty ones and repeats (case does not tell two words apart)."""
+    seen: dict[str, str] = {}
+    for word in (w.strip() for w in words):
+        if word:
+            seen.setdefault(word.casefold(), word)
+    cleaned = list(seen.values())
+    if len(cleaned) > MAX_WORDS:
+        raise Invalid(f"At most {MAX_WORDS} search words for one activity.")
+    if too_long := next((w for w in cleaned if len(w) > MAX_WORD_LENGTH), None):
+        raise Invalid(f"A search word has at most {MAX_WORD_LENGTH} characters: {too_long[:30]}…")
+    return cleaned
+
+
+def set_words(taxonomies: TaxonomyStore, builder: BuilderStore, taxonomy: Taxonomy, node_id: str, words: list[str]) -> GraphNode:
+    """A person replaces the search words of an activity box. The draft's activity gets the same words, so a word taken out does not come back
+    when the theme is approved; the box keeps its status."""
+    require_editable(taxonomy, builder)
+    cleaned = _clean_words(words)
+    with transaction() as session:
+        node = session.get(ThemeGraphNodeModel, (taxonomy.taxonomy_id, taxonomy.version, node_id), with_for_update=True)
+        if node is None:
+            raise NotFound("Unknown box.")
+        if node.kind != "BusinessActivity":
+            raise Invalid("Only an activity has search words.")
+        node.synonyms = cleaned
+        session.flush()
+        activity_id, shown = node.activity_id, GraphNode.model_validate(node)
+    if activity_id:
+        keywords = list(dict.fromkeys([shown.name, *cleaned]))
+
+        def edit(draft: Taxonomy) -> Taxonomy:
+            activities = [a.model_copy(update={"seed_keywords": keywords}) if a.activity_id == activity_id else a for a in draft.theme.activities]
+            return draft.model_copy(update={"theme": draft.theme.model_copy(update={"activities": activities})})
+
+        taxonomies.change_draft(taxonomy.taxonomy_id, taxonomy.version, edit)
+    return shown
 
 
 def submit_theme(taxonomy: Taxonomy, builder: BuilderStore, user: str) -> None:
@@ -149,7 +193,8 @@ def _approved_activities(taxonomy: Taxonomy, not_in_theme: list[str]) -> list[Ac
 
 
 def ensure_schema(taxonomy: Taxonomy, registry: SchemaRegistry, user: str) -> DataPointSchema:
-    """The released schema of an approved version; generated from its activities and graph and released when there is none."""
+    """The released schema of an approved version. A theme approved before themes got a schema, or one whose schema is a draft from
+    the catalogue, gets one generated and released; a draft with a stored choice waits for its approval on the Theme Machine."""
     if taxonomy.status != TaxonomyStatus.RATIFIED:
         raise Conflict("The theme is not approved yet, so there is no schema.")
     schema_id = schema_id_for(taxonomy.taxonomy_id, taxonomy.version)
@@ -161,7 +206,18 @@ def ensure_schema(taxonomy: Taxonomy, registry: SchemaRegistry, user: str) -> Da
         draft = registry.get(schema_id)  # one that was generated or edited, but not released
     except KeyError:
         draft = registry.save(build_taxonomy_schema(taxonomy, graph_words(taxonomy)))
+    else:
+        if schema_draft.has_choice(registry, taxonomy):
+            raise Conflict(schema_draft.NOT_APPROVED)
     return registry.release(draft.schema_id, draft.version, released_by=user)
+
+
+def released_schema_version(taxonomy: Taxonomy, registry: SchemaRegistry) -> int | None:
+    """The version of the theme's released schema; none before it is built."""
+    try:
+        return registry.latest_released(schema_id_for(taxonomy.taxonomy_id, taxonomy.version)).version
+    except KeyError:
+        return None
 
 
 def approve_theme(
@@ -174,5 +230,5 @@ def approve_theme(
     taxonomies.replace_draft(taxonomy.taxonomy_id, taxonomy.version, taxonomy.name, theme)
     approved = taxonomies.ratify(taxonomy.taxonomy_id, taxonomy.version, user)
     builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "sign_off", SignOff(submitted_by=r.sign_off.submitted_by)))
-    ensure_schema(approved, registry, user)
+    schema_draft.start_draft(taxonomies, registry, approved)  # a person with the role approver releases it on the Theme Machine
     return approved

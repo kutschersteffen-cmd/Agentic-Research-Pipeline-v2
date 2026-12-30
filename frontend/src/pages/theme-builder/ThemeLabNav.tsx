@@ -26,7 +26,7 @@ function pageStates(t: ThemeState | null): Record<Page, PageState> {
   const unclear = t?.ratings.unclear ?? 0;
   const toCheck = !!t?.run_id && !going && !broken && unclear === 0 && t.ratings.state !== "approved";
   return {
-    machine: { reached: true, waiting: t?.build.state === "failed" ? 1 : drawn && !approved ? t.boxes_open || 1 : 0, running: building ? 1 : 0, count: approved ? 0 : t?.boxes_open },
+    machine: { reached: true, waiting: t?.build.state === "failed" ? 1 : drawn && !approved ? t.boxes_open || 1 : approved && t.next_step === "machine" ? 1 : 0, running: building ? 1 : 0, count: approved ? 0 : t?.boxes_open },
     companies: { reached: approved, waiting: t?.next_step === "companies" ? 1 : 0, running: 0 },
     search: { reached: approved, waiting: broken ? 1 : t?.run_id && !going ? unclear + t.new_filings + (toCheck ? 1 : 0) : 0, running: going ? 1 : 0, count: going ? 0 : unclear },
   };

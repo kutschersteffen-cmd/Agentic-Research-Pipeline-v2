@@ -14,6 +14,7 @@ import { useScope } from "./useScope";
 const TITLE = PAGES[1][1];
 const QUESTION = "Which companies do we look at?";
 type Row = ThemeCompanies["rows"][number];
+type Upload = { company_id: string; name: string; filing?: string | null };
 
 /** Page 2 of a theme: the index and its filters, and for every company what ARP already has: reports and the Company Ledger. */
 export function CompaniesPage({ theme }: { theme: ThemeState | null }) {
@@ -48,7 +49,7 @@ function ChooseCompanies({ theme }: { theme: ThemeState }) {
   const ratings = useRatings(ref, theme.ratings.submission);
   const { list, scope, change, choose } = useScope(theme);
   const coverage = useCoverage(ref, !!scope?.source_id);
-  const { picked, pick, close } = usePick<Row>();
+  const { picked, pick, close } = usePick<Upload>();
   const [show, setShow] = useState<Show>("all");
   const locked = theme.ratings.state === "in_review";
   const anyway = scope?.check_anyway ?? [];
@@ -59,12 +60,14 @@ function ChooseCompanies({ theme }: { theme: ThemeState }) {
   const left = list.data?.left_out.length ?? 0;
   /** What the run does with a company. */
   const inRun = ({ row, by }: Listed | { row?: undefined; by?: undefined }, c: Coverage): string => {
-    if (by) return `Left out: ${LEFT_OUT_BY[by] ?? by}`;
+    if (by) return `Left out: ${LEFT_OUT_BY[by as keyof typeof LEFT_OUT_BY] ?? by}`;
     if (!row) return "–";
     if (row.action === "has_result") return "Has a result";
     if (row.action === "missing") return c.fetchable ? "ARP looks for its report" : "No report";
     if (row.new_filing) return "New report, will be read";
-    return rated.has(row.company_id) ? "Read again" : "Will be read";
+    if (rated.has(row.company_id)) return "Read again";
+    if (c.reports === 0 && c.fetchable) return "ARP looks for its report";
+    return row.filing ? "Will be read" : "ARP knows something";
   };
   return (
     <StepPage
@@ -101,17 +104,17 @@ function ChooseCompanies({ theme }: { theme: ThemeState }) {
                     return (
                       <tr key={c.company_id} aria-selected={picked?.company_id === c.company_id}>
                         <td>{entry.name}</td>
-                        <td data-l="Newest report">{c.newest_report ? <>{dayText(c.newest_report.day)}<small> {c.newest_report.kind}</small></> : none}</td>
-                        <td data-l="Oldest report">{c.reports > 1 && c.oldest_report ? <>{dayText(c.oldest_report.day)}<small> {c.oldest_report.kind}</small></> : c.reports === 1 ? <span className="muted">Only this one</span> : none}</td>
-                        <td data-l="In the ledger">{c.values > 0 ? count(c.values, "value", "values") : none}</td>
-                        <td data-l="Newest value">{c.newest_value ? dayText(c.newest_value) : none}</td>
-                        <td data-l="Oldest value">{c.oldest_value ? dayText(c.oldest_value) : none}</td>
-                        <td data-l="In the run">{inRun(entry, c)}</td>
+                        <td data-label="Newest report">{c.newest_report ? <>{dayText(c.newest_report.day)}<small> {c.newest_report.kind}</small></> : none}</td>
+                        <td data-label="Oldest report">{c.reports > 1 && c.oldest_report ? <>{dayText(c.oldest_report.day)}<small> {c.oldest_report.kind}</small></> : c.reports === 1 ? <span className="muted">Only this one</span> : none}</td>
+                        <td data-label="In the ledger">{c.values > 0 ? count(c.values, "value", "values") : none}</td>
+                        <td data-label="Newest value">{c.newest_value ? dayText(c.newest_value) : none}</td>
+                        <td data-label="Oldest value">{c.oldest_value ? dayText(c.oldest_value) : none}</td>
+                        <td data-label="In the run">{inRun(entry, c)}</td>
                         <td>
                           <div className="tb-actions">
-                            {canEdit && entry.by && <button type="button" className="secondary" aria-label={`Check ${entry.name} anyway`} disabled={choose.isPending} onClick={() => change({ check_anyway: [...anyway, c.company_id] })}>Check anyway</button>}
+                            {canEdit && entry.by && entry.by !== "no_report" && <button type="button" className="secondary" aria-label={`Check ${entry.name} anyway`} disabled={choose.isPending} onClick={() => change({ check_anyway: [...anyway, c.company_id] })}>Check anyway</button>}
                             {canEdit && anyway.includes(c.company_id) && <button type="button" className="secondary" aria-label={`Undo checking ${entry.name} anyway`} disabled={choose.isPending} onClick={() => change({ check_anyway: anyway.filter((id) => id !== c.company_id) })}><Icon name="Undo" />Undo</button>}
-                            {canEdit && entry.row && entry.row.action !== "has_result" && <button type="button" className="secondary" aria-label={`Upload report for ${entry.name}`} onClick={() => pick(entry.row!)}><Icon name="Upload" />Upload report</button>}
+                            {canEdit && (entry.by === "no_report" || (entry.row && entry.row.action !== "has_result")) && <button type="button" className="secondary" aria-label={`Upload report for ${entry.name}`} onClick={() => pick(entry.row ?? entry)}><Icon name="Upload" />Upload report</button>}
                           </div>
                         </td>
                       </tr>
@@ -129,7 +132,7 @@ function ChooseCompanies({ theme }: { theme: ThemeState }) {
   );
 }
 
-function UploadReport({ row, onClose }: { row: Row; onClose: () => void }) {
+function UploadReport({ row, onClose }: { row: Upload; onClose: () => void }) {
   const qc = useQueryClient();
   const upload = useMutation({
     mutationFn: (file: File) => api.uploadDocument(row.company_id, "10-K", file),

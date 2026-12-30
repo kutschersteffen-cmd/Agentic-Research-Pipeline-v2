@@ -49,3 +49,4 @@
   .wb-page.dr-page .dr-positions :is(th, td) { padding-inline: 4px; }
   .wb-page.dr-page .dr-positions :is(th, td:nth-child(-n+2)) { min-width: 0; white-space: normal; }
 }
+.wb-page.dr-page .pf-table tbody tr td[data-changed] { color: var(--arp-run); } /* also under the pointer */

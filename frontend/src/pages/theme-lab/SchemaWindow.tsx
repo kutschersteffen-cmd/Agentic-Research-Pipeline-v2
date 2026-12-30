@@ -57,15 +57,17 @@ function Values({ theme }: { theme: ThemeState }) {
   const schema = useSchema(ref);
   const build = useThemeAction(() => buildSchema(ref));
   const fields = schema.data?.fields ?? [];
+  const waits = theme.next_step === "machine"; // only a draft, with chosen values, that nobody approved yet
   return (
     <div className="tb-page">
       <p className="tb-intro">ARP built this list from the approved graph. A run looks for these values in every filing. To change them, open the Schema Workbench.</p>
       <Failure of={schema.error ?? build.error} />
       {schema.isPending && <Loading />}
-      {schema.data === null && (
+      {schema.data === null && waits && <Note>ARP built a draft of this schema. It is not approved yet, so no run can use it. You can read its values in the Schema Workbench.</Note>}
+      {schema.data === null && !waits && (
         <Note action={canEdit && <button type="button" disabled={build.isPending} aria-busy={build.isPending} onClick={() => build.mutate(undefined)}>Build the schema</button>}>This theme was approved before ARP built schemas by itself.</Note>
       )}
-      {schema.data && <div className="tb-actions"><a className="button-link secondary" href={schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`)}>Open in Schema Workbench</a></div>}
+      {(schema.data || waits) && <div className="tb-actions"><a className="button-link secondary" href={schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`)}>Open in Schema Workbench</a></div>}
       {(schema.data?.version ?? 1) > 1 && <Note>Changed in the Schema Workbench: schema version {schema.data?.version} is released. New runs use it.</Note>}
       {byActivity(fields).map(([activity, values]) => (
         <Section key={activity} title={`${activity}, ${values.length} values`}>

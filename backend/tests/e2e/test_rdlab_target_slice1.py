@@ -12,16 +12,16 @@ pytestmark = [
 
 RD_LAB_SUGGESTIONS = ["Which companies have the highest theme exposure?", "Which emerging themes have new evidence?"]
 PANEL_PAGES = [  # the Ask tab asks about the workspace on these pages (spec context-panel: the per-page Ask ARP panels are gone)
-    ("/#/rdLab/graph", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
-    ("/#/rdLab/results", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
+    ("/#/rdLab/machine", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
+    ("/#/rdLab/search", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
 ]
-HEAD_PAGES = ["/#/emergingThemes", "/#/rdLab", "/#/rdLab/graph", "/#/rdLab/companies"]
+HEAD_PAGES = ["/#/emergingThemes", "/#/rdLab", "/#/rdLab/machine", "/#/rdLab/companies"]
 SIDEBAR = "Theme Lab"  # the workspace row became the sidebar (spec app-layout-linear), and the sidebar the list pane (spec research-workbench)
 
 
-def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar, Research, Company risks, the Overview and the five steps, in order, on every page of the workspace
+def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Overview, Research, Company risks and the three pages of a theme, in order, on every page of the workspace
     risks = ["Collection", "All risks", "Similar risks", "By sector", "By company"]
-    screens = ["Themes & Radar", "Research", *risks, "Overview", "Theme Graph", "Activities", "Schema", "Companies", "Results"]
+    screens = ["Overview", "Research", *risks, "1. Theme Machine", "2. Companies", "3. Search & Results"]
     for path in ("/#/rdLab", "/#/emergingThemes"):
         page.goto("about:blank")  # a hash-only goto keeps the old page
         _open(page, path)
@@ -29,17 +29,17 @@ def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar, Research
         rows.first.wait_for()
         assert [t.strip() for t in rows.all_inner_texts()] == screens, path
         # without a theme its other pages are out of reach, as the pages of an extraction are in Argus View
-        assert [t.strip() for t in page.locator(".wb-list li a").all_inner_texts()] == ["Themes & Radar", "Research", *risks, "Theme Graph"], path
+        assert [t.strip() for t in page.locator(".wb-list li a").all_inner_texts()] == ["Overview", "Research", *risks, "1. Theme Machine"], path
 
 
 def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6
     _open(page, "/#/rdLab")
-    assert page.locator(".wb-list a[aria-current=page]").all_inner_texts() == ["Themes & Radar"]
-    assert page.locator("main h1").first.inner_text() == "Themes & Radar"
+    assert page.locator(".wb-list a[aria-current=page]").all_inner_texts() == ["Overview"]
+    assert page.locator("main h1").first.inner_text() == "Overview"
     _open(page, "/#/emergingThemes")
     expect(page.locator("main h1").first).to_have_text("Theme Radar")  # a hash-only goto does not reload: wait for the new page
     assert page.get_by_role("navigation", name=SIDEBAR).locator("a[aria-current=page]").all_inner_texts() == []  # unlisted, but the Theme Lab Left Panel stays
-    assert page.get_by_role("navigation", name=SIDEBAR).get_by_role("link", name="Themes & Radar").count() == 1
+    assert page.get_by_role("navigation", name=SIDEBAR).get_by_role("link", name="Overview", exact=True).count() == 1
     assert page.get_by_role("navigation", name="Themes", exact=True).count() == 0
 
 
@@ -73,7 +73,7 @@ def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     expect(panel.locator("li button")).to_have_text(["Which extraction runs failed or need review?", "Which flagged values lack source citations?"], timeout=20_000)  # once /api/me has answered
 
 
-@pytest.mark.parametrize("path", ["/#/rdLab", "/#/rdLab/graph", "/#/rdLab/companies", "/#/emergingThemes"])
+@pytest.mark.parametrize("path", ["/#/rdLab", "/#/rdLab/machine", "/#/rdLab/companies", "/#/emergingThemes"])
 def test_phone_fits(page, path):  # noqa: F811  AC-15, AC-67
     _open(page, path, 390, 900)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
