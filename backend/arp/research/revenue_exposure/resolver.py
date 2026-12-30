@@ -234,7 +234,8 @@ async def resolve_company_activity_exposure(
         reported, modelled = resolve_from_segments(company, activity, ctx.xbrl_store, ctx.settings)
         if reported.source == "reported":
             metrics["revenue"] = reported
-    todo = {field_id_for(ctx.schema, activity.activity_id, m): m for m, e in metrics.items() if e.source == "unresolved"}
+    in_schema = {f.field_id for f in ctx.schema.fields}  # a value that is switched off is not asked for (spec theme-lab-draft-schema)
+    todo = {fid: m for m, e in metrics.items() if e.source == "unresolved" and (fid := field_id_for(ctx.schema, activity.activity_id, m)) in in_schema}
     if todo and relevant and ctx.extract_enabled:
         extracted, usage = await extract_schema_fields(
             company, ctx.schema, list(todo), documents=documents, registry=ctx.registry,

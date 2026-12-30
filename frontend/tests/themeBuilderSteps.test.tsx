@@ -27,7 +27,7 @@ const theme = ({ ratings, build, ...over }: Overrides = {}): ThemeState => ({
   ratings: { rated: 0, unclear: 0, state: "draft", reason: null, sent_at: null, sent_count: 0, submitted_by: null, ...ratings } as ThemeState["ratings"],
   ...over,
 });
-const approved = (over: Overrides = {}) => theme({ status: "approved", boxes: 3, approved_by: "boss", ...over });
+const approved = (over: Overrides = {}) => theme({ status: "approved", boxes: 3, approved_by: "boss", next_step: "companies", ...over });
 const finished = (over: Overrides = {}) => approved({ run_id: "r1", run_status: "completed", ...over });
 
 const node = (node_id: string, kind: GraphNode["kind"], name: string, over: Partial<GraphNode> = {}) =>
@@ -586,6 +586,38 @@ describe("Theme Machine, the Schema window", () => {
     open("#/rdLab/machine/t1/1");
     await press("Schema");
     expect(await screen.findByText("What the schema gets for each activity", { selector: "th" })).toBeTruthy();
+  });
+});
+
+describe("Theme Machine, a schema draft that waits for the approval", () => {
+  const waiting = () => approved({ schema: { approved_version: null, approved_by: null, approved_at: null, draft_version: 1 }, next_step: "machine", next_text: "The schema is not approved yet." });
+  const draft = { schema_id: "sch_t1_v1", version: 1, fields: [] };
+  it("lets an approver release the draft and keeps the way to Companies shut until then", async () => {
+    asApprover();
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    answers[`GET ${T}/schema-draft`] = { schema: draft };
+    answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = draft;
+    open("#/rdLab/machine/t1/1");
+    expect(await screen.findByText(/It is not approved yet/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Next: Companies" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
+    await press("Approve schema");
+    expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draft });
+  });
+  it("tells an analyst that an approver has to do it", async () => {
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/machine/t1/1");
+    expect(await screen.findByText(/An approver has to approve it/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve schema" })).toBeNull();
+  });
+  it("opens the Theme Machine from the Overview and from the old address while the schema waits", async () => {
+    answers["GET /api/theme-builder/themes"] = [waiting()];
+    open("#/rdLab");
+    expect((await screen.findByRole("link", { name: "Electrolyser makers" })).getAttribute("href")).toBe("#/rdLab/machine/t1/1");
+    cleanup();
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/overview/t1/1");
+    await waitFor(() => expect(window.location.hash).toBe("#/rdLab/machine/t1/1"));
   });
 });
 

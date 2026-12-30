@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { HoldButton } from "../../components/ui/HoldButton";
+import { useMe } from "../../lib/reviewer";
+import { schemaHref } from "../../lib/schemaAddress";
 import { errorDetail } from "../../lib/themeLayers";
 import { useThemeGraph } from "../../lib/useThemeGraph";
 import { companiesHref, graphHref, type MachineAddress } from "../theme-builder/address";
@@ -9,7 +11,7 @@ import { Activities, DescribeTheme, SourceTable, activitiesOf } from "../theme-b
 import { GraphDrawing } from "../theme-builder/GraphDrawing";
 import { GraphStep, GraphWithPanel } from "../theme-builder/GraphStep";
 import { Failure, ListWindow, Note, ReasonPanel, Section, StatusPill, StepPage, usePick, useRights } from "../theme-builder/parts";
-import { aboutOf, act, approve, decideBox, refOf, sendBack, useThemeAction, useThemes, type PlainAction, type ThemeState } from "../theme-builder/themeApi";
+import { aboutOf, act, approve, approveSchema, decideBox, refOf, sendBack, useThemeAction, useThemes, type PlainAction, type ThemeState } from "../theme-builder/themeApi";
 import { SchemaWindow } from "./SchemaWindow";
 
 const TITLE = "Theme Machine";
@@ -43,6 +45,8 @@ function Machine({ theme }: { theme: ThemeState }) {
   const step = useThemeAction((action: PlainAction) => act(ref, action));
   const submission = theme.submission ?? "";
   const accept = useThemeAction(() => approve(ref, "approve", submission));
+  const me = useMe();
+  const approveValues = useThemeAction(() => approveSchema(ref));
   const back = useThemeAction((reason: string) => sendBack(ref, "send-back", submission, reason), close);
   // A decision closes the panel of its own box only: the analyst may have opened the next box while it was saved.
   const open = useRef(picked);
@@ -59,6 +63,7 @@ function Machine({ theme }: { theme: ThemeState }) {
   const mine = submitted(theme.submitted_by);
   const reviewing = theme.status === "in_review";
   const approved = theme.status === "approved";
+  const schemaWaits = approved && theme.next_step === "machine"; // ARP built a draft of the schema that nobody approved yet
   const editable = canEdit && !reviewing && !approved;
   if (editing) return <DescribeTheme key={theme.build.started_at ?? "draft"} theme={theme} signal={null} onClose={() => setEditing(false)} />;
   return (
@@ -70,9 +75,15 @@ function Machine({ theme }: { theme: ThemeState }) {
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
         <HoldButton disabled={accept.isPending || !graph.data || graph.isPlaceholderData} aria-busy={accept.isPending} onHold={() => accept.mutate(undefined)}>Approve theme</HoldButton>
       </>}
-      {approved && <a className="button-link" href={companiesHref(ref)}>Next: Companies</a>}
+      {schemaWaits && me?.role === "approver" && <button type="button" disabled={approveValues.isPending} aria-busy={approveValues.isPending} onClick={() => approveValues.mutate(undefined)}>Approve schema</button>}
+      {approved && !schemaWaits && <a className="button-link" href={companiesHref(ref)}>Next: Companies</a>}
     </>}>
-      <Failure of={graph.error ?? step.error ?? accept.error} />
+      <Failure of={graph.error ?? step.error ?? accept.error ?? approveValues.error} />
+      {schemaWaits && (
+        <Note action={<a className="button-link secondary" href={schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`)}>Open in Schema Workbench</a>}>
+          ARP built a draft of this schema. It is not approved yet, so no run can use it. {me?.role === "approver" ? "Approve it to go on." : "An approver has to approve it."}
+        </Note>
+      )}
       {theme.build.state === "failed" && <Note tone="bad">No new boxes were proposed: {theme.build.error}</Note>}
       {theme.status === "sent_back" && theme.reason && <Note tone="warn">Reason: “{theme.reason}”</Note>}
       {editable && theme.boxes_open > 0 && <Note>{theme.boxes_open} of {theme.boxes} boxes {theme.boxes_open === 1 ? "is" : "are"} still to check. Click a box to see why ARP proposes it.</Note>}
