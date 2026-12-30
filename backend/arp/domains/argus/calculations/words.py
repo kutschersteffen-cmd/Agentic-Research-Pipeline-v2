@@ -106,8 +106,10 @@ The values were read from company reports. You never answer the question and nev
 Answer with:
 target: the name of the calculation or of the number field the result belongs to, exactly as listed; null when none of them fits.
 new_field: only when target is null: name, unit (% for a share, null when there is none) and a description of what the value means, for \
-the model that reads the reports. Else null. The unit is that of the formula's result: an input without a unit adds none, and a ratio of two \
-amounts has none; never a unit such as `MWh per employee`. When the person names the new value, that is its name.
+the model that reads the reports. Else null. The unit is that of the formula's result: a ratio of two amounts in the same unit has none; of \
+different units it has both, with the scale of the inputs, such as `tCO2e/EUR million`; an input without a unit adds none, so never `MWh per \
+employee`. ARP converts scales such as million by itself: never put a factor for them in the formula. When the person names the new value, that is \
+its name.
 formula: the formula, in the language below. Leave it empty when you answer missing or unclear.
 reading: one entry for each phrase of the person's words that stands for an input or an arithmetic step: words, copied letter for letter \
 from the person's messages, and meaning: the bare name of one input as listed, or arithmetic such as `divided by 2`. A number that is not \
@@ -220,6 +222,9 @@ def _number_problem(out: CalculationWords, chat: list[str]) -> str | None:
     """Each number of the formula is 1 or 100, or in the chat, or a small one that a reading of the person's own words gives."""
     named = [n for r in out.reading if _in_chat(r.words, chat) for n in numbers_in(r.meaning)]
     bare = re.sub(r"\[[^\]]*\]", "", out.formula)
+    for step in re.findall(r"^([^=\n]*?)\s*=", bare, flags=re.M):  # the name of a step is no number, where it is made or used
+        bare = bare.replace(step, " ") if step.strip() else bare
+    bare = re.sub(r"^[^=\n]*=", "", bare, flags=re.M)
     for token in re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?!\w)", bare):
         n = float(token)
         if n in ALWAYS_OK or any(in_text(n, m) for m in chat) or (n in WITH_A_READING and n in named):
@@ -243,11 +248,17 @@ def _meaning(r: Reading) -> str:
     return " ".join(r.meaning.replace("[", " ").replace("]", " ").split())
 
 
+def _inputs_in(meaning: str, by_id: dict[str, str]) -> list[str]:
+    """The inputs a meaning names: a name inside a longer name of another input (`Grid power` in `Unverified grid power`) is not named."""
+    found = {i: n.strip().casefold() for i, n in by_id.items() if n.strip() and n.strip().casefold() in meaning.casefold()}
+    return [i for i, n in found.items() if not any(n != m and n in m for m in found.values())]
+
+
 def _understood(out: CalculationWords, fields: list[FormulaField], chat: list[str], read: list[str]) -> list[str]:
     """`“words” = meaning` for each reading that stands in the chat, then each input the formula reads that no reading names."""
     kept = [r for r in out.reading if _in_chat(r.words, chat) and _meaning(r)]
     by_id = {f.id: f.name for f in fields}
-    named = {i for i in read if any(by_id.get(i, "").strip().casefold() in _meaning(r).casefold() for r in kept if by_id.get(i, "").strip())}
+    named = {i for r in kept for i in _inputs_in(_meaning(r), by_id) if i in read}
     return [*(f"“{r.words.strip()}” = {_meaning(r)}" for r in kept), *(f"{by_id[i]}{ADDED}" for i in read if i in by_id and i not in named)]
 
 

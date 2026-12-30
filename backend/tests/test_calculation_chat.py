@@ -552,3 +552,20 @@ def test_a_thousand_may_stand_in_a_reading(p, client, model):  # AC-181
     bare = mille.model_copy(update={"reading": []})
     refused = ask_words(client, model, bare, question="Renewable energy per thousand of total energy use")
     assert (refused["status"], refused["error"], model.words) == ("failed", NAME_IT, 2)
+
+
+def test_the_step_is_told_the_unit_of_a_ratio_and_that_scales_convert_by_themselves():  # AC-168
+    from arp.domains.argus.calculations.words import _SYSTEM
+
+    assert "tCO2e/EUR million" in _SYSTEM and "never put a factor for them in the formula" in _SYSTEM
+
+
+def test_an_input_inside_the_name_of_another_is_still_added_by_arp_and_a_step_name_holds_no_number():
+    from arp.core.rule_formula import FormulaField
+    from arp.domains.argus.calculations.words import _number_problem, _understood
+
+    fields = [FormulaField("g", "Grid power", "number", "MWh", False), FormulaField("u", "Unverified grid power", "number", "MWh", False)]
+    said = CalculationWords(reading=[Reading(words="unverified", meaning="[Unverified grid power]")])
+    assert _understood(said, fields, ["the unverified part"], ["g", "u"]) == ["“unverified” = Unverified grid power", "Grid power, added by ARP"]
+    stepped = CalculationWords(formula="Part 3 = [Grid power]\nPart 3 / [Unverified grid power] * 100")
+    assert _number_problem(stepped, ["share"]) is None

@@ -199,6 +199,8 @@ def _score(case: dict[str, Any], turns: list[dict[str, Any]], project_id: str, s
         formula, only = command.get("formula"), None
     if not formula:
         return "the card holds no formula"
+    if case.get("unit_check") and (command.get("field") or {}).get("unit") != case["expected"]["result"]["unit"]:
+        return f"the new field's unit is {(command.get('field') or {}).get('unit')!r}"
     if case.get("new_name") and (command.get("field") or {}).get("name") != case["new_name"]:
         return f"the new field is called {(command.get('field') or {}).get('name')!r}"
     return None if _same_results(project_id, formula, case["expected"], only, stores) else f"formula {formula!r} differs from {case['expected']['formula']!r}"
