@@ -102,11 +102,11 @@ KINDS: dict[EntityKind, KindStorage] = {
     E.VOTING_FUND: _kind("fund_id", "name", "select fund_id, nullif(name, '') as name from vote_funds"),
     E.CALCULATION: _kind("calculation_id", "name", """
         select calculation_id, nullif(name, '') as name from calculations where removed_at is null"""),
-    E.THEME_DOSSIER: KindStorage(("dossier_id",), (), None, "Dossier files under themes/dossiers, not in Postgres."),
+    E.THEME_DOSSIER: KindStorage(("dossier_id",), (), None, "Dossier files under <runs_dir>/_dossiers, not in Postgres."),
     E.EMERGING_THEME_CANDIDATE: KindStorage(
         ("run_id", "theme_id"), (), None, "Radar run files of the emerging themes scan, not in Postgres."),
     E.THEME_RESEARCH_NOTE: KindStorage(
-        ("dossier_id", "round"), (), None, "Research files under themes/research, not in Postgres."),
+        ("dossier_id", "round"), (), None, "Research files under <runs_dir>/_dossiers/research, not in Postgres."),
     E.VALUE_CHAIN_SECTOR: KindStorage(
         ("region", "sector_code"), (), None, "The EXIOBASE value chain tables on disk, not in Postgres."),
 }
@@ -127,6 +127,12 @@ def _link_to_node(kind: EntityKind) -> str:
         select l.driver_id as from_driver_id, l.taxonomy_id as to_taxonomy_id, l.taxonomy_version as to_taxonomy_version,
                l.node_id as to_node_id, l.direction, l.mechanism, l.band, l.status
         from driver_links l {_node_join('n', 'l', 'node_id', kind)} where l.target = 'node'"""
+
+
+def _code_to_sector() -> str:
+    return """
+        select driver_id as from_driver_id, scheme as to_scheme, code as to_code, direction, mechanism, band, status
+        from driver_links where target = 'code'"""
 
 
 def _code_to_node(kind: EntityKind) -> str:
@@ -212,7 +218,7 @@ _CODED = {
 _NOT_STORED = {
     R.ORIGINATED_FROM: "A dossier file names the radar candidate it began with, not in Postgres.",
     R.DEFINED_BY: "A dossier file names the taxonomy version it uses, not in Postgres.",
-    R.HAS_RESEARCH_NOTE: "The research files under themes/research belong to a dossier by their folder, not in Postgres.",
+    R.HAS_RESEARCH_NOTE: "The research files under <runs_dir>/_dossiers/research belong to a dossier by their folder, not in Postgres.",
     R.FLOWS_TO: "The EXIOBASE value chain tables on disk, not in Postgres.",
     R.SUBJECT_TO_BARRIER: "Found by code: a company's sector and region select the barrier facts, no table holds the link.",
 }
@@ -237,12 +243,6 @@ def _relation_storage() -> dict[tuple[RelationKind, EntityKind, EntityKind], Rel
             stored = _CODED[rel.kind]
             out[entry] = RelationStorage(stored.sql.strip(), stored.calculated)
     return out
-
-
-def _code_to_sector() -> str:
-    return """
-        select driver_id as from_driver_id, scheme as to_scheme, code as to_code, direction, mechanism, band, status
-        from driver_links where target = 'code'"""
 
 
 RELATIONS: dict[tuple[RelationKind, EntityKind, EntityKind], RelationStorage] = _relation_storage()
