@@ -21,6 +21,7 @@ from arp.platform.llm.base import LLMUsage
 from arp.research.match_graph import match_company_activity
 from arp.research.matcher_agents import AdjudicatorOutput
 from arp.research.pipeline import CompanyMatchesResult, _match_company, create_theme_run
+from arp.research.wide_search import Hits, WideSearch
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, MatchVerdict, ThemeDefinition
 from tests import test_theme_builder_api as api
@@ -353,7 +354,7 @@ class _Assessor:
         self.calls: list[dict] = []
 
     async def __call__(self, company, theme, *, registry, llm, verifier_llm=None, settings, **kwargs):
-        self.calls.append({k: kwargs[k] for k in ("search_words", "passages")})
+        self.calls.append({k: kwargs[k] for k in ("search_words", "passages", "wide")})
         return CompanyMatchesResult([], LLMUsage(), 0.0, isic_code="X", isic_from_model=True)
 
 
@@ -364,12 +365,13 @@ async def test_a_resumed_run_goes_on_with_the_settings_it_started_with(pg, tmp_p
                         theme_revenue_share_enabled=True)  # the default now is the opposite of what the run asked for
     store, theme = RunStore(pg, settings.runs_dir), ThemeDefinition(name="T", description="")
     company = CompanyRef(company_id="c1", name="Co 1")
+    ways = WideSearch(can_find=["code"], hits={"c1": Hits(code=True)})  # theme-lab-wide-search: a continued run keeps them too
     run_id = create_theme_run(theme, [company], settings, store, search_words=False, passages=24, theme_revenue_share=False,
-                              extraction_schema=registered_schema(*theme.activities))
+                              extraction_schema=registered_schema(*theme.activities), wide=ways)
     params = store.load_manifest(run_id).params
     assert (params["search_words"], params["passages"], params["theme_revenue_share"]) == (False, 24, False)
     JobManager(store).request_cancel(run_id)  # stopped before the company was read
 
     llm = object()
     await resume_run(run_id, llm=llm, verifier_llm=llm, registry=DocumentSourceRegistry([]), settings=settings, run_store=store)
-    assert assessor.calls == [{"search_words": False, "passages": 24}]
+    assert assessor.calls == [{"search_words": False, "passages": 24, "wide": ways}]

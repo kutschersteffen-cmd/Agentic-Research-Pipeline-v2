@@ -13,10 +13,10 @@ from sqlalchemy.orm import Session
 from arp.db.company_data import relations_at
 from arp.db.company_ledger import SEGMENT_AXES
 from arp.db.company_list import Point, revenue_parts, strata_points
-from arp.db.origin_facts import origin_facts
+from arp.db.origin_facts import segment_facts
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
-from arp.research.search_words import names_hold_word
+from arp.research.search_words import names_hold_word, prepared
 from arp.research.wide_search import Hits
 from arp.schemas.common import CompanyRef
 from arp.schemas.segment_fields import EXTERNAL
@@ -27,7 +27,7 @@ IN_THEME = ("High", "Medium", "Low")  # the levels of a rating that put a compan
 
 def _own_segments(session: Session, ids: Collection[UUID]) -> dict[UUID, list[str]]:
     """The names of the segments of the company's own newest published report."""
-    facts = [f for f in origin_facts([EXTERNAL], list(ids), session=session) if f.period_end]
+    facts = [f for f in segment_facts(list(ids), session=session) if f.origin_id == EXTERNAL and f.period_end]
     newest: dict[UUID, date] = {}
     for f in facts:
         newest[f.company_id] = max(newest.get(f.company_id, f.period_end), f.period_end)
@@ -74,10 +74,12 @@ def index_hits(
     rated = {registry[r.company_id] for r in ratings if r.rating in IN_THEME and r.company_id in registry}
     with transaction() as session:
         names, linked = segment_names(session, ids), _in_theme_chain(session, rated)
+    wanted = {activity: prepared(activity_words) for activity, activity_words in words.items()}
     hits = {}
     for ref in refs:
         uuid = registry.get(ref.company_id)
+        named = prepared(names.get(uuid, []))
         hits[ref.company_id] = Hits(
             code=bool(set(industry_codes) & divisions.get(ref.company_id, set())), chain=uuid in linked,
-            segments=[activity for activity, activity_words in words.items() if names_hold_word(names.get(uuid, []), activity_words)])
+            segments=[activity for activity, activity_words in wanted.items() if names_hold_word(named, activity_words)])
     return hits

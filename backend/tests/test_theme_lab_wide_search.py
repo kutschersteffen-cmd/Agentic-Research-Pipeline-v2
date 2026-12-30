@@ -6,11 +6,15 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import update
 
+from arp.db import models as m
 from arp.db.companies import ensure_universe_company
 from arp.db.models import CompanyRelation
+from arp.db.observations import ObservationIn, record
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_builder import hits as hits_module
 from arp.domains.rd_lab.theme_builder import ratings as ratings_module
@@ -18,10 +22,11 @@ from arp.domains.rd_lab.theme_builder.stages import theme_stages
 from arp.job_runtime.job_manager import JobManager
 from arp.llm.factory import build_llm_client
 from arp.research.pipeline import create_theme_run, execute_theme_run
-from arp.research.search_words import names_hold_word
+from arp.research.search_words import names_hold_word, prepared
 from arp.research.wide_search import Hits, WideSearch
 from arp.schemas.common import CompanyRef, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
+from tests import test_theme_builder_api as api
 from tests.test_company_reading import calls, standins  # noqa: F401  (fixture)
 from tests.test_theme_builder_api import at, env  # noqa: F401  (the fixture `six` needs it)
 from tests.test_theme_lab_run_settings import INDEX, SIX, choose, ids, six  # noqa: F401  (the fixture)
@@ -256,26 +261,11 @@ def test_the_run_stores_the_ways_and_their_hits_and_a_retry_takes_the_ones_of_th
 
 
 def test_a_search_word_is_found_in_a_segment_name_as_in_a_report():
-    assert names_hold_word(["Industrial robots"], ["robot"]) and not names_hold_word(["Robotics"], ["robot"])
-    assert names_hold_word(["Water splitting", "Electrolyser stacks"], ["PEM electrolysis", "electrolyser"]) and not names_hold_word([], ["robot"])
+    def holds(names, words):
+        return names_hold_word(prepared(names), prepared(words))
 
-
-def test_the_names_of_the_segments_are_read_in_a_fixed_number_of_queries(pg):  # AC-55
-    from sqlalchemy import event
-
-    def count_for(size: int) -> int:
-        with transaction(pg) as session:
-            wanted = {ensure_universe_company(session, f"co{i}") for i in range(size)}
-            seen: list[str] = []
-            engine, listener = session.get_bind(), lambda _conn, _cursor, statement, *_: seen.append(statement)  # noqa: E731
-            event.listen(engine, "before_cursor_execute", listener)
-            try:
-                hits_module.segment_names(session, wanted)
-            finally:
-                event.remove(engine, "before_cursor_execute", listener)
-            return len(seen)
-
-    assert count_for(10) == count_for(300) > 0
+    assert holds(["Industrial robots"], ["robot"]) and not holds(["Robotics"], ["robot"])
+    assert holds(["Water splitting", "Electrolyser stacks"], ["PEM electrolysis", "electrolyser"]) and not holds([], ["robot"])
 
 
 def test_the_provider_breakdowns_stand_beside_the_own_segments_without_the_regions(monkeypatch):
@@ -283,10 +273,127 @@ def test_the_provider_breakdowns_stand_beside_the_own_segments_without_the_regio
     from uuid import uuid4
 
     company = uuid4()
-    own = SimpleNamespace(company_id=company, period_end=date(2025, 12, 31), basis="segment:Grid")
-    monkeypatch.setattr(hits_module, "origin_facts", lambda *a, **k: [own])
-    point = lambda basis: SimpleNamespace(period_end=date(2025, 12, 31), basis=basis, field_id="prov:strata_x:revenue", value=1.0, unit=None)  # noqa: E731
-    monkeypatch.setattr(hits_module, "strata_points", lambda *_: {company: [point("geography:Europe"), point("segment:Old name"), point("product:Robots")]})
+    own = SimpleNamespace(company_id=company, origin_id="seg_revenue_external", period_end=date(2025, 12, 31), basis="segment:Grid")
+    monkeypatch.setattr(hits_module, "segment_facts", lambda *a, **k: [own])
+    point = lambda basis, year=2025: SimpleNamespace(period_end=date(year, 12, 31), basis=basis, field_id="prov:strata_x:revenue", value=1.0, unit=None)  # noqa: E731
+    monkeypatch.setattr(hits_module, "strata_points", lambda *_: {company: [
+        point("geography:Europe"), point("segment:Old name"), point("product:Robots"), point("product:Older product", 2024)]})
     monkeypatch.setattr(hits_module, "revenue_parts", lambda points: points)
     assert hits_module.segment_names(None, {company}) == {company: ["Grid", "Robots"]}
 
+
+
+# --- the hits, from the database ------------------------------------------------------------------------------------------
+
+FY24, FY25 = date(2024, 12, 31), date(2025, 12, 31)
+
+
+def company(session, name: str):
+    return ensure_universe_company(session, name)
+
+
+def segments_of(session, uuid, run_id: str, *names: str, period=FY25, field="seg_revenue_external") -> None:
+    """The published external revenue of these segments, read by `run_id`."""
+    if session.get(m.Run, run_id) is None:
+        session.add(m.Run(run_id=run_id, run_type="extraction", status=m.RunStatus.PENDING))
+        session.flush()
+    record(session, [ObservationIn(
+        company_id=uuid, field_id=field, field_version=1, source_kind=m.SourceKind.EXTRACTION, period_end=period, basis=f"segment:{name}",
+        value=10, canonical_value=10.0, value_state=m.ValueState.FOUND, route=m.Route.AUTO_ACCEPT, run_id=run_id) for name in names])
+
+
+def hits_for(pg, ids: list[str], ratings: dict[str, str], words: dict[str, list[str]], divisions=None, codes=()) -> dict[str, Hits]:
+    with transaction(pg) as session:
+        registry = {i: company(session, i) for i in ids}
+    refs = [CompanyRef(company_id=i, name=i) for i in ids]
+    rated = [SimpleNamespace(company_id=i, rating=r) for i, r in ratings.items()]
+    return hits_module.index_hits(refs, registry, divisions or {}, rated, list(codes), words)
+
+
+def relate(pg, subject: str, obj: str, kind: str) -> None:
+    with transaction(pg) as session:
+        session.add(CompanyRelation(subject_id=company(session, subject), object_id=company(session, obj), kind=kind, source="test",
+                                    effective_date=date(2025, 1, 1), published_at=date(2025, 1, 2)))
+
+
+def test_the_chain_holds_the_rated_and_their_suppliers_and_customers_by_either_kind_of_relation(pg):  # AC-10
+    relate(pg, "sup", "low", "supplier_of")  # sup supplies a company rated Low
+    relate(pg, "low", "cust", "supplier_of")  # cust is a customer of it
+    relate(pg, "ppa", "high", "ppa_supplier_of")
+    relate(pg, "unrated_sup", "none", "supplier_of")  # the company it supplies is rated None: no hit
+    hits = hits_for(pg, ["sup", "low", "cust", "ppa", "high", "none", "unrated_sup", "far"],
+                    {"low": "Low", "high": "High", "none": "None"}, {})
+    assert {c for c, h in hits.items() if h.chain} == {"sup", "low", "cust", "ppa", "high"}
+
+
+def test_a_segment_name_is_a_hit_only_for_the_activity_whose_word_it_holds(pg):  # AC-8
+    with transaction(pg) as session:
+        segments_of(session, company(session, "c"), "r1", "Industrial robots", "Motors")
+    hits = hits_for(pg, ["c", "d"], {}, {"a1": ["robot"], "a2": ["cobot", "motor control"]})
+    assert (hits["c"].segments, hits["d"].segments) == (["a1"], [])
+
+
+def test_the_segments_of_older_years_do_not_count(pg):
+    with transaction(pg) as session:
+        uuid = company(session, "c")
+        segments_of(session, uuid, "r1", "Industrial robots", period=FY24)
+        segments_of(session, uuid, "r1", "Motors", period=FY25)
+    assert hits_for(pg, ["c"], {}, {"a1": ["robot"]})["c"].segments == []
+
+
+def test_a_segment_the_newest_run_did_not_find_is_no_hit_as_in_the_ledger(pg):
+    with transaction(pg) as session:
+        uuid = company(session, "c")
+        segments_of(session, uuid, "r1", "Industrial robots", "Motors")
+    with transaction(pg) as session:  # a later run of a project copy that read "Automation" and "Motors"
+        segments_of(session, uuid, "r2", "Automation", "Motors", field="esg__seg_revenue_external")
+        session.execute(update(m.FieldDefinition).where(m.FieldDefinition.field_id == "esg__seg_revenue_external")
+                        .values(definition=m.FieldDefinition.definition.concat({"source_field_id": "seg_revenue_external"})))
+    hits = hits_for(pg, ["c"], {}, {"robots": ["robot"], "automation": ["automation"]})
+    assert hits["c"].segments == ["automation"]
+
+
+def test_the_names_of_the_segments_are_read_in_a_fixed_number_of_queries(pg):  # AC-55
+    from sqlalchemy import event
+
+    def count_for(size: int) -> int:
+        with transaction(pg) as session:
+            wanted = {company(session, f"co{size}_{i}") for i in range(size)}
+            for i, uuid in enumerate(sorted(wanted)):
+                segments_of(session, uuid, f"run{size}_{i}", "Industrial robots", "Motors")
+                session.add(m.RunResult(run_id=f"run{size}_{i}", result_key=str(uuid), company_id=uuid, result={"fields": []}))
+        with transaction(pg) as session:
+            seen: list[str] = []
+            engine, listener = session.get_bind(), lambda _conn, _cursor, statement, *_: seen.append(statement)  # noqa: E731
+            event.listen(engine, "before_cursor_execute", listener)
+            try:
+                assert len(hits_module.segment_names(session, wanted)) == size
+            finally:
+                event.remove(engine, "before_cursor_execute", listener)
+            return len(seen)
+
+    assert count_for(4) == count_for(30)
+
+
+def test_only_the_companies_with_a_hit_are_stored_with_the_run(robots):
+    robots.finished_run(robots.state, {"A": ("pure_play", False)})
+    choose(robots, search_words=False, can_find=["segments", "chain"])
+    robots.call("POST", f"{at(robots.state)}/run", {"company_ids": ["A", "B", "C", "D"]}, 201)
+    params = robots.runs.list_runs()[0].params
+    assert sorted(params["hits"]) == ["A", "C", "D"]  # B has nothing, so it has no entry
+
+
+def test_the_words_a_schema_adds_count_as_search_words_of_the_list(robots, monkeypatch):
+    from types import SimpleNamespace as Schema
+
+    router = api.router
+    monkeypatch.setattr(router, "_released_schema", lambda _t: Schema())
+    monkeypatch.setattr(router, "funnel_query", lambda _theme, _activity, _schema: Schema(extra_keywords=["Water splitting"]))
+    monkeypatch.setattr(hits_module, "segment_names", lambda _session, wanted: {u: ["Water splitting plants"] for u in wanted})
+    assert choose(robots, search_words=False, must_match=["segments"])["found"]["segments"] == 6
+
+
+def test_the_filters_are_checked_in_order_so_the_industry_code_comes_before_the_segments(robots):
+    listed = choose(robots, industry_codes=["27"], search_words=False, must_match=["segments"])
+    assert {c["company_id"]: c["by"] for c in listed["left_out"] if c["company_id"] in "CE"} == {"C": "industry_code", "E": "industry_code"}
+    assert {c["company_id"]: c["by"] for c in listed["left_out"] if c["company_id"] in "AB"} == {"A": "segments", "B": "segments"}

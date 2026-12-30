@@ -51,7 +51,7 @@ from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.funnel import funnel_query
 from arp.research.taxonomy_schema import schema_id_for
-from arp.research.wide_search import WideSearch
+from arp.research.wide_search import Hits, WideSearch
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
@@ -481,7 +481,8 @@ def _wide_search(t: ThemeBench, scope: CompanyScope, companies: list[CompanyRef]
     hits, _ = hits_of(companies, rated, scope, _search_words(t))
     return WideSearch(
         can_find=scope.can_find, must_match=scope.must_match, meaning_top=scope.meaning_top, small_models=scope.small_models,
-        code_must_match=bool(scope.industry_codes) and "code" not in scope.can_find, check_anyway=scope.check_anyway, hits=hits)
+        code_must_match=bool(scope.industry_codes) and "code" not in scope.can_find, check_anyway=scope.check_anyway,
+        hits={company: found for company, found in hits.items() if found != Hits()})  # a company without a hit has no entry: the params stay small
 
 
 def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn) -> RunRequest:
