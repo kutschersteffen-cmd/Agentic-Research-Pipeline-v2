@@ -299,7 +299,7 @@ describe("the Holdings", () => {
 
   it("are filtered; weights stay shares of the whole portfolio (AC-51)", async () => {
     await holdings();
-    choose("Sector", "Materials");
+    fireEvent.click(within(screen.getByRole("group", { name: "Sector" })).getByRole("button", { name: /^Materials/ }));
     expect(tableRows()).toEqual([["Beta Steel", "Materials", "France", "EUR 50.0m", "31.3%", "6.00", "200.0", "2,500 t"]]);
     choose("Search", "nothing");
     expect(screen.getByText("No holdings match.")).toBeTruthy();
@@ -364,7 +364,7 @@ describe("the Holdings", () => {
   it("send the companies that the filters show (AC-54)", async () => {
     await holdings();
     expect(screen.getByRole("button", { name: "Send 2 companies to …" })).toBeTruthy(); // cash is no company
-    choose("Sector", "Materials");
+    fireEvent.click(within(screen.getByRole("group", { name: "Sector" })).getByRole("button", { name: /^Materials/ }));
     press("Send 1 company to …");
     choose("To", "universe", panel());
     choose("Name of the universe", "U 1", panel());

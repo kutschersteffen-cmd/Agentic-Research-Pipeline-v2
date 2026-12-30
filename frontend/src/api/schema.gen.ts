@@ -33252,6 +33252,17 @@ export interface components {
             /** Value Before */
             value_before: number | null;
         };
+        /** PortfolioFigures */
+        PortfolioFigures: {
+            /** As Of */
+            as_of: string | null;
+            /** Largest */
+            largest: components["schemas"]["LargestHolding"][];
+            /** Positions */
+            positions: number;
+            /** Value Eur */
+            value_eur: number;
+        };
         /** PositionCounts */
         PositionCounts: {
             /** Changed */
@@ -33414,6 +33425,7 @@ export interface components {
         StatePortfolio: {
             /** As Of */
             as_of: string | null;
+            before?: components["schemas"]["PortfolioFigures"] | null;
             /** Largest */
             largest: components["schemas"]["LargestHolding"][];
             /** Name */

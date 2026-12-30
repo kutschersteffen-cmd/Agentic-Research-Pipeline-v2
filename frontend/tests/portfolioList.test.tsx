@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The Portfolios list and its left pane (spec portfolios-workspace, slice 3), on the answers of the API for Fixture P.
+import { pickIn } from "./pick";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -76,10 +77,10 @@ describe("the list", () => {
 
   it("groups by legal entity (AC-28) and filters by style", async () => {
     show(<PortfolioListPage />);
-    fireEvent.change(await screen.findByLabelText("Group by"), { target: { value: "legal_entity" } });
+    await pickIn(await screen.findByLabelText("Group by"), "Legal entity");
     expect(cells("AM Deutschland GmbH").slice(0, 3)).toEqual(["AM Deutschland GmbH", "1", "EUR 160.0m"]);
     expect(cells("Not set").slice(0, 3)).toEqual(["Not set", "2", "EUR 50.0m"]);
-    fireEvent.change(screen.getByLabelText("Style"), { target: { value: "Passive" } });
+    await pickIn(screen.getByLabelText("Style"), "Passive");
     expect(screen.getAllByRole("row")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("Search"), { target: { value: "two" } });
     expect(screen.getByText("No portfolios match.")).toBeTruthy();
