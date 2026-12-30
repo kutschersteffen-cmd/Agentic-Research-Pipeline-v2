@@ -127,6 +127,41 @@ def ask_golden(
         raise typer.Exit(code=1)
 
 
+@agent_app.command("calculation-words")
+def calculation_words(
+    cases: Path = typer.Option(..., help="One {id, kind, question(s), expected?} JSON object per line (tests/golden/calculation_words.jsonl)."),
+    min_pass: int = typer.Option(..., "--min-pass", help="Exit 1 when fewer cases pass, or when a missing input or a number nobody gave got a card."),
+    answers: Path | None = typer.Option(None, help="No model: a JSON file {case id: {TurnRouting: [..], CalculationWords: [..]}} with the answer of each call, in order."),
+    prompts_out: Path | None = typer.Option(None, help="With --answers: where the calls that have no answer yet are written (system prompt and prompt of each). Exit 2."),
+) -> None:
+    """Post each description to `POST /api/agent/turns` over a fixture project and score the card. Not part of CI. The model is the configured one,
+    or with --answers the answers of a person or of Claude, written from the system prompt and prompt of each call alone."""
+    import json
+
+    import arp.api.main  # noqa: F401  (registers the capability catalog)
+    from arp.cli.calculation_words_golden import load_cases, run
+    from arp.llm.factory import build_llm_client
+
+    settings = get_settings()
+    rows = load_cases(cases)
+    given = json.loads(answers.read_text(encoding="utf-8")) if answers else {}
+    report = run(rows, given, settings, None if answers else build_llm_client(settings))
+    for case in rows:
+        if case["id"] in report.results:
+            why = report.results[case["id"]]
+            typer.echo(f"{case['id']}: {'pass' if why is None else 'fail: ' + why}")
+    if report.waiting:
+        if prompts_out:
+            prompts_out.write_text(json.dumps(report.waiting, ensure_ascii=False, indent=1), encoding="utf-8")
+        typer.echo(f"{len(report.waiting)} calls wait for an answer" + (f", written to {prompts_out}" if prompts_out else ""))
+        raise typer.Exit(code=2)
+    typer.echo(f"calculation words: {report.passed}/{len(rows)} passed (min {min_pass})")
+    if report.broke:
+        typer.echo(f"a card was made where none may be: {', '.join(report.broke)}")
+    if report.passed < min_pass or report.broke:
+        raise typer.Exit(code=1)
+
+
 @agent_app.command("audit-check")
 def audit_check() -> None:
     """Check that no stored audit trail was changed or taken out: every checksum and the chain of numbers. Exit 1 when one was."""

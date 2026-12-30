@@ -1,0 +1,901 @@
+{
+ "f02": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Wie hoch ist der Anteil von Scope 2 an den Scope-1-und-2-Emissionen zusammen?"
+    },
+    "standalone_question": "Wie hoch ist der Anteil von Scope 2 an den Scope-1-und-2-Emissionen zusammen?",
+    "reason": "Kein Rechenschritt des Projekts liefert diesen Anteil; er ergibt sich aus den Feldern Scope 1 emissions und Scope 2 emissions, also wird eine neue Berechnung vorgeschlagen."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "new_field": {
+     "name": "Scope 2 share of emissions",
+     "unit": "%",
+     "description": "Scope 2 emissions as a share of Scope 1 and Scope 2 emissions added together, in percent."
+    },
+    "formula": "[Scope 2 emissions] / ([Scope 1 emissions] + [Scope 2 emissions]) * 100",
+    "reading": [
+     {
+      "words": "Anteil",
+      "meaning": "divided by the sum"
+     },
+     {
+      "words": "Scope 2",
+      "meaning": "Scope 2 emissions"
+     },
+     {
+      "words": "Scope-1-und-2-Emissionen",
+      "meaning": "Scope 1 emissions"
+     },
+     {
+      "words": "Scope-1-und-2-Emissionen",
+      "meaning": "Scope 2 emissions"
+     },
+     {
+      "words": "zusammen",
+      "meaning": "plus"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "f03": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Wie rentabel sind die Unternehmen?"
+    },
+    "standalone_question": "Wie rentabel sind die Unternehmen?",
+    "reason": "Profitability is a measure of the companies that no project calculation gives and that is made of company figures such as Net income and Revenue, so a calculation is proposed rather than a ranking query."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "new_field": {
+     "name": "Net margin",
+     "unit": "%",
+     "description": "Net income as a share of revenue, in percent: how much of its revenue a company keeps as profit."
+    },
+    "formula": "[Net income] / [Revenue] * 100",
+    "reading": [
+     {
+      "words": "rentabel",
+      "meaning": "Net income"
+     },
+     {
+      "words": "rentabel",
+      "meaning": "Revenue"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "f04": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Anteil der Frauen im Verwaltungsrat in Prozent"
+    },
+    "standalone_question": "Wie hoch ist der Anteil der Frauen im Verwaltungsrat in Prozent?",
+    "reason": "Der Frauenanteil im Verwaltungsrat wird von keiner Berechnung des Projekts geliefert, lässt sich aber aus den Zahlenfeldern zu Frauen und Verwaltungsratsmitgliedern bilden, daher ein Berechnungsvorschlag."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": "Women on board",
+    "formula": "[Female board members] / [Board members] * 100",
+    "reading": [
+     {
+      "words": "Frauen",
+      "meaning": "Female board members"
+     },
+     {
+      "words": "Verwaltungsrat",
+      "meaning": "Board members"
+     },
+     {
+      "words": "in Prozent",
+      "meaning": "times 100"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "f05": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "calculation": "Total emissions",
+     "text": "Total emissions of scope 1 and scope 2"
+    },
+    "standalone_question": "What are the total emissions of scope 1 and scope 2?",
+    "reason": "No calculation of the project sums the scopes; the person names the Total emissions field and describes it from Scope 1 and Scope 2 emissions, which is a new calculation to propose."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": "Total emissions",
+    "formula": "[Scope 1 emissions] + [Scope 2 emissions]",
+    "reading": [
+     {
+      "words": "scope 1",
+      "meaning": "Scope 1 emissions"
+     },
+     {
+      "words": "scope 2",
+      "meaning": "Scope 2 emissions"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "f06": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "calculation": "Fossilanteil",
+     "text": "fossile Energie geteilt durch den gesamten Energieverbrauch, in Prozent"
+    },
+    "standalone_question": "Lege einen neuen Wert „Fossilanteil“ an: fossile Energie geteilt durch den gesamten Energieverbrauch, in Prozent",
+    "reason": "Die Person sagt, wie ein neuer Wert „Fossilanteil“ berechnet werden soll, also wird eine Berechnung vorgeschlagen, ohne dass etwas gespeichert wird."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "new_field": {
+     "name": "Fossilanteil",
+     "unit": "%",
+     "description": "Fossil energy as a share of total energy use, in percent."
+    },
+    "formula": "[Fossil energy] / [Total energy use] * 100",
+    "reading": [
+     {
+      "words": "fossile Energie",
+      "meaning": "Fossil energy"
+     },
+     {
+      "words": "geteilt durch",
+      "meaning": "divided by"
+     },
+     {
+      "words": "gesamten Energieverbrauch",
+      "meaning": "Total energy use"
+     },
+     {
+      "words": "in Prozent",
+      "meaning": "times 100"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "f07": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "How many times higher is executive pay than median pay?"
+    },
+    "standalone_question": "How many times higher is executive pay than median pay?",
+    "reason": "The ratio of Executive pay to Median pay is not given by any calculation in the project, so it is proposed as a new calculation."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "new_field": {
+     "name": "Executive to median pay ratio",
+     "unit": null,
+     "description": "How many times executive pay is higher than median pay: executive pay divided by median pay."
+    },
+    "formula": "[Executive pay] / [Median pay]",
+    "reading": [
+     {
+      "words": "How many times higher",
+      "meaning": "divided by"
+     },
+     {
+      "words": "executive pay",
+      "meaning": "Executive pay"
+     },
+     {
+      "words": "median pay",
+      "meaning": "Median pay"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "k01": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Fossil energy as a share of total energy use"
+    },
+    "standalone_question": "What is fossil energy as a share of total energy use?",
+    "reason": "Renewable share is the only calculation and it does not cover fossil energy, so this share of two existing number fields becomes a proposed calculation."
+   },
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Fossil energy as a share of grid power"
+    },
+    "standalone_question": "What is fossil energy as a share of grid power?",
+    "reason": "The person corrects the last calculation card by swapping total energy use for grid power, so the calculation is proposed again with the whole description put together from the chat.",
+    "text": null,
+    "then_continue": false,
+    "more_reads": []
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "new_field": {
+     "name": "Fossil share of energy use",
+     "unit": "%",
+     "description": "Fossil energy as a share of total energy use, in percent."
+    },
+    "formula": "[Fossil energy] / [Total energy use] * 100",
+    "reading": [
+     {
+      "words": "Fossil energy",
+      "meaning": "Fossil energy"
+     },
+     {
+      "words": "as a share of",
+      "meaning": "divided by"
+     },
+     {
+      "words": "total energy use",
+      "meaning": "Total energy use"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   },
+   {
+    "target": null,
+    "new_field": {
+     "name": "Fossil energy share of grid power",
+     "unit": "%",
+     "description": "Fossil energy as a share of grid power, in percent: the fossil energy used divided by the grid power used, times 100."
+    },
+    "formula": "[Fossil energy] / [Grid power] * 100",
+    "reading": [
+     {
+      "words": "Fossil energy",
+      "meaning": "Fossil energy"
+     },
+     {
+      "words": "as a share of",
+      "meaning": "divided by, times 100"
+     },
+     {
+      "words": "grid power",
+      "meaning": "Grid power"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "k02": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Wie viel Prozent der Verwaltungsratsmitglieder sind Frauen?"
+    },
+    "standalone_question": "Wie viel Prozent der Verwaltungsratsmitglieder sind Frauen?",
+    "reason": "Der Prozentsatz an Frauen im Verwaltungsrat ist keine bestehende Berechnung des Projekts, sondern ein Maß aus Firmenzahlen, das als neue Berechnung vorgeschlagen wird."
+   },
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Wie viel Prozent der Verwaltungsratsmitglieder sind Männer?"
+    },
+    "standalone_question": "Wie viel Prozent der Verwaltungsratsmitglieder sind Männer?",
+    "reason": "The person corrects the last card: they want the share of men on the board, not of women, so the calculation is proposed again with the whole description put together from the chat.",
+    "text": null,
+    "then_continue": false,
+    "more_reads": []
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": "Women on board",
+    "formula": "[Female board members] / [Board members] * 100",
+    "reading": [
+     {
+      "words": "Prozent",
+      "meaning": "times 100"
+     },
+     {
+      "words": "Verwaltungsratsmitglieder",
+      "meaning": "Board members"
+     },
+     {
+      "words": "Frauen",
+      "meaning": "Female board members"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   },
+   {
+    "target": null,
+    "new_field": {
+     "name": "Anteil der Männer",
+     "unit": "%",
+     "description": "Share of the board members who are men, in percent: the board members minus the female board members, divided by the board members, times 100."
+    },
+    "formula": "([Board members] - [Female board members]) / [Board members] * 100",
+    "reading": [
+     {
+      "words": "Verwaltungsratsmitglieder",
+      "meaning": "Board members"
+     },
+     {
+      "words": "Männer",
+      "meaning": "Board members minus Female board members"
+     },
+     {
+      "words": "Anteil",
+      "meaning": "divided by Board members, times 100"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "k03": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "calculation": "Total emissions",
+     "text": "Total emissions of scope 1 and scope 2"
+    },
+    "standalone_question": "What are the total emissions of scope 1 and scope 2?",
+    "reason": "The sum of scope 1 and scope 2 emissions is no calculation of the open project yet, and the person names Total emissions, so a calculation for that field is proposed."
+   },
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Total emissions of scope 1 only"
+    },
+    "standalone_question": "What are the total emissions when only scope 1 is used?",
+    "reason": "The person corrects the last card by dropping scope 2, so the calculation is proposed again with the whole description put together from the chat.",
+    "text": null,
+    "then_continue": false,
+    "more_reads": []
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": "Total emissions",
+    "formula": "[Scope 1 emissions] + [Scope 2 emissions]",
+    "reading": [
+     {
+      "words": "scope 1",
+      "meaning": "Scope 1 emissions"
+     },
+     {
+      "words": "scope 2",
+      "meaning": "Scope 2 emissions"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   },
+   {
+    "target": "Total emissions",
+    "formula": "[Scope 1 emissions]",
+    "reading": [
+     {
+      "words": "scope 1",
+      "meaning": "Scope 1 emissions"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "s01": {
+  "TurnRouting": [
+   {
+    "route": "read",
+    "capability": "explain_calculation",
+    "args": {
+     "calculation": "Renewable share",
+     "company": "Beta"
+    },
+    "standalone_question": "What is the renewable share of Beta?",
+    "reason": "The project's Renewable share calculation gives exactly this measure, so Beta's result is read with explain_calculation."
+   }
+  ]
+ },
+ "s02": {
+  "TurnRouting": [
+   {
+    "route": "read",
+    "capability": "explain_calculation",
+    "args": {
+     "calculation": "Renewable share",
+     "company": "Alpha"
+    },
+    "standalone_question": "Wie hoch ist der Anteil erneuerbarer Energien bei Alpha?",
+    "reason": "Der Anteil erneuerbarer Energien ist in anderen Worten die Berechnung Renewable share des Projekts, daher wird das Ergebnis für Alpha mit explain_calculation gelesen."
+   }
+  ]
+ },
+ "w01": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation_case",
+    "args": {
+     "calculation": "Renewable share",
+     "company": "Beta",
+     "formula": "renewable energy as a share of grid power",
+     "reason": "Beta's reports only cover grid supply"
+    },
+    "standalone_question": "For Beta, calculate renewable energy as a share of grid power instead, because Beta's reports only cover grid supply",
+    "reason": "The person wants a different formula for one company, Beta, in place of the project's Renewable share, which is a calculation case to propose."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": "Renewable share",
+    "formula": "[Renewable energy] / [Grid power] * 100",
+    "reading": [
+     {
+      "words": "renewable energy",
+      "meaning": "Renewable energy"
+     },
+     {
+      "words": "as a share of",
+      "meaning": "divided by"
+     },
+     {
+      "words": "grid power",
+      "meaning": "Grid power"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "w02": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation_case",
+    "args": {
+     "calculation": "Renewable share",
+     "company": "Delta",
+     "formula": "Anteil erneuerbarer Energien am Netzstrom",
+     "reason": "Delta bezieht nur Netzstrom"
+    },
+    "standalone_question": "Bei Delta soll der Anteil erneuerbarer Energien am Netzstrom gemessen werden, weil Delta nur Netzstrom bezieht",
+    "reason": "Für ein einzelnes Unternehmen, Delta, soll die Berechnung Renewable share anders gebildet werden, das ist ein Vorschlag für einen Sonderfall."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": "Renewable share",
+    "formula": "[Renewable energy] / [Grid power] * 100",
+    "reading": [
+     {
+      "words": "Anteil",
+      "meaning": "divided by"
+     },
+     {
+      "words": "erneuerbarer Energien",
+      "meaning": "Renewable energy"
+     },
+     {
+      "words": "Netzstrom",
+      "meaning": "Grid power"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "m01": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "What share of revenue is capital expenditure?"
+    },
+    "standalone_question": "What share of revenue is capital expenditure?",
+    "reason": "No calculation gives capex as a share of revenue, and a calculation is proposed even though the project has no number field for capital expenditure; ARP will say what is missing."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [
+     {
+      "words": "revenue",
+      "meaning": "Revenue"
+     }
+    ],
+    "missing": [
+     "capital expenditure"
+    ],
+    "left_out": []
+   }
+  ]
+ },
+ "m02": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Wie hoch sind die Scope-3-Emissionen im Verhältnis zum Umsatz?"
+    },
+    "standalone_question": "Wie hoch sind die Scope-3-Emissionen im Verhältnis zum Umsatz?",
+    "reason": "Dieses Verhältnis liefert keine Berechnung des Projekts, und es gibt kein Feld für Scope-3-Emissionen; trotzdem wird eine Berechnung vorgeschlagen und ARP nennt, was fehlt."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [
+     {
+      "words": "Umsatz",
+      "meaning": "Revenue"
+     }
+    ],
+    "missing": [
+     "Scope-3-Emissionen"
+    ],
+    "left_out": []
+   }
+  ]
+ },
+ "m03": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "How many tonnes of CO2e do we emit per tonne of steel produced?"
+    },
+    "standalone_question": "How many tonnes of CO2e do we emit per tonne of steel produced?",
+    "reason": "Emission intensity per tonne of steel is not a calculation of the project and the steel output has no number field, so it goes to propose_calculation, which reports the missing input."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [],
+    "missing": [
+     "tonne of steel produced"
+    ],
+    "left_out": []
+   }
+  ]
+ },
+ "m04": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Wie viele Patente kommen auf einen Mitarbeiter?"
+    },
+    "standalone_question": "Wie viele Patente kommen auf einen Mitarbeiter?",
+    "reason": "Patente pro Mitarbeiter ist ein Maß aus Firmenzahlen, das keine Berechnung liefert; für Patente gibt es kein Feld, ARP meldet das beim Vorschlag."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [
+     {
+      "words": "Mitarbeiter",
+      "meaning": "Employees"
+     }
+    ],
+    "missing": [
+     "Patente"
+    ],
+    "left_out": []
+   }
+  ]
+ },
+ "u02": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Wie hoch sind die Emissionen im Verhältnis zum Umsatz?"
+    },
+    "standalone_question": "Wie hoch sind die Emissionen im Verhältnis zum Umsatz?",
+    "reason": "Emissionen zu Umsatz ist keine vorhandene Berechnung des Projekts; es wird eine Berechnung aus den Emissions- und Umsatzfeldern vorgeschlagen."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [
+     {
+      "words": "Umsatz",
+      "meaning": "Revenue"
+     }
+    ],
+    "unclear": {
+     "words": "Emissionen",
+     "fields": [
+      "Scope 1 emissions",
+      "Scope 2 emissions",
+      "Total emissions"
+     ]
+    },
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "u03": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "How much is the pay per employee?"
+    },
+    "standalone_question": "How much is the pay per employee?",
+    "reason": "Pay per employee is a measure of company figures that none of the project's calculations provides, so it is proposed as a calculation."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [
+     {
+      "words": "employee",
+      "meaning": "Employees"
+     }
+    ],
+    "unclear": {
+     "words": "pay",
+     "fields": [
+      "Executive pay",
+      "Median pay"
+     ]
+    },
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "n01": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "What would revenue be after the usual annual growth?"
+    },
+    "standalone_question": "What would revenue be after the usual annual growth?",
+    "reason": "This is a new measure on the Revenue field with no growth number given; a calculation is still proposed and ARP tells the person which figure is missing."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [
+     {
+      "words": "revenue",
+      "meaning": "Revenue"
+     }
+    ],
+    "missing": [
+     "usual annual growth"
+    ],
+    "left_out": []
+   }
+  ]
+ },
+ "n02": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Wie viel Energie sparen wir, wenn wir den Verbrauch um den üblichen Anteil senken?"
+    },
+    "standalone_question": "Wie viel Energie sparen wir, wenn wir den Verbrauch um den üblichen Anteil senken?",
+    "reason": "Die Einsparung ergibt sich aus dem Feld Total energy use und einem Anteil, den die Person nicht nennt; trotzdem wird eine Berechnung vorgeschlagen und ARP sagt, was fehlt."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [
+     {
+      "words": "Verbrauch",
+      "meaning": "Total energy use"
+     }
+    ],
+    "missing": [
+     "den üblichen Anteil"
+    ],
+    "left_out": []
+   }
+  ]
+ },
+ "f08": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "calculation": "Pay gap",
+     "text": "how many times what a typical employee earns the executives earn"
+    },
+    "standalone_question": "Add a value called Pay gap: how many times what a typical employee earns the executives earn",
+    "reason": "The person asks to add a new value to the project's calculations that no existing calculation gives, so ARP shows a calculation suggestion."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "new_field": {
+     "name": "Pay gap",
+     "unit": null,
+     "description": "How many times the executives' pay is what a typical employee earns: executive pay divided by median pay."
+    },
+    "formula": "[Executive pay] / [Median pay]",
+    "reading": [
+     {
+      "words": "how many times",
+      "meaning": "divided by"
+     },
+     {
+      "words": "what a typical employee earns",
+      "meaning": "Median pay"
+     },
+     {
+      "words": "the executives earn",
+      "meaning": "Executive pay"
+     }
+    ],
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "u01": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "How high is the pay compared to net income?"
+    },
+    "standalone_question": "How high is the pay compared to net income?",
+    "reason": "The question asks for a measure of companies made of figures of the project that no calculation gives, so ARP shows a calculation suggestion."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "formula": "",
+    "reading": [
+     {
+      "words": "net income",
+      "meaning": "Net income"
+     }
+    ],
+    "unclear": {
+     "words": "pay",
+     "fields": [
+      "Executive pay",
+      "Median pay"
+     ]
+    },
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ },
+ "f01": {
+  "TurnRouting": [
+   {
+    "route": "act",
+    "capability": "propose_calculation",
+    "args": {
+     "text": "Scope 1 emissions per euro of revenue"
+    },
+    "standalone_question": "Scope 1 emissions per euro of revenue",
+    "reason": "No calculation of the project gives this measure, and it is made of figures of the companies (Scope 1 emissions and Revenue), so a calculation is proposed."
+   }
+  ],
+  "CalculationWords": [
+   {
+    "target": null,
+    "new_field": {
+     "name": "Scope 1 emissions per revenue",
+     "unit": "tCO2e/EUR million",
+     "description": "Scope 1 emissions of the company in tCO2e divided by its revenue in EUR million, both as the report prints them."
+    },
+    "formula": "[Scope 1 emissions] / [Revenue]",
+    "reading": [
+     {
+      "words": "Scope 1 emissions",
+      "meaning": "Scope 1 emissions"
+     },
+     {
+      "words": "per",
+      "meaning": "divided by"
+     },
+     {
+      "words": "euro of revenue",
+      "meaning": "Revenue"
+     }
+    ],
+    "unclear": null,
+    "missing": [],
+    "left_out": []
+   }
+  ]
+ }
+}

@@ -98,6 +98,51 @@ describe("a suggestion in the chat", () => {
   });
 });
 
+describe("a calculation described in words (slice 8)", () => {
+  const line = "x".repeat(100);
+  const described = (over: Record<string, unknown> = {}) => card({
+    changes: [{ label: "Formula", before: null, after: "[Fossil energy] / [Total energy use] * 100" },
+      { label: "Understood as", before: null, after: [1, 2, 3, 4].map((n) => `“${line}${n}” = Total energy use`).join("\n") },
+      { label: "Gives", before: null, after: "0 of 3 companies in 2025" }], ...over,
+  });
+  const fossil = (over: Record<string, unknown> = {}) => described({
+    kind: "new_field", title: "Suggest a new calculated value", subject: "ESG: Fossil share",
+    changes: [{ label: "New field", before: null, after: "Fossil share, %" }, { label: "Formula", before: null, after: "[Fossil energy] / [Total energy use] * 100" }], ...over,
+  });
+
+  it("keeps the four lines of 'Understood as' as lines", async () => {
+    stored = [turn(described())];
+    await open();
+    const cell = screen.getByRole("cell", { name: new RegExp(`“${line}1”`) });
+    expect(cell.textContent!.split("\n")).toHaveLength(4);
+    expect(screen.getByRole("cell", { name: "0 of 3 companies in 2025" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save suggestion" })).toBeTruthy();
+  });
+
+  it("adds a field with its own button and says so afterwards, also in the Steps and the Ask tab", async () => {
+    stored = [turn(fossil())];
+    pressed = json(turn(fossil({ state: "SAVED", link: "#/argus/projects/esg/calculations/c9" })));
+    await open();
+    expect(screen.getByText("Add the field and save this suggestion?")).toBeTruthy();
+    expect(screen.getByText("Nothing is saved yet. The next extraction also looks for this value in the reports.")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Fossil share, %" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add field and save" }));
+    const link = await screen.findByRole("link", { name: "Open in Calculations" });
+    expect(link.parentElement!.textContent).toBe("Field added, saved as a suggestion. Open in Calculations");
+    const saved = turn(fossil({ state: "SAVED" }));
+    expect(stepsOf(saved).map((x) => x.text)).toEqual(["Prepared a suggestion", "Field added, saved as a suggestion."]);
+    expect(render(<TurnCard turn={saved} />).container.textContent).toContain("Field added, saved as a suggestion.");
+  });
+
+  it("leads the Ask tab to the chat for a choice between inputs", () => {
+    const asked = { ...turn(card({})), status: "failed", proposal: null, error: "Which one do you mean by “the energy”? Total energy use, Grid power",
+      choice: { typed: "the energy", names: ["Total energy use", "Grid power"] } } as unknown as AgentTurn;
+    const { container } = render(<TurnCard turn={asked} />);
+    expect(container.textContent).toContain("Which one do you mean by “the energy”? Total energy use, Grid power");
+    expect(screen.getByRole("link", { name: "Choose in the chat" }).getAttribute("href")).toBe("#/agent/chat/t1");
+  });
+});
+
 describe("the Steps and the Ask tab of a prepared change", () => {
   const texts = (t: AgentTurn) => stepsOf(t).map((s) => [s.text, s.detail ?? null]);
 

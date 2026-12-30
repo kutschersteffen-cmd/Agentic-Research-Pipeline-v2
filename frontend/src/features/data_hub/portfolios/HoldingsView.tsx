@@ -81,7 +81,7 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
           chart={settings.chart}
           figure={figure}
           values={values}
-          table={<FigureTable name="Company" rows={rows.slice(0, holdings.shown)} columns={columns} onOpen={(row) => onOpen("company", row)} />}
+          table={<FigureTable name="Company" rows={rows.slice(0, holdings.shown)} columns={columns} onOpen={(row) => onOpen("company", row)} logoOf={companyOf} />}
           editing={editing}
           onEdit={() => onEdit(!editing)}
           onExport={onExport}
@@ -112,8 +112,9 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
   );
 }
 
-/** The companies that other areas know, by their registry id, else by their universe id; cash and unknown securities are not among them. */
-export const sendable = (rows: WidgetRow[]) => rows.flatMap(({ positions: [p] }) => p.company_id ?? p.universe_keys[0] ?? []);
+/** The company of a row as other areas know it, by its registry id, else by its universe id; cash and unknown securities have none. */
+const companyOf = ({ positions: [p] }: WidgetRow): string | undefined => p.company_id ?? p.universe_keys[0];
+export const sendable = (rows: WidgetRow[]) => rows.flatMap((row) => companyOf(row) ?? []);
 
 function Overlap({ sides }: { sides: Side[] }) {
   const { weight, both, first, second } = useMemo(() => overlap(joinedRows(sides, "company")), [sides]);

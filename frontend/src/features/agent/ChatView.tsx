@@ -5,7 +5,7 @@ import { typedApi, unwrap } from "../../api/typedClient";
 import { ReadResult, ReadSection, RichText } from "../../components/TurnCard";
 import { reportOf, type Report } from "../../lib/report";
 import { askErrorText } from "../../lib/askError";
-import { PRESSED, canAccept } from "../../lib/agent";
+import { canAccept, pressedText } from "../../lib/agent";
 import { calculationFile } from "../../lib/turnExport";
 import { queryKeys } from "../../lib/queryClient";
 import { useFocusAfter } from "../../lib/useFocusAfter";
@@ -222,6 +222,7 @@ const DECIDED: Record<string, (by: string) => string> = {
 const OWN_WORDS: Record<string, { question: string; nothing: string; button: string }> = {
   suggestion: { question: "Save this suggestion?", nothing: "Nothing is saved yet. It changes no result until a person takes it in the tab Calculations.", button: "Save suggestion" },
   run: { question: "Run them now?", nothing: "Nothing has started yet.", button: "Run calculations" },
+  new_field: { question: "Add the field and save this suggestion?", nothing: "Nothing is saved yet. The next extraction also looks for this value in the reports.", button: "Add field and save" },
 };
 
 /** A change ARP prepared: what would be different, before and after. It goes to the Inbox for approval only when the person sends it. */
@@ -256,7 +257,7 @@ function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActi
       </table>
       {error && <p className="error-text" role="alert">{error}</p>}
       {own && p.state !== null ? (
-        <p id={outcome} tabIndex={-1}>{PRESSED[p.state]}{p.link && <> <a href={p.link}>Open in Calculations</a></>}</p>
+        <p id={outcome} tabIndex={-1}>{pressedText(p)}{p.link && <> <a href={p.link}>Open in Calculations</a></>}</p>
       ) : own ? (
         <div className="ag-dec" data-box="decision">
           <p id={outcome} tabIndex={-1}><b>{own.question}</b><br />{own.nothing}</p>

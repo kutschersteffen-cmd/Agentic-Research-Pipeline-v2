@@ -43,6 +43,7 @@ from arp.api.routers import (
     companies,
     company_gaps,
     company_ledger,
+    company_logos,
     company_risks,
     company_stewardship,
     data_hub,
@@ -265,6 +266,7 @@ app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(theme_builder.router, dependencies=[Depends(authorize)])
 app.include_router(research_folders.router, dependencies=[Depends(authorize)])
+app.include_router(company_logos.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(company_risks.router, dependencies=[Depends(authorize)])
 app.include_router(rd_lab_workspace.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.router, dependencies=[Depends(authorize)])

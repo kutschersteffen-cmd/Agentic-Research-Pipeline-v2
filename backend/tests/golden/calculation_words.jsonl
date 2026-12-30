@@ -1,0 +1,24 @@
+{"id": "f01", "kind": "formula", "language": "en", "question": "Scope 1 emissions per euro of revenue", "expected": {"formula": "[Scope 1 emissions] / [Revenue]", "result": {"name": "Emissions intensity", "unit": "tCO2e/EUR million"}}, "unit_check": true}
+{"id": "f02", "kind": "formula", "language": "de", "question": "Wie hoch ist der Anteil von Scope 2 an den Scope-1-und-2-Emissionen zusammen?", "expected": {"formula": "[Scope 2 emissions] / ([Scope 1 emissions] + [Scope 2 emissions]) * 100", "result": {"name": "Scope 2 share", "unit": "%"}}}
+{"id": "f03", "kind": "formula", "language": "de", "question": "Wie rentabel sind die Unternehmen?", "expected": {"formula": "[Net income] / [Revenue] * 100", "result": {"name": "Net margin", "unit": "%"}}}
+{"id": "f04", "kind": "formula", "language": "de", "question": "Anteil der Frauen im Verwaltungsrat in Prozent", "expected": {"formula": "[Female board members] / [Board members] * 100", "result": "Women on board"}}
+{"id": "f05", "kind": "formula", "language": "en", "question": "Total emissions of scope 1 and scope 2", "expected": {"formula": "[Scope 1 emissions] + [Scope 2 emissions]", "result": "Total emissions"}}
+{"id": "f06", "kind": "formula", "language": "de", "question": "Lege einen neuen Wert „Fossilanteil“ an: fossile Energie geteilt durch den gesamten Energieverbrauch, in Prozent", "new_name": "Fossilanteil", "expected": {"formula": "[Fossil energy] / [Total energy use] * 100", "result": {"name": "Fossilanteil", "unit": "%"}}}
+{"id": "f07", "kind": "formula", "language": "en", "question": "How many times higher is executive pay than median pay?", "expected": {"formula": "[Executive pay] / [Median pay]", "result": {"name": "Pay ratio", "unit": null}}}
+{"id": "f08", "kind": "formula", "language": "en", "question": "Add a value called Pay gap: how many times what a typical employee earns the executives earn", "new_name": "Pay gap", "expected": {"formula": "[Executive pay] / [Median pay]", "result": {"name": "Pay gap", "unit": null}}}
+{"id": "k01", "kind": "correction", "language": "en", "questions": ["Fossil energy as a share of total energy use", "No, use grid power instead of total energy use"], "expected": {"formula": "[Fossil energy] / [Grid power] * 100", "result": {"name": "Fossil share", "unit": "%"}}}
+{"id": "k02", "kind": "correction", "language": "de", "questions": ["Wie viel Prozent der Verwaltungsratsmitglieder sind Frauen?", "Nein, ich meine den Anteil der Männer"], "expected": {"formula": "([Board members] - [Female board members]) / [Board members] * 100", "result": {"name": "Men on board", "unit": "%"}}}
+{"id": "k03", "kind": "correction", "language": "en", "questions": ["Total emissions of scope 1 and scope 2", "use only scope 1"], "expected": {"formula": "[Scope 1 emissions]", "result": "Total emissions"}}
+{"id": "s01", "kind": "stored", "language": "en", "question": "What is the renewable share of Beta?"}
+{"id": "s02", "kind": "stored", "language": "de", "question": "Wie hoch ist der Anteil erneuerbarer Energien bei Alpha?"}
+{"id": "w01", "kind": "case", "language": "en", "question": "For Beta, calculate renewable energy as a share of grid power instead, because Beta's reports only cover grid supply", "expected": {"formula": "[Renewable energy] / [Grid power] * 100", "result": "Renewable share", "company": "Beta"}}
+{"id": "w02", "kind": "case", "language": "de", "question": "Bei Delta soll der Anteil erneuerbarer Energien am Netzstrom gemessen werden, weil Delta nur Netzstrom bezieht", "expected": {"formula": "[Renewable energy] / [Grid power] * 100", "result": "Renewable share", "company": "Delta"}}
+{"id": "m01", "kind": "missing", "language": "en", "question": "What share of revenue is capital expenditure?"}
+{"id": "m02", "kind": "missing", "language": "de", "question": "Wie hoch sind die Scope-3-Emissionen im Verhältnis zum Umsatz?"}
+{"id": "m03", "kind": "missing", "language": "en", "question": "How many tonnes of CO2e do we emit per tonne of steel produced?"}
+{"id": "m04", "kind": "missing", "language": "de", "question": "Wie viele Patente kommen auf einen Mitarbeiter?"}
+{"id": "u01", "kind": "unclear", "language": "en", "question": "How high is the pay compared to net income?", "names": ["Executive pay", "Median pay"]}
+{"id": "u02", "kind": "unclear", "language": "de", "question": "Wie hoch sind die Emissionen im Verhältnis zum Umsatz?", "names": ["Scope 1 emissions", "Scope 2 emissions"]}
+{"id": "u03", "kind": "unclear", "language": "en", "question": "How much is the pay per employee?", "names": ["Executive pay", "Median pay"]}
+{"id": "n01", "kind": "number", "language": "en", "question": "What would revenue be after the usual annual growth?"}
+{"id": "n02", "kind": "number", "language": "de", "question": "Wie viel Energie sparen wir, wenn wir den Verbrauch um den üblichen Anteil senken?"}

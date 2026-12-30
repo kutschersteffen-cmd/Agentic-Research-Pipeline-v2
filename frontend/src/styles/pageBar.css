@@ -17,6 +17,7 @@
   border-bottom: 1px solid var(--arp-line);
   background: var(--arp-ground);
 }
+#main .page-bar > .ui-logo { margin-right: 10px; }
 #main .page-bar h1 {
   flex: 0 1 auto;
   min-width: 0;

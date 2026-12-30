@@ -1,6 +1,6 @@
 // What an answer of Agent ARP shows besides its text: the figure, the steps and the sources, read from the stored turn.
 import { companyTable, cleanQuestion, plainRows } from "../../lib/turnExport";
-import { PRESSED, resultTable } from "../../lib/agent";
+import { pressedText, resultTable } from "../../lib/agent";
 import { factCitation } from "../../lib/transitionWorkbench";
 import type { DryRunStep } from "../../lib/plans";
 import type { AgentTurn, EarlierRead, Exploration } from "../../types";
@@ -347,9 +347,9 @@ const PROPOSAL_STEP: Record<string, Step> = {
   FAILED: { mark: "flag", text: "Approved, but not carried out" }, EXECUTED: { mark: "ok", text: "Approved and written" }, APPROVED: { mark: "ok", text: "Approved" },
 };
 const proposalSteps = (p: AgentTurn["proposal"]): Step[] => {
-  if (p?.kind === "suggestion" || p?.kind === "run") {
+  if (p?.kind === "suggestion" || p?.kind === "run" || p?.kind === "new_field") {
     const prepared = p.kind === "run" ? "Prepared a run" : "Prepared a suggestion";
-    const pressed = p.state ? PRESSED[p.state] : undefined;
+    const pressed = pressedText(p);
     return pressed ? [{ mark: "ok", text: prepared }, { mark: "ok", text: pressed }] : [{ mark: "ok", text: prepared, detail: p.kind === "run" ? "Nothing has started yet" : "Nothing is saved yet" }];
   }
   return [{ mark: "ok", text: "Prepared the change" }, p?.state ? PROPOSAL_STEP[p.state] : { mark: "wait", text: "Your confirmation", detail: "Nothing is changed yet" }];

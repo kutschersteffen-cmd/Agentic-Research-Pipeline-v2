@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CompanyLogo } from "../../../components/ui/CompanyLogo";
 import { ThemeEvidenceList } from "../../../components/ThemeEvidenceList";
 import { roleText } from "../../../lib/themeTracking";
 import type { CompanyRating, S } from "../../../types";
@@ -167,7 +168,7 @@ export function Relations({ c }: { c: S["RelationsContent"] }) {
             {rows.map((r) => (
               <tr key={`${r.kind}:${r.company.id}:${r.effective_date}`}>
                 <td>{relationText(r.kind, dir)}</td>
-                <td><a href={ledgerHref(r.company.id)}>{r.company.name}</a></td>
+                <td><span className="ui-company"><CompanyLogo company={r.company.id} name={r.company.name} /><a href={ledgerHref(r.company.id)}>{r.company.name}</a></span></td>
                 <td className="mono">{r.share_pct != null ? `${r.share_pct}%` : "—"}</td>
                 <td className="muted">{r.source}</td>
                 <td>{r.quote ? <q>{r.quote}</q> : "—"}{!r.grounded && <small className="ledger-mark">not verified</small>}</td>

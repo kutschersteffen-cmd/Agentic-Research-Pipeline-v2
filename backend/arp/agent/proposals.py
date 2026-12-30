@@ -53,7 +53,7 @@ class ChangeProposal(BaseModel):
     state: Literal["PENDING_APPROVAL", "APPROVED", "REJECTED", "EXECUTED", "FAILED", "SAVED", "STARTED", "ALREADY_WAITING"] | None = None
     decided_by: str | None = None
     note: str | None = None
-    kind: Literal["approval", "suggestion", "run"] = "approval"  # a suggestion or a run is no action: it never reaches the Inbox
+    kind: Literal["approval", "suggestion", "run", "new_field"] = "approval"  # a suggestion or a run is no action: it never reaches the Inbox
     command: dict[str, Any] | None = None  # what its button does, for a suggestion or a run
     link: str | None = None  # where the button led, once it was pressed
     pressed_by: str | None = None
