@@ -8,6 +8,7 @@ import { Toast, type Said } from "../src/components/ui/Toast";
 import { Tooltips } from "../src/components/ui/Tooltips";
 import { HOLD_MS, HoldButton } from "../src/components/ui/HoldButton";
 import { HiddenRows } from "../src/components/ui/HiddenRows";
+import { changeOf, PartBody } from "../src/components/inbox/PartBody";
 
 afterEach(cleanup);
 
@@ -250,6 +251,20 @@ describe("hold to act", () => {
     }
     expect(act_).not.toHaveBeenCalled();
   });
+  it("asks a hand for nothing more when the button was off while it was let go", () => {
+    const { rerender } = render(<HoldButton onHold={() => {}}>Release</HoldButton>);
+    const button = screen.getByRole("button");
+    button.focus();
+    fireEvent.pointerDown(button, { button: 0, pointerType: "mouse", pressure: 0.5 });
+    act(() => void vi.advanceTimersByTime(900));
+    rerender(<HoldButton onHold={() => {}} disabled>Release</HoldButton>);
+    fireEvent.blur(button); // a disabled button loses the focus
+    rerender(<HoldButton onHold={() => {}}>Release</HoldButton>); // the server refused
+    act(() => void vi.advanceTimersByTime(600));
+    fireEvent.pointerUp(document.body);
+    fireEvent.click(button);
+    expect(button.textContent).toContain("Hold to release");
+  });
   it("tells a screen reader what it waits for, also one that sends a pointer before its click", () => {
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { f(0); return 0; });
     const live = document.body.appendChild(Object.assign(document.createElement("div"), { id: "announcer" }));
@@ -285,4 +300,18 @@ it("says how many rows the filters hide, and nothing when they hide none", () =>
   expect(document.activeElement).toBe(screen.getByRole("main")); // the button goes, the keyboard stays on the page
   rerender(lines(0));
   expect(screen.getByRole("main").innerHTML).toBe("");
+});
+
+describe("the old and the new value of a part", () => {
+  const fact = (label: string, value: string) => ({ label, value });
+  it("are found by the names the server gives them", () => {
+    expect(changeOf([fact("Company", "Acme"), fact("Value now", "10"), fact("New value", "12")])).toEqual({ before: fact("Value now", "10"), now: fact("New value", "12"), rest: [fact("Company", "Acme")] });
+    expect(changeOf([fact("Value", "12")])).toBeNull();
+  });
+  it("stand side by side, the other facts below", () => {
+    render(<PartBody part={{ title: "Acme", href: "", facts: [fact("Company", "Acme"), fact("Value before", "985 kt"), fact("Value", "912 kt")] }} fromReport={false} />);
+    expect(document.querySelector("del")!.textContent).toBe("985 kt");
+    expect(document.querySelector("ins")!.textContent).toBe("912 kt");
+    expect([...document.querySelectorAll(".ibx-facts dt")].map((d) => d.textContent)).toEqual(["Company"]);
+  });
 });

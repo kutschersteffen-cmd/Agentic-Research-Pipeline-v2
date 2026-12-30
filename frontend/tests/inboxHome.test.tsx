@@ -2,7 +2,7 @@
 // Home and the Inbox (spec home-inbox-tasks, slice 2). The server is a small stand-in with one theme of three companies.
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { AppEntry } from "../src/App";
@@ -30,7 +30,7 @@ const UNCLEAR = [{ verb: "change", label: "Belongs", reason: true, value: "Belon
 const NAMES = ["Alpha", "Beta", "Gamma"];
 
 type Posted = { path: string; body: Record<string, unknown> };
-type Fake = { you: InboxTask[]; waiting: InboxTask[]; runs: RunManifest[]; portfolios: unknown[]; parts: TaskPart[]; done: Record<string, unknown>[]; posted: Posted[]; fail: Partial<Record<string, () => Response>>; part: Partial<InboxPart>; signedIn: string };
+type Fake = { you: InboxTask[]; waiting: InboxTask[]; runs: RunManifest[]; portfolios: unknown[]; parts: TaskPart[]; done: Record<string, unknown>[]; posted: Posted[]; fail: Partial<Record<string, () => Response | Promise<Response>>>; part: Partial<InboxPart>; signedIn: string };
 let server: Fake;
 
 function decided(body: Record<string, unknown>) {
@@ -72,6 +72,7 @@ function answer(path: string, query: URLSearchParams, body: Record<string, unkno
     server.done = server.done.filter((d) => d.key !== body.key);
     return json(null, 204);
   }
+  if (path === "/api/agent/turns") return json({ turn_id: "t1", thread_id: "th1", status: "done", question: body.question, narrative: "Page 3 names them." });
   if (path === "/api/inbox/withdraw") {
     server.waiting = server.waiting.filter((t) => t.id !== body.task);
     return json(null, 204);
@@ -85,7 +86,7 @@ function InboxAt() {
   return <><Inbox search={search} /><output data-testid="address">{search}</output></>;
 }
 const shown = vi.fn();
-function Harness({ search }: { search: string }) {
+function Harness({ search, closed = false }: { search: string; closed?: boolean }) {
   const [sel, setSel] = useState<PanelSelection | null>(null);
   const [queries] = useState(createQueryClient);
   useEffect(() => { // what App does after a decision
@@ -99,7 +100,7 @@ function Harness({ search }: { search: string }) {
         <PanelShowContext.Provider value={shown}>
           <MemoryRouter initialEntries={[`/inbox${search}`]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
-        <aside className="ctx-panel" aria-label="Panel"><h1>{sel?.title}</h1>{sel?.panes?.map((p) => <div key={p.id}>{p.content}</div>)}{sel?.actions}</aside>
+        <aside className="ctx-panel" aria-label="Panel">{!closed && <><h1>{sel?.title}</h1>{sel?.panes?.map((p) => <div key={p.id}>{p.content}</div>)}{sel?.actions}</>}</aside>
       </PanelSelectionContext.Provider>
     </QueryClientProvider>
   );
@@ -113,7 +114,7 @@ const ready = (name: string) => waitFor(() => {
   expect(button.disabled).toBe(false);
   return button;
 });
-const rows = () => [...document.querySelectorAll<HTMLElement>(".inbox-table tbody tr")];
+const rows = () => [...document.querySelectorAll<HTMLElement>(".inbox-table tbody tr:not(.ibx-when)")];
 const row = (text: string) => rows().find((r) => r.textContent?.includes(text))!;
 const chosen = () => rows().filter((r) => r.getAttribute("aria-selected") === "true").map((r) => r.querySelector("b")!.textContent);
 const decisions = () => server.posted.filter((p) => p.path === "/api/inbox/decisions").map((p) => p.body);
@@ -639,4 +640,146 @@ describe("the review addresses", () => {
     expect(["#/review", "#/review/extraction/r1", "#/review/identity/r2", "#/tape", "#/review/theme/r3", "#/review/transition_plan/r4"].map(redirectHash))
       .toEqual(["#/inbox", "#/argus/review/r1", "#/inbox", "#/inbox", "#/theme/r3", "#/argus/review/r4"]);
   });
+});
+
+describe("the Inbox by time, and what is only to know", () => {
+  const groups = () => [...document.querySelectorAll(".ibx-when")].map((g) => g.textContent);
+  it("has a heading for each time, none where all came at the same one, and none when it is sorted by what is open", async () => {
+    server.you = [{ ...HEAT, since: new Date(NOW.getTime() - 60_000).toISOString() }, task("B")];
+    inbox();
+    await waitFor(() => expect(groups()).toEqual(["Last hour", "Yesterday"]));
+    fireEvent.click(screen.getByRole("button", { name: "Most open" }));
+    expect(groups()).toEqual([]);
+  });
+  it("lists the runs since yesterday with how far they are, and opens one", async () => {
+    server.runs = [run("R1", { status: "running", completed_count: 25 }), run("R2", { completed_count: 40 }), run("R3", { updated_at: "2026-12-01T08:00:00Z" })];
+    inbox("?tab=info");
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(groups()).toEqual(["Running now", "Last hour"]);
+    expect(rows()[0].textContent).toContain("25 of 40 companies");
+    expect(rows()[0].querySelector(".ui-ring")).toBeTruthy();
+    fireEvent.click(rows()[0]);
+    await waitFor(() => expect(address()).toBe("")); // it moved to the run; the panel has nothing to show
+    expect(shown).not.toHaveBeenCalled();
+  });
+});
+
+it("ARP answers a question about a part under it; nothing is decided", async () => {
+  await openHeat();
+  fireEvent.change(await panel().findByLabelText("Your question about this"), { target: { value: "Which page?" } });
+  fireEvent.click(panel().getByRole("button", { name: "Ask" }));
+  expect(await panel().findByText("Page 3 names them.")).toBeTruthy();
+  expect(panel().getByText("Which page?")).toBeTruthy();
+  expect(panel().getByRole("link", { name: "Open the chat" }).getAttribute("href")).toBe("#/agent/chat/th1");
+  expect(server.posted.find((x) => x.path === "/api/agent/turns")!.body.question).toBe("About “Alpha” (Heat pumps): Which page?");
+  expect(decisions()).toEqual([]);
+});
+
+it("ARP says that it is still working when the answer takes longer", async () => {
+  await openHeat();
+  server.fail["/api/agent/turns"] = () => json({ turn_id: "t1", thread_id: "th1", status: "running", route: "code", question: "Q", narrative: null });
+  fireEvent.change(await panel().findByLabelText("Your question about this"), { target: { value: "How many?" } });
+  fireEvent.click(panel().getByRole("button", { name: "Ask" }));
+  expect(await panel().findByText("ARP is still working on it. The answer comes in the chat.")).toBeTruthy();
+});
+
+describe("collecting", () => {
+  const tick = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name: new RegExp(`^Approve ${name}, `) });
+  it("ticks only what was opened, approves it with its state, and takes it back", async () => {
+    await openHeat();
+    fireEvent.click(await panel().findByRole("button", { name: "Show as a list" }));
+    await waitFor(() => expect(tick("Alpha").disabled).toBe(false));
+    expect(tick("Gamma").disabled).toBe(true); // nobody decides what they do not see
+    if (!tick("Alpha").checked) fireEvent.click(tick("Alpha"));
+    const go = screen.getByRole("button", { name: "Hold to approve 1" });
+    fireEvent.click(go);
+    expect(decisions()).toEqual([]);
+    fireEvent.click(go);
+    await waitFor(() => expect(decisions()).toEqual([{ task: T, key: "Alpha", etag: "E0", verb: "approve", reason: "" }]));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(server.posted.some((x) => x.path === "/api/inbox/reopen" && x.body.key === "Alpha")).toBe(true));
+  });
+
+  const pause = (ms = 700) => act(() => new Promise<void>((done) => { setTimeout(done, ms); }));
+  const sure = () => { server.parts = server.parts.map((p) => ({ ...p, cells: [p.key, "Belongs", "90 %"] })); };
+  /** The list of parts with Alpha ticked by itself; its panel can be closed. */
+  async function ticked() {
+    sure();
+    const view = inbox(`?task=${T}`);
+    fireEvent.click(await panel().findByRole("button", { name: "Show as a list" }));
+    await waitFor(() => expect(tick("Alpha").checked).toBe(true));
+    return { close: () => view.rerender(<Harness search="" closed />), reopen: () => view.rerender(<Harness search="" />) };
+  }
+  const hold = (name: string) => { const go = screen.getByRole("button", { name }); fireEvent.click(go); fireEvent.click(go); };
+  const reread = () => act(async () => { window.dispatchEvent(new Event("arp:decided")); });
+
+  it("does not count a part as read while the panel is closed", async () => {
+    const { close, reopen } = await ticked();
+    close();
+    fireEvent.click(row("Gamma"));
+    await pause();
+    expect([tick("Gamma").checked, tick("Gamma").disabled]).toEqual([false, true]);
+    reopen();
+    await waitFor(() => expect(tick("Gamma").checked).toBe(true));
+  });
+  it("sends the state that was read, not a newer one that came behind a closed panel", async () => {
+    const { close } = await ticked();
+    close();
+    server.part = { etag: "NEW" };
+    await reread();
+    await pause();
+    hold("Hold to approve 1");
+    await waitFor(() => expect(decisions()).toEqual([expect.objectContaining({ key: "Alpha", etag: "E0" })]));
+  });
+  it("takes the tick away when the part comes in another state", async () => {
+    await ticked();
+    server.part = { etag: "NEW" };
+    await reread();
+    await waitFor(() => expect(tick("Alpha").checked).toBe(false));
+    await pause();
+    expect([tick("Alpha").checked, tick("Alpha").disabled]).toEqual([false, false]); // read again, but the person ticks it
+  });
+  it("a refused part has to be read again and is not ticked by itself", async () => {
+    await ticked();
+    server.fail["/api/inbox/decisions"] = () => { server.part = { etag: "NEW" }; return json({ detail: "It changed meanwhile" }, 409); };
+    hold("Hold to approve 1");
+    expect((await screen.findByRole("alert")).textContent).toContain("It changed meanwhile");
+    expect(screen.getByText("None approved.")).toBeTruthy();
+    await pause();
+    expect([tick("Alpha").checked, tick("Alpha").disabled]).toEqual([false, false]);
+  });
+  it("keeps the result with its own task when the person goes on meanwhile", async () => {
+    await ticked();
+    let come = () => {};
+    server.fail["/api/inbox/decisions"] = async () => { await new Promise<void>((done) => { come = done; }); return json({ label: "Approved", reopen: true, waiting: false, note: null, at: "2026-12-23T09:00:00Z" }); };
+    hold("Hold to approve 1");
+    fireEvent.click(await screen.findByRole("button", { name: "Back to all tasks" }));
+    fireEvent.click(row("Task B"));
+    await waitFor(() => expect(address()).toContain("task=B"));
+    await act(async () => come());
+    await pause();
+    expect(screen.queryByText(/approved\.$/)).toBeNull();
+    fireEvent.click(row("Heat pumps"));
+    fireEvent.click(await panel().findByRole("button", { name: "Show as a list" }));
+    expect(await screen.findByText("1 approved.")).toBeTruthy();
+  });
+  it("says when a second person confirms, and what Undo cannot take back", async () => {
+    await ticked();
+    fireEvent.click(row("Gamma"));
+    await waitFor(() => expect(tick("Gamma").checked).toBe(true));
+    let sent = 0;
+    server.fail["/api/inbox/decisions"] = () => json({ label: "Approved", reopen: sent++ > 0, waiting: sent === 1, note: null, at: "2026-12-23T09:00:00Z" });
+    hold("Hold to approve 2");
+    expect(await screen.findByText("2 approved, 1 of them waits for a second person.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("No way back for: Alpha. The others are open again.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+});
+
+it("has no time headings where due dates lead, since the server puts these first", async () => {
+  server.you = [{ ...HEAT, due: "2026-12-29", since: "2026-12-01T08:00:00Z" }, task("B", { since: NOW.toISOString() })];
+  inbox();
+  await waitFor(() => expect(rows()).toHaveLength(2));
+  expect(document.querySelector(".ibx-when")).toBeNull();
 });
