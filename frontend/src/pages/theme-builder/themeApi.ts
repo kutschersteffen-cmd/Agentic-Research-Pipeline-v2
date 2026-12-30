@@ -15,6 +15,8 @@ export type ThemeStudy = Schemas["ThemeStudy"];
 export type ThemeCompanies = Schemas["ThemeCompanies"];
 export type RunView = Schemas["RunView"];
 export type CompanyRating = Schemas["CompanyRating"];
+export type Stages = Schemas["Stages"];
+export type StageCompany = Schemas["StageCompany"];
 export type CompanyReading = Schemas["CompanyReading"];
 
 /** Why no model read a company's report. Its rating is None because the search found nothing, not because a model judged it. */
@@ -97,6 +99,13 @@ export const useRatings = (t: ThemeRef, submission: string | null | undefined) =
     queryKey: ["theme-builder", "ratings", t.taxonomyId, t.version, submission ?? ""],
     placeholderData: (before, query) => (query?.queryKey[2] === t.taxonomyId && query.queryKey[3] === t.version ? before : undefined),
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/ratings", { params: at(t) })),
+  });
+
+/** How the list came about: at which stage each company of the run stopped, and why; null without a run. */
+export const useStages = (t: ThemeRef) =>
+  useQuery({
+    queryKey: ["theme-builder", "stages", t.taxonomyId, t.version],
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/stages", { params: at(t) })),
   });
 
 /** What the run read in the company's report; null without a reading. Not asked for a rating that has none. */
