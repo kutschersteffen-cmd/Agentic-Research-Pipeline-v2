@@ -1222,7 +1222,7 @@ describe("step 5, Results, how the list came about", () => {
     expect(report.textContent).toBe("9 not checkedNo report found: 6No usable current report: 2Reading failed: 1");
     expect(screen.queryAllByRole("button", { name: /None dropped out/ }).length).toBe(0);
     expect(screen.getByRole("button", { name: /Pure play/ }).textContent).toBe("1 Pure play");
-    expect(screen.getByRole("button", { name: /Minor/ }).textContent).toBe("2Minor");
+    expect(screen.getByRole("button", { name: /Minor/ }).textContent).toBe("2 Minor");
     expect(screen.getByRole("button", { name: /Needs you/ }).textContent).toBe("1 Needs you");
     expect(screen.queryByRole("button", { name: /Significant/ })).toBeNull();
     expect(screen.queryByText(/pass your filters/)).toBeNull();
