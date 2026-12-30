@@ -3,6 +3,7 @@ today; from the moment it is sent for reading a report says what was frozen then
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 from uuid import uuid4
 
@@ -28,14 +29,32 @@ from arp.domains.stewardiq.desk.report_document import (
 )
 from arp.domains.stewardiq.desk.report_record import ReportFigures, ReportRecord, held_in, named_engagements, report_record
 from arp.domains.stewardiq.desk.report_sections import BEFORE_PARTS, SECTIONS, Kind
-from arp.domains.stewardiq.desk.uk_code import CodeView, PartRhythm, Signature, StoredCode, started_from, view, with_rhythms
-from arp.domains.stewardiq.desk.uk_code_record import code_texts, votes_of
+from arp.domains.stewardiq.desk.uk_code import (
+    CodeView,
+    Drafting,
+    PartRhythm,
+    Signature,
+    StoredCode,
+    known,
+    started_from,
+    view,
+    with_rhythms,
+)
+from arp.domains.stewardiq.desk.uk_code_record import ai_use, code_texts, votes_of
 from arp.domains.stewardiq.voice.report import VoiceReport, voice_report
 from arp.domains.stewardiq.war_room import _rows
+from arp.job_runtime.jobs import job_alive
 
 NAMESPACE = "engagement_reports"
 AUDIENCES: dict[Kind, str] = {"uk_code": "Financial Reporting Council", "icswg": "Investment consultants", "annual": "Public"}
 NO_HOLDINGS = "You may not see holdings."
+WRITING = "ARP is writing this draft."
+STOP_FIRST = f"{WRITING} Stop it first."
+DRAFT_STEPS = ["Read the last report", "Write the texts that change every year"]
+
+
+class DraftStopped(Exception):
+    """The job may not write any more: a person stopped it, or another one took its place."""
 
 
 class NewReport(BaseModel):
@@ -70,9 +89,10 @@ class ChangedReport(BaseModel):
     due: date | None = None
     rhythms: list[PartRhythm] | None = None
     eligible_items: int | None = Field(None, ge=1)
+    checked: list[str] | None = None  # parts whose text ARP wrote or found, and the caller checked
 
     def changes_code(self) -> bool:
-        return bool(self.rhythms) or "eligible_items" in self.model_fields_set
+        return bool(self.rhythms) or bool(self.checked) or "eligible_items" in self.model_fields_set
 
 
 class ReportSignatureIn(Signature):
@@ -175,7 +195,7 @@ class Reports:
         if body.changes_code():
             code = self._changed_code(self._stored(report_id), body)
             more["code"] = code  # of the version the caller saw, or `change` refuses it
-        return self._update(report_id, lambda r: document.change(r, body.version, by, texts, **more))
+        return self._update(report_id, lambda r: document.change(self._idle(r), body.version, by, texts, **more))
 
     def _changed_code(self, r: StoredReport, body: ChangedReport) -> StoredCode | None:
         if r.kind != "uk_code":
@@ -183,6 +203,9 @@ class Reports:
         if r.code is None:
             return None  # sent before the UK Code had parts: the change itself is refused
         code = with_rhythms(r.code, body.rhythms or [])
+        if body.checked:
+            known(body.checked)
+            code = code.confirmed(body.checked, set(r.texts))
         if "eligible_items" not in body.model_fields_set:
             return code
         voted = votes_of(self.dsn, r.year).voted
@@ -194,7 +217,7 @@ class Reports:
         """Freezes what the reader sees."""
         shown = self.get(report_id)
         frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies, voice=shown.voice, code=shown.code)
-        return self._update(report_id, lambda r: document.send_for_reading(r, version, shown.open_points, frozen))
+        return self._update(report_id, lambda r: document.send_for_reading(self._idle(r), version, shown.open_points, frozen))
 
     def approve(self, report_id: str, version: int, by: str, role: str, approves_own: bool) -> DeskReport:
         with transaction(self.dsn) as session:
@@ -231,8 +254,39 @@ class Reports:
 
     def delete(self, report_id: str) -> None:
         self._stored(report_id)
-        if not self._repo.delete_if(report_id, lambda doc: doc["state"] == "draft"):
+        if not self._repo.delete_if(report_id, lambda doc: self._idle(StoredReport.model_validate(doc)).state == "draft"):
             raise DeskError(409, "Only a draft can be deleted.")
+
+    def draft(self, report_id: str, version: int, by: str, start: Callable[[], str]) -> DeskReport:
+        """`start` queues the job and names its run. The job's first step waits for the lock this holds."""
+        return self._update(report_id, lambda r: document.begin_draft(self._idle(r, WRITING), version, by, start))
+
+    def stop(self, report_id: str, cancel: Callable[[str], object]) -> DeskReport:
+        """What is written stays; `write` refuses what the job still brings."""
+        job = self._stored(report_id).job
+        if job is None:
+            return self.get(report_id)
+        shown = self._update(report_id, lambda r: r if r.job is None or r.job.run_id != job.run_id else document.at_step(r, None))
+        cancel(job.run_id)
+        return shown
+
+    def write(self, report_id: str, run_id: str, step: Callable[[StoredReport], StoredReport]) -> StoredReport:
+        """One step of the job of `run_id`."""
+        def apply(stored: dict | None) -> dict:
+            report = stored and StoredReport.model_validate(stored)
+            if not report or report.job is None or report.job.run_id != run_id:
+                raise DraftStopped
+            return step(report).model_dump(mode="json")
+
+        return StoredReport.model_validate(self._repo.update(report_id, apply))
+
+    def _idle(self, r: StoredReport, refusal: str = STOP_FIRST) -> StoredReport:
+        if self._writing(r):
+            raise DeskError(409, refusal)
+        return r.model_copy(update={"job": None})
+
+    def _writing(self, r: StoredReport) -> bool:
+        return r.job is not None and job_alive(self.dsn, r.job.run_id)
 
     def _add(self, report: StoredReport) -> DeskReport:
         report_id = uuid4().hex
@@ -264,15 +318,23 @@ class Reports:
             texts, figures = document.texts_of(r, record.texts), record.figures
             points = document.open_points(r, record.texts, cases, names_told(r, sources, self._not_to_be_named(r)))
             voice = self._voice(r) if r.kind == "voice" else None
-            code = view(r.code, texts) if r.code else None
+            code = self._code(r, texts) if r.code else None
         shown = {"open_points": points, "sections": _sections(r, texts, code), "figures": figures, "case_studies": cases, "voice": voice, "code": code}
         return DeskReport(id=report_id, **shown, **r.model_dump(include=DeskReport.model_fields.keys() - {"id", *shown}))
+
+    def _code(self, r: StoredReport, texts: dict[str, str]) -> CodeView:
+        shown = view(r.code, texts, document.unchecked_parts(r))
+        writing = self._writing(r)
+        return shown.model_copy(update={
+            "drafting": Drafting(steps=DRAFT_STEPS, at=r.job.at) if writing else None, "draft_failed": r.job is not None and not writing})
 
     def _record(self, r: StoredReport) -> ReportRecord:
         record = report_record(self.dsn, r.year, r.portfolio_ids, only_allowed_names=r.kind in document.PUBLIC)
         if r.code is None:
             return record
-        return record._replace(texts=record.texts | code_texts(r.year, votes_of(self.dsn, r.year), record.figures, r.code.eligible_items))
+        texts = code_texts(r.year, votes_of(self.dsn, r.year), record.figures, r.code.eligible_items)
+        texts["ai_use"] = ai_use(len(r.code.drafted), all_checked=not document.unchecked_parts(r))
+        return record._replace(texts=record.texts | texts)
 
     def _voice(self, r: StoredReport) -> VoiceReport:
         return voice_report(self.dsn, r.year, held_in(self.dsn, r.year, r.portfolio_ids), named_engagements(self.dsn))

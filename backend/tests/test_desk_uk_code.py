@@ -115,6 +115,24 @@ def test_what_follows_the_record_never_takes_last_years_figures(db, api):  # noq
 
 
 @needs_pg
+def test_a_report_approved_before_arp_drafted_can_still_be_read(db, api):  # noqa: F811
+    """What later slices add to `code` is not in the reports frozen before them."""
+    report = _last_year(api, approach="Our approach.")
+    repo = JsonDocumentRepo(db, NAMESPACE)
+    stored = repo.get(report["id"])
+    added = {"unchecked", "sources", "own_words_pct"}
+    stored["frozen"]["code"]["parts"] = [{k: v for k, v in part.items() if k not in added} for part in stored["frozen"]["code"]["parts"]]
+    for key in ("drafting", "draft_failed"):
+        del stored["frozen"]["code"][key]
+    for key in ("drafted", "found"):
+        del stored["code"][key]
+    del stored["job"]
+    repo.put(report["id"], stored)
+    assert api("GET", f"/reports/{report['id']}")["code"] == report["code"]
+    assert _part(_new(api), "approach")["last"]["text"] == "Our approach."
+
+
+@needs_pg
 def test_a_kept_text_names_no_company_that_took_back_its_yes(db, api, one, x):  # noqa: F811
     _name(db, one.id, "named", released="named")
     _last_year(api, approach="We met Company X.")

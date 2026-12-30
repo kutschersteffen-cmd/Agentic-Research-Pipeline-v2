@@ -36844,7 +36844,7 @@
       "title": "Segment"
      },
      "source": {
-      "$ref": "#/components/schemas/TextSource",
+      "$ref": "#/components/schemas/arp__domains__argus__involvement__model__TextSource",
       "default": {}
      },
      "text": {
@@ -37115,7 +37115,7 @@
     "title": "RevenueAmount",
     "type": "object"
    },
-   "TextSource": {
+   "arp__domains__argus__involvement__model__TextSource": {
     "description": "Where a text stands. `doc_year` is the financial year the document reports on, None when it is unknown.",
     "properties": {
      "doc_id": {
@@ -59472,6 +59472,96 @@
     "title": "ReportCase",
     "type": "object"
    },
+   "ReportDocumentLine": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "from": {
+      "enum": [
+       "report",
+       "rfp"
+      ],
+      "title": "From",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "last_report",
+         "statement",
+         "policy",
+         "activity",
+         "other"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "uploaded_by": {
+      "title": "Uploaded By",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "day",
+     "pages",
+     "uploaded_by",
+     "from"
+    ],
+    "title": "ReportDocumentLine",
+    "type": "object"
+   },
+   "ReportDocuments": {
+    "properties": {
+     "approved_answers": {
+      "title": "Approved Answers",
+      "type": "integer"
+     },
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/ReportDocumentLine"
+      },
+      "title": "Documents",
+      "type": "array"
+     }
+    },
+    "required": [
+     "documents",
+     "approved_answers"
+    ],
+    "title": "ReportDocuments",
+    "type": "object"
+   },
    "ReportFigures": {
     "description": "Engagements with an answered contact in the year, as everywhere on the desk.",
     "properties": {
@@ -59567,6 +59657,20 @@
        }
       ],
       "title": "Case Studies"
+     },
+     "checked": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked"
      },
      "due": {
       "anyOf": [
@@ -60567,6 +60671,17 @@
        }
       ]
      },
+     "own_words_pct": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own Words Pct"
+     },
      "question": {
       "title": "Question",
       "type": "string"
@@ -60597,9 +60712,22 @@
       "title": "Segments",
       "type": "array"
      },
+     "sources": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/arp__domains__stewardiq__desk__uk_code__TextSource"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
      "title": {
       "title": "Title",
       "type": "string"
+     },
+     "unchecked": {
+      "default": false,
+      "title": "Unchecked",
+      "type": "boolean"
      }
     },
     "required": [
@@ -60619,6 +60747,21 @@
    "CodeView": {
     "description": "What the page shows of a report under the UK Code beside its texts.",
     "properties": {
+     "draft_failed": {
+      "default": false,
+      "title": "Draft Failed",
+      "type": "boolean"
+     },
+     "drafting": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Drafting"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "eligible_items": {
       "anyOf": [
        {
@@ -60662,6 +60805,27 @@
      "signature"
     ],
     "title": "CodeView",
+    "type": "object"
+   },
+   "Drafting": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "integer"
+     },
+     "steps": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "steps",
+     "at"
+    ],
+    "title": "Drafting",
     "type": "object"
    },
    "LastText": {
@@ -60774,6 +60938,64 @@
      "role"
     ],
     "title": "Signature",
+    "type": "object"
+   },
+   "arp__domains__stewardiq__desk__uk_code__TextSource": {
+    "description": "What a text ARP drafted rests on, as it stood on the day of the draft.",
+    "properties": {
+     "kind": {
+      "enum": [
+       "entry",
+       "document",
+       "figure",
+       "case_study"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "place": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "kind",
+     "title"
+    ],
+    "title": "TextSource",
     "type": "object"
    },
    "GapIn": {
@@ -89681,6 +89903,39 @@
     "title": "Body_upload_project_document_api_argus_projects__project_id__documents_post",
     "type": "object"
    },
+   "Body_upload_report_document_api_engagement_desk_report_documents_post": {
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "last_report",
+       "statement",
+       "policy",
+       "activity",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file",
+     "kind",
+     "day"
+    ],
+    "title": "Body_upload_report_document_api_engagement_desk_report_documents_post",
+    "type": "object"
+   },
    "Body_upload_source_api_benchmarks__benchmark_id__source_post": {
     "properties": {
      "file": {
@@ -111200,6 +111455,101 @@
     ]
    }
   },
+  "/api/engagement/desk/report-documents": {
+   "get": {
+    "operationId": "list_report_documents_api_engagement_desk_report_documents_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportDocuments"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Report Documents",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "upload_report_document_api_engagement_desk_report_documents_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_report_document_api_engagement_desk_report_documents_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportDocumentLine"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upload Report Document",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/report-documents/{document_id}": {
+   "delete": {
+    "operationId": "delete_report_document_api_engagement_desk_report_documents__document_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "document_id",
+      "required": true,
+      "schema": {
+       "title": "Document Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Report Document",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/reports": {
    "get": {
     "operationId": "list_reports_api_engagement_desk_reports_get",
@@ -111436,6 +111786,101 @@
      }
     },
     "summary": "Approve Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/draft": {
+   "post": {
+    "description": "ARP writes what is open or unchecked; `code.drafting` says how far it is.",
+    "operationId": "draft_report_api_engagement_desk_reports__report_id__draft_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeenReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/draft/stop": {
+   "post": {
+    "operationId": "stop_report_draft_api_engagement_desk_reports__report_id__draft_stop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop Report Draft",
     "tags": [
      "engagement"
     ]

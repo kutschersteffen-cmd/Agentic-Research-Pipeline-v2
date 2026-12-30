@@ -3,13 +3,14 @@ functions; `reports.py` loads what they need and stores what they return."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, StringConstraints, model_validator
 
 from arp.domains.stewardiq.desk.lists import STALE, DeskError
 from arp.domains.stewardiq.desk.report_sections import SECTIONS, Kind
-from arp.domains.stewardiq.desk.uk_code import CodeView, Signature, StoredCode
+from arp.domains.stewardiq.desk.uk_code import PARTS, CodeView, Drafted, LastText, Signature, StoredCode, TextSource
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval
 from arp.domains.stewardiq.voice.report import VoiceReport
 from arp.schemas.common import now_iso
@@ -47,6 +48,13 @@ class Frozen(BaseModel):
     code: CodeView | None = None  # null in a report sent before the UK Code had parts
 
 
+class Job(BaseModel):
+    """ARP writes this draft. It stays when the job ends without a result: a dead job is told from a running one by its run."""
+
+    run_id: str
+    at: int = 0  # the step it is on
+
+
 class StoredReport(BaseModel):
     version: int = 1
     kind: Kind
@@ -64,6 +72,7 @@ class StoredReport(BaseModel):
     approved_at: str | None = None
     frozen: Frozen | None = None
     code: StoredCode | None = None  # of the kind `uk_code` only
+    job: Job | None = None  # of a draft of the kind `uk_code` only
 
     @model_validator(mode="after")
     def _with_code(self) -> StoredReport:
@@ -90,15 +99,23 @@ def texts_of(report: StoredReport, record: dict[str, str | None]) -> dict[str, s
     return {s.key: report.texts.get(s.key) or (s.follows_record and record.get(s.key)) or told.get(s.key, "") for s in SECTIONS[report.kind]}
 
 
+def unchecked_parts(report: StoredReport) -> list[str]:
+    """The parts whose text ARP wrote or found in a document, and nobody checked yet."""
+    return [k for k in PARTS if report.code.unchecked(k, k in report.texts)] if report.code else []
+
+
 def open_points(report: StoredReport, record: dict[str, str | None], cases: list[ReportCase], names: list[str]) -> list[OpenPoint]:
     """`names` are the companies its texts name but may not."""
     texts = texts_of(report, record)
-    missing = [OpenPoint(section=s.key, question=s.question, proposal=record.get(s.key)) for s in SECTIONS[report.kind] if not texts[s.key]]
+    asked_of = {k: "ARP wrote this text. Check it." if k in report.texts else f"This text comes from {report.code.last_texts[k].source}. Check it."
+                for k in unchecked_parts(report)}
+    points = [OpenPoint(section=s.key, question=asked_of.get(s.key, s.question), proposal=None if s.key in asked_of else record.get(s.key))
+              for s in SECTIONS[report.kind] if not texts[s.key] or s.key in asked_of]
     asked = CASES_ASKED.get(report.kind, 0)
     about_cases = [f"{asked} case studies are needed, {len(cases)} picked."] if len(cases) < asked else []
     about_cases += [f"The case study of {c.company} is not released." for c in cases if not c.released]
     about_cases += [f"A text names {name}, but its case study is shown without its name." for name in names]
-    return missing + [OpenPoint(section="case_studies", question=q) for q in about_cases]
+    return points + [OpenPoint(section="case_studies", question=q) for q in about_cases]
 
 
 def change(report: StoredReport, version: int, by: str, texts: dict[str, str], **more) -> StoredReport:
@@ -107,7 +124,43 @@ def change(report: StoredReport, version: int, by: str, texts: dict[str, str], *
     if unknown := set(texts) - {s.key for s in SECTIONS[report.kind]}:
         raise DeskError(422, f"This report has no section {min(unknown)}.")
     written = {k: t for k, t in {**report.texts, **texts}.items() if t}
+    if code := more.get("code", report.code):
+        more["code"] = code.written(texts)
     return _next(report, texts=written, authors=[*report.authors, *({by} - {*report.authors})], sent_back=None, **more)
+
+
+def begin_draft(report: StoredReport, version: int, by: str, start: Callable[[], str]) -> StoredReport:
+    """`start` queues the job and names its run; it is asked last, when nothing speaks against the draft."""
+    if report.kind != "uk_code":
+        raise DeskError(422, "Only the UK Stewardship Code report is drafted by ARP.")
+    _expect(report, version, "draft")
+    return _next(report, authors=[*report.authors, *({by} - {*report.authors})], job=Job(run_id=start()))
+
+
+def to_draft(report: StoredReport) -> list[str]:
+    """The parts ARP may write: nobody wrote or checked them, and nothing stands there from the record or the last report."""
+    code = report.code
+    return [s.key for s in SECTIONS[report.kind] if not s.by_person and not s.follows_record
+            and (s.key not in report.texts or code.unchecked(s.key, True)) and code.kept_text(s.key) is None]
+
+
+def with_draft(report: StoredReport, key: str, text: str, sources: list[TextSource]) -> StoredReport:
+    if key not in to_draft(report):
+        return report
+    drafted = {**report.code.drafted, key: Drafted(sources=sources)}
+    return _next(report, texts={**report.texts, key: text}, code=report.code.model_copy(update={"drafted": drafted}))
+
+
+def with_last_text(report: StoredReport, key: str, last: LastText) -> StoredReport:
+    code = report.code
+    if key in code.last_texts:
+        return report
+    return _next(report, code=code.model_copy(update={"last_texts": {**code.last_texts, key: last}, "found": [*code.found, key]}))
+
+
+def at_step(report: StoredReport, at: int | None) -> StoredReport:
+    """`None`: the job is over."""
+    return _next(report, job=None if at is None else report.job.model_copy(update={"at": at}))
 
 
 def send_for_reading(report: StoredReport, version: int, points: list[OpenPoint], frozen: Frozen) -> StoredReport:

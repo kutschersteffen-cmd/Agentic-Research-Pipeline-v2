@@ -4,6 +4,7 @@ functions; `reports.py` loads and stores."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date
 from typing import Annotated, Literal
 
@@ -30,11 +31,30 @@ class Signature(BaseModel):
     role: Literal["Chair", "Chief Executive", "Chief Investment Officer"]
 
 
+class TextSource(BaseModel):
+    """What a text ARP drafted rests on, as it stood on the day of the draft."""
+
+    kind: Literal["entry", "document", "figure", "case_study"]
+    title: str
+    place: str | None = None  # the page, or the day of a figure or an approved answer
+    quote: str | None = None
+    value: str | None = None  # of a figure
+
+
+class Drafted(BaseModel):
+    """A text that began as a draft by ARP, also after a person edited it."""
+
+    sources: list[TextSource]
+    checked: bool = False
+
+
 class StoredCode(BaseModel):
     rhythms: dict[str, Rhythm] = {}  # what a person chose instead of the proposal
     last_texts: dict[str, LastText] = {}
     eligible_items: int | None = None  # the items we could have voted on: no source knows them, a person enters them
     signature: Signature | None = None
+    drafted: dict[str, Drafted] = {}
+    found: list[str] = []  # last texts ARP found in a document and nobody checked yet
 
     def rhythm(self, key: str) -> Rhythm:
         return self.rhythms.get(key, PARTS[key].rhythm)
@@ -44,6 +64,20 @@ class StoredCode(BaseModel):
         never keeps it: last year's figures are not this year's."""
         last = self.last_texts.get(key)
         return last.text if last and not PARTS[key].follows_record and self.rhythm(key) == "on_change" else None
+
+    def unchecked(self, key: str, stored: bool) -> bool:
+        """`stored`: the report has a text of its own here; else its text is the last one."""
+        return (key in self.drafted and not self.drafted[key].checked) if stored else key in self.found and self.kept_text(key) is not None
+
+    def written(self, texts: dict[str, str]) -> StoredCode:
+        """A person wrote these texts, which settles them; an empty one is no draft by ARP any more."""
+        kept = {k: d.model_copy(update={"checked": True}) if k in texts else d for k, d in self.drafted.items() if texts.get(k, "-")}
+        return self.model_copy(update={"drafted": kept})
+
+    def confirmed(self, keys: list[str], stored: set[str]) -> StoredCode:
+        """A person checked the texts of these parts as they are."""
+        marked = {k: d.model_copy(update={"checked": True}) if k in stored & {*keys} else d for k, d in self.drafted.items()}
+        return self.model_copy(update={"drafted": marked, "found": [k for k in self.found if k in stored or k not in keys]})
 
 
 class PartRhythm(BaseModel):
@@ -70,9 +104,17 @@ class CodePart(BaseModel):
     rhythm: Rhythm
     follows_record: bool  # written from the record of the year, so it has no rhythm to choose
     kept: bool  # its text is the last one, unchanged
+    unchecked: bool = False  # ARP wrote or found it and nobody checked it
     last: LastText | None
     segments: list[Segment]  # the last text and this one, word by word; empty without both
     same_pct: int | None
+    sources: list[TextSource] = []
+    own_words_pct: int | None = None  # the words of the text that stand in its quotes or in the last text; null without sources
+
+
+class Drafting(BaseModel):
+    steps: list[str]
+    at: int  # the step ARP is on
 
 
 class CodeView(BaseModel):
@@ -82,6 +124,8 @@ class CodeView(BaseModel):
     parts: list[CodePart]
     eligible_items: int | None
     signature: Signature | None
+    drafting: Drafting | None = None  # while ARP writes
+    draft_failed: bool = False  # the last draft ended without a text
 
 
 def started_from(earlier: tuple[str, dict[str, str], StoredCode | None] | None) -> StoredCode:
@@ -94,22 +138,35 @@ def started_from(earlier: tuple[str, dict[str, str], StoredCode | None] | None) 
 
 
 def with_rhythms(code: StoredCode, chosen: list[PartRhythm]) -> StoredCode:
-    if unknown := {c.key for c in chosen} - PARTS.keys():
-        raise DeskError(422, f"This report has no section {min(unknown)}.")
+    known(c.key for c in chosen)
     if bound := [c.key for c in chosen if PARTS[c.key].follows_record]:
         raise DeskError(422, f"{PARTS[bound[0]].title} follows the record, so it is written every year.")
     return code.model_copy(update={"rhythms": {**code.rhythms, **{c.key: c.rhythm for c in chosen}}})
 
 
-def view(code: StoredCode, texts: dict[str, str]) -> CodeView:
+def known(keys: Iterable[str]) -> None:
+    if unknown := {*keys} - PARTS.keys():
+        raise DeskError(422, f"This report has no section {min(unknown)}.")
+
+
+def view(code: StoredCode, texts: dict[str, str], unchecked: list[str]) -> CodeView:
     groups = [CodeGroup(key=s.key, title=s.title, short=s.short, parts=[p.key for p in s.parts]) for s in UK_CODE]
-    return CodeView(sections=groups, parts=[_part(code, key, texts[key]) for key in PARTS], eligible_items=code.eligible_items, signature=code.signature)
+    parts = [_part(code, key, texts[key], key in unchecked) for key in PARTS]
+    return CodeView(sections=groups, parts=parts, eligible_items=code.eligible_items, signature=code.signature)
 
 
-def _part(code: StoredCode, key: str, text: str) -> CodePart:
+def _part(code: StoredCode, key: str, text: str, unchecked: bool) -> CodePart:
     last = code.last_texts.get(key)
     segments, same = compare(last.text, text) if last and text else ([], None)
+    sources = code.drafted[key].sources if key in code.drafted else []
     return CodePart(
         key=key, title=PARTS[key].title, question=PARTS[key].question, rhythm=code.rhythm(key), follows_record=PARTS[key].follows_record,
-        kept=bool(last) and text == last.text,
-        last=last, segments=segments, same_pct=same)
+        kept=bool(last) and text == last.text, unchecked=unchecked, last=last, segments=segments, same_pct=same, sources=sources,
+        own_words_pct=own_words_pct(text, [s.quote for s in sources if s.quote] + ([last.text] if last else [])) if sources else None)
+
+
+def own_words_pct(text: str, own: list[str]) -> int:
+    """The share of the words of `text` that stand in `own`, our own wording, in the same order."""
+    runs, _ = compare(" ".join(own), text)
+    kept, words = sum(len(r["text"].split()) for r in runs if r["change"] == "kept"), len(text.split())
+    return (200 * kept + words) // (2 * words)

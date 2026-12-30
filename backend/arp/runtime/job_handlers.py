@@ -50,6 +50,7 @@ from arp.domains.stewardiq import vote_backtest as vote_backtest_job
 from arp.domains.stewardiq import vote_compare
 from arp.domains.stewardiq import vote_filings as vote_filings_job
 from arp.domains.stewardiq import vote_gaps as vote_gaps_job
+from arp.domains.stewardiq.desk.report_draft import write_draft
 from arp.domains.stewardiq.tracker.control import run_check
 from arp.domains.stewardiq.tracker.store import TrackerStore
 from arp.domains.transition.barrier.derivation import run_derivation
@@ -300,6 +301,12 @@ async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
     JobManager(run_store).finish_run(run_id)
 
 
+async def _report_draft(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await write_draft(require_dsn(settings), params["report_id"], params["_run_id"], build_llm_client(settings), build_verifier_llm_client(settings),
+                      settings, holdings=bool(params.get("holdings")))
+    JobManager(run_store).finish_run(params["_run_id"])
+
+
 async def _refine_turn(params: dict, settings: Settings, run_store: RunStore) -> None:
     await run_turn(
         params["turn_id"], params["kind"], params["doc_id"], params["message"], params["history"],
@@ -352,6 +359,7 @@ taxonomy_research_run = handler(_taxonomy_research)
 presentation = handler(_presentation)
 dossier_research = handler(_dossier_research)
 rfp = handler(_rfp)
+report_draft = handler(_report_draft)
 refine_turn = handler(_refine_turn)
 authority_taxonomy = handler(_authority_taxonomy)
 calibration_run = handler(_calibration)

@@ -6,11 +6,11 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ReportsPage } from "../src/features/stewardiq/desk/reports/ReportsPage";
-import { lastName, partState, stateText, type CodePart, type Report } from "../src/features/stewardiq/desk/reports/reports";
+import { kindOfFile, lastName, partState, stateText, type CodePart, type Report } from "../src/features/stewardiq/desk/reports/reports";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const LAST = { text: "Our approach.", source: "UK Stewardship Code 2025", page: null };
-const part = (key: string, title: string, more: Partial<CodePart> = {}): CodePart => ({ key, title, question: `${title}?`, rhythm: "on_change", follows_record: false, kept: false, last: null, segments: [], same_pct: null, ...more });
+const part = (key: string, title: string, more: Partial<CodePart> = {}): CodePart => ({ key, title, question: `${title}?`, rhythm: "on_change", follows_record: false, kept: false, last: null, segments: [], same_pct: null, unchecked: false, sources: [], own_words_pct: null, ...more });
 const REPORT = {
   id: "r1", version: 4, kind: "uk_code", year: 2026, title: "UK Stewardship Code 2026", audience: "Financial Reporting Council", due: "2027-04-30", state: "draft", authors: ["ana"], sent_back: null, approved_by: null, approved_at: null,
   open_points: [{ section: "clients", question: "Who are our clients?" }, { section: "eligible", question: "On how many items could we have voted in the year?" }], case_studies: [],
@@ -19,21 +19,27 @@ const REPORT = {
   code: {
     sections: [{ key: "a", title: "A: Organisation, beliefs and approach", short: "A Organisation", parts: ["approach", "clients"] }, { key: "p4", title: "Principle 4: Rights and responsibilities", short: "4 Voting rights", parts: ["eligible"] }],
     parts: [part("approach", "Approach and beliefs", { last: LAST, same_pct: 67, segments: [{ text: "Our", change: "kept" }, { text: "new", change: "added" }, { text: "approach.", change: "kept" }] }), part("clients", "Clients"), part("eligible", "Share of all possible votes", { rhythm: "yearly", follows_record: true })],
-    eligible_items: null, signature: null,
+    eligible_items: null, signature: null, drafting: null, draft_failed: false,
   },
 } as unknown as Report;
 
 let report: Report;
+let documents: object;
+let uploads: string[];
 let sent: { path: string; body: Record<string, unknown> }[];
 const signIn = (role: string) => setMe({ user_id: "ana", name: "ana", role, roles: [], entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
 
 beforeEach(() => {
-  [report, sent] = [REPORT, []];
+  [report, sent, uploads, documents] = [REPORT, [], [], { documents: [], approved_answers: 0 }];
   signIn("analyst");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
-    if (request.method !== "GET") { sent.push({ path: pathname, body: await request.json() }); return json(report); }
+    if (pathname.endsWith("/report-documents")) {
+      if (init?.body instanceof FormData || request.method === "POST") { const form = await request.formData(); uploads.push(`${form.get("kind")} ${form.get("day")}`); return json({}, 201); }
+      return json(documents);
+    }
+    if (request.method !== "GET") { sent.push({ path: pathname, body: JSON.parse((await request.text()) || "null") }); return json(report); }
     return pathname.endsWith("/desk/reports/r1") ? json(report) : json({}, 404);
   });
 });
@@ -77,6 +83,40 @@ describe("the report under the UK Stewardship Code", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save the number" }));
     await waitFor(() => expect(sent[0]?.body).toEqual({ version: 4, sections: [], eligible_items: 61000 }));
   });
+  it("starts a draft and shows what ARP does until it is stopped", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Draft the whole report" }));
+    await waitFor(() => expect(sent[0]).toEqual({ path: "/api/engagement/desk/reports/r1/draft", body: { version: 4 } }));
+    cleanup();
+    report = { ...REPORT, code: { ...REPORT.code!, drafting: { steps: ["Read the last report", "Write"], at: 1 } } };
+    open();
+    expect((await screen.findByText("Write")).getAttribute("data-now")).toBe("true");
+    expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(sent[1]?.path).toBe("/api/engagement/desk/reports/r1/draft/stop"));
+  });
+  it("shows a drafted text to read and takes it with one click", async () => {
+    const [first, ...others] = REPORT.code!.parts;
+    report = { ...REPORT, open_points: [{ section: "approach", question: "ARP wrote this text. Check it.", proposal: null }], code: { ...REPORT.code!, parts: [{ ...first, unchecked: true, sources: [{ kind: "document", title: "Notes.pdf", place: "page 2", quote: "Our approach.", value: null }], own_words_pct: 67 }, ...others] } };
+    open();
+    expect(await screen.findByText("New, please check")).toBeTruthy();
+    expect(screen.getByText("Our new approach.")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Use this text: Approach and beliefs" }));
+    await waitFor(() => expect(sent[0]?.body).toEqual({ version: 4, sections: [], checked: ["approach"] }));
+  });
+  it("lists the sources and adds a document with its kind and day", async () => {
+    documents = { approved_answers: 25, documents: [{ id: "1", name: "Report 2025.pdf", kind: "last_report", day: "2026-04-01", pages: 40, uploaded_by: "ana", from: "report" }, { id: "2", name: "Statement", kind: null, day: "2026-01-01", pages: 3, uploaded_by: "ben", from: "rfp" }] };
+    open("?view=sources");
+    expect(await screen.findByText("Report 2025.pdf")).toBeTruthy();
+    expect(screen.getByText("25 approved answers")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove Statement" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Add documents"), { target: { files: [new File(["x"], "Voting policy.pdf")] } });
+    expect((screen.getByLabelText<HTMLSelectElement>("What it is")).value).toBe("policy");
+    fireEvent.change(screen.getByLabelText(/^Date of the document/), { target: { value: "2026-05-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(uploads).toEqual(["policy 2026-05-01"]));
+  });
   it("records the signature of an approved report, for an approver only", async () => {
     report = { ...REPORT, state: "approved", open_points: [], approved_by: "ben", approved_at: "2027-03-01T10:00:00Z" };
     open();
@@ -101,6 +141,7 @@ describe("the report under the UK Stewardship Code", () => {
     const [approach] = REPORT.code!.parts;
     expect([partState(approach, "x", false), partState({ ...approach, kept: true }, "x", false), partState({ ...approach, last: null }, "x", false), partState(approach, "x", true), partState(approach, "", false)])
       .toEqual(["Changed", "Kept from UK Stewardship Code 2025", null, null, null]);
+    expect(["Voting Policy.pdf", "Report 2025.pdf", "Stewardship statement.docx", "Notes of the round table.docx", "Scan.pdf"].map(kindOfFile)).toEqual(["policy", "last_report", "statement", "activity", "other"]);
     expect([lastName("UK Stewardship Code 2025"), lastName("Old report.pdf")]).toEqual(["2025 answer", "Last answer"]);
     expect([true, false, null].map((signed) => stateText({ state: "approved", open_points: 0, signed }))).toEqual(["Signed", "Approved, not signed", "Approved"]);
   });

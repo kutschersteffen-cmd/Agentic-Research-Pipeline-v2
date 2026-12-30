@@ -40,6 +40,7 @@ BARRIER_DERIVATION_TIMEOUT_S = 60 * 60  # fetching and extracting a cell's sourc
 REVIEW_TIMEOUT_S = 15 * 60  # the run review
 SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
 THEME_GRAPH_TIMEOUT_S = 15 * 60
+REPORT_DRAFT_TIMEOUT_S = 60 * 60  # up to three model calls a part for the 26 parts of a report
 RESEARCH_FOLDER_TIMEOUT_S = 60 * 60  # at most a few steps, each with a handful of model calls
 COMPANY_RISKS_TIMEOUT_S = 60 * 60  # sorting takes a few minutes; the older reports of a sector come from the SEC, one a second
 PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
@@ -140,6 +141,7 @@ def register_job_kinds() -> None:
         "transition_refresh_run": job_handlers.transition_refresh_run,
     }.items():
         register_kind(JobKind(name, body, on_fail=_run_job_gave_up))
+    register_kind(JobKind("report_draft", job_handlers.report_draft, timeout_s=REPORT_DRAFT_TIMEOUT_S, on_fail=_run_job_gave_up))
     register_kind(JobKind("barrier_derivation", job_handlers.barrier_derivation, timeout_s=BARRIER_DERIVATION_TIMEOUT_S,
                           on_fail=_run_job_gave_up))
     register_kind(JobKind("presentation", job_handlers.presentation,

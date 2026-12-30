@@ -30,7 +30,7 @@
 .dk-voice > .co-table tbody tr { cursor: default; }
 
 /* The report under the UK Stewardship Code (spec uk-stewardship-report): sections at the left, one of them open. */
-.dk-report:has(.uk-report) { max-width: 1040px; }
+.dk-report:has(.uk-report, .uk-sources) { max-width: 1040px; }
 .uk-report { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
 .uk-sections { position: sticky; top: 60px; display: grid; }
 .page.pf-page.dk-page .uk-sections button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 30px; min-height: 0; margin: 0; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); font: 400 14px var(--font-sans); text-align: left; white-space: nowrap; }
@@ -51,6 +51,21 @@
 .uk-diff { line-height: 1.6; overflow-wrap: anywhere; }
 .uk-diff ins { border-radius: var(--r-xs); background: color-mix(in srgb, var(--arp-green) 20%, transparent); text-decoration: none; }
 .uk-diff del { color: var(--arp-ink2); }
+.uk-steps { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; color: var(--arp-ink2); list-style: none; }
+.uk-steps li { display: flex; align-items: center; gap: 8px; }
+.uk-steps li[data-now] { color: var(--arp-ink); }
+.uk-writing, .uk-steps li[data-now] .icon { color: var(--arp-teal); }
+.uk-steps li[data-now] .icon { animation: arp-mark-turn 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .uk-steps li[data-now] .icon { animation: none; } }
+.uk-sources { display: grid; gap: 22px; }
+.uk-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px; border: 1px dashed var(--arp-line); border-radius: var(--r-sm); }
+.uk-drop[data-over] { background: var(--arp-hover); }
+.uk-drop p { flex: 1 1 260px; margin: 0; color: var(--arp-ink2); }
+.dk-report form.uk-upload:not(.dk-add) { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.uk-upload b { flex-basis: 100%; font-weight: 500; overflow-wrap: anywhere; }
+.uk-upload label { display: grid; gap: 4px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
+.page.dk-page .uk-upload :is(input, select) { width: auto; margin: 0; }
+.uk-remove { text-align: right; }
 @container (max-width: 700px) {
   .uk-report { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .uk-sections { position: relative; top: 0; display: flex; min-width: 0; overflow-x: auto; }
