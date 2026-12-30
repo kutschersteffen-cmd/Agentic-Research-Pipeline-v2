@@ -220,6 +220,38 @@ describe("hold to act", () => {
     fireEvent.click(button);
     expect(act_).toHaveBeenCalledOnce();
   });
+  it("stops when the finger leaves the button, which the browser does not say, and when the browser scrolls the page with it", () => {
+    const { act_, button } = show();
+    button.getBoundingClientRect = () => new DOMRect(100, 100, 150, 32);
+    fireEvent.pointerDown(button, { button: 0, pointerType: "touch", clientX: 120, clientY: 110 });
+    fireEvent.pointerMove(button, { pointerType: "touch", clientX: 140, clientY: 120 });
+    expect(button.dataset.holding).toBe("true");
+    fireEvent.pointerMove(button, { pointerType: "touch", clientX: 140, clientY: 60 });
+    expect(button.dataset.holding).toBeUndefined();
+    fireEvent.pointerDown(button, { button: 0, pointerType: "touch", clientX: 120, clientY: 110 });
+    fireEvent.pointerCancel(button);
+    act(() => void vi.advanceTimersByTime(HOLD_MS * 2));
+    expect(act_).not.toHaveBeenCalled();
+    fireEvent.click(button); // no click came from the finger, so this one is a press of its own
+    expect(button.textContent).toContain("Press again to confirm");
+  });
+  it("tells a screen reader what it waits for, also one that sends a pointer before its click", () => {
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { f(0); return 0; });
+    const live = document.body.appendChild(Object.assign(document.createElement("div"), { id: "announcer" }));
+    const { act_, button } = show();
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyUp(button, { key: "Enter" });
+    expect(live.textContent).toBe("Keep holding: Hold to release");
+    act(() => void vi.advanceTimersByTime(1));
+    const tap = () => { fireEvent.pointerDown(button, { button: 0, pointerType: "mouse", width: 1, height: 1, pressure: 0 }); fireEvent.pointerUp(button); fireEvent.click(button); };
+    tap();
+    expect(live.textContent).toBe("Press again to confirm");
+    expect(act_).not.toHaveBeenCalled();
+    tap();
+    expect(act_).toHaveBeenCalledOnce();
+    live.remove();
+    vi.unstubAllGlobals();
+  });
   it("does nothing while it is disabled", () => {
     const { act_, button } = show(true);
     fireEvent.pointerDown(button, { button: 0 });
