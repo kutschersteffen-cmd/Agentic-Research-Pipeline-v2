@@ -1,6 +1,6 @@
 # Theme Lab: draft and approve the schema of a theme
 
-Status: Draft, waits for the owner's approval
+Status: Approved by the owner on 2026-12-30
 Slug: `theme-lab-draft-schema`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency, no model call.
 Size: `M`, two slices, one PR each: 1 backend, 2 the window. Each PR says `Spec: theme-lab-draft-schema` and has a line `Rows:` with its ids from "Slices".
