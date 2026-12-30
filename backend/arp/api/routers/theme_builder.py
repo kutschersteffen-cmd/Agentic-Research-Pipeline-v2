@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
@@ -62,6 +63,7 @@ from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/theme-builder", tags=["theme-builder"])
 
 PROJECT = "themes"  # the Argus project that keeps the numbers of approved themes up to date
@@ -214,7 +216,7 @@ class Bench:
         approvals = ClearStore(self.dsn).get(builder_key(*key))
         return overview.theme_state(
             taxonomy, record, rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None, rows, workspace, self.reviews.info(taxonomy.taxonomy_id),
-            clear.counts(rows, ratings.ratings_state(workspace, record), approvals, clear.decided_in(layer)))
+            layer.undecided() if layer else 0, clear.counts(rows, ratings.ratings_state(workspace, record), approvals, clear.decided_in(layer)))
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -258,9 +260,34 @@ def _check_files(sources: list[BuilderSource], settings: Settings) -> None:
 # --- the list and step 1, Theme Graph ----------------------------------------------------------------------------
 
 
+def _source_of(b: Bench, portfolios: PostgresPortfolioStore) -> Callable[[str], tuple[str, int | None] | None]:
+    """The name and the number of companies of a chosen index or portfolio, each read once for the list of themes. A source that
+    cannot be read leaves its two fields empty: the list of themes loads without them."""
+    universes = b.settings.runs_dir / "_universes"
+    names: dict[str, str] | None = None
+    found: dict[str, tuple[str, int | None] | None] = {}
+
+    def source_of(source_id: str) -> tuple[str, int | None] | None:
+        nonlocal names
+        if names is None:  # read at the first theme that has an index
+            try:
+                names = {s.source_id: s.name for s in rd_lab.collect_universe_sources(portfolios.list_holders(), portfolios.list_portfolios(), universes).sources}
+            except Exception:
+                logger.warning("The index list could not be read for the list of themes.", exc_info=True)
+                names = {}
+        if source_id not in found:
+            try:
+                found[source_id] = (names[source_id], len(source_companies(portfolios, universes, source_id))) if source_id in names else None
+            except rd_lab.UnknownUniverseSource:
+                found[source_id] = None
+        return found[source_id]
+    return source_of
+
+
 @router.get("/themes", response_model=list[ThemeState])
-def themes(b: Bench = Depends(bench)) -> list[ThemeState]:
-    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, ClearStore(b.dsn))
+def themes(b: Bench = Depends(bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> list[ThemeState]:
+    return overview.all_themes(
+        b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, _source_of(b, portfolios), ClearStore(b.dsn))
 
 
 @router.post("/themes", status_code=201, response_model=ThemeState)

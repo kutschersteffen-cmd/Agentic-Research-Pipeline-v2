@@ -193,11 +193,11 @@ def env(pg, monkeypatch, tmp_path):
 
 def test_a_new_theme_gets_proposed_boxes_with_a_source_that_is_really_there(env):
     started = env.call("POST", "/themes", FORM, 201)
-    assert (started["build"]["state"], started["next_step"], started["next_text"]) == ("running", "graph", "The graph is being built")
+    assert (started["build"]["state"], started["next_step"], started["next_text"]) == ("running", "machine", "The graph is being built")
     assert env.call("PUT", at(started), FORM, 409)["detail"] == "The graph is being built. Wait until it is done."
 
     state = env.propose(started)
-    assert (state["boxes"], state["boxes_open"], state["next_step"], state["next_text"]) == (4, 3, "activities", "Check 3 boxes")
+    assert (state["boxes"], state["boxes_open"], state["next_step"], state["next_text"]) == (4, 3, "machine", "Check 3 boxes")
     assert "Operating electrolysers" in env.model.prompts[0] and QUOTE.split()[0] in env.model.prompts[0]
     boxes = env.boxes(state)
     assert boxes["Electrolyser manufacturing"]["status"] == "approved"  # the user named it
@@ -603,7 +603,7 @@ def test_a_run_that_read_no_company_leads_back_to_the_companies(env):
     state = env.approved_theme()
     env.finished_run(state, {"SAP": ("no_documents", False)})
     told = env.call("GET", at(state))
-    assert (told["next_step"], told["next_text"]) == ("companies", "No company has a result yet: check the run")
+    assert (told["next_step"], told["next_text"]) == ("search", "No company has a result yet: check the run")
 
 
 # --- step 5 ------------------------------------------------------------------------------------------------------
@@ -765,7 +765,7 @@ def test_an_unclear_exposure_is_chosen_before_the_ratings_are_submitted(env):  #
     state = unclear_pair(env)
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "These companies have an unclear exposure: Green Hydrogen Systems. Correct it first."
     now = env.call("GET", at(state))
-    assert (now["ratings"]["unclear_levels"], now["ratings"]["unclear"], now["next_step"], now["next_text"]) == (1, 0, "results", "Choose the exposure of 1 company")
+    assert (now["ratings"]["unclear_levels"], now["ratings"]["unclear"], now["next_step"], now["next_text"]) == (1, 0, "review", "Choose the exposure of 1 company")
     correction = f"{at(state)}/ratings/NEL/correction"
     assert env.call("POST", correction, {"rating": "Unclear", "reason": "Why"}, 422)["detail"] == "Unclear is not an exposure you can choose."
     beta = f"{at(state)}/ratings/GHS/correction"
