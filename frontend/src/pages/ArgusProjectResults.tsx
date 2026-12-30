@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { CompanyCell } from "../components/ui/CompanyLogo";
 import { useValuePanel, type Picked } from "../features/argus/projects/ValueDetail";
 import { valueText } from "../features/argus/projects/compare";
 import { Missing } from "../features/argus/projects/Missing";
@@ -96,7 +97,7 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.company_id}>
-                    <th scope="row">{companyHref ? <a href={companyHref(r)}>{r.name}</a> : r.name}</th>
+                    <th scope="row"><CompanyCell company={r.company_id} name={r.name}>{companyHref ? <a href={companyHref(r)}>{r.name}</a> : r.name}</CompanyCell></th>
                     {data.fields.map((f) => {
                       const cell = r.values[f.field_id];
                       if (!cell) return <td key={f.field_id} className="aprj-cell aprj-none">–</td>;

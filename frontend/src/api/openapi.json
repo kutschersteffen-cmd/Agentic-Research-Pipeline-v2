@@ -25091,6 +25091,17 @@
       "description": "Enable the indirect (input-output) exposure tier using the bundled illustrative sample input-output model. For a real run, set ARP_VALUE_CHAIN_DIR to an `arp io build-full` output instead and leave this false.",
       "title": "Use Sample Io",
       "type": "boolean"
+     },
+     "wide_search": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WideSearch"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The ways that find a company (spec theme-lab-wide-search); the Theme Builder sets it. Empty: the search words decide."
      }
     },
     "title": "RunRequest",
@@ -50885,7 +50896,9 @@
       "enum": [
        "region",
        "sector",
-       "industry_code"
+       "industry_code",
+       "segments",
+       "chain"
       ],
       "title": "By",
       "type": "string"
@@ -50941,7 +50954,9 @@
         "enum": [
          "region",
          "sector",
-         "industry_code"
+         "industry_code",
+         "segments",
+         "chain"
         ],
         "type": "string"
        },
@@ -50960,7 +50975,8 @@
        {
         "enum": [
          "no_search_word",
-         "no_matching_chunks"
+         "no_matching_chunks",
+         "not_found"
         ],
         "type": "string"
        },
@@ -51006,6 +51022,24 @@
    },
    "RunSettingsUsed": {
     "properties": {
+     "can_find": {
+      "items": {
+       "enum": [
+        "words",
+        "code",
+        "meaning",
+        "segments",
+        "chain"
+       ],
+       "type": "string"
+      },
+      "title": "Can Find",
+      "type": "array"
+     },
+     "code_must_match": {
+      "title": "Code Must Match",
+      "type": "boolean"
+     },
      "company_reading": {
       "title": "Company Reading",
       "type": "boolean"
@@ -51013,6 +51047,24 @@
      "link_types": {
       "title": "Link Types",
       "type": "boolean"
+     },
+     "meaning_top": {
+      "title": "Meaning Top",
+      "type": "integer"
+     },
+     "must_match": {
+      "items": {
+       "enum": [
+        "words",
+        "code",
+        "meaning",
+        "segments",
+        "chain"
+       ],
+       "type": "string"
+      },
+      "title": "Must Match",
+      "type": "array"
      },
      "passages": {
       "title": "Passages",
@@ -51025,6 +51077,17 @@
      "search_words": {
       "title": "Search Words",
       "type": "boolean"
+     },
+     "small_models": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Small Models"
      }
     },
     "required": [
@@ -51032,7 +51095,12 @@
      "passages",
      "reported_revenue",
      "company_reading",
-     "link_types"
+     "link_types",
+     "can_find",
+     "must_match",
+     "meaning_top",
+     "small_models",
+     "code_must_match"
     ],
     "title": "RunSettingsUsed",
     "type": "object"
@@ -51114,6 +51182,9 @@
       "title": "Filters Changed",
       "type": "boolean"
      },
+     "found": {
+      "$ref": "#/components/schemas/arp__domains__rd_lab__theme_builder__companies__Found"
+     },
      "industry_codes": {
       "items": {
        "$ref": "#/components/schemas/CodeCount"
@@ -51176,9 +51247,48 @@
      "no_code",
      "activities",
      "reported_revenue_default",
-     "filters_changed"
+     "filters_changed",
+     "found"
     ],
     "title": "ThemeCompanies",
+    "type": "object"
+   },
+   "arp__domains__rd_lab__theme_builder__companies__Found": {
+    "description": "How many companies of the whole index each way that needs no report finds, whatever is chosen; null where that is not known.",
+    "properties": {
+     "chain": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chain"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "segments": {
+      "title": "Segments",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "code",
+     "segments",
+     "chain"
+    ],
+    "title": "Found",
     "type": "object"
    },
    "Description": {
@@ -51561,6 +51671,20 @@
       ],
       "title": "Decision"
      },
+     "found_by": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Found By"
+     },
      "left_out_by_link": {
       "default": false,
       "title": "Left Out By Link",
@@ -51589,7 +51713,8 @@
        {
         "enum": [
          "no_search_word",
-         "no_matching_chunks"
+         "no_matching_chunks",
+         "not_found"
         ],
         "type": "string"
        },
@@ -52226,12 +52351,15 @@
          "region",
          "sector",
          "industry_code",
+         "segments",
+         "chain",
          "no_report",
          "no_usable_report",
          "failed",
          "not_read_yet",
          "no_search_word",
          "no_matching_chunks",
+         "not_found",
          "not_in_theme",
          "not_judged",
          "left_out",
@@ -52396,6 +52524,20 @@
    "CompanyScope": {
     "description": "Which companies a run checks, and how. Spec theme-lab-run-settings.",
     "properties": {
+     "can_find": {
+      "items": {
+       "enum": [
+        "words",
+        "code",
+        "meaning",
+        "segments",
+        "chain"
+       ],
+       "type": "string"
+      },
+      "title": "Can Find",
+      "type": "array"
+     },
      "check_anyway": {
       "items": {
        "type": "string"
@@ -52441,6 +52583,28 @@
        }
       ],
       "title": "Links"
+     },
+     "meaning_top": {
+      "default": 50,
+      "enum": [
+       25,
+       50,
+       100
+      ],
+      "title": "Meaning Top",
+      "type": "integer"
+     },
+     "must_match": {
+      "items": {
+       "enum": [
+        "meaning",
+        "segments",
+        "chain"
+       ],
+       "type": "string"
+      },
+      "title": "Must Match",
+      "type": "array"
      },
      "passages": {
       "default": 12,
@@ -52498,6 +52662,17 @@
       "title": "Sectors",
       "type": "array"
      },
+     "small_models": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Small Models"
+     },
      "source_id": {
       "anyOf": [
        {
@@ -52532,6 +52707,20 @@
    "RunSettings": {
     "description": "What a profile keeps: which companies a run reads and how it reads them. An empty list of regions, sectors or codes means all of them.",
     "properties": {
+     "can_find": {
+      "items": {
+       "enum": [
+        "words",
+        "code",
+        "meaning",
+        "segments",
+        "chain"
+       ],
+       "type": "string"
+      },
+      "title": "Can Find",
+      "type": "array"
+     },
      "company_reading": {
       "default": true,
       "title": "Company Reading",
@@ -52570,6 +52759,28 @@
        }
       ],
       "title": "Links"
+     },
+     "meaning_top": {
+      "default": 50,
+      "enum": [
+       25,
+       50,
+       100
+      ],
+      "title": "Meaning Top",
+      "type": "integer"
+     },
+     "must_match": {
+      "items": {
+       "enum": [
+        "meaning",
+        "segments",
+        "chain"
+       ],
+       "type": "string"
+      },
+      "title": "Must Match",
+      "type": "array"
      },
      "passages": {
       "default": 12,
@@ -52610,6 +52821,17 @@
       },
       "title": "Sectors",
       "type": "array"
+     },
+     "small_models": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Small Models"
      },
      "without_code": {
       "default": true,
@@ -60197,7 +60419,30 @@
     "title": "ContactHit",
     "type": "object"
    },
-   "Found": {
+   "PersonHit": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "company_uuid",
+     "company"
+    ],
+    "title": "PersonHit",
+    "type": "object"
+   },
+   "arp__domains__stewardiq__desk__search__Found": {
     "properties": {
      "companies": {
       "items": {
@@ -60227,29 +60472,6 @@
      "contacts"
     ],
     "title": "Found",
-    "type": "object"
-   },
-   "PersonHit": {
-    "properties": {
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "company_uuid": {
-      "title": "Company Uuid",
-      "type": "string"
-     },
-     "name": {
-      "title": "Name",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "company_uuid",
-     "company"
-    ],
-    "title": "PersonHit",
     "type": "object"
    },
    "EngagementTargets": {
@@ -73993,6 +74215,105 @@
     "title": "SourceSelection",
     "type": "object"
    },
+   "Hits": {
+    "description": "What the list found for one company, by the ways that need no report.",
+    "properties": {
+     "chain": {
+      "default": false,
+      "title": "Chain",
+      "type": "boolean"
+     },
+     "code": {
+      "default": false,
+      "title": "Code",
+      "type": "boolean"
+     },
+     "segments": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Segments",
+      "type": "array"
+     }
+    },
+    "title": "Hits",
+    "type": "object"
+   },
+   "WideSearch": {
+    "description": "The ways of one run, as stored in its params. The defaults are the behaviour of a run without them: the search words decide.",
+    "properties": {
+     "can_find": {
+      "items": {
+       "enum": [
+        "words",
+        "code",
+        "meaning",
+        "segments",
+        "chain"
+       ],
+       "type": "string"
+      },
+      "title": "Can Find",
+      "type": "array"
+     },
+     "check_anyway": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Check Anyway",
+      "type": "array"
+     },
+     "code_must_match": {
+      "default": false,
+      "title": "Code Must Match",
+      "type": "boolean"
+     },
+     "hits": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Hits"
+      },
+      "title": "Hits",
+      "type": "object"
+     },
+     "meaning_top": {
+      "default": 50,
+      "enum": [
+       25,
+       50,
+       100
+      ],
+      "title": "Meaning Top",
+      "type": "integer"
+     },
+     "must_match": {
+      "items": {
+       "enum": [
+        "words",
+        "code",
+        "meaning",
+        "segments",
+        "chain"
+       ],
+       "type": "string"
+      },
+      "title": "Must Match",
+      "type": "array"
+     },
+     "small_models": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Small Models"
+     }
+    },
+    "title": "WideSearch",
+    "type": "object"
+   },
    "SearchSectionsRequest": {
     "properties": {
      "company_ids": {
@@ -82588,6 +82909,7 @@
          "no_documents",
          "no_matching_chunks",
          "no_search_word",
+         "not_found",
          "not_assessed"
         ],
         "type": "string"
@@ -82605,6 +82927,21 @@
       "default": false,
       "title": "Flagged For Review",
       "type": "boolean"
+     },
+     "found_by": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The ways that found this pair, among those a Theme Builder run had on; none outside it.",
+      "title": "Found By"
      },
      "funnel": {
       "anyOf": [
@@ -112162,7 +112499,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Found"
+         "$ref": "#/components/schemas/arp__domains__stewardiq__desk__search__Found"
         }
        }
       },
@@ -135117,7 +135454,6 @@
   },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/schema": {
    "get": {
-    "description": "The newest released schema of the version, also after a change in the Schema Workbench; null when there is none.",
     "operationId": "schema_api_theme_builder_themes__taxonomy_id___version__schema_get",
     "parameters": [
      {

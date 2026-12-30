@@ -1,11 +1,17 @@
 // The logo in front of a company's name (spec company-logos): initials, tile states, and when the API is asked.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { AnswerTable } from "../src/components/desk/AnswerTable";
 import { CompanyLogo } from "../src/components/ui/CompanyLogo";
+import { CompanyValues } from "../src/features/argus/projects/esg/CompanyValues";
+import { WaitingTheme } from "../src/features/argus/projects/themes/WaitingTheme";
 import { FigureTable } from "../src/features/data_hub/portfolios/FigureTable";
+import { Companies } from "../src/features/rd_lab/risks/Companies";
+import { risksOf } from "../src/features/rd_lab/risks/model";
 import { companyInitials } from "../src/lib/initials";
 import { createQueryClient } from "../src/lib/queryClient";
+import type { DeskRow, Project, ProjectMatrix, ProjectTheme } from "../src/types";
 
 const IMAGE = "data:image/webp;base64,AAAA";
 const near = new Map<Element, IntersectionObserverCallback>();
@@ -96,4 +102,39 @@ it("AC-45: a row without a company keeps the space of the tile", () => {
   expect(tiles()).toHaveLength(1);
   expect(container.querySelectorAll("td .ui-no-logo")).toHaveLength(1);
   expect([...container.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["Alpha", "Cash EUR"]);
+});
+
+it("AC-51: an answer by company shows the logo of each company, or its initials", async () => {
+  const row = (company_id: string | null, company_name: string, upload_id: number | null = null) => ({ company_id, company_name, upload_id, status: "no_company" }) as unknown as DeskRow;
+  const { container } = show(<AnswerTable rows={[row("c1", "Alpha Energy AG"), row("none", "Gamma plc"), row(null, "Beta Corp", 1), row(null, "3 companies")]} sources={[]} picked={null} onPick={vi.fn()} onRetry={vi.fn()} onReport={vi.fn()} />);
+  await scroll(true);
+  expect(tiles().map((t) => [t.textContent, !!t.querySelector("img")])).toEqual([["", true], ["G", false], ["B", false]]);
+  expect([...container.querySelectorAll("tbody .desk-name")].map((n) => n.textContent)).toEqual(["Alpha Energy AG", "Gamma plc", "Beta Corp", "3 companies"]);
+});
+
+/** Each tile with the name beside it: does it show a logo? */
+const named = () => tiles().map((t) => [t.nextElementSibling?.textContent, !!t.querySelector("img")]);
+const TWO = [{ company_id: "c1", name: "Alpha Energy AG" }, { company_id: "none", name: "Gamma plc" }];
+
+it("AC-48: a company of an Argus project has its logo before its name at the top", async () => {
+  const matrix = { companies: TWO.map((c) => ({ ...c, sector: null })), fields: [], cells: [], years: [], units: {}, default_year: null } as ProjectMatrix;
+  show(<CompanyValues project={{ project_id: "esg" } as Project} matrix={matrix} companyId="c1" backHref="#/" />);
+  await scroll(true);
+  expect(named()).toEqual([["Alpha Energy AG", true]]);
+});
+
+it("AC-48: the companies of a theme that waits have their logo", async () => {
+  const companies = TWO.map((c) => ({ ...c, rating: "High", rated_at: "2026-12-01T00:00:00Z", has_report: true, open: 0 }));
+  const theme = { id: "demo:1", name: "Electrolysers", version: 1, taken: false, sent_at: null, last_run_at: null, addon_id: null, revenue_share: null, schema_fields: [], companies } as ProjectTheme;
+  show(<WaitingTheme project={{ project_id: "themes" } as Project} theme={theme} themes={[theme]} />);
+  await scroll(true);
+  expect(named()).toEqual([["Alpha Energy AG", true], ["Gamma plc", false]]);
+});
+
+it("AC-49: the table of risks by company shows the logos", async () => {
+  const companies = TWO.map((c) => ({ ...c, at: [0, 0] as [number, number], names: [], sector: "Energy", url: "" }));
+  show(<Companies risks={risksOf({ categories: [], companies } as unknown as Parameters<typeof risksOf>[0])} />);
+  fireEvent.click(screen.getByRole("button", { name: "Table" }));
+  await scroll(true);
+  expect(named()).toEqual([["Alpha Energy AG", true], ["Gamma plc", false]]);
 });

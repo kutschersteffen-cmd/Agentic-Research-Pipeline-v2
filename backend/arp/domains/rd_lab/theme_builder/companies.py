@@ -20,9 +20,11 @@ from arp.db.models import CompanyClassification, CompanyIdentifier, Document, Id
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_builder.applied import AppliedCompany, AppliedList, LeftOutBy
+from arp.domains.rd_lab.theme_builder.hits import index_hits
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.domains.rd_lab.universe_companies import country_region
+from arp.research.wide_search import Hits, Way, WideSearch
 from arp.schemas.common import CompanyRef, DocType, JobStatus, RunManifest
 from arp.storage.document_store import files_on_disk
 
@@ -57,6 +59,14 @@ class CodeCount(BaseModel):
     count: int  # companies of the whole index with this division, before any filter
 
 
+class Found(BaseModel):
+    """How many companies of the whole index each way that needs no report finds, whatever is chosen; null where that is not known."""
+
+    code: int | None  # null without industry codes
+    segments: int
+    chain: int | None  # null while the version has no rating
+
+
 class ThemeCompanies(BaseModel):
     scope: CompanyScope
     total: int  # in the chosen index or portfolio
@@ -69,6 +79,7 @@ class ThemeCompanies(BaseModel):
     activities: int  # of the theme: a company is read once for each
     reported_revenue_default: bool  # what "Reported revenue decides" is while the scope has no choice
     filters_changed: bool  # a rated company is left out, or not, since the filters were applied the last time
+    found: Found
 
 
 class RunRow(BaseModel):
@@ -88,6 +99,11 @@ class RunSettingsUsed(BaseModel):
     reported_revenue: bool
     company_reading: bool
     link_types: bool  # the run also named the types of link; false for a run from before
+    can_find: list[Way]  # the ways of the run (spec theme-lab-wide-search); the defaults for a run from before
+    must_match: list[Way]
+    meaning_top: int
+    small_models: bool | None
+    code_must_match: bool  # the run left out the companies without the industry codes of the scope
 
 
 class RunView(BaseModel):
@@ -183,15 +199,26 @@ def _divisions(registry: dict[str, UUID]) -> dict[UUID, set[str]]:
     return found
 
 
-def _left_out_by(ref: CompanyRef, scope: CompanyScope, divisions: set[str]) -> LeftOutBy | None:
+def hits_of(refs: list[CompanyRef], rated: Rated, scope: CompanyScope, words: dict[str, list[str]]) -> tuple[dict[str, Hits], dict[str, set[str]]]:
+    """The real hits of each company by the ways that need no report, and its industry divisions. `words` are the search words of each activity."""
+    divisions = _divisions(rated.registry)
+    division_of = {c.company_id: divisions.get(rated.registry.get(c.company_id), set()) for c in refs}
+    return index_hits(refs, rated.registry, division_of, rated.ratings, scope.industry_codes, words), division_of
+
+
+def _left_out_by(ref: CompanyRef, scope: CompanyScope, divisions: set[str], hits: Hits) -> LeftOutBy | None:
     if ref.company_id in scope.check_anyway:
         return None
     if scope.regions and country_region(ref.country) not in scope.regions:
         return "region"
     if scope.sectors and ref.sector not in scope.sectors:
         return "sector"
-    if scope.industry_codes and not (divisions & set(scope.industry_codes) if divisions else scope.without_code):
+    if scope.industry_codes and "code" not in scope.can_find and not (divisions & set(scope.industry_codes) if divisions else scope.without_code):
         return "industry_code"
+    if "segments" in scope.must_match and not hits.segments:
+        return "segments"
+    if "chain" in scope.must_match and not hits.chain:
+        return "chain"
     return None
 
 
@@ -211,12 +238,12 @@ def _filters_changed(refs: list[CompanyRef], by: dict[str, LeftOutBy | None], ra
 
 def company_list(
     refs: list[CompanyRef], scope: CompanyScope, rated: Rated, applied: AppliedList | None, *,
-    documents_dir: Path, esef: bool, activities: int, reported_revenue_default: bool,
+    documents_dir: Path, esef: bool, activities: int, reported_revenue_default: bool, words: dict[str, list[str]],
 ) -> ThemeCompanies:
-    """The companies of the index: the ones that pass the analyst's filters as rows, the others as `left_out`."""
-    divisions = _divisions(rated.registry)
-    division_of = {c.company_id: divisions.get(rated.registry.get(c.company_id), set()) for c in refs}
-    by = {c.company_id: _left_out_by(c, scope, division_of[c.company_id]) for c in refs}
+    """The companies of the index: the ones that pass the analyst's filters as rows, the others as `left_out`. `words` are the search words
+    of each activity of the theme, by activity id."""
+    hits, division_of = hits_of(refs, rated, scope, words)
+    by = {c.company_id: _left_out_by(c, scope, division_of[c.company_id], hits[c.company_id]) for c in refs}
     chosen = [c for c in refs if by[c.company_id] is None]
     stored = latest_filings([c.company_id for c in chosen])
     rows = []
@@ -236,7 +263,9 @@ def company_list(
         scope=scope, total=len(refs), regions=sorted({r for c in refs if (r := country_region(c.country))}),
         sectors=sorted({c.sector for c in refs if c.sector}), rows=rows, left_out=left_out,
         industry_codes=_industry_codes(list(division_of.values())), no_code=sum(not d for d in division_of.values()), activities=activities,
-        reported_revenue_default=reported_revenue_default, filters_changed=_filters_changed(refs, by, rated, applied, scope))
+        reported_revenue_default=reported_revenue_default, filters_changed=_filters_changed(refs, by, rated, applied, scope),
+        found=Found(code=sum(h.code for h in hits.values()) if scope.industry_codes else None, segments=sum(bool(h.segments) for h in hits.values()),
+                    chain=sum(h.chain for h in hits.values()) if rated.ratings else None))
 
 
 def applied_entries(listed: ThemeCompanies, rated: Rated) -> list[AppliedCompany]:
@@ -269,11 +298,12 @@ def _rated_row(rating: CompanyRating, left_out_by: LeftOutBy | None = None) -> R
 
 def run_settings(run: RunManifest, default_passages: int) -> RunSettingsUsed:
     """What the run used; a run from before these settings used the defaults of its time."""
-    params = run.params
+    params, wide = run.params, WideSearch.from_params(run.params)
     return RunSettingsUsed(
         search_words=params.get("search_words", True), passages=params.get("passages") or default_passages,
         reported_revenue=bool(params.get("theme_revenue_share")), company_reading=bool(params.get("company_reading")),
-        link_types=bool(params.get("link_types")))
+        link_types=bool(params.get("link_types")), can_find=wide.can_find, must_match=wide.must_match, meaning_top=wide.meaning_top,
+        small_models=wide.small_models, code_must_match=wide.code_must_match)
 
 
 def run_view(

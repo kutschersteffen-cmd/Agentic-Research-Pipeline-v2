@@ -44,7 +44,7 @@ from arp.schemas.taxonomy import Taxonomy
 Tier = Literal["Unclear", "High", "Medium", "Low", "None"]  # Unclear: the readings of the revenue share do not agree on one level
 Decision = Literal["open", "belongs", "left_out"]
 Verdict = Literal["include", "exclude", "uncertain"]
-NotRead = Literal["no_search_word", "no_matching_chunks"]
+NotRead = Literal["no_search_word", "no_matching_chunks", "not_found"]
 RatingsState = Literal["draft", "in_review", "sent_back", "approved"]
 _TIER = {estimate: tier for tier, estimate in ESTIMATE_OF_TIER.items()}
 UNFINISHED = {JobStatus.PENDING, JobStatus.RUNNING, JobStatus.CANCELLED, JobStatus.FAILED}
@@ -95,6 +95,7 @@ class CompanyRating(BaseModel):
     opportunities: int | None = None
     links: list[RatingLink] | None = None  # the proven links, in the order of `LINK_TYPES`, then of the activities; none for a run that did not name them
     left_out_by_link: bool = False  # the company counted by its verdict, but none of the links that count is proven (spec theme-lab-link-types)
+    found_by: list[str] | None = None  # the ways that found the company (spec theme-lab-wide-search); none for a run that had no ways
 
 
 def runs_of(manifests: Iterable[RunManifest], taxonomy_id: str, version: int) -> list[RunManifest]:
@@ -186,7 +187,10 @@ def _counted_by_links(rating: CompanyRating, matches: list[dict], proven: list[t
         "rationale": f"It counts because of its type of link: {link_names(link.type for link, _ in counting)}."})
 
 
-def _rating(run: RunManifest, matches: list[dict], reading: dict | None = None, company_links: dict | None = None, chosen: list[str] | None = None) -> CompanyRating:
+def _rating(
+    run: RunManifest, matches: list[dict], reading: dict | None = None, company_links: dict | None = None, chosen: list[str] | None = None,
+    found_by: list[str] | None = None,
+) -> CompanyRating:
     """The best activity's rating, or the level of the company's reading. A company a person left out has none, whatever its other activities say.
     `chosen`: the types of link that count; none: as the theme says."""
     decision, stored = _decision(matches), stored_reading(reading)
@@ -198,7 +202,8 @@ def _rating(run: RunManifest, matches: list[dict], reading: dict | None = None, 
         rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
         rating=read_level or ("None" if decision == "left_out" else _tier(best)), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
         not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **_reading_numbers(stored),
-        links=None if proven is None else [RatingLink(type=link.type, activity=activity, source=_link_source(link)) for link, activity in proven]), matches, proven, chosen)
+        links=None if proven is None else [RatingLink(type=link.type, activity=activity, source=_link_source(link)) for link, activity in proven],
+        found_by=found_by), matches, proven, chosen)
 
 
 def without_report(matches: list[dict]) -> bool:
@@ -214,7 +219,7 @@ def rated_companies(run_store: RunStore, runs: list[RunManifest], links: list[st
         for row in decided_results(run_store, run.run_id):
             matches = row.get("company_matches") or []
             if matches and not without_report(matches) and matches[0]["company_id"] not in newest:
-                newest[matches[0]["company_id"]] = _rating(run, matches, row.get("company_reading"), row.get("company_links"), links)
+                newest[matches[0]["company_id"]] = _rating(run, matches, row.get("company_reading"), row.get("company_links"), links, row.get("found_by"))
     return sorted(newest.values(), key=lambda r: (-_RANK[r.rating], r.name.casefold()))
 
 

@@ -38,6 +38,7 @@ from arp.domains.rd_lab.theme_builder.companies import (
     ThemeCompanies,
     applied_entries,
     company_list,
+    hits_of,
     run_settings,
     run_view,
 )
@@ -48,7 +49,9 @@ from arp.domains.rd_lab.theme_builder.stages import Stages, theme_stages
 from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.research.funnel import funnel_query
 from arp.research.taxonomy_schema import schema_id_for
+from arp.research.wide_search import Hits, WideSearch
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
@@ -300,6 +303,10 @@ def approve(body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Princip
 
 @router.get("/themes/{taxonomy_id}/{version}/schema", response_model=DataPointSchema | None)
 def schema(t: ThemeBench = Depends(theme_bench)) -> DataPointSchema | None:
+    return _released_schema(t)
+
+
+def _released_schema(t: ThemeBench) -> DataPointSchema | None:
     """The newest released schema of the version, also after a change in the Schema Workbench; null when there is none."""
     try:
         return SchemaRegistry(t.b.dsn).latest_released(schema_id_for(t.taxonomy.taxonomy_id, t.taxonomy.version))
@@ -331,6 +338,14 @@ def _scope_companies(t: ThemeBench, portfolios: PostgresPortfolioStore, *, requi
         return with_registry_ids(session, listed)  # an index names a company only by id; the SEC finds it by its CIK
 
 
+def _search_words(t: ThemeBench) -> dict[str, list[str]]:
+    """The search words of each activity, as a run uses them: its own and, with a schema, the words the schema adds."""
+    schema = _released_schema(t)
+    theme = t.taxonomy.theme
+    return {a.activity_id: list(dict.fromkeys([*a.seed_keywords, *(funnel_query(theme, a, schema).extra_keywords if schema else ())]))
+            for a in theme.activities}
+
+
 def _listing(t: ThemeBench, portfolios: PostgresPortfolioStore, *, required: bool = False) -> tuple[ThemeCompanies, Rated]:
     """The company list with the saved filters, and the ratings it was made with."""
     scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
@@ -338,7 +353,8 @@ def _listing(t: ThemeBench, portfolios: PostgresPortfolioStore, *, required: boo
     rated = Rated(t.b.ratings_before_filter(t.taxonomy), [c.company_id for c in refs])
     listed = company_list(
         refs, scope, rated, t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version), documents_dir=t.b.settings.documents_dir,
-        esef=t.b.settings.esef_enabled, activities=len(t.taxonomy.theme.activities), reported_revenue_default=t.b.settings.theme_revenue_share_enabled)
+        esef=t.b.settings.esef_enabled, activities=len(t.taxonomy.theme.activities), reported_revenue_default=t.b.settings.theme_revenue_share_enabled,
+        words=_search_words(t))
     return listed, rated
 
 
@@ -456,6 +472,19 @@ def _scope_for_run(t: ThemeBench, body: RunIn) -> CompanyScope:
     return scope if body.company_reading is None else scope.model_copy(update={"company_reading": body.company_reading})
 
 
+def _wide_search(t: ThemeBench, scope: CompanyScope, companies: list[CompanyRef], retry: bool) -> WideSearch:
+    """The ways of the run. With `retry` they are the ones of the run that is repeated, with its hits; else they come from the saved scope, and
+    the hits are worked out for the run's companies now."""
+    if retry:
+        return WideSearch.from_params(t.b.runs_of(t.taxonomy)[0].params)
+    rated = Rated(t.b.ratings_before_filter(t.taxonomy), [c.company_id for c in companies])
+    hits, _ = hits_of(companies, rated, scope, _search_words(t))
+    return WideSearch(
+        can_find=scope.can_find, must_match=scope.must_match, meaning_top=scope.meaning_top, small_models=scope.small_models,
+        code_must_match=bool(scope.industry_codes) and "code" not in scope.can_find, check_anyway=scope.check_anyway,
+        hits={company: found for company, found in hits.items() if found != Hits()})  # a company without a hit has no entry: the params stay small
+
+
 def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn) -> RunRequest:
     """Checks the choice, builds a missing schema and opens approved ratings again."""
     taxonomy = _idle_theme(t)
@@ -469,9 +498,11 @@ def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn)
         raise HTTPException(422, f"Not in the chosen list: {', '.join(unknown[:5])}")
     schema = approval.ensure_schema(taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
     ratings.open_for_run(t.b.workspaces, t.b.builder, taxonomy, t.b.user.user_id)
+    chosen = [known[c] for c in dict.fromkeys(company_ids)]
     return RunRequest(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, schema_version=schema.version,
-                      companies=[known[c] for c in dict.fromkeys(company_ids)], company_reading=scope.company_reading, link_types=scope.link_types,
-                      search_words=scope.search_words, passages=scope.passages, reported_revenue=scope.reported_revenue)
+                      companies=chosen, company_reading=scope.company_reading, link_types=scope.link_types,
+                      search_words=scope.search_words, passages=scope.passages, reported_revenue=scope.reported_revenue,
+                      wide_search=_wide_search(t, scope, chosen, body.retry))
 
 
 @router.post("/themes/{taxonomy_id}/{version}/run", status_code=201, response_model=RunView)

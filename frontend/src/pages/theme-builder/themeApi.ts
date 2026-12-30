@@ -23,6 +23,7 @@ export type CompanyReading = Schemas["CompanyReading"];
 export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = {
   no_search_word: "No search word in the report",
   no_matching_chunks: "No matching passage in the report",
+  not_found: "Not found by any way",
 };
 
 const POLL_MS = 3000;

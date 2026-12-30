@@ -20,7 +20,7 @@ const STATUS: Record<Row["status"], { tone?: "good" | "warn" | "bad"; text: stri
   stopped: { tone: "warn", text: "Stopped", now: () => "Not read" },
 };
 /** What a filter that left a company out is called on the page. */
-export const LEFT_OUT_BY: Record<NonNullable<Row["left_out_by"]>, string> = { region: "region", sector: "sector", industry_code: "industry code" };
+export const LEFT_OUT_BY: Record<NonNullable<Row["left_out_by"]>, string> = { region: "region", sector: "sector", industry_code: "industry code", segments: "reported segments", chain: "supply chain" };
 const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out"]);
 
 /** After a run the companies that need or had a person come first, then the unread ones. A decision does not move a row. */

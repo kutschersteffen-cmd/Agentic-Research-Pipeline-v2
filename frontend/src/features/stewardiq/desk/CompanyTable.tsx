@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CompanyCell } from "../../../components/ui/CompanyLogo";
 import { detailOf } from "../../../lib/board";
 import { useListSearch } from "../../../lib/useListSearch";
 import { useListChange } from "./api";
@@ -70,7 +71,7 @@ export function CompanyTable({ year, companies, total, openId, mayChange, seesHo
           <tbody>
             {shown.slice(0, ROWS_DRAWN).map((c) => (
               <tr key={c.company_uuid} aria-selected={c.company_uuid === openId || undefined} onClick={(e) => { if (!(e.target as HTMLElement).closest("form, button")) onOpen(c.company_uuid); }}>
-                <td><button type="button" className="link-button" onClick={() => onOpen(c.company_uuid)}>{c.name}</button></td>
+                <td><CompanyCell company={c.company_uuid} name={c.name}><button type="button" className="link-button" onClick={() => onOpen(c.company_uuid)}>{c.name}</button></CompanyCell></td>
                 {wide && <td className="mono dk-wide">{c.isin ?? "—"}</td>}
                 <td className="dk-of">{themesText(c, names) || "—"}</td>
                 <td><Engaged company={c} year={year} /></td>

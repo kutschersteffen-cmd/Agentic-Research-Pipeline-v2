@@ -26,6 +26,7 @@ from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.risk_mode import build_risk_theme, create_risk_theme_run
 from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, released_run_schema
+from arp.research.wide_search import WideSearch
 from arp.retrieval import sections
 from arp.schemas.common import CompanyRef
 from arp.schemas.exposure import upgrade_stored_exposure
@@ -107,6 +108,8 @@ class RunRequest(BaseModel):
             "with a quote: one more model call per company. Not with a deep-check or field-request budget."
         ),
     )
+    wide_search: WideSearch | None = Field(
+        default=None, description="The ways that find a company (spec theme-lab-wide-search); the Theme Builder sets it. Empty: the search words decide.")
 
 
 def _refuse_budget_with_reading(req: RunRequest) -> None:
@@ -211,6 +214,7 @@ async def start_theme_run(
             search_words=req.search_words,
             passages=req.passages,
             theme_revenue_share=reported_revenue,
+            wide=req.wide_search,
         )
 
     run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store)
