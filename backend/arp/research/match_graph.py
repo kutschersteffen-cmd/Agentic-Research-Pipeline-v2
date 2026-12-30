@@ -8,7 +8,7 @@ from functools import lru_cache
 from typing import TypedDict
 
 from arp.config import Settings
-from arp.domains.argus.public import closest_evidence, document_evidence, merge_evidence
+from arp.domains.argus.public import closest_evidence, document_evidence, merge_evidence, whole_report_evidence
 from arp.grounding import _page_for_offset, ground_citations
 from arp.job_runtime import trace
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -38,6 +38,7 @@ from arp.schemas.thematic import (
     MatchVerdict,
 )
 
+WHOLE_REPORT_TOKENS = 400_000  # the most of a report the model gets with "the whole report" (spec theme-lab-three-pages)
 INDIRECT_EXPOSURE_REVIEW_THRESHOLD = 0.3  # structural exposure share above which a no-direct-evidence company is flagged
 
 logger = logging.getLogger(__name__)
@@ -71,8 +72,10 @@ class MatchState(TypedDict):
     indirect: IndirectExposureResult | None
     revenue_exposure: RevenueExposureResult | None
     rd_exposure: RDExposureResult | None
-    evidence: list[DocumentChunk]
+    evidence: list[DocumentChunk]  # what the model reads
+    selection: list[DocumentChunk]  # the best passages: what the small models score and the type of link gets; without "the whole report" the same as `evidence`
     evidence_explain: dict
+    report_cut: bool  # the whole report was longer than `WHOLE_REPORT_TOKENS`: its end is not in the evidence
     words_not_found: list[str]  # the search words, when no report holds any of them: the model does not read this pair
     phrase_hits: bool
     funnel_thresholds: dict[str, float] | None
@@ -222,8 +225,11 @@ async def _gather_evidence(state: MatchState) -> dict:
             return {"evidence": [], "not_read": "no_similar_meaning", "words_hit": words_hit}
         if not wide.reads(*ids, search_words=state["search_words"], words_hit=words_in):
             return {"evidence": [], "not_read": "not_found", "words_hit": words_hit}
-    evidence, explain = await asyncio.to_thread(_select_evidence, state)
-    return {"evidence": evidence, "evidence_explain": explain, "words_hit": words_hit}
+    selection, explain = await asyncio.to_thread(_select_evidence, state)
+    evidence, cut = selection, False
+    if wide and wide.whole_report and not state["phrase_hits"]:
+        evidence, cut = await asyncio.to_thread(whole_report_evidence, state["documents"], state["settings"], WHOLE_REPORT_TOKENS)
+    return {"evidence": evidence, "selection": selection, "evidence_explain": explain, "words_hit": words_hit, "report_cut": cut}
 
 
 def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
@@ -255,7 +261,8 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     return chunks, explain
 
 
-def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
+def _evidence_refs(state: MatchState, chunks: list[DocumentChunk] | None = None) -> list[EvidenceRef]:
+    """The passages the model read, or `chunks`, as a stored match names them."""
     scores = state["evidence_explain"].get("scores", {})
     ranks = state["evidence_explain"].get("ranks", {})
     return [
@@ -264,7 +271,7 @@ def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
             page=c.page or _page_for_offset(state["documents_by_id"][c.doc_id].page_breaks, c.char_start),
             ranks=ranks.get(c.chunk_id, {}),
         )
-        for i, c in enumerate(state["evidence"], start=1)
+        for i, c in enumerate(state["evidence"] if chunks is None else chunks, start=1)
     ]
 
 
@@ -288,7 +295,7 @@ def _funnel_content_store(settings: Settings):
 async def _funnel(state: MatchState) -> dict:
     if state["funnel"] is not None:  # scored in the screening phase
         return {}
-    company, activity, evidence = state["company"], state["activity"], state["evidence"]
+    company, activity, evidence = state["company"], state["activity"], state["selection"] or state["evidence"]
     try:
         record = standin_record(state["settings"], company.company_id, activity.activity_id, evidence, state["funnel_thresholds"])
         if record is None:
@@ -395,7 +402,7 @@ async def _finalize_screened_out(state: MatchState) -> dict:
         verdict=MatchVerdict.EXCLUDE, exposure_estimate=ExposureEstimate.NONE, confidence=0.0,
         adjudicator_rationale="Not read by the large model: the two small models found no passage that states this business.",
         indirect_exposure=state["indirect"], revenue_exposure=state["revenue_exposure"], rd_exposure=state["rd_exposure"],
-        funnel=state["funnel"], evidence_status="screened_out", evidence=_evidence_refs(state), flagged_for_review=False)
+        funnel=state["funnel"], evidence_status="screened_out", evidence=_cited_only(_evidence_refs(state), state, []), flagged_for_review=False)
     return {"match": match}
 
 
@@ -476,9 +483,20 @@ async def _run_adjudicator_node(state: MatchState) -> dict:
         flagged_for_review=flagged or arbitration.methods_disagree or arbitration.mid_band,
         funnel=state["funnel"],
         evidence_status="selected",
-        evidence=_evidence_refs(state),
+        evidence=_cited_only(_evidence_refs(state), state, [*grounded_citations, *advocate.citations, *opposing.citations]),
+        report_cut=state["report_cut"],
     )
+    match.set_selection(_evidence_refs(state, state["selection"]))
     return {"match": match, "usages": state["usages"] + [usage]}
+
+
+def _cited_only(refs: list[EvidenceRef], state: MatchState, citations: list) -> list[EvidenceRef]:
+    """A match from a whole report keeps the passages a citation names, not every chunk of the report."""
+    wide = state.get("wide")
+    if not (wide and wide.whole_report):
+        return refs
+    cited = {c.chunk_id for c in citations if c.chunk_id}
+    return [r for r in refs if r.chunk_id in cited]
 
 
 @lru_cache
@@ -540,6 +558,7 @@ async def match_company_activity(
     phrase_hits: bool = False,
     screen_only: bool = False,
     screened: CompanyMatch | None = None,
+    funnel: FunnelRecord | None = None,
     search_words: bool = True,
     wide: WideSearch | None = None,
     small_models: bool = False,
@@ -584,12 +603,14 @@ async def match_company_activity(
         "revenue_exposure": screened.revenue_exposure if screened else None,
         "rd_exposure": screened.rd_exposure if screened else None,
         "evidence": [],
+        "selection": [],
         "evidence_explain": {},
+        "report_cut": False,
         "words_not_found": [],
         "phrase_hits": phrase_hits,
         "funnel_thresholds": funnel_thresholds,
         "funnel_query": funnel_query,
-        "funnel": screened.funnel if screened else None,
+        "funnel": screened.funnel if screened else funnel,  # a repeated run keeps the score of the run it repeats
         "screened": screened,
         "search_words": search_words,
         "wide": wide,

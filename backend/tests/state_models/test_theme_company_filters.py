@@ -25,6 +25,8 @@ FILTERS = [
     {"can_find": ["meaning"], "meaning_top": 100, "small_models": True},
     # the places of stored data of spec theme-lab-known-data
     {"find_in": []}, {"find_in": ["pages", "earlier"], "must_match": ["segments"]}, {"near_words": False}, {"near_words": False, "passages": 20},
+    # the models, the whole report and the companies without a report of spec theme-lab-three-pages
+    {"models": "max", "whole_report": True}, {"without_report": "leave_out"}, {"without_report": "leave_out", "industry_codes": ["27"]},
 ]
 TIERS = ["High", "Medium", "Low", "None"]
 
