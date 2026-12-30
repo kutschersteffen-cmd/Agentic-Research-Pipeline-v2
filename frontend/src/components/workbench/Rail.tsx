@@ -58,7 +58,7 @@ function More({ hash, inbox, panelShown, onPanel, leftShown, onToggleLeft }: Rai
 
   return (
     <div className="wb-rail-more" ref={box} onBlur={onBlur}>
-      <button ref={button} type="button" className="wb-spot" data-name={open ? undefined : "More"} aria-label={inbox ? `More, ${inboxText(inbox)}` : "More"} title={inbox === "?" ? "The Inbox could not be read. ARP tries again by itself." : undefined} aria-expanded={open !== null} aria-current={here || undefined} onClick={() => setOpen(open ? null : "more")}>
+      <button ref={button} type="button" className="wb-spot" data-icon-name={open ? undefined : "More"} aria-label={inbox ? `More, ${inboxText(inbox)}` : "More"} title={inbox === "?" ? "The Inbox could not be read. ARP tries again by itself." : undefined} aria-expanded={open !== null} aria-current={here || undefined} onClick={() => setOpen(open ? null : "more")}>
         <span className="wb-icon"><LineIcon name="More" size={16} /></span>
         <span className="wb-label">More</span>
         <InboxBadge count={inbox} />

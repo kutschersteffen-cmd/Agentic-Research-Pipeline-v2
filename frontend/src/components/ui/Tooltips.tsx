@@ -10,7 +10,7 @@ const KEYS = /^(.*) \(((?:(?:Ctrl|Alt|Shift) )+\w|\/)\)$/;
 const NAME_MS = 120;
 
 /** The one tooltip of the app: it shows the `title` of what the pointer rests on or the keyboard reaches. While it does, the element has no
- * `title`, else the browser would show its own as well. An element with `data-name`, an icon without a visible name, shows that name first and
+ * `title`, else the browser would show its own as well. An element with `data-icon-name`, an icon without a visible name, shows that name first and
  * has the tooltip at its right. */
 export function Tooltips() {
   const [tip, setTip] = useState<{ of: Element; text: string } | null>(null);
@@ -41,9 +41,9 @@ export function Tooltips() {
       setTip({ of, text: [name, text].filter(Boolean).join(", ") });
     };
     const take = (target: EventTarget | null, wait: number) => {
-      const of = target instanceof Element ? target.closest("[title]:not(iframe), [data-name]") : null;
+      const of = target instanceof Element ? target.closest("[title]:not(iframe), [data-icon-name]") : null;
       const text = of?.getAttribute("title") ?? "";
-      const name = of?.getAttribute("data-name") ?? null;
+      const name = of?.getAttribute("data-icon-name") ?? null;
       if (held && target instanceof Node && held.of.contains(target) && !(of && held.of.contains(of))) return;
       drop();
       if (!of || !(text || name)) return;
@@ -79,7 +79,7 @@ export function Tooltips() {
     el.showPopover?.(); // jsdom has none
     const at = tip.of.getBoundingClientRect();
     const own = el.getBoundingClientRect();
-    if (tip.of.hasAttribute("data-name")) {
+    if (tip.of.hasAttribute("data-icon-name")) {
       el.style.top = `${Math.max(GAP, at.top + (at.height - own.height) / 2)}px`;
       el.style.left = `${at.right + GAP}px`;
       return;

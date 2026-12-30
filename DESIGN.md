@@ -493,7 +493,7 @@ They come from `components/ui`; a new screen never builds its own.
 - **Menu** (`Menu`): commands behind one button. Rows 32px (44px on touch), 14px text, the row under the pointer or the focus on `--arp-hover`, a heading in 12px. Arrow keys, Home, End and typing a letter move in it.
 - **Pop-up** (`Popover`): the same box, for fields and links.
 - **Short message** (`Toast`): at the bottom right, on a phone above the bar. It goes after 6 seconds, not while the pointer or the focus is on it; one with `Undo` stays until it is dismissed. It can carry one link to what it speaks of. A run that ended is said this way on every page, with its count and `Open`; one that failed stays until it is dismissed. No message for a run that a person stopped or whose own page is open, nor for a change to a document, which its page reports. It stands above the buttons at the foot of the side panel, never over them.
-- **Tooltip:** write a `title`; `Tooltips` shows it after 400ms, at once on keyboard focus, 12px on ink. Keys at its end, `(Ctrl K)`, are drawn as a key. An icon without a visible name has the name in `data-name`: it shows after 120ms at its right.
+- **Tooltip:** write a `title`; `Tooltips` shows it after 400ms, at once on keyboard focus, 12px on ink. Keys at its end, `(Ctrl K)`, are drawn as a key. An icon without a visible name has the name in `data-icon-name`: it shows after 120ms at its right.
 
 ### Inputs / Fields
 - **Style:** no fill in Schneeweiß, card fill in Marine (`--field-fill`); field edge, `--r-sm`, 32px high, 10px side padding, 14px text (16px and 44px high on touch).

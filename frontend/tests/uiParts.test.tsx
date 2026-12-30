@@ -141,7 +141,7 @@ describe("Tooltips", () => {
 describe("a name that stands only in a tooltip", () => {
   it("shows with what waits, soon after the mouse comes and at once for the keyboard", () => {
     vi.useFakeTimers();
-    render(<><a href="#/x" data-name="StewardIQ" title="3 waiting for you" aria-label="StewardIQ">icon</a><Tooltips /></>);
+    render(<><a href="#/x" data-icon-name="StewardIQ" title="3 waiting for you" aria-label="StewardIQ">icon</a><Tooltips /></>);
     const link = screen.getByRole("link");
     fireEvent.pointerOver(link, { pointerType: "mouse" });
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -154,7 +154,7 @@ describe("a name that stands only in a tooltip", () => {
   });
   it("leaves no empty title behind", () => {
     vi.useFakeTimers();
-    render(<><a href="#/x" data-name="Data Hub" aria-label="Data Hub">icon</a><Tooltips /></>);
+    render(<><a href="#/x" data-icon-name="Data Hub" aria-label="Data Hub">icon</a><Tooltips /></>);
     fireEvent.pointerOver(screen.getByRole("link"), { pointerType: "mouse" });
     act(() => void vi.advanceTimersByTime(150));
     expect(screen.getByRole("tooltip").textContent).toBe("Data Hub");
@@ -163,7 +163,7 @@ describe("a name that stands only in a tooltip", () => {
     vi.useRealTimers();
   });
   it("goes when the button is pressed by key, so it does not lie over the list that opens", () => {
-    render(<><button type="button" data-name="More">icon</button><Tooltips /></>);
+    render(<><button type="button" data-icon-name="More">icon</button><Tooltips /></>);
     const button = screen.getByRole("button");
     vi.spyOn(button, "matches").mockReturnValue(true); // jsdom knows no :focus-visible
     act(() => button.focus());
@@ -171,10 +171,13 @@ describe("a name that stands only in a tooltip", () => {
     fireEvent.keyDown(button, { key: "Enter" });
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
-  it("leaves the marks of a chart alone, which shows its own text beside the pointer", () => {
+  it.each([
+    ["the mark of a chart, which shows its own text", <svg><rect data-testid="other" data-tip="2024" /></svg>],
+    ["the name cell of a table", <table><tbody><tr><td data-testid="other" data-name>Nucor</td></tr></tbody></table>],
+  ])("leaves %s alone", (_, other) => {
     vi.useFakeTimers();
-    render(<><svg><rect data-testid="bar" data-tip="2024" /></svg><Tooltips /></>);
-    fireEvent.pointerOver(screen.getByTestId("bar"), { pointerType: "mouse" });
+    render(<>{other}<Tooltips /></>);
+    fireEvent.pointerOver(screen.getByTestId("other"), { pointerType: "mouse" });
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.queryByRole("tooltip")).toBeNull();
     vi.useRealTimers();
