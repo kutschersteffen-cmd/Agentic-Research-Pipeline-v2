@@ -1,6 +1,6 @@
 # Controversial activities: evidence map and source trail
 
-Status: approved. Steffen approved the design on 2026-12-30 (decision card "Ja, so bauen", on the prototype below); he has not seen this wording. The project coordinator, a Claude session, agreed to it on 2026-12-30 under his standing delegation, from a description of the content.
+Status: approved. Steffen approved the design on 2026-12-30 (decision card "Ja, so bauen", on the prototype below); he has not seen this wording. The project coordinator, a Claude session, agreed to it on 2026-12-30 under his standing delegation, from a description of the content. Amended the same day after the reviews of PR 1379: AC-28 to 37, stricter words and marks.
 
 Risk: normal. One slice.
 
@@ -25,7 +25,9 @@ its page and who made the step). Verdicts, rules, stored evidence and all action
 ## API
 
 `SearchSummary` gets `sorts`: an object with the five integers `sells`, `denied`, `own_use`, `mention`, `unsorted` (no sort). They add up
-to `passages`. They are what the model found and do not change when a person rejects an item. `InvolvementOverview` gets
+to `passages`. They are what the model found and do not change when a person rejects an item. It also gets
+the integer `uncleared`: the passages sorted `sells` or not sorted that have no rejected item of kind `passage` with the same activity, `doc_id` and quote
+(the passage's `quote`, else its `text`). Each rejected item clears one passage. `InvolvementOverview` gets
 `group_revenue` (`value` and `unit`, or null), as the evidence stores it. Nothing else changes; no stored data changes.
 
 ## The block
@@ -68,13 +70,15 @@ From top to bottom. The notes above the block (outdated, dropped, newer year, fa
    `Sells it, p. <page>` (a `for` item) · `Denied, p. <page>` (an `against` item) · `<n> to check` (`open` items) ·
    `<n> rejected` (items a person rejected) · `Sales only in an older report` (`sorts.sells` above 0) ·
    `<n> not read, older report` (`sorts.unsorted` above 0) ·
-   `<n> read, no sale` (passages, none of the above) · `Word not found` (0 passages) · `Not searched` (no search record).
+   `<n> read, no sale` (passages, none of the above) · `Not searched` (no search record or 0 documents) ·
+   `Not fully searched` (0 passages, `search_complete` false) · `Word not found`. Only `Sells it` is red, and only `Denied` with `denial_counts` is green; all else has the text colour.
 
    **Proposal**: the verdict and, below it, who confirmed it and when, or `Changed since confirmed`.
 6. Below: `A verdict is a proposal until a person confirms it.`
 
 On a phone (759 px and less) the map shows Activity, the segment cells without words, with the share as their head, and the verdict as its
-square with a name for screen readers; In the report is left out. With more segments than fit, the map scrolls sideways in its own frame.
+square with a name for screen readers; In the report is left out. The square of incomplete holds a `?`, that of no statement is dashed, and the legend
+below the map names the squares that occur. With more segments than fit, the map scrolls sideways in its own frame.
 
 **Words of the verdicts** on every screen: `Involved`; `Evidence incomplete` (was "No sign confirmed, evidence incomplete");
 `Not involved, stated` (was "Not involved, stated by the company"); `Not involved, derived`; `No statement possible`. The Excel export keeps its words.
@@ -88,10 +92,14 @@ the line on who confirmed. A **counting** item is one nobody rejected. The sente
 |---|---|
 | involved | `<company> earns revenue from it, see the red steps below.` |
 | stated | `<company> says in its report that it does not do this.` |
-| derived | `<company> does not say it outright. Its revenue is explained, no description has room for it, and the search found no sale.` |
+| derived, search complete, `sells` and `unsorted` both 0 | `<company> does not say it outright. Its revenue is explained, no description has room for it, and the search found no sale.` |
+| derived, else | the same start, then `Its revenue is explained and no description has room for it.` and the first that applies of: `The search was not complete.` (also without a search record) · `A person rejected what the search found.` (cleared) · `The search found sales that do not count, see step 4.` (`sells` above 0) · `The search found older passages that were not read.` |
+| derived, with `denial_reasons` | as above, but the first sentence is `<company> denies it, but that denial does not count.` |
 | incomplete, with a counting `for` item | `The report shows sales, but not above the limit of <involved_above_pct> %.` |
 | incomplete, else | `Nothing proves that <company> does this, but it cannot be ruled out yet.` |
 | no statement | `No evidence was collected for this activity.` |
+
+**Cleared** means: `search.uncleared` is 0. So one rejection never clears a second passage, also not after a new collection.
 
 Then always five steps, each with a mark, a title, who made it, and its evidence. Of several titles the first that applies counts. Mark: red = sign of involvement, green tick = speaks against
 involvement, empty circle = open or neutral. The mark has a name for screen readers.
@@ -109,12 +117,17 @@ involvement, empty circle = open or neutral. The mark has a name for screen read
 3. **Revenue**, "Calculated from the segment note". Title: `All revenue is explained` (0 %) or `Almost all revenue is explained` (within the limit),
    green; `Part of the revenue is not explained` (above it) or `The unexplained share is not known`, empty. A bar with one part per segment by share and one
    hatched part `not explained`, which takes in segments without text and amounts labelled "other"; no bar without group revenue. `<x> % of <group revenue> is not explained. The rule allows <limit> %.`
-4. **Word search**, "Word search in `<n>` document(s)". Title: `<n> passages found`, or `The words do not appear`, or `Not searched yet`. Text:
+4. **Word search**, "Word search in `<n>` document(s)". Title: `Not searched yet` (no search record or 0 documents) · `<n> passages found` ·
+   `Not fully searched` (0 passages, `search_complete` false) · `The words do not appear`. Text:
    the counts of `sorts` that are not 0, as `<n> show sales, <n> deny it, <n> own use, <n> only a mention, <n> not sorted`, and `Not every passage was read.` when the search is not
    complete. Mark, the first that applies: red with a counting `for` item of kind
-   `passage`, or with `sorts.sells` above 0 and a counting `for` item of any kind; empty with a counting open item of kind `passage`, with an incomplete
-   search, or with `sorts.sells` above 0 and no rejected passage; else green. With rejected ones the text ends with `<n> rejected by a person`. `Search words and passages` opens the words and the neutral items with quote and source.
+   `passage`, or with `sorts.sells` above 0 and a counting `for` item of any kind; green when the search is complete and
+   the passages are cleared; else empty. With rejected ones the text ends with `<n> rejected by a person`. `Search words and passages` opens the words and the neutral items with quote and source.
 5. **The rule's result**, "Decided by fixed rules, version `<n>`": the verdict, `reasons` as a list, and `What counts as <activity>?` with the definition. Mark: none.
+
+**No green on unsettled evidence.** With `evidence_outdated`, steps 1, 2 and 4 get the empty circle instead of a green tick, and the row has no
+green: cells `no room for it` become `not judged`, `Denied` takes the text colour. With a dropped correction whose answer was `stated` or `possible`,
+step 2 gets the empty circle, and the cell of that segment is `not judged`.
 
 Confirm stays in the foot. Links to sources, the forms and all rights stay as they are.
 
@@ -155,6 +168,16 @@ Confirm stays in the foot. Links to sources, the forms and all rights stay as th
 | AC-25 | demo company | export | tobacco production reads `No sign confirmed, evidence incomplete`, nuclear power `Not involved, stated by the company` | unit |
 | AC-26 | demo company | open the trail of thermal coal production | step 4 says `1 show sales` and has the red mark | unit |
 | AC-27 | one unsorted passage of an older year, nothing else | read the row | `1 not read, older report` | unit |
+| AC-28 | demo company, the items of thermal coal production rejected | open its trail | the sentence ends with `The search found sales that do not count, see step 4.`; step 4 has the empty circle | unit |
+| AC-29 | two passages with a sale, one of the verdict year and rejected, one of an older year | read step 4 | `2 show sales`, `1 rejected by a person`, the empty circle | unit |
+| AC-30 | one unsorted passage of an older year, else derived | open the trail | the sentence ends with `The search found older passages that were not read.`; step 4 has the empty circle | unit |
+| AC-31 | a denial that does not count | read the row | `Denied, p. <page>` in the text colour, not green | unit |
+| AC-32 | 0 passages: once with 1 document and `search_complete` false, once with 0 documents | read row and step 4 | `Not fully searched` in both; then `Not searched` and `Not searched yet` | unit |
+| AC-33 | outdated evidence of an activity with a denial that counted | read the row, open the trail | cells `not judged`, `Denied` in the text colour; steps 1, 2 and 4 have the empty circle | unit |
+| AC-35 | a rejected sale of an earlier collection whose passage is gone, and one other passage with a sale in an older report | `GET` the overview, open the trail | `uncleared` is 1; step 4 has the empty circle; the sentence ends with `The search found sales that do not count, see step 4.` | unit |
+| AC-36 | a dropped correction `possible` for the segment Cars | open block and trail | the cell Cars is `not judged`; step 2 has the empty circle | unit |
+| AC-37 | derived, with a denial that is too old | open the trail | the sentence starts with `<company> denies it, but that denial does not count.` | unit |
+| AC-34 | demo company after an activity was added in Rules, 390 px | open the block | the squares of tobacco production (`?`), gambling and the new activity (dashed) differ, and the legend names each | evaluator |
 | AC-18 | a company without evidence | open the block | as today: `No evidence collected yet.` and `Collect evidence`; no map, no headline | unit |
 
 Must not change: the verdicts, `reasons` and all other fields of the overview for the same evidence (hidden rows of `non-involvement-verdict`), the export (its
