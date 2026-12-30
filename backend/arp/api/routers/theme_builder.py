@@ -21,6 +21,7 @@ from arp.api.deps import get_portfolio_store, get_registry, get_run_store, get_t
 from arp.api.review_endpoints import submit_review
 from arp.api.routers.themes import RunRequest, start_theme_run
 from arp.config import Settings
+from arp.core.errors import ClientInputError
 from arp.core.safe_path import file_inside
 from arp.core.saved_name import Name
 from arp.db.companies import company_for_ref
@@ -290,7 +291,7 @@ def _source_of(b: Bench, portfolios: PostgresPortfolioStore) -> Callable[[str], 
         if source_id not in found:
             try:
                 found[source_id] = (names[source_id], len(source_companies(portfolios, universes, source_id))) if source_id in names else None
-            except rd_lab.UnknownUniverseSource:
+            except (rd_lab.UnknownUniverseSource, ClientInputError):
                 found[source_id] = None
         return found[source_id]
     return source_of

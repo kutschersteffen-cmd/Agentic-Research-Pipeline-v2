@@ -336,6 +336,24 @@ describe("the pages of a theme", () => {
     const row = within(await screen.findByRole("table", { name: "Your lists" })).getAllByRole("row")[1];
     expect([...row.children].map((c) => c.textContent).slice(3, 5)).toEqual(["Reviewed", "Sent 2 Dec 2026"]);
   });
+  it.each<[string, ThemeState, string[]]>([
+    ["a draft", theme({ boxes: 4, boxes_open: 2 }), ["2 of 4 boxes to check *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
+    ["a theme that waits for approval", theme({ boxes: 4, status: "in_review" }), ["In review *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
+    ["no index", approved({ next_step: "companies" }), ["Approved, version 1", "Not chosen yet *", "No run yet", "Not submitted yet", "–"]],
+    ["no run", approved({ next_step: "search", source_name: "World", source_count: 1249 }), ["Approved, version 1", "1,249, World", "No run yet *", "Not submitted yet", "–"]],
+    ["a stopped run", finished({ next_step: "run", run_status: "cancelled" }), ["Approved, version 1", "Not chosen yet *", "Stopped *", "Not submitted yet", "–"]],
+    ["a failed run", finished({ next_step: "run", run_status: "failed" }), ["Approved, version 1", "Not chosen yet *", "Failed *", "Not submitted yet", "–"]],
+    ["an unclear level (AC-52)", finished({ next_step: "review", source_name: "World", source_count: 2, ratings: { unclear: 0, unclear_levels: 1 } }), ["Approved, version 1", "2, World", "1 point to review *", "Not submitted yet", "–"]],
+    ["ratings to submit", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Not submitted yet *", "–"]],
+    ["ratings that wait for approval", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { state: "in_review", unclear: 1, unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Waits for approval *", "–"]],
+    ["an open review", finished({ next_step: "changes", source_name: "World", source_count: 2, ratings: { unclear_levels: 0 }, open_review: { review_id: "r", name: "Q1 2027", version: 1 } as never }), ["Approved, version 1", "2, World", "Reviewed", "Not submitted yet", "Q1 2027"]],
+  ])("the row of the Overview, * for a cell that waits for a person: %s", async (_, t, expected) => {
+    answers["GET /api/theme-builder/themes"] = [t];
+    open("#/rdLab");
+    const row = within(await screen.findByRole("table", { name: "Your lists" })).getAllByRole("row")[1];
+    expect([...row.children].slice(1).map((c) => c.textContent + (c.querySelector(".tb-warn") ? " *" : ""))).toEqual(expected);
+    expect([...row.children].slice(1).map((c) => c.getAttribute("data-label"))).toEqual(["1. Theme Machine", "2. Companies", "3. Search & Results", "Delivery", "Next review"]); // the phone shows them
+  });
 });
 
 it("the Theme Machine says what could not be loaded, not that it is missing", async () => {
@@ -740,6 +758,16 @@ describe("Companies and Search & Results", () => {
     await press("Upload report for Company a");
     expect(await screen.findByText(/^There is already: .+\. If it is too old/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Upload report for Company b" })).toBeNull();
+  });
+  it("says what the run does with a company that has no stored report, and offers the way that helps", async () => {
+    const none = { reports: 0, newest_report: null };
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+    answers[`GET ${T}/companies`] = list({ rows: [row("a", "read", { filing: "Annual report from the SEC" }), row("b", "read", { filing: null })], left_out: [{ company_id: "c", name: "Company c", by: "no_report" }, { company_id: "d", name: "Company d", by: "sector" }] });
+    answers[`GET ${T}/companies/coverage`] = [cover("a", { ...none, fetchable: true }), cover("b", none), cover("c", none), cover("d")];
+    open("#/rdLab/companies/t1/1");
+    const rows = within(await screen.findByRole("table", { name: "Companies" })).getAllByRole("row").slice(1);
+    expect(rows.map((r) => [r.children[6].textContent, r.children[7].textContent])).toEqual([
+      ["ARP looks for its report", "Upload report"], ["ARP knows something", "Upload report"], ["Left out: no report", "Upload report"], ["Left out: sector", "Check anyway"]]);
   });
   it("tells a viewer what a run will do with each company, without an upload", async () => {
     setMe({ user_id: "vi", display_name: "Vi", role: "viewer" } as never);

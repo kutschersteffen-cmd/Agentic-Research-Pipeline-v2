@@ -20,6 +20,7 @@ from arp.api.main import app
 from arp.api.review_endpoints import submit_review
 from arp.api.routers import theme_builder as router
 from arp.config import get_settings
+from arp.core.errors import ClientInputError
 from arp.db.companies import ensure_universe_company
 from arp.db.fields import SchemaRegistry
 from arp.db.models import CompanyIdentifier, Document
@@ -836,3 +837,21 @@ def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):
     assert rows()["NEL"] == ("None", "left_out")
     env.call("POST", assignment, {"decision": "open"})
     assert rows()["NEL"] == ("High", "open")
+
+
+def test_an_index_that_cannot_be_read_leaves_its_cell_empty_and_the_list_of_themes_loads(env, monkeypatch):
+    env.state = env.approved_theme()
+    env.call("PUT", f"{at(env.state)}/companies", {"source_id": "index:H2"})
+    app.dependency_overrides[deps.get_portfolio_store] = lambda: SimpleNamespace(list_holders=list, list_portfolios=list)
+    monkeypatch.setattr(router.rd_lab, "collect_universe_sources", lambda *_: SimpleNamespace(sources=[SimpleNamespace(source_id="index:H2", name="Mine")]))
+
+    def index() -> list[tuple]:
+        return [(t["source_name"], t["source_count"]) for t in env.call("GET", "/themes")]
+
+    assert index() == [("Mine", len(REFS))]
+
+    def broken(*_):
+        raise ClientInputError("Row 1: company_id is required.")
+
+    monkeypatch.setattr(router, "source_companies", broken)
+    assert index() == [(None, None)]
