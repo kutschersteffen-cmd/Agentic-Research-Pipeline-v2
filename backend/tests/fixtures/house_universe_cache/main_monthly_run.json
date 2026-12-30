@@ -9,14 +9,14 @@
    {
     "fields": {
      "portfolio.ghg_intensity": 80.0,
-     "score.clti": 34
+     "score.clti": 14
     },
     "holding": {
      "aum_held_eur_m": 3.0,
      "change_pct": 50.0,
      "index_weight_pct": 60.0
     },
-    "identifier": "DE0000000002",
+    "identifier": "c2",
     "issuer_id": "C2",
     "name": "Company C2",
     "region": "Germany",
@@ -25,7 +25,7 @@
    {
     "fields": {
      "portfolio.ghg_intensity": 120.0,
-     "score.clti": 85,
+     "score.clti": 83,
      "vote.against_management": 0,
      "vote.against_management_non_demo": 0,
      "vote.decided": 1,
@@ -37,7 +37,7 @@
      "change_pct": 100.0,
      "index_weight_pct": 40.0
     },
-    "identifier": "DE0000000001",
+    "identifier": "c1",
     "issuer_id": "C1",
     "name": "Company C1",
     "region": "Germany",

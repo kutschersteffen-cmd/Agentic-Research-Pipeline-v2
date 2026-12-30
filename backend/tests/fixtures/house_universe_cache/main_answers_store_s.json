@@ -594,7 +594,7 @@
      }
     ],
     "holdings_weight_pct": 60.0,
-    "identifier": "DE0000000002",
+    "identifier": "c2",
     "issuer_id": "C2",
     "last_topics": [],
     "new_high_trigger": false,
@@ -742,7 +742,7 @@
      }
     ],
     "holdings_weight_pct": 40.0,
-    "identifier": "DE0000000001",
+    "identifier": "c1",
     "issuer_id": "C1",
     "last_topics": [],
     "new_high_trigger": false,

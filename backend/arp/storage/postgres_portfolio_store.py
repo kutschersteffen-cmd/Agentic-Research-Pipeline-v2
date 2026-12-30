@@ -560,11 +560,12 @@ def portfolio_directories(
     return securities, {c.company_id: c for c in listed}
 
 
-def as_run_companies(store: PostgresPortfolioStore, companies: list[CompanyRef]) -> list[CompanyRef]:
+def as_run_companies(store: PostgresPortfolioStore, companies: list[CompanyRef], securities: Collection[SecurityRef] | None = None) -> list[CompanyRef]:
     """The companies under the ids their runs and documents are filed under, which stay as they were: `isin_<ISIN>` of a
-    security where that is an older id of the company, else its universe key."""
+    security where that is an older id of the company, else its universe key. `securities`: when already read."""
     wanted = {c.company_id: c.entity_id for c in companies if c.entity_id}
-    isins = {f"isin_{s.isin}": s.company_id for s in store.list_securities() if s.isin and s.company_id in wanted}
+    isins = {f"isin_{s.isin}": s.company_id for s in (store.list_securities() if securities is None else securities)
+             if s.isin and s.company_id in wanted}
     with store._session() as session:
         by_isin = {str(company): key for key, company in sorted(registry_ids(session, isins).items(), reverse=True) if str(company) == isins[key]}
         keys = universe_keys(session, [i for key, i in wanted.items() if key not in by_isin])

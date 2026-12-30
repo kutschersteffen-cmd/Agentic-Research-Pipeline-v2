@@ -14,7 +14,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory
 from arp.stewardship import house, monitoring, sample
-from arp.stewardship.universe import HouseUniverseSetting, from_portfolio, held_isins, latest_observations
+from arp.stewardship.universe import HouseUniverseSetting, from_portfolio, held_isins, latest_observations, placeholder_clti
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.postgres_helpers import registry_id
 
@@ -100,3 +100,19 @@ def test_empty_portfolio_returns_note_and_no_triggers(tmp_path, monkeypatch, pg)
     assert uni["note"] == "No portfolio holdings loaded." and uni["source"] == "portfolio"
     assert loaded["issuers"] == [] and loaded["meetings"] == []  # not the synthetic sample
     assert monitoring.evaluate(monitoring.load_graph(), loaded, []) == []
+
+
+def test_the_identifier_is_the_isin_a_company_is_filed_under(pg):
+    """The securities name the company themselves (no resolution), as the showcase portfolios do."""
+    store = PostgresPortfolioStore(pg)
+    store.save_portfolio(Portfolio(portfolio_id="p", name="P"))
+    store.save_company(CompanyRef(company_id="isin_DE0007164600", name="SAP SE", isin="DE0007164600"))
+    store.save_company(CompanyRef(company_id="nel", name="Nel ASA"))
+    named = {"SAP": ("isin_DE0007164600", "DE0007164600"), "MOCK": ("isin_DE0007164600", "DE0MOCK00012"), "NEL": ("nel", "NO0010081235")}
+    for security_id, (company, isin) in named.items():
+        store.save_security(SecurityRef(security_id=security_id, name=security_id, asset_class="equity", currency="EUR", company_id=company, isin=isin))
+    store.save_snapshot("p", "2026-11-12", [
+        Holding(holder_id="p", security_id=s, as_of_date="2026-11-12", market_value_eur=25.0) for s in named])
+    issuers = {i["name"]: i for i in from_portfolio(store)["issuers"]}
+    assert {name: i["identifier"] for name, i in issuers.items()} == {"SAP SE": "DE0007164600", "Nel ASA": "nel"}
+    assert issuers["SAP SE"]["fields"]["score.clti"] == placeholder_clti("isin_DE0007164600")
