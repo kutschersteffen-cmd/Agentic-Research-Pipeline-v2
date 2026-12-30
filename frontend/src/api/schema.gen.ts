@@ -25103,10 +25103,10 @@ export interface components {
              */
             link_types: boolean;
             /**
-             * Meaning Refs
+             * Meaning List
              * @description The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.
              */
-            meaning_refs?: components["schemas"]["CompanyRef"][] | null;
+            meaning_list?: components["schemas"]["CompanyRef"][] | null;
             /**
              * Passages
              * @description Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.

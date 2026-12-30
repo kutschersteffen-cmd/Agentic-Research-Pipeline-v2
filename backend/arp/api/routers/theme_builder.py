@@ -518,7 +518,7 @@ def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn)
     return RunRequest(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, schema_version=schema.version,
                       companies=chosen, company_reading=scope.company_reading, link_types=scope.link_types,
                       search_words=scope.search_words, passages=scope.passages, reported_revenue=scope.reported_revenue,
-                      wide_search=wide, meaning_refs=refs or None)
+                      wide_search=wide, meaning_list=refs or None)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/run", status_code=201, response_model=RunView)

@@ -24983,7 +24983,7 @@
       "title": "Link Types",
       "type": "boolean"
      },
-     "meaning_refs": {
+     "meaning_list": {
       "anyOf": [
        {
         "items": {
@@ -24996,7 +24996,7 @@
        }
       ],
       "description": "The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.",
-      "title": "Meaning Refs"
+      "title": "Meaning List"
      },
      "passages": {
       "anyOf": [
