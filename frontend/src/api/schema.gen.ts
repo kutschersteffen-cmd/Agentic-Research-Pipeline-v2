@@ -15458,6 +15458,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Box Words
+         * @description Replaces the search words of an activity box of a draft; the box keeps its status.
+         */
+        put: operations["set_box_words_api_theme_builder_themes__taxonomy_id___version__boxes__node_id__words_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/companies": {
         parameters: {
             query?: never;
@@ -25274,6 +25294,14 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** WordsIn */
+        WordsIn: {
+            /**
+             * Words
+             * @description The search words of the activity; empty ones and repeats are dropped, at most 60 stay.
+             */
+            words: string[];
+        };
         /** DecideIn */
         arp__api__routers__theme_builder__DecideIn: {
             /**
@@ -34694,6 +34722,8 @@ export interface components {
             meaning_top: number;
             /** Must Match */
             must_match: ("words" | "code" | "meaning" | "segments" | "chain")[];
+            /** Near Words */
+            near_words: boolean;
             /** Passages */
             passages: number;
             /** Reported Revenue */
@@ -35496,11 +35526,16 @@ export interface components {
             /** Must Match */
             must_match?: ("meaning" | "segments" | "chain")[];
             /**
+             * Near Words
+             * @default true
+             */
+            near_words: boolean;
+            /**
              * Passages
              * @default 12
              * @enum {integer}
              */
-            passages: 6 | 12 | 24;
+            passages: 6 | 10 | 12 | 20 | 24;
             /** Profile */
             profile?: string | null;
             /**
@@ -35563,11 +35598,16 @@ export interface components {
             /** Must Match */
             must_match?: ("meaning" | "segments" | "chain")[];
             /**
+             * Near Words
+             * @default true
+             */
+            near_words: boolean;
+            /**
              * Passages
              * @default 12
              * @enum {integer}
              */
-            passages: 6 | 12 | 24;
+            passages: 6 | 10 | 12 | 20 | 24;
             /** Regions */
             regions?: string[];
             /** Reported Revenue */
@@ -43333,6 +43373,11 @@ export interface components {
             meaning_top: 25 | 50 | 100;
             /** Must Match */
             must_match?: ("words" | "code" | "meaning" | "segments" | "chain")[];
+            /**
+             * Near Words
+             * @default false
+             */
+            near_words: boolean;
             /** Small Models */
             small_models?: boolean | null;
         };
@@ -78583,6 +78628,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_box_words_api_theme_builder_themes__taxonomy_id___version__boxes__node_id__words_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WordsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphNode"];
                 };
             };
             /** @description Validation Error */
