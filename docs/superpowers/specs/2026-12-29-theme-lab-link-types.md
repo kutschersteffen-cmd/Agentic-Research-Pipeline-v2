@@ -91,7 +91,7 @@ gets a last column `links`: the names, joined with "; "; empty in a redacted row
 
 **Test seed.** A match list of `scripts/e2e_theme_lab_seed.py` may carry `company_links` like `company_reading`.
 
-**Labelled set.** `tests/golden/link_types/cases.json` holds one case per company: `company`, `theme` (as in `ReadingCase`), `passages` and the expected `types`. The file is not part of slice 1: the author of this spec delivers it in its own pull request, with 35 linked and 23 unlinked companies of the finished run "Electrolyser makers", and a
+**Labelled set.** `tests/golden/link_types/cases.json` holds one case per company: `company`, `theme` (as in `ReadingCase`), `passages` and the expected `types`. The file is not part of slice 1: the author of this spec delivers it in its own pull request, with 36 linked and 22 unlinked companies of the finished run "Electrolyser makers", and a
 person checks the types. The builder writes the command and tests it with a small made-up file. The new command `arp golden-set links --cases <file> --min-score 0.9` runs only this call, prints per company the expected and the found types and at the end the share of companies whose set is exactly right, and exits 1 below the score. It is not part of the pull request checks.
 
 **Tests that change.** Any Theme Builder run with stand-ins now asks for `CompanyLinksDraft`. A holdout pull request that is merged before slice 1 adds a stand-in `CompanyLinksDraft.json` with an empty list to the older hidden tests that run one to its end; tests in this repository send

@@ -23,7 +23,7 @@ export function CompanyLedger({ head, onExtract, openSource, openId }: { head: S
   if (!data) return <p className="muted loading" role="status">Loading…</p>;
   const openActivity = ({ activity, name }: ActivityVerdict) => openSource({
     id: activity, title: name, detail: `${head.name}, controversial activities`, pane: "Evidence",
-    node: () => <InvolvementTrail key={activity} companyId={head.id} activity={activity} />, foot: <ConfirmVerdict key={activity} companyId={head.id} activity={activity} />,
+    node: () => <InvolvementTrail key={activity} companyId={head.id} company={head.name} activity={activity} />, foot: <ConfirmVerdict key={activity} companyId={head.id} activity={activity} />,
   });
   return (
     <div className="ledger">

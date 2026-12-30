@@ -37282,6 +37282,16 @@
       ],
       "title": "Evidence Version"
      },
+     "group_revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RevenueAmount"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "newer_year_available": {
       "title": "Newer Year Available",
       "type": "boolean"
@@ -37320,6 +37330,7 @@
      "evidence_version",
      "rules_version",
      "unexplained_pct",
+     "group_revenue",
      "blocks",
      "dropped_corrections",
      "activities"
@@ -37476,6 +37487,13 @@
       "title": "Search Complete",
       "type": "boolean"
      },
+     "sorts": {
+      "$ref": "#/components/schemas/SortCounts"
+     },
+     "uncleared": {
+      "title": "Uncleared",
+      "type": "integer"
+     },
      "words": {
       "items": {
        "type": "string"
@@ -37488,9 +37506,43 @@
      "words",
      "documents",
      "passages",
+     "sorts",
+     "uncleared",
      "search_complete"
     ],
     "title": "SearchSummary",
+    "type": "object"
+   },
+   "SortCounts": {
+    "description": "How many passages the model gave each sort. A person's rejection does not change them.",
+    "properties": {
+     "denied": {
+      "default": 0,
+      "title": "Denied",
+      "type": "integer"
+     },
+     "mention": {
+      "default": 0,
+      "title": "Mention",
+      "type": "integer"
+     },
+     "own_use": {
+      "default": 0,
+      "title": "Own Use",
+      "type": "integer"
+     },
+     "sells": {
+      "default": 0,
+      "title": "Sells",
+      "type": "integer"
+     },
+     "unsorted": {
+      "default": 0,
+      "title": "Unsorted",
+      "type": "integer"
+     }
+    },
+    "title": "SortCounts",
     "type": "object"
    },
    "FitCorrection": {
@@ -128897,6 +128949,77 @@
      }
     },
     "summary": "Get Memo",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/memo/file": {
+   "get": {
+    "description": "The memo as a Word file or a PDF.",
+    "operationId": "get_memo_file_api_stewardship_voting_meetings__meeting_id__memo_file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Memo File",
     "tags": [
      "stewardship"
     ]

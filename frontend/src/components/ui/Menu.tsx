@@ -1,5 +1,5 @@
 import "./ui.css";
-import { createContext, use, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import { Menu as Base } from "@base-ui/react/menu";
 import { Icon } from "../Icon";
 import { useLayer, type PopProps } from "./layer";
@@ -11,7 +11,13 @@ export function Menu({ label, name, className = "secondary", align = "left", dis
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const { place, portal } = useLayer();
-  const close = () => { button.current?.focus(); setOpen(false); }; // the focus first: a window that the choice opens gives it back there
+  const chosen = useRef(false);
+  useEffect(() => { // a locked button loses the focus: it takes it back unless the focus has moved on
+    if (busy || !chosen.current) return;
+    chosen.current = false;
+    if (document.activeElement === document.body) button.current?.focus({ preventScroll: true });
+  }, [busy]);
+  const close = () => { chosen.current = true; button.current?.focus(); setOpen(false); }; // the focus first: a window that the choice opens gives it back there
   return (
     <Base.Root open={open} onOpenChange={setOpen} modal={false}>
       <Base.Trigger ref={button} className={className} aria-label={name} aria-busy={busy} disabled={disabled || busy}>{label}</Base.Trigger>

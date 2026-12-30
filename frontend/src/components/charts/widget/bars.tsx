@@ -52,7 +52,8 @@ const HEIGHT = 260;
 const TOP = 28;
 const PLOT = HEIGHT - 64;
 
-/** The value axis and the positions on it. A line may start above zero, bars never do. */
+/** The value axis and the positions on it. A line may start above zero, bars never do; negative values take it below zero. */
+const lowest = (figure: Figure) => Math.min(0, ...figure.rows.flatMap((r) => present(r.values)));
 function axes(figure: Figure, width: number, from = 0) {
   const marks = ticks(largest(figure), from);
   const [low, high] = [marks[0], marks[marks.length - 1]];
@@ -63,6 +64,7 @@ function axes(figure: Figure, width: number, from = 0) {
     x: (i: number) => left + slot * (i + 0.5),
     y: (v: number) => TOP + PLOT * (1 - (v - low) / (high - low)),
     base: TOP + PLOT,
+    zero: TOP + PLOT * (1 - (0 - low) / (high - low)),
   };
 }
 type Axes = ReturnType<typeof axes>;
@@ -90,7 +92,7 @@ export function Bars(drawing: Drawing) {
   const { figure, width, values } = drawing;
   const { rows, series, format, title } = figure;
   if (!figure.overTime && (rows.length > 8 || rows.some((r) => r.target !== undefined) || rows.some((r) => isCut(r.label, (width - 70) / rows.length - 8)))) return <Ranking {...drawing} />;
-  const at = axes(figure, width);
+  const at = axes(figure, width, lowest(figure));
   const many = series.length > 1;
   const bar = Math.min(many ? 40 * series.length : 64, at.slot * 0.8) / series.length;
   const short = figure.short ?? format;
@@ -107,8 +109,8 @@ export function Bars(drawing: Drawing) {
               const x = at.x(i) + (j - series.length / 2) * bar;
               return (
                 <g key={j}>
-                  <Box x={x} y={at.y(v)} width={bar - (many ? 1 : 0)} height={at.base - at.y(v)} fill={seriesColor(figure, j)} tip={tipOf(figure, row, j)} />
-                  {numbered && <Value x={x + bar / 2} y={at.y(v) - 8} anchor="middle">{short(v)}</Value>}
+                  <Box x={x} y={Math.min(at.y(v), at.zero)} width={bar - (many ? 1 : 0)} height={Math.abs(at.zero - at.y(v))} fill={seriesColor(figure, j)} tip={tipOf(figure, row, j)} />
+                  {numbered && <Value x={x + bar / 2} y={at.y(v) + (v < 0 ? 18 : -8)} anchor="middle">{short(v)}</Value>}
                 </g>
               );
             })}
@@ -123,7 +125,7 @@ export function Line({ figure, width, values }: Drawing) {
   const { rows, series, format, title } = figure;
   const solid = series.filter((s) => !s.dashed).length;
   const smallest = Math.min(...rows.flatMap((r) => present(r.values)));
-  const at = axes(figure, width, smallest > largest(figure) / 2 && smallest < largest(figure) ? smallest : 0);
+  const at = axes(figure, width, smallest > largest(figure) / 2 && smallest < largest(figure) ? smallest : lowest(figure));
   return (
     <>
       <SeriesLegend figure={figure} />

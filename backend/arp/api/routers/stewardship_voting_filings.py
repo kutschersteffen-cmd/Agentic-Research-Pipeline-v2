@@ -3,7 +3,7 @@ Everything that changes something needs `analyst`; the reads are open to a signe
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
 import httpx
@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_edgar_source, settings_dep
+from arp.api.routers.standard_reports import MEDIA, released_file
 from arp.api.routers.stewardship_voting import POLICY, _run
 from arp.config import Settings
 from arp.db.session import require_dsn
@@ -19,6 +20,8 @@ from arp.domains.stewardiq import vote_builder, vote_filings, vote_gaps, vote_lo
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.job_runtime.jobs import enqueue, settings_patch
+from arp.reporting.standard.content import prepare
+from arp.reporting.standard.vote_memo import memo_content
 from arp.stewardship import voting_policies
 from arp.stewardship.config_store import PolicyStore
 
@@ -276,6 +279,16 @@ def get_memo(meeting_id: str, version: int | None = Query(None, ge=0), settings:
         raise HTTPException(404, f"Unknown version {version}")
     name = voting_policies.HOUSE if version == active else store.names(POLICY).get(version, voting_policies.HOUSE)
     return {"text": _run(settings, vote_views.memo, meeting_id, store.content(POLICY, version), f"{name}, version {version}", version)}
+
+
+@router.get("/meetings/{meeting_id}/memo/file", response_class=Response, responses={200: {"content": {MEDIA[f]: {} for f in ("docx", "pdf")}}})
+def get_memo_file(
+    meeting_id: str, format: Literal["docx", "pdf"] = "docx", version: int | None = Query(None, ge=0), settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user)
+) -> Response:
+    """The memo as a Word file or a PDF."""
+    memo = get_memo(meeting_id, version, settings, user)["text"]
+    company = _run(settings, vote_views.profile, meeting_id)["company"]
+    return released_file(prepare(memo_content(company, memo, datetime.now(UTC).date()), format), format, f"{company} proxy research memo")
 
 
 @router.get("/log", response_model=VoteLog)
