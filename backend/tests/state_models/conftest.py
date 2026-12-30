@@ -1,5 +1,8 @@
 """One Hypothesis profile for the three workflow models (spec state-model-tests D3)."""
 
+from pathlib import Path
+
+import pytest
 from hypothesis import HealthCheck, Phase, settings
 
 # Derandomized: every run tries the same sequences, so a pass on some code is a pass again on the same code.
@@ -15,3 +18,10 @@ settings.register_profile(
     suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
 )
 settings.load_profile("state-models")
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Twice the usual 300 s: each model runs hundreds of steps on the real API, up to 250 s on a normal CI machine."""
+    for item in items:
+        if Path(__file__).parent in item.path.parents:
+            item.add_marker(pytest.mark.timeout(600))
