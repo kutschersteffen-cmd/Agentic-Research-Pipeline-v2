@@ -1,6 +1,6 @@
 # Calculation workbench
 
-Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Slice 6 (values per object) added the same day, its direction and text approved by the coordinator under the same rule. On 2026-12-30 the coordinator chose, under the same rule, that a case can accept several checks (slice 6, AC-121 to AC-131), and that the agent's proposals and runs are connected to the chat (slice 7, AC-132 to AC-160); Steffen tapped neither. Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
+Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Slice 6 (values per object) added the same day, its direction and text approved by the coordinator under the same rule. On 2026-12-30 the coordinator chose, under the same rule, that a case can accept several checks (slice 6, AC-121 to AC-131), and that the agent's proposals and runs are connected to the chat (slice 7, AC-132 to AC-160); Steffen tapped neither. Slice 8 (AC-161 to AC-179) is Steffen's own requirement of 2026-12-30: the chat must also recognise and translate formulas that a person describes in words. Its details were written under the same rule, not tapped by him. Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
 
 Builds on `2026-12-23-rule-formulas.md` ("the formula spec") and `2026-12-21-argus-projects.md`, both on `main`.
 
@@ -231,14 +231,14 @@ Slice 7. Until slice 5 nothing in the app calls the two proposals and the run: A
 
 The names are those of the capabilities, and the change runs through the same service functions. The prompt tells the model to take reason, source and numbers only from the person's words and to leave out what the person did not say.
 
-- **Formula.** A `text` with a `[` is a formula; exactly this text stands on the card and is stored. Any other `text` goes to `Write the formula`, the same model step as in the editor. An error in the formula or a refusal of that step ends the turn with its message.
-- **Case.** It starts from the company's approved case of that year, as the panel does, and adds what was asked; an input the approved case changes and a new formula no longer reads is dropped. In the chat a case can take an own value, leave an input out, or use a formula for this company only (typed with field names in brackets). Another stored value, the parts and accepting a check stay in the panel.
+- **Formula.** A `text` with a `[` is a formula; exactly this text stands on the card and is stored. Any other `text` goes to `Write the formula`, the same model step as in the editor (from slice 8 on to the step of "Described in words"). An error in the formula or a refusal of that step ends the turn with its message.
+- **Case.** It starts from the company's approved case of that year, as the panel does, and adds what was asked; an input the approved case changes and a new formula no longer reads is dropped. In the chat a case can take an own value, leave an input out, or use a formula for this company only (typed with field names in brackets; from slice 8 on also in words). Another stored value, the parts and accepting a check stay in the panel.
 - An own value is converted into the field's unit with the units the formulas know; without a unit it is in the field's unit. `number` has to equal a number in the question, read in English or in German notation (`12,000` or `12.000`), else ARP would store a number the person never gave.
 - What is missing is asked for, one thing at a time, in this order; the turn ends `failed` with the text, and the person asks again:
 
 | Missing or wrong | Text |
 |---|---|
-| the calculation | `Say which calculation you mean.` |
+| the calculation (from slice 8 on only for a typed formula or a case) | `Say which calculation you mean.` |
 | `calculation` names no calculation and no field; no such company; a case without a released formula | the texts of the capabilities |
 | the company | `Say which company you mean.` |
 | the year | the default year of the tab is taken and shown |
@@ -280,6 +280,57 @@ Values stand as in the table of the tab; a result that is not `calculated` shows
 | `SAVED` | `ARP prepared this. It was stored as a suggestion when <name> pressed the button.` | `ARP hat das vorbereitet. Es wurde als Vorschlag gespeichert, als <name> den Knopf drückte.` |
 | `STARTED` | `ARP prepared this. The run was started when <name> pressed the button.` | `ARP hat das vorbereitet. Der Lauf wurde gestartet, als <name> den Knopf drückte.` |
 | `ALREADY_WAITING` | `ARP prepared this. A run was already waiting when <name> pressed the button.` | `ARP hat das vorbereitet. Ein Lauf wartete schon, als <name> den Knopf drückte.` |
+
+#### Described in words
+
+Slice 8. A person can describe what they want to know without a formula, without exact names and without naming a calculation, in German or English: `How green is the energy Beta uses?`, `Wie viel des Umsatzes kommt aus erneuerbarer Energie?`. ARP recognises that as a calculation, translates it into a formula of the project's inputs and says how it understood the words; the person checks that on the card before saving. Slice 7 does this only for a sentence about a calculation the person names.
+
+**Recognising.** With a project in the context the router's user prompt also gets the line `Number fields of the open project:` with up to 100 names. Its system prompt says for a project:
+
+- a measure that a calculation of the project gives (`What is the renewable share of Beta?`, also in other words) is the read `explain_calculation`;
+- a measure of companies that no calculation gives and that number fields of the project could give, or a message that says how something is to be calculated, is `act` with `propose_calculation`, not `code` and not `query_companies`, also when it is a question. `text` is the person's words, `calculation` only what the person named;
+- a message that corrects the last card (`use revenue instead`) is `propose_calculation` too, with the whole description, put together from the chat, as `text`.
+
+**Translating.** A `text` without `[` goes to a new model step instead of `Write the formula` (which stays as it is for the editor), and so does the `formula` of a case without `[`. Its output model is `CalculationWords`:
+
+| Key | Type | Holds |
+|---|---|---|
+| `target` | text or null | name of the calculation or number field the result belongs to; null when none fits |
+| `new_field` | `{name, unit, description}` or null; `unit` may be null | the field to add when `target` is null |
+| `formula` | text, default empty | the formula, field names in `[ ]` |
+| `reading` | list of `{words, meaning}`, default empty | the person's words, and what they stand for: the bare name of one input, or arithmetic such as `divided by 2` |
+| `unclear` | `{words, fields}` or null | words that fit 2 to 4 inputs equally well, with the names of these |
+| `missing` | list of texts, default empty | the person's words that no input stands for, such as `per year` when no field holds the target year |
+| `left_out` | list of texts, default empty | the person's words that are no part of a number, such as the comparison `more than 20 %` |
+
+It gets the person's words, the project's calculations by name, every number field with unit, description and `<n> of <companies>` with a value, and the released formula of the calculation meant. A calculation the person named, or that of a case, is the target, whatever the model answers; the calculation of the page is only a hint in the prompt.
+
+ARP checks the answer without a model, in this order; the first failure runs the step once more with its text, and the first failure of the second answer ends the turn with it. So there are at most two calls. "The chat" means the person's own messages of this chat, compared without regard to case and white space; numbers are read in English or German notation, as for a case's own value.
+
+| Check | Text |
+|---|---|
+| each text in `missing` and `left_out`, and `unclear.words`, stands in the chat; `unclear.fields` are number fields of the project; without `missing` and `unclear` there is a `formula`, and a `target` that names a calculation of the project or a field that can get one, or a complete `new_field` | `ARP could not translate this. Describe it differently, or type the formula.` |
+| with `missing` or `unclear` the checks end here | |
+| the formula has no error | the parser's message |
+| each number in the formula is 1 or 100, or stands in the chat (years too), or is one of 2 to 12, 0.25, 0.5, 0.75 and stands in the `meaning` of a `reading` entry whose `words` stand in the chat, such as `“average” = divided by 2` | `Name the number for this calculation. ARP does not choose one.` |
+| no `reading` entry names an input that the formula does not read | `ARP could not translate this. Describe it differently, or type the formula.` |
+
+Then `reading` entries whose `words` do not stand in the chat are left out, and each input the formula reads without an entry gets the line `<input>, added by ARP`.
+
+What the person sees: `missing` ends the turn with `This project has no input for “<words>”. Add it in the tab Calculations, then ask again.` (several: `“<a>”, “<b>”`); ARP never takes a similar input in silence. Else `unclear` gives the choice of today (`choice` of the turn, `error` `Which one do you mean by “<words>”? <names, with commas>`); picking a name asks again with it. The Ask tab shows that text with the link `Choose in the chat`. Else the card.
+
+**The card** is that of `Suggest a formula` with these rows, in this order:
+
+- `Formula`;
+- `Understood as`: one line per entry, `“<words>” = <meaning>`, then the lines of inputs added by ARP;
+- `Not in the formula`, only with `left_out`: `“<words>”`, one per line;
+- `Gives`: `<n> of <companies> companies in <default year>`, counted as in `Works for`, and when a company has a `calculated` result, `, for example <company> <value>` for the first by name. Without a default year: `No values yet`.
+
+When `target` is null the card has the `kind` `new_field`: title `Suggest a new calculated value`, subject `<project>: <name>`, a first row `New field` with `<name>, <unit>` or `<name>, no unit`, the question `Add the field and save this suggestion?` with `Nothing is saved yet. The next extraction also looks for this value in the reports.`, and the button `Add field and save`. The button adds the field to the project's main schema as the dialog `Add a field` does, as a percentage for the unit `%`, else as a number, then creates the calculation with the suggestion. `state` is `SAVED`, and the text afterwards, in the chat, the Ask tab and the Steps, is `Field added, saved as a suggestion.` The audit trail then says `ARP prepared this. The field was added and the formula stored as a suggestion when <name> pressed the button.`, German `ARP hat das vorbereitet. Das Feld wurde angelegt und die Formel als Vorschlag gespeichert, als <name> den Knopf drückte.` A `new_field` whose name the schema has, already or by the time of the button, is that field; so pressing again after an error halfway adds no second field.
+
+In a case the row `Understood as` stands under `Formula for <company>`, with `Not in the formula` below it; a case never adds a field and has no `Gives`. Everything else is as in slice 7.
+
+**Quality.** `backend/tests/golden/calculation_words.jsonl` has 24 descriptions with the expected formula or outcome, for a fixture project in which each number field has values for at least two companies: at least 10 in German; 4 with a missing input, 3 unclear, 2 that need a number nobody gave, 3 corrections, 2 for a stored result, 2 for one company's own formula. A formula is right when it gives the same result as the expected one for every company, and the expected one is `calculated` for at least two. `arp agent calculation-words --cases <file> --min-pass 21` runs them through `POST /api/agent/turns`, prints which passed and exits 1 below the minimum, or when a case with a missing input or a number nobody gave got a card. It is not part of CI. While there is no model budget, Claude answers these calls in the exact role of the model: from the system prompt and prompt of each call alone, without the expected outcome; the answers enter as stand-in lists for `TurnRouting` and `CalculationWords` and go through the app's whole process. The PR then says `answered by Claude`: that shows that prompts and process work, not how the Gemini model behaves.
 
 ## The tab
 
@@ -340,8 +391,9 @@ Under `/api/argus/projects/{project_id}`. Errors as in the projects API: 404, 40
 | 5 | Agent capabilities and suggestions | normal |
 | 6 | Values per object: `figures`, `objects`, in the engine, API, editor, case panel and capabilities; several accepted checks in a case | normal |
 | 7 | The agent's proposals and runs in Ask ARP, see "In the chat" | normal |
+| 8 | Calculations described in words, see "Described in words" | normal |
 
-One PR per slice, in the order 1 to 5, 7, 6: the chat is small and needs nothing of slice 6. What slice 6 adds to a case (`figures`, `objects`, several checks) is set in the tab, not in the chat; a case suggested in the chat keeps it from the approved case. After slice 4 an analyst can do everything. Slice 2 creates all four tables, so slices 4 to 7 need no migration.
+One PR per slice, in the order 1 to 5, 7, 8, 6: the chat is small and needs nothing of slice 6. What slice 6 adds to a case (`figures`, `objects`, several checks) is set in the tab, not in the chat; a case suggested in the chat keeps it from the approved case. After slice 4 an analyst can do everything. Slice 2 creates all four tables, so slices 4 to 8 need no migration.
 
 ## Differences from the prototype and the plan
 
@@ -507,7 +559,7 @@ Fields with one value per company: `Green share`, `Target change`, `Aligned shar
 | AC-133 | 7 | AC-132's card | `Save suggestion`, then `Open in Calculations` | `Saved as a suggestion.`; the calculation opens with the blue `Proposed` box and the new formula; `released_version` is still 1 | holdout |
 | AC-134 | 7 | AC-132's turn | `POST …/propose` twice, with `Discard` of the suggestion in between | both answer 200 with `state` `SAVED` and the same `link`; after the second `has_suggestion` is false | holdout |
 | AC-135 | 7 | context with `project_id` P | the model answers `propose_calculation` with `calculation` `Renewable share` and `text` `[Hydro power] * 2` | `failed`, `No field “Hydro power” in this schema.`, no `proposal` | holdout |
-| AC-136 | 7 | as AC-135 | the same with `text` `the renewable part of all energy`, and the model step of `Write the formula` answers `W1` | the card's new formula is `W1`; the step was called once; for AC-132's `text` it is not called | unit |
+| AC-136 | 7 | as AC-135; superseded by AC-161 once slice 8 is built | the same with `text` `the renewable part of all energy`, and the model step of `Write the formula` answers `W1` | the card's new formula is `W1`; the step was called once; for AC-132's `text` it is not called | unit |
 | AC-137 | 7 | `W1` released, after the step; question `For Gamma use 100 MWh renewable and 400 MWh total energy use for 2025, both from the annual report, page 12, because the table was not read` | the model answers `propose_calculation_case` with both values, sources and the reason | the card `Suggest a case`, `P: Renewable share, Gamma, 2025`; `Renewable energy` new `100.0 MWh`, `Total energy use` new `400.0 MWh`, each with its source; `Result` now `Missing: Renewable energy, Total energy use`, new `25.0 %`; the reason; `GET …/cases` is empty | holdout |
 | AC-138 | 7 | AC-137's card | `Save suggestion`; `Open in Calculations`; `Use it`; `Approve`; the step runs | after the save the case is `suggested` and Gamma's result `missing`; after the step `calculated`, 25 | holdout |
 | AC-139 | 7 | as AC-137, but the question names no number for total energy use while the model gives `number` 400 | ask | `failed`, `Write the value of Total energy use as a number, for example 12,000.` | holdout |
@@ -529,6 +581,24 @@ Fields with one value per company: `Green share`, `Target change`, `Aligned shar
 | AC-158 | 7 | Beta's approved case has a picked value and accepts a check | propose an own value for the other input | the card has a row for the picked value and `Accepted check`; `Result` now is Beta's stored result with that case | unit |
 | AC-160 | 7 | Beta's approved case leaves out Renewable energy | propose the formula `[Total energy use] / [Total energy use] * 100` for Beta, with a reason | no row for Renewable energy on the card; the saved case holds only the formula | unit |
 | AC-149 | 7 | the three cards before and after the button, a formula of three lines, a company name of 50 characters, in the chat and in the Ask tab, dark and light | look at them at 1440 × 960 | as AC-55 | evaluator |
+| AC-161 | 8 | context with `project_id` P, no `calculation_id`; `Renewable share` has no calculation | ask `How green is the energy Beta uses?`; the router model answers `propose_calculation` with this `text`; `CalculationWords` is `target` `Renewable share`, `formula` `W1`, `reading` `green` = `Renewable energy`, `the energy Beta uses` = `Total energy use` | the card `Suggest a formula`, `P: Renewable share`; `Formula` new `W1`; `Understood as` `“green” = Renewable energy` and `“the energy Beta uses” = Total energy use`; `Gives` `1 of 3 companies in 2025, for example Beta 24.0 %`; `GET …/calculations` is empty | holdout |
+| AC-162 | 8 | AC-161's card | `Save suggestion`, `Open in Calculations` | the calculation `Renewable share` with the blue `Proposed` box and `W1` | holdout |
+| AC-163 | 8 | as AC-161, question `How much water per head does Beta use?` | the step answers `missing` `["water per head"]` and also `W1` with its `target` | one call; `failed`, `This project has no input for “water per head”. Add it in the tab Calculations, then ask again.`, no `proposal` | holdout |
+| AC-164 | 8 | as AC-161, question `What share of the energy is renewable?` | the step answers `unclear` `the energy` with `Total energy use`, `Grid power`; pick `Grid power` in the chat | `failed`, `error` `Which one do you mean by “the energy”? Total energy use, Grid power`, `choice` `{typed: "the energy", names: ["Total energy use", "Grid power"]}`; the next question is `What share of Grid power is renewable?` | holdout |
+| AC-165 | 8 | as AC-161 | the step always answers `[Renewable energy] / [Total energy use] * 80`; the same with `Take 80 as the factor.` added to the question | two calls, `failed`, `Name the number for this calculation. ARP does not choose one.`; then the card after one call | holdout |
+| AC-166 | 8 | as AC-161 | the step always answers `[Hydro power] * 2`; then first that, next AC-161's answer | `failed`, `No field “Hydro power” in this schema.`; then the card with `W1`; two calls each time | holdout |
+| AC-167 | 8 | as AC-161 | the step's `reading` is `green` = `Renewable energy` and `solar roofs` = `on top` | `Understood as` is `“green” = Renewable energy` and `Total energy use, added by ARP` | holdout |
+| AC-168 | 8 | as AC-161, question `Which part of the energy is fossil?`; the step answers `target` null, `new_field` `{name: "Fossil share", unit: "%", description: "Fossil energy as a share of total energy use."}`, `formula` `[Fossil energy] / [Total energy use] * 100` | the card; its button; reload the chat | `Suggest a new calculated value`, `P: Fossil share`, `New field` `Fossil share, %`, `Gives` `0 of 3 companies in 2025`, schema unchanged; then `state` `SAVED`, the main schema has the percentage field, `GET …/calculations` lists it with `has_suggestion` true; after the reload `Field added, saved as a suggestion.` | holdout |
+| AC-169 | 8 | AC-168's card; storing the suggestion fails once after the field was added | the button twice | first an error and the card with its button; then `SAVED`, one field `Fossil share`, one calculation | unit |
+| AC-170 | 8 | AC-165's second turn, then `use fossil energy instead` in the same chat | the router answers with the whole description, the step with a formula that holds 80 | a second card with 80; the first one stays as it was | unit |
+| AC-171 | 8 | `W1` released, question `For Beta calculate renewable as a share of grid power for 2025, because it buys only from the grid`; the router answers a case with `formula` `renewable as a share of grid power` and `reason` `it buys only from the grid`; the step answers `[Renewable energy] / [Grid power] * 100` with a `reading` for both words and `target` `Emissions change` | ask | the card `Suggest a case` for `Renewable share`; the row `Formula for Beta`, under it `Understood as` with `“renewable” = Renewable energy` and `“grid power” = Grid power`; the step's prompt holds `W1` | unit |
+| AC-172 | 8 | a typed formula without a calculation in args and context; then the page of `Emissions change` and AC-161's question and answers | ask | `Say which calculation you mean.`; then the card for `Renewable share` | unit |
+| AC-173 | 8 | `W1` released for `Renewable share`; context with and without a project | build the user prompt of the router; the prompt of the step for P | with: the lines `Calculations of the open project:` and `Number fields of the open project:`; without: neither; the step's prompt has each number field of P with unit, description and coverage | unit |
+| AC-174 | 8 | as AC-161, `target` `Renewable share`, question `average of renewable energy and fossil energy, per cent of the total`; `formula` `([Renewable energy] + [Fossil energy]) / 2 / [Total energy use] * 100`, `reading` with `average` = `divided by 2`; then the same without this entry | ask | the card with the line `“average” = divided by 2`; then two calls and `Name the number for this calculation. ARP does not choose one.` | unit |
+| AC-175 | 8 | an answer without `target`, `new_field`, `missing` and `unclear`; one whose `missing` words are not in the chat; one whose `reading` names `Grid power`, which `W1` does not read | ask, the step always answers the same | each time two calls and `ARP could not translate this. Describe it differently, or type the formula.` | unit |
+| AC-176 | 8 | question `Does more than 20 % of Beta's energy come from renewables?`, `W1` with `left_out` `["more than 20 %"]` | ask | the card with the row `Not in the formula`, `“more than 20 %”` | unit |
+| AC-177 | 8 | the 24 descriptions | `arp agent calculation-words --cases tests/golden/calculation_words.jsonl --min-pass 21` | exits 0; the PR names who answered the calls | golden |
+| AC-178 | 8 | the cards of AC-161 and AC-168 before and after the button, AC-164's choice, four lines of 100 characters in `Understood as`, in the chat and in the Ask tab, dark and light | look at them at 1440 × 960 | as AC-55; in the Ask tab the short forms, and `Choose in the chat` for the choice | evaluator |
 
 State rules, in the new model `backend/tests/state_models/test_calculations.py`:
 
@@ -556,3 +626,4 @@ Must not change:
 | AC-85 | 3 | the other tabs of a project | open each | their order and addresses are unchanged apart from the new tab | holdout |
 | AC-150 | 7 | an open engagement with a company | a commitment and a next step asked for in the chat, sent and approved | card, Inbox and audit trail as before slice 7 | unit |
 | AC-151 | 7 | the MCP tools | list them | the calculations' two reads, neither proposal nor the run | unit |
+| AC-179 | 8 | the editor's `Say it in your own words`; a typed formula in the chat | use them | the calls and answers are those of slice 7; no call for `CalculationWords` | unit |
