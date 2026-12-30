@@ -55,4 +55,5 @@
   .uk-report { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .uk-sections { position: relative; top: 0; display: flex; min-width: 0; overflow-x: auto; }
   .page.pf-page.dk-page .uk-sections button { flex: none; width: auto; }
+  .uk-section > h3 { scroll-margin-top: 104px; }
 }
