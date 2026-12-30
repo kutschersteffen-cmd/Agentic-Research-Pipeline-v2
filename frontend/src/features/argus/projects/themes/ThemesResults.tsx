@@ -1,5 +1,6 @@
 import "../../../../styles/argusThemes.css";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { CompanyCell } from "../../../../components/ui/CompanyLogo";
 import { errorDetail } from "../../../../lib/barrier";
 import { matrixQuery, projectApi, projectHref, themesQuery } from "../../../../lib/argusProjects";
 import { dateText } from "../../../../lib/runs";
@@ -51,7 +52,7 @@ function ThemeResults({ project, theme }: { project: Project; theme: ProjectThem
               const cells = years.map((y) => of(c.company_id, y));
               return (
                 <tr key={c.company_id}>
-                  <th scope="row"><a href={companyHref(project, theme, c.company_id)}>{c.name}</a></th>
+                  <th scope="row"><CompanyCell company={c.company_id} name={c.name}><a href={companyHref(project, theme, c.company_id)}>{c.name}</a></CompanyCell></th>
                   <td>{c.rating}</td>
                   {years.length === 0 && <td className="muted">{none}</td>}
                   {cells.map((cell, i) => (

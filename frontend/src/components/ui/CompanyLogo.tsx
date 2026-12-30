@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useCompanyLogo } from "../../lib/companyLogos";
 import { companyInitials } from "../../lib/initials";
 import "./ui.css";
@@ -21,3 +22,8 @@ export function CompanyLogo({ company, name, size = "row" }: Props) {
     </span>
   );
 }
+
+/** A company's name in a row, behind its logo. `children`: the name as a link or button, or with something after it. */
+export const CompanyCell = ({ company, name, children = name }: { company?: string | null; name: string; children?: ReactNode }) => (
+  <span className="ui-company"><CompanyLogo company={company} name={name} /><span>{children}</span></span>
+);

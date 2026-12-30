@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../../../../api/schema.gen";
+import { CompanyCell } from "../../../../components/ui/CompanyLogo";
 import { apiMessage } from "../../../../lib/apiError";
 import { comparison, downloadComparison, putClass } from "./api";
 import {
@@ -103,7 +104,7 @@ export function CompareStep({ bm, canEdit, schemaName }: { bm: View; canEdit: bo
               const editable = canEdit && !NOT_A_DIFFERENCE.includes(r.outcome);
               return (
                 <tr key={`${r.company_id}/${r.provider_code}`}>
-                  <td data-label="Company">{r.company_name}</td>
+                  <td data-label="Company"><CompanyCell company={r.company_id} name={r.company_name} /></td>
                   <td data-label="Field">{fieldOf(r.provider_code)}</td>
                   <td data-label="Provider">{providerText(r)}</td>
                   <td data-label="ARP">{arpText(r)}</td>

@@ -10,6 +10,8 @@ export type PortfolioWidget = S["PortfolioWidget"];
 export type Side = { name: string; positions: Position[]; /** The palette colour, when it is not the usual one of its place. */ color?: number };
 /** A row over one or two portfolios. `sides` has its figures in each of them, the chosen one first. */
 export type WidgetRow = GroupRow & { sides: GroupRow["figures"][] };
+/** The company of a row as other areas know it, by its registry id, else by its universe id; cash and unknown securities have none. */
+export const companyOf = ({ positions: [p] }: WidgetRow): string | undefined => p.company_id ?? p.universe_keys[0];
 /** Opens what stands behind a row: the holdings of a group, or a company. */
 export type OpenRow = (group: Group, row: { key: string; label: string }) => void;
 

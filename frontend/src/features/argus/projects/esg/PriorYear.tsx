@@ -1,3 +1,4 @@
+import { CompanyCell } from "../../../../components/ui/CompanyLogo";
 import { SearchList } from "../SearchList";
 import { IndicatorSelect, YearSelect, type ViewProps } from "./IndicatorSelect";
 import { cellLookup, changeOf, yearShown, yearsOf, type Company, type Difference } from "../compare";
@@ -53,7 +54,7 @@ export function PriorYear({ project, matrix, field, year: asked, go, companyHref
               <tbody>
                 {shown.map(({ company, change }) => (
                   <tr key={company.company_id}>
-                    <th scope="row"><a href={companyHref(company)}>{company.name}</a></th>
+                    <th scope="row"><CompanyCell company={company.company_id} name={company.name}><a href={companyHref(company)}>{company.name}</a></CompanyCell></th>
                     {years.map((year, i) => <ValueCell key={year} cell={at(company.company_id, field.field_id, year)} on={values} className={i === 0 ? "" : "aprj-wide-only"} />)}
                     <td className="mono aprj-num">{change?.text ?? "–"}</td>
                     <td className="aprj-wide-only">{change && <ChangeBar by={change.by} least={least} most={most} />}</td>

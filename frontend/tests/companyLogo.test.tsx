@@ -2,10 +2,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { AnswerTable } from "../src/components/desk/AnswerTable";
 import { CompanyLogo } from "../src/components/ui/CompanyLogo";
 import { FigureTable } from "../src/features/data_hub/portfolios/FigureTable";
 import { companyInitials } from "../src/lib/initials";
 import { createQueryClient } from "../src/lib/queryClient";
+import type { DeskRow } from "../src/types";
 
 const IMAGE = "data:image/webp;base64,AAAA";
 const near = new Map<Element, IntersectionObserverCallback>();
@@ -96,4 +98,12 @@ it("AC-45: a row without a company keeps the space of the tile", () => {
   expect(tiles()).toHaveLength(1);
   expect(container.querySelectorAll("td .ui-no-logo")).toHaveLength(1);
   expect([...container.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["Alpha", "Cash EUR"]);
+});
+
+it("AC-51: an answer by company shows the logo of each company, or its initials", async () => {
+  const row = (company_id: string | null, company_name: string) => ({ company_id, company_name, upload_id: null, status: "no_company" }) as unknown as DeskRow;
+  const { container } = show(<AnswerTable rows={[row("c1", "Alpha Energy AG"), row("none", "Gamma plc"), row(null, "Beta Corp")]} sources={[]} picked={null} onPick={vi.fn()} onRetry={vi.fn()} onReport={vi.fn()} />);
+  await scroll(true);
+  expect(tiles().map((t) => [t.textContent, !!t.querySelector("img")])).toEqual([["", true], ["G", false], ["B", false]]);
+  expect([...container.querySelectorAll("tbody .desk-name")].map((n) => n.textContent)).toEqual(["Alpha Energy AG", "Gamma plc", "Beta Corp"]);
 });

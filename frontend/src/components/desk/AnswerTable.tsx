@@ -1,3 +1,4 @@
+import { CompanyCell } from "../ui/CompanyLogo";
 import { ROW_TEXT, sourceText } from "../../lib/deskRows";
 import type { DeskRow, DeskSource } from "../../types";
 import { ReportPicker } from "./AskBox";
@@ -17,9 +18,9 @@ export function AnswerTable({ rows, sources, picked, onPick, onRetry, onReport }
           const opens = CAN_OPEN.has(r.status) && r.sentences !== undefined;
           return (
             <tr key={`${r.company_id}-${r.upload_id}`} aria-selected={i === picked} data-opens={opens || undefined} onClick={opens ? () => onPick(i) : undefined}>
-              <td>{opens
+              <td><CompanyCell company={r.company_id} name={r.company_name}>{opens
                 ? <button type="button" className="desk-name" onClick={(e) => { e.stopPropagation(); onPick(i); }}>{r.company_name}</button>
-                : <span className="desk-name">{r.company_name}</span>}</td>
+                : <span className="desk-name">{r.company_name}</span>}</CompanyCell></td>
               <td data-status={r.status}>
                 {r.status === "answered" ? <span className="desk-two" title={r.answer ?? undefined}>{r.answer}</span> : <span>{ROW_TEXT[r.status]}</span>}
                 {(r.status === "failed" || r.status === "unreadable") && <button type="button" className="secondary" onClick={onRetry}><Icon name="Refresh" />Try again</button>}

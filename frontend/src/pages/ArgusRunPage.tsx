@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CompanyCell } from "../components/ui/CompanyLogo";
 import { api } from "../api/client";
 import { MoreMenu } from "../components/argus/MoreMenu";
 import { RunName } from "../components/argus/RunName";
@@ -288,9 +289,9 @@ export function ArgusRunPage({ runId }: { runId: string }) {
           {records.map((r) => (
             <tr key={r.company_id}>
               <th scope="row">
-                {hasObjects(r) ? (
+                <CompanyCell company={r.company_id} name={r.name}>{hasObjects(r) ? (
                   <button type="button" className="link-button run-cell" aria-expanded={r === openRecord} onClick={() => setOpenCompany(r === openRecord ? null : r.company_id)}>{r.name}</button>
-                ) : r.name}
+                ) : r.name}</CompanyCell>
               </th>
               {columns.map(([id]) => {
                 const f = cell(r, id);
@@ -309,7 +310,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
           ))}
           {lastPage && (filters.size === 0 || filters.has("running")) && pending.filter((c) => filters.size === 0 || running.includes(c.company_id)).map((c) => (
             <tr key={c.company_id} className="run-pending">
-              <th scope="row">{c.name} <small className="muted">{stageText(c, manifest?.status === "cancelled")}</small></th>
+              <th scope="row"><CompanyCell company={c.company_id} name={c.name}>{c.name} <small className="muted">{stageText(c, manifest?.status === "cancelled")}</small></CompanyCell></th>
               {columns.map(([id]) => <td key={id} className="muted">{manifest?.status === "cancelled" ? "—" : "…"}</td>)}
             </tr>
           ))}
