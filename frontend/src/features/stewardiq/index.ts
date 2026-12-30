@@ -2,6 +2,7 @@ import { lazy } from "react";
 
 export const StewardReviewQueue = lazy(() => import("./review/StewardReviewQueue").then((x) => ({ default: x.StewardReviewQueue })));
 export const AnswerVotes = lazy(() => import("./voting/AnswerVotes").then((x) => ({ default: x.AnswerVotes })));
+export const LiveCompanies = lazy(() => import("./desk/LiveCompanies").then((x) => ({ default: x.LiveCompanies })));
 export const AnswerVotesFile = lazy(() => import("./voting/AnswerVotesFile").then((x) => ({ default: x.AnswerVotesFile })));
 export type { FileRecord } from "./voting/AnswerVotesFile";
 export const Engagements = lazy(() => import("./engagements/Engagements").then((x) => ({ default: x.Engagements })));
