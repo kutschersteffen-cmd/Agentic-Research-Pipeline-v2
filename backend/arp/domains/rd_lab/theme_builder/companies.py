@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
@@ -24,6 +24,7 @@ from arp.domains.rd_lab.theme_builder.hits import index_hits
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.domains.rd_lab.universe_companies import country_region
+from arp.job_runtime.job_manager import COST_STOP
 from arp.research import meaning_search
 from arp.research.wide_search import Hits, Place, Way, WideSearch
 from arp.schemas.common import CompanyRef, DocType, JobStatus, RunManifest
@@ -70,6 +71,11 @@ class Found(BaseModel):
     earlier: int  # ... in the name of a box an earlier result of another theme put them in
 
 
+class ModeModels(BaseModel):
+    reads: str  # the model of the three calls about an activity
+    checks: str  # the model that checks the company reading
+
+
 class ThemeCompanies(BaseModel):
     scope: CompanyScope
     total: int  # in the chosen index or portfolio
@@ -83,6 +89,18 @@ class ThemeCompanies(BaseModel):
     reported_revenue_default: bool  # what "Reported revenue decides" is while the scope has no choice
     filters_changed: bool  # a rated company is left out, or not, since the filters were applied the last time
     found: Found
+    search: Literal["every", "narrow", "wide"]  # which of the three searches the scope makes (spec theme-lab-three-pages)
+    models: dict[str, ModeModels] = Field(default_factory=dict)  # for each of `cheap`, `normal`, `max`
+    small_models_tuned: bool = False  # the thresholds of the two small models are tuned to this theme
+
+
+def search_of(scope: CompanyScope) -> Literal["every", "narrow", "wide"]:
+    """`every`: nothing narrows the companies; `narrow`: something is on "Require" (search words, industry code, a way); else `wide`."""
+    if not (scope.search_words or scope.can_find or scope.must_match or scope.industry_codes):
+        return "every"
+    if scope.search_words or scope.must_match or (scope.industry_codes and "code" not in scope.can_find):
+        return "narrow"
+    return "wide"
 
 
 class RunRow(BaseModel):
@@ -108,6 +126,9 @@ class RunSettingsUsed(BaseModel):
     small_models: bool | None
     code_must_match: bool  # the run left out the companies without the industry codes of the scope
     find_in: list[Place]  # the places of stored data the search words were also looked up in; none for a run from before
+    near_words: bool  # words that stand a little apart counted; false for a run from before
+    models: Literal["cheap", "normal", "max"]  # `normal` for a run from before
+    whole_report: bool  # the model got the whole report, not passages; false for a run from before
 
 
 class RunView(BaseModel):
@@ -121,6 +142,13 @@ class RunView(BaseModel):
     settings: RunSettingsUsed
     phase: Literal["meaning"] | None  # "meaning" while the run works out which reports are close in meaning to the theme; else null
     small_models_failed: int  # companies the small models gave no score for: the large model read them
+    cost_usd: float  # what the companies finished so far cost
+    cost_limit_usd: float | None  # the run stops when the finished companies cost this much; null: no limit (and for a run from before)
+    stopped_for_cost: bool  # the run is `stopped` because it reached its limit
+    search: Literal["every", "narrow", "wide"] | None  # null for a run from before
+    schema_version: int | None
+    started_at: str
+    started_by: str | None  # null for a run from before
 
 
 _MODEL_REFUSAL = re.compile(r"[45]\d\d [\w ]+\. \{")
@@ -217,7 +245,7 @@ def hits_of(
     `taxonomy_id`: the theme itself; its own earlier results are no hit."""
     divisions = _divisions(rated.registry)
     division_of = {c.company_id: divisions.get(rated.registry.get(c.company_id), set()) for c in refs}
-    hits = index_hits(refs, rated.registry, division_of, rated.ratings, scope.industry_codes, words, taxonomy_id=taxonomy_id)
+    hits = index_hits(refs, rated.registry, division_of, rated.ratings, scope.industry_codes, words, near_words=scope.near_words, taxonomy_id=taxonomy_id)
     return hits, division_of
 
 
@@ -254,7 +282,7 @@ def _filters_changed(refs: list[CompanyRef], by: dict[str, LeftOutBy | None], ra
 def company_list(
     refs: list[CompanyRef], scope: CompanyScope, rated: Rated, applied: AppliedList | None, *,
     documents_dir: Path, esef: bool, activities: int, reported_revenue_default: bool, words: dict[str, list[str]], cut_off: str | None = None,
-    taxonomy_id: str | None = None,
+    taxonomy_id: str | None = None, models: dict[str, ModeModels] | None = None, small_models_tuned: bool = False,
 ) -> ThemeCompanies:
     """The companies of the index: the ones that pass the analyst's filters as rows, the others as `left_out`. `words` are the search words
     of each activity of the theme, by activity id. `cut_off`: a review's day; a later filing is no filing here (spec theme-lab-quarterly-review)."""
@@ -271,6 +299,9 @@ def company_list(
         again = scope.read_again and filing is not None
         known_hit = filing is None and ref.company_id not in known and bool(
             (scope.search_words or "words" in scope.can_find) and hits[ref.company_id].stored(scope.find_in))  # no report at all, but ARP stores a hit
+        if scope.without_report == "leave_out" and not (filing or known_hit or rating or ref.company_id in known):
+            by[ref.company_id] = "no_report"  # the last filter
+            continue
         action: Action = "has_result" if rating and not new and not again else "read" if filing or known_hit else "missing"
         if action == "read" and ref.company_id in stored:
             filing = _newer_upload(documents_dir, ref.company_id, known[ref.company_id]) or filing
@@ -285,7 +316,8 @@ def company_list(
         reported_revenue_default=reported_revenue_default, filters_changed=_filters_changed(refs, by, rated, applied, scope),
         found=Found(code=sum(h.code for h in hits.values()) if scope.industry_codes else None, segments=sum(bool(h.segments) for h in hits.values()),
                     chain=sum(h.chain for h in hits.values()) if rated.ratings else None,
-                    pages=sum(bool(h.pages) for h in hits.values()), earlier=sum(bool(h.earlier) for h in hits.values())))
+                    pages=sum(bool(h.pages) for h in hits.values()), earlier=sum(bool(h.earlier) for h in hits.values())),
+        search=search_of(scope), models=models or {}, small_models_tuned=small_models_tuned)
 
 
 def applied_entries(listed: ThemeCompanies, rated: Rated) -> list[AppliedCompany]:
@@ -295,7 +327,7 @@ def applied_entries(listed: ThemeCompanies, rated: Rated) -> list[AppliedCompany
         *(AppliedCompany(company_id=rating_id, name=c.name, has_report=None, left_out_by=c.by) for c in listed.left_out for rating_id in rated.rating_ids(c.company_id))]
 
 
-def _run_state(run: RunManifest) -> str:
+def run_state(run: RunManifest) -> str:
     if run.status in (JobStatus.RUNNING, JobStatus.PENDING):
         return "stopping" if run.cancel_requested else "running"
     if run.status == JobStatus.CANCELLED:
@@ -323,7 +355,8 @@ def run_settings(run: RunManifest, default_passages: int) -> RunSettingsUsed:
         search_words=params.get("search_words", True), passages=params.get("passages") or default_passages,
         reported_revenue=bool(params.get("theme_revenue_share")), company_reading=bool(params.get("company_reading")),
         link_types=bool(params.get("link_types")), can_find=wide.can_find, must_match=wide.must_match, meaning_top=wide.meaning_top,
-        small_models=wide.small_models, code_must_match=wide.code_must_match, find_in=wide.find_in)
+        small_models=wide.small_models, code_must_match=wide.code_must_match, find_in=wide.find_in, near_words=wide.near_words,
+        models=params.get("model_choice", "normal"), whole_report=wide.whole_report)
 
 
 def run_view(
@@ -331,7 +364,7 @@ def run_view(
 ) -> RunView:
     """The companies of a run in its order, each with what is known about it now. `ratings` are the ones before the applied filter:
     a company it leaves out is not a row, and shows under `earlier` when a person had to decide on it."""
-    state = _run_state(run)
+    state = run_state(run)
     ended = state not in ("running", "stopping")
     rated = {r.company_id: r for r in ratings if r.run_id == run.run_id}
     errors = {e.get("key"): _plain_error(e.get("error")) for e in run_store.read_errors(run.run_id)}
@@ -355,4 +388,13 @@ def run_view(
     return RunView(run_id=run.run_id, state=state, error=run.error, rows=rows, earlier=earlier, has_results=bool(ratings),
                    company_reading=bool(run.params.get("company_reading")), settings=run_settings(run, default_passages),
                    phase="meaning" if not ended and meaning_search.working(run_store.dsn, run.run_id) else None,
-                   small_models_failed=sum(bool(r.get("small_models_failed")) for r in stored))
+                   small_models_failed=sum(bool(r.get("small_models_failed")) for r in stored), **run_facts(run, state))
+
+
+def run_facts(run: RunManifest, state: str) -> dict:
+    """What a run cost, what limit it had, and who started it and when: the part of `RunView` and `RunSummary` that is the same."""
+    params = run.params
+    return {"cost_usd": run.estimated_cost_usd, "cost_limit_usd": params.get("cost_limit_usd"), "search": params.get("search"),
+            "stopped_for_cost": state == "stopped" and params.get("stop_reason") == COST_STOP,
+            "schema_version": params.get("extraction_schema_version"), "started_at": run.created_at,
+            "started_by": params.get("started_by_name") or params.get("started_by")}

@@ -24438,6 +24438,26 @@
     "title": "BoxDecisionIn",
     "type": "object"
    },
+   "ContinueIn": {
+    "additionalProperties": false,
+    "properties": {
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The new limit; null: no limit. Left out: the limit of the run stays.",
+      "title": "Cost Limit Usd"
+     }
+    },
+    "title": "ContinueIn",
+    "type": "object"
+   },
    "CorrectionIn": {
     "additionalProperties": false,
     "properties": {
@@ -24608,6 +24628,19 @@
       "description": "Also read revenue share, risks and opportunities: two more model calls for each company. Null: the choice of the theme.",
       "title": "Company Reading"
      },
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The run stops when the companies it has finished cost this much; the ones being read finish. Empty: no limit.",
+      "title": "Cost Limit Usd"
+     },
      "retry": {
       "default": false,
       "description": "Read these companies again as the newest run did, not as the theme's settings say now.",
@@ -24694,6 +24727,25 @@
      "version"
     ],
     "title": "StudyOpened",
+    "type": "object"
+   },
+   "WordsIn": {
+    "additionalProperties": false,
+    "properties": {
+     "words": {
+      "description": "The search words of the activity; empty ones and repeats are dropped, at most 60 stay.",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 500,
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "words"
+    ],
+    "title": "WordsIn",
     "type": "object"
    },
    "arp__api__routers__theme_builder__DecideIn": {
@@ -25123,6 +25175,19 @@
       "title": "Company Reading",
       "type": "boolean"
      },
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The run stops when the companies it has finished cost this much in US dollars; the ones being read finish. Empty: no limit.",
+      "title": "Cost Limit Usd"
+     },
      "cut_off": {
       "anyOf": [
        {
@@ -25183,6 +25248,17 @@
       "description": "The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.",
       "title": "Meaning List"
      },
+     "models": {
+      "default": "normal",
+      "description": "`normal`: the models of the app; the others run on the two models of the mode of that name (arp/extraction/steps.py MODES).",
+      "enum": [
+       "cheap",
+       "normal",
+       "max"
+      ],
+      "title": "Models",
+      "type": "string"
+     },
      "passages": {
       "anyOf": [
        {
@@ -25233,6 +25309,23 @@
       ],
       "description": "Exact released schema revision within this taxonomy version.",
       "title": "Schema Version"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "enum": [
+         "every",
+         "narrow",
+         "wide"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which of the three searches the run is; the Theme Builder sets it.",
+      "title": "Search"
      },
      "search_words": {
       "default": true,
@@ -51248,7 +51341,8 @@
        "sector",
        "industry_code",
        "segments",
-       "chain"
+       "chain",
+       "no_report"
       ],
       "title": "By",
       "type": "string"
@@ -51268,6 +51362,24 @@
      "by"
     ],
     "title": "LeftOut",
+    "type": "object"
+   },
+   "ModeModels": {
+    "properties": {
+     "checks": {
+      "title": "Checks",
+      "type": "string"
+     },
+     "reads": {
+      "title": "Reads",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reads",
+     "checks"
+    ],
+    "title": "ModeModels",
     "type": "object"
    },
    "RunRow": {
@@ -51306,7 +51418,8 @@
          "sector",
          "industry_code",
          "segments",
-         "chain"
+         "chain",
+         "no_report"
         ],
         "type": "string"
        },
@@ -51417,6 +51530,15 @@
       "title": "Meaning Top",
       "type": "integer"
      },
+     "models": {
+      "enum": [
+       "cheap",
+       "normal",
+       "max"
+      ],
+      "title": "Models",
+      "type": "string"
+     },
      "must_match": {
       "items": {
        "enum": [
@@ -51430,6 +51552,10 @@
       },
       "title": "Must Match",
       "type": "array"
+     },
+     "near_words": {
+      "title": "Near Words",
+      "type": "boolean"
      },
      "passages": {
       "title": "Passages",
@@ -51453,6 +51579,10 @@
        }
       ],
       "title": "Small Models"
+     },
+     "whole_report": {
+      "title": "Whole Report",
+      "type": "boolean"
      }
     },
     "required": [
@@ -51466,7 +51596,10 @@
      "meaning_top",
      "small_models",
      "code_must_match",
-     "find_in"
+     "find_in",
+     "near_words",
+     "models",
+     "whole_report"
     ],
     "title": "RunSettingsUsed",
     "type": "object"
@@ -51476,6 +51609,21 @@
      "company_reading": {
       "title": "Company Reading",
       "type": "boolean"
+     },
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Limit Usd"
+     },
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
      },
      "earlier": {
       "items": {
@@ -51522,12 +51670,54 @@
       "title": "Run Id",
       "type": "string"
      },
+     "schema_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Version"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "enum": [
+         "every",
+         "narrow",
+         "wide"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search"
+     },
      "settings": {
       "$ref": "#/components/schemas/RunSettingsUsed"
      },
      "small_models_failed": {
       "title": "Small Models Failed",
       "type": "integer"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
      },
      "state": {
       "enum": [
@@ -51539,6 +51729,10 @@
       ],
       "title": "State",
       "type": "string"
+     },
+     "stopped_for_cost": {
+      "title": "Stopped For Cost",
+      "type": "boolean"
      }
     },
     "required": [
@@ -51551,7 +51745,14 @@
      "company_reading",
      "settings",
      "phase",
-     "small_models_failed"
+     "small_models_failed",
+     "cost_usd",
+     "cost_limit_usd",
+     "stopped_for_cost",
+     "search",
+     "schema_version",
+     "started_at",
+     "started_by"
     ],
     "title": "RunView",
     "type": "object"
@@ -51583,6 +51784,13 @@
       "title": "Left Out",
       "type": "array"
      },
+     "models": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/ModeModels"
+      },
+      "title": "Models",
+      "type": "object"
+     },
      "no_code": {
       "title": "No Code",
       "type": "integer"
@@ -51608,12 +51816,26 @@
      "scope": {
       "$ref": "#/components/schemas/CompanyScope"
      },
+     "search": {
+      "enum": [
+       "every",
+       "narrow",
+       "wide"
+      ],
+      "title": "Search",
+      "type": "string"
+     },
      "sectors": {
       "items": {
        "type": "string"
       },
       "title": "Sectors",
       "type": "array"
+     },
+     "small_models_tuned": {
+      "default": false,
+      "title": "Small Models Tuned",
+      "type": "boolean"
      },
      "total": {
       "title": "Total",
@@ -51632,7 +51854,8 @@
      "activities",
      "reported_revenue_default",
      "filters_changed",
-     "found"
+     "found",
+     "search"
     ],
     "title": "ThemeCompanies",
     "type": "object"
@@ -51683,6 +51906,108 @@
      "earlier"
     ],
     "title": "Found",
+    "type": "object"
+   },
+   "Coverage": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "fetchable": {
+      "title": "Fetchable",
+      "type": "boolean"
+     },
+     "newest_report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReportDay"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "newest_value": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Newest Value"
+     },
+     "oldest_report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReportDay"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "oldest_value": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Oldest Value"
+     },
+     "reports": {
+      "title": "Reports",
+      "type": "integer"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "reports",
+     "newest_report",
+     "oldest_report",
+     "values",
+     "newest_value",
+     "oldest_value",
+     "fetchable"
+    ],
+    "title": "Coverage",
+    "type": "object"
+   },
+   "ReportDay": {
+    "properties": {
+     "day": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Day"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "day",
+     "kind"
+    ],
+    "title": "ReportDay",
     "type": "object"
    },
    "Description": {
@@ -53192,6 +53517,181 @@
     "title": "ReviewView",
     "type": "object"
    },
+   "ThemeRunPlan": {
+    "properties": {
+     "calls_per_company": {
+      "title": "Calls Per Company",
+      "type": "integer"
+     },
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Limit Usd"
+     },
+     "cost_per_company_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Per Company Usd"
+     },
+     "schema_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Version"
+     },
+     "scopes": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "propertyNames": {
+       "enum": [
+        "to_read",
+        "all",
+        "failed"
+       ]
+      },
+      "title": "Scopes",
+      "type": "object"
+     }
+    },
+    "required": [
+     "scopes",
+     "calls_per_company",
+     "cost_per_company_usd",
+     "cost_limit_usd",
+     "schema_version"
+    ],
+    "title": "ThemeRunPlan",
+    "type": "object"
+   },
+   "ThemeRunSummary": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Limit Usd"
+     },
+     "cost_usd": {
+      "title": "Cost Usd",
+      "type": "number"
+     },
+     "models": {
+      "enum": [
+       "cheap",
+       "normal",
+       "max"
+      ],
+      "title": "Models",
+      "type": "string"
+     },
+     "read": {
+      "title": "Read",
+      "type": "integer"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "schema_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Version"
+     },
+     "search": {
+      "anyOf": [
+       {
+        "enum": [
+         "every",
+         "narrow",
+         "wide"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search"
+     },
+     "started_at": {
+      "title": "Started At",
+      "type": "string"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
+     },
+     "state": {
+      "enum": [
+       "running",
+       "stopping",
+       "stopped",
+       "failed",
+       "finished"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "search",
+     "models",
+     "state",
+     "companies",
+     "read",
+     "schema_version",
+     "started_at",
+     "started_by",
+     "cost_usd",
+     "cost_limit_usd"
+    ],
+    "title": "ThemeRunSummary",
+    "type": "object"
+   },
    "ThemeProfile": {
     "properties": {
      "built_in": {
@@ -53614,6 +54114,16 @@
       "title": "Meaning Top",
       "type": "integer"
      },
+     "models": {
+      "default": "normal",
+      "enum": [
+       "cheap",
+       "normal",
+       "max"
+      ],
+      "title": "Models",
+      "type": "string"
+     },
      "must_match": {
       "items": {
        "enum": [
@@ -53626,11 +54136,18 @@
       "title": "Must Match",
       "type": "array"
      },
+     "near_words": {
+      "default": true,
+      "title": "Near Words",
+      "type": "boolean"
+     },
      "passages": {
       "default": 12,
       "enum": [
        6,
+       10,
        12,
+       20,
        24
       ],
       "title": "Passages",
@@ -53669,6 +54186,11 @@
        }
       ],
       "title": "Reported Revenue"
+     },
+     "search_chosen": {
+      "default": false,
+      "title": "Search Chosen",
+      "type": "boolean"
      },
      "search_words": {
       "default": true,
@@ -53715,10 +54237,24 @@
       ],
       "title": "Study"
      },
+     "whole_report": {
+      "default": false,
+      "title": "Whole Report",
+      "type": "boolean"
+     },
      "without_code": {
       "default": true,
       "title": "Without Code",
       "type": "boolean"
+     },
+     "without_report": {
+      "default": "keep",
+      "enum": [
+       "keep",
+       "leave_out"
+      ],
+      "title": "Without Report",
+      "type": "string"
      }
     },
     "title": "CompanyScope",
@@ -53802,6 +54338,16 @@
       "title": "Meaning Top",
       "type": "integer"
      },
+     "models": {
+      "default": "normal",
+      "enum": [
+       "cheap",
+       "normal",
+       "max"
+      ],
+      "title": "Models",
+      "type": "string"
+     },
      "must_match": {
       "items": {
        "enum": [
@@ -53814,11 +54360,18 @@
       "title": "Must Match",
       "type": "array"
      },
+     "near_words": {
+      "default": true,
+      "title": "Near Words",
+      "type": "boolean"
+     },
      "passages": {
       "default": 12,
       "enum": [
        6,
+       10,
        12,
+       20,
        24
       ],
       "title": "Passages",
@@ -53865,10 +54418,24 @@
       ],
       "title": "Small Models"
      },
+     "whole_report": {
+      "default": false,
+      "title": "Whole Report",
+      "type": "boolean"
+     },
      "without_code": {
       "default": true,
       "title": "Without Code",
       "type": "boolean"
+     },
+     "without_report": {
+      "default": "keep",
+      "enum": [
+       "keep",
+       "leave_out"
+      ],
+      "title": "Without Report",
+      "type": "string"
      }
     },
     "title": "RunSettings",
@@ -76161,6 +76728,21 @@
       "title": "Must Match",
       "type": "array"
      },
+     "near_words": {
+      "default": false,
+      "title": "Near Words",
+      "type": "boolean"
+     },
+     "scores": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "$ref": "#/components/schemas/FunnelRecord"
+       },
+       "type": "object"
+      },
+      "title": "Scores",
+      "type": "object"
+     },
      "small_models": {
       "anyOf": [
        {
@@ -76171,6 +76753,11 @@
        }
       ],
       "title": "Small Models"
+     },
+     "whole_report": {
+      "default": false,
+      "title": "Whole Report",
+      "type": "boolean"
      }
     },
     "title": "WideSearch",
@@ -84858,6 +85445,11 @@
        }
       ],
       "description": "R&D-spend-intensity + news-mention exposure (Method C, arp/research/rd_exposure/), computed only for pre-revenue/emerging activities (lifecycle_stage ideation/innovation) when the tier is enabled for this run. None otherwise -- kept separate from revenue_exposure/indirect_exposure, never blended into exposure_estimate."
+     },
+     "report_cut": {
+      "default": false,
+      "title": "Report Cut",
+      "type": "boolean"
      },
      "revenue_exposure": {
       "anyOf": [
@@ -136741,6 +137333,77 @@
     ]
    }
   },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}/words": {
+   "put": {
+    "description": "Replaces the search words of an activity box of a draft; the box keeps its status.",
+    "operationId": "set_box_words_api_theme_builder_themes__taxonomy_id___version__boxes__node_id__words_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "node_id",
+      "required": true,
+      "schema": {
+       "title": "Node Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WordsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GraphNode"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Box Words",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/companies": {
    "get": {
     "operationId": "companies_api_theme_builder_themes__taxonomy_id___version__companies_get",
@@ -136898,6 +137561,62 @@
      }
     },
     "summary": "Apply Filters",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/companies/coverage": {
+   "get": {
+    "description": "What ARP has of each company of the index, whatever the filters say.",
+    "operationId": "companies_coverage_api_theme_builder_themes__taxonomy_id___version__companies_coverage_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Coverage"
+         },
+         "title": "Response Companies Coverage Api Theme Builder Themes  Taxonomy Id   Version  Companies Coverage Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Companies Coverage",
     "tags": [
      "theme-builder"
     ]
@@ -137943,6 +138662,183 @@
      }
     },
     "summary": "Start Run",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/run-plan": {
+   "get": {
+    "description": "What the dialog \"Start run\" shows: the companies each choice reads, the calls and cost of a company, the limit and the schema.",
+    "operationId": "plan_of_run_api_theme_builder_themes__taxonomy_id___version__run_plan_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeRunPlan"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Plan Of Run",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/run/continue": {
+   "post": {
+    "description": "Goes on with the newest run, if it was stopped or failed: it reads the companies that are left.",
+    "operationId": "continue_run_api_theme_builder_themes__taxonomy_id___version__run_continue_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ContinueIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Continue Run",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/runs": {
+   "get": {
+    "description": "Every run of the version, newest first.",
+    "operationId": "runs_api_theme_builder_themes__taxonomy_id___version__runs_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ThemeRunSummary"
+         },
+         "title": "Response Runs Api Theme Builder Themes  Taxonomy Id   Version  Runs Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Runs",
     "tags": [
      "theme-builder"
     ]
