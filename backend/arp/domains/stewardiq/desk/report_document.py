@@ -11,6 +11,7 @@ from pydantic import BaseModel, StringConstraints, model_validator
 from arp.domains.stewardiq.desk.lists import STALE, DeskError
 from arp.domains.stewardiq.desk.report_key_votes import KeyVoteLine
 from arp.domains.stewardiq.desk.report_sections import SECTIONS, Kind
+from arp.domains.stewardiq.desk.report_slides import SlideRecord
 from arp.domains.stewardiq.desk.uk_code import PARTS, CodeView, Drafted, LastText, Signature, StoredCode, TextSource
 from arp.domains.stewardiq.desk.uk_code_notes import KINDS, Finding, Kept, Note, before, places, replaced
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval
@@ -50,6 +51,7 @@ class Frozen(BaseModel):
     voice: VoiceReport | None = None
     code: CodeView | None = None  # null in a report sent before the UK Code had parts
     pictures: str | None = None  # of its charts, by their key in `KeptPictures`
+    for_slides: SlideRecord = SlideRecord()
 
 
 class Job(BaseModel):

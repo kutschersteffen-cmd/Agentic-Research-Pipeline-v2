@@ -21,6 +21,7 @@ import { useDrawn, type Drawn } from "./useDrawn";
 import { VoiceContent } from "./VoiceContent";
 import { Drafting } from "./Drafting";
 import { Check } from "./Notes";
+import { Slides } from "./Slides";
 import { Sources } from "./Sources";
 import { Icon } from "../../../../components/Icon";
 
@@ -104,7 +105,7 @@ function Delete({ report }: { report: Report }) {
   );
 }
 
-const VIEWS = { report: "Report", sources: "Sources", check: "Check", preview: "Preview" };
+const VIEWS = { report: "Report", sources: "Sources", check: "Check", preview: "Preview", slides: "Slides" };
 const NO_CHARTS: Chart[] = [];
 type View = keyof typeof VIEWS;
 
@@ -146,7 +147,7 @@ export function ReportPage({ report }: { report: Report }) {
       {drawn.stage}
       {drafting && <Due report={report} change={change} />}
       {report.code && <Switch label="View" options={VIEWS} value={view} onChange={(v) => setParams(v === "report" ? {} : { view: v }, { replace: true })} />}
-      {report.code && view === "sources" ? <Sources report={report} mayChange={drafting} /> : report.code && view === "check" ? <Check report={report} code={report.code} change={change} mayChange={drafting} onOpen={(section) => setParams({ section })} /> : report.code && view === "preview" ? <Preview report={report} code={report.code} charts={charts.charts} data={data} kept={kept} record={record(false)} /> : report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record(drafting)} charts={charts} data={data} kept={kept} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
+      {report.code && view === "sources" ? <Sources report={report} mayChange={drafting} /> : report.code && view === "check" ? <Check report={report} code={report.code} change={change} mayChange={drafting} onOpen={(section) => setParams({ section })} /> : report.code && view === "preview" ? <Preview report={report} code={report.code} charts={charts.charts} data={data} kept={kept} record={record(false)} /> : report.code && view === "slides" ? <Slides report={report} audience={params.get("for") === "clients" ? "clients" : "board"} onAudience={(audience) => setParams({ view, for: audience }, { replace: true })} charts={charts.charts} data={data} kept={kept} mayDownload={mayChange} /> : report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record(drafting)} charts={charts} data={data} kept={kept} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
       {report.voice ? <VoiceContent voice={report.voice} year={report.year} /> : !report.code && record(drafting)}
       {drafting && <Delete report={report} />}
     </div>

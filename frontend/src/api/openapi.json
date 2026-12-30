@@ -9777,6 +9777,21 @@
     "title": "DrawnReport",
     "type": "object"
    },
+   "DrawnSlides": {
+    "properties": {
+     "pictures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ReportPicture"
+      },
+      "maxItems": 30,
+      "title": "Pictures",
+      "type": "array"
+     }
+    },
+    "title": "DrawnSlides",
+    "type": "object"
+   },
    "ReportSendBackIn": {
     "properties": {
      "reason": {
@@ -60468,6 +60483,77 @@
      "pct"
     ],
     "title": "Share",
+    "type": "object"
+   },
+   "ReportSlide": {
+    "properties": {
+     "charts": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Charts",
+      "type": "array"
+     },
+     "figures": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SlideFigure"
+      },
+      "title": "Figures",
+      "type": "array"
+     },
+     "lines": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "title": "ReportSlide",
+    "type": "object"
+   },
+   "ReportSlides": {
+    "properties": {
+     "slides": {
+      "items": {
+       "$ref": "#/components/schemas/ReportSlide"
+      },
+      "title": "Slides",
+      "type": "array"
+     }
+    },
+    "required": [
+     "slides"
+    ],
+    "title": "ReportSlides",
+    "type": "object"
+   },
+   "SlideFigure": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "value"
+    ],
+    "title": "SlideFigure",
     "type": "object"
    },
    "ReportWords": {
@@ -113662,6 +113748,124 @@
      }
     },
     "summary": "Sign Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/slides": {
+   "get": {
+    "description": "What each slide says: for the governing body that approves the report, or for clients.",
+    "operationId": "get_report_slides_api_engagement_desk_reports__report_id__slides_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "for",
+      "required": false,
+      "schema": {
+       "default": "board",
+       "enum": [
+        "board",
+        "clients"
+       ],
+       "title": "For",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportSlides"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report Slides",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "description": "The slides as PowerPoint. The browser draws the charts of a draft.",
+    "operationId": "post_report_slides_api_engagement_desk_reports__report_id__slides_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "for",
+      "required": false,
+      "schema": {
+       "default": "board",
+       "enum": [
+        "board",
+        "clients"
+       ],
+       "title": "For",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DrawnSlides"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/vnd.openxmlformats-officedocument.presentationml.presentation": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Report Slides",
     "tags": [
      "engagement"
     ]

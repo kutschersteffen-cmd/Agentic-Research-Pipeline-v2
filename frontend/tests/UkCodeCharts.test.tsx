@@ -1,4 +1,4 @@
-// Spec uk-stewardship-report, slice 4: the charts and the key votes of the report under the UK Code, and its preview.
+// Spec uk-stewardship-report, slices 4 and 5: the charts and the key votes of the report under the UK Code, its preview and its slides.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -29,6 +29,11 @@ const draft = (charts: Chart[], more: object = {}): Report => ({
   }, ...more,
 }) as unknown as Report;
 
+const slide = (title: string, more: object = {}) => ({ title, lines: [], figures: [], charts: [], ...more });
+const SLIDES: Record<string, object[]> = {
+  board: [slide("UK Stewardship Code 2025"), slide("The year 2025 in figures", { figures: [{ name: "Items voted on", value: "5" }] }), slide("What did not succeed", { lines: ["Nothing recorded."] })],
+  clients: [slide("Stewardship in 2025"), slide("How we voted", { lines: ["We voted.", "We said why."], charts: ["v1"] })],
+};
 let report: Report;
 let kept: Picture[];
 let sent: { path: string; body: Record<string, never> }[];
@@ -40,6 +45,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const { pathname, searchParams } = new URL(request.url);
+    if (pathname.endsWith("/slides") && request.method === "GET") return json({ slides: SLIDES[searchParams.get("for")!] });
     if (request.method !== "GET") {
       const body = JSON.parse((await request.text()) || "null");
       sent.push({ path: pathname, body });
@@ -183,5 +189,26 @@ describe("the key votes and the preview", () => {
     expect(page.getByText("Not said yet")).toBeTruthy();
     expect(await page.findByText(STEPS.widget.title)).toBeTruthy();
     expect(page.queryByRole("combobox")).toBeNull();
+  });
+});
+
+describe("the slides", () => {
+  it("shows both sets as the server says them and sends the charts on them for the PowerPoint", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    report = draft([asTable(VOTES), asTable(STEPS)]);
+    open("?view=slides");
+    expect((await screen.findByRole("heading", { name: "The year 2025 in figures" })).closest("li")?.textContent).toContain("Items voted on5Draft2");
+    fireEvent.click(screen.getByRole("button", { name: "Clients" }));
+    expect(await screen.findByText("We said why.")).toBeTruthy();
+    expect(screen.queryByText("Nothing recorded.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "PowerPoint" }));
+    await waitFor(() => expect(sent[0]?.path).toBe("/api/engagement/desk/reports/r1/slides"), { timeout: 4000 });
+    expect((sent[0].body.pictures as unknown as Picture[]).map((p) => p.chart_id)).toEqual(["v1"]);
+  });
+  it("offers a viewer the slides without the file", async () => {
+    signIn("viewer");
+    open("?view=slides&for=clients");
+    expect(await screen.findByRole("heading", { name: "How we voted" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "PowerPoint" })).toBeNull();
   });
 });

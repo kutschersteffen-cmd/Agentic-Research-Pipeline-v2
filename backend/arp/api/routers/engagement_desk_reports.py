@@ -6,14 +6,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated, Literal, get_args
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store, settings_dep
 from arp.api.routers.engagement_desk import DeskUser
-from arp.api.routers.standard_reports import MEDIA, released_file
+from arp.api.routers.standard_reports import MEDIA, download, released_file
 from arp.api.run_scheduling import schedule_job
 from arp.config import Settings
 from arp.core.errors import NotConfigured
@@ -21,6 +21,7 @@ from arp.db.runs import RunStore
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.desk.engagements import today
 from arp.domains.stewardiq.desk.report_charts import MAX_CHARTS, ReportPicture
+from arp.domains.stewardiq.desk.report_slides import Audience, ReportSlides
 from arp.domains.stewardiq.desk.reports import (
     ChangedReport,
     DecidedNotes,
@@ -34,7 +35,8 @@ from arp.domains.stewardiq.desk.reports import (
 from arp.job_runtime.job_manager import JobManager
 from arp.llm.factory import build_llm_client
 from arp.reporting.standard.content import prepare
-from arp.reporting.standard.engagement_report import engagement_report
+from arp.reporting.standard.engagement_report import DRAFT, engagement_report
+from arp.reporting.standard.engagement_slides import slides_pptx
 from arp.reporting.standard.voice_influence import voice_influence
 
 router = APIRouter(prefix="/api/engagement/desk/reports", tags=["engagement"])
@@ -50,6 +52,10 @@ class SeenReport(BaseModel):
 
 class DrawnReport(BaseModel):
     format: Format
+    pictures: list[ReportPicture] = Field([], max_length=MAX_CHARTS)
+
+
+class DrawnSlides(BaseModel):
     pictures: list[ReportPicture] = Field([], max_length=MAX_CHARTS)
 
 
@@ -166,6 +172,20 @@ def post_report_file(report_id: str, body: DrawnReport, reports: ReportsDep) -> 
 @router.get(f"{ONE}/file", response_class=Response, responses=FILES)
 def get_report_file(report_id: str, reports: ReportsDep, format: Format = "docx") -> Response:
     return _file(report_id, reports, format, [])
+
+
+@router.get(f"{ONE}/slides")
+def get_report_slides(report_id: str, reports: ReportsDep, audience: Annotated[Audience, Query(alias="for")] = "board") -> ReportSlides:
+    """What each slide says: for the governing body that approves the report, or for clients."""
+    return ReportSlides(slides=reports.slides(report_id, audience)[1])
+
+
+@router.post(f"{ONE}/slides", response_class=Response, responses={200: {"content": {MEDIA["pptx"]: {}}}})
+def post_report_slides(report_id: str, body: DrawnSlides, reports: ReportsDep, audience: Annotated[Audience, Query(alias="for")] = "board") -> Response:
+    """The slides as PowerPoint. The browser draws the charts of a draft."""
+    report, slides, pictures = reports.for_slides(report_id, audience, body.pictures)
+    data = slides_pptx(slides, pictures, "" if report.code.signature else DRAFT)
+    return download(data, "pptx", f"{report.title}, {'governing body' if audience == 'board' else 'clients'}")
 
 
 def _file(report_id: str, reports: Reports, format: str, drawn: list[ReportPicture]) -> Response:

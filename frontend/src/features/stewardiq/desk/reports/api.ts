@@ -93,3 +93,14 @@ export function downloadReport({ id, title }: Report, format: Format, pictures: 
   const file = `${API_BASE}/api/engagement/desk/reports/${encodeURIComponent(id)}/file`;
   return pictures.length ? downloadFile(file, `${title}.${format}`, { format, pictures }) : downloadFile(`${file}?format=${format}`, `${title}.${format}`);
 }
+
+export type Slide = S["ReportSlide"];
+export type Audience = "board" | "clients";
+/** What each slide says. The version stands in the key: the slides follow every change of the report. */
+export const useReportSlides = ({ id, version }: Report, audience: Audience) =>
+  useQuery({
+    queryKey: [...keyOf(id), "slides", version, audience],
+    queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/reports/{report_id}/slides", { params: { path: { report_id: id }, query: { for: audience } } })).slides,
+  });
+export const downloadSlides = ({ id, title }: Report, audience: Audience, pictures: Picture[]) =>
+  downloadFile(`${API_BASE}/api/engagement/desk/reports/${encodeURIComponent(id)}/slides?for=${audience}`, `${title}.pptx`, { pictures });
