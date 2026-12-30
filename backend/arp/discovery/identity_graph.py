@@ -5,6 +5,7 @@ from typing import TypedDict
 
 import httpx
 
+from arp.core.isin import isin_is_valid
 from arp.discovery.gleif import lei_for_isin
 from arp.discovery.identity_agents import adjudicate_identity, gather_signals
 from arp.discovery.match_rules import (
@@ -16,7 +17,6 @@ from arp.discovery.match_rules import (
 )
 from arp.discovery.site_check import check_homepage
 from arp.discovery.site_finder import WebSearchClient, homepage_from_ids
-from arp.holdings.validate import isin_is_valid
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.net_safety import ssrf_guard_request_hook
 from arp.platform.llm.base import LLMClient, LLMUsage

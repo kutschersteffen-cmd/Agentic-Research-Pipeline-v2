@@ -9,6 +9,7 @@ from arp.domains.stewardiq.case_studies import files as case_study_files
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.engagement_change import record_engagement_change
 from arp.domains.stewardiq.engagement_report import issue_lines
+from arp.domains.stewardiq.monthly_run import run_month
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
 from arp.domains.stewardiq.reporting import layer_a, layer_b, runs
 from arp.domains.stewardiq.reporting.voice_demo import voice_demo_seed
@@ -28,7 +29,14 @@ from arp.stewardship.notes import NoteLog
 from arp.stewardship.programmes import ProgrammeLog
 from arp.stewardship.sample import load_sample
 from arp.stewardship.trigger_store import TriggerStore
-from arp.stewardship.universe import HouseBuild, HouseUniverseSetting, from_portfolio, start_fill, wait_for_fill
+from arp.stewardship.universe import (
+    HouseBuild,
+    HouseUniverseSetting,
+    fill_observation_cache,
+    from_portfolio,
+    start_fill,
+    wait_for_fill,
+)
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
 DOMAIN_NAME = "stewardiq"
@@ -51,6 +59,7 @@ __all__ = [
     "case_study_document",
     "case_study_files",
     "check_approval",
+    "fill_observation_cache",
     "from_portfolio",
     "issue_lines",
     "load_sample",
@@ -66,6 +75,7 @@ __all__ = [
     "start_fill",
     "layer_a",
     "layer_b",
+    "run_month",
     "runs",
     "voice_demo_seed",
     "triage_queue",

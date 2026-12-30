@@ -53,3 +53,10 @@ Step 1 of the plan above is done, with one difference. 17 edges went, 29 are lef
 - `transition_barrier` and `transition_alignment` are now `arp.domains.transition.barrier` and `.alignment`; `transition_plan` is gone (its indicator list lives in `transition_data`).
 - `transition_data` is shared kernel, not transition: Argus extracts and checks with the rule book, the benchmarks and the `transition_*` field definitions, Transition Intel rates with them. The field definitions moved from `presets/` to `transition_data/presets/`. So `checks.action_check`, `checks.numeric` and `extraction.field_graph` stay where they are.
 - Transition calls Argus through `arp.domains.argus.public`. `review.decide` reads the current barrier rating through the hook `register_barrier_rating` in `arp.platform.hooks`.
+
+## Update 2026-12-30: monthly run and publishing moved, 12 edges left
+
+- The monthly run and its schedule (`portfolio.monthly_run`, `portfolio.monitoring.scheduler`) combine portfolio alerts with StewardIQ triggers. They are now `arp.domains.stewardiq.monthly_run` and `.monthly_schedule` and call the portfolio code through `data_hub.public` (step 2 above).
+- Re-checking published values after a parser change and publishing on a schedule (`orchestration.reground`, `orchestration.publishing_scheduler`) are now `arp.domains.data_hub.publishing`.
+- The ISIN check and the month ends are in `arp.core` (`isin.py`, `months.py`).
+- The 12 edges left are calls in code that combines domains on purpose: resuming runs and plans (`orchestration` → `research`, 3), `ask` (3), the presentation sources (2), the golden set (2), and the published values an extraction compares with (2). They stay; the baseline still lets no new one in. The Data Hub already calls `argus.public`, so sending the extraction's two through `data_hub.public` would close a cycle.

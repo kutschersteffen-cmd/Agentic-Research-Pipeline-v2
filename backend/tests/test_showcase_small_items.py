@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_portfolio_store, settings_dep
 from arp.api.main import app
-from arp.portfolio.monthly_run import run_month
+from arp.domains.stewardiq.monthly_run import run_month
 from tests.test_monthly_run import MONTH, _ids, _ready, settings, store  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.usefixtures("pg")

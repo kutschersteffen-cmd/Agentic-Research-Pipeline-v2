@@ -7,9 +7,10 @@ import pytest
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store
 from arp.api.main import app
+from arp.core.months import previous_month_end
 from arp.db.runs import RunStore
 from arp.holdings import load
-from arp.holdings.intake import IntakeError, holder_status, ingest, previous_month_end
+from arp.holdings.intake import IntakeError, holder_status, ingest
 from arp.holdings.validate import RowError, Validated, validate
 from arp.schemas.issuer import IdentifierMap
 from arp.schemas.portfolio import HolderConfig

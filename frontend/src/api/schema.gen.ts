@@ -9559,7 +9559,7 @@ export interface paths {
         /**
          * Evaluate Monitoring Now
          * @description Manual trigger for demo/testing -- runs the exact same entrypoints
-         *     the scheduler uses (see monitoring/scheduler.py), same discipline as
+         *     the scheduler uses (see domains/stewardiq/monthly_schedule.py), same discipline as
          *     discovery's manual-vs-scheduled split.
          */
         post: operations["evaluate_monitoring_now_api_portfolio_monitoring_evaluate_now_post"];
@@ -36629,6 +36629,29 @@ export interface components {
             /** Theme Id */
             theme_id: ("corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual") | null;
         };
+        /** MonthlyRunResult */
+        MonthlyRunResult: {
+            /**
+             * Alerts
+             * @default 0
+             */
+            alerts: number;
+            /**
+             * Blocked Reasons
+             * @default []
+             */
+            blocked_reasons: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ran" | "blocked";
+            /**
+             * Triggers
+             * @default 0
+             */
+            triggers: number;
+        };
         /** ChartRow */
         ChartRow: {
             /** Cumulative Pct */
@@ -40999,29 +41022,6 @@ export interface components {
              * @default []
              */
             stored: components["schemas"]["StoredFigure"][];
-        };
-        /** MonthlyRunResult */
-        MonthlyRunResult: {
-            /**
-             * Alerts
-             * @default 0
-             */
-            alerts: number;
-            /**
-             * Blocked Reasons
-             * @default []
-             */
-            blocked_reasons: string[];
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "ran" | "blocked";
-            /**
-             * Triggers
-             * @default 0
-             */
-            triggers: number;
         };
         /** QAAnswer */
         QAAnswer: {

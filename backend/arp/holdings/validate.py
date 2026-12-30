@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
+from arp.core.isin import isin_is_valid
 from arp.schemas.issuer import lei_is_valid, normalise_lei
 
 REQUIRED = {"index": ("isin", "weight"), "portfolio": ("isin", "weight", "market_value", "currency")}
@@ -23,21 +24,6 @@ def iso_date(value) -> bool:
         return date.fromisoformat(value).isoformat() == value
     except (TypeError, ValueError):
         return False
-
-
-def isin_is_valid(isin: str) -> bool:
-    """ISO 6166: letters map to 10-35, Luhn over the resulting digit string."""
-    if len(isin) != 12 or not isin.isascii() or not isin.isalnum() or not isin[:2].isalpha() or not isin[-1].isdigit():
-        return False
-    digits = "".join(str(int(c, 36)) for c in isin)
-    total = 0
-    for i, d in enumerate(reversed(digits)):
-        n = int(d)
-        if i % 2 == 1:
-            n *= 2
-            n -= 9 if n > 9 else 0
-        total += n
-    return total % 10 == 0
 
 
 def parse_decimal(value, decimal: str) -> float | None:

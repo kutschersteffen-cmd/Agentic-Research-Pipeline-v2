@@ -206,7 +206,7 @@ def test_escalated_item_rejects_whole_call(env):
 
 
 def test_span_moved_never_decided_item_rejects_whole_call(env):
-    from arp.orchestration.reground import _reopen
+    from arp.domains.data_hub.publishing.reground import _reopen
 
     _reopen(env[0], "ext1", key(1), "old", "new")  # what re-grounding does for a moved span, no decision yet
     _rejected(env[0], [key(0), key(1)], key(1), "escalated")
