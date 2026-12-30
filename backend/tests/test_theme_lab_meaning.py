@@ -28,6 +28,8 @@ from arp.runtime.job_handlers import mark_run_failed
 from arp.schemas.common import CompanyRef, DocumentChunk
 from arp.schemas.thematic import FunnelRecord
 from tests.test_company_reading import calls, standins  # noqa: F401  (fixture)
+from tests.test_theme_builder_api import at, env  # noqa: F401  (fixture)
+from tests.test_theme_lab_run_settings import choose, six  # noqa: F401  (fixture)
 from tests.test_theme_lab_wide_search import (
     FIVE,
     THEME,
@@ -36,6 +38,7 @@ from tests.test_theme_lab_wide_search import (
     Reports,
     read_by_the_model,
     results,
+    robots,  # noqa: F401  (fixture)
     run_with,
     statuses,
 )
@@ -494,3 +497,116 @@ def test_a_reranker_that_gave_no_score_never_leaves_a_company_out_whatever_the_f
     assert match_graph._screened_out({"small_models": True, "funnel": record}) is False
     assert match_graph._screened_out({"small_models": True, "funnel": record.model_copy(update={"rerank_max": 0.0})}) is True
     assert match_graph._screened_out({"small_models": False, "funnel": record.model_copy(update={"rerank_max": 0.0})}) is False
+
+
+# --- from the page to the vectors, and the failures -------------------------------------------------------------------------
+
+
+def test_a_failure_while_the_reports_are_embedded_fails_the_run_and_stores_no_scores(standins, run_store, monkeypatch):
+    texts = {"activities": True}
+
+    def embed(rows):
+        if texts["activities"] and all("Annual report" not in t for t in rows):
+            return np.ones((len(rows), 3), dtype=np.float32)
+        raise RuntimeError("the model broke on a report")
+
+    monkeypatch.setattr(embeddings, "embed_texts", embed)
+    run_id = create_theme_run(THEME, VECTOR_COMPANIES, standins[0], run_store, meaning_refs=VECTOR_COMPANIES)
+    wide = WideSearch(must_match=["meaning"], meaning_companies=["R", "M", "S"])
+    with pytest.raises(MeaningUnavailable):
+        asyncio.run(meaning_search.meaning_hits(run_id, THEME, wide, registry=VECTOR_REPORTS, settings=standins[0], run_store=run_store))
+    assert meaning_search._repo(standins[0].postgres_dsn).get(run_id) is None
+
+
+def test_a_repeated_run_works_out_only_the_scores_that_are_missing(standins, run_store, vectors):
+    class Away(Reports):
+        async def fetch_all(self, company):
+            if company.company_id == "M":
+                raise OSError("the source is down")
+            return await super().fetch_all(company)
+
+    settings = standins[0]
+    wide = WideSearch(can_find=["meaning"], meaning_top=25, meaning_companies=["R", "M", "S"])
+    first = create_theme_run(THEME, VECTOR_COMPANIES, settings, run_store, meaning_refs=VECTOR_COMPANIES)
+    hits = asyncio.run(meaning_search.meaning_hits(first, THEME, wide, registry=Away(**VECTOR_REPORTS.reports), settings=settings, run_store=run_store))
+    assert sorted(hits) == ["R", "S"]
+    vectors.clear()
+    second = create_theme_run(THEME, VECTOR_COMPANIES, settings, run_store, meaning_refs=VECTOR_COMPANIES)
+    again = asyncio.run(meaning_search.meaning_hits(
+        second, THEME, wide.model_copy(update={"meaning_from": first}), registry=VECTOR_REPORTS, settings=settings, run_store=run_store))
+    assert sorted(again) == ["M", "R", "S"]
+    [embedded] = [t for t in vectors if "Annual report" in t]  # R and S were not embedded again: only the report that could not be fetched
+    assert "machine" in embedded
+
+
+def test_each_activity_has_its_own_ranking_and_the_closest_of_two_reports_counts(standins, run_store, vectors):
+    theme = THEME.model_copy(update={"activities": [THEME.activities[0], THEME.activities[0].model_copy(update={
+        "activity_id": "a2", "name": "Footwear", "in_scope_description": "Makes shoe soles.", "seed_keywords": ["shoe"]})]})
+    registry = Reports(R="Annual report 2025. robot robot robot. machine.", S="Annual report 2025. shoe shoe shoe sole.")
+    two = SourceTwo(registry)
+    companies = [CompanyRef(company_id=c, name=c) for c in "RS"]
+    run_id = create_theme_run(theme, companies, standins[0], run_store, meaning_refs=companies)
+    wide = WideSearch(can_find=["meaning"], meaning_top=25, meaning_companies=["R", "S"])
+    asyncio.run(meaning_search.meaning_hits(run_id, theme, wide, registry=two, settings=standins[0], run_store=run_store))
+    rows = meaning_search._repo(standins[0].postgres_dsn).get(run_id)["scores"]
+    by = {(r["company_id"], r["activity_id"]): r for r in rows}
+    assert by["R", "a1"]["rank"] == 1 and by["S", "a1"]["rank"] == 2 and by["S", "a2"]["rank"] == 1 and by["R", "a2"]["rank"] == 2
+    assert len(rows) == 4
+    assert by["R", "a1"]["score"] > 0.2  # the score of the report that holds the activity, not of the weak one (about 0.01)
+
+
+class SourceTwo:
+    """Each company has two reports: the one of the Reports and a weak one that holds no word the activities share."""
+
+    def __init__(self, registry: Reports) -> None:
+        self.registry = registry
+
+    async def fetch_all(self, company):
+        [main] = await self.registry.fetch_all(company)
+        return [main, main.model_copy(update={"doc_id": f"{main.doc_id}_weak", "full_text": "Annual report 2024. zzzz qqqq xxxx."})]
+
+    def unread_error(self, company):
+        return None
+
+
+def test_the_search_words_come_before_the_meaning_when_both_must_match(standins, run_store):
+    two = FIVE[:2]
+    scores_of(standins, {"A": 0.95, "B": 0.9})
+    run_id = run_with(standins, run_store, wide(must_match=["meaning"], meaning_top=25, meaning_companies=["A", "B"]), companies=two, registry=REPORTS)
+    assert statuses(run_store, run_id) == {"A": "selected", "B": "no_search_word"}  # B is a hit by meaning, but it has no search word
+    ids = ["A", "B", *(c.company_id for c in EXTRA)]
+    scores_of(standins, {"A": 0.1, "B": 0.99} | {c.company_id: 0.5 for c in EXTRA})  # A is the 27th of 27
+    again = run_with(standins, run_store, wide(must_match=["meaning"], meaning_top=25, meaning_companies=ids), companies=two, registry=REPORTS)
+    assert statuses(run_store, again) == {"A": "no_similar_meaning", "B": "no_search_word"}
+
+
+def test_an_old_filing_is_not_ranked_and_the_company_has_no_score(standins, run_store, vectors):
+    from arp.ingestion.edgar import ARCHIVES_PREFIX
+
+    class Old(Reports):
+        async def fetch_all(self, company):
+            documents = await super().fetch_all(company)
+            if company.company_id == "M":
+                return [d.model_copy(update={"source_url": f"{ARCHIVES_PREFIX}1/x.htm", "published_at": "2001-01-01"}) for d in documents]
+            return documents
+
+    run_id = create_theme_run(THEME, VECTOR_COMPANIES, standins[0], run_store, meaning_refs=VECTOR_COMPANIES)
+    wide_search = WideSearch(can_find=["meaning"], meaning_top=25, meaning_companies=["R", "M", "S"])
+    asyncio.run(meaning_search.meaning_hits(run_id, THEME, wide_search, registry=Old(**VECTOR_REPORTS.reports), settings=standins[0], run_store=run_store))
+    assert [r["company_id"] for r in meaning_search._repo(standins[0].postgres_dsn).get(run_id)["scores"]] == ["R", "S"]
+    assert not [t for t in vectors if "machine tools" in t]  # its report was not even embedded
+
+
+def test_the_page_hands_the_companies_to_rank_to_the_run_and_a_repeat_names_the_run_it_repeats(robots):
+    listed = choose(robots, search_words=False, can_find=["meaning"], regions=["Europe"])
+    expected = [r["company_id"] for r in listed["rows"] if r["filing"]]
+    assert expected and len(expected) < 6  # the companies of North America are left out by the filter
+    first = robots.call("POST", f"{at(robots.state)}/run", {"company_ids": ["A"]}, 201)
+    dsn = robots.dsn
+    assert robots.runs.load_manifest(first["run_id"]).params["meaning_companies"] == expected
+    assert [c.company_id for c in meaning_search.saved_companies(dsn, first["run_id"])] == expected
+    JobManager(robots.runs).finish_run(first["run_id"])
+    again = robots.call("POST", f"{at(robots.state)}/run", {"company_ids": ["A"], "retry": True}, 201)
+    params = robots.runs.load_manifest(again["run_id"]).params
+    assert (params["meaning_from"], params["meaning_companies"]) == (first["run_id"], expected)
+    assert [c.company_id for c in meaning_search.saved_companies(dsn, again["run_id"])] == expected

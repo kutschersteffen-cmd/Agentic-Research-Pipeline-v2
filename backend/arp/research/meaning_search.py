@@ -76,8 +76,7 @@ def _ranked(rows: list[dict]) -> list[dict]:
     return ranked
 
 
-def _standin_rows(scores: dict[str, dict[str, float]], wide: WideSearch, theme: ThemeDefinition) -> list[dict]:
-    wanted = set(wide.meaning_companies)
+def _standin_rows(scores: dict[str, dict[str, float]], wanted: set[str], theme: ThemeDefinition) -> list[dict]:
     return [{"company_id": company, "activity_id": a.activity_id, "score": float(by_activity[a.activity_id]), "chunk_id": None}
             for company, by_activity in scores.items() if company in wanted for a in theme.activities if a.activity_id in by_activity]
 
@@ -101,10 +100,13 @@ async def _score_company(
     async with gate:
         try:
             documents = without_stale_filings(await registry.fetch_all(company))
-            return await asyncio.to_thread(_score_documents, company.company_id, documents, theme, settings) if documents else []
         except Exception:  # noqa: BLE001 - a report that cannot be read leaves its company without a score
             logger.warning("Similar meaning: the report of %s could not be read", company.company_id, exc_info=True)
             return []
+        try:
+            return await asyncio.to_thread(_score_documents, company.company_id, documents, theme, settings) if documents else []
+        except Exception as exc:  # without its vector a company would look like one that is far down
+            raise MeaningUnavailable(UNAVAILABLE) from exc
 
 
 async def _score_all(
@@ -117,7 +119,12 @@ async def _score_all(
     if len(vectors) == 0:
         raise MeaningUnavailable(UNAVAILABLE)
     gate = asyncio.Semaphore(_AT_ONCE)
-    return [row for rows in await asyncio.gather(*(_score_company(c, theme, registry, settings, gate) for c in companies)) for row in rows]
+    tasks = [asyncio.ensure_future(_score_company(c, theme, registry, settings, gate)) for c in companies]
+    try:
+        return [row for rows in await asyncio.gather(*tasks) for row in rows]
+    finally:  # one that failed ends the run: the others do not go on without it
+        for task in tasks:
+            task.cancel()
 
 
 async def _scores(
@@ -126,15 +133,14 @@ async def _scores(
     repo = _repo(require_dsn(settings))
     if (stored := repo.get(run_id)) is not None:
         return stored["scores"]
-    if wide.meaning_from and (earlier := repo.get(wide.meaning_from)) is not None:  # a repeated run keeps the ranks of the run it repeats
-        repo.put(run_id, earlier)
-        return earlier["scores"]
+    earlier = repo.get(wide.meaning_from) if wide.meaning_from else None
+    rows = earlier["scores"] if earlier else []  # a repeated run keeps the scores of the run it repeats
+    wanted = set(wide.meaning_companies) - {r["company_id"] for r in rows}  # and scores the companies whose report could not be read then
     if (standin := standin_scores(settings)) is not None:
-        rows = _standin_rows(standin, wide, theme)
-    else:
-        wanted = set(wide.meaning_companies)
+        rows = [*rows, *_standin_rows(standin, wanted, theme)]
+    elif wanted:
         companies = [c for c in saved_companies(require_dsn(settings), run_id) if c.company_id in wanted]
-        rows = await _score_all(companies, theme, registry, settings)
+        rows = [*rows, *await _score_all(companies, theme, registry, settings)]
     ranked = _ranked(rows)
     repo.put(run_id, {"scores": ranked})
     return ranked
