@@ -162,7 +162,7 @@ function PageCheck({ pages, all, page, href, onDone }: { pages: PageToCheck[]; a
               </a>
               {p === page && (
                 <div className="gbc-figures">
-                  <ul aria-label="Figures of this page">
+                  <ul className="branch" aria-label="Figures of this page">
                     {page.figures.map((f) => (
                       <FigureRow key={f.ref} figure={f} all={all} picked={f.ref === figure.ref} form={form} canEdit={canEdit} busy={answer.isPending} onPick={() => pick(f)} onForm={setForm} onSend={send} />
                     ))}

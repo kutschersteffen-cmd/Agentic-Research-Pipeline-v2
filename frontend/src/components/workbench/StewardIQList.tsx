@@ -57,7 +57,7 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search?:
                     </button>
                   </div>
                   {open && (
-                    <ul className="wb-sub" aria-label="Proxy Desk views">
+                    <ul className="branch" aria-label="Proxy Desk views">
                       {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}>{name}{to === AUDIT && view && <OpenCorrections />}</a></li>)}
                     </ul>
                   )}
