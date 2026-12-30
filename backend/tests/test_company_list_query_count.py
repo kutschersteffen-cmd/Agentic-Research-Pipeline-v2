@@ -49,7 +49,7 @@ def test_postgres_list_companies_reads_the_sector_master_once(pg, tmp_path):
 
     assert len(listed) == N
     assert len(statements) <= MAX_QUERIES, f"{len(statements)} SQL statements for {N} companies"
-    by_id = {c.company_id: c for c in listed}
+    by_id = {f"C{c.name.split()[1]:0>3}": c for c in listed}
     assert by_id["C000"].sector == "Utilities" and by_id["C000"].gics_code == "55"
     assert by_id["C001"].sector == "old" and by_id["C001"].gics_code is None
 
@@ -60,7 +60,7 @@ def test_file_store_list_companies_applies_the_same_master(tmp_path, pg):
     files = PostgresPortfolioStore(pg, sectors)
     for c in _companies():
         files.save_company(c)
-    listed = {c.company_id: c for c in files.list_companies()}
+    listed = {f"C{c.name.split()[1]:0>3}": c for c in files.list_companies()}
     assert listed["C000"].sector == "Utilities" and listed["C001"].sector == "old"
 
 

@@ -12,6 +12,8 @@ from arp.schemas.reporting import Box, Deck, SlideContent
 from arp.storage.reporting_store import ReportingStore
 from tests.fixtures.frame_template import frame_fonts, make_frame_pptx
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 _FRAMED = 6350  # EMU per px on a 13.33 in template
 _HOUSE = 9525
 

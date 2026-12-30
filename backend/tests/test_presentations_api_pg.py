@@ -31,6 +31,8 @@ from arp.storage.reporting_store import ReportingStore
 from tests.plan_fixtures import plan, universe
 from tests.postgres_helpers import replace_results
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 USERS = {"alice": Principal(user_id="alice", name="alice", role="analyst"),
          "bob": Principal(user_id="bob", name="bob", role="analyst"),
          "vic": Principal(user_id="vic", name="vic", role="viewer")}

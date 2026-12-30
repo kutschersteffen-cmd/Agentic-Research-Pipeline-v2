@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from arp.transition_barrier import clock
-from arp.transition_barrier.engine import Value, cell_evidence, cell_source, derive, fact_confidence
+from arp.domains.transition.barrier import clock
+from arp.domains.transition.barrier.engine import Value, cell_evidence, cell_source, derive, fact_confidence
 from arp.transition_data.rule_book import CriterionRules
 
 FIXTURE_RB = Path(__file__).parent / "fixtures" / "transition_barrier" / "rule_book.json"

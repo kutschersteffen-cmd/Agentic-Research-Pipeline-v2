@@ -95,8 +95,8 @@ def mutate(path: str, tests: list[str], left_out: tuple[str, ...] = ()) -> dict[
     # Same REPO_ROOT problem as SKIP: tests that start the API check the rule book, so point at the real one.
     env = {
         **os.environ,
-        "ARP_TRANSITION_BARRIER_DATA_DIR": str(Path("arp/transition_barrier/data").resolve()),
-        "ARP_TRANSITION_ALIGNMENT_DATA_DIR": str(Path("arp/transition_alignment/data").resolve()),
+        "ARP_TRANSITION_BARRIER_DATA_DIR": str(Path("arp/transition_data/data/barrier").resolve()),
+        "ARP_TRANSITION_ALIGNMENT_DATA_DIR": str(Path("arp/transition_data/data/alignment").resolve()),
     }
     groups: dict[str, list[str]] = {"left_out": list(left_out)} if left_out else {}
     run = None

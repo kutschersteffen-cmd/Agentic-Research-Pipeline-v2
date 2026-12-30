@@ -9,12 +9,17 @@ captures and change events. With ARP_STANDINS_DIR set, the answers come from reg
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
+import time
 from collections.abc import Awaitable, Callable
+from typing import TypeVar
 
 import httpx
 
 from arp import standins
 from arp.config import Settings
+from arp.core.atomic_io import atomic_write_bytes, atomic_write_text
 from arp.discovery.crawler import CandidateDocumentLink
 from arp.discovery.downloader import download_documents
 from arp.net_safety import UnsafeURLError, ssrf_guard_request_hook
@@ -27,6 +32,7 @@ PAUSE_SECONDS = {"fr": 1.0, "br": 10.0, "jp": 3.0, "kr": 1.0}  # between two req
 RETRY_SECONDS = (5, 10, 20)  # after a 429 or 5xx, in place of the pause
 _LISTS_IN_A_ROW = 2  # lists that gave up before a register gets no further request in the run
 _REDIRECTS = {301, 302, 303, 307, 308}
+T = TypeVar("T")
 
 
 def _should_retry(status: int) -> bool:
@@ -46,6 +52,8 @@ class RegisterSession:
         self._list_misses: dict[str, tuple[int, int]] = {}  # register: (lists in a row that gave up, the last status)
         self._redirects: dict[str, str] = {}
         self._inner: httpx.AsyncClient | None = None
+        self._key_locks: dict[str, asyncio.Lock] = {}
+        self._memo: dict[str, object] = {}
         self._store = blob_store_for(IndexingConfig.from_settings(settings))
 
     async def aclose(self) -> None:
@@ -67,6 +75,47 @@ class RegisterSession:
         except (httpx.HTTPError, UnsafeURLError):
             return 0, None
         return response.status_code, response
+
+    async def get_kept(self, register: str, url: str, keep_days: float, readable: Callable[[bytes], bool] = bool) -> tuple[int, bytes | None]:
+        """`(status, body)` of a list file: the copy kept in the cache folder when it is younger than `keep_days`, else
+        asked and kept. Only a 200 that `readable` accepts is kept (a maintenance page is not), and an answer it does not accept
+        is status 0. Under stand-ins a kept copy counts only while registers.json is unchanged."""
+        async with self._key_lock(url):
+            stem = hashlib.sha256(url.encode()).hexdigest()
+            folder = self.settings.cache_dir / "registers"
+            body_path, meta_path = folder / f"{stem}.bin", folder / f"{stem}.json"
+            stamp = self._standin_stamp()
+            try:
+                meta = json.loads(meta_path.read_text())
+                if meta["stamp"] == stamp and time.time() - meta["at"] < keep_days * 86400 and readable(kept := body_path.read_bytes()):
+                    return 200, kept
+            except (OSError, ValueError, KeyError):
+                pass
+            status, response = await self.get(register, url)
+            if status != 200 or response is None:
+                return status, None
+            if not readable(response.content):
+                return 0, None
+            folder.mkdir(parents=True, exist_ok=True)
+            atomic_write_bytes(body_path, response.content)
+            atomic_write_text(meta_path, json.dumps({"at": time.time(), "stamp": stamp}))
+            return 200, response.content
+
+    async def once(self, key: str, make: Callable[[], Awaitable[T]]) -> T:
+        """What `make` gives, made once per run however many companies ask."""
+        async with self._key_lock(key):
+            if key not in self._memo:
+                self._memo[key] = await make()
+            return self._memo[key]  # type: ignore[return-value]
+
+    def _standin_stamp(self) -> str | None:
+        if (folder := self.settings.standins_dir) is None:
+            return None
+        path = folder / "registers.json"
+        return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
+
+    def _key_lock(self, key: str) -> asyncio.Lock:
+        return self._key_locks.setdefault(key, asyncio.Lock())
 
     async def download(self, company: CompanyRef, candidate: CandidateDocumentLink, register: str,
                        known: dict[str, DiscoveredDocument]) -> list[DiscoveredDocument]:

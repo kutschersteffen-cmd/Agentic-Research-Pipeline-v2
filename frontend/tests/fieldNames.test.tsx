@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import indicators from "../../backend/arp/transition_plan/data/indicators.json";
+import indicators from "../../backend/arp/transition_data/data/indicators.json";
 import { label, runHeadline } from "../src/lib/argusStart";
 import { companyIdText, fieldTitle } from "../src/lib/fieldNames";
 import { valueText } from "../src/lib/fieldValue";

@@ -18,7 +18,6 @@ from arp.checks.runner import CheckContext, check_record
 from arp.cli.golden_set import golden_set_app
 from arp.grounding import ground_citations
 from arp.ingestion.markdown_tables import extract_markdown_table_spans
-from arp.presets.transition_plan import build_transition_plan_schema
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import (
     CheckOutcome,
@@ -30,6 +29,7 @@ from arp.schemas.datapoints import (
     ValueState,
 )
 from arp.schemas.review import ReasonCode
+from arp.transition_data.presets.plan import build_transition_plan_schema
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLDEN_CASES_PATH = REPO_ROOT / "backend" / "tests" / "golden" / "transition_plan" / "basf_hm_2025_cases.json"

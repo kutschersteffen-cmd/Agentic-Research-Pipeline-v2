@@ -3,7 +3,6 @@ document with its checked rows. A step on a state runs inside `changing`, which 
 
 from __future__ import annotations
 
-import calendar
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
@@ -316,11 +315,6 @@ def day(iso: str) -> str:
     """`2026-11-30` as `30 Nov 2026`."""
     value = date.fromisoformat(iso[:10])
     return f"{value.day} {value:%b %Y}"
-
-
-def month_end(month: str) -> str:
-    year, number = map(int, month[:7].split("-"))
-    return f"{month[:7]}-{calendar.monthrange(year, number)[1]:02d}"
 
 
 def newest_day(session: Session, state: State | None = None) -> str | None:

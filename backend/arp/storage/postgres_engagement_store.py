@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
 from arp.core.safe_path import safe_id
+from arp.db.companies import registry_ids
 from arp.db.postgres_models import (
     StwActivityModel,
     StwCommitmentModel,
@@ -217,18 +218,28 @@ class PostgresEngagementStore:
             for c in companies
         }
 
-    def get(self, company_id: str) -> EngagementRecord | None:
+    def own_id(self, company_id: str) -> str:
+        """The id the record of `company_id` has or gets: the registry id of an older company id, else the id as given."""
         safe_id(company_id, label="company_id")
+        with self._session() as session:
+            if session.get(StwCompanyModel, company_id) is not None:
+                return company_id
+            return str(registry_ids(session, [company_id]).get(company_id, company_id))
+
+    def get(self, company_id: str) -> EngagementRecord | None:
+        company_id = self.own_id(company_id)
         with self._session() as session:
             return self._read(session, company_id)
 
     def get_or_create(self, company_id: str, name: str, sector: str | None = None, *, company_uuid: UUID | None = None) -> EngagementRecord:
         """`company_uuid`: the registry company this record stands for; it is stored with a new record."""
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             existing = self.get(company_id)
             if existing is not None:
                 return existing
             record = EngagementRecord(company_id=company_id, name=name, sector=sector)
+            company_uuid = company_uuid or registry_ids(self._tx, [company_id]).get(company_id)
             self._add(_row(StwCompanyModel, record, company_uuid=company_uuid))
             self._log_event(company_id, "record_created", {})
             return self.get(company_id)
@@ -239,7 +250,7 @@ class PostgresEngagementStore:
             return [records[company_id] for company_id in sorted(records)]  # code-point order, as COLLATE "C" on UTF-8
 
     def events(self, company_id: str) -> list[dict]:
-        safe_id(company_id, label="company_id")
+        company_id = self.own_id(company_id)
         with self._session() as session:
             rows = session.scalars(
                 select(StwEventModel).where(StwEventModel.company_id == company_id).order_by(StwEventModel.event_id)
@@ -282,6 +293,7 @@ class PostgresEngagementStore:
         return self.get(company_id)
 
     def add_contact(self, company_id: str, contact: Contact) -> EngagementRecord:
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             self._get_or_raise(company_id)
             self._add(_row(StwContactModel, contact, company_id=company_id))
@@ -299,6 +311,7 @@ class PostgresEngagementStore:
         sector: str | None = None,
         company_uuid: UUID | None = None,
     ) -> tuple[EngagementRecord, EngagementIssue]:
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             self.get_or_create(company_id, name, sector, company_uuid=company_uuid)
             issue = EngagementIssue(theme=theme, severity=severity, source=source, source_detail=source_detail, tags=[theme])
@@ -324,6 +337,7 @@ class PostgresEngagementStore:
         return [i for i in record.issues if i.theme == theme and i.status not in (IssueStatus.RESOLVED, IssueStatus.CLOSED)]
 
     def set_issue_status(self, company_id: str, issue_id: str, status: IssueStatus) -> EngagementRecord:
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             if self._issue_in(company_id, issue_id).status == status:
                 return self.get(company_id)
@@ -334,6 +348,7 @@ class PostgresEngagementStore:
         self, company_id: str, issue_id: str, entry: CorrespondenceEntry, *, participants: str | None = None, contact: dict | None = None
     ) -> EngagementRecord:
         """`contact`: what the Stewardship page of the company shows beyond the columns (spec company-stewardship-page)."""
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
             self._add(
@@ -353,6 +368,7 @@ class PostgresEngagementStore:
 
     def set_contact(self, company_id: str, contact_id: str, contact: dict) -> None:
         """Replaces what `add_correspondence` kept as `contact`."""
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             row = self._tx.get(StwActivityModel, contact_id)
             row.extension_metadata = {**(row.extension_metadata or {}), "contact": contact}
@@ -367,6 +383,7 @@ class PostgresEngagementStore:
         return self._put_next_step(company_id, issue_id, "next_step_done", None)
 
     def _put_next_step(self, company_id: str, issue_id: str, change: str, next_step: dict | None) -> EngagementRecord:
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
             row = self._tx.get(StwEngagementModel, issue_id)
@@ -376,6 +393,7 @@ class PostgresEngagementStore:
     def add_commitment(
         self, company_id: str, issue_id: str, commitment: Commitment, *, source_activity_id: str | None = None
     ) -> EngagementRecord:
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
             self._tx.flush()  # the contact it came from must be there first
@@ -391,6 +409,7 @@ class PostgresEngagementStore:
         validated_by: str | None = None,
         evidence: str | None = None,
     ) -> EngagementRecord:
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             issue = self._issue_in(company_id, issue_id)
             if not any(c.commitment_id == commitment_id for c in issue.commitments):
@@ -411,6 +430,7 @@ class PostgresEngagementStore:
         changed_at: str | None = None,
     ) -> EngagementRecord:
         """`forward_only` leaves an issue that is already at or past `stage` where it is; `changed_at` is now unless given."""
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             issue = self._issue_in(company_id, issue_id)
             order = list(MilestoneStage)
@@ -424,6 +444,7 @@ class PostgresEngagementStore:
         self, company_id: str, issue_id: str, stage: EscalationStage, decided_by: str, reason: str = ""
     ) -> EngagementRecord:
         """Human checkpoint, as in EngagementStore.set_escalation_stage: only called with a `decided_by`."""
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
             self._add_transition(issue_id, "escalation", EscalationTransition(stage=stage, decided_by=decided_by, reason=reason))
@@ -435,6 +456,7 @@ class PostgresEngagementStore:
             )
 
     def add_objective(self, company_id: str, issue_id: str, objective: Objective) -> EngagementRecord:
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
             self._add(_row(StwObjectiveModel, objective, engagement_id=issue_id))
@@ -444,6 +466,7 @@ class PostgresEngagementStore:
         unknown = set(fields) - set(Objective.model_fields) | ({"objective_id"} & set(fields))
         if unknown:
             raise ValueError(f"Cannot update objective field(s): {sorted(unknown)}")
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             current = next((o for o in self._issue_in(company_id, issue_id).objectives if o.objective_id == objective_id), None)
             if current is None:
@@ -475,6 +498,7 @@ class PostgresEngagementStore:
 
     def log_desk_event(self, company_id: str, issue_id: str, **detail) -> None:
         """Something a person did on the Engagement Desk (spec engagement-desk): `kind`, `title`, `text` and `by`."""
+        company_id = self.own_id(company_id)
         with self.lock(company_id):
             self._log(company_id, DESK_EVENT, {"issue_id": issue_id, **detail})
 

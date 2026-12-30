@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
@@ -19,6 +21,7 @@ from arp.api.review_endpoints import submit_review
 from arp.api.routers.themes import RunRequest, start_theme_run
 from arp.config import Settings
 from arp.core.safe_path import file_inside
+from arp.core.saved_name import Name
 from arp.db.companies import company_for_ref
 from arp.db.company_universe import with_registry_ids
 from arp.db.fields import SchemaRegistry
@@ -28,9 +31,20 @@ from arp.domains.argus import public as argus
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.governance import snapshot_repo_for
 from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings, reading
-from arp.domains.rd_lab.theme_builder.companies import RunView, ThemeCompanies, company_list, run_view
+from arp.domains.rd_lab.theme_builder.applied import AppliedStore, LeftOutBy
+from arp.domains.rd_lab.theme_builder.companies import (
+    Rated,
+    RunView,
+    ThemeCompanies,
+    applied_entries,
+    company_list,
+    run_settings,
+    run_view,
+)
 from arp.domains.rd_lab.theme_builder.describe import Description
 from arp.domains.rd_lab.theme_builder.overview import ThemeState
+from arp.domains.rd_lab.theme_builder.saved_settings import SavedProfiles, SavedStudies, ThemeProfile, ThemeStudy
+from arp.domains.rd_lab.theme_builder.stages import Stages, theme_stages
 from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
@@ -90,7 +104,23 @@ class BoxDecisionIn(_Body):
 
 class RunIn(_Body):
     company_ids: list[str] = Field(min_length=1, max_length=5000)
-    company_reading: bool = Field(default=True, description="Also read revenue share, risks and opportunities: two more model calls for each company.")
+    company_reading: bool | None = Field(
+        default=None, description="Also read revenue share, risks and opportunities: two more model calls for each company. Null: the choice of the theme.")
+    retry: bool = Field(default=False, description="Read these companies again as the newest run did, not as the theme's settings say now.")
+
+
+class SaveSettingsIn(_Body):
+    name: Name
+    replace: bool = False
+
+
+class SavedNameIn(_Body):
+    name: str
+
+
+class StudyOpened(BaseModel):
+    taxonomy_id: str
+    version: int
 
 
 class AssignmentIn(_Body):
@@ -118,6 +148,7 @@ class Bench:
     workspaces: rd_lab.ThemeWorkspaceStore
     runs: RunStore
     user: Principal
+    applied: AppliedStore
 
     def theme(self, taxonomy_id: str, version: int) -> Taxonomy:
         return rd_lab.load_taxonomy(self.taxonomies, taxonomy_id, version)
@@ -125,20 +156,29 @@ class Bench:
     def runs_of(self, taxonomy: Taxonomy) -> list[RunManifest]:
         return ratings.runs_of(self.runs.list_runs("theme"), taxonomy.taxonomy_id, taxonomy.version)
 
+    def left_out(self, taxonomy: Taxonomy) -> dict[str, LeftOutBy]:
+        """The companies an applied filter left out."""
+        applied = self.applied.get(taxonomy.taxonomy_id, taxonomy.version)
+        return applied.left_out() if applied else {}
+
     def newest_run(self, taxonomy: Taxonomy) -> RunView | None:
         runs = self.runs_of(taxonomy)
-        rows = ratings.ratings_now(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy))
-        return run_view(self.runs, runs[0], rows) if runs else None
+        rows = ratings.ratings_before_filter(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy))
+        return run_view(self.runs, runs[0], rows, self.settings.evidence_max_chunks, self.left_out(taxonomy)) if runs else None
 
     def ratings(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
-        return ratings.ratings_now(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy))
+        """The ratings of the list: without the companies an applied filter left out."""
+        return ratings.ratings_now(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.left_out(taxonomy))
+
+    def ratings_before_filter(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
+        return ratings.ratings_before_filter(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy))
 
     def state(self, taxonomy: Taxonomy) -> ThemeState:
         runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
         key = (taxonomy.taxonomy_id, taxonomy.version)
         return overview.theme_state(
             taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
-            ratings.ratings_now(self.runs, runs, workspace), workspace)
+            ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy)), workspace)
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -151,7 +191,7 @@ def bench(
     user: Principal = Depends(current_user),
 ) -> Bench:
     dsn = require_dsn(settings)
-    return Bench(settings, dsn, taxonomies, BuilderStore(dsn), workspaces, runs, user)
+    return Bench(settings, dsn, taxonomies, BuilderStore(dsn), workspaces, runs, user, AppliedStore(dsn))
 
 
 @dataclass
@@ -183,7 +223,7 @@ def _check_files(sources: list[BuilderSource], settings: Settings) -> None:
 
 @router.get("/themes", response_model=list[ThemeState])
 def themes(b: Bench = Depends(bench)) -> list[ThemeState]:
-    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs)
+    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied)
 
 
 @router.post("/themes", status_code=201, response_model=ThemeState)
@@ -270,31 +310,117 @@ def build_schema(t: ThemeBench = Depends(theme_bench)) -> DataPointSchema:
 # --- step 4, Companies -------------------------------------------------------------------------------------------
 
 
-def _scope_companies(t: ThemeBench, portfolios: PostgresPortfolioStore) -> list[CompanyRef]:
+def _scope_companies(t: ThemeBench, portfolios: PostgresPortfolioStore, *, required: bool = False) -> list[CompanyRef]:
+    """The companies of the chosen index or portfolio. With `required`, no choice, or a list that was removed since, is a 409."""
     scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
-    if scope.source_id is None:
+    listed = None
+    if scope.source_id is not None:
+        with suppress(rd_lab.UnknownUniverseSource):  # the list was removed since it was chosen
+            listed = source_companies(portfolios, t.b.settings.runs_dir / "_universes", scope.source_id)
+    if listed is None:
+        if required:
+            raise HTTPException(409, "Choose an index or portfolio first.")
         return []
-    try:
-        listed = source_companies(portfolios, t.b.settings.runs_dir / "_universes", scope.source_id)
-    except rd_lab.UnknownUniverseSource:
-        return []  # the list was removed since it was chosen
     with transaction(t.b.dsn) as session:
         return with_registry_ids(session, listed)  # an index names a company only by id; the SEC finds it by its CIK
 
 
+def _listing(t: ThemeBench, portfolios: PostgresPortfolioStore, *, required: bool = False) -> tuple[ThemeCompanies, Rated]:
+    """The company list with the saved filters, and the ratings it was made with."""
+    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
+    refs = _scope_companies(t, portfolios, required=required)
+    rated = Rated(t.b.ratings_before_filter(t.taxonomy), [c.company_id for c in refs])
+    listed = company_list(
+        refs, scope, rated, t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version), documents_dir=t.b.settings.documents_dir,
+        esef=t.b.settings.esef_enabled, activities=len(t.taxonomy.theme.activities), reported_revenue_default=t.b.settings.theme_revenue_share_enabled)
+    return listed, rated
+
+
 @router.get("/themes/{taxonomy_id}/{version}/companies", response_model=ThemeCompanies)
 def companies(t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ThemeCompanies:
-    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
-    return company_list(_scope_companies(t, portfolios), scope, t.b.ratings(t.taxonomy),
-                        documents_dir=t.b.settings.documents_dir, esef=t.b.settings.esef_enabled)
+    return _listing(t, portfolios)[0]
+
+
+def _set_scope(t: ThemeBench, change: Callable[[CompanyScope], CompanyScope]) -> None:
+    t.b.builder.change(t.taxonomy.taxonomy_id, t.taxonomy.version, lambda r: setattr(r, "scope", change(r.scope)))
 
 
 @router.put("/themes/{taxonomy_id}/{version}/companies", response_model=ThemeCompanies)
 def choose_companies(
     scope: CompanyScope, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store),
 ) -> ThemeCompanies:
-    t.b.builder.change(t.taxonomy.taxonomy_id, t.taxonomy.version, lambda r: setattr(r, "scope", scope))
+    _set_scope(t, lambda _: scope)
     return companies(t, portfolios)
+
+
+def _keep_applied(t: ThemeBench, listed: ThemeCompanies, rated: Rated) -> None:
+    t.b.applied.put(t.taxonomy.taxonomy_id, t.taxonomy.version, listed.scope, applied_entries(listed, rated))
+
+
+@router.post("/themes/{taxonomy_id}/{version}/companies/apply", response_model=ThemeCompanies)
+def apply_filters(t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ThemeCompanies:
+    """Keeps the list the saved filters give, without a run: from now on Results shows the companies that pass."""
+    taxonomy = _idle_theme(t)
+    _scope_companies(t, portfolios, required=True)
+    ratings.open_for_run(t.b.workspaces, t.b.builder, taxonomy, t.b.user.user_id)
+    _keep_applied(t, *_listing(t, portfolios))
+    return companies(t, portfolios)
+
+
+@router.get("/profiles", response_model=list[ThemeProfile])
+def profiles(b: Bench = Depends(bench)) -> list[ThemeProfile]:
+    return SavedProfiles(b.dsn).list()
+
+
+@router.post("/themes/{taxonomy_id}/{version}/save-profile", response_model=ThemeProfile)
+def save_profile(body: SaveSettingsIn, t: ThemeBench = Depends(theme_bench)) -> ThemeProfile:
+    """Saves the settings of this theme under a name. A taken name is a 409 unless `replace` is set."""
+    saved = SavedProfiles(t.b.dsn).save(body.name, t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope, t.b.user.name, replace=body.replace)
+    _set_scope(t, lambda s: s.model_copy(update={"profile": body.name}))
+    return saved
+
+
+@router.post("/themes/{taxonomy_id}/{version}/use-profile", response_model=ThemeCompanies)
+def use_profile(body: SavedNameIn, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ThemeCompanies:
+    """Puts the settings of a saved profile on this theme; its index and the companies to check anyway stay."""
+    profile = SavedProfiles(t.b.dsn).get(body.name)
+    if profile is None:
+        raise HTTPException(404, "Profile not found")
+    _set_scope(t, lambda s: s.model_copy(update={**profile.settings.model_dump(), "profile": profile.name}))
+    return companies(t, portfolios)
+
+
+@router.get("/studies", response_model=list[ThemeStudy])
+def studies(b: Bench = Depends(bench)) -> list[ThemeStudy]:
+    return SavedStudies(b.dsn, b.taxonomies).list()
+
+
+@router.post("/themes/{taxonomy_id}/{version}/save-study", response_model=ThemeStudy)
+def save_study(body: SaveSettingsIn, t: ThemeBench = Depends(theme_bench)) -> ThemeStudy:
+    """Saves this theme with its index and settings under a name, to load again for the next quarter."""
+    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
+    saved = SavedStudies(t.b.dsn, t.b.taxonomies).save(body.name, t.taxonomy.taxonomy_id, scope, t.b.user.name, replace=body.replace)
+    _set_scope(t, lambda s: s.model_copy(update={"study": body.name}))
+    return saved
+
+
+@router.post("/use-study", response_model=StudyOpened)
+def use_study(body: SavedNameIn, b: Bench = Depends(bench)) -> StudyOpened:
+    """Puts a study's index and settings on the newest approved version of its theme."""
+    study = SavedStudies(b.dsn, b.taxonomies).get(body.name)
+    if study is None:
+        raise HTTPException(404, "Study not found")
+    if study.version is None:
+        raise HTTPException(409, "This theme has no approved version.")
+    chosen = {**study.settings.model_dump(), "source_id": study.source_id, "check_anyway": study.check_anyway, "profile": study.profile, "study": study.name}
+    b.builder.change(study.taxonomy_id, study.version, lambda r: setattr(r, "scope", r.scope.model_copy(update=chosen)))
+    return StudyOpened(taxonomy_id=study.taxonomy_id, version=study.version)
+
+
+@router.get("/themes/{taxonomy_id}/{version}/stages", response_model=Stages | None)
+def stages(t: ThemeBench = Depends(theme_bench)) -> Stages | None:
+    """How the list came about: for each company of the version's runs where it stopped and why, or its outcome. Null before the first run."""
+    return theme_stages(t.b.runs, t.b.runs_of(t.taxonomy), t.b.ratings(t.taxonomy), t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version))
 
 
 @router.get("/themes/{taxonomy_id}/{version}/run", response_model=RunView | None)
@@ -303,11 +429,32 @@ def run(t: ThemeBench = Depends(theme_bench)) -> RunView | None:
     return t.b.newest_run(t.taxonomy)
 
 
-def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn) -> RunRequest:
-    """Checks the choice, builds a missing schema and opens approved ratings again."""
+def _idle_theme(t: ThemeBench) -> Taxonomy:
+    """The approved theme, when no run of it is going."""
     taxonomy, runs = t.approved(), t.b.runs_of(t.taxonomy)
     if runs and runs[0].status in (JobStatus.PENDING, JobStatus.RUNNING):
         raise HTTPException(409, "A run of this theme is going already. Wait until it is done, or stop it.")
+    return taxonomy
+
+
+def _scope_for_run(t: ThemeBench, body: RunIn) -> CompanyScope:
+    """The saved scope; with `retry` its settings are the ones the newest run used. A `company_reading` in the request counts first."""
+    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
+    if body.retry:
+        runs = t.b.runs_of(t.taxonomy)
+        if not runs:
+            raise HTTPException(409, "There is no run to repeat.")
+        used = run_settings(runs[0], t.b.settings.evidence_max_chunks)
+        scope = scope.model_copy(update={"search_words": used.search_words, "passages": used.passages, "reported_revenue": used.reported_revenue,
+                                         "company_reading": used.company_reading})
+    return scope if body.company_reading is None else scope.model_copy(update={"company_reading": body.company_reading})
+
+
+def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn) -> RunRequest:
+    """Checks the choice, builds a missing schema and opens approved ratings again."""
+    taxonomy = _idle_theme(t)
+    runs = t.b.runs_of(t.taxonomy)
+    scope = _scope_for_run(t, body)
     known = {c.company_id: c for r in runs[:1] for c in t.b.runs.load_companies(r.run_id) or []}
     known |= {c.company_id: c for c in _scope_companies(t, portfolios)}
     company_ids = body.company_ids
@@ -317,7 +464,8 @@ def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn)
     schema = approval.ensure_schema(taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
     ratings.open_for_run(t.b.workspaces, t.b.builder, taxonomy, t.b.user.user_id)
     return RunRequest(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, schema_version=schema.version,
-                      companies=[known[c] for c in dict.fromkeys(company_ids)], company_reading=body.company_reading)
+                      companies=[known[c] for c in dict.fromkeys(company_ids)], company_reading=scope.company_reading,
+                      search_words=scope.search_words, passages=scope.passages, reported_revenue=scope.reported_revenue)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/run", status_code=201, response_model=RunView)
@@ -325,9 +473,14 @@ async def start_run(
     body: RunIn, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store),
     registry: DocumentSourceRegistry = Depends(get_registry),
 ) -> RunView:
-    """Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish."""
+    """Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish. Without `retry`
+    the list the filters give is kept, so Results shows the companies that pass."""
     request = await run_in_threadpool(_run_request, t, portfolios, body)
+    kept = None if body.retry else await run_in_threadpool(_listing, t, portfolios)
     await start_theme_run(request, settings=t.b.settings, run_store=t.b.runs, registry=registry, taxonomy_store=t.b.taxonomies)
+    if kept is not None:
+        await run_in_threadpool(_keep_applied, t, *kept)
+        await run_in_threadpool(_set_scope, t, lambda s: s.model_copy(update={"read_again": False}))
     return await run_in_threadpool(t.b.newest_run, t.taxonomy)
 
 
@@ -381,7 +534,7 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-submit", response_model=ThemeState)
 def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
-    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id)
+    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy))
     return t.b.state(t.taxonomy)
 
 

@@ -5,6 +5,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, NewsRiskFlag, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import AlertRule, AlertStatus, AlertTransition, BreachType
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.postgres_helpers import registry_id
 
 
 def _seed_single_holding(store: PostgresPortfolioStore, *, as_of_date: str = "2026-01-01", market_value: float = 100.0) -> None:
@@ -36,7 +37,7 @@ def test_evaluate_threshold_rules_opens_alert_for_new_breach(tmp_path, pg):
     alerts = evaluate_threshold_rules(store)
 
     assert len(alerts) == 1
-    assert alerts[0].company_id == "c1"
+    assert alerts[0].company_id == registry_id(pg, "c1")
     assert alerts[0].status == AlertStatus.OPEN
 
 
@@ -257,7 +258,7 @@ def test_alerts_raised_on_simulated_values_say_simulated(tmp_path, pg):
     store.save_rule(_field_rule())
     store.save_rule(AlertRule(name="WACI limit", rule_type="portfolio_aggregate_threshold", field_id="climate_carbon_intensity", comparator="gt", threshold_value=50.0))
     by_scope = {a.scope_id: a.rationale for a in evaluate_threshold_rules(store, as_of="2026-01-01")}
-    assert by_scope["c1"].endswith(" Simulated: the value is simulated ESG data, not real data.")
+    assert by_scope[registry_id(pg, "c1")].endswith(" Simulated: the value is simulated ESG data, not real data.")
     assert by_scope["portfolio__p1"] == (
         "WACI limit: p1 = 500.0 gt 50.0 Simulated: 1 of the 1 company values in scope are simulated ESG data, not real data.")
     assert all("Simulated" in a.rationale for a in list_alerts(store))  # what the Monitoring page shows

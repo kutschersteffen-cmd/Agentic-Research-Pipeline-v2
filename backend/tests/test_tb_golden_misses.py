@@ -6,8 +6,8 @@ import asyncio
 from datetime import date
 
 from arp.config import Settings
-from arp.transition_barrier import golden
-from arp.transition_barrier.extraction import Extraction
+from arp.domains.transition.barrier import golden
+from arp.domains.transition.barrier.extraction import Extraction
 
 
 def _got(value, page, counted=True):

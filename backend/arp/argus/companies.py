@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from arp.argus.flows import ArgusFlow, safe_key
 from arp.config import KNOWN_FILING_REGISTERS
-from arp.db.companies import lookup, normalise_identifier, resolve, universe_id
+from arp.db.companies import keep_key, lookup, normalise_identifier, resolve, universe_id
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.schemas.common import CompanyRef
 
@@ -128,17 +128,8 @@ def _key(session: Session, entity_id, own_id: str | None) -> str:
     every later flow finds the same key."""
     central = str(entity_id)
     universe = universe_id(session, entity_id)
-    for candidate in (own_id, central) if universe is None else ():
-        value = normalise_identifier(IdScheme.UNIVERSE, candidate) if candidate else ""
-        if not value or lookup(session, IdScheme.UNIVERSE, candidate) is not None:
-            continue
-        try:
-            with session.begin_nested():
-                session.add(CompanyIdentifier(company_id=entity_id, scheme=str(IdScheme.UNIVERSE), value=value))
-        except IntegrityError:  # another upload took it first
-            continue
-        universe = value
-        break
+    if universe is None:
+        universe = next((normalise_identifier(IdScheme.UNIVERSE, key) for key in (own_id, central) if key and keep_key(session, entity_id, key)), None)
     return central if universe in (None, normalise_identifier(IdScheme.UNIVERSE, central)) else universe
 
 

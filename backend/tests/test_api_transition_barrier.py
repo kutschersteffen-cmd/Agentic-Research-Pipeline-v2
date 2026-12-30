@@ -17,11 +17,11 @@ from arp.api.routers.transition_barrier import (
 )
 from arp.config import Settings
 from arp.db.runs import RunStore
-from arp.schemas.transition_barrier import Pillar, Region
-from arp.transition_barrier.refresh.pipeline import (
+from arp.domains.transition.barrier.refresh.pipeline import (
     RefreshDisabledError,
     create_refresh_run,
 )
+from arp.schemas.transition_barrier import Pillar, Region
 from tests.job_helpers import jobs
 
 

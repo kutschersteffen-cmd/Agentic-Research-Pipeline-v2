@@ -31,7 +31,7 @@ def env(tmp_path, pg):
     idmap = IdentifierMapStore(pg)
     sectors = IssuerSectorStore(pg)
     store = PostgresPortfolioStore(pg, sectors)
-    store.save_company(CompanyRef(company_id="nw", name="NW", nace_code="35.11"))
+    store.save_company(CompanyRef(company_id="nw", name="NW", isic_code="3511"))
     return store, idmap
 
 
@@ -85,17 +85,17 @@ def test_old_eleven_column_master_still_loads(client):
 
 def test_master_sectors_override_stored_company_until_a_master_without_them(client, env):
     store, _ = env
-    assert upload(client, master(row("nw", ISIN, nace="07.29"))).status_code == 200
-    assert store.get_company("nw").nace_code == "07.29"
-    assert [c.nace_code for c in store.list_companies()] == ["07.29"]
+    assert upload(client, master(row("nw", ISIN, isic="0729"))).status_code == 200
+    assert store.get_company("nw").isic_code == "0729"
+    assert [c.isic_code for c in store.list_companies()] == ["0729"]
     assert upload(client, master(row("nw", ISIN))).status_code == 200
-    assert store.get_company("nw").nace_code == "35.11"
+    assert store.get_company("nw").isic_code == "3511"
 
 
 def test_issuer_without_company_creates_none(client, env):
     store, _ = env
     upload(client, master(row("ghost", ISIN, nace="07.29")))
-    assert store.get_company("ghost") is None and [c.company_id for c in store.list_companies()] == ["nw"]
+    assert store.get_company("ghost") is None and [c.company_id for c in store.list_companies()] == [store.get_company("nw").company_id]
 
 
 def test_empty_nace_rev_next_to_a_code_is_rev_2_and_explicit_rev_is_kept(client, env, pg):
@@ -108,10 +108,9 @@ def test_empty_nace_rev_next_to_a_code_is_rev_2_and_explicit_rev_is_kept(client,
 
 def test_nace_rev_without_a_code_overrides_the_company_revision(client, env, pg):
     store, idmap = env
-    store.save_company(CompanyRef(company_id="nw", name="NW", nace_code="35.11", nace_rev="2"))
     assert upload(client, master(row("nw", ISIN, rev="2.1"))).status_code == 200
     assert IssuerSectorStore(pg).get("nw") == {"nace_rev": "2.1"}
-    assert (store.get_company("nw").nace_code, store.get_company("nw").nace_rev) == ("35.11", "2.1")
+    assert store.get_company("nw").nace_rev == "2.1"
 
 
 def _pg_settings(pg, tmp_path):

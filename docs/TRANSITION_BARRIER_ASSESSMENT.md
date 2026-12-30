@@ -8,7 +8,7 @@ European Union, the United States and China — a 105-cell matrix. Each cell car
 H/M/L rating, a confidence tier, the evidence it rests on, the sources behind it, and the
 date it was last verified.
 
-**Where it lives.** `backend/arp/transition_barrier/` · `arp transition-barrier ...` ·
+**Where it lives.** `backend/arp/domains/transition/barrier/` · `arp transition-barrier ...` ·
 `GET /api/transition-barrier/...` · the "Transition Barrier Assessment" tab under
 Portfolio Analysis.
 
@@ -64,7 +64,7 @@ Oil & Gas Upstream (3).
 
 A rating comes from four steps:
 
-1. **Rule book.** `backend/arp/transition_barrier/data/rule_book.json` holds, per criterion,
+1. **Rule book.** `backend/arp/transition_data/data/barrier/rule_book.json` holds, per criterion,
    the facts the rating needs, the H/M/L conditions over those facts, and each threshold with
    its source. Thresholds without a defensible source stay open, with the question stated.
    Read it as [`RULE_BOOK.md`](transition_barrier/RULE_BOOK.md); what version 1 would change
@@ -124,7 +124,7 @@ These are non-negotiable and are enforced in code, not just documented:
 
 1. **Never auto-commit a rating change.** A refresh may propose an H/M/L move; only a human
    may accept it. Enforced by `is_auto_applicable()` in
-   `backend/arp/transition_barrier/refresh/reconciler.py` and covered by
+   `backend/arp/domains/transition/barrier/refresh/reconciler.py` and covered by
    `tests/test_transition_barrier_refresh_pipeline.py`, which asserts the bundled data file
    is byte-identical after a run that proposed a change for every cell it touched.
    Updating evidence text or the last-verified date on an *unchanged* rating is fine.
@@ -214,7 +214,7 @@ Regenerate it whenever the bundled data changes.
 
 ## Provenance and known data issues
 
-The three JSON files under `backend/arp/transition_barrier/data/` are derived from the
+The three JSON files under `backend/arp/transition_data/data/barrier/` are derived from the
 working research tool kept in `docs/transition_barrier/` (the `.xlsx` is the original;
 `Automation_Pipeline_Design.docx` is the architecture this module implements). The JSON is
 authoritative; `criteria_schema.json` in turn wins over `source_registry.json`, which is a

@@ -35,7 +35,7 @@ RUNS = 10
 ITEMS_PER_RUN = 50
 FINAL_ITEMS = 10  # items k001..k010 carry an approve decision
 TABLES = (
-    "legacy_companies", "companies", "securities", "company_identifiers", "portfolios", "holdings", "portfolio_observations",
+    "companies", "securities", "company_identifiers", "portfolios", "holdings", "portfolio_observations",
     "vote_meetings", "vote_items", "vote_decisions", "runs",
 )
 
@@ -76,14 +76,13 @@ def _company_rows(i: int) -> dict[str, list[tuple]]:
     cid, name, sec = f"perf-{i:05d}", f"Perf Company {i:05d}", f"perf-sec-{i:05d}"
     uid, isin = str(company_uuid(i)), f"XS{i:010d}"
     out: dict[str, list[tuple]] = {
-        "legacy_companies": [(cid, name, f"PF{i:05d}")],
         "companies": [(uid, name)],
-        "securities": [(sec, isin, name, "equity", "EUR", cid, uid)],
+        "securities": [(sec, isin, name, "equity", "EUR", uid, uid)],
         "company_identifiers": [(uid, "ISIN", isin), (uid, "LEI", f"PERF{i:016d}"), (uid, "UNIVERSE", cid.upper())],
         "holdings": [
             ("portfolio", p, sec, d, isin, "EUR", 1000.0 * i, 1.0, 1000.0 * i, uid) for p in PORTFOLIOS for d in DATES
         ],
-        "portfolio_observations": _observations(i, cid),
+        "portfolio_observations": _observations(i, uid),
     }
     meeting = f"perf-vm-{i:05d}"
     items = [f"perf-vi-{i:05d}-{k:02d}" for k in range(1, 11)]
@@ -94,7 +93,6 @@ def _company_rows(i: int) -> dict[str, list[tuple]]:
 
 
 COPY_COLUMNS = {
-    "legacy_companies": "company_id, name, ticker",
     "companies": "id, name",
     "securities": "security_id, isin, name, asset_class, currency, company_id, company_uuid",
     "company_identifiers": "company_id, scheme, value",
@@ -136,8 +134,8 @@ def seed(dsn: str, companies: int) -> dict[str, int]:
 
     upgrade_head(dsn)
     with _connect(dsn) as conn:
-        foreign = conn.execute("select count(*) from legacy_companies where company_id not like 'perf-%'").fetchone()[0]
-        have = conn.execute("select count(*) from legacy_companies").fetchone()[0]
+        foreign = conn.execute("select count(*) from companies where name not like 'Perf Company %'").fetchone()[0]
+        have = conn.execute("select count(*) from companies").fetchone()[0]
         if foreign:
             raise Refused("perf_seed: database holds non-synthetic companies")
         if have > companies:

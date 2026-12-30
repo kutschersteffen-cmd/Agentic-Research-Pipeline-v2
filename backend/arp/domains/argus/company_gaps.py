@@ -33,12 +33,12 @@ from arp.ingestion.registry import KEPT_NAMES, ONLY_DOCUMENTS
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import enqueue_new_run
 from arp.presets.registry import PRESETS, install_preset
-from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.company_profile_fields import SCHEMA_ID as COMPANY_PROFILE
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.segment_fields import SCHEMA_ID as SEGMENT_REVENUE
 from arp.storage.document_store import DocumentContentStore
+from arp.transition_data.presets.plan import SCHEMA_ID as TRANSITION_PLAN
 
 GapId = Literal["profile", "segments", "transition"]
 GAPS: dict[GapId, tuple[str, str]] = {  # label, preset; in the order they are shown

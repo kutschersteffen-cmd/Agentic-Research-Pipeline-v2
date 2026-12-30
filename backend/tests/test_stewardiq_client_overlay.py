@@ -25,6 +25,7 @@ from arp.schemas.engagement import IssueStatus
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.storage.portfolio_store_factory import build_portfolio_store
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
+from tests.postgres_helpers import registry_id
 
 DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="needs ARP_TEST_POSTGRES_DSN")
@@ -33,7 +34,7 @@ USERS = {
     "analyst1": "analyst", "approver1": "approver", "approver2": "approver", "viewer1": "viewer", "dev": "approver",
 }  # fmt: skip
 TRUNCATE = (
-    "TRUNCATE holdings, security_resolutions, securities, portfolios, legacy_companies, stw_client_exceptions, "
+    "TRUNCATE holdings, security_resolutions, securities, portfolios, stw_client_exceptions, "
     "stw_companies CASCADE"
 )
 
@@ -199,7 +200,7 @@ def test_ac10_ac11_ac12_create(db):
     assert re.fullmatch(r"cexc_[0-9a-f]{12}", e["exception_id"])
     assert {k: e[k] for k in ("client_id", "company_id", "exception_type", "theme", "note", "status", "decision",
                               "created_by", "decided_by", "decided_at")} == {
-        "client_id": "nordic", "company_id": "c_b", "exception_type": "exclusion_list", "theme": None,
+        "client_id": "nordic", "company_id": registry_id(db, "c_b"), "exception_type": "exclusion_list", "theme": None,
         "note": "Client excludes coal", "status": "open", "decision": "pending", "created_by": "analyst1",
         "decided_by": None, "decided_at": None,
     }  # fmt: skip
@@ -207,7 +208,7 @@ def test_ac10_ac11_ac12_create(db):
         db,
         "SELECT client_name, legacy_company_id, company_uuid, source, extension_metadata->>'created_by' "
         "FROM stw_client_exceptions",
-    ) == [("Nordic Sovereign", "c_b", None, "app", "analyst1")]
+    ) == [("Nordic Sovereign", registry_id(db, "c_b"), None, "app", "analyst1")]
     listed = _as("viewer1").get(f"{BASE}/nordic/exceptions").json()["exceptions"]
     assert [x["exception_id"] for x in listed] == [e["exception_id"]]
 

@@ -18,7 +18,7 @@ arp transition-barrier golden --cases tests/golden/transition_barrier/cases.json
 2. Find the **quote** on that page. Text extraction splits lines, so search for a few words of it.
    `test_tb_golden.py::test_golden_set_shape` already checks that every quote is on its page (ignoring
    whitespace) and that every number label can be read from its quote.
-3. Read the fact's definition in `arp/transition_barrier/data/rule_book.json`. Check that the quote
+3. Read the fact's definition in `arp/transition_data/data/barrier/rule_book.json`. Check that the quote
    supports the **value** for that cell. Numbers are in the rule book's unit and compared at two
    decimals; booleans are true/false; enums use the exact allowed value.
 4. If a row is wrong, fix `cases.json` and the row here. If no single page carries the answer,

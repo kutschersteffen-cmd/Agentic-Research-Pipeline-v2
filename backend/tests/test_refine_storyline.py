@@ -37,6 +37,8 @@ from arp.storage.reporting_store import ReportingStore
 from tests.job_helpers import jobs
 from tests.test_refine_api import BUSY, USERS, VIEWERS, Env
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 
 def demo_storyline() -> Storyline:
     return Storyline(

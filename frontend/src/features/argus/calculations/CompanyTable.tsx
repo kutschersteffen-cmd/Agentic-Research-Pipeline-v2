@@ -1,9 +1,18 @@
 import { activatable } from "../../../lib/activatable";
-import { MARKER, gapText, printedText, stateText, valueText, type CalcResult } from "../../../lib/argusCalculations";
+import { MARKER, caseText, gapText, printedText, stateText, valueText, type CalcResult } from "../../../lib/argusCalculations";
 
 /** What a company's row says about its state: the word with a square in the colour of the state (DESIGN.md, "Signal and status"). */
 export function State({ r, ways }: { r: CalcResult; ways: number }) {
-  return <span className="calc-state" data-marker={MARKER[r.state]}>{stateText(r, ways)}</span>;
+  const own = caseText(r);
+  return (
+    <span className="calc-state" data-marker={MARKER[r.state]}>
+      <span>
+        {own && r.case_id ? <>{own}{r.state !== "calculated" && <small className="calc-word">{stateText(r, ways)}</small>}</> : <span className="calc-word">{stateText(r, ways)}</span>}
+        {own && !r.case_id && <small className="calc-case-tag">{own}</small>}
+        {own && r.case_id && r.open_case && <small className="calc-case-tag">Another case waits for approval</small>}
+      </span>
+    </span>
+  );
 }
 
 /** The companies of one year: what the formula gives, what the report printed, the gap between the two and the state. While a draft

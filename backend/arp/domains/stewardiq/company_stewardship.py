@@ -206,7 +206,8 @@ def company_stewardship(session: Session, cuuid: uuid.UUID, memberships: dict[st
     if entry := entry_of(session, this_year(), str(cuuid)):
         programmes = _listed_programmes(entry, engagements, names)
     else:
-        programmes = _selected_programmes(session, cuuid, memberships.get(stewardship_company_id(session, cuuid), []), engagements)
+        members = [m for key in {str(cuuid), stewardship_company_id(session, cuuid)} for m in memberships.get(key, [])]
+        programmes = _selected_programmes(session, cuuid, members, engagements)
     return {
         "programmes": programmes,
         "engagements": [

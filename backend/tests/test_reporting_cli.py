@@ -1,11 +1,14 @@
 import re
 
 import click
+import pytest
 from typer.testing import CliRunner
 
 from arp.cli import reporting as cli
 from arp.schemas.reporting import DeckSettings, RunRef, Storyline
 from arp.storage.reporting_store import ReportingStore
+
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
 
 
 def _setup(tmp_path, monkeypatch, llm):

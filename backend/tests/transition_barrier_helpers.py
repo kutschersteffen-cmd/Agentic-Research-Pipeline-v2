@@ -20,11 +20,11 @@ from arp.api.auth import Principal, current_user
 from arp.api.main import app
 from arp.db.models import BarrierSourceDocument
 from arp.db.session import transaction
+from arp.domains.transition.barrier import fetching
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.net_safety import UnsafeURLError
 from arp.platform.llm.base import LLMUsage
-from arp.transition_barrier import fetching
 
 FIXTURES = Path(__file__).parent / "fixtures" / "transition_barrier"
 CELL = "/api/transition-barrier/cells/STL-R1/European Union"

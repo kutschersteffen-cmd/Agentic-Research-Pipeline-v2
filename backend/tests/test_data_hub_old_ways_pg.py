@@ -14,8 +14,8 @@ from arp.db.session import transaction
 from arp.domains.data_hub.states import pulls
 from arp.domains.data_hub.states.matching import match, set_aside
 from arp.domains.data_hub.states.store import LOAD_IT_IN_THE_HUB
-from arp.portfolio.monitoring import scheduler as monitoring
-from arp.portfolio.monitoring.scheduler import PortfolioMonitoringScheduler
+from arp.domains.stewardiq import monthly_schedule as monitoring
+from arp.domains.stewardiq.monthly_schedule import PortfolioMonitoringScheduler
 from arp.schemas.portfolio_monitoring import PortfolioMonitoringScheduleConfig
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.data_hub_helpers import APPROVER, FUND, NEW, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin
@@ -93,7 +93,7 @@ def test_an_old_upload_keeps_what_a_person_decided(hub):
     answer = hub.client.post("/api/holdings/upload", **OLD_WAYS["/api/holdings/upload"]).json()
     assert answer["unresolved"] == [SIEMENS]  # not in the Security Master, as before
     stored = {row[0]: row for row in hub.in_use()["securities"]}
-    assert (stored[isin(5)][1], str(stored[isin(5)][2])) == ("c_sap", hub.sap)
+    assert (stored[isin(5)][1], str(stored[isin(5)][2])) == (str(hub.sap), hub.sap)
     assert hub.point("unmatched") is None
 
 

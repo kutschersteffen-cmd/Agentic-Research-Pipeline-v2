@@ -11,6 +11,7 @@ from arp.domains import DOMAINS
 from arp.platform import sec_client
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
+    register_barrier_rating,
     register_calculation_trigger,
     register_exposure_sync,
     register_extraction_runner,
@@ -67,6 +68,7 @@ def wire() -> None:
     register_rfp_case_studies(stewardiq.rfp_case_studies)
     register_trace_recorder(PostgresTraceRecorder())
     register_preset_provider(transition.published_presets)
+    register_barrier_rating(lambda code, region, run_store: transition.current_cell(code, region, run_store).rating.value)
     register_theme_tracker(rd_lab.track_after_scan)
     register_exposure_sync(rd_lab.sync_after_finish)
     register_calculation_trigger(argus.queue_calculations)
@@ -83,6 +85,6 @@ def wire() -> None:
     data_hub.register_default_action_executors()
     register_action_executor(ActionKind.PROPOSE_ENGAGEMENT_CHANGE, stewardiq.record_engagement_change)
     if not _capabilities_registered:
-        register_capabilities(*PLATFORM_CAPABILITIES)
+        register_capabilities(*PLATFORM_CAPABILITIES, *argus.CALCULATION_CAPABILITIES)
         set_skills(load_skills())
         _capabilities_registered = True

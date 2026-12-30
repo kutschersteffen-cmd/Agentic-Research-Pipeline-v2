@@ -14,6 +14,11 @@ A match: `company_id`, `name` (default: the id), `activity_id` (default `a1`), `
 citation the rating shows as its source), `isin` and `lei` (kept with the run's companies, so export and "Send to project
 Themes" work), and `company_reading`: a stored reading (`StoredReading` in `arp/research/company_reading.py`), written into
 the company's result row beside `company_matches`.
+The object form takes three more optional keys for the stages of a run (spec theme-lab-stages): `applied` (`companies`: each with
+`company_id`, `name`, `has_report` and `left_out_by`, missing ones with their default, and optionally `scope`, the fields of a
+`CompanyScope`), stored as the applied list of version 1 with the run's `created_at` as `applied_at`; `older_reports` (company id to
+the title of the filing that was too old), written as `older_report` into the result row; and `failed` (a list of `company_id`, `name`,
+`error`), each stored as a company of the run and as a run error under the key `company_id`.
 Without `--spec`, three matches: pure_play 0.91, significant 0.70, minor 0.55, the first two flagged.
 """
 
@@ -27,6 +32,8 @@ from pathlib import Path
 from arp.config import get_settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn
+from arp.domains.rd_lab.theme_builder.applied import AppliedCompany, AppliedStore
+from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, RunManifest, new_id, now_iso
 from arp.schemas.revenue_exposure import MetricExposure, RevenueExposureResult
 from arp.schemas.thematic import CompanyMatch, ExposureEstimate, MatchVerdict
@@ -65,8 +72,11 @@ def build_match(spec: dict) -> CompanyMatch:
 def seed_theme_run(
     store: RunStore, taxonomy_id: str, matches: list[dict], *,
     status: str = "completed", failed_count: int = 0, created_at: str | None = None,
+    applied: dict | None = None, older_reports: dict[str, str] | None = None, failed: list[dict] | None = None,
 ) -> dict:
     """Stores the run and returns `{"run_id", "item_keys"}`; `created_at` orders it against other runs of the taxonomy."""
+    failed = failed or []
+    failed_count += len(failed)
     manifest = RunManifest(
         run_id=new_id("theme"),
         run_type="theme", status=JobStatus(status), params={"taxonomy_id": taxonomy_id},
@@ -79,11 +89,20 @@ def seed_theme_run(
     built = [build_match(m) for m in matches]
     named = {m["company_id"]: m for m in matches}
     store.save_companies(manifest.run_id, [
-        CompanyRef(company_id=c, name=named[c].get("name", c), isin=named[c].get("isin"), lei=named[c].get("lei")) for c in named])
+        CompanyRef(company_id=c, name=named[c].get("name", c), isin=named[c].get("isin"), lei=named[c].get("lei")) for c in named
+    ] + [CompanyRef(company_id=f["company_id"], name=f.get("name", f["company_id"])) for f in failed])
+    for f in failed:
+        store.append_error(manifest.run_id, {"key": f["company_id"], "error": f.get("error", "The filing could not be read.")})
     readings = {m["company_id"]: m["company_reading"] for m in matches if m.get("company_reading")}
     for company_id in dict.fromkeys(m.company_id for m in built):
         rows = [m.model_dump(mode="json") for m in built if m.company_id == company_id]
-        store.append_result(manifest.run_id, {"_key": company_id, "company_matches": rows, **({"company_reading": readings[company_id]} if company_id in readings else {})})
+        store.append_result(manifest.run_id, {
+            "_key": company_id, "company_matches": rows, **({"company_reading": readings[company_id]} if company_id in readings else {}),
+            **({"older_report": older_reports[company_id]} if company_id in (older_reports or {}) else {})})
+    if applied is not None:
+        companies = [AppliedCompany(company_id=c["company_id"], name=c.get("name", c["company_id"]), left_out_by=c.get("left_out_by"),
+                                    has_report=None if c.get("left_out_by") else c.get("has_report", True)) for c in applied.get("companies", [])]
+        AppliedStore(store.dsn).put(taxonomy_id, 1, CompanyScope(**applied.get("scope", {})), companies, applied_at=manifest.created_at)
     item_keys = []
     for match in built:
         if match.flagged_for_review:
@@ -105,11 +124,12 @@ def main() -> None:
         spec = json.load(sys.stdin)
     elif args.spec:
         spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+    extra = {k: spec[k] for k in ("applied", "older_reports", "failed") if k in spec} if isinstance(spec, dict) else {}
     matches, created_at = (spec["matches"], spec.get("created_at")) if isinstance(spec, dict) else (spec, None)
     settings = get_settings()
     store = RunStore(require_dsn(settings), settings.runs_dir)
     print(json.dumps(seed_theme_run(
-        store, args.taxonomy_id, matches, status=args.status, failed_count=args.failed_count, created_at=created_at,
+        store, args.taxonomy_id, matches, status=args.status, failed_count=args.failed_count, created_at=created_at, **extra,
     )))
 
 

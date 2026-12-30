@@ -29,6 +29,8 @@ from arp.schemas.visuals import Chart, Cover, Flow, NextSteps
 from arp.standins import StandInLLMClient
 from arp.storage.reporting_store import ReportingStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 D1 = QuantitativeDataset(dataset_id="d1", name="d1", columns=[DatasetColumn(name="name", kind=ColumnKind.CATEGORY),
                                                               DatasetColumn(name="value")],
                          rows=[{"name": "A", "value": 10}, {"name": "B", "value": 20}])

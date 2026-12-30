@@ -1,6 +1,9 @@
 # One company id: the registry UUID, everything else is an alias
 
-Status: Proposed (audit bundle H10, finding B4-10; the owner chose "Merge fixes and repair, ADR next" on 2026-12-20)
+Status: Accepted 2026-12-29 (audit bundle H10, finding B4-10). Built with fewer steps than decision 3: migration `0056_one_company_id`
+puts the registry id into the existing `company_id` columns in one go, and older ids stay as `UNIVERSE` aliases. `legacy_companies` is kept as
+`legacy_companies_backup` until the owner has seen the clean-up list. `stw_companies` stays a table of its own, keyed by the same id;
+`wrdemo_*` demo records keep their ids.
 
 ## Context
 

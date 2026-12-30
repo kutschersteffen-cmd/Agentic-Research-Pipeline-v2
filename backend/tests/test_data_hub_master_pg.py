@@ -14,7 +14,6 @@ from arp.api.main import app
 from arp.core.auth import Principal
 from arp.db import models as m
 from arp.db.change_journal import RELEASE, recording
-from arp.db.postgres_models import CompanyModel
 from arp.db.session import transaction
 from arp.domains.data_hub.master.suggest import issuer_key
 from arp.domains.data_hub.master.twice import names_apart
@@ -108,8 +107,6 @@ def test_the_issuer_in_a_security_name(name):
 
 def test_the_id_an_import_makes_up_from_the_isin_is_no_company(db, client, alpha):  # noqa: F811
     with transaction(db) as s:
-        s.add(CompanyModel(company_id=f"isin_{KR_RIGHT}", name="Right, Alpha Biologics"))
-        s.flush()
         s.execute(text("UPDATE securities SET company_id = 'isin_' || isin WHERE security_id = 'right'"))
     assert _open(client) == ["right"]
 
@@ -316,8 +313,7 @@ def test_an_added_isin_links_what_is_held_and_undo_unlinks_it(db, client, alpha)
     assert [h["security"] for h in _get(client, f"/companies/{alpha}")["held_in"]] == [KR_SHARE, KR_RIGHT]
     _undo(client, change)
     after = _rows(db)
-    changed = {t for t in after if after[t] != before[t]}
-    assert _open(client) == ["right"] and changed <= {"legacy_companies", "company_identifiers"}  # the older id stays
+    assert _open(client) == ["right"] and after == before
 
 
 def _owners(db, isin):  # noqa: F811
@@ -346,7 +342,7 @@ def test_an_isin_given_to_its_real_owner_takes_the_holdings_along(db, client, al
     assert [h["security"] for h in _get(client, f"/companies/{twins['gamma']}")["held_in"]] == [KR_SHARE]
     _undo(client, change)
     after = _rows(db)
-    assert {t for t in after if after[t] != before[t]} <= {"legacy_companies", "company_identifiers"}  # the older id stays
+    assert after == before
 
 
 def _meeting(s, meeting, isin, company, day):
@@ -379,7 +375,7 @@ def test_votes_follow_an_isin_but_not_from_before_it_changed(db, client, alpha, 
     _undo(client, added)
     _undo(client, corrected)
     after = _rows(db)
-    assert {t for t in after if after[t] != before[t]} <= {"legacy_companies", "company_identifiers"}  # the older id stays
+    assert after == before
 
 
 def test_what_a_person_matched_stays_when_an_isin_moves(db, client, alpha, twins):  # noqa: F811

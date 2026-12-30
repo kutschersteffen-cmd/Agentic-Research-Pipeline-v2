@@ -11,7 +11,7 @@ from arp.core.fixed_model import refuse_latest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-KNOWN_FILING_REGISTERS = ("fr",)  # each slice of spec national-filing-registers adds its register
+KNOWN_FILING_REGISTERS = ("fr", "br")  # each slice of spec national-filing-registers adds its register
 
 
 def _register_names(value: str) -> list[str]:
@@ -235,7 +235,7 @@ class Settings(BaseSettings):
     argus_bench_labels: Path | None = Field(default=None, description="RecordGoldenCase JSON (`golden-set export-labels`): adds extraction accuracy and cost to a profile test.")
     discovery_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".discovery_state")
     stewardship_streams_dir: Path = Field(default=REPO_ROOT / "stewardship_streams", description="Stewardship process page: one JSON file per client stream (envisioned policy, review decisions, built policy).")
-    reports_dir: Path = Field(default=REPO_ROOT / "reports", description="Presentation/Reporting Tool: one directory per generated report (manifest, request, plan, rendered output file).")
+    reports_dir: Path = Field(default=REPO_ROOT / "reports", description="Presentation/Reporting Tool: one directory per generated report (rendered output, previews, images); the rest of a report is in Postgres.")
     report_templates_dir: Path = Field(default=REPO_ROOT / "report_templates", description="Presentation/Reporting Tool: ingested .pptx template style profiles + the original template file each is cloned from.")
     report_images_dir: Path = Field(default=REPO_ROOT / "report_images", description="House deck: uploaded images staged until a report request names them (POST /api/reports/images).")
 
@@ -447,8 +447,8 @@ class Settings(BaseSettings):
     )
     review_quality_dir: Path = Field(
         default=REPO_ROOT / "data" / "review_quality",
-        description="Reviewer quality loop: known.jsonl (which items are known answers) and extraction_cases.json "
-        "(gold cases grown from second-confirmed corrections). Never shown to reviewers.",
+        description="Files of the reviewer quality loop from before it moved to Postgres; read only by "
+        "`arp db init-postgres`.",
     )
     review_analytics_dir: Path = Field(
         default=REPO_ROOT / "data" / "review_analytics",
@@ -494,7 +494,7 @@ class Settings(BaseSettings):
     )
     esef_index_url: str = Field(default="https://filings.xbrl.org", description="filings.xbrl.org-style ESEF filing index.")
     filing_registers: str = Field(
-        default="fr",
+        default="fr,br",
         description="The national filing registers the document search asks, comma separated (arp/discovery/registers). "
         "Empty turns the step off. Known: " + ", ".join(KNOWN_FILING_REGISTERS) + ".",
     )
@@ -643,7 +643,7 @@ class Settings(BaseSettings):
     portfolio_monitoring_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".portfolio_monitoring_state")
     portfolio_monitoring_schedule_enabled: bool = Field(default=False)
 
-    # Transition Barrier Assessment (arp/transition_barrier/). The 105-cell
+    # Transition Barrier Assessment (arp/domains/transition/barrier/). The 105-cell
     # matrix itself is bundled static data and always readable; only the
     # source-refresh pipeline is gated, since it makes live outbound requests.
     transition_barrier_refresh_enabled: bool = Field(
@@ -659,11 +659,11 @@ class Settings(BaseSettings):
         "low-confidence.",
     )
     transition_barrier_data_dir: Path = Field(
-        default=REPO_ROOT / "backend" / "arp" / "transition_barrier" / "data",
+        default=REPO_ROOT / "backend" / "arp" / "transition_data" / "data" / "barrier",
         description="Directory holding criteria_schema.json, assessment_scores.json and source_registry.json.",
     )
     transition_alignment_data_dir: Path = Field(
-        default=REPO_ROOT / "backend" / "arp" / "transition_alignment" / "data",
+        default=REPO_ROOT / "backend" / "arp" / "transition_data" / "data" / "alignment",
         description="Directory holding benchmarks.json (capex benchmarks, R&D tests, redlines, ACT levers, assumptions).",
     )
 

@@ -1865,6 +1865,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cases
+         * @description The cases of the calculation, newest first, each with the result it gives by itself.
+         */
+        get: operations["list_cases_api_argus_projects__project_id__calculations__calculation_id__cases_get"];
+        put?: never;
+        /**
+         * Save Case
+         * @description A case for one company and year, `proposed`; the one proposed before is withdrawn. Until it is approved the general result stays.
+         */
+        post: operations["save_case_api_argus_projects__project_id__calculations__calculation_id__cases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Case */
+        post: operations["decide_case_api_argus_projects__project_id__calculations__calculation_id__cases__case_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/calculations/{calculation_id}/draft": {
         parameters: {
             query?: never;
@@ -1928,11 +1969,32 @@ export interface paths {
         };
         /**
          * Get Results
-         * @description The stored results of the released version, for the year (that of Results by default).
+         * @description The stored results of the released version, for the year (that of Results by default). With `company_id`: that company's only,
+         *     each input with the document and page it was read from.
          */
         get: operations["get_results_api_argus_projects__project_id__calculations__calculation_id__results_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Suggestion
+         * @description `Use it` (`take`: the agent's formula becomes the draft) or `Discard`; the draft and the released version are never touched otherwise.
+         */
+        post: operations["decide_suggestion_api_argus_projects__project_id__calculations__calculation_id__suggestion_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1953,6 +2015,26 @@ export interface paths {
          * @description What the formula gives for every company in the year. Nothing is stored.
          */
         post: operations["try_calculation_api_argus_projects__project_id__calculations__calculation_id__try_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Stored Values
+         * @description What the company has stored in any run for each input of the formula: the values a case can take instead of the one shown.
+         */
+        get: operations["get_stored_values_api_argus_projects__project_id__calculations__calculation_id__values_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9559,7 +9641,7 @@ export interface paths {
         /**
          * Evaluate Monitoring Now
          * @description Manual trigger for demo/testing -- runs the exact same entrypoints
-         *     the scheduler uses (see monitoring/scheduler.py), same discipline as
+         *     the scheduler uses (see domains/stewardiq/monthly_schedule.py), same discipline as
          *     discovery's manual-vs-scheduled split.
          */
         post: operations["evaluate_monitoring_now_api_portfolio_monitoring_evaluate_now_post"];
@@ -10425,7 +10507,7 @@ export interface paths {
         post?: never;
         /**
          * Discard Report
-         * @description Removes an unfinished report's folder. A finished one, or one still being worked on, is never removed.
+         * @description Removes an unfinished report. A finished one, or one still being worked on, is never removed.
          */
         delete: operations["discard_report_api_reports__report_id__delete"];
         options?: never;
@@ -14934,6 +15016,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profiles */
+        get: operations["profiles_api_theme_builder_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Studies */
+        get: operations["studies_api_theme_builder_studies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes": {
         parameters: {
             query?: never;
@@ -15042,6 +15158,26 @@ export interface paths {
         /** Choose Companies */
         put: operations["choose_companies_api_theme_builder_themes__taxonomy_id___version__companies_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/companies/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Filters
+         * @description Keeps the list the saved filters give, without a run: from now on Results shows the companies that pass.
+         */
+        post: operations["apply_filters_api_theme_builder_themes__taxonomy_id___version__companies_apply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15223,9 +15359,50 @@ export interface paths {
         put?: never;
         /**
          * Start Run
-         * @description Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish.
+         * @description Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish. Without `retry`
+         *     the list the filters give is kept, so Results shows the companies that pass.
          */
         post: operations["start_run_api_theme_builder_themes__taxonomy_id___version__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/save-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Profile
+         * @description Saves the settings of this theme under a name. A taken name is a 409 unless `replace` is set.
+         */
+        post: operations["save_profile_api_theme_builder_themes__taxonomy_id___version__save_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/save-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Study
+         * @description Saves this theme with its index and settings under a name, to load again for the next quarter.
+         */
+        post: operations["save_study_api_theme_builder_themes__taxonomy_id___version__save_study_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15293,6 +15470,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stages
+         * @description How the list came about: for each company of the version's runs where it stopped and why, or its outcome. Null before the first run.
+         */
+        get: operations["stages_api_theme_builder_themes__taxonomy_id___version__stages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/submit": {
         parameters: {
             query?: never;
@@ -15327,6 +15524,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/use-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Profile
+         * @description Puts the settings of a saved profile on this theme; its index and the companies to check anyway stay.
+         */
+        post: operations["use_profile_api_theme_builder_themes__taxonomy_id___version__use_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/versions": {
         parameters: {
             query?: never;
@@ -15338,6 +15555,26 @@ export interface paths {
         put?: never;
         /** Start Version */
         post: operations["start_version_api_theme_builder_themes__taxonomy_id___version__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/use-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Study
+         * @description Puts a study's index and settings on the newest approved version of its theme.
+         */
+        post: operations["use_study_api_theme_builder_use_study_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24482,10 +24719,30 @@ export interface components {
             company_ids: string[];
             /**
              * Company Reading
-             * @description Also read revenue share, risks and opportunities: two more model calls for each company.
-             * @default true
+             * @description Also read revenue share, risks and opportunities: two more model calls for each company. Null: the choice of the theme.
              */
-            company_reading: boolean;
+            company_reading?: boolean | null;
+            /**
+             * Retry
+             * @description Read these companies again as the newest run did, not as the theme's settings say now.
+             * @default false
+             */
+            retry: boolean;
+        };
+        /** SaveSettingsIn */
+        SaveSettingsIn: {
+            /** Name */
+            name: string;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+        };
+        /** SavedNameIn */
+        SavedNameIn: {
+            /** Name */
+            name: string;
         };
         /** SendBackIn */
         SendBackIn: {
@@ -24493,6 +24750,13 @@ export interface components {
             reason: string;
             /** Submission */
             submission: string;
+        };
+        /** StudyOpened */
+        StudyOpened: {
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Version */
+            version: number;
         };
         /** ActivityTrend */
         ActivityTrend: {
@@ -24653,6 +24917,16 @@ export interface components {
              */
             field_request_budget: number;
             /**
+             * Passages
+             * @description Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.
+             */
+            passages?: number | null;
+            /**
+             * Reported Revenue
+             * @description Whether reported revenue decides the exposure. Empty: the setting `theme_revenue_share_enabled`.
+             */
+            reported_revenue?: boolean | null;
+            /**
              * Revenue Catalogue Path
              * @description Server-side path to a structured revenue/capex catalogue CSV.
              */
@@ -24662,6 +24936,12 @@ export interface components {
              * @description Exact released schema revision within this taxonomy version.
              */
             schema_version?: number | null;
+            /**
+             * Search Words
+             * @description False: the model also reads a company whose reports hold none of the search words.
+             * @default true
+             */
+            search_words: boolean;
             /**
              * Taxonomy Id
              * @description The saved taxonomy to run; its version's schema must be released.
@@ -26646,6 +26926,34 @@ export interface components {
             /** Ways */
             ways: string[];
         };
+        /**
+         * CalculationCase
+         * @description Answered with `response_model_exclude_unset`: what `body` leaves unset is not in it.
+         */
+        CalculationCase: {
+            /** Author */
+            author: string;
+            body: components["schemas"]["CaseBody"];
+            /** Case Id */
+            case_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Decided By */
+            decided_by: string | null;
+            /** Note */
+            note: string | null;
+            /** Reason */
+            reason: string;
+            /** @description What the case gives by itself; null when the calculation cannot be calculated now. */
+            result: components["schemas"]["ResultView"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "suggested" | "proposed" | "approved" | "rejected" | "withdrawn" | "ended";
+            /** Year */
+            year: number;
+        };
         /** CalculationLine */
         CalculationLine: {
             /** Addon Id */
@@ -26709,6 +27017,88 @@ export interface components {
             /** Years */
             years: number[];
         };
+        /**
+         * CaseBody
+         * @description What a case changes. `values` is keyed by field id, or `<field id>@<year>` for an input of another year.
+         */
+        CaseBody: {
+            /**
+             * Accepted
+             * @description The text of the check the analyst accepts.
+             */
+            accepted?: string | null;
+            /**
+             * Formula
+             * @description A formula for this company only, in place of all ways.
+             */
+            formula?: string | null;
+            /**
+             * Parts
+             * @description Part name -> a choice of the group list, `Not assigned` or `Leave out`.
+             */
+            parts?: {
+                [key: string]: string;
+            } | null;
+            /** Values */
+            values?: {
+                [key: string]: components["schemas"]["CaseInput"];
+            } | null;
+        };
+        /**
+         * CaseInput
+         * @description What a case does with one input: exactly one of `pick`, `own` (with `source`) and `leave_out`.
+         */
+        CaseInput: {
+            /**
+             * Leave Out
+             * @description Makes the input missing.
+             */
+            leave_out?: true | null;
+            /**
+             * Own
+             * @description A number in the field's unit.
+             */
+            own?: number | null;
+            /** @description Another stored value of the company for this field and year. */
+            pick?: components["schemas"]["CasePick"] | null;
+            /**
+             * Source
+             * @description Where the own value comes from; 1 to 300 characters.
+             */
+            source?: string | null;
+        };
+        /** CaseList */
+        CaseList: {
+            /** Cases */
+            cases: components["schemas"]["CalculationCase"][];
+        };
+        /** CasePick */
+        CasePick: {
+            /** Item Key */
+            item_key: string;
+            /** Run Id */
+            run_id: string;
+        };
+        /** DecideCase */
+        DecideCase: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject" | "withdraw" | "end" | "take" | "discard";
+            /** Note */
+            note?: string | null;
+        };
+        /** DecideSuggestion */
+        DecideSuggestion: {
+            /** Rev */
+            rev: number;
+            /**
+             * Take
+             * @description True: the suggestion becomes the draft. False: it is discarded.
+             */
+            take: boolean;
+        };
         /** GroupBody */
         GroupBody: {
             /** Choices */
@@ -26727,6 +27117,11 @@ export interface components {
         };
         /** InputView */
         InputView: {
+            /**
+             * Document
+             * @description The document the value was read from; only in an answer for one company.
+             */
+            document?: string | null;
             /** Field Id */
             field_id: string;
             /** Item Key */
@@ -26738,6 +27133,11 @@ export interface components {
              * @enum {string}
              */
             origin: "read" | "pick" | "own" | "left_out";
+            /**
+             * Page
+             * @description Its page; only in an answer for one company.
+             */
+            page?: number | null;
             /** Part */
             part: string | null;
             /** Run Id */
@@ -26760,6 +27160,16 @@ export interface components {
             addon_id?: string | null;
             /** Field Id */
             field_id: string;
+        };
+        /** NewCase */
+        NewCase: {
+            body: components["schemas"]["CaseBody"];
+            /** Company Id */
+            company_id: string;
+            /** Reason */
+            reason: string;
+            /** Year */
+            year: number;
         };
         /** Queued */
         Queued: {
@@ -26833,14 +27243,51 @@ export interface components {
             /** Share */
             share: number;
         };
+        /** StoredValue */
+        StoredValue: {
+            /** Basis */
+            basis: string | null;
+            /** Item Key */
+            item_key: string;
+            /** Run Id */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
+        };
+        /**
+         * StoredValues
+         * @description What a company has stored for one input field and year, in any run, the value the project shows first.
+         */
+        StoredValues: {
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Values */
+            values: components["schemas"]["StoredValue"][];
+            /** Year */
+            year: number;
+        };
+        /** StoredValuesList */
+        StoredValuesList: {
+            /** Fields */
+            fields: components["schemas"]["StoredValues"][];
+        };
+        /** TryCase */
+        TryCase: {
+            body: components["schemas"]["CaseBody"];
+            /** Company Id */
+            company_id: string;
+        };
         /** TryRequest */
         TryRequest: {
             body: components["schemas"]["Body"];
-            /**
-             * Case
-             * @description A case for one company comes with slice 4.
-             */
-            case?: null;
+            /** @description Another formula, own values and parts for one company; stored nowhere. */
+            case?: components["schemas"]["TryCase"] | null;
             /** Year */
             year: number;
         };
@@ -33474,6 +33921,15 @@ export interface components {
              */
             why: string;
         };
+        /** CodeCount */
+        CodeCount: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Title */
+            title: string;
+        };
         /** CompanyRow */
         CompanyRow: {
             /**
@@ -33497,6 +33953,18 @@ export interface components {
             /** Sector */
             sector: string | null;
         };
+        /** LeftOut */
+        LeftOut: {
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "region" | "sector" | "industry_code";
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+        };
         /** RunRow */
         RunRow: {
             /** Company Id */
@@ -33505,6 +33973,8 @@ export interface components {
             confidence?: number | null;
             /** Error */
             error?: string | null;
+            /** Left Out By */
+            left_out_by?: ("region" | "sector" | "industry_code") | null;
             /** Name */
             name: string;
             /** Not Read */
@@ -33516,6 +33986,17 @@ export interface components {
              * @enum {string}
              */
             status: "done" | "unclear" | "belongs" | "left_out" | "no_report" | "failed" | "waiting" | "stopped";
+        };
+        /** RunSettingsUsed */
+        RunSettingsUsed: {
+            /** Company Reading */
+            company_reading: boolean;
+            /** Passages */
+            passages: number;
+            /** Reported Revenue */
+            reported_revenue: boolean;
+            /** Search Words */
+            search_words: boolean;
         };
         /** RunView */
         RunView: {
@@ -33531,6 +34012,7 @@ export interface components {
             rows: components["schemas"]["RunRow"][];
             /** Run Id */
             run_id: string;
+            settings: components["schemas"]["RunSettingsUsed"];
             /**
              * State
              * @enum {string}
@@ -33539,8 +34021,20 @@ export interface components {
         };
         /** ThemeCompanies */
         ThemeCompanies: {
+            /** Activities */
+            activities: number;
+            /** Filters Changed */
+            filters_changed: boolean;
+            /** Industry Codes */
+            industry_codes: components["schemas"]["CodeCount"][];
+            /** Left Out */
+            left_out: components["schemas"]["LeftOut"][];
+            /** No Code */
+            no_code: number;
             /** Regions */
             regions: string[];
+            /** Reported Revenue Default */
+            reported_revenue_default: boolean;
             /** Rows */
             rows: components["schemas"]["CompanyRow"][];
             scope: components["schemas"]["CompanyScope"];
@@ -33792,6 +34286,66 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /** ThemeProfile */
+        ThemeProfile: {
+            /**
+             * Built In
+             * @default false
+             */
+            built_in: boolean;
+            /** Name */
+            name: string;
+            /** Saved At */
+            saved_at?: string | null;
+            /** Saved By */
+            saved_by?: string | null;
+            settings: components["schemas"]["RunSettings"];
+        };
+        /** ThemeStudy */
+        ThemeStudy: {
+            /** Check Anyway */
+            check_anyway: string[];
+            /** Name */
+            name: string;
+            /** Profile */
+            profile: string | null;
+            /** Saved At */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+            settings: components["schemas"]["RunSettings"];
+            /** Source Id */
+            source_id: string;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Theme Name */
+            theme_name: string;
+            /** Version */
+            version: number | null;
+        };
+        /** StageCompany */
+        StageCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Detail */
+            detail: string | null;
+            /** Name */
+            name: string;
+            /** Outcome */
+            outcome: ("High" | "Medium" | "Low" | "needs_person") | null;
+            /** Reason */
+            reason: ("region" | "sector" | "industry_code" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_in_theme" | "not_judged" | "left_out") | null;
+            /** Stopped At */
+            stopped_at: ("filters" | "report" | "words" | "theme") | null;
+        };
+        /** Stages */
+        Stages: {
+            /** Companies */
+            companies: components["schemas"]["StageCompany"][];
+            /** List Stored */
+            list_stored: boolean;
+            scope: components["schemas"]["CompanyScope"] | null;
+        };
         /**
          * BuildState
          * @description The background step that proposes boxes for the graph.
@@ -33832,15 +34386,86 @@ export interface components {
         };
         /**
          * CompanyScope
-         * @description Which companies a run checks. An empty list of regions or sectors means all of them.
+         * @description Which companies a run checks, and how. Spec theme-lab-run-settings.
          */
         CompanyScope: {
+            /** Check Anyway */
+            check_anyway?: string[];
+            /**
+             * Company Reading
+             * @default true
+             */
+            company_reading: boolean;
+            /** Industry Codes */
+            industry_codes?: string[];
+            /**
+             * Passages
+             * @default 12
+             * @enum {integer}
+             */
+            passages: 6 | 12 | 24;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Read Again
+             * @default false
+             */
+            read_again: boolean;
             /** Regions */
             regions?: string[];
+            /** Reported Revenue */
+            reported_revenue?: boolean | null;
+            /**
+             * Search Words
+             * @default true
+             */
+            search_words: boolean;
             /** Sectors */
             sectors?: string[];
             /** Source Id */
             source_id?: string | null;
+            /** Study */
+            study?: string | null;
+            /**
+             * Without Code
+             * @default true
+             */
+            without_code: boolean;
+        };
+        /**
+         * RunSettings
+         * @description What a profile keeps: which companies a run reads and how it reads them. An empty list of regions, sectors or codes means all of them.
+         */
+        RunSettings: {
+            /**
+             * Company Reading
+             * @default true
+             */
+            company_reading: boolean;
+            /** Industry Codes */
+            industry_codes?: string[];
+            /**
+             * Passages
+             * @default 12
+             * @enum {integer}
+             */
+            passages: 6 | 12 | 24;
+            /** Regions */
+            regions?: string[];
+            /** Reported Revenue */
+            reported_revenue?: boolean | null;
+            /**
+             * Search Words
+             * @default true
+             */
+            search_words: boolean;
+            /** Sectors */
+            sectors?: string[];
+            /**
+             * Without Code
+             * @default true
+             */
+            without_code: boolean;
         };
         /** CodeIn */
         CodeIn: {
@@ -36296,6 +36921,29 @@ export interface components {
             /** Theme Id */
             theme_id: ("corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual") | null;
         };
+        /** MonthlyRunResult */
+        MonthlyRunResult: {
+            /**
+             * Alerts
+             * @default 0
+             */
+            alerts: number;
+            /**
+             * Blocked Reasons
+             * @default []
+             */
+            blocked_reasons: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ran" | "blocked";
+            /**
+             * Triggers
+             * @default 0
+             */
+            triggers: number;
+        };
         /** ChartRow */
         ChartRow: {
             /** Cumulative Pct */
@@ -37485,6 +38133,150 @@ export interface components {
              * @default []
              */
             year: number[];
+        };
+        /** ConditionResult */
+        ConditionResult: {
+            /**
+             * Clause
+             * @default
+             */
+            clause: string;
+            /** Fact */
+            fact: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "fail" | "unknown" | "mixed";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** LevelResult */
+        LevelResult: {
+            /**
+             * Conditions
+             * @default []
+             */
+            conditions: components["schemas"]["ConditionResult"][];
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "fail" | "unknown" | "mixed";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /** Result */
+        Result: {
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Levels
+             * @default {}
+             */
+            levels: {
+                [key: string]: components["schemas"]["LevelResult"];
+            };
+            /**
+             * Missing Facts
+             * @default []
+             */
+            missing_facts: string[];
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+            /**
+             * Open Params
+             * @default []
+             */
+            open_params: string[];
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "H" | "M" | "L" | "not_rated" | "conflict";
+            /** Rule Book Version */
+            rule_book_version: number;
+            /** Run Id */
+            run_id: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /**
+             * Values
+             * @default []
+             */
+            values: components["schemas"]["BarrierValue"][];
+        };
+        /**
+         * BarrierCell
+         * @description The current rating, the latest derivation (ratified or not) and everything that happened to the cell.
+         */
+        BarrierCell: {
+            /**
+             * Basis
+             * @default hand_rated
+             * @enum {string}
+             */
+            basis: "hand_rated" | "derived";
+            category: components["schemas"]["Pillar"];
+            /** Code */
+            code: string;
+            confidence: components["schemas"]["Confidence"];
+            /** Criterion */
+            criterion: string;
+            /**
+             * Evidence
+             * @description The prose justification for this rating, with the figures it rests on.
+             */
+            evidence: string;
+            /**
+             * Flags
+             * @description Reasons to doubt the rating, e.g. 'Not re-derived: missing ...'.
+             * @default []
+             */
+            flags: string[];
+            /** History */
+            history: components["schemas"]["BarrierHistoryEntry"][];
+            /**
+             * Last Verified
+             * @description ISO date this cell was last checked against its sources. Drives staleness, not confidence.
+             */
+            last_verified: string;
+            latest_result: components["schemas"]["Result"] | null;
+            /**
+             * Ratified By
+             * @description user_id of the person whose decision made the derived rating current; null when hand-rated.
+             */
+            ratified_by?: string | null;
+            rating: components["schemas"]["Rating"];
+            /** Refresh Enabled */
+            refresh_enabled: boolean;
+            region: components["schemas"]["Region"];
+            /** Sector */
+            sector: string;
+            /**
+             * Source
+             * @description Free-text source attribution as recorded by the analyst; not a registry key.
+             */
+            source: string;
         };
         /** CompanyInputs */
         CompanyInputs: {
@@ -40522,29 +41314,6 @@ export interface components {
              * @default []
              */
             stored: components["schemas"]["StoredFigure"][];
-        };
-        /** MonthlyRunResult */
-        MonthlyRunResult: {
-            /**
-             * Alerts
-             * @default 0
-             */
-            alerts: number;
-            /**
-             * Blocked Reasons
-             * @default []
-             */
-            blocked_reasons: string[];
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "ran" | "blocked";
-            /**
-             * Triggers
-             * @default 0
-             */
-            triggers: number;
         };
         /** QAAnswer */
         QAAnswer: {
@@ -45117,7 +45886,7 @@ export interface components {
          * BarrierCriterion
          * @description One of the 35 transition-barrier criteria: a sector x pillar pair with a
          *     measurable metric and an explicit H/M/L rubric. Static reference data, not a
-         *     per-run record. See arp/transition_barrier/dataset.py for the loader.
+         *     per-run record. See arp/domains/transition/barrier/dataset.py for the loader.
          */
         BarrierCriterion: {
             /**
@@ -45359,7 +46128,7 @@ export interface components {
          * @description One of the 64 assessment indicators from Colesanti Senni, Schimanski,
          *     Bingler, Ni & Leippold (2024), 'Using AI to assess corporate climate
          *     transition disclosures' -- static reference data, not a per-run record.
-         *     See arp/transition_plan/indicators.py for the loader.
+         *     See arp/transition_data/indicators.py for the loader.
          */
         TransitionPlanIndicator: {
             category: components["schemas"]["IndicatorCategory"];
@@ -46450,150 +47219,6 @@ export interface components {
             reason: "fetch failed" | "no text extracted";
             /** Source Id */
             source_id: string;
-        };
-        /** ConditionResult */
-        ConditionResult: {
-            /**
-             * Clause
-             * @default
-             */
-            clause: string;
-            /** Fact */
-            fact: string;
-            /**
-             * Outcome
-             * @enum {string}
-             */
-            outcome: "pass" | "fail" | "unknown" | "mixed";
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-        };
-        /** LevelResult */
-        LevelResult: {
-            /**
-             * Conditions
-             * @default []
-             */
-            conditions: components["schemas"]["ConditionResult"][];
-            /**
-             * Detail
-             * @default
-             */
-            detail: string;
-            /**
-             * Outcome
-             * @enum {string}
-             */
-            outcome: "pass" | "fail" | "unknown" | "mixed";
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-        };
-        /** Result */
-        Result: {
-            /**
-             * Confidence
-             * @enum {string}
-             */
-            confidence: "high" | "medium" | "low";
-            /**
-             * Levels
-             * @default {}
-             */
-            levels: {
-                [key: string]: components["schemas"]["LevelResult"];
-            };
-            /**
-             * Missing Facts
-             * @default []
-             */
-            missing_facts: string[];
-            /**
-             * Notes
-             * @default []
-             */
-            notes: string[];
-            /**
-             * Open Params
-             * @default []
-             */
-            open_params: string[];
-            /**
-             * Rating
-             * @enum {string}
-             */
-            rating: "H" | "M" | "L" | "not_rated" | "conflict";
-            /** Rule Book Version */
-            rule_book_version: number;
-            /** Run Id */
-            run_id: string;
-            /** Snapshot */
-            snapshot: {
-                [key: string]: unknown;
-            };
-            /**
-             * Values
-             * @default []
-             */
-            values: components["schemas"]["BarrierValue"][];
-        };
-        /**
-         * BarrierCell
-         * @description The current rating, the latest derivation (ratified or not) and everything that happened to the cell.
-         */
-        BarrierCell: {
-            /**
-             * Basis
-             * @default hand_rated
-             * @enum {string}
-             */
-            basis: "hand_rated" | "derived";
-            category: components["schemas"]["Pillar"];
-            /** Code */
-            code: string;
-            confidence: components["schemas"]["Confidence"];
-            /** Criterion */
-            criterion: string;
-            /**
-             * Evidence
-             * @description The prose justification for this rating, with the figures it rests on.
-             */
-            evidence: string;
-            /**
-             * Flags
-             * @description Reasons to doubt the rating, e.g. 'Not re-derived: missing ...'.
-             * @default []
-             */
-            flags: string[];
-            /** History */
-            history: components["schemas"]["BarrierHistoryEntry"][];
-            /**
-             * Last Verified
-             * @description ISO date this cell was last checked against its sources. Drives staleness, not confidence.
-             */
-            last_verified: string;
-            latest_result: components["schemas"]["Result"] | null;
-            /**
-             * Ratified By
-             * @description user_id of the person whose decision made the derived rating current; null when hand-rated.
-             */
-            ratified_by?: string | null;
-            rating: components["schemas"]["Rating"];
-            /** Refresh Enabled */
-            refresh_enabled: boolean;
-            region: components["schemas"]["Region"];
-            /** Sector */
-            sector: string;
-            /**
-             * Source
-             * @description Free-text source attribution as recorded by the analyst; not a registry key.
-             */
-            source: string;
         };
         /** BarrierHistoryEntry */
         BarrierHistoryEntry: {
@@ -50542,6 +51167,114 @@ export interface operations {
             };
         };
     };
+    list_cases_api_argus_projects__project_id__calculations__calculation_id__cases_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_case_api_argus_projects__project_id__calculations__calculation_id__cases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCase"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_case_api_argus_projects__project_id__calculations__calculation_id__cases__case_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideCase"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_draft_api_argus_projects__project_id__calculations__calculation_id__draft_put: {
         parameters: {
             query?: never;
@@ -50654,6 +51387,7 @@ export interface operations {
         parameters: {
             query?: {
                 year?: number | null;
+                company_id?: string | null;
             };
             header?: never;
             path: {
@@ -50671,6 +51405,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Results"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_suggestion_api_argus_projects__project_id__calculations__calculation_id__suggestion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideSuggestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationView"];
                 };
             };
             /** @description Validation Error */
@@ -50707,6 +51477,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stored_values_api_argus_projects__project_id__calculations__calculation_id__values_get: {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredValuesList"];
                 };
             };
             /** @description Validation Error */
@@ -75138,6 +75942,46 @@ export interface operations {
             };
         };
     };
+    profiles_api_theme_builder_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeProfile"][];
+                };
+            };
+        };
+    };
+    studies_api_theme_builder_studies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeStudy"][];
+                };
+            };
+        };
+    };
     themes_api_theme_builder_themes_get: {
         parameters: {
             query?: never;
@@ -75412,6 +76256,38 @@ export interface operations {
                 "application/json": components["schemas"]["CompanyScope"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_filters_api_theme_builder_themes__taxonomy_id___version__companies_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -75812,6 +76688,78 @@ export interface operations {
             };
         };
     };
+    save_profile_api_theme_builder_themes__taxonomy_id___version__save_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_study_api_theme_builder_themes__taxonomy_id___version__save_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeStudy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     schema_api_theme_builder_themes__taxonomy_id___version__schema_get: {
         parameters: {
             query?: never;
@@ -75944,6 +76892,38 @@ export interface operations {
             };
         };
     };
+    stages_api_theme_builder_themes__taxonomy_id___version__stages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stages"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     submit_api_theme_builder_themes__taxonomy_id___version__submit_post: {
         parameters: {
             query?: never;
@@ -76008,6 +76988,42 @@ export interface operations {
             };
         };
     };
+    use_profile_api_theme_builder_themes__taxonomy_id___version__use_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedNameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_version_api_theme_builder_themes__taxonomy_id___version__versions_post: {
         parameters: {
             query?: never;
@@ -76031,6 +77047,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_study_api_theme_builder_use_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedNameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOpened"];
                 };
             };
             /** @description Validation Error */

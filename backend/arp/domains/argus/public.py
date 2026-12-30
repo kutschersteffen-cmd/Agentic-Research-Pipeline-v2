@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from arp.argus.flows import FlowStore
 from arp.checks.modality import classify_modality
+from arp.checks.numeric import candidates as number_candidates
+from arp.checks.numeric import parse_number
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.calculations.agent import CALCULATION_CAPABILITIES
 from arp.domains.argus.calculations.step import after_run_or_decision as queue_calculations
 from arp.domains.argus.projects.datasets import all_datasets
 from arp.domains.argus.projects.model import Source as ProjectSource
@@ -19,7 +22,7 @@ from arp.domains.argus.projects.store import list_projects
 from arp.domains.argus.projects.themes import receive_theme as add_to_project
 from arp.extraction import pipeline as _extraction_pipeline
 from arp.extraction.extractor_agent import format_evidence
-from arp.extraction.field_graph import document_evidence, field_evidence, merge_evidence
+from arp.extraction.field_graph import document_evidence, extract_one_field, field_evidence, merge_evidence
 from arp.extraction.field_requests import request_fields
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.review_queue import queue_for_review
@@ -66,6 +69,7 @@ __all__ = [
     "ThemeRating",
     "XbrlFactSource",
     "add_to_project",
+    "CALCULATION_CAPABILITIES",
     "all_datasets",
     "build_walkthrough",
     "bulk_accept",
@@ -73,6 +77,7 @@ __all__ = [
     "create_extraction_run",
     "decide",
     "execute_extraction_run",
+    "extract_one_field",
     "document_evidence",
     "field_evidence",
     "merge_evidence",
@@ -85,4 +90,6 @@ __all__ = [
     "refresh_or_run",
     "release_schema",
     "save_schema",
+    "number_candidates",
+    "parse_number",
 ]

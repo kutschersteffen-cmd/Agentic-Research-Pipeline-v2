@@ -141,9 +141,7 @@ def _pct(part: float, whole: float) -> float:
     return min(100.0, max(0.0, round(part / whole * 100.0, 2))) if whole > 0 else 0.0
 
 
-# Sector and country come from the company list the portfolio analytics group by (`legacy_companies`, reached by the
-# security's universe key), else from the registry. A company can hold several universe keys: one row per (company, key),
-# combined in `_combine`.
+# One row per (company, key its observations are filed under), combined in `_combine`.
 _ROLLUP_SQL = """
 WITH latest AS (
     SELECT portfolio_id, MAX(as_of_date) AS as_of_date
@@ -151,7 +149,7 @@ WITH latest AS (
 ),
 rollup AS (
     SELECT
-        COALESCE(h.company_id, s.company_uuid) AS company_id,
+        COALESCE(h.company_id, s.company_uuid, rs.company_uuid) AS company_id,
         MAX(h.as_of_date) AS as_of,
         SUM(COALESCE(h.market_value_eur, 0)) AS exposure_eur,
         SUM(CASE WHEN lower(s.asset_class) = 'equity' THEN COALESCE(h.market_value_eur, 0) ELSE 0 END) AS equity_eur,
@@ -162,16 +160,15 @@ rollup AS (
     JOIN latest l ON l.portfolio_id = h.portfolio_id AND l.as_of_date = h.as_of_date
     JOIN securities s ON s.security_id = h.security_id
     LEFT JOIN security_resolutions rs ON rs.security_id = s.security_id AND NOT rs.needs_review
-    WHERE h.kind = 'portfolio' AND COALESCE(h.company_id, s.company_uuid) IS NOT NULL {where}
-    GROUP BY COALESCE(h.company_id, s.company_uuid), COALESCE(s.company_id, rs.company_id)
+    WHERE h.kind = 'portfolio' AND COALESCE(h.company_id, s.company_uuid, rs.company_uuid) IS NOT NULL {where}
+    GROUP BY COALESCE(h.company_id, s.company_uuid, rs.company_uuid), COALESCE(s.company_id, rs.company_id)
 )
 SELECT r.company_id::text AS company_id, r.as_of, co.name AS issuer_name,
-       COALESCE(lc.sector, co.sector) AS sector, COALESCE(lc.country, co.country) AS region,
+       co.sector, co.country AS region,
        r.exposure_eur, r.equity_eur, r.fixed_income_eur, r.portfolio_ids, r.universe_key,
        v.walk_talk_gap, v.composite_risk_score, v.active_engagement_id
 FROM rollup r
 JOIN companies co ON co.id = r.company_id
-LEFT JOIN legacy_companies lc ON lc.company_id = r.universe_key
 LEFT JOIN v_portfolio_issuer_risk_hotspots v ON v.company_id = r.company_id
 """
 

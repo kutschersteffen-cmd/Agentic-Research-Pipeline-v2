@@ -9,6 +9,8 @@ from arp.api.main import app
 from arp.schemas.reporting import ReportManifest
 from arp.storage.reporting_store import ReportingStore
 
+pytestmark = pytest.mark.usefixtures("pg")  # reports are rows in Postgres
+
 
 @pytest.fixture
 def env(tmp_path):

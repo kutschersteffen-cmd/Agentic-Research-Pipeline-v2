@@ -20,12 +20,12 @@ from arp.domains.stewardiq.desk.figures import figures
 from arp.domains.stewardiq.portfolio_monitor.monitor import MonitorFilters, load_issuers
 from arp.domains.transition import public as transition
 from arp.job_runtime.history import last_decided_before
-from arp.presets.transition_plan import build_transition_plan_schema
 from arp.review.items import list_open_items, open_item_summary
 from arp.stewardship.house import house_build
 from arp.stewardship.sample import load_sample
 from arp.storage.factories import get_run_store
 from arp.storage.portfolio_store_factory import build_portfolio_store
+from arp.transition_data.presets.plan import build_transition_plan_schema
 
 logger = logging.getLogger(__name__)
 

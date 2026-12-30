@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from arp.extraction.extractor_agent import format_evidence
+from arp.domains.argus.public import format_evidence
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import Citation, DocumentChunk
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, MatchVerdict

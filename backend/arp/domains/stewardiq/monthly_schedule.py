@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+
+from arp.config import Settings
+from arp.db.source_loads import latest_load
+from arp.domains.data_hub.public import evaluate_news_triggers, evaluate_threshold_rules, pull_esg
+from arp.domains.stewardiq.monthly_run import run_month
+from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
+from arp.schemas.portfolio_monitoring import PortfolioMonitoringScheduleConfig
+from arp.stewardship.trigger_store import TriggerStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+
+logger = logging.getLogger(__name__)
+
+
+class PortfolioMonitoringScheduler(IntervalScheduler):
+    """Scheduled threshold + news evaluation; config in
+    the `schedules` store."""
+
+    config_cls = PortfolioMonitoringScheduleConfig
+    job_id = "portfolio-monitoring-schedule"
+
+    def __init__(self, settings: Settings, store: PostgresPortfolioStore, *, config_store: ConfigStore,
+                 hub_pull: Callable[[Settings, str], bool] = lambda settings, month: False) -> None:
+        """`hub_pull` brings a month's ESG values into the Data Hub's new state, or answers False: then they count at once."""
+        super().__init__(settings.portfolio_monitoring_state_dir, config_store, settings.schedule_poll_seconds)
+        self.settings = settings
+        self.store = store
+        self.hub_pull = hub_pull
+
+    def _default_config(self) -> PortfolioMonitoringScheduleConfig:
+        return PortfolioMonitoringScheduleConfig(
+            enabled=self.settings.portfolio_monitoring_schedule_enabled,
+        )
+
+    async def _run(self, config: PortfolioMonitoringScheduleConfig) -> None:
+        evaluate_threshold_rules(self.store)
+        evaluate_news_triggers(self.store, min_severity=config.news_min_severity)
+        config.last_run_at = datetime.now(UTC).isoformat()
+        previous = (datetime.now(UTC).date().replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+        if not (self.settings.esg_api_base_url and self.settings.esg_api_token):
+            logger.info("ESG pull skipped: ESG API not configured")
+        elif getattr(latest_load(self.store, "esg", "default", previous), "status", None) == "ok":
+            pass  # already loaded: a failed re-pull would record a failed load and block the month
+        else:
+            try:
+                if not self.hub_pull(self.settings, previous):
+                    pull_esg(self.store, self.settings, previous)
+            except Exception:
+                logger.exception("Scheduled ESG pull for %s failed", previous)
+        ids = [p.portfolio_id for p in self.store.list_portfolios()]
+        ran_at = TriggerStore(self.settings.postgres_dsn).last_run_at(previous)
+        loads = [latest_load(self.store, "holdings", p, previous) for p in ids] + [latest_load(self.store, "esg", "default", previous)]
+        if ran_at and all(load is None or load.at <= ran_at for load in loads):
+            return  # the month already ran on these loads: re-running would only append another trigger snapshot
+        try:
+            result = run_month(self.store, self.settings, previous, portfolio_ids=ids)
+            logger.info("Monthly run %s: %s %s", previous, result.status, result.blocked_reasons)
+        except Exception:
+            logger.exception("Scheduled monthly run failed")

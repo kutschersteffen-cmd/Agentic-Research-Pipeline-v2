@@ -45,3 +45,18 @@ Audit finding B1-07/08/12/18 (`/mnt/project-files/audit-2026-12-20/B1.md`). Thre
 - **No new ad-hoc LLM client.** The 18 modules outside the entrypoints (`api`, `cli`, `worker`) and `arp.runtime` that call `build_llm_client`, `build_verifier_llm_client` or `build_router_llm_client` are listed in the same file (`llm_client_modules`). A new caller takes the client as an argument; a module that stops calling leaves the list.
 - **The baselines only shrink in a PR.** CI runs the guard with `--growth-base origin/main`: an entry added to `arch_frozen.json` or `arch_domain_baseline.json` fails, unless the owner puts the label `arch-baseline-grows` on the PR (dropped again on the next push, like `tests-weakened-ok`).
 - **Feature packages with domain code are mapped.** `orchestration`, `golden_set` and `scale` call argus code (extraction, XBRL, presets) and are now argus, so their edges into argus are no longer "shared kernel → domain" edges: 12 baseline edges went, 2 new ones show `agent.presentation.sources` reading `orchestration.ask_store` and `plan_store`. The map had two dead entries (`errors`, `data`); `test_domain_boundaries` now fails on any map entry without a package. `reporting`, `agent`, `agent_board` and `discovery` stay shared: they are used by several domains.
+
+## Update 2026-12-30: transition moved into its domain
+
+Step 1 of the plan above is done, with one difference. 17 edges went, 29 are left.
+
+- `transition_barrier` and `transition_alignment` are now `arp.domains.transition.barrier` and `.alignment`; `transition_plan` is gone (its indicator list lives in `transition_data`).
+- `transition_data` is shared kernel, not transition: Argus extracts and checks with the rule book, the benchmarks and the `transition_*` field definitions, Transition Intel rates with them. The field definitions moved from `presets/` to `transition_data/presets/`. So `checks.action_check`, `checks.numeric` and `extraction.field_graph` stay where they are.
+- Transition calls Argus through `arp.domains.argus.public`. `review.decide` reads the current barrier rating through the hook `register_barrier_rating` in `arp.platform.hooks`.
+
+## Update 2026-12-30: monthly run and publishing moved, 12 edges left
+
+- The monthly run and its schedule (`portfolio.monthly_run`, `portfolio.monitoring.scheduler`) combine portfolio alerts with StewardIQ triggers. They are now `arp.domains.stewardiq.monthly_run` and `.monthly_schedule` and call the portfolio code through `data_hub.public` (step 2 above).
+- Re-checking published values after a parser change and publishing on a schedule (`orchestration.reground`, `orchestration.publishing_scheduler`) are now `arp.domains.data_hub.publishing`.
+- The ISIN check and the month ends are in `arp.core` (`isin.py`, `months.py`).
+- The 12 edges left are calls in code that combines domains on purpose: resuming runs and plans (`orchestration` → `research`, 3), `ask` (3), the presentation sources (2), the golden set (2), and the published values an extraction compares with (2). They stay; the baseline still lets no new one in. The Data Hub already calls `argus.public`, so sending the extraction's two through `data_hub.public` would close a cycle.

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import typer
 
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
 
 transition_plan_app = typer.Typer(help="Transition Plan Assessment: the 64 walk/talk disclosure indicators (Colesanti Senni et al. 2024).")
 

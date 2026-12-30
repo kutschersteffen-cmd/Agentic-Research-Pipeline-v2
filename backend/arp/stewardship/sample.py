@@ -12,18 +12,18 @@ from arp.stewardship.house import house_build
 from arp.stewardship.universe import HouseBuild
 
 
-def vote_items(runs_dir: Path | None = None, house_issuers: list[dict] | None = None, held: dict | None = None) -> list[dict]:
+def vote_items(runs_dir: Path | None = None, held: dict | None = None) -> list[dict]:
     """Every decision from the vote ledger (`vote_ledger_feed`)."""
     settings = get_settings()
     dsn = require_dsn(settings)
-    return vote_ledger_feed.ledger_rows(dsn, vote_ledger_feed.VOTE_WINDOW_DAYS, house_issuers, held)
+    return vote_ledger_feed.ledger_rows(dsn, vote_ledger_feed.VOTE_WINDOW_DAYS, held)
 
 
 @kept
 def _house_vote_fields(_dsn: str) -> dict[str, dict]:
     """The vote fields of every house issuer: 60,000 decisions counted once, until a vote, a holding or a setting changes."""
     build = house_build()
-    return vote_ledger_feed.issuer_fields(vote_items(house_issuers=build.universe["issuers"], held=build.held))
+    return vote_ledger_feed.issuer_fields(vote_items(held=build.held))
 
 
 def portfolio_alerts() -> list:
@@ -44,7 +44,7 @@ def load_sample(
     """The house issuers (`house_universe()`, or `base`) with live vote ledger and alert fields merged in."""
     sample = base if base is not None else (build or house_build()).universe
     if votes is not None or base is not None:
-        vote_fields = vote_ledger_feed.issuer_fields(vote_items(house_issuers=sample["issuers"]) if votes is None else votes)
+        vote_fields = vote_ledger_feed.issuer_fields(vote_items() if votes is None else votes)
     else:
         vote_fields = _house_vote_fields(require_dsn(get_settings()))
     merged = [

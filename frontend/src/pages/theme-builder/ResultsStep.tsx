@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { saveBlob } from "../../api/client";
 import { stepHref } from "./address";
 import { Failure, Field, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
@@ -7,14 +7,17 @@ import { RatingEvidence } from "./RatingEvidence";
 import { EXPOSURE, TIERS, isUnclear, notRead, ratingCounts } from "./RatingCells";
 import { RatingsList } from "./RatingsList";
 import { ReadingPanel, whyUnclear } from "./ReadingView";
-import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useReading, useRunView, useThemeAction, type CompanyRating, type CompanyReading, type PlainAction, type ThemeState } from "./themeApi";
+import { FindList, StagePanel, StopList, Way } from "./StageLists";
+import { StagesPlaceholder, StagesSection } from "./StagesSection";
+import { OUTCOME_NAMES, fieldsOf, toggled, type Choice } from "./stagesLogic";
+import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useReading, useRunView, useStages, useThemeAction, type CompanyRating, type CompanyReading, type PlainAction, type StageCompany, type ThemeState } from "./themeApi";
 import { ThemeRisks } from "../../features/rd_lab/risks/ThemeRisks";
 import { Icon } from "../../components/Icon";
 import { SendPanel, type SendUniverse } from "../../components/SendPanel";
 
 const QUESTION = "Is the result right?";
 type Tier = CompanyRating["rating"];
-type Panel = { kind: "source" | "correct"; id: string } | { kind: "sendBack" | "send" | "saveSend" };
+type Panel = { kind: "source" | "correct" | "stage"; id: string } | { kind: "sendBack" | "send" | "saveSend" };
 type Correction = { id: string; rating: Tier; reason: string; non_public: boolean };
 
 /** Step 5: the rating of every company is checked, approved by a second person, and handed to the Argus project Themes. */
@@ -30,11 +33,16 @@ const NoRun = ({ theme }: { theme: ThemeState | null }) => (
 
 function ApprovedTheme({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse: SendUniverse }) {
   const ratings = useRatings(refOf(theme), theme.ratings.submission);
+  const stages = useStages(refOf(theme));
   if (!ratings.data) return <StepPage title="Results" theme={theme} question={QUESTION}><Failure of={ratings.error} />{ratings.isPending && <Loading />}</StepPage>;
-  return ratings.data.length === 0 ? <NoRun theme={theme} /> : <CheckRatings theme={theme} rows={ratings.data} old={ratings.isPlaceholderData} onSendUniverse={onSendUniverse} />;
+  const rows = ratings.data;
+  // No rating at all, but a run that is over: the graphic still says where every company stopped. The page stays mounted while the stages load or fail: a new reader of a failed query asks again, and a page that came and went would loop.
+  if (rows.length === 0 && (UNDERWAY.has(theme.run_status ?? "") || stages.data === null)) return <NoRun theme={theme} />;
+  return <CheckRatings theme={theme} rows={rows} old={ratings.isPlaceholderData} onSendUniverse={onSendUniverse} />;
 }
 
 const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
+const UNDERWAY = new Set<string>(["pending", "running"]);
 
 function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOwn: boolean) {
   const { state, sent_at } = theme.ratings;
@@ -66,7 +74,9 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const { picked, pick, close } = usePick<Panel>();
   const run = useRunView(ref);
   const unclearRows = rows.filter((r) => inList(r) && isUnclear(r));
-  const unread = run.data?.rows.filter((r) => r.status === "no_report").length ?? 0;
+  const stages = useStages(ref);
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [find, setFind] = useState("");
   const [show, setShow] = useState<Show>("all");
   const [saved, setSaved] = useState<string | null>(null);
   const step = useThemeAction((action: PlainAction) => act(ref, action), close);
@@ -84,12 +94,28 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const mine = submitted(submitted_by);
   const editable = canEdit && (state === "draft" || state === "sent_back");
   const row = picked && "id" in picked ? rows.find((r) => r.company_id === picked.id) : undefined;
+  const entries = stages.data?.companies ?? [];
+  const entry = picked?.kind === "stage" ? entries.find((c) => c.company_id === picked.id) : undefined;
+  const withFilters = entries.some((c) => c.stopped_at === "filters");
+  const showStages = !UNDERWAY.has(theme.run_status ?? "") && stages.data !== null;
+  const finder = showStages && entries.length > 10;
+  const looked = useDeferredValue(find);
+  const searching = finder && looked.trim() !== "";
+  const details = (id: string) => pick({ kind: rows.some((r) => r.company_id === id) ? "source" : "stage", id });
+  // The chart is a few thousand dots: it gets callbacks that never change, so a letter typed in the search field does not draw it again.
+  const latest = useRef(details);
+  useEffect(() => { latest.current = details; });
+  const pickCompany = useCallback((id: string) => latest.current(id), []);
+  const choose = useCallback((c: Choice, open?: boolean) => setChoice((now) => (open ? c : toggled(now, c))), []);
+  const field = choice?.kind === "stage" ? fieldsOf(entries, !!stages.data?.list_stored).find((f) => f.stage === choice.stage) : undefined;
+  const ofOutcome = choice?.kind === "outcome" ? new Set(entries.filter((c) => c.outcome === choice.outcome).map((c) => c.company_id)) : null;
+  const noRatings = rows.length === 0;
   const just = rows.find((r) => r.company_id === saved && r.correction);
   const reading = useReading(ref, row);
   return (
-    <StepPage title="Results" theme={theme} question={QUESTION} intro={introOf(theme, complete, mine, approvesOwn)} actions={<>
+    <StepPage title="Results" theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, mine, approvesOwn)} actions={<>
       {editable && <a className="button-link secondary" href={stepHref("companies", ref)}><Icon name="Back" />Back</a>}
-      {editable && <button type="button" disabled={!complete || unrated.length > 0 || unclearRows.length > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
+      {editable && !noRatings && <button type="button" disabled={!complete || unrated.length > 0 || unclearRows.length > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
       {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
       {state === "in_review" && mayApprove(submitted_by) && <>
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
@@ -116,17 +142,25 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
       )}
       {sent_at && <Note tone="good" action={<a className="button-link secondary" href="#/argus/projects/themes">Open the project</a>}>Sent: {count(sent_count, "company is", "companies are")} now in the project Themes in Argus.</Note>}
       {state === "approved" && <Export theme={theme} />}
-      <p className="muted">{ratingCounts(rows)}</p>
-      {unread > 0 && <p className="muted">{count(unread, "company is", "companies are")} missing here because the last run found no report. <a href={stepHref("companies", ref)}>See which ones</a></p>}
-      <RatingsList
-        rows={shown} of={rows.length} selected={row} canCorrect={(r) => editable && inList(r)}
-        onSource={(r) => pick({ kind: "source", id: r.company_id })} onCorrect={(r) => pick({ kind: "correct", id: r.company_id })}
-        head={<div className="seg" role="group" aria-label="Which companies">
-          {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
-        </div>}
-      />
+      {!noRatings && <p className="muted">{ratingCounts(rows)}</p>}
+      {showStages && (stages.data
+        ? <StagesSection theme={theme} stages={stages.data} run={run.data} choice={choice} picked={picked && "id" in picked ? picked.id : undefined} onChoose={choose} onPick={pickCompany} />
+        : <StagesPlaceholder error={stages.error} />)}
+      {finder && <input type="search" className="tb-find" aria-label="Find any company of the run" placeholder="Find any company of the run" value={find} onChange={(e) => setFind(e.target.value)} />}
+      {searching ? <FindList companies={entries} text={looked} selected={picked && "id" in picked ? picked.id : undefined} onDetails={details} />
+        : field ? <StopList theme={theme} field={field} selected={picked && "id" in picked ? picked.id : undefined} onDetails={details} onShowAll={noRatings ? undefined : () => setChoice(null)} search={!finder} />
+        : !noRatings && <RatingsList
+          rows={ofOutcome ? rows.filter((r) => ofOutcome.has(r.company_id)) : shown} of={rows.length} search={!finder} selected={row} canCorrect={(r) => editable && inList(r)}
+          onSource={(r) => pick({ kind: "source", id: r.company_id })} onCorrect={(r) => pick({ kind: "correct", id: r.company_id })}
+          head={choice?.kind === "outcome"
+            ? <div className="tb-actions"><h3>{OUTCOME_NAMES[choice.outcome]}: {ofOutcome!.size}</h3><button type="button" className="secondary" onClick={() => setChoice(null)}>Show all ratings</button></div>
+            : <div className="seg" role="group" aria-label="Which companies">
+              {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
+            </div>}
+        />}
       <ThemeRisks taxonomyId={ref.taxonomyId} />
-      {row && picked?.kind === "source" && <SourcePanel row={row} reading={reading} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
+      {entry && <StagePanel company={entry} withFilters={withFilters} onClose={close} />}
+      {row && picked?.kind === "source" && <SourcePanel row={row} way={entries.find((c) => c.company_id === row.company_id)} withFilters={withFilters} reading={reading} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
       {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} reading={reading.data} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
       {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}
       {picked?.kind === "saveSend" && (
@@ -159,7 +193,7 @@ const UNDONE = "Correction undone";
 
 type ReadingState = ReturnType<typeof useReading>;
 
-function SourcePanel({ row, reading, onCorrect, onClose }: { row: CompanyRating; reading: ReadingState; onCorrect?: () => void; onClose: () => void }) {
+function SourcePanel({ row, way, withFilters, reading, onCorrect, onClose }: { row: CompanyRating; way?: StageCompany; withFilters: boolean; reading: ReadingState; onCorrect?: () => void; onClose: () => void }) {
   const exposure = (
     <>
       <p>{!notRead(row) && `Confidence ${Math.round(row.confidence * 100)}%. `}Activity: {row.activity}.</p>
@@ -168,6 +202,7 @@ function SourcePanel({ row, reading, onCorrect, onClose }: { row: CompanyRating;
   );
   return (
     <SidePanel title={row.name} onClose={onClose}>
+      {way && <Way company={way} withFilters={withFilters} />}
       {row.risks == null ? (
         <>
           <h3>{notRead(row) ?? `Exposure: ${EXPOSURE[row.rating]}`}</h3>

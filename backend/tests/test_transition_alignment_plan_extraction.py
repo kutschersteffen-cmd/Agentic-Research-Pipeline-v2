@@ -28,11 +28,11 @@ from arp.extraction.routing import route
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.presets.transition_plan_actions import OPERATES_FIELDS, build_transition_plan_actions_schema
 from arp.review.context import build_context, similar_decisions
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import FieldQuality, FieldStatus
 from arp.schemas.review import field_item_key, period_key
+from arp.transition_data.presets.plan_actions import OPERATES_FIELDS, build_transition_plan_actions_schema
 from tests.conftest import PRINCIPAL
 from tests.transition_alignment_helpers import ta_dirs  # noqa: F401 - fixture
 

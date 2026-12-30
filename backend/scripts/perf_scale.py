@@ -52,11 +52,9 @@ while True:
             cp.write_row((u,))
     U = "md5(company_id::text||'s{i}')::uuid"
     sec_where = "company_uuid in (select u from pick) and security_id not like '%~s%'"
-    L = "company_id||'~s{i}'"
+    L = "md5(company_id||'s{i}')::uuid::text"
     out = {}
     out["companies"] = clone("companies", {"id": "md5(id::text||'s{i}')::uuid", "name": "name||' S{i}'"}, "id in (select u from pick)", i)
-    out["legacy_companies"] = clone("legacy_companies", {"company_id": L, "name": "name||' S{i}'", "ticker": "ticker||'{i}'"},
-        "company_id in (select company_id from securities where " + sec_where + ")", i)
     out["securities"] = clone("securities", {"security_id": "security_id||'~s{i}'", "isin": "isin||'~s{i}'", "company_id": L,
         "company_uuid": "md5(company_uuid::text||'s{i}')::uuid"}, sec_where, i)
     out["company_identifiers"] = clone("company_identifiers", {"company_id": U, "value": "value||'~s{i}'"}, "company_id in (select u from pick) and valid_to is null", i)

@@ -13,12 +13,12 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.config import Settings
+from arp.core.isin import isin_is_valid
 from arp.db.models import Company, CompanyIdentifier
-from arp.db.postgres_models import CompanyModel
 from arp.db.session import transaction
 from arp.domains.data_hub.states.steps import JOB, apply_release
 from arp.holdings.intake import ingest
-from arp.holdings.validate import isin_is_valid, validate
+from arp.holdings.validate import validate
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
@@ -132,7 +132,7 @@ class Hub:
     def add_company(self, name: str, text_id: str, **identifiers: str) -> str:
         with transaction(self.dsn) as s:
             company = Company(name=name)
-            s.add_all([company, CompanyModel(company_id=text_id, name=name)])
+            s.add(company)
             s.flush()
             for scheme, value in {"UNIVERSE": text_id.upper(), **identifiers}.items():
                 s.add(CompanyIdentifier(company_id=company.id, scheme=scheme, value=value))
