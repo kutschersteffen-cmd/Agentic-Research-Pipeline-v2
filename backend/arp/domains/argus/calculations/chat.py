@@ -5,23 +5,29 @@ from __future__ import annotations
 
 import asyncio
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from arp.argus.flows import FlowStore
 from arp.config import get_settings
 from arp.core.auth import ROLE_RANK, Principal
 from arp.core.rule_formula import FormulaError, FormulaField, fit
+from arp.db.runs import RunStore
 from arp.domains.argus.calculations import cases as case_bodies
-from arp.domains.argus.calculations import compute, draft, service, store
+from arp.domains.argus.calculations import compute, service, store, words
 from arp.domains.argus.calculations.agent import company_of, stores
-from arp.domains.argus.calculations.model import in_base, read_way
+from arp.domains.argus.calculations.fields import ProjectSchemas
+from arp.domains.argus.calculations.model import Calculation, in_base, read_way
+from arp.domains.argus.calculations.numbers import in_text
 from arp.domains.argus.calculations.solve import held
 from arp.domains.argus.calculations.views import CaseBody, CaseInput, NewCase, ResultView
+from arp.domains.argus.projects import new_field
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects import store as projects
 from arp.domains.argus.projects.model import Project
-from arp.domains.argus.projects.store import Invalid, ProjectError
+from arp.domains.argus.projects.store import Conflict, Invalid, ProjectError
 from arp.extraction.formula_draft import FormulaDraftRefused
 from arp.platform.llm.base import LLMClient
 
@@ -83,8 +89,8 @@ def read_args(capability: str, args: dict[str, Any], context: dict[str, Any]) ->
 
 
 def names_line(context: dict[str, Any]) -> str:
-    """`Calculations of the open project: <name> reads <inputs>; …` for the router prompt, '' without a project or a calculation: the model
-    writes the names of the person's words, and these are the ones that count."""
+    """The router's lines for a project: `Calculations of the open project: <name> reads <inputs>; …` and `Number fields of the open project: <names>`;
+    '' without a project. The model writes the names of the person's words, and these are the ones that count."""
     if not context.get("project_id"):
         return ""
     try:
@@ -97,17 +103,21 @@ def names_line(context: dict[str, Any]) -> str:
                 found.append(f"{row.name} reads {', '.join(names.get(i, i) for i in compute.field_ids(*stored['ways']))}")
             except ProjectError:
                 found.append(row.name)  # not released yet: only its name
+        fields = words.fields_line(project)
     except ProjectError:
         return ""
-    return "Calculations of the open project: " + "; ".join(found) if found else ""
+    return "\n".join(filter(None, ["Calculations of the open project: " + "; ".join(found) if found else "", fields]))
 
 
 def failed(error: str) -> dict[str, Any]:
     return {"status": "failed", "error": error}
 
 
-async def prepare(capability: str | None, raw: dict[str, Any] | None, question: str, context: dict[str, Any], who: Principal, llm: LLMClient) -> dict[str, Any]:
-    """The turn's outcome: a card (`proposal`), or the text that says what is missing. Nothing is stored."""
+async def prepare(capability: str | None, raw: dict[str, Any] | None, question: str, context: dict[str, Any], who: Principal, llm: LLMClient,
+                  chat: list[str] | None = None) -> dict[str, Any]:
+    """The turn's outcome: a card (`proposal`), or the text that says what is missing. Nothing is stored. `chat`: the person's messages of the
+    chat, oldest first, this question last."""
+    chat = chat or [question]
     if ROLE_RANK.get(who.role, -1) < ROLE_RANK["analyst"]:
         return failed(READ_ONLY)
     if not context.get("project_id"):
@@ -115,15 +125,17 @@ async def prepare(capability: str | None, raw: dict[str, Any] | None, question: 
     try:
         project = await asyncio.to_thread(projects.get_project, context["project_id"])
         if capability == FORMULA:
-            card = await _formula(project, FormulaArgs.model_validate(raw or {}), question, context, llm)
+            card = await _formula(project, FormulaArgs.model_validate(raw or {}), question, chat, context, llm)
         elif capability == CASE:
-            card = await asyncio.to_thread(_case, project, CaseArgs.model_validate(raw or {}), question, context)
+            card = await _case(project, CaseArgs.model_validate(raw or {}), question, chat, context, llm)
         elif capability == RUN:
             card = await asyncio.to_thread(_run, project)
         else:
             return failed(OTHER)
     except ValidationError as exc:
         return failed(f"ARP could not read the change: {exc.errors()[0]['msg']}")
+    except words.Choose as exc:
+        return failed(str(exc)) | {"choice": exc.choice}
     except (ProjectError, FormulaDraftRefused) as exc:
         return failed(str(exc))
     return {"status": "done", "proposal": card}
@@ -132,19 +144,32 @@ async def prepare(capability: str | None, raw: dict[str, Any] | None, question: 
 # --- the formula --------------------------------------------------------------------------------------------------------
 
 
-async def _formula(project: Project, args: FormulaArgs, question: str, context: dict[str, Any], llm: LLMClient) -> dict[str, Any]:
-    reference = args.calculation or context.get("calculation_id")
-    if not reference:
-        raise Invalid("Say which calculation you mean.")
+async def _formula(project: Project, args: FormulaArgs, question: str, chat: list[str], context: dict[str, Any], llm: LLMClient) -> dict[str, Any]:
     text = (args.text or "").strip()
+    typed = _typed(text, question) or text  # as typed, whatever the model made of the lines
+    if "[" in typed:  # a formula: for the calculation named, else the one of the page
+        reference = args.calculation or context.get("calculation_id")
+        if not reference:
+            raise Invalid("Say which calculation you mean.")
+        at = await asyncio.to_thread(service.locate, project, reference)
+        service.check_creatable(at)  # before anything is asked: a field the extraction calculates gets no card
+        return await asyncio.to_thread(_formula_card, project, at, typed)
     if not text:
         raise Invalid("Say the formula, or what to calculate.")
-    at = await asyncio.to_thread(service.locate, project, reference)
-    service.check_creatable(at)  # before the model is asked: a field the extraction calculates gets no card
-    formula = _typed(text, question) or text  # as typed, whatever the model made of the lines
-    if "[" not in formula:
-        formula = await draft.draft_way(formula, at.result, at.schemas.for_parsing(at.addon_id), llm)
-    return await asyncio.to_thread(_formula_card, project, at, formula)
+    forced, hint = await asyncio.to_thread(_named, project, args.calculation, context.get("calculation_id"))
+    said = await words.translate(project, text, forced=forced, hint=hint, chat=chat, llm=llm, stores=stores())
+    return await asyncio.to_thread(_described_card, project, said)
+
+
+def _named(project: Project, named: str | None, page: str | None) -> tuple[service.Located | None, service.Located | None]:
+    """The calculation the person named, which the result belongs to whatever the model answers, and the one of the page, which is a hint only."""
+    forced = service.locate(project, named) if named else None
+    if forced is not None:
+        service.check_creatable(forced)
+    try:
+        return forced, None if forced or not page else service.locate(project, page)
+    except Invalid:
+        return forced, None
 
 
 def _typed(text: str | None, question: str) -> str | None:
@@ -155,18 +180,74 @@ def _typed(text: str | None, question: str) -> str | None:
     return found.group(0) if found else None
 
 
-def _formula_card(project: Project, at: service.Located, formula: str) -> dict[str, Any]:
+def _formula_card(project: Project, at: service.Located, formula: str, notes: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     service.formula_body(project, at, formula)  # the refusal of a formula with an error
     now = service.released_ways(project, at)
-    return _card("suggestion", "Suggest a formula", f"{project.name}: {at.name}", [_row("Formula", "\n".join(now) or None, formula)],
+    return _card("suggestion", "Suggest a formula", f"{project.name}: {at.name}", [_row("Formula", "\n".join(now) or None, formula), *(notes or [])],
                  {"do": "formula", "project_id": project.project_id, "calculation": at.row.calculation_id if at.row else at.field_id, "formula": formula})
+
+
+def _described_card(project: Project, said: words.Translated) -> dict[str, Any]:
+    """The card of a formula the model wrote from words: how each phrase was understood, what was left out, and what the formula gives."""
+    run_store, flows = stores()
+    gives = service.formula_gives(project, said.at, said.result, said.formula, run_store, flows)
+    notes = [*_notes(said), _row("Gives", None, _gives_text(project, gives))]
+    if said.at is not None:
+        return _formula_card(project, said.at, said.formula, notes)
+    new = said.new_field
+    unit = (new.unit or "").strip()
+    field = {"name": new.name.strip(), "unit": unit or None, "description": new.description.strip()}
+    return _card("new_field", "Suggest a new calculated value", f"{project.name}: {field['name']}",
+                 [_row("New field", None, f"{field['name']}, {unit or 'no unit'}"), _row("Formula", None, said.formula), *notes],
+                 {"do": "new_field", "project_id": project.project_id, "field": field, "formula": said.formula})
+
+
+def _notes(said: words.Translated) -> list[dict[str, Any]]:
+    """`Understood as` and, where the person said more than a number, `Not in the formula`."""
+    return [*([_row("Understood as", None, "\n".join(said.understood))] if said.understood else []),
+            *([_row("Not in the formula", None, "\n".join(f"“{w}”" for w in said.left_out))] if said.left_out else [])]
+
+
+def _gives_text(project: Project, gives: service.Gives | None) -> str:
+    """`<n> of <companies> companies in <year>`, with the first company by name that has a calculated result."""
+    if gives is None:
+        return "No values yet"
+    names = project_results.company_names(project)
+    calculated = sorted((names[r.company_id], r) for r in gives.rows if r.state == "calculated")
+    example = f", for example {calculated[0][0]} {_value_text(calculated[0][1].value, calculated[0][1].unit)}" if calculated else ""
+    return f"{gives.works_for} of {gives.companies} companies in {gives.year}{example}"
 
 
 # --- the case -----------------------------------------------------------------------------------------------------------
 
 
-def _case(project: Project, args: CaseArgs, question: str, context: dict[str, Any]) -> dict[str, Any]:
+@dataclass(frozen=True)
+class CaseStart:
+    """What a case is for, once the calculation, the company and the year are known."""
+
+    row: store.Row
+    schemas: ProjectSchemas
+    calculation: Calculation
+    stored: dict
+    name: str
+    company: str
+    year: int
+    at: service.Located
+
+
+async def _case(project: Project, args: CaseArgs, question: str, chat: list[str], context: dict[str, Any], llm: LLMClient) -> dict[str, Any]:
     run_store, flows = stores()
+    start = await asyncio.to_thread(_case_start, project, args, context, run_store, flows)
+    typed = (args.formula or "").strip()
+    typed = _typed(typed, question) or typed
+    said = None
+    if typed and "[" not in typed:  # words: the model writes the formula for this company, as for a calculation
+        said = await words.translate(project, typed, forced=start.at, hint=None, chat=chat, llm=llm, stores=(run_store, flows))
+        typed = said.formula
+    return await asyncio.to_thread(_case_card_for, project, start, args, question, typed or None, said, run_store, flows)
+
+
+def _case_start(project: Project, args: CaseArgs, context: dict[str, Any], run_store: RunStore, flows: FlowStore) -> CaseStart:
     reference = args.calculation or context.get("calculation_id")
     if not reference:
         raise Invalid("Say which calculation you mean.")
@@ -179,13 +260,17 @@ def _case(project: Project, args: CaseArgs, question: str, context: dict[str, An
     year = args.year or context.get("year") or project_results.default_year(project, run_store, flows)
     if not year:
         raise Invalid("Say which year you mean.")
-    name = names[company]
     if not args.values and not args.formula:
-        raise Invalid(f"Say what is different for {name}: a value of its own, an input to leave out, or a formula.")
+        raise Invalid(f"Say what is different for {names[company]}: a value of its own, an input to leave out, or a formula.")
+    return CaseStart(row, schemas, calculation, stored, names[company], company, year, service.locate(project, row.calculation_id))
+
+
+def _case_card_for(project: Project, start: CaseStart, args: CaseArgs, question: str, typed: str | None, said: words.Translated | None,
+                   run_store: RunStore, flows: FlowStore) -> dict[str, Any]:
+    row, schemas, calculation, stored, name, company, year = (start.row, start.schemas, start.calculation, start.stored, start.name, start.company, start.year)
     approved = next((c.body for c in store.cases_in_state([row.calculation_id], "approved") if (c.company_id, c.year) == (company, year)), None)
     base = case_bodies.body_of(approved) if approved else CaseBody()
-    typed = (args.formula or "").strip()
-    formula = (_typed(typed, question) or typed or base.formula or "").strip() or None
+    formula = (typed or base.formula or "").strip() or None
     try:
         trees = [read_way(formula, calculation.result, schemas.for_parsing(row.addon_id), calculation.group)] if formula else stored["ways"]
         reads = set(compute.field_ids(*trees))
@@ -201,7 +286,7 @@ def _case(project: Project, args: CaseArgs, question: str, context: dict[str, An
     new = NewCase(company_id=company, year=year, body=body, reason=reason)
     return _case_card(project, row, new, name, service.preview_case(project, row.calculation_id, new, run_store, flows),
                       service.results(project, row.calculation_id, year, run_store, flows, company).rows,
-                      compute.body_of(stored, schemas.all_fields()).ways)
+                      compute.body_of(stored, schemas.all_fields()).ways, _notes(said) if said else [])
 
 
 def _fields(values: list[ValueArgs], fields: list[FormulaField], reads: set[str], calculation: str) -> list[FormulaField]:
@@ -220,7 +305,7 @@ def _values(values: list[ValueArgs], fields: list[FormulaField], year: int, ques
     """What each value asks, one kind of mistake at a time in the order of the spec: the number, its unit, its source."""
     own = [(v, f) for v, f in zip(values, fields, strict=True) if not v.leave_out]
     for v, f in own:
-        if v.number is None or not _in_question(v.number, question):
+        if v.number is None or not in_text(v.number, question):
             raise Invalid(f"Write the value of {f.name} as a number, for example 12,000.")
     converted = [(v, f, _in_unit_of(v.number, v.unit, f)) for v, f in own]
     for v, f, _ in converted:
@@ -247,33 +332,6 @@ def _in_unit_of(number: float, unit: str | None, f: FormulaField) -> float:
     return float(f"{number * by / wanted_by:.12g}")
 
 
-_NUMBER = re.compile(r"(?:(?<!\w)([-\u2212]))?(\d[\d.,]*\d|\d)")  # a sign only where no word or digit stands before it: `2024-2025` is no -2025
-
-
-def _in_question(number: float, question: str) -> bool:
-    """Whether the question holds the number, in English or German notation: `12,000` and `12.000` are twelve thousand, `0,4` and `0.4` are 0.4;
-    a minus sign (`-` or `−`) before the digits makes it negative."""
-    return any(abs(number - n) <= 1e-9 * max(1.0, abs(number))
-               for sign, token in _NUMBER.findall(question) for n in _readings(token, -1.0 if sign else 1.0))
-
-
-def _readings(token: str, sign: float = 1.0) -> list[float]:
-    return [sign * n for n in _digits(token)]
-
-
-def _digits(token: str) -> list[float]:
-    separators = [c for c in token if c in ".,"]
-    if not separators:
-        return [float(token)]
-    groups, kinds = re.split(r"[.,]", token), set(separators)
-    out = []
-    if len(kinds) == 2 or len(separators) == 1:  # the last separator is the decimal sign
-        out.append(float("".join(groups[:-1]) + "." + groups[-1]))
-    if len(kinds) == 1 and all(len(g) == 3 for g in groups[1:]):  # `12,000` and `1.234.567` are thousands
-        out.append(float("".join(groups)))
-    return out
-
-
 # --- the card of a case -------------------------------------------------------------------------------------------------
 
 
@@ -297,13 +355,13 @@ def _result_text(r: ResultView | None) -> str:
 
 
 def _case_card(project: Project, row: store.Row, new: NewCase, company: str, preview: service.CasePreview, stored: list[ResultView],
-               now_ways: list[str]) -> dict[str, Any]:
+               now_ways: list[str], notes: list[dict[str, Any]]) -> dict[str, Any]:
     body, year = new.body, new.year
     fields = {f.id: f for f in preview.calculation.fields}
     single = held(preview.cells).single
     changes = []
     if body.formula:
-        changes.append(_row(f"Formula for {company}", "\n".join(now_ways) or None, body.formula))
+        changes += [_row(f"Formula for {company}", "\n".join(now_ways) or None, body.formula), *notes]
     for key, x in (body.values or {}).items():
         field_id, _, at = key.partition("@")
         f, slot = fields[field_id], (field_id, int(at) if at else year)
@@ -356,6 +414,21 @@ def _href(project_id: str, *more: str | int) -> str:
     return "#/argus/projects/" + "/".join([project_id, "calculations", *(str(m) for m in more)])
 
 
+def _with_field(project: Project, field: dict[str, Any], who: Principal) -> Project:
+    """The project with the field in its main schema, as the dialog `Add a field` makes it. A name the schema has, already or by now, is that field:
+    pressing again after an error halfway adds no second one."""
+    if service.has_field(project, field["name"]):
+        return project
+    unit = field["unit"]
+    body = new_field.NewSchemaField(name=field["name"], data_type="percentage" if unit == "%" else "number", unit=unit, description=field["description"])
+    try:
+        new_field.add_field(project.project_id, who.user_id, body)
+    except Conflict:
+        if not service.has_field(projects.get_project(project.project_id), field["name"]):
+            raise
+    return projects.get_project(project.project_id)
+
+
 def apply(command: dict[str, Any], who: Principal) -> dict[str, Any]:
     """The button of a card: `{state, link}`. Needs an analyst now, whatever the role was when the card was made; the errors of the
     calculations API (`ProjectError`) are for the caller to answer."""
@@ -364,6 +437,9 @@ def apply(command: dict[str, Any], who: Principal) -> dict[str, Any]:
     project, settings = projects.get_project(command["project_id"]), get_settings()
     if command["do"] == "formula":
         view = service.propose_formula(project, command["calculation"], command["formula"], who.name, settings)
+        return {"state": "SAVED", "link": _href(project.project_id, view.calculation_id)}
+    if command["do"] == "new_field":
+        view = service.propose_formula(_with_field(project, command["field"], who), command["field"]["name"], command["formula"], who.name, settings)
         return {"state": "SAVED", "link": _href(project.project_id, view.calculation_id)}
     if command["do"] == "case":
         run_store, flows = stores()

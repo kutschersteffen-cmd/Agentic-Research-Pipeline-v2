@@ -17,7 +17,7 @@ from arp.db.runs import RunStore
 from arp.domains.argus.calculations import cases as case_bodies
 from arp.domains.argus.calculations import compute, draft, overlay, sources, step, store
 from arp.domains.argus.calculations.fields import ProjectSchemas, can_be_calculated, project_schemas
-from arp.domains.argus.calculations.model import Calculation, Cell, OwnCase, Result
+from arp.domains.argus.calculations.model import Calculation, Cell, OwnCase, Result, read_way
 from arp.domains.argus.calculations.solve import parts_for, solve
 from arp.domains.argus.calculations.views import (
     Body,
@@ -89,6 +89,12 @@ def _definition(schemas: ProjectSchemas, field_id: str, addon_id: str | None) ->
 def _unit_of(schemas: ProjectSchemas, field_id: str) -> str | None:
     found = schemas.definition(field_id)
     return found[1].unit if found else None
+
+
+def has_field(project: Project, name: str) -> bool:
+    """Whether a schema of the project has a field of this name."""
+    wanted = name.strip().casefold()
+    return any(f.name.strip().casefold() == wanted for s in project_schemas(project).schemas for f in s.schema.fields)
 
 
 def _creatable(schemas: ProjectSchemas, field_id: str, addon_id: str | None) -> FieldDefinition:
@@ -459,6 +465,35 @@ def preview_case(project: Project, calculation_id: str, req: NewCase, run_store:
     answers = parts_for({**case_bodies.approved(calculation_id), (company, req.year): own}, company, req.year)
     made = compute.one_result(calculation, stored, cells, req.year, own, answers, alternatives)
     return CasePreview(calculation, stored, cells, alternatives, _row_view(company, req.year, made.result))
+
+
+@dataclass(frozen=True)
+class Gives:
+    """What a formula would give in the default year: how many companies it works for (as `Works for`), and every company's result."""
+
+    year: int
+    works_for: int
+    companies: int
+    rows: list[ResultView]
+
+
+def formula_gives(project: Project, at: Located | None, result: FormulaField, formula: str, run_store: RunStore, flows: FlowStore) -> Gives | None:
+    """The formula tried on the project's values in the default year, as the editor tries it; nothing is stored. `at` None: a field that is
+    not yet in the schema. None when the project has no year yet."""
+    year = project_results.default_year(project, run_store, flows)
+    if year is None:
+        return None
+    if at is not None and at.row is not None:
+        tried = try_out(project, at.row.calculation_id, TryRequest(body=formula_body(project, at, formula), year=year), run_store, flows)
+        return Gives(year, tried.works_for[0], len(tried.rows), tried.rows)
+    schemas = project_schemas(project)
+    tree = read_way(formula, result, schemas.for_parsing(at.addon_id if at else None))
+    calculation = Calculation(result, schemas.all_fields(), [tree], None, None)
+    cells, companies = project_results.calculation_cells(project, run_store, flows), project_results.companies_of(project)
+    reads = {*compute.field_ids(tree), result.id}
+    made = {c: solve(calculation, [x for x in cells.get(c, ()) if x.field_id in reads], year, {}, None, None) for c in companies}
+    return Gives(year, sum(r.state in ("check", "waiting", "calculated") for r in made.values()), len(companies),
+                 [_row_view(c, year, r) for c, r in made.items()])
 
 
 def list_cases(project: Project, calculation_id: str, company_id: str | None, year: int | None, run_store: RunStore, flows: FlowStore) -> CaseList:

@@ -4,11 +4,15 @@ import type { AskThread, Exploration, InboxRow, PresentationRow, RefineHistoryIt
 import type { Plan } from "./plans";
 
 /** What a suggestion or a run says once its button was pressed (spec calculation-workbench, "In the chat"). */
-export const PRESSED: Record<string, string> = { SAVED: "Saved as a suggestion.", STARTED: "The calculations are running.", ALREADY_WAITING: "A run is already waiting." };
+const PRESSED: Record<string, string> = { SAVED: "Saved as a suggestion.", STARTED: "The calculations are running.", ALREADY_WAITING: "A run is already waiting." };
+
+/** What a card of calculations says once its button was pressed; a new field was added first. */
+export const pressedText = (p: { kind?: string; state?: string | null }): string | undefined =>
+  p.state ? (p.kind === "new_field" && p.state === "SAVED" ? "Field added, saved as a suggestion." : PRESSED[p.state]) : undefined;
 
 /** The short form of a prepared change: what is true of it now. */
 export function proposalNote(p: { kind?: string; state?: string | null } | null | undefined): string {
-  if (p?.kind === "suggestion" || p?.kind === "run") return (p.state && PRESSED[p.state]) || "Nothing is changed yet.";
+  if (p?.kind === "suggestion" || p?.kind === "run" || p?.kind === "new_field") return pressedText(p) || "Nothing is changed yet.";
   return p?.state ? "It was sent for approval." : "Nothing is changed yet.";
 }
 

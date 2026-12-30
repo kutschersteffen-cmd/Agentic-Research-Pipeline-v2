@@ -69,8 +69,11 @@ def _prepared(proposal: dict[str, Any], say: Words) -> str:
     name = proposal.get("pressed_by")
     return {
         None: say("ARP prepared this. Nothing was stored or started.", "ARP hat das vorbereitet. Es wurde nichts gespeichert oder gestartet."),
-        "SAVED": say(f"ARP prepared this. It was stored as a suggestion when {name} pressed the button.",
-                     f"ARP hat das vorbereitet. Es wurde als Vorschlag gespeichert, als {name} den Knopf drückte."),
+        "SAVED": (say(f"ARP prepared this. The field was added and the formula stored as a suggestion when {name} pressed the button.",
+                      f"ARP hat das vorbereitet. Das Feld wurde angelegt und die Formel als Vorschlag gespeichert, als {name} den Knopf drückte.")
+                  if proposal.get("kind") == "new_field" else
+                  say(f"ARP prepared this. It was stored as a suggestion when {name} pressed the button.",
+                      f"ARP hat das vorbereitet. Es wurde als Vorschlag gespeichert, als {name} den Knopf drückte.")),
         "STARTED": say(f"ARP prepared this. The run was started when {name} pressed the button.",
                        f"ARP hat das vorbereitet. Der Lauf wurde gestartet, als {name} den Knopf drückte."),
         "ALREADY_WAITING": say(f"ARP prepared this. A run was already waiting when {name} pressed the button.",

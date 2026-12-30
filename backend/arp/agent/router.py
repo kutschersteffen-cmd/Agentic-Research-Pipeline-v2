@@ -73,11 +73,18 @@ stores nothing. Take reason, source and numbers only from the person's words and
   propose_calculation_case: a different value or formula for one company. args calculation, company, year (only when named),
   values (a list of {{field, year (only for another year), number (a JSON number), unit (as typed, with its scale word, such as
   million MWh), source (where the person says it comes from), leave_out (true to leave the input out)}}), formula (for this company
-  only, field names in [brackets]) and reason.
+  only: as the person typed it with field names in [brackets], else what to calculate, in the person's words) and reason.
   run_calculations: no args; starts the calculation step of the project.
-The project's calculations and what each reads are in the context line "Calculations of the open project". Use their names exactly as
-written there for calculation, company and field, also when the person words them differently or in German; put [brackets] only in
-a formula the person typed with them, never add your own.
+The project's calculations and what each reads are in the context line "Calculations of the open project", its number fields in
+"Number fields of the open project". Use their names exactly as written there for calculation, company and field, also when the
+person words them differently or in German; put [brackets] only in a formula the person typed with them, never add your own.
+In a project (the context has project_id), a question or message that asks for a measure is routed so:
+  - a measure that a calculation of the project gives, also in other words: read explain_calculation;
+  - a measure of companies that no calculation gives and that number fields of the project could give, or a message that says how
+    something is to be calculated: act with propose_calculation, not code and not query_companies, also when it is a question. text is the
+    person's words; calculation only what the person named;
+  - a message that corrects the last card ("use revenue instead"): propose_calculation again, with the whole description put together
+    from the chat as text.
 Releasing or approving a formula or a case, or anything else of the calculations that is none of these three, is no change ARP makes:
 choose act with the capability release_or_approve and no args.
 assignment: the person wants a whole company analysis or company report written, not one question answered. args: company
@@ -332,6 +339,11 @@ class TurnStore:
         with Session(get_engine(self.dsn)) as s:
             turns = self._bodies(s, thread_id, user_id, newest=HISTORY_TURNS)
         return None if turns is None else [f"Q: {t['question']} -> {t['route']}: {t['standalone_question']}" for t in turns]
+
+    def questions(self, thread_id: str, user_id: str) -> list[str]:
+        """What the person asked in the thread, oldest first; none when the user has no such thread."""
+        with Session(get_engine(self.dsn)) as s:
+            return [t["question"] for t in self._bodies(s, thread_id, user_id) or []]
 
     def earlier_summary(self, thread_id: str, user_id: str) -> str | None:
         """Compacted summary of turns older than `HISTORY_TURNS`, or None when the thread has <= 5 turns."""
