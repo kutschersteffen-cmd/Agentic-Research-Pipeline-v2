@@ -50,7 +50,7 @@ No person has checked these labels.
 | `supplies` | Supplies parts | makes parts, materials, machines or software that go into it |
 | `uses` | Runs it | buys, runs or uses it in its own business |
 | `holds` | Holds a stake or is a partner | holds a stake in, finances or partners with a company that makes or runs it |
-| `develops` | Develops it | researches, develops or tests it, without a sale in the report |
+| `develops` | Develops it | researches, develops or tests it or a part for it, without a sale in the report |
 
 **The call.** The new `arp/research/company_links.py`, called by `_match_company` after the matches and before the company reading, if the run's param `link_types` is true, the theme's kind is `activity`, it is not the screening phase and at least one
 match has the `evidence_status` `selected`. `llm` gets the passages of these matches, each once and at most 60. First come all passages of the matches with `include`: the best of each match in turn, in the order of the activities, then the second best of each, and so on. Then the passages of the other matches follow in the same way.
@@ -61,7 +61,7 @@ valid answer. It does not mention the verdict. If the call fails, the company fa
 `RunRequest` gets `link_types: bool = False`, stored in the params; a resumed run and `retry` use the stored value. `RunView.settings` gets `link_types`, false for a run without the param. A run with `deep_check_budget` or `field_request_budget` and `link_types` is refused: 400,
 "The type of link does not work with a deep-check or field-request budget."
 
-**Stored** in the company's result row under `company_links`, beside `company_reading`: the draft, each quote with `found` and `page` as in the company reading, and `document` per quote (`title`, `url`, as `_source` in `ratings.py` builds them). An entry with an unknown `activity_id` is dropped before storing.
+**Stored** in the company's result row under `company_links`, beside `company_reading`: the draft, each quote with `found` and `page` as in the company reading, and in each link's `evidence` a `document` (`title`, `url`, as `_source` in `ratings.py` builds them). An entry with an unknown `activity_id` is dropped before storing.
 Its cost is part of the company's cost.
 
 **The choice.** `CompanyScope` gets `link_types: bool = true` (the next run reads them) and `links`, a list of types or null (default null: as the theme says). An empty list is a 422. Both belong to profiles and studies. `POST …/run` passes `link_types` on.
@@ -91,7 +91,7 @@ gets a last column `links`: the names, joined with "; "; empty in a redacted row
 
 **Test seed.** A match list of `scripts/e2e_theme_lab_seed.py` may carry `company_links` like `company_reading`.
 
-**Labelled set.** `arp/golden_set/data/link_types.json` holds one case per company: `company`, `theme` (as in `ReadingCase`), `passages` and the expected `types`. The file is not part of slice 1: the author of this spec delivers it in its own pull request, with 37 linked and 20 unlinked companies of the finished run "Electrolyser makers", and a
+**Labelled set.** `tests/golden/link_types/cases.json` holds one case per company: `company`, `theme` (as in `ReadingCase`), `passages` and the expected `types`. The file is not part of slice 1: the author of this spec delivers it in its own pull request, with 35 linked and 23 unlinked companies of the finished run "Electrolyser makers", and a
 person checks the types. The builder writes the command and tests it with a small made-up file. The new command `arp golden-set links --cases <file> --min-score 0.9` runs only this call, prints per company the expected and the found types and at the end the share of companies whose set is exactly right, and exits 1 below the score. It is not part of the pull request checks.
 
 **Tests that change.** Any Theme Builder run with stand-ins now asks for `CompanyLinksDraft`. A holdout pull request that is merged before slice 1 adds a stand-in `CompanyLinksDraft.json` with an empty list to the older hidden tests that run one to its end; tests in this repository send
@@ -170,7 +170,7 @@ empty list). All quotes are found and all matches have the `evidence_status` `se
 | AC-33 | TW11: choices of links saved and applied, corrections, undone corrections, decisions, submits, take-backs and approvals in any order | after each step | a submitted or approved list equals the one that was submitted, and no standing decision or correction has changed | unit |
 | AC-34 | TW12: as TW11, then the list is a draft | `links` null is applied | every rating is the one that the same decisions and the corrections still standing (not `undone`) give without any choice of links | unit |
 | AC-35 | A run without `link_types` in its params | `GET …/run` | `settings.link_types` is false | holdout |
-| AC-36 | The labelled set, checked by a person, and a real model | `arp golden-set links --cases arp/golden_set/data/link_types.json --min-score 0.9` | exits 0 | golden |
+| AC-36 | The labelled set, checked by a person, and a real model | `arp golden-set links --cases tests/golden/link_types/cases.json --min-score 0.9` | exits 0 | golden |
 | AC-37 | The four | Companies is open | "As the theme says" is on, no type is | holdout |
 | AC-38 | As AC-37 | "Makes it" is clicked | "Makes it" is on, "As the theme says" is off | holdout |
 | AC-39 | As AC-38 | before anything is applied | Leaves out reads "2 in the last run" | holdout |
