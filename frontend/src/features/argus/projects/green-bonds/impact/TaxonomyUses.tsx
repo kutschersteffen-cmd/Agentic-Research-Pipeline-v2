@@ -1,11 +1,12 @@
-import type { TaxonomyProfile } from "./impactApi";
+import { OriginalLink } from "../../../../../components/OriginalPage";
+import { reportUrl, type TaxonomyProfile } from "./impactApi";
 import { PROOF, ROLES, shareText } from "./words";
 
 type Source = { document?: string | null; document_url?: string | null; page?: number | null; quote?: string | null };
 function Place({ at }: { at: Source }) {
   if (!at.document) return <>–</>;
   const page = `page ${at.page}`;
-  return <>{at.document_url ? <a href={at.document_url} target="_blank" rel="noreferrer">{page}</a> : page}<small className="muted gbo-under">{at.quote ? `“${at.quote}”` : "Read from a picture on the page"} {at.document}</small></>;
+  return <>{at.document_url ? <OriginalLink title={at.document} src={reportUrl(at.document)} web={at.document_url} quote={at.quote} page={at.page}>{page}</OriginalLink> : page}<small className="muted gbo-under">{at.quote ? `“${at.quote}”` : "Read from a picture on the page"} {at.document}</small></>;
 }
 
 const TESTS = { dnsh: "No significant harm to the other goals", safeguards: "Minimum safeguards" } as const;

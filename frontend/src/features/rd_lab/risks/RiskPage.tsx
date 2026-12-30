@@ -68,7 +68,7 @@ function Named({ risks, at, detail }: RiskProps) {
         <div className="tb-table-wrap" data-long={detail.mentions.length > 10}>
           <table className="tb-table" aria-label="Companies that name it">
             <thead><tr><th className="cr-w-company">Company</th><th>What it says</th></tr></thead>
-            <tbody>{shown.map((m) => { const c = risks.companies[m.company]; return <tr key={m.company}><td><a href={companyHref(c.company_id)}>{c.name}</a><small className="rs-under">{c.sector}</small></td><td>{m.heading} <Report url={c.url} /></td></tr>; })}</tbody>
+            <tbody>{shown.map((m) => { const c = risks.companies[m.company]; return <tr key={m.company}><td><a href={companyHref(c.company_id)}>{c.name}</a><small className="rs-under">{c.sector}</small></td><td>{m.heading} <Report url={c.url} quote={m.heading} /></td></tr>; })}</tbody>
           </table>
           {!shown.length && <p className="muted">No company found.</p>}
         </div>
@@ -104,7 +104,7 @@ function Measures({ risks, detail }: RiskProps) {
       <p>{companies} of {detail.mentions.length} companies say what they do about it. The others only name the risk, or the rule did not find their measure.</p>
       <div className="cr-measures">
         <div role="group" aria-label="Measures">{kinds.map(([kind, all]) => <button key={kind} type="button" className="cr-pick" aria-pressed={kind === picked} onClick={() => setPicked(kind)}><span>{kind}</span><span className="tb-number">{all.length}</span></button>)}</div>
-        <div className="cr-window" tabIndex={0} role="region" aria-label={picked}><ul className="cr-quotes">{rows.map((m, i) => { const c = risks.companies[m.company]; return <li key={i}><a href={companyHref(c.company_id)}>{c.name}</a> <span className="muted">{c.sector}</span><blockquote>{m.quote}</blockquote><Report url={c.url}>Annual report</Report></li>; })}</ul></div>
+        <div className="cr-window" tabIndex={0} role="region" aria-label={picked}><ul className="cr-quotes">{rows.map((m, i) => { const c = risks.companies[m.company]; return <li key={i}><a href={companyHref(c.company_id)}>{c.name}</a> <span className="muted">{c.sector}</span><blockquote>{m.quote}</blockquote><Report url={c.url} quote={m.quote}>Annual report</Report></li>; })}</ul></div>
       </div>
       <p className="cr-foot">Found by a rule in the risk section, not by a model. In a sample about three of four were real measures.</p>
     </>

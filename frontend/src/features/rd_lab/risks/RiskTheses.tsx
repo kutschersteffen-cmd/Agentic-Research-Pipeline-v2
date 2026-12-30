@@ -49,7 +49,7 @@ function OneThesis({ riskKey, thesis }: { riskKey: string; thesis: Thesis }) {
         return (
           <section key={side}>
             <h3>{side === "for" ? "For" : "Against"}</h3>
-            {evidence.length ? <ul className="cr-quotes">{evidence.map((e, i) => <li key={i}><p>{e.says}</p><blockquote>{e.quote}</blockquote><Report url={e.url}>{e.company}, annual report</Report></li>)}</ul> : <p className="muted">Nothing found in the reports.</p>}
+            {evidence.length ? <ul className="cr-quotes">{evidence.map((e, i) => <li key={i}><p>{e.says}</p><blockquote>{e.quote}</blockquote><Report url={e.url} quote={e.quote}>{e.company}, annual report</Report></li>)}</ul> : <p className="muted">Nothing found in the reports.</p>}
           </section>
         );
       })}</div>

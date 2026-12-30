@@ -1,7 +1,7 @@
+import { OriginalLink } from "../../components/OriginalPage";
 import { shownAmount } from "../../features/data_hub/companies/ledgerFormat";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
-import { FileLink } from "../../components/FileLink";
 import { RATING_CLASS, sourceHref } from "../../lib/barrier";
 import type { BarrierRating, BarrierValue, CompanyTransition, TransitionFlag, TransitionAction, TransitionKpi, TransitionAssumption, TransitionComparison, TransitionScenario, TransitionShare } from "../../types";
 import { barrierFigure, fmtNumber as num } from "./companyQuery";
@@ -33,9 +33,9 @@ function Share({ label, share, onOpenFact }: { label: string; share: TransitionS
 /** A barrier figure opening its barrier citation, as the barrier cell's Figures table does. */
 function BarrierFigure({ v }: { v: BarrierValue }) {
   const text = barrierFigure(v);
-  if (v.document_id != null) return <FileLink url={api.barrierDocumentUrl(v.document_id, v.page)} name={`document-${v.document_id}.pdf`} open>{text}</FileLink>;
+  if (v.document_id != null) return <OriginalLink title={v.document ?? "Source"} src={api.barrierDocumentUrl(v.document_id, v.page)} quote={v.quote} page={v.page}>{text}</OriginalLink>;
   const href = sourceHref(v);
-  return href ? <a href={href} target="_blank" rel="noopener noreferrer">{text}</a> : <>{text}</>;
+  return href ? <OriginalLink title={v.document ?? "Source"} src={href} quote={v.quote} page={v.page}>{text}</OriginalLink> : <>{text}</>;
 }
 
 /** A barrier rating chip, as Plan actions shows it. */
