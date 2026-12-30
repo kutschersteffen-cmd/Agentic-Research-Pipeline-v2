@@ -43,8 +43,8 @@ function summary(list: ThemeCompanies): string {
   return `${count(list.total, "company", "companies")} in the list${passed}: ${parts.join(", ")}.`;
 }
 
-/** Each company to read costs one call for each of the three reading steps of an activity, and two more with the company reading. */
-const modelCalls = (list: ThemeCompanies, toRead: number): number => toRead * (list.activities * 3 + (list.scope.company_reading ? 2 : 0));
+/** Each company to read costs one call for each of the three reading steps of an activity, two more with the company reading and one with the type of link. */
+const modelCalls = (list: ThemeCompanies, toRead: number): number => toRead * (list.activities * 3 + (list.scope.company_reading ? 2 : 0) + (list.scope.link_types ? 1 : 0));
 
 /** The companies of the list that pass the filters, and the ones a filter left out, by name. */
 type Listed = { company_id: string; name: string; row?: Row; by?: NonNullable<ThemeCompanies["left_out"][number]["by"]> };
@@ -108,13 +108,13 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       {list.data && scope && (
         <>
           <SavedSelects theme={theme} scope={scope} disabled={!canEdit} busy={busy} onLoaded={() => setApplied(false)} />
-          <SettingsTable key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} noSearchWord={noSearchWord} onChange={change} />
+          <SettingsTable key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} noSearchWord={noSearchWord} ratings={ratings.data} onChange={change} />
           <SaveBar theme={theme} scope={scope} disabled={!canEdit} />
         </>
       )}
       {list.isPending && <Loading />}
       {list.data && !scope?.source_id && <Note>Choose an index or portfolio to see its companies.</Note>}
-      {list.data && scope?.source_id && <Note><span>{summary(list.data)}</span> <span>Up to {modelCalls(list.data, toRead.length).toLocaleString("en-US")} model {modelCalls(list.data, toRead.length) === 1 ? "call" : "calls"}.</span></Note>}
+      {list.data && scope?.source_id && <Note><span>{summary(list.data)}</span> <span>Up to {modelCalls(list.data, toRead.length).toLocaleString("en-US")} model {modelCalls(list.data, toRead.length) === 1 ? "call" : "calls"}.</span>{scope.links && !scope.link_types && <> <span>The next run does not read the type of link, so new companies count as the theme says.</span></>}</Note>}
       {list.data && scope?.source_id && list.data.rows.length + list.data.left_out.length > 0 && (
         <ListWindow rows={listed(list.data)} name={(r) => r.name} find="Find a company">{(shown) => (
           <table className="tb-table phone-rows" aria-label="Companies">
