@@ -1,0 +1,55 @@
+import { count } from "../../theme-builder/parts";
+import type { RunPlan, ThemeCompanies, ThemeState } from "../../theme-builder/themeApi";
+import type { Coverage } from "../coverage";
+
+export const SEARCHES = ["narrow", "wide", "every"] as const;
+
+/** The three searches, with the texts of the prototype. Stage 3 has a name of its own in each. */
+export const TEXTS = {
+  narrow: {
+    title: "Narrow search", preselection: "Strict preselection",
+    does: "Only companies for which a report or the Company Ledger names the theme.",
+    use: "The business has clear, fixed words, and you want a short list quickly.",
+    catch: "It misses companies that describe the business in other words.",
+  },
+  wide: {
+    title: "Wide search", preselection: "Loose preselection",
+    does: "Also companies that say it in other words, or that only a hint points to. One hit is enough.",
+    use: "Companies use many words for the business, or you start a new theme.",
+    catch: "The model reads more reports, also ones that do not fit.",
+  },
+  every: {
+    title: "Search every company", preselection: "No preselection",
+    does: "Every company with a report or stored information. No preselection.",
+    use: "The list is small, or you test whether the search misses somebody.",
+    catch: "It needs the most model calls. An earlier run used about nine times as many tokens as a narrow search.",
+  },
+} as const;
+
+export const STAGES = ["Companies", "Reports and Company Ledger", "Preselection", "The model reads", "You decide"] as const;
+
+/** What stages 1 and 2 say: the companies that pass the filters, and what ARP has of them. */
+export interface Numbers { companies: number; report: number; ledger: number; neither: number; fetchable: number }
+
+export function numbersOf(list: ThemeCompanies, coverage: Coverage[] | undefined): Numbers {
+  const ids = new Set(list.rows.map((r) => r.company_id));
+  const mine = (coverage ?? []).filter((c) => ids.has(c.company_id));
+  const none = mine.filter((c) => c.reports === 0 && c.values === 0);
+  return {
+    companies: ids.size, report: mine.filter((c) => c.reports > 0).length, ledger: mine.filter((c) => c.reports === 0 && c.values > 0).length,
+    neither: none.length, fetchable: none.filter((c) => c.fetchable).length,
+  };
+}
+
+export const companiesText = (n: number) => count(n, "company", "companies");
+
+/** The calls of the next run, as far as the plan knows them. */
+export const callsOf = (plan: RunPlan | undefined, companies: number): number | null => (plan ? plan.calls_per_company * companies : null);
+export const callsText = (n: number) => `Up to ${n.toLocaleString("en-US")} model ${n === 1 ? "call" : "calls"}`;
+
+/** Why the list may not change now, in the words of the server; null when it may. A link to the tab Changes goes with the first one. */
+export function keptIn(theme: ThemeState): { text: string; toChanges: boolean } | null {
+  if (theme.reviews === "can_start" && theme.last_approved) return { text: "This list is kept in reviews. Start the next review first.", toChanges: true };
+  if (theme.reviews === "open" && theme.open_review && theme.open_review.version !== theme.version) return { text: `The review "${theme.open_review.name}" works on version ${theme.open_review.version}.`, toChanges: true };
+  return null;
+}

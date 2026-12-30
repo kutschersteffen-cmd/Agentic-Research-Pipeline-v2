@@ -78,7 +78,7 @@ function ChooseCompanies({ theme }: { theme: ThemeState }) {
       {list.data && scope && (
         <>
           <SavedSelects theme={theme} scope={scope} disabled={!canEdit} busy={choose.isPending} onLoaded={() => undefined} profileToo={false} />
-          <SettingsTable part="companies" key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} noSearchWord={null} onChange={change} />
+          <SettingsTable key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} onChange={change} />
         </>
       )}
       {list.isPending && <Loading />}
