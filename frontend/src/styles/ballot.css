@@ -1,0 +1,91 @@
+/* Research & Ballot without boxes: three plain lists of figures and the ballot as one table. */
+.fs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
+.scr-page.st-meridian .pd-page .fs h3 { padding-bottom: 8px; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
+.fs :is(dl, ul) { margin: 0; padding: 4px 0 0; list-style: none; }
+.fs-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 4px 0; font-size: 14px; line-height: 20px; }
+.fs-row > :first-child { min-width: 0; color: var(--arp-ink2); }
+.fs-row > :last-child { flex: none; color: var(--arp-ink); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.fs-row > a:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
+.fs-row small { line-height: 1; margin-left: 8px; color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
+.fs-row dd[data-missing] { color: var(--arp-ink3); font-weight: 400; }
+.fs-row dd[data-warn] { color: var(--arp-amber); }
+.fs-later[data-open] > :first-child { color: var(--arp-amber); }
+.fs ul .fs-row > :last-child:not(.fs-value) { color: var(--arp-ink2); font-weight: 400; }
+.scr-page.st-meridian .pd-page .fs-look { padding-top: 4px; font-size: 14px; }
+:root:root .fs-look .link-button { font-size: 14px; }
+
+.bt-head { border-bottom: 0; padding-bottom: 0; }
+.bt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.bt-bar > .seg { margin: 0; }
+.bt { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bt > thead > tr > th { padding: 0 16px 0 0; border-bottom: 1px solid var(--arp-line); background: none; text-align: left; white-space: nowrap; }
+.bt > tbody > tr > td { padding: 9px 16px 9px 0; background: none; line-height: 20px; vertical-align: middle; }
+.bt > tbody > .bt-line > td { height: 50px; border-top: 1px solid var(--arp-line); }
+.bt > tbody > .bt-line:first-child > td { border-top: 0; }
+.bt > tbody:last-child > tr:last-child > td { border-bottom: 1px solid var(--arp-line); }
+.bt-line { cursor: pointer; }
+.bt > tbody > .bt-line:hover > td { background: var(--arp-hover); }
+.bt :is(th, td).bt-no { width: 52px; padding-left: 8px; }
+.bt td.bt-no { color: var(--arp-ink2); font-variant-numeric: tabular-nums; }
+.bt td.bt-name { width: 34%; }
+.pd-page .bt button.pd-pick { font-weight: 500; }
+.bt-name span { white-space: nowrap; }
+.bt-name .icon { width: 14px; height: 14px; margin-left: 6px; color: var(--arp-ink3); vertical-align: -2px; transition: transform var(--dur) var(--ease); }
+
+.bt-why .pd-quiet, .bt .pd-quiet { font-size: 14px; }
+.bt-missing { color: var(--arp-ink); }
+.bt .bt-do { width: 92px; padding-right: 0; text-align: right; }
+.bt td.bt-do { display: table-cell; }
+:root:root .bt .dk-do button { min-height: 28px; height: 28px; }
+.bt > tbody > .bt-more > td { padding-top: 0; padding-bottom: 18px; }
+.scr-page.st-meridian .pd-page .bt-more p { margin-bottom: 8px; }
+.bt-acts { display: flex; gap: 8px; margin-top: 12px; }
+.bt-checks { width: 100%; max-width: 900px; border-collapse: collapse; font-size: 13px; }
+:is(#main) .bt-checks > thead > tr > th { height: 28px; padding: 0 16px 0 0; border: 0; background: none; color: var(--arp-ink3); font-size: 13px; font-weight: 400; text-align: left; }
+.bt-checks td { padding: 4px 16px 4px 0; border: 0; background: none; color: var(--arp-ink2); line-height: 20px; vertical-align: baseline; }
+.bt-checks td:first-child { color: var(--arp-ink); }
+.bt-checks tr[data-outcome="fired"] > td:nth-child(-n+4) { color: var(--arp-ink); font-weight: 500; }
+.bt-checks tr[data-outcome="fired"] .bt-result { color: var(--arp-red); }
+.bt-checks tr[data-outcome="missing"] .bt-result { color: var(--arp-amber); }
+.pd-page .bt-checks .link-button { font-size: 13px; }
+.bt-quote q { margin-right: 10px; color: var(--arp-ink); font-family: "Source Serif 4", Georgia, serif; font-size: 15px; }
+.bt-checks { table-layout: fixed; }
+.bt-checks th:nth-child(1) { width: 26%; } .bt-checks th:nth-child(2) { width: 32%; } .bt-checks th:nth-child(5) { width: 80px; }
+
+@container desk (max-width: 980px) {
+  .fs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fs > :last-child { grid-column: 1 / -1; }
+  .fs ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .bt > thead th:nth-child(4), .bt-line > td:nth-child(4) { display: none; }
+}
+@container desk (max-width: 700px) {
+  .fs, .fs ul { grid-template-columns: minmax(0, 1fr); }
+  .bt, .bt > tbody { display: block; }
+  .bt > thead { display: none; }
+  .bt > tbody > .bt-line { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 8px; padding: 12px 0; border-top: 1px solid var(--arp-line); }
+  .bt > tbody > .bt-line > td { height: auto; padding: 0; border: 0; }
+  .bt > tbody > .bt-line:hover > td { background: none; }
+  .bt td.bt-no { width: auto; padding-left: 0; grid-row: 1; }
+  .bt td.bt-name { width: auto; grid-column: 2 / -1; grid-row: 1; }
+  .bt td.bt-why { grid-column: 2; grid-row: 2; }
+  .bt-line > td:nth-child(5) { grid-column: 2; grid-row: 3; align-self: center; }
+  .bt-line > td:nth-child(6) { grid-column: 2; grid-row: 4; }
+  .bt-line > td:nth-child(6):has(.pd-quiet) { display: none; }
+  .bt-line > td:is(:nth-child(5), :nth-child(6))::before { content: attr(data-l) " "; color: var(--arp-ink3); }
+  .bt .bt-line > td.bt-do { width: auto; grid-column: 3; grid-row: 2 / span 3; align-self: center; }
+  :root:root .bt .bt-do button { min-height: 44px; height: 44px; }
+  .bt > tbody > .bt-more { display: block; }
+  .bt > tbody > .bt-more > td { display: block; padding: 0 0 14px; }
+  .bt > tbody > .bt-more > td:first-child { display: none; }
+  .bt-checks thead { display: none; }
+  .bt-checks, .bt-checks tbody { display: block; }
+  .bt-checks tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; }
+  .bt-checks td { padding: 0; }
+  .bt-checks td:nth-child(3) { grid-column: 1; grid-row: 3; }
+  .bt-checks td:nth-child(3)::before { content: "Policy asks "; }
+  .bt-checks td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .bt-checks td:nth-child(4) { grid-column: 2; grid-row: 1; text-align: right; }
+  .bt-checks td:nth-child(5) { grid-column: 2; grid-row: 2; text-align: right; }
+  .bt-checks td[data-none] { display: none; }
+  .bt-checks .bt-quote { display: block; }
+}
