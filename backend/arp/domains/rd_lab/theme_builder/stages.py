@@ -10,9 +10,11 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from arp.db.companies import registry_ids
 from arp.db.runs import RunStore
+from arp.db.session import transaction
 from arp.domains.rd_lab.theme_builder.applied import AppliedList, LeftOutBy
-from arp.domains.rd_lab.theme_builder.companies import _plain_error, _registry_ids
+from arp.domains.rd_lab.theme_builder.companies import _plain_error
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.schemas.common import CompanyRef, RunManifest
@@ -123,7 +125,8 @@ def theme_stages(store: RunStore, runs: list[RunManifest], ratings: list[Company
     for read in reversed(read_runs):  # the newest run's name counts
         run_names |= {i: c.name for i, c in read.refs.items()}
     ids = [*in_applied, *(r.company_id for r in ratings), *run_names, *(i for read in read_runs for i in (*read.results, *read.errors))]
-    registry = _registry_ids(list(dict.fromkeys(ids)))
+    with transaction() as session:
+        registry = registry_ids(session, set(ids))
     groups: dict[object, list[str]] = {}
     for i in dict.fromkeys(ids):
         groups.setdefault(registry.get(i, i), []).append(i)
