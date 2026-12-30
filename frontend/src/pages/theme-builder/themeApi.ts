@@ -8,6 +8,10 @@ type Schemas = components["schemas"];
 export type ThemeState = Schemas["ThemeState"];
 export type Description = Schemas["Description"];
 export type CompanyScope = Schemas["CompanyScope"];
+/** The scope as the server always sends it, every field there. */
+export type FullScope = Required<CompanyScope>;
+export type ThemeProfile = Schemas["ThemeProfile"];
+export type ThemeStudy = Schemas["ThemeStudy"];
 export type ThemeCompanies = Schemas["ThemeCompanies"];
 export type RunView = Schemas["RunView"];
 export type CompanyRating = Schemas["CompanyRating"];
@@ -157,9 +161,31 @@ export const buildSchema = async (t: ThemeRef) =>
 export const chooseCompanies = async (t: ThemeRef, body: CompanyScope) =>
   unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body }));
 
-/** `companyReading`: also read revenue share, risks and opportunities, which takes two more model calls for each company. */
-export const startRun = async (t: ThemeRef, companyIds: string[], companyReading: boolean) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t), body: { company_ids: companyIds, company_reading: companyReading } as Schemas["RunIn"] }));
+/** `retry`: do the run again with the settings of the newest one, for the companies it could not finish; `companyReading` then stays the run's. */
+export const startRun = async (t: ThemeRef, companyIds: string[], retry?: { companyReading: boolean }) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", {
+    params: at(t), body: (retry ? { company_ids: companyIds, retry: true, company_reading: retry.companyReading } : { company_ids: companyIds }) as Schemas["RunIn"],
+  }));
+
+/** Keeps the list the saved filters give, without a run. */
+export const applyFilters = async (t: ThemeRef) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/apply", { params: at(t) }));
+
+export const useProfiles = () =>
+  useQuery({ queryKey: ["theme-builder", "profiles"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/profiles")) });
+
+export const useStudies = () =>
+  useQuery({ queryKey: ["theme-builder", "studies"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/studies")) });
+
+/** A taken name is refused unless `replace` is set. */
+export const saveSettings = async (t: ThemeRef, what: "profile" | "study", name: string, replace: boolean) =>
+  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/save-${what}`, { params: at(t), body: { name, replace } }));
+
+export const loadProfile = async (t: ThemeRef, name: string) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/use-profile", { params: at(t), body: { name } }));
+
+/** The theme version the study opens, which may be another theme than the one on the page. */
+export const openStudy = async (name: string) => unwrap(await typedApi.POST("/api/theme-builder/use-study", { body: { name } }));
 
 export const decideCompany = async (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {

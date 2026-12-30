@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { Icon } from "../../components/Icon";
+import { stepHref } from "./address";
+import { Failure, Field } from "./parts";
+import { profileChanged, studyChanged } from "./settingsLogic";
+import { loadProfile, openStudy, refOf, saveSettings, useProfiles, useStudies, useThemeAction, type FullScope, type ThemeState } from "./themeApi";
+
+const CHANGED = "\u0000changed";
+const STANDARD = "Standard";
+
+/** The two selects above the settings: the study (theme, companies and profile) and the profile (the settings alone). A changed one stands on an extra option that does nothing. */
+export function SavedSelects({ theme, scope, disabled }: { theme: ThemeState; scope: FullScope; disabled: boolean }) {
+  const ref = refOf(theme);
+  const profiles = useProfiles();
+  const studies = useStudies();
+  const profile = useThemeAction((name: string) => loadProfile(ref, name));
+  const study = useThemeAction((name: string) => openStudy(name), (opened) => {
+    if (opened.taxonomy_id !== ref.taxonomyId || opened.version !== ref.version) window.location.hash = stepHref("companies", { taxonomyId: opened.taxonomy_id, version: opened.version });
+  });
+  const profileName = scope.profile ?? STANDARD;
+  const profileChange = profileChanged(scope, profiles.data?.find((p) => p.name === profileName));
+  const studyChange = studyChanged(scope, studies.data?.find((s) => s.name === scope.study));
+  return (
+    <div className="tb-fields">
+      <Field label="Study">
+        <select aria-label="Study" value={studyChange ? CHANGED : scope.study ?? ""} disabled={disabled || study.isPending} onChange={(e) => e.target.value !== CHANGED && e.target.value && study.mutate(e.target.value)}>
+          <option value="">No study</option>
+          {studyChange && <option value={CHANGED}>{scope.study} (changed)</option>}
+          {(studies.data ?? []).map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
+        </select>
+        <small className="muted">Theme, companies and profile. Load it again every quarter.</small>
+      </Field>
+      <Field label="Profile">
+        <select aria-label="Profile" value={profileChange ? CHANGED : profileName} disabled={disabled || profile.isPending} onChange={(e) => e.target.value !== CHANGED && profile.mutate(e.target.value)}>
+          {profileChange && <option value={CHANGED}>{profileName} (changed)</option>}
+          {(profiles.data ?? []).map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+        </select>
+      </Field>
+      <Failure of={profiles.error ?? studies.error ?? profile.error ?? study.error} />
+    </div>
+  );
+}
+
+/** Like the start bar of Argus: what the settings are saved as, and the two buttons that save them under a name. */
+export function SaveBar({ theme, scope, disabled }: { theme: ThemeState; scope: FullScope; disabled: boolean }) {
+  const ref = refOf(theme);
+  const profiles = useProfiles();
+  const studies = useStudies();
+  const [asking, setAsking] = useState<"profile" | "study" | null>(null);
+  const [name, setName] = useState("");
+  const taken = ((asking === "study" ? studies.data : profiles.data) ?? []).some((x) => x.name === name.trim() && !("built_in" in x && x.built_in));
+  const save = useThemeAction(() => saveSettings(ref, asking!, name.trim(), taken), () => setAsking(null));
+  const profileName = scope.profile ?? STANDARD;
+  const changed = profileChanged(scope, profiles.data?.find((p) => p.name === profileName));
+  const ask = (what: "profile" | "study") => { setName(""); save.reset(); setAsking(what); };
+  return (
+    <div className="tb-savebar">
+      {asking ? (
+        <form className="tb-actions" onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}>
+          <input aria-label={asking === "study" ? "Name of the study" : "Name of the profile"} value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
+          <button type="submit" disabled={!name.trim() || save.isPending} aria-busy={save.isPending}>{taken ? "Replace" : asking === "study" ? "Save study" : "Save profile"}</button>
+          <button type="button" className="secondary" onClick={() => setAsking(null)}>Cancel</button>
+        </form>
+      ) : (
+        <>
+          <span className="muted">{changed ? `Changed since the profile "${profileName}".` : `Uses the profile "${profileName}" as saved.`}</span>
+          <div className="tb-actions">
+            <button type="button" className="secondary" disabled={disabled || !scope.source_id} onClick={() => ask("study")}><Icon name="Save" />Save study</button>
+            <button type="button" className="secondary" disabled={disabled} onClick={() => ask("profile")}><Icon name="Save" />Save profile</button>
+          </div>
+        </>
+      )}
+      <Failure of={save.error} />
+    </div>
+  );
+}
