@@ -39,6 +39,7 @@ const review = (over: Partial<ReviewView> = {}): ReviewView => ({
   ...over,
 }) as unknown as ReviewView;
 
+class Refused { constructor(readonly status: number, readonly detail: string) {} }
 type Handler = unknown | ((body: never) => unknown);
 let answers: Record<string, Handler>;
 let calls: { what: string; body: unknown }[];
@@ -57,6 +58,7 @@ beforeEach(() => {
     const answer = answers[what];
     const value = await (typeof answer === "function" ? answer(body) : answer);
     if (value === undefined) return Response.json({ detail: `no answer for ${what}` }, { status: 404 });
+    if (value instanceof Refused) return Response.json({ detail: value.detail }, { status: value.status });
     return Response.json(value);
   });
 });
@@ -225,6 +227,68 @@ describe("Delivery", () => {
     fireEvent.click(within(row).getByRole("button", { name: "See list of Q1 2027" }));
     const list = await screen.findByRole("table", { name: "List of Q1 2027" });
     expect(within(list).getAllByRole("row").slice(1).map((r) => r.children[1].textContent)).toEqual(["Stays, kept", "Stays, new level", "Stays", "Joins", "Leaves"]);
+  });
+
+  // The delivery tests that stood on the old page of the ratings (Submit ratings, Approve ratings, Export CSV): the same flows, in the tab Delivery.
+  const hold = async (name: string) => { const b = await screen.findByRole("button", { name }); fireEvent.click(b); fireEvent.click(b); }; // a click that is no hand asks once more
+  const sentTo = (what: string) => waitFor(() => { const call = calls.find((c) => c.what === what); expect(call, `${what} in ${JSON.stringify(calls)}`).toBeTruthy(); return call!.body; });
+  const inReview = (over = {}) => theme({}, { state: "in_review", submitted_by: "ana", submission: "s1", ...over });
+
+  it("lets a second person approve with a hold, and send the list back with a reason (AC-131)", async () => {
+    setMe({ user_id: "bo", display_name: "Bo", role: "approver" } as never);
+    answers[`POST ${T}/ratings-approve`] = {};
+    answers[`POST ${T}/ratings-send-back`] = {};
+    show(<DeliveryTab theme={inReview()} onSendUniverse={() => undefined} />);
+    expect(screen.queryByRole("button", { name: "Take back" })).toBeNull();
+    await hold("Hold to approve list");
+    expect(await sentTo(`POST ${T}/ratings-approve`)).toEqual({ submission: "s1" });
+    fireEvent.click(await screen.findByRole("button", { name: "Send back" }));
+    fireEvent.change(screen.getByLabelText("What has to change?"), { target: { value: "Check Beta" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Send back" }).at(-1)!);
+    expect(await sentTo(`POST ${T}/ratings-send-back`)).toMatchObject({ reason: "Check Beta" });
+  });
+
+  it("lets the dev sign-in approve its own list: no second person is asked for", async () => {
+    setMe({ user_id: "dev", display_name: "dev", role: "approver", approves_own: true } as never);
+    answers[`POST ${T}/ratings-approve`] = {};
+    show(<DeliveryTab theme={inReview({ submitted_by: "dev" })} onSendUniverse={() => undefined} />);
+    expect(await screen.findByRole("button", { name: "Take back" })).toBeTruthy();
+    expect(screen.queryByText(/another approver|A second person has to approve/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send back" })).toBeNull();
+    await hold("Hold to approve list");
+    expect(await sentTo(`POST ${T}/ratings-approve`)).toEqual({ submission: "s1" });
+  });
+
+  it("says why an approval was refused because the list was submitted again", async () => {
+    setMe({ user_id: "bo", display_name: "Bo", role: "approver" } as never);
+    answers[`POST ${T}/ratings-approve`] = new Refused(409, "It was changed and submitted again since you opened it. Check what is new, then decide.");
+    show(<DeliveryTab theme={inReview()} onSendUniverse={() => undefined} />);
+    await hold("Hold to approve list");
+    expect(await screen.findByText(/submitted again since you opened it/)).toBeTruthy();
+  });
+
+  it("exports an approved list for the audience chosen, and sends it to the project Themes", async () => {
+    answers[`POST ${T}/export`] = { csv: "name\nBeta", rows: [{}, {}], redacted_count: 1 };
+    answers[`POST ${T}/send`] = {};
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    show(<DeliveryTab theme={theme({}, { state: "approved" })} onSendUniverse={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText("Export for"), { target: { value: "internal" } });
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(await screen.findByText(/Exported: 2 companies, 1 rating left out/)).toBeTruthy();
+    expect(await sentTo(`POST ${T}/export`)).toEqual({ audience: "internal" });
+    fireEvent.click(screen.getByRole("button", { name: "Send to project Themes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send" }));
+    await sentTo(`POST ${T}/send`);
+  });
+
+  it("offers the exposed companies as a universe: None, undecided and unclear left out, and says so (AC-76, AC-77, AC-80)", async () => {
+    answers[`GET ${T}/ratings`] = [rating("a", { name: "Alpha", rating: "High" }), rating("m", { name: "Mu" }), rating("n", { name: "Nu", rating: "None" }), rating("o", { name: "Omicron", decision: "open" })];
+    show(<DeliveryTab theme={theme()} onSendUniverse={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Save or send" }));
+    expect(screen.getByText("1 company still waits for a decision and is left out.")).toBeTruthy();
+    expect(await screen.findByText("These ratings are not approved yet.")).toBeTruthy();
+    expect(["High exposure", "Medium exposure", "Low exposure"].map((l) => (screen.getByLabelText(new RegExp(l)) as HTMLInputElement).checked)).toEqual([true, true, true]);
+    expect((screen.getByLabelText("Name of the universe") as HTMLInputElement).value).toBe("Electrolyser makers, version 1");
   });
 
   it("is one row, This list, for a theme without a review", async () => {
