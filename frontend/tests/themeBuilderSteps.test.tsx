@@ -1217,13 +1217,13 @@ describe("step 5, Results, how the list came about", () => {
 
   it("says how many companies went into each stage and why the others stopped (AC-23, AC-24, AC-25, AC-26, AC-49)", async () => {
     open("#/rdLab/results/t1/1");
-    expect(await numbers()).toEqual(["20companies in the list", "11have a usable report", "6checked against the theme", "4fit or may fit the theme"]);
+    expect(await numbers()).toEqual(["20 companies in the list", "11 have a usable report", "6 checked against the theme", "4 fit or may fit the theme"]);
     const report = await screen.findByRole("button", { name: /9 not checked/ });
     expect(report.textContent).toBe("9 not checkedNo report found: 6No usable current report: 2Reading failed: 1");
     expect(screen.queryAllByRole("button", { name: /None dropped out/ }).length).toBe(0);
-    expect(screen.getByRole("button", { name: /Pure play/ }).textContent).toBe("1Pure play");
+    expect(screen.getByRole("button", { name: /Pure play/ }).textContent).toBe("1 Pure play");
     expect(screen.getByRole("button", { name: /Minor/ }).textContent).toBe("2Minor");
-    expect(screen.getByRole("button", { name: /Needs you/ }).textContent).toBe("1Needs you");
+    expect(screen.getByRole("button", { name: /Needs you/ }).textContent).toBe("1 Needs you");
     expect(screen.queryByRole("button", { name: /Significant/ })).toBeNull();
     expect(screen.queryByText(/pass your filters/)).toBeNull();
   });
@@ -1279,7 +1279,7 @@ describe("step 5, Results, how the list came about", () => {
   it("shows the section instead of 'no finished run' when nobody has a rating (AC-35, AC-54)", async () => {
     answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = stages(MIXED.filter((c) => c.stopped_at));
     open("#/rdLab/results/t1/1");
-    expect((await numbers())[0]).toBe("16companies in the list");
+    expect((await numbers())[0]).toBe("16 companies in the list");
     expect(screen.queryByText("There is no finished run yet.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Submit ratings" })).toBeNull();
   });
@@ -1349,7 +1349,7 @@ describe("step 5, Results, how the list came about", () => {
     answers[`GET ${T}/stages`] = stages([...out, ...MIXED], { scope });
     answers["GET /api/theme-builder/profiles"] = [{ name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SETTINGS }, { name: "Narrow", built_in: false, saved_at: "", saved_by: "ana", settings: { ...SETTINGS, sectors: ["Industrials"], search_words: false } }];
     open("#/rdLab/results/t1/1");
-    expect((await numbers()).slice(0, 3)).toEqual(["25companies in the list", "20pass your filters", "11have a usable report"]);
+    expect((await numbers()).slice(0, 3)).toEqual(["25 companies in the list", "20 pass your filters", "11 have a usable report"]);
     expect((await screen.findByRole("button", { name: /5 left out/ })).textContent).toBe("5 left outSector not chosen");
     expect(await screen.findByText("Profile “Narrow”: all regions, sectors: Industrials, all industry codes, search words must match.", { exact: false })).toBeTruthy();
   });

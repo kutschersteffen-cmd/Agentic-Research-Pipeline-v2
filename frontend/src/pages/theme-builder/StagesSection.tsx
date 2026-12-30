@@ -48,7 +48,7 @@ const Chart = memo(function Chart({ fields, outs, total, unit, choice, picked, o
     <div className="tb-flow" style={{ gridTemplateColumns: `repeat(${fields.length}, minmax(104px, 1fr)) minmax(150px, 190px)` }}>
       {fields.map((f) => (
         <div className="tb-field" key={f.stage}>
-          <p className="tb-num"><b>{n(f.inside.length)}</b><span>{f.words}</span></p>
+          <p className="tb-num"><b>{n(f.inside.length)}</b>{" "}<span>{f.words}</span></p>
           <Dots field={f} all={total} unit={unit} picked={picked} onPick={onPick} onChoose={onChoose} />
           <button type="button" className="tb-drop" disabled={f.out.length === 0} aria-pressed={same(choice, { kind: "stage", stage: f.stage })} onClick={() => onChoose({ kind: "stage", stage: f.stage })}>
             <strong>{f.button}</strong>
@@ -57,13 +57,13 @@ const Chart = memo(function Chart({ fields, outs, total, unit, choice, picked, o
         </div>
       ))}
       <div className="tb-field">
-        <p className="tb-num"><b>{n(outs.length)}</b><span>{wordsOf("fit", outs.length)}</span></p>
+        <p className="tb-num"><b>{n(outs.length)}</b>{" "}<span>{wordsOf("fit", outs.length)}</span></p>
         <div className="tb-cards">
           {OUTCOMES.map((o) => {
             const count = withOutcome(outs, o).length;
             return count > 0 && (
               <button key={o} type="button" className="tb-card" data-tone={o === "needs_person" ? "warn" : undefined} aria-pressed={same(choice, { kind: "outcome", outcome: o })} onClick={() => onChoose({ kind: "outcome", outcome: o })}>
-                <b>{n(count)}</b><span>{OUTCOME_NAMES[o]}</span>
+                <b>{n(count)}</b>{" "}<span>{OUTCOME_NAMES[o]}</span>
               </button>
             );
           })}
