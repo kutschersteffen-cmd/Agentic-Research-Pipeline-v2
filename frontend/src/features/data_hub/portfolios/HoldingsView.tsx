@@ -10,7 +10,7 @@ import { FigureTable, inFile, type FileColumn } from "./FigureTable";
 import type { Measure } from "./figures";
 import { formatCount, formatShare } from "./format";
 import { FIRST_ROWS, MORE_ROWS, PLACES, listed, ordersFor, overlap, type HeldIn, type Holdings } from "./holdings";
-import { COMPARED_BY, comparedColumns, figureOf, joinedRows, largestFirst, measureColumns, measureText, offerOf, subtitleOf, type OpenRow, type PortfolioWidget, type Side, type WidgetRow } from "./widgets";
+import { COMPARED_BY, companyOf, comparedColumns, figureOf, joinedRows, largestFirst, measureColumns, measureText, offerOf, subtitleOf, type OpenRow, type PortfolioWidget, type Side, type WidgetRow } from "./widgets";
 
 const MEASURES: Measure[] = ["weight", "market_value", "financed_emissions", "esg", "waci"];
 const COMPARED_MEASURES = MEASURES.slice(0, 3);
@@ -112,8 +112,6 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
   );
 }
 
-/** The company of a row as other areas know it, by its registry id, else by its universe id; cash and unknown securities have none. */
-const companyOf = ({ positions: [p] }: WidgetRow): string | undefined => p.company_id ?? p.universe_keys[0];
 export const sendable = (rows: WidgetRow[]) => rows.flatMap((row) => companyOf(row) ?? []);
 
 function Overlap({ sides }: { sides: Side[] }) {

@@ -56,7 +56,7 @@ export function AllCompanies({ onDone }: { onDone: Done }) {
       {page && rows.length > 0 && (
         <>
           <p className="muted sm-count" role="status">{plural(page.total, "company", "companies")}</p>
-          <FigureTable name="Company" rows={rows} columns={COLUMNS} hrefOf={(r) => companyHref(r.company_id)} />
+          <FigureTable name="Company" rows={rows} columns={COLUMNS} hrefOf={(r) => companyHref(r.company_id)} logoOf={(r) => r.company_id} />
           {list.hasNextPage && <button type="button" className="sm-more" disabled={list.isFetchingNextPage} aria-busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Show 100 more</button>}
         </>
       )}
