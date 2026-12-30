@@ -53606,9 +53606,7 @@
       "default": 12,
       "enum": [
        6,
-       10,
        12,
-       20,
        24
       ],
       "title": "Passages",
@@ -53796,9 +53794,7 @@
       "default": 12,
       "enum": [
        6,
-       10,
        12,
-       20,
        24
       ],
       "title": "Passages",

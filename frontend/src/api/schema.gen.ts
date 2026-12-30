@@ -35295,7 +35295,7 @@ export interface components {
              * @default 12
              * @enum {integer}
              */
-            passages: 6 | 10 | 12 | 20 | 24;
+            passages: 6 | 12 | 24;
             /** Profile */
             profile?: string | null;
             /**
@@ -35362,7 +35362,7 @@ export interface components {
              * @default 12
              * @enum {integer}
              */
-            passages: 6 | 10 | 12 | 20 | 24;
+            passages: 6 | 12 | 24;
             /** Regions */
             regions?: string[];
             /** Reported Revenue */

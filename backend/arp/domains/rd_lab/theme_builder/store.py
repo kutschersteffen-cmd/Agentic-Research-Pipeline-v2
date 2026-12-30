@@ -52,7 +52,7 @@ class RunSettings(BaseModel):
     industry_codes: list[Division] = Field(default_factory=list)
     without_code: bool = True  # with a filter on codes, companies without a code pass
     search_words: bool = True  # false: the model also reads companies whose report holds none of the search words
-    passages: Literal[6, 10, 12, 20, 24] = 12  # passages the model gets per activity
+    passages: Literal[6, 12, 24] = 12  # passages the model gets per activity
     reported_revenue: bool | None = None  # null: the setting `theme_revenue_share_enabled`
     company_reading: bool = True  # also read revenue share, risks and opportunities
     link_types: bool = True  # also name how each company is linked to the theme: one more model call per company
