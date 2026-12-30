@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from arp.core.auth import Principal
 from arp.core.errors import ClientInputError
 from arp.core.gics import sector_name
+from arp.core.isin import isin_is_valid
 from arp.core.regions import country_name
 from arp.db.change_journal import recording
 from arp.db.companies import lookup, normalise_identifier
@@ -29,7 +30,6 @@ from arp.domains.data_hub.states import matching
 from arp.domains.data_hub.states.held import HeldSecurity, finder_for, securities_in, snapshots_in_use
 from arp.domains.data_hub.states.picture import picture_now
 from arp.domains.data_hub.states.twins import name_key
-from arp.holdings.validate import isin_is_valid
 from arp.schemas.issuer import lei_is_valid
 
 CREATED, IDENTIFIER = "company", "identifier"

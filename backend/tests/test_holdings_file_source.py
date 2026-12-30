@@ -5,8 +5,9 @@ from datetime import date
 import openpyxl
 import pytest
 
+from arp.core.isin import isin_is_valid
 from arp.holdings.file_source import Mapping, file_ref, load_mapping, read_rows, template
-from arp.holdings.validate import RowError, isin_is_valid, validate
+from arp.holdings.validate import RowError, validate
 from arp.schemas.issuer import lei_is_valid
 
 DEFAULT = load_mapping("default")

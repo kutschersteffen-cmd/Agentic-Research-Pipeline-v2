@@ -12,8 +12,8 @@ from pydantic import BaseModel
 
 from arp.config import Settings
 from arp.core.atomic_io import atomic_write_text
+from arp.core.months import previous_month_end
 from arp.db.runs import RunStore
-from arp.holdings.intake import previous_month_end
 from arp.platform.interval_scheduler import ConfigStore, IntervalScheduler
 from arp.schemas.review import field_item_key, period_key
 

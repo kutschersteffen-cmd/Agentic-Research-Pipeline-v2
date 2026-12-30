@@ -113,7 +113,7 @@ def test_record_main_answers_fixture_w(fixture_w):
 
 @pytest.mark.skipif(not RECORD, reason="records the main answers; set ARP_RECORD_MAIN_ANSWERS=1")
 def test_record_main_monthly_run(store_s, monkeypatch):
-    from arp.portfolio import monthly_run
+    from arp.domains.stewardiq import monthly_run
     seen: dict = {}
     real_from_portfolio = monthly_run.from_portfolio
 
@@ -432,7 +432,7 @@ def test_new_folders_rebuild(store_s, logs, monkeypatch, tmp_path, pg):
 
 def test_the_monthly_run_is_unchanged(store_s, monkeypatch):
     # AC-41
-    from arp.portfolio import monthly_run
+    from arp.domains.stewardiq import monthly_run
 
     house.house_universe()  # a kept build of the latest date exists
     seen: dict = {}
