@@ -59,9 +59,6 @@ class LinksMachine(RuleBasedStateMachine):
     def ratings(self) -> list:
         return sorted((c, r["rating"]) for c, r in self.rows().items())
 
-    def list_state(self) -> str:
-        return self.env.call("GET", at(self.state))["ratings"]["state"]
-
     @rule(decision=st.sampled_from(["belongs", "left_out", "open"]))
     def decide(self, decision):
         if self.post(ANA, "/companies/E/assignment", {"decision": decision}).status_code == 200 and self.snapshot is None:
@@ -129,16 +126,12 @@ class LinksMachine(RuleBasedStateMachine):
             assert self.ratings() == self.snapshot, f"TW11: the submitted list changed: {self.ratings()} is not {self.snapshot}"
 
     @invariant()
-    def a_draft_holds_the_level_a_correction_that_stands_gives_and_else_what_the_chosen_links_give(self):
-        if self.snapshot is None and self.list_state() == "draft":
-            shown = {c: r for c, r in self.ratings() if c in BASE}
-            expected = {c: self.standing.get(c) or counted(c, self.applied) for c in BASE}
+    def a_draft_holds_what_people_decided_and_corrected_and_else_what_the_chosen_links_give(self):
+        if self.snapshot is None:  # then the list is a draft: only a submit that succeeds ends that
+            rows = self.rows()
+            shown, expected = {c: rows[c]["rating"] for c in BASE}, {c: self.standing.get(c) or counted(c, self.applied) for c in BASE}
             assert shown == expected, f"TW12: {shown} is not {expected} (applied: {self.applied})"
-
-    @invariant()
-    def what_a_person_decided_stands_whatever_links_are_chosen(self):
-        if self.snapshot is None and self.list_state() == "draft":
-            fifth = self.rows()["E"]
+            fifth = rows["E"]
             assert (fifth["decision"], fifth["left_out_by_link"]) == (self.decision, False), f"TW11: {fifth['decision']} is not what a person decided: {self.decision}"
             if self.decision in DECIDED:
                 assert fifth["rating"] == DECIDED[self.decision], f"TW11: the decided company is {fifth['rating']} with {self.applied}"
@@ -146,5 +139,6 @@ class LinksMachine(RuleBasedStateMachine):
 
 def test_theme_lab_links(six):  # noqa: F811
     # No shrinking: each example runs the real API on Postgres, so shrinking a failure would run past the 300 s test timeout and hide the assertion.
-    profile = settings(settings.get_profile("state-models"), phases=[p for p in settings.get_profile("state-models").phases if p is not Phase.shrink])
+    # 40 sequences, not 60: the test took 250 to 300 s in CI, at the limit of 300 s, and a timeout there fails any backend run. All four planted bugs are still caught.
+    profile = settings(settings.get_profile("state-models"), max_examples=40, phases=[p for p in settings.get_profile("state-models").phases if p is not Phase.shrink])
     run_state_machine_as_test(lambda: LinksMachine(six), settings=profile)
