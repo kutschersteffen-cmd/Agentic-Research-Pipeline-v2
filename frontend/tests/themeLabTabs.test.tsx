@@ -6,6 +6,10 @@ import type { ThemeState } from "../src/pages/theme-builder/themeApi";
 const theme = (next_step: ThemeState["next_step"], unclear = 0) => ({ taxonomy_id: "t 1", version: 2, next_step, ratings: { unclear } }) as unknown as ThemeState;
 
 describe("a tab that is not built yet", () => {
+  it("keeps Review, which is built, whatever is still to decide", () => {
+    expect(resolveTab("review", theme("review", 2))).toBe("review");
+    expect(resolveTab("review", theme("review", 0))).toBe("review");
+  });
   it("sends Changes to Search and Delivery to Result", () => {
     expect(resolveTab("changes", theme("changes"))).toBe("search");
     expect(resolveTab("delivery", theme("delivery"))).toBe("result");
