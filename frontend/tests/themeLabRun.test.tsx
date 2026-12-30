@@ -134,7 +134,7 @@ describe("the tab Run", () => {
     expect(table.getAllByRole("row")).toHaveLength(3);
     expect(table.getAllByText("1200 in · 80 out")).toHaveLength(2);
     expect(table.getAllByText("gemini-3.8-flash")).toHaveLength(2);
-    fireEvent.click(table.getByRole("button", { name: /Open the call for Company 0/ }));
+    fireEvent.click(table.getAllByText("gemini-3.8-flash")[0]); // a click anywhere in the row opens the call
     expect(await screen.findByText(/Is it electrolysers\?/)).toBeTruthy();
   });
   it("lists all runs of the list, the newer first (AC-81)", async () => {
