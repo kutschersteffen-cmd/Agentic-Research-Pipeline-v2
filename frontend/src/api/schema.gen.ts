@@ -15432,7 +15432,7 @@ export interface paths {
         put?: never;
         /**
          * Approve
-         * @description Approves the theme, then generates and releases its schema.
+         * @description Approves the theme, then saves its schema as a draft; an approver releases it on the Theme Machine.
          */
         post: operations["approve_api_theme_builder_themes__taxonomy_id___version__approve_post"];
         delete?: never;
@@ -15835,6 +15835,50 @@ export interface paths {
          * @description The released schema; for a theme that was approved before themes got one, it is generated now.
          */
         post: operations["build_schema_api_theme_builder_themes__taxonomy_id___version__schema_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Schema Draft
+         * @description The newest schema of the theme in four groups of values, with what is on for all activities and for each one.
+         */
+        get: operations["get_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_get"];
+        /**
+         * Change Schema Draft
+         * @description One change to the draft, saved at once: a preset, values for all activities, values or a reset for one, or the source.
+         */
+        put: operations["change_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Schema Draft
+         * @description Goes back to the newest approved version of the schema.
+         */
+        post: operations["discard_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_discard_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25231,6 +25275,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SchemaDraftDiscard */
+        SchemaDraftDiscard: {
+            /** Choice Version */
+            choice_version: number;
+        };
         /** SendBackIn */
         SendBackIn: {
             /** Reason */
@@ -27459,6 +27508,15 @@ export interface components {
          * @enum {string}
          */
         SourceKind: "extraction" | "provider" | "xbrl" | "manual";
+        /** CopiedFrom */
+        CopiedFrom: {
+            /** Name */
+            name: string;
+            /** Schema Id */
+            schema_id: string;
+            /** Version */
+            version: number;
+        };
         /**
          * Body
          * @description What a person writes: 1 to 5 ways as text, the scope the inputs must fit, and the group list that `shares` sorts the parts into.
@@ -34831,7 +34889,7 @@ export interface components {
              * Next Step
              * @enum {string}
              */
-            next_step: "graph" | "activities" | "schema" | "companies" | "results";
+            next_step: "graph" | "activities" | "schema" | "machine" | "companies" | "results";
             /** Next Text */
             next_text: string;
             /** Not In Theme */
@@ -34848,6 +34906,7 @@ export interface components {
             /** Run Id */
             run_id?: string | null;
             run_status?: components["schemas"]["JobStatus"] | null;
+            schema?: components["schemas"]["SchemaSummary"];
             /** Signal Id */
             signal_id?: string | null;
             /** Sources */
@@ -35237,6 +35296,152 @@ export interface components {
             theme_name: string;
             /** Version */
             version: number | null;
+        };
+        /** DraftActivity */
+        DraftActivity: {
+            /** Activity Id */
+            activity_id: string;
+            /** Name */
+            name: string;
+            /** Values */
+            values: components["schemas"]["DraftValue"][];
+        };
+        /** DraftApproved */
+        DraftApproved: {
+            /** Released At */
+            released_at: string | null;
+            /** Released By */
+            released_by: string | null;
+            /** Version */
+            version: number;
+        };
+        /** DraftForAll */
+        DraftForAll: {
+            /** Differs */
+            differs: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** On */
+            on: boolean;
+        };
+        /** DraftGroup */
+        DraftGroup: {
+            /** Activities */
+            activities: components["schemas"]["DraftActivity"][];
+            /** For All */
+            for_all: components["schemas"]["DraftForAll"][];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Question */
+            question: string;
+            /**
+             * Values
+             * @description Group `copied` only: the values of the schema they are taken from.
+             */
+            values?: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** DraftOwn */
+        DraftOwn: {
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** On */
+            on: boolean;
+            /** Rules */
+            rules: number;
+            /** Type */
+            type: string;
+        };
+        /** DraftValue */
+        DraftValue: {
+            /** Changed Here */
+            changed_here: boolean;
+            /** Field Id */
+            field_id: string;
+            /** Key */
+            key: string;
+            /** Meaning */
+            meaning: string;
+            /** Name */
+            name: string;
+            /** On */
+            on: boolean;
+            /** Only Here */
+            only_here: boolean;
+            /** Rules */
+            rules: number;
+            /** Type */
+            type: string;
+        };
+        /** SchemaDraftChange */
+        SchemaDraftChange: {
+            /** Activity */
+            activity?: string | null;
+            /** All */
+            all?: {
+                [key: string]: boolean;
+            } | null;
+            base: components["schemas"]["DataPointSchema"];
+            /** Choice Version */
+            choice_version: number;
+            /** Preset */
+            preset?: ("recommended" | "today" | "all" | "none") | null;
+            /** Reset */
+            reset?: boolean | null;
+            /** Schema Id */
+            schema_id?: string | null;
+            /** Source */
+            source?: ("graph" | "schema") | null;
+            /** Values */
+            values?: {
+                [key: string]: boolean;
+            } | null;
+            /** Version */
+            version?: number | null;
+        };
+        /** SchemaDraftView */
+        SchemaDraftView: {
+            approved: components["schemas"]["DraftApproved"] | null;
+            /** Choice Version */
+            choice_version: number;
+            copied_from: components["schemas"]["CopiedFrom"] | null;
+            /** Groups */
+            groups: components["schemas"]["DraftGroup"][];
+            /** Other */
+            other: components["schemas"]["DraftOwn"][];
+            /** Own */
+            own: {
+                [key: string]: components["schemas"]["DraftOwn"][];
+            };
+            /** Preset */
+            preset: ("recommended" | "today" | "all" | "none") | null;
+            schema: components["schemas"]["DataPointSchema"];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "graph" | "schema";
+        };
+        /**
+         * SchemaSummary
+         * @description Where the schema of a theme stands, on `ThemeState`.
+         */
+        SchemaSummary: {
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved By */
+            approved_by?: string | null;
+            /** Approved Version */
+            approved_version?: number | null;
+            /** Draft Version */
+            draft_version?: number | null;
         };
         /** StageCompany */
         StageCompany: {
@@ -79295,6 +79500,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaDraftView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaDraftChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaDraftView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaDraftDiscard"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaDraftView"];
                 };
             };
             /** @description Validation Error */

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { useEffect } from "react";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
-import type { ThemeRef } from "./address";
+import type { Step, ThemeRef } from "./address";
 
 type Schemas = components["schemas"];
 export type ThemeState = Schemas["ThemeState"];
@@ -34,6 +34,8 @@ const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
 /** What the theme is about, without a note that only names an internal file. */
 export const aboutOf = (s: ThemeState): string => (s.description.includes("tests/golden/") ? "" : s.description);
+/** The page to open next; the Theme Machine page does not exist yet, its schema part is the Schema step. */
+export const nextStepOf = (s: ThemeState): Step => (s.next_step === "machine" ? "schema" : s.next_step);
 export const refOf = (s: ThemeState): ThemeRef => ({ taxonomyId: s.taxonomy_id, version: s.version });
 
 const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status === "pending";
@@ -170,6 +172,14 @@ export const decideBox = async (t: ThemeRef, nodeId: string, decision: "approve"
 
 export const buildSchema = async (t: ThemeRef) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema", { params: at(t) }));
+
+/** Releases the draft of the theme's schema, the version the page shows (the server refuses when it was changed since). */
+export const approveSchema = async (t: ThemeRef) => {
+  const { schema } = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft", { params: at(t) }));
+  return unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/release", {
+    params: { path: { schema_id: schema.schema_id!, version: schema.version! } }, body: { expected: schema },
+  }));
+};
 
 export const chooseCompanies = async (t: ThemeRef, body: CompanyScope) =>
   unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body }));

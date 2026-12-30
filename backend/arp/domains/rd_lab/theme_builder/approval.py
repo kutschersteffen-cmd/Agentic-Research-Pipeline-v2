@@ -13,6 +13,7 @@ from arp.db.fields import SchemaRegistry
 from arp.db.postgres_models import ThemeGraphEdgeModel, ThemeGraphNodeModel, ThemeKnowledgeEntryModel
 from arp.db.session import transaction
 from arp.domains.rd_lab.governance import GovernanceError
+from arp.domains.rd_lab.theme_builder import schema_draft
 from arp.domains.rd_lab.theme_builder.describe import require_editable
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, SignOff
 from arp.domains.rd_lab.theme_graph import Conflict, Invalid, NotFound, in_graph, read_graph_or_empty, require_writable
@@ -192,7 +193,8 @@ def _approved_activities(taxonomy: Taxonomy, not_in_theme: list[str]) -> list[Ac
 
 
 def ensure_schema(taxonomy: Taxonomy, registry: SchemaRegistry, user: str) -> DataPointSchema:
-    """The released schema of an approved version; generated from its activities and graph and released when there is none."""
+    """The released schema of an approved version. A theme approved before themes got a schema, or one whose schema is a draft from
+    the catalogue, gets one generated and released; a draft with a stored choice waits for its approval on the Theme Machine."""
     if taxonomy.status != TaxonomyStatus.RATIFIED:
         raise Conflict("The theme is not approved yet, so there is no schema.")
     schema_id = schema_id_for(taxonomy.taxonomy_id, taxonomy.version)
@@ -204,6 +206,9 @@ def ensure_schema(taxonomy: Taxonomy, registry: SchemaRegistry, user: str) -> Da
         draft = registry.get(schema_id)  # one that was generated or edited, but not released
     except KeyError:
         draft = registry.save(build_taxonomy_schema(taxonomy, graph_words(taxonomy)))
+    else:
+        if schema_draft.has_choice(registry, taxonomy):
+            raise Conflict(schema_draft.NOT_APPROVED)
     return registry.release(draft.schema_id, draft.version, released_by=user)
 
 
@@ -217,5 +222,5 @@ def approve_theme(
     taxonomies.replace_draft(taxonomy.taxonomy_id, taxonomy.version, taxonomy.name, theme)
     approved = taxonomies.ratify(taxonomy.taxonomy_id, taxonomy.version, user)
     builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "sign_off", SignOff(submitted_by=r.sign_off.submitted_by)))
-    ensure_schema(approved, registry, user)
+    schema_draft.start_draft(taxonomies, registry, approved)  # a person with the role approver releases it on the Theme Machine
     return approved

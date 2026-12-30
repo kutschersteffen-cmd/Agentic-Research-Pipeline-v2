@@ -106,6 +106,11 @@ def _content(schema: DataPointSchema) -> dict:
     return content
 
 
+def same_content(a: DataPointSchema, b: DataPointSchema) -> bool:
+    """Whether two schemas hold the same content, whatever their version numbers and release state are."""
+    return _content(a) == _content(b)
+
+
 def _released_rows(s: Session, schema: DataPointSchema) -> dict[tuple[str, int], m.FieldDefinition]:
     keys = {(f.field_id, f.version) for f in schema.fields}
     return {(r.field_id, r.version): r for r in s.scalars(
@@ -333,6 +338,20 @@ class SchemaRegistry:
             _check_released_rows(s, saved)
             self._write(s, saved)
             return saved
+
+    def delete_draft(self, schema_id: str, version: int) -> bool:
+        """Deletes a version that is not released and that no run or trial has used; False when it is kept. Its field versions stay registered."""
+        with transaction(self.dsn) as s:
+            s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
+            row = s.get(m.DataSchema, (schema_id, int(version)))
+            if row is None:
+                return False
+            schema = DataPointSchema.model_validate(row.body)
+            if schema.release_flag or _used_by_a_run(s, schema):
+                return False
+            s.execute(delete(m.DataSchemaField).where(m.DataSchemaField.schema_id == schema_id, m.DataSchemaField.schema_version == int(version)))
+            s.delete(row)
+            return True
 
     def _before(self, s: Session, schema: DataPointSchema) -> DataPointSchema | None:
         """The stored version just below `schema`, None for a first version."""

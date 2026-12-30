@@ -3,7 +3,7 @@ import { useRadar } from "../../lib/useRadar";
 import { ScreenHead } from "../../components/ScreenHead";
 import { graphHref, overviewHref, stepHref } from "./address";
 import { ListWindow, Loading, Section, StatusPill } from "./parts";
-import { refOf, useThemes, type ThemeState } from "./themeApi";
+import { nextStepOf, refOf, useThemes, type ThemeState } from "./themeApi";
 import { Icon } from "../../components/Icon";
 import { LoadError } from "../../components/LoadError";
 
@@ -34,7 +34,7 @@ export function ThemesRadar() {
                   <tr key={`${t.taxonomy_id}/${t.version}`}>
                     <td><a href={overviewHref(refOf(t))}>{nameIn(themes.data, t)}</a></td>
                     <td><StatusPill theme={t} /></td>
-                    <td><a className={t.new_filings ? "tb-warn" : undefined} href={stepHref(t.next_step, refOf(t))}>{t.next_text}</a></td>
+                    <td><a className={t.new_filings ? "tb-warn" : undefined} href={stepHref(nextStepOf(t), refOf(t))}>{t.next_text}</a></td>
                   </tr>
                 ))}
               </tbody>

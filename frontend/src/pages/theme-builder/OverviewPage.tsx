@@ -6,7 +6,7 @@ import { GraphWithPanel } from "./GraphStep";
 import { Failure, ListWindow, Loading, Note, Section, StatusPill, StepPage, count } from "./parts";
 import { RatingCells, RatingHeads, ReviewTag, TIERS, ratingCounts } from "./RatingCells";
 import { byActivity, splitName } from "./SchemaStep";
-import { aboutOf, refOf, useCompanyList, useCompanySources, useRatings, useSchema, useThemes, type CompanyRating, type ThemeState } from "./themeApi";
+import { aboutOf, nextStepOf, refOf, useCompanyList, useCompanySources, useRatings, useSchema, useThemes, type CompanyRating, type ThemeState } from "./themeApi";
 
 /** Everything about one theme on one page: where it stands, its graph, what a run looks for, the companies and their ratings, and the sources. */
 export function OverviewPage({ theme }: { theme: ThemeState | null }) {
@@ -20,7 +20,7 @@ export function OverviewPage({ theme }: { theme: ThemeState | null }) {
   const ref = refOf(theme);
   const approved = theme.status === "approved";
   return (
-    <StepPage title="Overview" theme={theme} intro={aboutOf(theme)} actions={<a className="button-link" href={stepHref(theme.next_step, ref)}>Next step: {STEPS.find(([id]) => id === theme.next_step)?.[1]}</a>}>
+    <StepPage title="Overview" theme={theme} intro={aboutOf(theme)} actions={<a className="button-link" href={stepHref(nextStepOf(theme), ref)}>Next step: {STEPS.find(([id]) => id === nextStepOf(theme))?.[1]}</a>}>
       <Stand theme={theme} />
       {theme.boxes > 0 && <Section title="Graph"><GraphWithPanel of={ref} /></Section>}
       <Section title="What belongs to it and what does not"><Activities rows={activitiesOf(theme)} /></Section>
