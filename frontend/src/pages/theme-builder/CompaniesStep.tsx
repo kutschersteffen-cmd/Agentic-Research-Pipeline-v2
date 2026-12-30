@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
@@ -61,18 +61,28 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
   const ratings = useRatings(ref, theme.ratings.submission);
   const { picked, pick, close } = usePick<Row>();
   const [applied, setApplied] = useState(false);
+  // A choice made while another is saved waits and goes out after it, in the same run; the buttons meanwhile show both, so none is lost.
+  const [queued, setQueued] = useState<Partial<CompanyScope> | null>(null);
+  const waiting = useRef<Partial<CompanyScope> | null>(null);
   const choose = useThemeAction(async (patch: Partial<CompanyScope>) => {
-    const next = await chooseCompanies(ref, { ...list.data!.scope, ...patch });
+    let next = await chooseCompanies(ref, { ...list.data!.scope, ...patch });
+    while (waiting.current) {
+      const later = waiting.current;
+      waiting.current = null;
+      next = await chooseCompanies(ref, { ...next.scope, ...later });
+    }
     qc.setQueryData(["theme-builder", "companies", ref.taxonomyId, ref.version], next); // the buttons answer at once, the refetch confirms
     return next;
-  }, () => setApplied(false));
-  // A choice made while another is saved waits and goes out after it; the buttons meanwhile show both, so none is lost.
-  const [queued, setQueued] = useState<Partial<CompanyScope> | null>(null);
-  useEffect(() => { if (queued && !choose.isPending) { choose.mutate(queued); setQueued(null); } }, [queued, choose]);
+  }, () => { setApplied(false); setQueued(null); });
+  const change = (patch: Partial<CompanyScope>) => {
+    if (!choose.isPending) { waiting.current = null; setQueued(null); choose.mutate(patch); return; }
+    waiting.current = { ...waiting.current, ...patch };
+    setQueued((q) => ({ ...q, ...patch }));
+  };
   const start = useThemeAction((ids: string[]) => startRun(ref, ids), onStarted);
   const apply = useThemeAction(() => applyFilters(ref), () => setApplied(true));
   const saved = list.data?.scope as FullScope | undefined;
-  const scope = saved && { ...saved, ...(choose.isPending ? choose.variables : null), ...queued };
+  const scope = saved && { ...saved, ...(choose.isPending ? { ...choose.variables, ...queued } : null) };
   const toRead = (list.data?.rows ?? []).filter((r) => r.action === "read").map((r) => r.company_id);
   const locked = theme.ratings.state === "in_review";
   const applying = toRead.length === 0 && !!list.data?.filters_changed;
@@ -95,7 +105,7 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       {list.data && scope && (
         <>
           <SavedSelects theme={theme} scope={scope} disabled={!canEdit} busy={busy} onLoaded={() => setApplied(false)} />
-          <SettingsTable key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} noSearchWord={noSearchWord} onChange={(patch) => (choose.isPending || queued ? setQueued({ ...queued, ...patch }) : choose.mutate(patch))} />
+          <SettingsTable key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} noSearchWord={noSearchWord} onChange={change} />
           <SaveBar theme={theme} scope={scope} disabled={!canEdit} />
         </>
       )}
