@@ -64,11 +64,11 @@ def test_isin_normalised(pg):
 
 def test_registry_company_gets_a_row_from_name(pg):
     with transaction(pg) as s:
-        ensure_universe_company(s, "C9", name="Nine")
+        nine = ensure_universe_company(s, "C9", name="Nine")
     report = intake_engagements(_batch(company_id="C9", company_name="Nine plc"), pg, "api")
     assert (report.created, report.rejected) == (3, [])  # company row, engagement, objective
     with transaction(pg) as s:
-        assert s.get(StwCompanyModel, "C9").name == "Nine plc"
+        assert s.get(StwCompanyModel, str(nine)).name == "Nine plc"
 
 
 @pytest.mark.parametrize("field", ["follows_external_id", "engagement_external_id"])

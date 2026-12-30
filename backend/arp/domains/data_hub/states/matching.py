@@ -10,15 +10,14 @@ from dataclasses import dataclass, field
 from itertools import combinations
 from uuid import UUID
 
-from sqlalchemy import delete, exists, select, text, update
+from sqlalchemy import delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
-from arp.db.companies import normalise_identifier
 from arp.db.company_merge import merged_into
 from arp.db.models import Company, CompanyIdentifier, IdScheme
-from arp.db.postgres_models import CompanyModel, HoldingModel, SecurityModel, SecurityResolutionModel
+from arp.db.postgres_models import HoldingModel, SecurityModel, SecurityResolutionModel
 from arp.db.session import transaction
 from arp.domains.data_hub.states.store import documents, refuse_while_writing
 from arp.domains.data_hub.states.twins import Pair
@@ -76,9 +75,8 @@ def set_aside(session: Session, security_ids: list[str], by: str) -> None:
 
 
 def link_security(session: Session, security_id: str, company_id: UUID) -> None:
-    """Writes the company on the security, its resolution and its holdings rows: the registry id, and the older text id
-    that observations and Ask ARP go by."""
-    key = text_key(session, company_id)
+    """Writes the company on the security, its resolution and its holdings rows."""
+    key = str(company_id)
     session.execute(update(SecurityModel).where(SecurityModel.security_id == security_id).values(company_uuid=company_id, company_id=key))
     resolved = {"company_id": key, "company_uuid": company_id, "confidence": 1.0, "method": "manual", "needs_review": False, "resolved_at": now_iso()}
     session.execute(insert(SecurityResolutionModel).values(security_id=security_id, **resolved)
@@ -101,35 +99,11 @@ def unlink_security(session: Session, security_id: str, company_id: UUID) -> Non
     session.execute(update(h).where(h.security_id == security_id, h.company_id == company_id).values(company_id=None))
 
 
-def text_key(session: Session, company_id: UUID) -> str:
-    return text_keys(session, {company_id})[company_id]
-
-
-def text_keys(session: Session, company_ids: set[UUID]) -> dict[UUID, str]:
-    """Each company's id in `legacy_companies`, its oldest one; a company without a row there gets one under its registry id."""
-    rows = session.execute(text("""
-        SELECT DISTINCT ON (ci.company_id) ci.company_id, lc.company_id FROM company_identifiers ci
-        JOIN legacy_companies lc ON upper(regexp_replace(lc.company_id, '\\s', '', 'g')) = ci.value
-        WHERE ci.company_id = ANY(:ids) AND ci.scheme = 'UNIVERSE' AND ci.valid_to IS NULL ORDER BY ci.company_id, ci.id"""),
-        {"ids": list(company_ids)})  # fmt: skip
-    known = {company_id: key for company_id, key in rows}
-    return {company_id: known.get(company_id) or _add_text_key(session, company_id) for company_id in company_ids}
-
-
-def _add_text_key(session: Session, company_id: UUID) -> str:
-    company, key = session.get_one(Company, company_id), str(company_id)
-    session.add(CompanyModel(company_id=key, name=company.name, country=company.country, sector=company.sector, isic_code=company.isic_code))
-    session.add(CompanyIdentifier(company_id=company_id, scheme=str(IdScheme.UNIVERSE), value=normalise_identifier(IdScheme.UNIVERSE, key)))
-    session.flush()
-    return key
-
-
 def decided_companies(dsn: str) -> dict[str, KnownCompany | None]:
     """What people decided, by security id, as the intake takes it; None: set aside."""
     with transaction(dsn) as session:
         found = read_matches(session)
-        keys = text_keys(session, set(found.companies.values()))
-        known = {security_id: KnownCompany(keys[company_id], company_id) for security_id, company_id in found.companies.items()}
+        known = {security_id: KnownCompany(str(company_id), company_id) for security_id, company_id in found.companies.items()}
         return {**known, **dict.fromkeys(found.set_aside)}
 
 

@@ -33,7 +33,7 @@ CARL = Principal(user_id="u_carl", name="Carl", role="approver", roles=["holding
 PEOPLE = st.sampled_from([APPROVER, CARL, ALONE])
 PRIVATE = isin(5)  # no company until somebody matches it
 TABLES = ("change_journal", "data_changes", "app_documents", "app_log_rows", "jobs", "holdings", "security_resolutions", "securities", "portfolio_observations",
-          "portfolios", "company_facts", "field_observations", "company_identifiers", "companies", "legacy_companies")
+          "portfolios", "company_facts", "field_observations", "company_identifiers", "companies")
 TOMORROW = "2999-01-01"
 FILES = {
     "all": holdings_file(P1=[(SIEMENS, "Siemens", 70), (SAP, "SAP", 30)], P2=[(SAP, "SAP", 100)]),

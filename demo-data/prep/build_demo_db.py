@@ -433,14 +433,13 @@ def dedupe_documents() -> str:
 
 def drop_fund_positions() -> str:
     """MSCI EM's holdings file lists two other index funds (Xtrackers MSCI China A and MSCI Brazil) as positions. The
-    demo shows no fund of the bank's own group, so they go: their holdings rows, securities and legacy company rows."""
+    demo shows no fund of the bank's own group, so they go: their holdings rows and securities."""
     out = psql("with s as (select security_id, company_id from securities where name ilike '%xtrackers%'), "
                "h as (delete from holdings where security_id in (select security_id from s) returning 1), "
                "d as (delete from securities where security_id in (select security_id from s) returning company_id) "
                "select (select count(*) from h) || ' ' || (select count(*) from d)")
     held, secs = out.split()
-    legacy = psql("with d as (delete from legacy_companies where name ilike '%xtrackers%' returning 1) select count(*) from d")
-    return f"{held} holdings rows, {secs} securities and {legacy} legacy company rows of Xtrackers funds removed"
+    return f"{held} holdings rows and {secs} securities of Xtrackers funds removed"
 
 
 def risk_facts() -> str:

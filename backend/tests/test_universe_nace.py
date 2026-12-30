@@ -89,11 +89,13 @@ def test_blank_codes_are_none(env):
 
 
 @pytest.mark.skipif(not os.environ.get("ARP_TEST_POSTGRES_DSN"), reason="ARP_TEST_POSTGRES_DSN not set")
-def test_postgres_round_trip(pg, tmp_path):
+def test_the_codes_of_the_security_master_are_read_back(pg, tmp_path):
+    from arp.storage.issuer_sectors import IssuerSectorStore
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
-    store = PostgresPortfolioStore(pg)
-    store.save_company(CompanyRef(company_id="x", name="X", nace_code="07.29", nace_rev="2.1", gics_code="55101010"))
+    store = PostgresPortfolioStore(pg, IssuerSectorStore(pg))
+    store.save_company(CompanyRef(company_id="x", name="X"))
+    IssuerSectorStore(pg).replace({"x": {"nace_code": "07.29", "nace_rev": "2.1", "gics_code": "55101010"}})
     got = store.get_company("x")
     assert (got.nace_code, got.nace_rev, got.gics_code) == ("07.29", "2.1", "55101010")
 

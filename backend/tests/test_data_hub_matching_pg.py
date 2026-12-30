@@ -10,7 +10,7 @@ from sqlalchemy import select
 from arp.db.companies import merge
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company, CompanyIdentifier
-from arp.db.postgres_models import CompanyModel, HoldingModel, SecurityModel, SecurityResolutionModel
+from arp.db.postgres_models import HoldingModel, SecurityModel, SecurityResolutionModel
 from arp.db.session import transaction
 from arp.domains.data_hub.states import matching
 
@@ -19,10 +19,10 @@ FUND, SHARE = "LU0000000001", "KR7000000002"
 
 @pytest.fixture
 def registry(pg):
-    """`old` has a row in `legacy_companies`, `new` has none; both securities are held without a company."""
+    """`old` has an older id, `new` has none; both securities are held without a company."""
     with transaction(pg) as s:
         old, new = Company(name="Alpha"), Company(name="Beta", country="Sweden")
-        s.add_all([old, new, CompanyModel(company_id="isin_old", name="Alpha")])
+        s.add_all([old, new])
         s.flush()
         s.add(CompanyIdentifier(company_id=old.id, scheme="UNIVERSE", value="ISIN_OLD"))
         for security_id in (FUND, SHARE):
@@ -44,20 +44,19 @@ def test_a_match_counts_on_the_security_and_its_holdings_at_once(registry):
     dsn, old, _ = registry
     with transaction(dsn) as s:
         matching.match(s, SHARE, old, "Ann")
-    assert _links(dsn, SHARE) == (old, "isin_old", "isin_old", {old})
+    assert _links(dsn, SHARE) == (old, str(old), str(old), {old})
     assert _links(dsn, FUND) == (None, None, None, {None})
     with transaction(dsn) as s:
         assert matching.read_matches(s).companies == {SHARE: old}
 
 
-def test_a_company_without_an_older_id_gets_one_only_once(registry):
+def test_two_securities_of_a_company_without_an_older_id(registry):
     dsn, _, new = registry
     with transaction(dsn) as s:
         matching.match(s, SHARE, new, "Ann")
         matching.match(s, FUND, new, "Ann")
     assert _links(dsn, SHARE) == (new, str(new), str(new), {new})
-    with transaction(dsn) as s:
-        assert [c.name for c in s.scalars(select(CompanyModel).where(CompanyModel.company_id == str(new)))] == ["Beta"]
+    assert _links(dsn, FUND) == (new, str(new), str(new), {new})
 
 
 def test_a_security_that_is_not_stored_yet_keeps_its_match_for_the_release(registry):

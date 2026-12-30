@@ -379,8 +379,8 @@ DROP TABLE IF EXISTS company_records, legacy_company_facts, document_registry, i
   engagement_commitments, engagement_issues;
 ```
 
-Keep `legacy_companies`: the portfolio store still reads company names,
-sectors and countries from it.
+Keep `legacy_companies_backup`: it holds the company ids used before revision
+`0056_one_company_id`, and the downgrade needs it.
 
 ## Running the app
 

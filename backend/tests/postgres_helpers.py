@@ -183,3 +183,14 @@ def seed_taxonomy_folder(dsn: str, folder) -> None:
         versions = sorted(taxonomy.glob("v*.json"), key=lambda p: int(p.stem[1:]))
         for path in versions:
             seed_taxonomy_json(dsn, taxonomy.name, json.loads(path.read_text()), int(path.stem[1:]))
+
+
+def registry_id(dsn: str, older_id: str) -> str:
+    """The company id portfolio values, securities and answers carry for a company a test saved as `older_id`."""
+    from sqlalchemy.orm import Session
+
+    from arp.db.companies import registry_ids
+    from arp.db.engine import get_engine
+
+    with Session(get_engine(dsn)) as session:
+        return str(registry_ids(session, [older_id])[older_id])

@@ -176,7 +176,7 @@ class HeldLine(NamedTuple):
 _HELD_SQL = text("""
 WITH held AS (
     SELECT h.portfolio_id, h.as_of_date, s.security_id, s.isin, s.asset_class, s.name,
-           COALESCE(h.company_id, s.company_uuid) AS company_id, COALESCE(s.company_id, rs.company_id) AS universe_key,
+           COALESCE(h.company_id, s.company_uuid, rs.company_uuid) AS company_id, COALESCE(s.company_id, rs.company_id) AS universe_key,
            COALESCE(h.market_value_eur, 0) AS market_value_eur
     FROM unnest(CAST(:portfolio_ids AS text[]), CAST(:dates AS text[])) AS snap(portfolio_id, as_of_date)
     JOIN holdings h ON h.portfolio_id = snap.portfolio_id AND h.as_of_date = snap.as_of_date AND h.kind = 'portfolio'
@@ -189,11 +189,10 @@ WITH held AS (
     GROUP BY portfolio_id, as_of_date, company_id, universe_key, CASE WHEN company_id IS NULL THEN security_id END
 )
 SELECT l.portfolio_id, l.as_of_date, l.company_id::text, l.universe_key, l.security_id, l.isin, l.asset_class,
-       COALESCE(co.name, lc.name, l.name), COALESCE(lc.sector, co.sector), COALESCE(lc.country, co.country),
+       COALESCE(co.name, l.name), co.sector, co.country,
        l.market_value_eur
 FROM lines l
 LEFT JOIN companies co ON co.id = l.company_id
-LEFT JOIN legacy_companies lc ON lc.company_id = l.universe_key
 """)
 
 

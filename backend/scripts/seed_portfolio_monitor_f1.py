@@ -1,6 +1,6 @@
 """Load fixture F1 of spec stewardiq-portfolio-monitor-design into ARP_POSTGRES_DSN, for evaluator runs and demos
 of the Portfolio Monitor without the demo pack. It EMPTIES these tables first (TRUNCATE ... CASCADE): holdings,
-securities, portfolios, legacy_companies, portfolio_observations, field_observations, stw_programme_assessments,
+securities, portfolios, portfolio_observations, field_observations, stw_programme_assessments,
 stw_programme_expectations, stw_engagements, stw_companies, companies. Never run it against a database whose data you want to keep.
 
 Usage (from backend/):  python scripts/seed_portfolio_monitor_f1.py --yes
@@ -13,11 +13,11 @@ import sys
 import uuid
 
 A, B, C = (str(uuid.UUID(int=i)) for i in (1, 2, 3))
-TABLES = ("holdings", "securities", "portfolios", "legacy_companies", "portfolio_observations", "field_observations", "stw_programme_assessments",
+TABLES = ("holdings", "securities", "portfolios", "portfolio_observations", "field_observations", "stw_programme_assessments",
           "stw_programme_expectations", "stw_engagements", "stw_companies", "companies")
 
 def observations_sql(*rows: tuple[str, str, float], source: str = "internal_api") -> str:
-    """One INSERT of `portfolio_observations` for `(universe key, field id, value)` rows (the climate data points)."""
+    """One INSERT of `portfolio_observations` for `(company id, field id, value)` rows (the climate data points)."""
     values = ", ".join(
         f"('{key}', '{field}', '2026-09-30', '{source}', '"
         + json.dumps({"company_id": key, "field_id": field, "field_name": field, "value": value,
@@ -30,10 +30,9 @@ F1_SQL = [
     f"INSERT INTO companies (id, name, sector, country) VALUES ('{A}', 'Alpha Power', 'Utilities', 'DE'),"
     f" ('{B}', 'Beta Steel', 'Materials', 'FR'), ('{C}', 'Gamma Soft', 'Information Technology', 'US')",
     "INSERT INTO portfolios (portfolio_id, name, tags) VALUES ('P1', 'Fund One', '{}'), ('P2', 'Fund Two', '{}')",
-    "INSERT INTO legacy_companies (company_id, name) VALUES ('alpha', 'Alpha Power'), ('beta', 'Beta Steel')",
     "INSERT INTO securities (security_id, name, asset_class, currency, company_id, company_uuid) VALUES"
-    f" ('A-EQ', 'A eq', 'equity', 'EUR', 'alpha', '{A}'), ('A-BD', 'A bd', 'corporate_bond', 'EUR', 'alpha', '{A}'),"
-    f" ('B-EQ', 'B eq', 'equity', 'EUR', 'beta', '{B}'), ('C-EQ', 'C eq', 'equity', 'EUR', NULL, '{C}')",
+    f" ('A-EQ', 'A eq', 'equity', 'EUR', '{A}', '{A}'), ('A-BD', 'A bd', 'corporate_bond', 'EUR', '{A}', '{A}'),"
+    f" ('B-EQ', 'B eq', 'equity', 'EUR', '{B}', '{B}'), ('C-EQ', 'C eq', 'equity', 'EUR', '{C}', '{C}')",
     "INSERT INTO holdings (kind, portfolio_id, security_id, as_of_date, market_value_eur) VALUES"
     " ('portfolio', 'P1', 'A-EQ', '2026-06-30', 999000000), ('portfolio', 'P1', 'A-EQ', '2026-09-30', 100000000),"
     " ('portfolio', 'P1', 'B-EQ', '2026-09-30', 50000000), ('portfolio', 'P2', 'A-BD', '2026-09-30', 20000000),"
@@ -53,10 +52,10 @@ F1_SQL = [
     f" ('{B}', 'financed_emissions_factor', 1, 'provider', 'found', 1.0)",
     # What the climate commands read: Alpha 500 and Beta 1,000 tCO2e per EUR m held, WACI 400 and 200; Gamma has none.
     observations_sql(
-        ("alpha", "climate_evic_eur_m", 1000), ("alpha", "climate_scope1_tco2e", 400000),
-        ("alpha", "climate_scope2_tco2e", 100000), ("alpha", "climate_carbon_intensity", 400),
-        ("beta", "climate_evic_eur_m", 500), ("beta", "climate_scope1_tco2e", 300000),
-        ("beta", "climate_scope2_tco2e", 200000), ("beta", "climate_carbon_intensity", 200),
+        (A, "climate_evic_eur_m", 1000), (A, "climate_scope1_tco2e", 400000),
+        (A, "climate_scope2_tco2e", 100000), (A, "climate_carbon_intensity", 400),
+        (B, "climate_evic_eur_m", 500), (B, "climate_scope1_tco2e", 300000),
+        (B, "climate_scope2_tco2e", 200000), (B, "climate_carbon_intensity", 200),
     ),
     f"INSERT INTO stw_companies (company_id, source, company_uuid) VALUES ('beta', 'test', '{B}')",
     "INSERT INTO stw_engagements (engagement_id, source, company_id, company_uuid, case_status)"

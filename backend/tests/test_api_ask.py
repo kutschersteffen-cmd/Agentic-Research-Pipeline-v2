@@ -18,6 +18,7 @@ from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.smart_search import SearchFilter
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.conftest import FakeLLMClient
+from tests.postgres_helpers import registry_id
 from tests.test_ask_transition_plan import old_run
 
 BMW_Q = "What is the exposure to BMW in our portfolio?"
@@ -49,7 +50,8 @@ def env(tmp_path, run_store, pg):
         settings_dep: lambda: settings, get_portfolio_store: lambda: store, get_run_store: lambda: run_store,
         get_llm_client: lambda: llm,
     })
-    yield {"client": TestClient(app), "llm": llm, "run_store": run_store, "settings": settings}
+    yield {"client": TestClient(app), "llm": llm, "run_store": run_store, "settings": settings,
+           "bmw": registry_id(pg, "bmw")}
     for dep in (settings_dep, get_portfolio_store, get_run_store, get_llm_client):
         app.dependency_overrides.pop(dep, None)
 
@@ -82,7 +84,7 @@ def test_portfolio_question_matches_ask_the_portfolio(env):  # AC-1
     for b in (body["portfolio"], expected):
         b["spec"].pop("analytic_id"), b["spec"].pop("created_at")  # a fresh id and timestamp on every call
     assert body["tool"] == "portfolio" and body["portfolio"] == expected
-    assert [row["market_value_eur"] for row in body["portfolio"]["result"]["rows"] if row["group_value"] == "bmw"] == [1234567.0]
+    assert [row["market_value_eur"] for row in body["portfolio"]["result"]["rows"] if row["group_value"] == env["bmw"]] == [1234567.0]
     assert body["answer_text"] == expected["answer_text"]
 
 

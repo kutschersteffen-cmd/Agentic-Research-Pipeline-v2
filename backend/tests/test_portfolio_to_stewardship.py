@@ -42,8 +42,7 @@ def test_held_companies_become_a_universe(tmp_path, pg):
     body = res.json()
     saved = json.loads(Path(body["path"]).read_text())
     assert len(saved) == body["company_count"] > 0
-    held = {c["company_id"] for c in saved}
-    assert held <= {c.company_id for c in store.list_companies()}
+    assert all(store.get_company(c["company_id"]) for c in saved)
 
 
 def _alert(company_id: str, category: AlertCategory, status: AlertStatus = AlertStatus.OPEN) -> Alert:

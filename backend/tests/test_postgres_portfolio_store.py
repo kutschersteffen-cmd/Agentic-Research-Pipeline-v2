@@ -37,10 +37,10 @@ def store(tmp_path):
     # Clean up so re-runs against the same scratch DB are repeatable.
     from sqlalchemy import delete
 
-    from arp.db.postgres_models import CompanyModel, HoldingModel, PortfolioModel, SecurityModel, SecurityResolutionModel
+    from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel, SecurityResolutionModel
 
     with pg._session() as session:
-        for model in (HoldingModel, SecurityResolutionModel, SecurityModel, CompanyModel, PortfolioModel):
+        for model in (HoldingModel, SecurityResolutionModel, SecurityModel, PortfolioModel):
             session.execute(delete(model))
         session.commit()
 
@@ -62,7 +62,7 @@ def test_save_portfolio_upserts_not_duplicates(store):
 
 
 def test_company_and_security_roundtrip(store):
-    store.save_company(CompanyRef(company_id="bmw", name="BMW AG", sector="Automobiles", country="DE"))
+    bmw = store.save_company(CompanyRef(company_id="bmw", name="BMW AG", sector="Automobiles", country="DE"))
     store.save_security(SecurityRef(security_id="DE0005190003", isin="DE0005190003", name="BMW", asset_class="equity", currency="EUR", company_id="bmw"))
 
     company = store.get_company("bmw")
@@ -71,8 +71,8 @@ def test_company_and_security_roundtrip(store):
 
     security = store.get_security("DE0005190003")
     assert security is not None
-    assert security.company_id == "bmw"
-    assert [c.company_id for c in store.list_companies()] == ["bmw"]
+    assert security.company_id == bmw
+    assert [c.company_id for c in store.list_companies()] == [bmw]
     assert [s.security_id for s in store.list_securities()] == ["DE0005190003"]
 
 

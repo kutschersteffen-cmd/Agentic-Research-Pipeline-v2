@@ -19,6 +19,7 @@ from typing import Literal
 import openpyxl
 from sqlalchemy.orm import Session
 
+from arp.db.companies import registry_ids
 from arp.db.fields import normalise_metric_code
 from arp.db.models import IdScheme, Licence
 from arp.db.providers import IngestReport, ProviderRow, ensure_source, ingest_rows, record_load
@@ -62,6 +63,11 @@ def load_esg_mapping(provider: str) -> Mapping:
     if not re.fullmatch(r"[A-Za-z0-9_-]+", provider) or not path.is_file():
         raise ValueError(f"unknown mapping provider: {provider!r}")
     return Mapping.model_validate(json.loads(path.read_text(encoding="utf-8")))
+
+
+def file_ids(raw: list[dict]) -> set[str]:
+    """The company ids of a file's rows, as `validate_esg` reads them."""
+    return {str(r["company_id"]).strip() for r in raw if not _blank(r.get("company_id"))}
 
 
 def validate_esg(raw: list[dict], *, month: str, known_company_ids: set[str], decimal: str = ".") -> ValidatedEsg:
@@ -180,8 +186,9 @@ def ingest_esg_bytes(store, data: bytes, filename: str, *, provider: str, month:
                                            detail=str(exc)[:200]))
         raise
     # registry companies, plus the issuers of uploaded holdings: those exist only as their security's resolution
-    securities, companies = portfolio_directories(store)
-    known = set(companies) | {s.company_id for s in securities.values() if s.company_id}
+    known = {s.company_id for s in portfolio_directories(store)[0].values() if s.company_id}
+    with transaction(store.dsn) as session:
+        known |= registry_ids(session, file_ids(raw)).keys()
     validated = validate_esg(raw, month=month, known_company_ids=known, decimal=mapping.decimal)
     return ingest_esg(store, validated, provider=provider, month=month, source_ref=source_ref)
 

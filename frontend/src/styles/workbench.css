@@ -170,9 +170,9 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 @media (min-width: 760px) {
   .co-list { table-layout: fixed; }
   .co-list th { width: 110px; }
-  .co-list th:nth-child(1) { width: 32%; }
+  .co-list th:nth-child(1) { width: 28%; }
   .co-list th:nth-child(2) { width: 24%; }
-  .co-list th:nth-child(3) { width: 90px; }
+  .co-list th:nth-child(3) { width: 130px; }
   .co-list th:last-child { width: auto; }
 }
 .co-table a:hover { text-decoration: underline; }

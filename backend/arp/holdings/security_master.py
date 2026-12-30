@@ -6,10 +6,13 @@ exact: an identifier the master holds resolves to its issuer, anything else is u
 from __future__ import annotations
 
 import hashlib
+from collections import defaultdict
 from datetime import date
 
 from arp.core.errors import ClientInputError
 from arp.core.isin import isin_is_valid
+from arp.db.companies import add_issuer_ids
+from arp.db.session import transaction
 from arp.db.source_loads import LoadRecord, record_load
 from arp.holdings.file_source import Mapping, read_rows
 from arp.holdings.validate import RowError, iso_date
@@ -151,6 +154,13 @@ def load(store, idmap: IdentifierMapStore, data: bytes, filename: str) -> dict:
         record_load(store, LoadRecord(kind="security_master", source_id="file", month=date.today().isoformat()[:7],
                                       status="failed", content_hash=digest, detail=f"{len(errors)} errors"))
         raise MasterRejected(errors or [RowError(None, None, "the file has no rows")])
+    issuers: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    today = date.today().isoformat()
+    for m in rows:
+        if (m.valid_from or today) <= today and (m.valid_to is None or today < m.valid_to):
+            issuers[m.issuer_key].append((m.scheme, m.value))
+    with transaction(store.dsn) as session:
+        add_issuer_ids(session, issuers)
     return write(store, idmap, rows, sectors, digest)
 
 

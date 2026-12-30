@@ -1,6 +1,7 @@
 """Value-chain links of companies on Fixture V (spec 2026-10-27-value-chain-links-overlays-design)."""
 
 import asyncio
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +9,8 @@ from typer.testing import CliRunner
 
 from arp.api.main import app
 from arp.cli import app as cli_app
+from arp.db.models import Company
+from arp.db.session import transaction
 from arp.platform.llm.base import LLMUsage
 from arp.research.indirect_exposure.factory import load_model, sectors
 from arp.research.value_chain.build import build_full
@@ -167,7 +170,7 @@ def test_classify_command_refuses_what_it_cannot_read(env, args, detail):
     assert (res.exit_code, res.stderr.strip()) == (1, detail)
 
 
-def test_classify_unlinked(env, monkeypatch):  # AC-33, AC-34, AC-34b, AC-35
+def test_classify_unlinked(env, pg, monkeypatch):  # AC-33, AC-34, AC-34b, AC-35
     import os
 
     store = env
@@ -195,7 +198,8 @@ def test_classify_unlinked(env, monkeypatch):  # AC-33, AC-34, AC-34b, AC-35
     assert asyncio.run(classify_unlinked(store, "Q", "2026-09-30", model, _StubLLM(None))) == (0, 2)
     assert asyncio.run(classify_unlinked(store, "Q", "2026-09-30", model, _StubLLM(MACHINERY))) == (2, 0)
 
-    store.save_company(CompanyRef(company_id="cm", name="CM", country="CN"))
+    with transaction(pg) as session:
+        session.get(Company, UUID(store.get_company("cm").company_id)).isic_code = None
     assert asyncio.run(classify_unlinked(store, "P", "2026-09-30", model, _StubLLM(COPPER))) == (1, 0)
     cm = CompanyRef(company_id="cm", name="CM", country="CN", isic_code="27")
     assert company_source(cm, store.get_link_rule("company:cm")) == "nace"  # the company's own code goes before the llm rule

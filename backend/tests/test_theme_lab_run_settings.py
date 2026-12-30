@@ -255,14 +255,14 @@ def test_the_studies_are_listed_with_the_same_few_queries_however_many_there_are
     assert len(statements) <= 3, statements
 
 
-def test_a_company_rated_under_two_ids_is_left_out_and_taken_back_under_both(monkeypatch):  # AC-9, AC-50
+def test_a_company_rated_under_two_ids_is_left_out_and_taken_back_under_both(env, monkeypatch):  # noqa: F811  # AC-9, AC-50
     from uuid import uuid4
 
     from arp.domains.rd_lab.theme_builder import companies as lab
     from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
 
     one = uuid4()
-    monkeypatch.setattr(lab, "_registry_ids", lambda ids: {i: one for i in ids if i in ("E", "DE000E")})
+    monkeypatch.setattr(lab, "registry_ids", lambda session, ids: {i: one for i in ids if i in ("E", "DE000E")})
     rating = lambda cid: CompanyRating(company_id=cid, name="Epsilon", run_id="r", rated_at="t", activity_id="a", activity="x",  # noqa: E731
                                        rating="High", confidence=1.0, rationale="")
     rated = lab.Rated([rating("E"), rating("DE000E")], ["E"])
