@@ -210,9 +210,9 @@ def robots(six, monkeypatch):
 
 def test_the_list_counts_what_each_way_finds_and_must_match_leaves_out_the_rest(robots):  # AC-8, AC-10, AC-11, AC-17
     listed = choose(robots, search_words=False, must_match=["segments"])
-    assert (ids(listed["rows"]), {c["by"] for c in listed["left_out"]}, listed["found"]) == (["C"], {"segments"}, {"code": None, "segments": 1, "chain": None})
+    assert (ids(listed["rows"]), {c["by"] for c in listed["left_out"]}, listed["found"]) == (["C"], {"segments"}, {"code": None, "segments": 1, "chain": None, "pages": 0, "earlier": 0})
     robots.finished_run(robots.state, {"A": ("pure_play", False)})
-    assert choose(robots)["found"] == {"code": None, "segments": 1, "chain": 2}  # A and D
+    assert choose(robots)["found"] == {"code": None, "segments": 1, "chain": 2, "pages": 0, "earlier": 0}  # A and D
 
 
 def test_a_company_to_check_anyway_comes_back_into_the_list_a_must_match_left_out(robots):  # AC-9

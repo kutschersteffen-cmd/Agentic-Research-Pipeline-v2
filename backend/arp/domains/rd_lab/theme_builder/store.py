@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator, model
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.research.company_links import LINK_TYPES, LinkType
-from arp.research.wide_search import WAYS, Way
+from arp.research.wide_search import PLACES, WAYS, Place, Way
 
 NAMESPACE = "theme_builder"
 
@@ -52,7 +52,7 @@ class RunSettings(BaseModel):
     industry_codes: list[Division] = Field(default_factory=list)
     without_code: bool = True  # with a filter on codes, companies without a code pass
     search_words: bool = True  # false: the model also reads companies whose report holds none of the search words
-    passages: Literal[6, 12, 24] = 12  # passages the model gets per activity
+    passages: Literal[6, 10, 12, 20, 24] = 12  # passages the model gets per activity
     reported_revenue: bool | None = None  # null: the setting `theme_revenue_share_enabled`
     company_reading: bool = True  # also read revenue share, risks and opportunities
     link_types: bool = True  # also name how each company is linked to the theme: one more model call per company
@@ -61,6 +61,7 @@ class RunSettings(BaseModel):
     must_match: list[Literal["meaning", "segments", "chain"]] = Field(default_factory=list)  # the ways set to "Must match"; the words and the code have their own settings
     meaning_top: Literal[25, 50, 100] = 50  # how many companies per activity Similar meaning finds
     small_models: bool | None = None  # the two small models leave companies out; none: as the server's setting says, without leaving anybody out
+    find_in: list[Place] = Field(default_factory=lambda: list(PLACES))  # what ARP already stores that the search words are also looked up in (spec theme-lab-known-data)
 
     @field_validator("links")
     @classmethod
@@ -71,6 +72,12 @@ class RunSettings(BaseModel):
         if not chosen:
             raise ValueError("Choose at least one type of link, or none to go by the theme.")
         return [t for t in LINK_TYPES if t in chosen]
+
+    @field_validator("find_in")
+    @classmethod
+    def _places_once(cls, places: list[Place]) -> list[Place]:
+        """Each place once, in the order of the table of places."""
+        return [p for p in PLACES if p in places]
 
     @field_validator("can_find", "must_match")
     @classmethod

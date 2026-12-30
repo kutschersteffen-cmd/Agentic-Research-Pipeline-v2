@@ -23,7 +23,7 @@ from arp.research.meaning_search import query_text, standin_scores
 from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company_activity_rd_exposure
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
 from arp.research.search_words import plain_words, words_not_found
-from arp.research.wide_search import WideSearch, way_names
+from arp.research.wide_search import PLACE_NAMES, WideSearch, way_names
 from arp.schemas.common import CompanyRef, DocumentChunk, SourceDocument
 from arp.schemas.exposure import IndirectExposureResult
 from arp.schemas.rd_exposure import RDExposureResult
@@ -211,12 +211,16 @@ async def _gather_evidence(state: MatchState) -> dict:
         missing = await asyncio.to_thread(
             words_not_found, state["documents"], state["activity"].seed_keywords, plan.extra_keywords if plan else ())
         words_hit = not missing
-        if missing and state["search_words"]:
+        stored = bool(wide and missing and wide.stored_hit(*ids, search_words=state["search_words"]))  # what ARP stores counts as a hit of the words
+        if missing and state["search_words"] and not stored:
             return {"evidence": [], "words_not_found": missing, "words_hit": False}
+        words_in = words_hit or stored
+    else:
+        words_in = words_hit
     if wide and state["documents"]:
         if "meaning" in wide.must_match and not wide.meaning_hit(*ids):
             return {"evidence": [], "not_read": "no_similar_meaning", "words_hit": words_hit}
-        if not wide.reads(*ids, search_words=state["search_words"], words_hit=words_hit):
+        if not wide.reads(*ids, search_words=state["search_words"], words_hit=words_in):
             return {"evidence": [], "not_read": "not_found", "words_hit": words_hit}
     evidence, explain = await asyncio.to_thread(_select_evidence, state)
     return {"evidence": evidence, "evidence_explain": explain, "words_hit": words_hit}
@@ -333,7 +337,10 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
     # No document at all (a filer the sources don't cover, a blocked search) is "not assessed", not a confident "no".
     undocumented = not state["documents"]
     status, rationale = "no_matching_chunks", "No evidence of this activity was found in the available documents."
-    if undocumented:
+    known = state["wide"].stored_hit(company.company_id, activity.activity_id, search_words=state["search_words"]) if undocumented and state["wide"] else None
+    if known:  # no report to read, but what ARP stores names the activity: a person decides
+        status, rationale = "known_only", f"No report to read. ARP knows from {PLACE_NAMES[known[0]]}: “{known[1]}”."
+    elif undocumented:
         status, rationale = "no_documents", "No documents were found for this company, so this activity could not be assessed."
     elif state["words_not_found"]:
         status = "no_search_word"
@@ -345,7 +352,7 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
         status = "no_similar_meaning"
         rationale = f"Not read by the model: its report is not among the {state['wide'].meaning_top} closest in meaning."
     opinion = None if status in ("no_search_word", "not_found", "no_similar_meaning") else _no_evidence_opinion()
-    if structural_flag:
+    if structural_flag and not known:
         rationale += (
             " However, input-output propagation shows structural exposure to this activity's core "
             "sectors above the review threshold -- routed for a second look rather than excluded outright."
@@ -598,6 +605,6 @@ async def match_company_activity(
     final_state = await _compiled_graph().ainvoke(initial)
     match = final_state["match"]
     if wide is not None:
-        found_by = wide.found_by(company.company_id, activity.activity_id, search_words=search_words, words_hit=final_state["words_hit"])
+        found_by = wide.found_by(company.company_id, activity.activity_id, search_words=search_words, words_hit=final_state["words_hit"] and bool(documents))
         match = match.model_copy(update={"found_by": found_by})
     return match, final_state["usages"]

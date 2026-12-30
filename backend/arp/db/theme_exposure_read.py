@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from arp.db.models import Run
@@ -56,3 +56,21 @@ def node_exposures(session: Session, taxonomy_id: str, version: int, node_id: st
         .order_by(Exposure.company_id, Run.created_at.desc(), Run.run_id.desc())).all()
     return [row for row in _of_newest_run(rows, lambda row: row.company_id)
             if row.node_id == node_id and row.verdict == "include"]
+
+
+def included_box_names(session: Session, company_ids: set[UUID], without_taxonomy: str | None = None) -> dict[UUID, list[str]]:
+    """The names of the boxes each company is `include`d on, by the rule of `current_exposures` (its newest finished run per taxonomy, rejected
+    nodes dropped) but read for all the companies in one query. `without_taxonomy`: the rows of that taxonomy are not read."""
+    on_node = and_(Node.taxonomy_id == Exposure.taxonomy_id, Node.taxonomy_version == Exposure.taxonomy_version, Node.node_id == Exposure.node_id)
+    query = (select(Exposure.company_id, Exposure.taxonomy_id, Exposure.run_id, Exposure.verdict, Node.name, Node.status)
+             .join(Node, on_node).join(Run, Run.run_id == Exposure.run_id)
+             .where(Exposure.company_id.in_(company_ids), Run.status.in_(_FINISHED))
+             .order_by(Exposure.company_id, Exposure.taxonomy_id, Run.created_at.desc(), Run.run_id.desc()))
+    if without_taxonomy is not None:
+        query = query.where(Exposure.taxonomy_id != without_taxonomy)
+    newest: dict[tuple[UUID, str], str] = {}
+    names: dict[UUID, set[str]] = {}
+    for company, taxonomy, run_id, verdict, name, status in session.execute(query):
+        if newest.setdefault((company, taxonomy), run_id) == run_id and verdict == "include" and status != "rejected":
+            names.setdefault(company, set()).add(name)
+    return {company: sorted(found, key=str.casefold) for company, found in names.items()}

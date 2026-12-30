@@ -34,7 +34,8 @@ SIX = [CompanyRef(company_id=c, name=n, country=k, sector=s) for c, n, k, s in (
     ("D", "Delta", "DE", "Industrials"), ("E", "Epsilon", "US", "Industrials"), ("F", "Zeta", "US", "Industrials"))]
 CODES = {"A": "27.11", "B": "27.90", "C": "35.11", "E": "28.11", "F": "28.29"}  # D has none
 INDEX = {"source_id": "index:H2"}
-NO_WAYS = {"can_find": [], "must_match": [], "meaning_top": 50, "small_models": None, "code_must_match": False}  # the ways of a run (theme-lab-wide-search)
+NO_WAYS = {"can_find": [], "must_match": [], "meaning_top": 50, "small_models": None, "code_must_match": False,  # the ways of a run (theme-lab-wide-search)
+           "find_in": ["segments", "pages", "earlier"]}  # and the defaults of theme-lab-known-data
 
 
 @pytest.fixture

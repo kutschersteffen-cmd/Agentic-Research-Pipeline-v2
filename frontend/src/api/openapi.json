@@ -51328,7 +51328,8 @@
          "no_matching_chunks",
          "not_found",
          "no_similar_meaning",
-         "screened_out"
+         "screened_out",
+         "known_only"
         ],
         "type": "string"
        },
@@ -51396,6 +51397,18 @@
       "title": "Company Reading",
       "type": "boolean"
      },
+     "find_in": {
+      "items": {
+       "enum": [
+        "segments",
+        "pages",
+        "earlier"
+       ],
+       "type": "string"
+      },
+      "title": "Find In",
+      "type": "array"
+     },
      "link_types": {
       "title": "Link Types",
       "type": "boolean"
@@ -51452,7 +51465,8 @@
      "must_match",
      "meaning_top",
      "small_models",
-     "code_must_match"
+     "code_must_match",
+     "find_in"
     ],
     "title": "RunSettingsUsed",
     "type": "object"
@@ -51648,6 +51662,14 @@
       ],
       "title": "Code"
      },
+     "earlier": {
+      "title": "Earlier",
+      "type": "integer"
+     },
+     "pages": {
+      "title": "Pages",
+      "type": "integer"
+     },
      "segments": {
       "title": "Segments",
       "type": "integer"
@@ -51656,7 +51678,9 @@
     "required": [
      "code",
      "segments",
-     "chain"
+     "chain",
+     "pages",
+     "earlier"
     ],
     "title": "Found",
     "type": "object"
@@ -52123,7 +52147,8 @@
          "no_matching_chunks",
          "not_found",
          "no_similar_meaning",
-         "screened_out"
+         "screened_out",
+         "known_only"
         ],
         "type": "string"
        },
@@ -53509,6 +53534,18 @@
       "title": "Company Reading",
       "type": "boolean"
      },
+     "find_in": {
+      "items": {
+       "enum": [
+        "segments",
+        "pages",
+        "earlier"
+       ],
+       "type": "string"
+      },
+      "title": "Find In",
+      "type": "array"
+     },
      "industry_codes": {
       "items": {
        "pattern": "^\\d{2}$",
@@ -53569,7 +53606,9 @@
       "default": 12,
       "enum": [
        6,
+       10,
        12,
+       20,
        24
       ],
       "title": "Passages",
@@ -53685,6 +53724,18 @@
       "title": "Company Reading",
       "type": "boolean"
      },
+     "find_in": {
+      "items": {
+       "enum": [
+        "segments",
+        "pages",
+        "earlier"
+       ],
+       "type": "string"
+      },
+      "title": "Find In",
+      "type": "array"
+     },
      "industry_codes": {
       "items": {
        "pattern": "^\\d{2}$",
@@ -53745,7 +53796,9 @@
       "default": 12,
       "enum": [
        6,
+       10,
        12,
+       20,
        24
       ],
       "title": "Passages",
@@ -75937,6 +75990,27 @@
       "title": "Code",
       "type": "boolean"
      },
+     "earlier": {
+      "items": {
+       "$ref": "#/components/schemas/StoredHit"
+      },
+      "title": "Earlier",
+      "type": "array"
+     },
+     "pages": {
+      "items": {
+       "$ref": "#/components/schemas/StoredHit"
+      },
+      "title": "Pages",
+      "type": "array"
+     },
+     "segment_names": {
+      "items": {
+       "$ref": "#/components/schemas/StoredHit"
+      },
+      "title": "Segment Names",
+      "type": "array"
+     },
      "segments": {
       "items": {
        "type": "string"
@@ -75946,6 +76020,25 @@
      }
     },
     "title": "Hits",
+    "type": "object"
+   },
+   "StoredHit": {
+    "description": "The first stored text that holds a search word of an activity, cut to a few lines.",
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "activity_id",
+     "text"
+    ],
+    "title": "StoredHit",
     "type": "object"
    },
    "WideSearch": {
@@ -75976,6 +76069,18 @@
       "default": false,
       "title": "Code Must Match",
       "type": "boolean"
+     },
+     "find_in": {
+      "items": {
+       "enum": [
+        "segments",
+        "pages",
+        "earlier"
+       ],
+       "type": "string"
+      },
+      "title": "Find In",
+      "type": "array"
      },
      "hits": {
       "additionalProperties": {
@@ -84649,7 +84754,8 @@
          "not_found",
          "no_similar_meaning",
          "screened_out",
-         "not_assessed"
+         "not_assessed",
+         "known_only"
         ],
         "type": "string"
        },

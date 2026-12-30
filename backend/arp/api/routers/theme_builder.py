@@ -379,7 +379,7 @@ def _listing(t: ThemeBench, portfolios: PostgresPortfolioStore, *, required: boo
     listed = company_list(
         refs, scope, rated, t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version), documents_dir=t.b.settings.documents_dir,
         esef=t.b.settings.esef_enabled, activities=len(t.taxonomy.theme.activities), reported_revenue_default=t.b.settings.theme_revenue_share_enabled,
-        words=_search_words(t), cut_off=opened.cut_off if opened else None)
+        words=_search_words(t), cut_off=opened.cut_off if opened else None, taxonomy_id=t.taxonomy.taxonomy_id)
     return listed, rated
 
 
@@ -506,11 +506,17 @@ def _wide_search(t: ThemeBench, scope: CompanyScope, companies: list[CompanyRef]
         newest = t.b.runs_of(t.taxonomy)[0]
         return WideSearch.from_params(newest.params).model_copy(update={"meaning_from": newest.run_id})
     rated = Rated(t.b.ratings_before_filter(t.taxonomy), [c.company_id for c in companies])
-    hits, _ = hits_of(companies, rated, scope, _search_words(t))
+    hits, _ = hits_of(companies, rated, scope, _search_words(t), t.taxonomy.taxonomy_id)
     return WideSearch(
         can_find=scope.can_find, must_match=scope.must_match, meaning_top=scope.meaning_top, small_models=scope.small_models,
         code_must_match=bool(scope.industry_codes) and "code" not in scope.can_find, check_anyway=scope.check_anyway,
-        hits={company: found for company, found in hits.items() if found != Hits()})  # a company without a hit has no entry: the params stay small
+        find_in=scope.find_in,
+        hits={company: _chosen_places(found, scope.find_in) for company, found in hits.items() if _chosen_places(found, scope.find_in) != Hits()})  # a company without a hit has no entry: the params stay small
+
+
+def _chosen_places(hits: Hits, find_in: list[str]) -> Hits:
+    """The hits without the stored texts of the places the run does not look in: only the chosen ones go into the params."""
+    return hits.model_copy(update={name: [] for name, place in (("segment_names", "segments"), ("pages", "pages"), ("earlier", "earlier")) if place not in find_in})
 
 
 def _meaning_companies(t: ThemeBench, portfolios: PostgresPortfolioStore, wide: WideSearch, known: dict[str, CompanyRef], retry: bool) -> list[CompanyRef]:

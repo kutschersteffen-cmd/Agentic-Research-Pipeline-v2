@@ -1,28 +1,36 @@
-"""The hits of the ways that need no report (spec theme-lab-wide-search): the industry code, the names of reported segments and the supply chain.
+"""The hits of the ways that need no report (spec theme-lab-wide-search): the industry code, the names of reported segments and the supply chain;
+and what ARP already stores that names an activity (spec theme-lab-known-data): reported segments, texts of the Company Page, earlier results.
 
 Worked out when the list is built, for the whole index in a fixed number of queries, whatever its size."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection
 from datetime import date
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from arp.db.company_data import relations_at
 from arp.db.company_ledger import SEGMENT_AXES
 from arp.db.company_list import Point, revenue_parts, strata_points
+from arp.db.models import CompanyFact, FactStatus
 from arp.db.origin_facts import segment_facts
 from arp.db.session import transaction
+from arp.db.theme_exposure_read import included_box_names
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
 from arp.research.search_words import names_hold_word, prepared
-from arp.research.wide_search import Hits
+from arp.research.wide_search import Hits, StoredHit
 from arp.schemas.common import CompanyRef
 from arp.schemas.segment_fields import EXTERNAL
 
 SUPPLY_KINDS = ("supplier_of", "ppa_supplier_of")
 IN_THEME = ("High", "Medium", "Low")  # the levels of a rating that put a company in the theme
+SHOWN_LENGTH = 300  # a stored text longer than this is cut around its hit
+_COUNTED = (FactStatus.AUTO_ACCEPTED, FactStatus.APPROVED, FactStatus.EDITED)
+_OWN_FIELDS = ("theme:", "vote:", "vote_decision:")  # facts of other workspaces, not what the company says about itself
 
 
 def _own_segments(session: Session, ids: Collection[UUID]) -> dict[UUID, list[str]]:
@@ -52,6 +60,51 @@ def segment_names(session: Session, ids: Collection[UUID]) -> dict[UUID, list[st
     return names
 
 
+def _page_texts(session: Session, ids: Collection[UUID]) -> dict[UUID, list[str]]:
+    """The texts of the Company Page of each company, in the order a hit is looked for: by field, the newest period first, then the basis and the place in a list."""
+    rows = session.execute(
+        select(CompanyFact.company_id, CompanyFact.value).where(
+            CompanyFact.company_id.in_(set(ids)), CompanyFact.valid_to.is_(None), CompanyFact.status.in_(_COUNTED),
+            func.jsonb_typeof(CompanyFact.value).in_(("string", "array")),
+            *(~CompanyFact.field_id.startswith(prefix, autoescape=True) for prefix in _OWN_FIELDS))
+        .order_by(CompanyFact.company_id, CompanyFact.field_id, CompanyFact.period_end.desc().nulls_last(), CompanyFact.basis, CompanyFact.id))
+    texts: dict[UUID, list[str]] = {}
+    for company, value in rows:
+        texts.setdefault(company, []).extend(t for t in (value if isinstance(value, list) else [value]) if isinstance(t, str) and t.strip())
+    return texts
+
+
+def _shown(text: str, words: list[str]) -> str:
+    """The text, or if it is long, its first 300 characters, or the 300 that start at the hit with "…" before and after."""
+    if len(text) <= SHOWN_LENGTH:
+        return text
+    hits = [m.start() for word in words if (m := _hit_in(text, word))]
+    start = min(hits, default=0) if min(hits, default=0) >= SHOWN_LENGTH else 0
+    end = start + SHOWN_LENGTH
+    return ("…" if start else "") + text[start:end] + ("…" if end < len(text) else "")
+
+
+def _hit_in(text: str, word: str) -> re.Match | None:
+    """Where a search word, or the first of its words, stands in the text as it was written."""
+    first = (word.split() or [word])[0]
+    stem = re.sub(r"(ies|y|s)$", "", first) if len(first) >= 6 else first
+    return re.search(re.escape(stem), text, re.IGNORECASE)
+
+
+def _stored_hits(wanted: dict[str, list[str]], texts: list[str]) -> list[StoredHit]:
+    """One entry per activity whose search words a text holds: the first text that does, cut for showing. `wanted` are the words as `prepared` gives them."""
+    if not texts:
+        return []
+    normal = [(text, prepared([text])) for text in texts]
+    found = []
+    for activity, words in wanted.items():
+        for text, name in normal:
+            if matching := [w for w in words if names_hold_word(name, [w])]:
+                found.append(StoredHit(activity_id=activity, text=_shown(text, matching)))
+                break
+    return found
+
+
 def _in_theme_chain(session: Session, rated: set[UUID]) -> set[UUID]:
     """The companies that are rated, or are a supplier or customer of one that is."""
     linked = set(rated)
@@ -66,14 +119,15 @@ def _in_theme_chain(session: Session, rated: set[UUID]) -> set[UUID]:
 
 def index_hits(
     refs: list[CompanyRef], registry: dict[str, UUID], divisions: dict[str, set[str]], ratings: list[CompanyRating],
-    industry_codes: list[str], words: dict[str, list[str]],
+    industry_codes: list[str], words: dict[str, list[str]], *, taxonomy_id: str | None = None,
 ) -> dict[str, Hits]:
     """The real hits of each company of the index, by its company id. `words` are the search words of each activity; `ratings` are the ones
-    before the applied filter, so applying the same settings again changes nothing."""
+    before the applied filter, so applying the same settings again changes nothing. `taxonomy_id`: the earlier results of this theme itself are no hit."""
     ids = {registry[c.company_id] for c in refs if c.company_id in registry}
     rated = {registry[r.company_id] for r in ratings if r.rating in IN_THEME and r.company_id in registry}
     with transaction() as session:
         names, linked = segment_names(session, ids), _in_theme_chain(session, rated)
+        pages, earlier = _page_texts(session, ids), included_box_names(session, ids, without_taxonomy=taxonomy_id)  # one query each, whatever the index
     wanted = {activity: prepared(activity_words) for activity, activity_words in words.items()}
     hits = {}
     for ref in refs:
@@ -81,5 +135,7 @@ def index_hits(
         named = prepared(names.get(uuid, []))
         hits[ref.company_id] = Hits(
             code=bool(set(industry_codes) & divisions.get(ref.company_id, set())), chain=uuid in linked,
-            segments=[activity for activity, activity_words in wanted.items() if names_hold_word(named, activity_words)])
+            segments=[activity for activity, activity_words in wanted.items() if names_hold_word(named, activity_words)],
+            segment_names=_stored_hits(wanted, sorted(names.get(uuid, []), key=str.casefold)),
+            pages=_stored_hits(wanted, pages.get(uuid, [])), earlier=_stored_hits(wanted, earlier.get(uuid, [])))
     return hits
