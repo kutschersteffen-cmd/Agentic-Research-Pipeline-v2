@@ -61,20 +61,23 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
   const ratings = useRatings(ref, theme.ratings.submission);
   const { picked, pick, close } = usePick<Row>();
   const [applied, setApplied] = useState(false);
-  // A choice made while another is saved waits and goes out after it, in the same run; the buttons meanwhile show both, so none is lost.
+  // A choice made while another is saved or the page reads again waits and goes out when that is done; the buttons show both, so none is lost.
   const [queued, setQueued] = useState<Partial<CompanyScope> | null>(null);
   const waiting = useRef<Partial<CompanyScope> | null>(null);
+  const again = useRef<(patch: Partial<CompanyScope>) => void>(() => undefined);
+  const key = ["theme-builder", "companies", ref.taxonomyId, ref.version];
   const choose = useThemeAction(async (patch: Partial<CompanyScope>) => {
-    let next = await chooseCompanies(ref, { ...list.data!.scope, ...patch });
-    while (waiting.current) {
-      const later = waiting.current;
-      waiting.current = null;
-      next = await chooseCompanies(ref, { ...next.scope, ...later });
-    }
-    qc.setQueryData(["theme-builder", "companies", ref.taxonomyId, ref.version], next); // the buttons answer at once, the refetch confirms
+    const next = await chooseCompanies(ref, { ...qc.getQueryData<ThemeCompanies>(key)!.scope, ...patch });
+    qc.setQueryData(key, next); // the buttons answer at once, the refetch confirms
     return next;
-  }, () => { setApplied(false); setQueued(null); });
+  }, () => {
+    setApplied(false);
+    const later = waiting.current;
+    waiting.current = null;
+    if (later) again.current(later); else setQueued(null);
+  });
   const change = (patch: Partial<CompanyScope>) => {
+    again.current = choose.mutate;
     if (!choose.isPending) { waiting.current = null; setQueued(null); choose.mutate(patch); return; }
     waiting.current = { ...waiting.current, ...patch };
     setQueued((q) => ({ ...q, ...patch }));

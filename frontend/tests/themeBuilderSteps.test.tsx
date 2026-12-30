@@ -822,6 +822,21 @@ describe("step 4, Companies", () => {
       release();
       await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/companies`).map((c) => c.body)).toEqual([{ ...SCOPE, passages: 6 }, { ...SCOPE, passages: 6, search_words: false }]));
     });
+    it("keeps a choice made after the save was answered and before the page read again", async () => {
+      answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
+      let hold = false;
+      let reread: (() => void) | null = null;
+      let fresh = six();
+      answers[`PUT ${T}/companies`] = (body: { passages: number }) => { hold = true; return (fresh = six({ scope: { ...SCOPE, ...body } })); };
+      answers[`GET ${T}/companies`] = () => hold ? new Promise((done) => { reread = () => done(fresh); }) : fresh;
+      open("#/rdLab/companies/t1/1");
+      fireEvent.click(within(await screen.findByRole("group", { name: "Passages per activity" })).getByRole("button", { name: "6" }));
+      await sent(`PUT ${T}/companies`);
+      await waitFor(() => expect(reread).not.toBeNull()); // the page reads again: the save is answered
+      fireEvent.click(within(screen.getByRole("group", { name: "Search words" })).getByRole("button", { name: "Off" }));
+      hold = false; reread!();
+      await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/companies`).map((c) => c.body)).toEqual([{ ...SCOPE, passages: 6 }, { ...SCOPE, passages: 6, search_words: false }]));
+    });
     it("asks for the name beside the buttons, which stay, and saves with Save", async () => {
       answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
       answers[`POST ${T}/save-profile`] = {};
