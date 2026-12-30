@@ -47,7 +47,9 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
   const docId = found?.doc_id;
   const isPdf = !!found?.source_filename?.toLowerCase().endsWith(".pdf");
   const isFiling = /\.html?$/i.test(found?.source_filename ?? "");
-  const showPage = (isPdf || isFiling) && view === "page"; // a Word or Excel file: the text only
+  const searching = query.trim() !== "";
+  // A Word or Excel file has no page to show, and a search in a filing steps through its text.
+  const showPage = (isPdf || (isFiling && !searching)) && view === "page";
 
   useEffect(() => {
     let live = true;
@@ -135,16 +137,16 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
                 </span>
               </>
             )}
-            {(isPdf || isFiling) && <button type="button" className="secondary argus-source-toggle" onClick={() => setView(showPage ? "text" : "page")}>{showPage ? "Show text" : "Show page"}</button>}
+            {(isPdf || (isFiling && !searching)) && <button type="button" className="secondary argus-source-toggle" onClick={() => setView(showPage ? "text" : "page")}>{showPage ? "Show text" : "Show page"}</button>}
             <label className="argus-filter">
               <input type="search" aria-label="Search the document" placeholder="Search the document…" value={query} onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && matches.length > 0 && (e.preventDefault(), move((at + 1) % matches.length))} />
             </label>
-            {query.trim() && <span className="muted" aria-live="polite">{matches.length > 0 ? `${at + 1} of ${matches.length}` : "no match"}</span>}
+            {searching && <span className="muted" aria-live="polite">{matches.length > 0 ? `${at + 1} of ${matches.length}` : "no match"}</span>}
           </div>
           {showPage && isFiling ? (
             <OriginalPage title={found.title ?? found.source_filename ?? ""} src={api.documentRawUrl(found.company_id ?? "", found.doc_type ?? "", found.source_filename ?? "")}
-              quote={query.trim() || (found.passages.find((p) => p.page === page) ?? found.passages[0])?.quote} />
+              quote={(found.passages.find((p) => p.page === page) ?? found.passages[0])?.quote} />
           ) : showPage ? (
             <PdfPageView
               rawUrl={api.documentRawUrl(found.company_id ?? "", found.doc_type ?? "", found.source_filename ?? "")}

@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import * as client from "../src/api/client";
 import { API_BASE, api } from "../src/api/client";
 import { HtmlOriginal } from "../src/components/HtmlOriginal";
 import { OriginalLink, OriginalPage } from "../src/components/OriginalPage";
@@ -34,7 +35,7 @@ beforeEach(() => {
   URL.createObjectURL ??= () => "blob:x";
   URL.revokeObjectURL ??= () => {};
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 it("knows every address a citation can have", () => {
   expect([
@@ -76,6 +77,7 @@ describe("the page", () => {
     place = () => json({}, 500);
     page();
     await screen.findByRole("alert");
+    expect(screen.getByRole("link", { name: "Open it at the publisher" })).toBeTruthy();
     place = () => json({ kind: "other", page: null, pages: null, found: false });
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText(/This file has no pages to show/)).toBeTruthy();
@@ -90,6 +92,20 @@ it("a source link opens the page here, and a tab with Ctrl", async () => {
   fireEvent.click(link, { ctrlKey: true });
   expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(link);
+  expect(await screen.findByRole("dialog", { name: "Report" })).toBeTruthy();
+});
+
+it("Ctrl or the middle button opens a file of ARP in a tab with the sign-in, and the window when that fails", async () => {
+  place = () => json({ kind: "pdf", page: 2, pages: 4, found: true });
+  const openFile = vi.spyOn(client, "openFile").mockResolvedValue();
+  show(<OriginalLink title="Report" src={api.barrierDocumentUrl(7, 3)}>Page 3</OriginalLink>);
+  const link = screen.getByRole("link", { name: "Page 3" });
+  fireEvent.click(link, { ctrlKey: true });
+  fireEvent(link, new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
+  expect(openFile.mock.calls).toEqual([[api.barrierDocumentUrl(7, 3), "Report"], [api.barrierDocumentUrl(7, 3), "Report"]]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  openFile.mockRejectedValue(new Error("gone"));
+  fireEvent.click(link, { ctrlKey: true });
   expect(await screen.findByRole("dialog", { name: "Report" })).toBeTruthy();
 });
 

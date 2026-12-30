@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 
+from arp.api.auth import Principal, current_user
 from arp.api.deps import blob_store_dep, settings_dep
 from arp.api.inline_file import inline_headers
 from arp.api.routers.documents import _filing_key, _safe_document_path
@@ -20,8 +21,8 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.argus.green_bonds.checking import report_path
 from arp.domains.transition import public as transition
 from arp.domains.transition.barrier import store as barriers
-from arp.ingestion.html_page import page_html, with_quote
-from arp.ingestion.originals import OriginalPlace, kind_of, place_of, stored_original
+from arp.ingestion.html_page import with_quote
+from arp.ingestion.originals import OriginalPlace, html_of, kind_of, place_of, stored_original
 from arp.ingestion.pdf_page import FULL_SCALE, THUMB_SCALE, find_boxes, render_page
 from arp.schemas.common import DocType
 
@@ -64,7 +65,9 @@ def _research(name: str, _settings: Settings, _blobs) -> bytes | None:
 _READERS = {"file": lambda name, settings, _: _stored_file(settings, name), "web": _web, "barrier": _barrier, "bond": _bond, "research": _research}
 
 
-def _original(kind: Kind, ref: str, settings: Settings = Depends(settings_dep), blobs=Depends(blob_store_dep)) -> bytes:
+def _original(kind: Kind, ref: str, settings: Settings = Depends(settings_dep), blobs=Depends(blob_store_dep), user: Principal = Depends(current_user)) -> bytes:
+    if kind == "bond" and "holdings_reader" not in user.roles:
+        raise HTTPException(403, "Requires role 'holdings_reader'")  # as on every green bond page: a report shows what a portfolio holds
     try:
         name = base64.urlsafe_b64decode(ref + "=" * (-len(ref) % 4)).decode()
     except (binascii.Error, UnicodeDecodeError, ValueError) as exc:
@@ -98,7 +101,7 @@ def get_html(data: Original, q: Quote = None) -> Response:
     """An HTML original with an anchor per page (`page-<n>`) and the quote marked (`quote`); nothing in it runs or loads."""
     if kind_of(data) != "html":
         raise HTTPException(400, "Not an HTML document")
-    return HTMLResponse(with_quote(page_html(data)[0], q), headers=inline_headers("text/html"))
+    return HTMLResponse(with_quote(html_of(data)[0], q), headers=inline_headers("text/html"))
 
 
 @router.get("/{kind}/{ref}/pages/{page}", response_class=Response)

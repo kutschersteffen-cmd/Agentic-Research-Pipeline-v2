@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from html import escape
 from pathlib import Path
 from typing import Literal
 
@@ -16,11 +17,12 @@ from arp.ingestion.html_page import page_html, with_quote
 from arp.ingestion.pdf_page import find_page, page_count
 from arp.platform.storage.document_blob_store import LocalBlobStore
 
+_NOT_TEXT = re.compile(rb"[\x00-\x08\x0e-\x1f]")
 _EDGAR_FILE = re.compile(r"/Archives/edgar/data/\d+/(\w+)/([^/?#]+)$")
 
 
 class OriginalPlace(BaseModel):
-    """Which page of the original to open. `other` is a file without pages to show, such as a Word or an Excel file."""
+    """Which page of the original to open. `other` is a file without pages to show, such as an Excel file or a locked PDF."""
 
     kind: Literal["pdf", "html", "other"]
     page: int | None = None
@@ -54,18 +56,30 @@ def kind_of(data: bytes) -> Literal["pdf", "html", "other"]:
     head = data[:5000].lstrip()
     if head.startswith(b"%PDF"):
         return "pdf"
-    return "html" if b"<html" in head.lower() else "other"
+    return "other" if _NOT_TEXT.search(head) else "html"
+
+
+def html_of(data: bytes) -> tuple[str, int]:
+    """An HTML original, or a plain text one set as a page, and its number of pages."""
+    if b"<html" not in data[:5000].lower():
+        data = f"<html><body><pre style='white-space:pre-wrap'>{escape(data.decode(errors='replace'))}</pre></body></html>".encode()
+    return page_html(data)
 
 
 def place_of(data: bytes, quote: str | None, cited: int | None) -> OriginalPlace:
     """The page to open: where the quote stands, else the cited page, else the first."""
     kind = kind_of(data)
     if kind == "html":
-        html, pages = page_html(data)
+        html, pages = html_of(data)
         return OriginalPlace(kind=kind, pages=pages, found=bool(quote) and with_quote(html, quote) != html)
     if kind == "other":
         return OriginalPlace(kind=kind)
-    pages = page_count(data)
+    from pypdfium2 import PdfiumError  # docling's own PDF backend, an extra
+
+    try:
+        pages = page_count(data)
+    except PdfiumError:  # damaged, or locked with a password
+        return OriginalPlace(kind="other")
     at = find_page(data, quote, cited) if quote else None
     fallback = cited if cited is not None and 1 <= cited <= pages else 1
     return OriginalPlace(kind=kind, page=at or fallback, pages=pages, found=at is not None)

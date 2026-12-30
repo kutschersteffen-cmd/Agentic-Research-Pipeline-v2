@@ -119,13 +119,16 @@ def page_count(data: bytes) -> int:
 
 def find_page(data: bytes, text: str, cited: int | None = None) -> int | None:
     """The 1-indexed page `text` stands on: the cited page when it is there, else the first that has it; a text that runs over
-    a page break counts for the page it starts on. None when no page has it. Too short a text would match by chance."""
+    a page break counts for the page it starts on. None when no page has it. Too short a text would match by chance, so it
+    counts on the cited page only."""
     wanted = _solid(_MARKDOWN.sub(" ", text))
-    if len(wanted) < _MIN_FOUND:
+    if not wanted:
         return None
     pages = _page_texts(_Pages(data))
     if cited is not None and 1 <= cited <= len(pages) and wanted in pages[cited - 1]:
         return cited
+    if len(wanted) < _MIN_FOUND:
+        return None
     for i, page in enumerate(pages):
         if wanted in page:
             return i + 1

@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { openFile } from "../api/client";
 import { detailOf } from "../lib/board";
 import { htmlQuery, originalBase, originalOf, placeQuery, type OriginalPlace, type OriginalRef } from "../lib/originals";
 import { ZOOM } from "../lib/pageZoom";
@@ -38,7 +39,7 @@ function Known({ of, title, src, quote, page, web }: Original & { of: OriginalRe
   const open = outside || (of.kind !== "bond" && <FileLink url={src} name={title} open>Open full document ↗</FileLink>);
   if (place.isPending) return <div className="orig"><p className="muted loading" role="status">Looking for the page…</p></div>;
   if (place.isError) {
-    if (!(place.error as Error).message.startsWith("404:")) return <div className="orig"><LoadError what="The original page" error={place.error} onRetry={() => void place.refetch()} /></div>;
+    if (!(place.error as Error).message.startsWith("404:")) return <div className="orig"><LoadError what="The original page" error={place.error} onRetry={() => void place.refetch()} />{open && <p>{open}</p>}</div>;
     return <div className="orig"><p>ARP does not hold this document, so its page cannot be shown here.</p>{quote && <blockquote className="source-excerpt-page" data-box="paper">{quote}</blockquote>}{outside && <p>{outside}</p>}</div>;
   }
   return <Held key={`${of.ref} ${place.data.page} ${quote}`} of={of} place={place.data} quote={quote ?? undefined} open={open} />;
@@ -71,14 +72,21 @@ export const OriginalWindow = ({ onClose, ...original }: Original & { onClose: (
   <Modal title={original.title} onClose={onClose}><OriginalPage {...original} /></Modal>
 );
 
-/** A link to a source that opens its original page here. The address stays a real one, so a click with Ctrl or the middle button still opens a tab. */
+/** A link to a source that opens its original page here. Ctrl or the middle button opens a tab: the browser does it for a web address,
+ * `openFile` for a file of ARP, which the browser alone would ask for without the sign-in. */
 export function OriginalLink({ children, className, ...original }: Original & { children: ReactNode; className?: string }) {
   const [shown, setShown] = useState(false);
+  const href = original.web ?? original.src;
+  const inTab = (e: MouseEvent) => {
+    if (isWeb(href)) return;
+    e.preventDefault();
+    openFile(href, original.title).catch(() => setShown(true)); // the window says what is wrong
+  };
   return (
     <>
-      <a href={original.web ?? original.src} className={className} target="_blank" rel="noopener noreferrer" onClick={(e) => {
+      <a href={href} className={className} target="_blank" rel="noopener noreferrer" onAuxClick={(e) => { if (e.button === 1) inTab(e); }} onClick={(e) => {
         e.stopPropagation(); // the row around it has a click of its own
-        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return inTab(e);
         e.preventDefault();
         setShown(true);
       }}>{children}</a>

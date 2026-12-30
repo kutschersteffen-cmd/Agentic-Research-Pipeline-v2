@@ -39145,7 +39145,7 @@ export interface components {
         };
         /**
          * OriginalPlace
-         * @description Which page of the original to open. `other` is a file without pages to show, such as a Word or an Excel file.
+         * @description Which page of the original to open. `other` is a file without pages to show, such as an Excel file or a locked PDF.
          */
         OriginalPlace: {
             /**

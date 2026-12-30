@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from reportlab.pdfgen import canvas
 
+from arp.api.auth import Principal, current_user
 from arp.api.deps import blob_store_dep, settings_dep
 from arp.api.main import app
 from arp.config import get_settings
@@ -46,6 +47,8 @@ def test_the_page_is_found_by_its_quote():
     assert find_page(REPORT, "38 percent went into grids, storage") == 3  # over a page break: where it starts
     assert find_page(REPORT, "not in this report at all") is None
     assert find_page(REPORT, "Net zero") is None  # too short to be sure
+    assert find_page(REPORT, "Net zero", 1) == 1  # but not on the cited page
+    assert find_page(REPORT, "Net zero", 3) is None
 
 
 def test_the_cited_page_wins_when_it_has_the_quote_and_loses_when_it_has_not():
@@ -67,6 +70,10 @@ def client(pg, tmp_path):
     folder.mkdir(parents=True)
     (folder / "report.pdf").write_bytes(REPORT)
     (folder / "table.xlsx").write_bytes(b"PK\x03\x04")
+    (folder / "damaged.pdf").write_bytes(b"%PDF-1.7 and nothing after it")
+    (folder / "proxy.txt").write_bytes(b"<PAGE>\nEach member attended at least\n75% of the meetings.")
+    (tmp_path / "docs" / "green-bonds").mkdir()
+    (tmp_path / "docs" / "green-bonds" / "bond.pdf").write_bytes(REPORT)
     blobs = LocalBlobStore(tmp_path / "blobs")
     store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
     for url, key, data in ((SEC, edgar_content_key(SEC), FILING), ("https://example.org/report.pdf", hashlib.sha256(REPORT).hexdigest(), REPORT)):
@@ -98,7 +105,22 @@ def test_a_filing_shows_its_page_with_the_quote_marked_and_nothing_that_runs(cli
     assert client.get(f"{base}/pages/1").status_code == 400
 
 
+def test_a_text_file_is_set_as_a_page_with_the_quote_marked(client):
+    base = f"/api/originals/file/{_ref('ACME/sustainability_report/proxy.txt')}"
+    assert client.get(f"{base}/place", params={"q": "at least 75% of"}).json() == {"kind": "html", "page": None, "pages": 1, "found": True}
+    page = client.get(f"{base}/html", params={"q": "at least 75% of"}).text
+    assert "&lt;PAGE&gt;" in page and '<mark id="quote">at least\n75% of</mark>' in page
+
+
+def test_a_bond_report_needs_the_grant_of_the_green_bond_pages(client, monkeypatch):
+    for roles, status in (([], 403), (["holdings_reader"], 200)):
+        monkeypatch.setitem(app.dependency_overrides, current_user, lambda roles=roles: Principal(user_id="v", name="v", role="viewer", roles=roles))
+        for path in ("place", "pages/1", "pages/1/boxes?q=Contents"):
+            assert client.get(f"/api/originals/bond/{_ref('bond.pdf')}/{path}").status_code == status, (roles, path)
+
+
 def test_what_has_no_page_or_is_not_held_says_so(client):
+    assert client.get(f"/api/originals/file/{_ref('ACME/sustainability_report/damaged.pdf')}/place").json()["kind"] == "other"
     assert client.get(f"/api/originals/file/{_ref('ACME/sustainability_report/table.xlsx')}/place").json()["kind"] == "other"
     for path, status in ((f"web/{_ref('https://example.org/other.pdf')}", 404), (f"barrier/{_ref('x')}", 404), ("web/_w", 400),
                          (f"file/{_ref('ACME/sustainability_report/../../secret.pdf')}", 400), (f"file/{_ref('ACME')}", 400)):  # fmt: skip
