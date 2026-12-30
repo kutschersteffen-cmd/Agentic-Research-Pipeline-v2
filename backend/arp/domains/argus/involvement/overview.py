@@ -40,6 +40,7 @@ class SearchSummary(BaseModel):
     documents: int
     passages: int
     sorts: SortCounts  # add up to `passages`
+    uncleared: int  # passages with a sale or without a sort that no person rejected
     search_complete: bool
 
 
@@ -91,7 +92,11 @@ def _search(evidence: Evidence, activity: str) -> SearchSummary | None:
     if not found:
         return None
     sorts = SortCounts(**Counter(p.sort or "unsorted" for p in found.passages))
-    return SearchSummary(words=found.words, documents=found.documents, passages=len(found.passages), sorts=sorts, search_complete=found.search_complete)
+    doubtful = Counter((p.source.doc_id, p.quote or p.text) for p in found.passages if p.sort in ("sells", None))
+    rejected = Counter((i.doc_id, i.quote) for i in evidence.items if i.activity == activity and i.kind == "passage" and i.rejected_by)
+    uncleared = (doubtful - rejected).total()  # a rejection from an earlier collection may have no passage any more, and clears no other
+    return SearchSummary(words=found.words, documents=found.documents, passages=len(found.passages), sorts=sorts, uncleared=uncleared,
+                         search_complete=found.search_complete)
 
 
 def _activity(evidence: Evidence | None, activity: Activity, rules: VerdictRules, confirmed: VerdictConfirmation | None) -> ActivityVerdict:

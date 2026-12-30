@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { dateText } from "../../../lib/runs";
-import { cellOf, CELLS, reportOf, segmentsOf, shareOf, shareText, type Cell } from "./involvementMap";
+import { BAR, cellOf, CELLS, reportOf, segmentsOf, shareOf, shareText, type Cell } from "./involvementMap";
 import type { ActivityVerdict, Overview, Rules } from "./involvement";
 import { VerdictText } from "./VerdictText";
 
@@ -16,8 +16,7 @@ type Props = { overview: Overview; rules: Rules | undefined; rows: ActivityVerdi
 /** Which business segment could contain which activity (spec involvement-evidence-map): a row per activity, a column per segment. */
 export function EvidenceMap({ overview: o, rules, rows, open, onOpen }: Props) {
   const segments = segmentsOf(o);
-  const cell = (a: ActivityVerdict, id: string) => cellOf(segments.find((s) => s.id === id)!, a.fits.find((f) => f.block === id), rules);
-  const kinds = new Set(o.activities.flatMap((a) => segments.map((s) => cell(a, s.id))));
+  const kinds = new Set(o.activities.flatMap((a) => segments.map((s) => cellOf(o, a, s, rules))));
   return (
     <>
       <div className="scroll-box inv-frame">
@@ -45,7 +44,7 @@ export function EvidenceMap({ overview: o, rules, rows, open, onOpen }: Props) {
                 <tr key={a.activity} aria-current={a.activity === open || undefined} onClick={() => onOpen(a)}>
                   <th scope="row" className="inv-name"><button type="button" className="row-pick">{a.name}</button></th>
                   {segments.map((s) => {
-                    const kind = cell(a, s.id);
+                    const kind = cellOf(o, a, s, rules);
                     return <td key={s.id}><span className="inv-cell" data-cell={kind} title={`${s.segment ?? "Segment"}: ${CELLS[kind]}`}><span className="inv-sign" aria-hidden="true">{SIGNS[kind]}</span><span className="visually-hidden">{CELLS[kind]}</span></span></td>;
                   })}
                   <td className="inv-report" data-sign={report.sign}>{report.text}</td>
@@ -58,6 +57,8 @@ export function EvidenceMap({ overview: o, rules, rows, open, onOpen }: Props) {
       </div>
       <p className="inv-key">
         {(Object.keys(CELLS) as Cell[]).filter((k) => kinds.has(k)).map((k) => <span key={k}><span className="inv-cell" data-cell={k} aria-hidden="true" />{CELLS[k][0].toUpperCase() + CELLS[k].slice(1)}</span>)}
+        {/* only on a phone, where the squares stand without their words */}
+        {BAR.filter(([v]) => o.activities.some((a) => a.verdict === v)).map(([v]) => <span key={v} className="inv-square"><VerdictText verdict={v} /></span>)}
       </p>
     </>
   );

@@ -29263,6 +29263,8 @@ export interface components {
             /** Search Complete */
             search_complete: boolean;
             sorts: components["schemas"]["SortCounts"];
+            /** Uncleared */
+            uncleared: number;
             /** Words */
             words: string[];
         };

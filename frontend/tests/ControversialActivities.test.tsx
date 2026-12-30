@@ -14,7 +14,7 @@ const FIT = { block: "segment-1", answer: "unlikely", level: "high", quote: null
 const SORTS = { sells: 0, denied: 0, own_use: 0, mention: 0, unsorted: 0 };
 const activity = (id: string, name: string, over = {}) => ({
   activity: id, name, verdict: "not_involved_derived", confidence: "high", reasons: [], evidence_outdated: false, fits: [{ ...FIT, activity: id }], items: [], denial_counts: false, denial_reasons: [],
-  search: { words: ["coal", "lignite"], documents: 3, passages: 0, sorts: SORTS, search_complete: true }, confirmed: null, changed_since_confirmed: false, ...over,
+  search: { words: ["coal", "lignite"], documents: 3, passages: 0, sorts: SORTS, uncleared: 0, search_complete: true }, confirmed: null, changed_since_confirmed: false, ...over,
 });
 const OVERVIEW = {
   year: 2025, newer_year_available: false, collection: "done", collection_error: null, collected_at: "2026-12-29T10:00:00Z", evidence_version: 4, rules_version: 1, unexplained_pct: 0.4, group_revenue: { value: 1e9, unit: "EUR" },
@@ -163,7 +163,7 @@ describe("the evidence map", () => {
   });
 
   it("a rejected passage is named in the row and in step 4, which then speaks against", async () => { // AC-21
-    const search = { words: ["gas"], documents: 1, passages: 1, sorts: { ...SORTS, unsorted: 1 }, search_complete: true };
+    const search = { words: ["gas"], documents: 1, passages: 1, sorts: { ...SORTS, unsorted: 1 }, uncleared: 0, search_complete: true };
     overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { items: [passage({ rejected_by: "Ana" })], search })] };
     show(<Block />);
     expect((await rowOf("Gas production"))[1]).toBe("1 rejected");
@@ -174,7 +174,7 @@ describe("the evidence map", () => {
   });
 
   it("sales in the search make step 4 red", async () => { // AC-26
-    const search = { words: ["coal"], documents: 1, passages: 1, sorts: { ...SORTS, sells: 1 }, search_complete: true };
+    const search = { words: ["coal"], documents: 1, passages: 1, sorts: { ...SORTS, sells: 1 }, uncleared: 1, search_complete: true };
     overview = { ...OVERVIEW, activities: [activity("coal", "Thermal coal", { verdict: "involved", items: [ITEM], search })] };
     trail("coal");
     expect(await markOf("1 passage found")).toBe("Sign of involvement");
@@ -190,9 +190,74 @@ describe("the evidence map", () => {
     [{}, [passage({ kind: "fit", effect: "for" })], "Word not found"],
     [{}, [passage(), passage()], "2 to check"],
   ])("in the report: %o, %o", async (found, items, text) => {
-    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { items, search: { words: [], documents: 1, passages: 0, sorts: SORTS, search_complete: true, ...found } })] };
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { items, search: { words: [], documents: 1, passages: 0, sorts: SORTS, uncleared: 0, search_complete: true, ...found } })] };
     show(<Block />);
     expect((await rowOf("Gas production"))[1]).toBe(text);
+  });
+
+  const found = (over: object) => ({ words: ["gas"], documents: 1, passages: 1, sorts: SORTS, uncleared: 0, search_complete: true, ...over });
+  const START = "Acme does not say it outright. Its revenue is explained and no description has room for it.";
+
+  it.each([ // AC-28 to AC-30, AC-35, AC-37: never more than the search can show, and no green over a passage nobody cleared
+    [{ passages: 1, sorts: { ...SORTS, sells: 1 }, uncleared: 1 }, {}, `${START} The search found sales that do not count, see step 4.`, "Open"],
+    [{ passages: 2, sorts: { ...SORTS, sells: 2 }, uncleared: 1 }, { items: [passage({ effect: "for", rejected_by: "Ana" })] }, `${START} The search found sales that do not count, see step 4.`, "Open"],
+    [{ passages: 1, sorts: { ...SORTS, unsorted: 1 }, uncleared: 1 }, {}, `${START} The search found older passages that were not read.`, "Open"],
+    [{ passages: 1, sorts: { ...SORTS, sells: 1 }, uncleared: 0 }, { items: [passage({ effect: "for", rejected_by: "Ana" })] }, `${START} A person rejected what the search found.`, "Speaks against involvement"],
+    [{ passages: 1, sorts: { ...SORTS, mention: 1 }, search_complete: false }, {}, `${START} The search was not complete.`, "Open"],
+    [{ passages: 1, sorts: { ...SORTS, mention: 1 } }, { denial_reasons: ["Too old."] }, "Acme denies it, but that denial does not count. Its revenue is explained, no description has room for it, and the search found no sale.", "Speaks against involvement"],
+  ])("a derived verdict says what the search found: %o, %o", async (search, over, sentence, mark) => {
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { search: found(search), ...over })] };
+    trail("gas");
+    expect((await screen.findByText(/Its revenue is explained/)).textContent).toBe(`${sentence} Confidence: high.`);
+    expect(await markOf(`${search.passages} passage${search.passages === 1 ? "" : "s"} found`)).toBe(mark);
+  });
+
+  it.each([[1, "Not fully searched", "Not fully searched"], [0, "Not searched", "Not searched yet"]])("a search of %i documents that is not complete claims no missing word", async (documents, row, title) => { // AC-32
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { search: found({ documents, passages: 0, search_complete: false }) })] };
+    show(<Block />);
+    expect((await rowOf("Gas production"))[1]).toBe(row);
+    cleanup();
+    trail("gas");
+    expect(await markOf(title)).toBe("Open");
+  });
+
+  it("outdated evidence shows no green, neither in the row nor in the steps", async () => { // AC-33
+    const outdated = { verdict: "limited", evidence_outdated: true, denial_counts: true, items: [passage({ effect: "against", page: 5 })], search: found({ sorts: { ...SORTS, denied: 1 } }) };
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", outdated)] };
+    show(<Block />);
+    expect((await rowOf("Gas production")).slice(0, 2)).toEqual(["not judged", "Denied, p. 5"]);
+    expect(screen.getByText("Denied, p. 5").getAttribute("data-sign")).toBeNull();
+    cleanup();
+    trail("gas");
+    expect(await Promise.all(["The company denies it", "1 of 1 descriptions not judged", "1 passage found"].map(markOf))).toEqual(["Open", "Open", "Open"]);
+  });
+
+  it("a dropped answer that saw room for it leaves the segment not judged", async () => { // AC-36
+    overview = { ...OVERVIEW, dropped_corrections: [{ kind: "segment", segment: "Cars", activity: "gas", answer: "possible", note: "Sells gas", corrected_by: "Ben" }] };
+    show(<Block />);
+    expect([(await rowOf("Gas production"))[0], (await rowOf("Thermal coal"))[0]]).toEqual(["not judged", "no room for it"]);
+    cleanup();
+    trail("gas");
+    expect(await markOf("1 of 1 descriptions not judged")).toBe("Open");
+  });
+
+  it("the revenue bar never adds up to more than 100 %", async () => {
+    const other = { ...OVERVIEW.blocks[0], id: "other-1", kind: "other", text: null, amount: { value: 100e6, unit: "EUR" } };
+    overview = { ...OVERVIEW, unexplained_pct: 10.4, blocks: [...OVERVIEW.blocks, other] };
+    trail("gas");
+    expect(await screen.findByRole("img", { name: "Revenue: Cars 90 %, not explained 10 %" })).toBeTruthy();
+    cleanup();
+    overview = { ...OVERVIEW, unexplained_pct: 20, blocks: [{ ...OVERVIEW.blocks[0], amount: { value: 1200e6, unit: "EUR" } }] };
+    trail("gas");
+    expect(await screen.findByRole("img", { name: "Revenue: Cars 80 %, not explained 20 %" })).toBeTruthy();
+  });
+
+  it("a denial is green in the map only when the rules count it", async () => { // AC-31
+    const denied = { items: [passage({ effect: "against", page: 5 })] };
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { ...denied, denial_reasons: ["Too old."] }), activity("coal", "Thermal coal", { ...denied, denial_counts: true })] };
+    show(<Block />);
+    await table();
+    expect(screen.getAllByText("Denied, p. 5").map((c) => c.getAttribute("data-sign"))).toEqual([null, "against"]);
   });
 
   it("an activity added after the collection: not judged, and still five steps", async () => { // AC-23

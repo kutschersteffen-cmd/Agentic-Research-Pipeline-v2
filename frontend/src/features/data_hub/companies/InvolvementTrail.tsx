@@ -10,7 +10,7 @@ import type { S } from "../../../types";
 import { documentHref } from "../library/format";
 import { plural } from "./company360";
 import { useLedgerTab } from "./companyQueries";
-import { cellOf, CELLS, segmentsOf, shareOf, shareText, type Cell } from "./involvementMap";
+import { cellOf, CELLS, isUnsettled, segmentsOf, shareOf, shareText, type Cell } from "./involvementMap";
 import { addItem, blockName, confirmVerdict, correctFit, pct, rejectItem, useDocumentTitle, useInvolvement, useInvolvementChange, useRules, VERDICTS, type ActivityVerdict, type Block, type Dropped, type Item, type Overview, type Rules } from "./involvement";
 import { valueText, webUrl } from "./ledgerFormat";
 import { VerdictText } from "./VerdictText";
@@ -37,6 +37,9 @@ const focusFirst = (form: HTMLFormElement | null) => form?.querySelector<HTMLEle
 
 type Mark = "for" | "against" | "open";
 const MARKS: Record<Mark, string> = { for: "Sign of involvement", against: "Speaks against involvement", open: "Open" };
+
+/** The mark of a step that speaks against involvement, unless what it reads is no longer up to date. */
+const against = (a: ActivityVerdict): Mark => (a.evidence_outdated ? "open" : "against");
 
 /** One step from the report to the verdict: its result, who made it, and the evidence. */
 function Step({ mark, title, icon, by, children }: { mark?: Mark; title: string; icon: IconName; by: string; children: ReactNode }) {
@@ -144,7 +147,7 @@ function OwnWords({ companyId, company, o, a, mayAct }: StepProps) {
   const [adding, setAdding] = useState(false);
   const items = a.items.filter((i) => i.effect !== "neutral");
   const counts = (effect: Item["effect"]) => items.some((i) => i.effect === effect && !i.rejected_by);
-  const [mark, title]: [Mark, string] = counts("for") ? ["for", "The report shows sales"] : a.denial_counts ? ["against", "The company denies it"]
+  const [mark, title]: [Mark, string] = counts("for") ? ["for", "The report shows sales"] : a.denial_counts ? [against(a), "The company denies it"]
     : a.denial_reasons.length ? ["open", "A denial that does not count"] : counts("open") ? ["open", "Passages to check"] : ["open", "No statement by the company"];
   return (
     <Step mark={mark} title={title} icon="Report" by={`Published by ${company}`}>
@@ -173,18 +176,19 @@ function Room({ companyId, o, a, rules, mayAct }: StepProps) {
   const homeless = dropped.filter((d) => !o.blocks.some((b) => isOf(b)(d))); // any new answer takes their place
   const rows = [...segmentsOf(o), ...o.blocks.filter((b) => b.kind === "profile")].map((block) => {
     const fit = a.fits.find((f) => f.block === block.id);
-    return { block, fit, cell: cellOf(block, fit, rules), counts: block.kind === "segment" || rules.use_profile, dropped: dropped.filter(isOf(block)).at(-1) };
+    return { block, fit, cell: cellOf(o, a, block, rules), counts: block.kind === "segment" || rules.use_profile, dropped: dropped.filter(isOf(block)).at(-1) };
   });
   const counted = rows.filter((r) => r.counts);
   const [mark, title] = roomOf(counted.map((r) => r.cell), counted.some((r) => r.block.text && r.fit));
+  const unsettled = a.evidence_outdated || dropped.some((d) => isUnsettled(d, a));
   return (
-    <Step mark={mark} title={title} icon="Research" by="Read by an AI model from the descriptions">
+    <Step mark={mark === "against" && unsettled ? "open" : mark} title={title} icon="Research" by="Read by an AI model from the descriptions">
       {homeless.map((d) => <p key={`${d.kind}-${d.segment}-${d.answer}`} className="inv-note"><Icon name="Alert" />{d.corrected_by} had set “{d.answer}” for {blockName(d)}, which is no longer described. Correct the fit of a description below to answer it again.</p>)}
       <ul className="inv-rows">
         {rows.map(({ block, fit, cell, counts, dropped: d }) => (
           <li key={block.id}>
             <span className="inv-cell" data-cell={cell} aria-hidden="true" /><span>{block.kind === "profile" ? "Company profile" : block.segment ?? "Segment without a name"}</span>
-            <span className="muted">{counts ? `${CELLS[cell]}${block.text && fit?.answer === "unlikely" && fit.level ? `, ${fit.level}` : ""}` : "not used by the rules"}</span>
+            <span className="muted">{counts ? `${CELLS[cell]}${(cell === "none" || cell === "possible") && fit?.level ? `, ${fit.level}` : ""}` : "not used by the rules"}</span>
             {d && <p className="inv-note"><Icon name="Alert" />{d.corrected_by} had set “{d.answer}”{d.note && ` (${d.note})`}. The text changed since then: answer it again.</p>}
           </li>
         ))}
@@ -201,8 +205,12 @@ function Room({ companyId, o, a, rules, mayAct }: StepProps) {
 
 /** Group revenue as one bar: a part per described segment, and hatched what no description explains. */
 function RevenueBar({ o }: { o: Overview }) {
-  const parts = segmentsOf(o).flatMap((s) => { const share = s.text ? shareOf(s, o.group_revenue) : null; return share !== null && share > 0 ? [{ name: s.segment ?? "Segment without a name", share }] : []; });
-  const rest = o.unexplained_pct ?? Math.max(0, 100 - parts.reduce((sum, p) => sum + p.share, 0));
+  const other = (s: Block) => o.blocks.filter((b) => b.kind === "other" && b.segment === s.segment).reduce((sum, b) => sum + (shareOf(b, o.group_revenue) ?? 0), 0); // inside the segment, but not explained
+  const described = segmentsOf(o).filter((s) => s.text).map((s) => ({ name: s.segment ?? "Segment without a name", share: (shareOf(s, o.group_revenue) ?? 0) - other(s) })).filter((p) => p.share > 0);
+  const sum = described.reduce((total, p) => total + p.share, 0);
+  const rest = o.unexplained_pct ?? Math.max(0, 100 - sum);
+  const fits = Math.min(1, (100 - rest) / sum); // sales between segments make them larger than the group: shown in proportion
+  const parts = described.map((p) => ({ ...p, share: p.share * fits }));
   const all = rest > 0 ? [...parts, { name: "not explained", share: rest }] : parts;
   return (
     <div className="inv-stack" role="img" aria-label={`Revenue: ${all.map((p) => `${p.name} ${shareText(p.share)}`).join(", ")}`}>
@@ -230,17 +238,15 @@ const SORTS = [["sells", "show sales"], ["denied", "deny it"], ["own_use", "own 
 function WordSearch({ companyId, o, a, mayAct }: StepProps) {
   const { search } = a;
   if (!search) return <Step mark="open" title="Not searched yet" icon="Source" by="Word search">{null}</Step>;
-  const passages = a.items.filter((i) => i.kind === "passage");
-  const rejected = passages.filter((i) => i.rejected_by).length;
+  const rejected = a.items.filter((i) => i.kind === "passage" && i.rejected_by).length;
   const neutral = a.items.filter((i) => i.effect === "neutral");
-  const counting = (items: Item[], effect: Item["effect"]) => items.some((i) => i.effect === effect && !i.rejected_by);
-  const sales = search.sorts.sells > 0;
-  const mark: Mark = counting(passages, "for") || (sales && counting(a.items, "for")) ? "for"
-    : counting(passages, "open") || !search.search_complete || (sales && !rejected) ? "open" : "against";
+  const sale = a.items.some((i) => i.effect === "for" && !i.rejected_by && (i.kind === "passage" || search.sorts.sells > 0));
+  const mark: Mark = sale ? "for" : search.search_complete && search.uncleared === 0 ? against(a) : "open";
+  const title = !search.documents ? "Not searched yet" : search.passages ? `${plural(search.passages, "passage")} found` : search.search_complete ? "The words do not appear" : "Not fully searched";
   const sorted = SORTS.filter(([sort]) => search.sorts[sort]).map(([sort, words]) => `${search.sorts[sort]} ${words}`).join(", ");
   const text = [sorted && `${sorted}.`, !search.search_complete && "Not every passage was read.", rejected > 0 && `${rejected} rejected by a person.`].filter(Boolean).join(" ");
   return (
-    <Step mark={mark} title={search.passages ? `${plural(search.passages, "passage")} found` : "The words do not appear"} icon="Source" by={`Word search in ${plural(search.documents, "document")}`}>
+    <Step mark={mark} title={title} icon="Source" by={`Word search in ${plural(search.documents, "document")}`}>
       {text && <p className="muted">{text}</p>}
       <details className="inv-more">
         <summary>Search words and passages</summary>
@@ -262,12 +268,21 @@ function Result({ o, a, rules }: StepProps) {
   );
 }
 
-/** Why the verdict is what it is, in one sentence. */
+/** What the search adds to a derived verdict: never more than it can show. */
+function derivedText({ search, denial_reasons }: ActivityVerdict, company: string): string {
+  const start = denial_reasons.length ? `${company} denies it, but that denial does not count.` : `${company} does not say it outright.`;
+  if (search?.search_complete && !search.sorts.sells && !search.sorts.unsorted) return `${start} Its revenue is explained, no description has room for it, and the search found no sale.`;
+  const found = !search?.search_complete ? "The search was not complete." : search.uncleared === 0 ? "A person rejected what the search found."
+    : search.sorts.sells ? "The search found sales that do not count, see step 4." : "The search found older passages that were not read.";
+  return `${start} Its revenue is explained and no description has room for it. ${found}`;
+}
+
+/** Why the verdict is what it is, in short. */
 function whyOf(a: ActivityVerdict, company: string, rules: Rules): string {
   switch (a.verdict) {
     case "involved": return `${company} earns revenue from it, see the red steps below.`;
     case "not_involved_stated": return `${company} says in its report that it does not do this.`;
-    case "not_involved_derived": return `${company} does not say it outright. Its revenue is explained, no description has room for it, and the search found no sale.`;
+    case "not_involved_derived": return derivedText(a, company);
     case "no_statement": return "No evidence was collected for this activity.";
     case "limited": return a.items.some((i) => i.effect === "for" && !i.rejected_by) ? `The report shows sales, but not above the limit of ${rules.involved_above_pct} %.` : `Nothing proves that ${company} does this, but it cannot be ruled out yet.`;
   }

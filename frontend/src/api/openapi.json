@@ -37489,6 +37489,10 @@
      "sorts": {
       "$ref": "#/components/schemas/SortCounts"
      },
+     "uncleared": {
+      "title": "Uncleared",
+      "type": "integer"
+     },
      "words": {
       "items": {
        "type": "string"
@@ -37502,6 +37506,7 @@
      "documents",
      "passages",
      "sorts",
+     "uncleared",
      "search_complete"
     ],
     "title": "SearchSummary",

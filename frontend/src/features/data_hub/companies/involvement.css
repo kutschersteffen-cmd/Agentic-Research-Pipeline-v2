@@ -15,6 +15,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low):is(.inv-preview *
 .inv-note .icon { margin-right: 6px; color: var(--arp-amber); vertical-align: -3px; }
 .inv-changed { color: var(--arp-amber); }
 .badge.inv-derived::before { border: 1.5px solid var(--arp-green); background: color-mix(in srgb, var(--arp-green) 18%, var(--arp-ground)); } /* paler than a denial: worked out, not said */
+.badge.inv-unsaid::before { content: ""; display: inline-block; box-sizing: border-box; width: 8px; height: 8px; margin-right: var(--s-1_5); border: 1.5px dashed var(--arp-segLine); }
 
 .inv section { display: grid; gap: 8px; min-width: 0; }
 .inv section > * { min-width: 0; margin: 0; }
@@ -51,17 +52,18 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low):is(.inv-preview *
 .inv-key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--arp-ink2); }
 .inv-key > span { display: inline-flex; align-items: center; gap: 6px; }
 .inv-key .inv-cell { width: 20px; height: 14px; }
+.inv-key > .inv-square { display: none; }
 
 #main .inv-frame.scroll-box { --scroll-h: 620px; position: relative; } /* position: keeps the hidden names of the cells inside */
 .inv-map { width: 100%; min-width: calc(510px + var(--segments) * 84px); border-collapse: collapse; table-layout: fixed; font-size: 13px; }
 .inv-map :is(th, td) { height: 32px; padding: 3px 3px 3px 0; border: 0; background: var(--arp-ground); color: var(--arp-ink); font: inherit; letter-spacing: 0; text-align: left; text-transform: none; vertical-align: middle; }
-#main .inv-map thead th { padding: 0 6px 8px 0; font-weight: 500; line-height: 1.25; vertical-align: bottom; }
+#main .inv-frame.scroll-box .inv-map thead th { position: sticky; top: 0; z-index: 2; padding: 0 6px 8px 0; font-weight: 500; line-height: 1.25; vertical-align: bottom; }
 .inv-map .inv-name { position: sticky; left: 0; z-index: 1; width: 188px; padding-right: 8px; font-size: 14px; }
-#main .inv-map thead .inv-name { z-index: 2; }
+#main .inv-frame.scroll-box .inv-map thead :is(.inv-name, .inv-proposal) { z-index: 3; } /* above the heads that pass below them sideways, and above every row */
+#main .inv-frame.scroll-box .inv-map thead :is(.inv-report, .inv-proposal) { padding-left: 10px; }
 #main .inv-map .row-pick { background: none; white-space: normal; }
 .inv-map .inv-report { width: 140px; }
 .inv-map .inv-proposal { position: sticky; right: 0; z-index: 1; width: 182px; } /* the result stays in view beside many segments */
-#main .inv-map thead .inv-proposal { z-index: 2; }
 #main .inv-map :is(.inv-report, .inv-proposal) { padding-left: 10px; }
 .inv-map tbody tr { cursor: pointer; }
 .inv-map tbody tr:hover > * { background: var(--arp-hover); }
@@ -83,8 +85,12 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low):is(.inv-preview *
   .inv-map .inv-name { width: 132px; }
   .inv-map .inv-proposal { width: 72px; }
   .inv-map tbody :is(th, td) { height: 44px; }
-  .inv-map .inv-proposal .badge { display: block; width: 14px; height: 14px; overflow: hidden; font-size: 0; }
-  .inv-map .inv-proposal .badge::before { width: 14px; height: 14px; margin: 0; }
+  .inv-map .inv-proposal .badge { display: block; width: 16px; height: 16px; overflow: hidden; font-size: 0; }
+  :is(.inv-map .inv-proposal, .inv-square) .badge::before { width: 16px; height: 16px; vertical-align: -3px; overflow: hidden; }
+  .inv-map .inv-proposal .badge::before { display: block; margin: 0; }
+  :is(.inv-map .inv-proposal, .inv-square) .inv-open::before { content: "?" / ""; color: var(--arp-ink); font: 500 13px/13px var(--font-sans); text-align: center; }
+  .inv-key > .inv-square { display: inline-flex; }
+  .inv-square .badge { color: inherit; font-size: 13px; }
 }
 
 .inv-trail { display: grid; gap: 12px; font-size: 14px; overflow-wrap: anywhere; }
