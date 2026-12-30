@@ -4,7 +4,7 @@ import { readThemeGraph, useThemeGraph } from "../../lib/useThemeGraph";
 import { errorDetail } from "../../lib/themeLayers";
 import type { GraphNode } from "../../lib/themeGraphView";
 import { useRadar } from "../../lib/useRadar";
-import { go, graphHref, stepHref, type StepAddress, type ThemeRef } from "./address";
+import { companiesHref, go, graphHref, machineHref, type MachineAddress, type ThemeRef } from "./address";
 import { BoxPanel } from "./BoxPanel";
 import { DescribeTheme, DescriptionView } from "./DescribeTheme";
 import { GraphDrawing } from "./GraphDrawing";
@@ -13,10 +13,10 @@ import { aboutOf, extendTheme, refOf, startVersion, useThemeAction, useThemes, t
 import { Icon } from "../../components/Icon";
 import { LoadError } from "../../components/LoadError";
 
-const TITLE = "Theme Graph";
+const TITLE = "Theme Machine";
 
-/** Step 1: which graph the theme starts from, or, for a theme that exists, what its graph is built from. */
-export function GraphStep({ address, theme }: { address: StepAddress; theme: ThemeState | null }) {
+/** The ways into Theme Machine: which graph the theme starts from, the form a graph is built from, and the page of a graph that is being built. */
+export function GraphStep({ address, theme }: { address: MachineAddress; theme: ThemeState | null }) {
   const radar = useRadar();
   const signal = radar.data?.themes.find((t) => t.radar_id === address.signal);
   if (address.signal && radar.isPending) return <StepPage title={TITLE}><Loading /></StepPage>; // the form starts with the signal's name
@@ -105,7 +105,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
           <p>This graph is approved and has a schema. You go straight to the schema and then choose companies.</p>
           {aboutOf(picked) && <><h3>What is it about?</h3><p>{aboutOf(picked)}</p></>}
           <div className="tb-actions">
-            <a className="button-link" href={stepHref("schema", refOf(picked))}>Use this graph</a>
+            <a className="button-link" href={machineHref(refOf(picked))}>Use this graph</a>
             <button type="button" className="secondary" onClick={close}>Cancel</button>
           </div>
         </SidePanel>
@@ -117,7 +117,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
 function ExtendGraph({ base, signalName = "" }: { base: ThemeState; signalName?: string }) {
   const [name, setName] = useState(signalName);
   const [instruction, setInstruction] = useState("");
-  const extend = useThemeAction(() => extendTheme(refOf(base), name.trim(), instruction.trim()), (t) => go(stepHref("graph", refOf(t))));
+  const extend = useThemeAction(() => extendTheme(refOf(base), name.trim(), instruction.trim()), (t) => go(machineHref(refOf(t))));
   return (
     <StepPage
       title={TITLE} name={name || undefined} question="What should the graph add?" intro="You work on a copy. The original graph stays as it is."
@@ -140,12 +140,12 @@ function ExtendGraph({ base, signalName = "" }: { base: ThemeState; signalName?:
 function NewVersion({ base }: { base: ThemeState }) {
   const [instruction, setInstruction] = useState("");
   const next = base.version + 1;
-  const start = useThemeAction(() => startVersion(refOf(base), instruction.trim()), (t) => go(stepHref("graph", refOf(t))));
+  const start = useThemeAction(() => startVersion(refOf(base), instruction.trim()), (t) => go(machineHref(refOf(t))));
   return (
     <StepPage
       title={TITLE} theme={base} question="What should the graph add?" intro={`You work on version ${next}. Version ${base.version} and its results stay as they are.`}
       actions={<>
-        <a className="button-link secondary" href={stepHref("graph", refOf(base))}><Icon name="Back" />Back</a>
+        <a className="button-link secondary" href={machineHref(refOf(base))}><Icon name="Back" />Back</a>
         <button type="button" disabled={!instruction.trim() || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate(undefined)}>Propose new boxes</button>
       </>}
     >
@@ -160,7 +160,7 @@ function Building({ theme }: { theme: ThemeState }) {
   const adding = theme.build.instruction !== "";
   return (
     <StepPage
-      title={TITLE} theme={theme} actions={<button type="button" disabled>Next: Activities</button>}
+      title={TITLE} theme={theme} actions={<button type="button" disabled>Next: Companies</button>}
       intro={adding ? undefined : "ARP reads your description and sources and proposes the materials, technologies and uses around your activity."}
     >
       <Note tone="run">{adding ? `ARP looks for boxes to add. The ${theme.boxes} approved boxes are kept.` : "Building the graph."} You can leave this page, ARP goes on.</Note>
@@ -174,9 +174,9 @@ function Fixed({ theme }: { theme: ThemeState }) {
   const { canEdit } = useRights();
   const newer = useThemes().data?.find((t) => t.taxonomy_id === theme.taxonomy_id && t.version > theme.version);
   return (
-    <StepPage title={TITLE} theme={theme} actions={<a className="button-link" href={stepHref("activities", refOf(theme))}>Next: Activities</a>}>
+    <StepPage title={TITLE} theme={theme} actions={<a className="button-link" href={companiesHref(refOf(theme))}>Next: Companies</a>}>
       {newer
-        ? <Note action={<a className="button-link secondary" href={stepHref(newer.next_step, refOf(newer))}>Open version {newer.version}</a>}>Version {newer.version} has been started. Version {theme.version} and its results stay as they are.</Note>
+        ? <Note action={<a className="button-link secondary" href={machineHref(refOf(newer))}>Open version {newer.version}</a>}>Version {newer.version} has been started. Version {theme.version} and its results stay as they are.</Note>
         : <Note action={canEdit && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
             This theme is approved, so its graph is fixed. To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
           </Note>}

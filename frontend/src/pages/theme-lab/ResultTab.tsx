@@ -1,40 +1,42 @@
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { saveBlob } from "../../api/client";
-import { stepHref } from "./address";
-import { Failure, Field, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
-import { HowLinked, RatingEvidence } from "./RatingEvidence";
-import { EXPOSURE, TIERS, isUnclear, notRead, ratingCounts } from "./RatingCells";
-import { RatingsList } from "./RatingsList";
-import { ReadingPanel, whyUnclear } from "./ReadingView";
-import { FindList, StagePanel, StopList, Way } from "./StageLists";
-import { StagesPlaceholder, StagesSection } from "./StagesSection";
-import { OUTCOME_NAMES, fieldsOf, toggled, type Choice } from "./stagesLogic";
-import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useReading, useRunView, useStages, useThemeAction, type CompanyRating, type CompanyReading, type PlainAction, type StageCompany, type ThemeState } from "./themeApi";
+import { PAGES, searchHref } from "../theme-builder/address";
+import { Failure, Field, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
+import { HowLinked, RatingEvidence } from "../theme-builder/RatingEvidence";
+import { EXPOSURE, TIERS, isUnclear, notRead, ratingCounts } from "../theme-builder/RatingCells";
+import { RatingsList } from "../theme-builder/RatingsList";
+import { ReadingPanel, whyUnclear } from "../theme-builder/ReadingView";
+import { FindList, StagePanel, StopList, Way } from "../theme-builder/StageLists";
+import { StagesPlaceholder, StagesSection } from "../theme-builder/StagesSection";
+import { OUTCOME_NAMES, fieldsOf, toggled, type Choice } from "../theme-builder/stagesLogic";
+import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useReading, useRunView, useStages, useThemeAction, type CompanyRating, type CompanyReading, type PlainAction, type StageCompany, type ThemeState } from "../theme-builder/themeApi";
 import { ThemeRisks } from "../../features/rd_lab/risks/ThemeRisks";
 import { Icon } from "../../components/Icon";
+import type { TabProps } from "./tabs";
 import { SendPanel, type SendUniverse } from "../../components/SendPanel";
 
 const QUESTION = "Is the result right?";
+const TITLE = PAGES[2][1];
 type Tier = CompanyRating["rating"];
 type Panel = { kind: "source" | "correct" | "stage"; id: string } | { kind: "sendBack" | "send" | "saveSend" };
 type Correction = { id: string; rating: Tier; reason: string; non_public: boolean };
 
-/** Step 5: the rating of every company is checked, approved by a second person, and handed to the Argus project Themes. */
-export function ResultsStep({ theme, onSendUniverse }: { theme: ThemeState | null; onSendUniverse: SendUniverse }) {
-  return theme?.status === "approved" ? <ApprovedTheme theme={theme} onSendUniverse={onSendUniverse} /> : <NoRun theme={theme} />;
+/** The tab Result: the rating of every company is checked, approved by a second person, and handed to the Argus project Themes. */
+export function ResultTab({ theme, onSendUniverse }: TabProps) {
+  return <ApprovedTheme theme={theme} onSendUniverse={onSendUniverse} />;
 }
 
-const NoRun = ({ theme }: { theme: ThemeState | null }) => (
-  <StepPage title="Results" theme={theme ?? undefined} question={QUESTION} intro="Here you see one rating per company once a run is finished.">
-    <Note action={<a className="button-link" href={stepHref("companies", theme && refOf(theme))}>Go to Companies</a>}>There is no finished run yet.</Note>
+const NoRun = ({ theme }: { theme: ThemeState }) => (
+  <StepPage title={TITLE} theme={theme} question={QUESTION} intro="Here you see one rating per company once a run is finished.">
+    <Note action={<a className="button-link" href={searchHref(refOf(theme), "search")}>Go to Search</a>}>There is no finished run yet.</Note>
   </StepPage>
 );
 
 function ApprovedTheme({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse: SendUniverse }) {
   const ratings = useRatings(refOf(theme), theme.ratings.submission);
   const stages = useStages(refOf(theme));
-  if (!ratings.data) return <StepPage title="Results" theme={theme} question={QUESTION}><Failure of={ratings.error} />{ratings.isPending && <Loading />}</StepPage>;
+  if (!ratings.data) return <StepPage title={TITLE} theme={theme} question={QUESTION}><Failure of={ratings.error} />{ratings.isPending && <Loading />}</StepPage>;
   const rows = ratings.data;
   // No rating at all, but a run that is over: the graphic still says where every company stopped. The page stays mounted while the stages load or fail: a new reader of a failed query asks again, and a page that came and went would loop.
   if (rows.length === 0 && (UNDERWAY.has(theme.run_status ?? "") || stages.data === null)) return <NoRun theme={theme} />;
@@ -46,7 +48,7 @@ const UNDERWAY = new Set<string>(["pending", "running"]);
 
 function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOwn: boolean, noRatings: boolean) {
   const { state, sent_at } = theme.ratings;
-  if (sent_at) return "This theme is done. A new filing shows up under Themes & Radar.";
+  if (sent_at) return "This theme is done. A new filing shows up on the Overview.";
   if (state === "approved") return "The ratings are approved and the list is saved. Send it to the project Themes in Argus, which keeps the numbers up to date.";
   if (state === "in_review") return mine ? approvesOwn ? "You submitted the ratings. Approve them, or take them back to change them." : "You submitted the ratings. A second person has to approve them." : "Another person submitted these ratings. Corrections are marked. Approve them or send them back.";
   if (!complete && theme.ratings.unclear > 0) return "Some assignments are still open, so the list is not complete. Decide them before you submit the ratings.";
@@ -114,8 +116,8 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const just = rows.find((r) => r.company_id === saved && r.correction);
   const reading = useReading(ref, row);
   return (
-    <StepPage title="Results" theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, mine, approvesOwn, noRatings)} actions={<>
-      {editable && <a className="button-link secondary" href={stepHref("companies", ref)}><Icon name="Back" />Back</a>}
+    <StepPage title={TITLE} theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, mine, approvesOwn, noRatings)} actions={<>
+      {editable && <a className="button-link secondary" href={searchHref(ref, "search")}><Icon name="Back" />Back</a>}
       {editable && !noRatings && <button type="button" disabled={!complete || unrated.length > 0 || unclearRows.length > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
       {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
       {state === "in_review" && mayApprove(submitted_by) && <>
@@ -129,7 +131,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
       <Failure of={step.error ?? accept.error} />
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
-      {!complete && editable && <Note tone={unclear > 0 ? "warn" : undefined} action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
+      {!complete && editable && <Note tone={unclear > 0 ? "warn" : undefined} action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {unclearRows.length > 0 && (
         <Note tone="warn" action={editable && <button type="button" onClick={() => pick({ kind: "correct", id: unclearRows[0].company_id })}>Choose</button>}>
           {count(unclearRows.length, "company has", "companies have")} an unclear exposure. Choose it before you submit the ratings.

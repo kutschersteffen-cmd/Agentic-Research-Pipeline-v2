@@ -1,4 +1,4 @@
-import { useCallback, useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { PanelHost, PanelPortal } from "../../components/PanelHost";
 import { ScreenHead } from "../../components/ScreenHead";
 import { PanelHideContext, useContextSelection, useShowPanel, type PanelSelection } from "../../lib/contextPanel";
@@ -19,10 +19,14 @@ export function StatusPill({ theme }: { theme: ThemeState }) {
   return <Pill>Draft{version}</Pill>;
 }
 
+/** The tab bar of a page with tabs: the page puts it below the theme and the buttons. */
+export const TabBarContext = createContext<ReactNode>(null);
+
 /** A step's page: the bar with the screen's title, below it the theme and the step's buttons, then the question the step answers. */
 export function StepPage({ title, name, theme, actions, question, intro, children }: {
   title: string; name?: string; theme?: ThemeState; actions?: ReactNode; question?: string; intro?: ReactNode; children: ReactNode;
 }) {
+  const tabs = useContext(TabBarContext);
   return (
     <div className="tb-page">
       <ScreenHead title={title} />
@@ -31,6 +35,7 @@ export function StepPage({ title, name, theme, actions, question, intro, childre
         {theme ? <StatusPill theme={theme} /> : <Pill>Draft</Pill>}
         {actions && <div className="tb-actions">{actions}</div>}
       </div>
+      {tabs}
       {(question || intro) && <p className="tb-intro">{question && <strong>{question}</strong>} {intro}</p>}
       {children}
     </div>

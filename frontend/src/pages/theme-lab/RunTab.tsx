@@ -1,11 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { stepHref } from "./address";
-import { Failure, ListWindow, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
-import { EXPOSURE, RatingCells, RatingHeads, ReviewTag } from "./RatingCells";
-import { NOT_READ, decideCompany, refOf, startRun, useRatings, useThemeAction, type CompanyRating, type RunView, type ThemeState } from "./themeApi";
-import { RatingEvidence } from "./RatingEvidence";
+import { PAGES, searchHref } from "../theme-builder/address";
+import { Failure, ListWindow, Loading, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
+import { EXPOSURE, RatingCells, RatingHeads, ReviewTag } from "../theme-builder/RatingCells";
+import { NOT_READ, decideCompany, refOf, startRun, useRatings, useRunView, useThemeAction, type CompanyRating, type RunView, type ThemeState } from "../theme-builder/themeApi";
+import { RatingEvidence } from "../theme-builder/RatingEvidence";
 import { Icon } from "../../components/Icon";
+import type { TabProps } from "./tabs";
+
+const TITLE = PAGES[2][1];
+const QUESTION = "Which companies do we check?";
 
 type Row = RunView["rows"][number];
 
@@ -20,7 +24,7 @@ const STATUS: Record<Row["status"], { tone?: "good" | "warn" | "bad"; text: stri
   stopped: { tone: "warn", text: "Stopped", now: () => "Not read" },
 };
 /** What a filter that left a company out is called on the page. */
-export const LEFT_OUT_BY: Record<NonNullable<Row["left_out_by"]>, string> = { region: "region", sector: "sector", industry_code: "industry code", segments: "reported segments", chain: "supply chain" };
+export const LEFT_OUT_BY: Record<string, string> = { region: "region", sector: "sector", industry_code: "industry code", segments: "reported segments", chain: "supply chain", no_report: "no report" };
 const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out"]);
 
 /** After a run the companies that need or had a person come first, then the unread ones. A decision does not move a row. */
@@ -36,8 +40,22 @@ function introOf(run: RunView, finished: number, unclear: number) {
   return unclear ? "The run is finished." : "The run is finished and every assignment is decided.";
 }
 
-/** The newest run, company by company, and the decision on companies it was not sure about. */
-export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeState; run: RunView; question: string; onChoose: () => void }) {
+/** The tab Run: the newest run, company by company, and the decision on companies it was not sure about. */
+export function RunTab({ theme }: TabProps) {
+  const run = useRunView(refOf(theme));
+  if (run.isPending) return <StepPage title={TITLE} theme={theme} question={QUESTION}><Loading /></StepPage>;
+  if (!run.data) {
+    return (
+      <StepPage title={TITLE} theme={theme} question={QUESTION}>
+        <Failure of={run.error} />
+        <Note action={<a className="button-link" href={searchHref(refOf(theme), "search")}>Go to Search</a>}>There is no run yet. Choose a search and start it.</Note>
+      </StepPage>
+    );
+  }
+  return <RunProgress theme={theme} run={run.data} question={QUESTION} />;
+}
+
+function RunProgress({ theme, run, question }: { theme: ThemeState; run: RunView; question: string }) {
   const ref = refOf(theme);
   const qc = useQueryClient();
   const { canEdit } = useRights();
@@ -63,13 +81,13 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   const ratings = new Map(useRatings(ref, theme.ratings.submission).data?.map((r) => [r.company_id, r]));
   const table = { ratings, picked, onPick: pick, decidable: editable && !going, onUndo: editable ? (id: string) => decide.mutate({ id, decision: "open" }) : undefined, busy: decide.isPending };
   return (
-    <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
-      {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
+    <StepPage title={TITLE} theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
+      {!going && canEdit && <a className={nothingRead ? "button-link" : "button-link secondary"} href={searchHref(ref, "search")}>Change the search</a>}
       {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} aria-busy={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}><Icon name="Stop" />Stop run</button>}
       {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} aria-busy={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
       {run.state === "finished" && (unclear.length > 0 || !run.has_results
-        ? <button type="button" disabled>Next: Results</button>
-        : <a className="button-link" href={stepHref("results", ref)}>Next: Results</a>)}
+        ? <button type="button" disabled>Next: Result</button>
+        : <a className="button-link" href={searchHref(ref, "result")}>Next: Result</a>)}
     </>}>
       <Failure of={control.error ?? retry.error} />
       {run.state === "failed" && run.error && <Note tone="bad">{run.error}</Note>}
@@ -80,10 +98,10 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
       )}
       <Note action={failed.length > 0 && canEdit
         ? <button type="button" className="secondary" disabled={retry.isPending} aria-busy={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}><Icon name="Refresh" />Try it again</button>
-        : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={stepHref("results", ref)}>See results so far</a>}
+        : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={searchHref(ref, "result")}>See results so far</a>}
       >
         {finished === run.rows.length && unclear.length > 0 ? `${finished} checked, ${unclear.length} to decide.` : <>{finished} of {count(run.rows.length, "company is", "companies are")} done.</>}{failed.length > 0 && ` ${count(failed.length, "filing", "filings")} could not be read.`}
-        {missing > 0 && ` ${count(missing, "company was", "companies were")} not read because no report was found. Upload reports under Choose companies.`}
+        {missing > 0 && ` ${count(missing, "company was", "companies were")} not read because no report was found. Upload reports under Companies.`}
       </Note>
       {going && <Progress done={finished + missing} of={run.rows.length} label="Companies done" />}
       <RunTable label="Run" rows={rows} {...table} />
