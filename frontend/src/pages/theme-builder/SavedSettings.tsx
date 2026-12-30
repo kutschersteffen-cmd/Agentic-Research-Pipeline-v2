@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../../components/Icon";
-import { stepHref } from "./address";
+import { companiesHref } from "./address";
 import { Failure, Field } from "./parts";
 import { profileChanged, studyChanged } from "./settingsLogic";
 import { loadProfile, openStudy, refOf, saveSettings, useProfiles, useStudies, useThemeAction, type FullScope, type ThemeState } from "./themeApi";
@@ -8,14 +8,14 @@ import { loadProfile, openStudy, refOf, saveSettings, useProfiles, useStudies, u
 const STANDARD = "Standard";
 
 /** The two selects above the settings: the study (theme, companies and profile) and the profile (the settings alone). A changed one stands on an extra option that does nothing; its value is its text, so a script reads the same as a person. While something is saving the controls stay enabled and ignore a choice, so the keyboard focus stays where it is (`busy`). */
-export function SavedSelects({ theme, scope, disabled, busy, onLoaded }: { theme: ThemeState; scope: FullScope; disabled: boolean; busy: boolean; onLoaded: () => void }) {
+export function SavedSelects({ theme, scope, disabled, busy, onLoaded, profileToo = true }: { theme: ThemeState; scope: FullScope; disabled: boolean; busy: boolean; onLoaded: () => void; profileToo?: boolean }) {
   const ref = refOf(theme);
   const profiles = useProfiles();
   const studies = useStudies();
   const profile = useThemeAction((name: string) => loadProfile(ref, name), onLoaded);
   const study = useThemeAction((name: string) => openStudy(name), (opened) => {
     onLoaded();
-    if (opened.taxonomy_id !== ref.taxonomyId || opened.version !== ref.version) window.location.hash = stepHref("companies", { taxonomyId: opened.taxonomy_id, version: opened.version });
+    if (opened.taxonomy_id !== ref.taxonomyId || opened.version !== ref.version) window.location.hash = companiesHref({ taxonomyId: opened.taxonomy_id, version: opened.version });
   });
   const profileName = scope.profile ?? STANDARD;
   const profileChange = profileChanged(scope, profiles.data?.find((p) => p.name === profileName));
@@ -32,12 +32,12 @@ export function SavedSelects({ theme, scope, disabled, busy, onLoaded }: { theme
         </select>
         <small className="muted">Theme, companies and profile. Load it again every quarter.</small>
       </Field>
-      <Field label="Profile">
+      {profileToo && <Field label="Profile">
         <select aria-label="Profile" value={profileChange ? shownProfile : profileName} disabled={disabled} onChange={(e) => e.target.value !== shownProfile && !busy && !profile.isPending && profile.mutate(e.target.value)}>
           {profileChange && <option value={shownProfile}>{shownProfile}</option>}
           {(profiles.data ?? []).map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
         </select>
-      </Field>
+      </Field>}
       <Failure of={profiles.error ?? studies.error ?? profile.error ?? study.error} />
     </div>
   );

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { useEffect } from "react";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
-import type { Step, ThemeRef } from "./address";
+import type { ThemeRef } from "./address";
 
 type Schemas = components["schemas"];
 export type ThemeState = Schemas["ThemeState"];
@@ -34,8 +34,6 @@ const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
 /** What the theme is about, without a note that only names an internal file. */
 export const aboutOf = (s: ThemeState): string => (s.description.includes("tests/golden/") ? "" : s.description);
-/** The page to open next; the Theme Machine page does not exist yet, its schema part is the Schema step. */
-export const nextStepOf = (s: ThemeState): Step => (s.next_step === "machine" ? "schema" : s.next_step);
 export const refOf = (s: ThemeState): ThemeRef => ({ taxonomyId: s.taxonomy_id, version: s.version });
 
 const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status === "pending";

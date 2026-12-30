@@ -128,7 +128,7 @@ function argusMoved(path: string, query: string): string | null {
 }
 
 /** The pages Theme Lab had before its five steps. A link to a theme or to a run opens that theme (`#/rdLab/theme/<id>`, `#/rdLab/run/<run>`
- * find its version); a page that is gone opens Themes & Radar. */
+ * find its version); a page that is gone opens the Overview. */
 function themeLabMoved(hash: string): string | null {
   const [head, second, third, fourth] = hash.replace(/^#\//, "").split("/");
   if (["themes", "valueChain", "designStrategy"].includes(head)) return "#/rdLab";

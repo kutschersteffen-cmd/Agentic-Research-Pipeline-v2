@@ -626,7 +626,7 @@ def test_cash_has_no_country_even_when_the_company_list_names_one(pg, client, en
 def test_describe_ontology_and_search_metrics(pg, client):
     _seed_fields(pg)
     full = _post(client, "describe-ontology", {}).json()
-    assert len(full["ontology"]["entity_kinds"]) == 23 and "Trust tiers" in full["skeleton"]
+    assert len(full["ontology"]["entity_kinds"]) == 30 and "Trust tiers" in full["skeleton"]
     eng = _post(client, "describe-ontology", {"entity_kind": "Engagement"}).json()["ontology"]
     assert [e["kind"] for e in eng["entity_kinds"]] == ["Engagement"]
     assert {r["kind"] for r in eng["relation_kinds"]} == {"HAS_ENGAGEMENT"}
