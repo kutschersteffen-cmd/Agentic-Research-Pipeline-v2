@@ -188,8 +188,6 @@ async def download_documents(
             content_type = resp.headers.get("content-type", "").split(";")[0].strip()
             url_ext = Path(urlparse(candidate.url).path).suffix.lower()
             ext = ".zip" if url_ext == ".xbri" else _EXT_BY_CONTENT_TYPE.get(content_type)  # .xbri: an ESEF package is a ZIP
-            if content.startswith(b"%PDF-"):
-                ext = ".pdf"  # a download script's address says nothing about the file
             if ext is None:
                 ext = url_ext if url_ext in (".pdf", ".html", ".htm", ".txt", ".xhtml", ".zip") else ".html"
 

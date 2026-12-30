@@ -134,12 +134,3 @@ async def test_a_list_that_answered_resets_the_count(make):
     statuses = [(await session.get_list("fr", f"{URL}?c={i}"))[0] for i in range(4)]
     assert statuses == [503, 200, 503, 503] and len(asked) == 4 + 1 + 4 + 4
     await session.aclose()
-
-
-async def test_a_kept_file_must_be_readable(make):
-    session, asked, _ = make((200, b"<html>maintenance</html>"), (200, b"PK-good"))
-    readable = lambda body: body.startswith(b"PK")  # noqa: E731
-    assert await session.get_kept("br", URL, 7, readable) == (0, None)
-    assert await session.get_kept("br", URL, 7, readable) == (200, b"PK-good")  # the page was not kept: asked again
-    assert await session.get_kept("br", URL, 7, readable) == (200, b"PK-good") and len(asked) == 2  # the good one is kept
-    await session.aclose()

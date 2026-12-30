@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import date
-
+import arp.discovery.registers.notes as notes
 from arp.config import Settings
-from arp.discovery.registers import CHECKS
 from arp.discovery.registers.client import RegisterSession
 
+CHECK_URLS = {"fr": "https://www.info-financiere.gouv.fr/api/explore/v2.1/catalog/datasets/flux-amf-new-prod/records?limit=1"}
 
-async def check_registers(settings: Settings, today: date | None = None) -> list[tuple[bool, str]]:
+
+async def check_registers(settings: Settings) -> list[tuple[bool, str]]:
     """`(ok, line)` for each register in use, in the order of the setting."""
     session = RegisterSession(settings)
-    lines: list[tuple[bool, str]] = []
+    lines = []
     try:
         for register in settings.filing_register_names:
-            lines += await CHECKS[register](session, today or date.today())
+            status, _ = await session.get(register, CHECK_URLS[register])
+            lines.append((True, f"{notes.REGISTER_LABELS[register]}: ok") if status == 200
+                         else (False, notes.unavailable(register, status).message))
     finally:
         await session.aclose()
     return lines
