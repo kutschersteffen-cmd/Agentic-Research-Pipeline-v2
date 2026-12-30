@@ -2,12 +2,12 @@ import "./themeLab.css";
 import { Icon } from "../../components/Icon";
 import { SendPanel, type SendUniverse } from "../../components/SendPanel";
 import { HoldButton } from "../../components/ui/HoldButton";
-import { Failure, Loading, Note, ReasonPanel, SidePanel, count, usePick, useRights } from "../theme-builder/parts";
+import { Failure, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
 import { EXPOSURE, isUnclear } from "../theme-builder/RatingCells";
 import { act, approve, refOf, sendBack, useRatings, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "../theme-builder/themeApi";
 import { ExportList } from "./ExportList";
 import { Quarters } from "./Quarters";
-import { searchHref } from "../theme-builder/address";
+import { PAGES, searchHref } from "../theme-builder/address";
 import { useChangesBadge } from "./reviewApi";
 import { RUN_OPEN, inList, noRating, openLines } from "./reviewWords";
 
@@ -31,6 +31,10 @@ function stateLine(theme: ThemeState, mine: boolean, approvesOwn: boolean) {
 
 /** Delivery: submit the list, a second person approves it, export it and send it to the project Themes. */
 export function DeliveryTab({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse: SendUniverse }) {
+  return <StepPage title={PAGES[2][1]} theme={theme} question="Is the list ready to go out?" intro={intro}><Delivery theme={theme} onSendUniverse={onSendUniverse} /></StepPage>;
+}
+
+function Delivery({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse: SendUniverse }) {
   const ref = refOf(theme);
   const ratings = useRatings(ref, theme.ratings.submission);
   const { canEdit, mayApprove, approvesOwn, submitted } = useRights();
@@ -54,7 +58,6 @@ export function DeliveryTab({ theme, onSendUniverse }: { theme: ThemeState; onSe
   if (!ratings.data) return <><Failure of={ratings.error} />{ratings.isPending && <Loading />}</>;
   return (
     <div className="tl-delivery">
-      <p>{intro}</p>
       {line && <p className="muted">{line}</p>}
       <div className="tb-actions">
         {editable && <button type="button" disabled={!complete || lines.length > 0 || unrated.length > 0 || unclearRows.length > 0 || rows.length === 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit list</button>}

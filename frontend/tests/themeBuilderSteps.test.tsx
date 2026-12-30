@@ -1361,6 +1361,12 @@ describe("step 5, Results", () => {
     open("#/rdLab/results/t1/1");
     expect(await screen.findByText("There is no finished run yet.")).toBeTruthy();
   });
+  it("keeps the tab bar on Delivery", async () => {
+    answers[`GET ${T}`] = finished({ ratings: { rated: 2 } });
+    open("#/rdLab/search/t1/1/delivery");
+    await button("Submit list");
+    expect(screen.getByRole("tab", { selected: true }).textContent).toBe("Delivery");
+  });
   it("returns ratings with a reason", async () => {
     answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "in_review", submitted_by: "ana" } });
     answers[`POST ${T}/ratings-send-back`] = () => (answers[`GET ${T}`] = finished({ ratings: { state: "sent_back", reason: "Check Beta" } }));

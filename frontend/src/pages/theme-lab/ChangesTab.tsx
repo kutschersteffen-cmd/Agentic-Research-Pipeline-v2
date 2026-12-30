@@ -1,18 +1,22 @@
 import "./themeLab.css";
 import { useState } from "react";
 import { useConfirm } from "../../lib/useConfirm";
-import { Failure, Field, Loading, Note, SidePanel, count, usePick, useRights } from "../theme-builder/parts";
+import { Failure, Field, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
 import { SourceQuote } from "../theme-builder/RatingEvidence";
 import { refOf, useThemeAction, type ThemeState } from "../theme-builder/themeApi";
 import { ChangesTable } from "./ChangesTable";
 import { ReviewNumbers } from "./ReviewNumbers";
 import { StartReviewForm } from "./StartReviewForm";
-import { searchHref } from "../theme-builder/address";
+import { PAGES, searchHref } from "../theme-builder/address";
 import { cancelReview, changeReview, decideReview, useReview, useReviews, type Answer, type LeaveRule, type ReviewChange, type ReviewView } from "./reviewApi";
 import { CHANGE_WORDS, LEAVE_RULES, causeText, day, decisions, levelText, openChanges, suggestions, toReadText, undecided } from "./reviewWords";
 
 /** Changes since last quarter: the new ratings against the last approved list, and the analyst decides every change. */
 export function ChangesTab({ theme }: { theme: ThemeState }) {
+  return <StepPage title={PAGES[2][1]} theme={theme} question="What changed since the last list?"><Changes theme={theme} /></StepPage>;
+}
+
+function Changes({ theme }: { theme: ThemeState }) {
   const { open_review: open } = theme;
   if (theme.reviews === "none") return <Note>There is no approved list to compare with yet. It starts with the second delivery.</Note>;
   if (open && open.version !== theme.version) {

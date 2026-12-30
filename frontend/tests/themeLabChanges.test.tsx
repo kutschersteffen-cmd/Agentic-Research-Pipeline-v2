@@ -291,6 +291,38 @@ describe("Delivery", () => {
     expect((screen.getByLabelText("Name of the universe") as HTMLInputElement).value).toBe("Electrolyser makers, version 1");
   });
 
+  it.each([
+    ["points to review", { unclear: 1 }, {}],
+    ["clear results to approve", { clear_open: 3 }, {}],
+    ["changes to decide", {}, { review: true }],
+  ])("keeps Submit list off for %s alone (AC-126)", async (_, ratings, extra) => {
+    answers[`GET ${T}/reviews/q1`] = review();
+    const t = extra.review ? open({}, ratings as never) : theme({}, ratings as never);
+    show(<DeliveryTab theme={t} onSendUniverse={() => undefined} />);
+    expect((await screen.findByRole("button", { name: "Submit list" }) as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    answers[`GET ${T}/reviews/q1`] = review({ changes: [] });
+    show(<DeliveryTab theme={theme()} onSendUniverse={() => undefined} />);
+    expect((await screen.findByRole("button", { name: "Submit list" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("offers Take back only to the person who submitted the list", async () => {
+    setMe({ user_id: "cy", display_name: "Cy", role: "analyst" } as never);
+    show(<DeliveryTab theme={inReview()} onSendUniverse={() => undefined} />);
+    await screen.findByText(/Another person submitted/);
+    expect(screen.queryByRole("button", { name: "Take back" })).toBeNull();
+  });
+
+  it("stands on the page of Search & Results, with its head, like the other tabs", async () => {
+    answers[`GET ${T}/ratings`] = [];
+    show(<DeliveryTab theme={theme()} onSendUniverse={() => undefined} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Search & Results" })).toBeTruthy();
+    expect(screen.getByText("Electrolyser makers")).toBeTruthy();
+    cleanup();
+    show(<ChangesTab theme={open()} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Search & Results" })).toBeTruthy();
+  });
+
   it("is one row, This list, for a theme without a review", async () => {
     show(<DeliveryTab theme={theme()} onSendUniverse={() => undefined} />);
     const row = (await screen.findByText("This list")).closest("tr") as HTMLElement;
