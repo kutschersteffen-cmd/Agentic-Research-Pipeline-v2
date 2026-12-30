@@ -36,7 +36,7 @@ export function AskHere({ about }: { about: string }) {
           <p className="ibx-asked">{a.question}</p>
           {a.error ? <p className="rv-error" role="alert">{a.error}</p>
             : !a.turn ? <p className="loading" role="status">ARP is working.</p>
-              : <>{a.turn.status === "failed" ? <p className="rv-error" role="alert">{a.turn.error}</p> : a.turn.narrative ? <RichText text={a.turn.narrative} /> : <p>The answer is in the chat.</p>}<a className="ibx-link" href={`#/agent/chat/${encodeURIComponent(a.turn.thread_id)}`}>Open the chat</a></>}
+              : <>{a.turn.status === "failed" ? <p className="rv-error" role="alert">{a.turn.error}</p> : a.turn.status === "running" ? <p>ARP is still working on it. The answer comes in the chat.</p> : a.turn.narrative ? <RichText text={a.turn.narrative} /> : <p>The answer is in the chat.</p>}<a className="ibx-link" href={`#/agent/chat/${encodeURIComponent(a.turn.thread_id)}`}>Open the chat</a></>}
         </div>
       ))}
       <form className="ibx-ask-line" onSubmit={(e) => e.preventDefault()}>

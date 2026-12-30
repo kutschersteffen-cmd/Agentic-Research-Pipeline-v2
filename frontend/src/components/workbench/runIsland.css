@@ -33,7 +33,7 @@ body:has(.ibx-collect) .run-island { bottom: 96px; } /* above the bar that appro
   .run-island, .run-island[data-high] { bottom: 68px; left: 50%; } /* above the bar at the bottom */
   .run-island[data-high] { display: none; } /* between the chat box and the title there is room for the answer only */
   .run-island[data-high]:has(.run-island-news) { display: grid; top: 104px; bottom: auto; } /* below the buttons under the page bar */
-  body:has(.ibx-collect) .run-island { display: none; } /* the bar scrolls with the page here */
+  body:has(.ibx-collect) .run-island { display: none; } /* the bar stands in its place here */
   body:has(.ibx-collect) .run-island:has(.run-island-news) { display: grid; top: 52px; bottom: auto; }
   .run-island[data-covered] { top: 52px; bottom: auto; }
   .run-island[data-away] { opacity: 0; pointer-events: none; }

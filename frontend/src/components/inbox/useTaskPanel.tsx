@@ -33,12 +33,25 @@ const keepFocus = () => requestAnimationFrame(() => {
   if (document.activeElement === document.body) document.querySelector<HTMLElement>(".ibx-part h3")?.focus();
 });
 
+/** Calls back once it stood on screen for a moment. It is part of what the panel shows, so a closed panel or another tab reads nothing. */
+function WhenRead({ onRead }: { onRead: () => void }) {
+  const latest = useRef(onRead);
+  latest.current = onRead;
+  useEffect(() => {
+    const timer = setTimeout(() => latest.current(), REST_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return null;
+}
+
 /** The chosen task: its parts, which one is shown, and the panel that decides it. `row` is the task in the list (missing once every
  * part is decided), `next` the task that comes after it. */
-export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, onClose }: {
+export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, onClose, onRead }: {
   id: string | null; waiting: boolean; row: InboxTask | undefined; next: InboxTask | undefined;
   asList: boolean; onList: () => void; onOpen: (id: string) => void; onClose: () => void;
-}): { detail: TaskDetail | undefined; partKey: string | null; showPart: (key: string) => void; part: InboxPart | undefined; selection: PanelSelection | null } {
+  /** The part stood in the open panel long enough to be read. */
+  onRead: (key: string, part: InboxPart) => void;
+}): { detail: TaskDetail | undefined; partKey: string | null; showPart: (key: string) => void; selection: PanelSelection | null } {
   const queryClient = useQueryClient();
   const status = waiting ? "waiting" : "open";
   const taskRead = useQuery({ ...taskQuery(id ?? ""), enabled: id !== null });
@@ -188,6 +201,7 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
           )}
           {waiting && row?.waits_for && <p className="ibx-note">Waits for: {row.waits_for}</p>}
           <h3 tabIndex={-1}>{part?.title ?? parts[index]?.cells[0]}</h3>
+          {part && <WhenRead key={`${onScreen} read`} onRead={() => onRead(partKey!, part)} />}
           {part ? <PartBody key={partKey} part={part} fromReport={/^(theme|values):/.test(detail.id)} /> : notYet(partRead)}
           {part && <AskHere key={`ask ${id} ${partKey}`} about={part.title === detail.title ? `“${part.title}”` : `“${part.title}” (${detail.title})`} />}
         </>,
@@ -206,5 +220,5 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
   latest.current = selection;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const shown = useMemo(() => latest.current(), [detail, part, taskRead.isError, partRead.isError, partKey, last, busy, resting, error, waiting, row, next?.id, asList]);
-  return { detail, partKey, showPart: show, part, selection: shown };
+  return { detail, partKey, showPart: show, selection: shown };
 }

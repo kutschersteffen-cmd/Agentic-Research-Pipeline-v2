@@ -9,7 +9,7 @@ import { StepTabs } from "../components/StepTabs";
 import { announce } from "../lib/announce";
 import { detailOf } from "../lib/board";
 import { PANEL_DOCKED, PanelHideContext, PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
-import { doneQuery, dueText, inboxQuery, isToday, openText, reopenPart, type DoneRow, type InboxTask, type TaskPart } from "../lib/inbox";
+import { doneQuery, dueText, inboxQuery, isToday, openText, reopenPart, type DoneRow, type InboxPart, type InboxTask, type TaskPart } from "../lib/inbox";
 import { plainKey } from "../lib/keys";
 import { useMe } from "../lib/reviewer";
 import { clock, dayMonth, when } from "../lib/runs";
@@ -147,12 +147,14 @@ export function Inbox({ search }: { search: string }) {
     if (!docked) hidePanel(); // it lies over the list that was asked for
   };
 
+  const readRef = useRef<(key: string, part: InboxPart) => void>(() => {});
   const task = useTaskPanel({
     id, waiting: tab === "waiting", row: tasks.find((t) => t.id === id), next: arrivals.shown.find((t) => t.id !== id), asList,
     onList: showParts, onOpen: (to) => go("you", to), onClose: () => go(tab, null),
+    onRead: (key, part) => readRef.current(key, part),
   });
-  const shownPart = useMemo(() => (task.partKey !== null && task.part ? { key: task.partKey, part: task.part } : null), [task.partKey, task.part]);
-  const collect = useCollect({ task: id, parts: task.detail?.parts ?? NO_PARTS, columns: task.detail?.columns ?? NO_COLUMNS, shown: shownPart, on: tab === "you" });
+  const collect = useCollect({ task: id, parts: task.detail?.parts ?? NO_PARTS, columns: task.detail?.columns ?? NO_COLUMNS, on: tab === "you" });
+  readRef.current = collect.read;
   const doneRows = done.data?.rows ?? NO_ROWS;
   const runs = useRuns();
   const known = useMemo(() => runsToKnow(runs.runs ?? []), [runs.runs]);
@@ -196,11 +198,11 @@ export function Inbox({ search }: { search: string }) {
     list = { name: "Recent runs", columns: ["Run", "Workspace", "When"], search: info.search, chosen: null, rows: info.shown.map(runRow), pick: (key) => { const run = known.find((r) => r.run_id === key); if (run) navigate(runHref(run).slice(1)); } };
   } else {
     const yours = tab === "you";
-    const due = tasks.some((t) => t.due); // a column nobody fills is left out
+    const due = tasks.some((t) => t.due); // a column nobody fills is left out; with due dates the server puts these first, so the list is not in the order of time
     list = {
       name: yours ? "For you" : "Waiting for others", columns: yours ? ["Task", "Workspace", "Open", ...(due ? ["Due"] : []), "Since"] : ["Task", "Workspace", "Waits for", "Since"], search: mine.search,
       chosen: id, pick: (key) => go(tab, key),
-      rows: mine.shown.map((t) => ({ key: t.id, group: mostOpen && yours ? undefined : timeGroup(t.since), cells: yours ? [named(t), t.workspace, openText(t), ...(due ? [<span key="d" className="ibx-due">{dueText(t.due)}</span>] : []), since(t.since)] : [named(t), t.workspace, t.waits_for, since(t.since)] })),
+      rows: mine.shown.map((t) => ({ key: t.id, group: due || (mostOpen && yours) ? undefined : timeGroup(t.since), cells: yours ? [named(t), t.workspace, openText(t), ...(due ? [<span key="d" className="ibx-due">{dueText(t.due)}</span>] : []), since(t.since)] : [named(t), t.workspace, t.waits_for, since(t.since)] })),
     };
   }
   const pick = (key: string) => {
