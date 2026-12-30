@@ -55,7 +55,7 @@
 .calc-lines li, .calc-input > div:not(.calc-choose) { display: flex; justify-content: space-between; gap: 10px; }
 .calc-lines li > :first-child, .calc-input > div > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .calc-input > .calc-row { justify-content: flex-start; margin-top: 4px; }
-.calc-input { padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; }
+.calc-input { min-width: 0; overflow-wrap: anywhere; padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; } /* a long file name breaks inside the panel */
 .calc-input .muted { justify-content: flex-start; }
 
 /* One company's case: what a person changes for it only. */
