@@ -126,6 +126,7 @@ them. They are read straight from `.claude/mods/`: after editing one, run `/relo
 ```
 claude plugin marketplace add .
 claude plugin install runs-pane@arp-mods
+claude plugin install threads-pane@arp-mods
 claude plugin install test-guard@arp-mods
 claude plugin install token-usage@arp-mods
 claude plugin install engineering-playbook@arp-mods   # optional, see docs/ENGINEERING_SKILL.md

@@ -44,14 +44,16 @@ that edit when re-copying.
 
 ## Mods
 
-Four mods live in `.claude/mods/`; keep them out of `.claude/skills/`, where a trusted workspace would load them a
-second time. The hook installs the first three from the repo's marketplace (`arp-mods`). After editing one, run
+Five mods live in `.claude/mods/`; keep them out of `.claude/skills/`, where a trusted workspace would load them a
+second time. The hook installs the first four from the repo's marketplace (`arp-mods`). After editing one, run
 `/reload-plugins`; check one with `claude plugin validate .claude/mods/<mod>` and `claude plugin test .claude/mods/<mod>`.
 
 - `test-guard`: toast and status line when an edit under `backend/tests/` or `frontend/tests/` removes tests or
   asserts. Never blocks the edit.
 - `runs-pane`: live pane of `arp runs list`, refreshed every 15 s; `/runs` refreshes now. Needs
   `ARP_POSTGRES_DSN` and the backend installed.
+- `threads-pane`: pane of links to the owner's selected threads, opened at session start; `/threads` reopens it.
+  Edit the list in `.claude/mods/threads-pane/hooks/threads.ts`.
 - `token-usage`: status line with context fill, session cost and rate-limit use. When the pace would use up a
   limit before it resets, it adds `⚠ 5h out in ~40m` and a toast: start fewer parallel sessions or jobs. There is
   no cap on agent PRs in flight; this warning replaces it.
