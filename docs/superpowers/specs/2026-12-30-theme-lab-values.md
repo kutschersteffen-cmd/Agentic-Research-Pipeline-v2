@@ -1,6 +1,6 @@
 # Theme Lab: read the values of the schema, review them, and classify the companies
 
-Status: Draft, waits for the owner's approval
+Status: Approved by the owner on 2026-12-30
 Slug: `theme-lab-values`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency. No change under `arp/extraction`, `arp/llm`, `arp/golden_set` or in `arp/config.py`. New model calls only in a run a person starts with the switch on.
 Size: `L`, four slices, one PR each: 1 reading (backend), 2 review and classification (backend), 3 Search, Run and Review, 4 the tabs Values and Classification. Each PR says `Spec: theme-lab-values` and has a line `Rows:` with its ids from "Slices".
