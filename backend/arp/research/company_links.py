@@ -118,10 +118,10 @@ def _system(theme: ThemeDefinition) -> str:
 
 
 def _grounded(link: Link, passages: list[DocumentChunk], documents: dict[str, SourceDocument], fuzzy: float) -> tuple[Citation, SourceDocument | None]:
-    """The quote checked against the passage the model named; when no shown passage has that id, against the documents of the shown passages in turn."""
+    """The quote checked in the document of the passage the model named, then in the documents of the other shown passages: the matches of a company can come from several reports."""
     shown = {p.chunk_id: p for p in passages}
     named = shown.get(link.evidence.passage_id)
-    candidates = [documents[named.doc_id]] if named and named.doc_id in documents else [documents[d] for d in dict.fromkeys(p.doc_id for p in passages) if d in documents]
+    candidates = [documents[d] for d in dict.fromkeys(p.doc_id for p in ([named] if named else []) + passages) if d in documents]
     cited = doc = None
     for doc in candidates:
         claim = Citation(doc_id=doc.doc_id, doc_type=doc.doc_type, quote=link.evidence.quote, passage_id=link.evidence.passage_id)

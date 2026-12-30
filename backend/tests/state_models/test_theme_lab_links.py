@@ -8,7 +8,7 @@ from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
 
 from tests.test_theme_builder_api import ANA, BEN, at, env  # noqa: F401 -- the fixture `six` needs it
-from tests.test_theme_lab_link_types import the_four
+from tests.test_theme_lab_link_types import entry, link, stored, the_four
 from tests.test_theme_lab_run_settings import INDEX, six  # noqa: F401 -- `six` is the fixture of that module
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
@@ -21,6 +21,7 @@ SYNC = "b137f36"
 CHOICES = [None, ["makes"], ["makes", "supplies"], ["uses"], ["supplies", "uses", "holds"]]
 TIERS = ["High", "Medium", "Low", "None", "Unclear"]
 BASE = {"A": "High", "B": "None", "C": "Low", "D": "None"}  # what the four are rated without any choice of links
+DECIDED = {"belongs": "Low", "left_out": "None"}  # the level of the fifth company, flagged and undecided, once a person decided; nothing the links say changes it
 
 
 def counted(company: str, chosen: list[str] | None) -> str:
@@ -38,11 +39,12 @@ class LinksMachine(RuleBasedStateMachine):
         super().__init__()
         self.env = api
         self.state = api.state = api.approved_theme()  # a new theme for each sequence
-        the_four(api)
+        the_four(api, entry("E", "minor", stored(link("supplies")), verdict="uncertain", flagged_for_review=True))  # the fifth: a person has to decide
         self.saved: list[str] | None = None  # the choice in the scope
         self.applied: list[str] | None = None  # the choice the list was last applied with
         self.snapshot: list | None = None  # the list as it was submitted; none while the list is a draft
         self.standing: dict[str, str] = {}  # the level a correction that still stands gave each company
+        self.decision = "open"  # what a person decided about the fifth company
 
     def post(self, user, path: str, body: dict | None = None):
         self.env.user = user
@@ -59,6 +61,11 @@ class LinksMachine(RuleBasedStateMachine):
 
     def list_state(self) -> str:
         return self.env.call("GET", at(self.state))["ratings"]["state"]
+
+    @rule(decision=st.sampled_from(["belongs", "left_out", "open"]))
+    def decide(self, decision):
+        if self.post(ANA, "/companies/E/assignment", {"decision": decision}).status_code == 200 and self.snapshot is None:
+            self.decision = decision
 
     @rule(links=st.sampled_from(CHOICES))
     def choose(self, links):
@@ -119,8 +126,17 @@ class LinksMachine(RuleBasedStateMachine):
     @invariant()
     def a_draft_holds_the_level_a_correction_that_stands_gives_and_else_what_the_chosen_links_give(self):
         if self.snapshot is None and self.list_state() == "draft":
-            expected = sorted((c, self.standing.get(c) or counted(c, self.applied)) for c in BASE)
-            assert self.ratings() == expected, f"TW12: {self.ratings()} is not {expected} (applied: {self.applied})"
+            shown = {c: r for c, r in self.ratings() if c in BASE}
+            expected = {c: self.standing.get(c) or counted(c, self.applied) for c in BASE}
+            assert shown == expected, f"TW12: {shown} is not {expected} (applied: {self.applied})"
+
+    @invariant()
+    def what_a_person_decided_stands_whatever_links_are_chosen(self):
+        if self.snapshot is None and self.list_state() == "draft":
+            fifth = self.rows()["E"]
+            assert (fifth["decision"], fifth["left_out_by_link"]) == (self.decision, False), f"TW11: {fifth['decision']} is not what a person decided: {self.decision}"
+            if self.decision in DECIDED:
+                assert fifth["rating"] == DECIDED[self.decision], f"TW11: the decided company is {fifth['rating']} with {self.applied}"
 
 
 def test_theme_lab_links(six):  # noqa: F811

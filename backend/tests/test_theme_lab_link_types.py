@@ -18,16 +18,19 @@ from arp.api.routers import themes
 from arp.api.routers.themes import RunRequest
 from arp.cli.golden_set import golden_set_app
 from arp.domains.rd_lab.theme_builder.links_golden import load_cases, run_links
+from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
 from arp.llm.factory import build_llm_client
-from arp.research.company_links import CompanyLinksDraft, link_passages, read_passages
+from arp.platform.llm.base import LLMUsage
+from arp.research import pipeline
+from arp.research.company_links import CompanyLinksDraft, Link, StoredLinks, _proven, link_passages, read_passages
 from arp.research.pipeline import create_theme_run, execute_theme_run
 from arp.research.risk_mode import build_risk_theme
-from arp.schemas.common import CompanyRef, DocType, SourceDocument
+from arp.schemas.common import CompanyRef, DocType, DocumentChunk, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, CompanyMatch, EvidenceRef, ExposureEstimate, MatchVerdict, ThemeDefinition
 from tests.test_company_reading import TEXT, THEME, calls, doc, standins  # noqa: F401  (fixture)
 from tests.test_theme_builder_api import BEN, at, env  # noqa: F401  (the fixture `six` needs it)
-from tests.test_theme_lab_run_settings import choose, six  # noqa: F401  (the fixture)
+from tests.test_theme_lab_run_settings import _activity, _report, _settings, _Source, choose, six  # noqa: F401  (the fixture)
 
 _SPEC = importlib.util.spec_from_file_location("e2e_theme_lab_seed", Path(__file__).parents[1] / "scripts" / "e2e_theme_lab_seed.py")
 seed = importlib.util.module_from_spec(_SPEC)
@@ -179,7 +182,9 @@ def test_the_links_of_a_company_come_in_the_order_of_the_types(lab):  # AC-15
 
 def test_a_run_without_links_is_rated_as_before_whatever_is_chosen(lab):  # AC-16
     seed.seed_theme_run(lab.runs, lab.state["taxonomy_id"], [entry("A", "pure_play"), entry("B", "minor")])
-    apply(lab, links=["makes"])
+    choose(lab, links=["makes"])
+    assert lab.call("GET", f"{at(lab.state)}/companies")["filters_changed"] is False  # nothing would change
+    lab.call("POST", f"{at(lab.state)}/companies/apply")
     found = ratings(lab)
     assert (found["A"]["rating"], found["B"]["rating"], found["A"]["links"], found["B"]["left_out_by_link"]) == ("High", "Low", None, False)
 
@@ -219,6 +224,55 @@ def test_a_profile_keeps_the_choice_and_whether_the_type_is_read(lab):  # AC-22
     other = lab.approved_theme()
     scope = lab.call("POST", f"{at(other)}/use-profile", {"name": "Makers"})["scope"]
     assert (scope["links"], scope["link_types"]) == (["makes"], False)
+
+
+def test_the_state_the_run_and_all_themes_follow_the_applied_choice(lab):  # the answers that show a rating must agree with Results
+    the_four(lab)
+    before = (lab.call("GET", at(lab.state))["ratings"]["rated"], lab.call("GET", "/themes")[0]["ratings"]["rated"])
+    apply(lab, links=["makes"])
+    shown = lab.call("GET", f"{at(lab.state)}/run")["rows"]
+    after = (lab.call("GET", at(lab.state))["ratings"]["rated"], lab.call("GET", "/themes")[0]["ratings"]["rated"])
+    assert (before, after) == ((2, 2), (1, 1))  # A and C rated; with `makes` only A
+    assert {r["company_id"]: r["rating"] for r in shown} == {"A": "High", "B": "None", "C": "None", "D": "None"}
+
+
+def test_only_the_chosen_types_are_named_and_the_links_follow_the_activities(lab):  # AC-4, AC-15
+    two = [entry("E", "none", stored(link("supplies"), link("uses")), activity_id="a1"),
+           entry("E", "none", activity_id="a2")]
+    both = [entry("F", "pure_play", stored(link("makes", "a2"), link("makes", "a1")), activity_id="a1"), entry("F", "pure_play", activity_id="a2")]
+    the_four(lab, *two, *both)
+    apply(lab, links=["makes", "supplies"])
+    assert ratings(lab)["E"]["rationale"].endswith("It counts because of its type of link: Supplies parts.")
+    assert [x["activity"] for x in ratings(lab)["F"]["links"]] == ["a1", "a2"]
+
+
+def test_two_reports_of_a_company_both_count_for_a_quote(stand):  # a company's matches can come from several reports
+    settings = stand[0]
+    reports = {"a": "Alpha annual report. Nothing else here.", "b": "Beta annual report. We make electrolysers for plants."}
+    documents = {k: SourceDocument(doc_id=k, company_id="x", doc_type=DocType.ANNUAL_REPORT, title=k, full_text=v) for k, v in reports.items()}
+    passages = [DocumentChunk(chunk_id=f"{k}1", doc_id=k, company_id="x", doc_type=DocType.ANNUAL_REPORT, text=v, char_start=0, char_end=len(v)) for k, v in reports.items()]
+    for named in ("a1", "b1", "zzz"):
+        draft = CompanyLinksDraft(links=[Link(type="makes", activity_id=ACTIVITY, evidence={"quote": "We make electrolysers for plants.", "passage_id": named})])
+        [found] = _proven(draft, THEME, passages, documents, settings.grounding_fuzzy_threshold).links
+        assert (found.evidence.found, found.evidence.document.title) == (True, "annual_report"), named
+
+
+async def test_the_cost_of_the_call_is_part_of_the_cost_of_the_company(pg, fake_llm, monkeypatch):
+    theme = ThemeDefinition(name="T", description="", activities=[_activity()])
+    match = CompanyMatch(company_id="c1", name="Acme", activity_id=theme.activities[0].activity_id, activity_name="A", verdict=MatchVerdict.INCLUDE,
+                         exposure_estimate=ExposureEstimate.MINOR, confidence=0.9, adjudicator_rationale="r", evidence_status="selected")
+
+    async def matched(*_args, **_kwargs):
+        return match, [LLMUsage(input_tokens=1000, model="m")]
+
+    async def read(*_args, **_kwargs):
+        return StoredLinks(), [LLMUsage(input_tokens=2000, model="m")]
+
+    monkeypatch.setattr(pipeline, "match_company_activity", matched)
+    monkeypatch.setattr(pipeline, "read_links", read)
+    registry = DocumentSourceRegistry([_Source([_report("hydrogen")])])
+    result = await pipeline._match_company(CompanyRef(company_id="c1", name="Acme"), theme, registry=registry, llm=fake_llm({}), settings=_settings(), link_types=True)
+    assert result.usage.input_tokens == 3000 and result.links is not None
 
 
 # --- the run -----------------------------------------------------------------------------------------------------------
