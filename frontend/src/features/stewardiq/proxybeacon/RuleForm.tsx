@@ -128,15 +128,15 @@ function GroupEditor({ group, facts, params, nested, onChange, onRemove }: { gro
   const setList = (next: Condition[]) => onChange(withMembers(group, next));
   const replace = (i: number, c: Condition) => setList(list.map((x, j) => (j === i ? c : x)));
   return (
-    <div className={nested ? "pb-cond-group pb-cond-nested" : "pb-cond-group"}>
+    <div className="pb-cond-group">
       <label>Match
         <select value={"all" in group ? "all" : "any"} onChange={(e) => onChange(e.target.value === "all" ? { all: list } : { any: list })}>
           <option value="all">all of</option><option value="any">any of</option>
         </select>
       </label>
-      {list.map((c, i) => isGroup(c)
-        ? <GroupEditor key={i} group={c} facts={facts} params={params} nested onChange={(g) => replace(i, g)} onRemove={() => setList(list.filter((_, j) => j !== i))} />
-        : <LeafRow key={i} leaf={c} facts={facts} params={params} onChange={(l) => replace(i, l)} onRemove={() => setList(list.filter((_, j) => j !== i))} />)}
+      <ul className="branch">{list.map((c, i) => <li key={i}>{isGroup(c)
+        ? <GroupEditor group={c} facts={facts} params={params} nested onChange={(g) => replace(i, g)} onRemove={() => setList(list.filter((_, j) => j !== i))} />
+        : <LeafRow leaf={c} facts={facts} params={params} onChange={(l) => replace(i, l)} onRemove={() => setList(list.filter((_, j) => j !== i))} />}</li>)}</ul>
       <div className="pb-bar2">
         <button type="button" className="secondary" onClick={() => setList([...list, blankLeaf(facts)])}>Add condition</button>
         {!nested && !list.some(isGroup) && <button type="button" className="secondary" onClick={() => setList([...list, { any: [blankLeaf(facts)] }])}>Add group</button>}
