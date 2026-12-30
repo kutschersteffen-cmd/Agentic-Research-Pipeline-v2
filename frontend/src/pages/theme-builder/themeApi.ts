@@ -24,6 +24,8 @@ export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = 
   no_search_word: "No search word in the report",
   no_matching_chunks: "No matching passage in the report",
   not_found: "Not found by any way",
+  no_similar_meaning: "No passage with a similar meaning",
+  screened_out: "Left out by reranker and NLI",
 };
 
 const POLL_MS = 3000;

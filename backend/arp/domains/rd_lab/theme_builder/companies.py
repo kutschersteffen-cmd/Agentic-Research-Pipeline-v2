@@ -24,6 +24,7 @@ from arp.domains.rd_lab.theme_builder.hits import index_hits
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.domains.rd_lab.universe_companies import country_region
+from arp.research import meaning_search
 from arp.research.wide_search import Hits, Way, WideSearch
 from arp.schemas.common import CompanyRef, DocType, JobStatus, RunManifest
 from arp.storage.document_store import files_on_disk
@@ -115,6 +116,8 @@ class RunView(BaseModel):
     has_results: bool  # this run or an earlier one rated a company
     company_reading: bool  # the run also read revenue share, risks and opportunities; false for a run from before that
     settings: RunSettingsUsed
+    phase: Literal["meaning"] | None  # "meaning" while the run works out which reports are close in meaning to the theme; else null
+    small_models_failed: int  # companies the small models gave no score for: the large model read them
 
 
 _MODEL_REFUSAL = re.compile(r"[45]\d\d [\w ]+\. \{")
@@ -315,7 +318,8 @@ def run_view(
     ended = state not in ("running", "stopping")
     rated = {r.company_id: r for r in ratings if r.run_id == run.run_id}
     errors = {e.get("key"): _plain_error(e.get("error")) for e in run_store.read_errors(run.run_id)}
-    without = {matches[0]["company_id"] for r in run_store.read_results(run.run_id) if without_report(matches := r.get("company_matches") or [])}
+    stored = run_store.read_results(run.run_id)
+    without = {matches[0]["company_id"] for r in stored if without_report(matches := r.get("company_matches") or [])}
     rows = []
     # A run from before its companies were stored is told by its results.
     companies = run_store.load_companies(run.run_id) or [CompanyRef(company_id=r.company_id, name=r.name) for r in rated.values()]
@@ -332,4 +336,6 @@ def run_view(
     earlier = [_rated_row(r, left_out.get(r.company_id)) for r in ratings
                if ended and r.decision is not None and (r.run_id != run.run_id or r.company_id in left_out)]
     return RunView(run_id=run.run_id, state=state, error=run.error, rows=rows, earlier=earlier, has_results=bool(ratings),
-                   company_reading=bool(run.params.get("company_reading")), settings=run_settings(run, default_passages))
+                   company_reading=bool(run.params.get("company_reading")), settings=run_settings(run, default_passages),
+                   phase="meaning" if not ended and meaning_search.working(run_store.dsn, run.run_id) else None,
+                   small_models_failed=sum(bool(r.get("small_models_failed")) for r in stored))

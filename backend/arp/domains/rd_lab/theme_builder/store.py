@@ -86,8 +86,6 @@ class RunSettings(BaseModel):
             raise ValueError("Search words are \"Must match\" here. Turn that off to make them \"Can find\".")
         if "code" in self.can_find and not self.industry_codes:
             raise ValueError("Choose industry codes first: without one, \"Can find\" has nothing to find.")
-        if "meaning" in (*self.can_find, *self.must_match) or self.small_models:
-            raise ValueError("Not available yet.")
         return self
 
 

@@ -19,10 +19,10 @@ from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, link_names, 
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.schemas.common import CompanyRef, RunManifest
 
-Stage = Literal["filters", "report", "words", "theme"]
+Stage = Literal["filters", "report", "words", "models", "theme"]
 Reason = Literal[
     "region", "sector", "industry_code", "segments", "chain", "no_report", "no_usable_report", "failed", "not_read_yet", "no_search_word",
-    "no_matching_chunks", "not_found", "not_in_theme", "not_judged", "left_out", "link"]
+    "no_matching_chunks", "not_found", "no_similar_meaning", "screened_out", "not_in_theme", "not_judged", "left_out", "link"]
 Outcome = Literal["High", "Medium", "Low", "needs_person"]
 
 _FILTER_DETAIL: dict[LeftOutBy, str] = {
@@ -65,7 +65,7 @@ def _rated(r: CompanyRating) -> StageCompany:
     if r.correction is not None:
         return _stopped(r.company_id, r.name, "theme", "left_out", r.correction.reason)
     if r.not_read:
-        return _stopped(r.company_id, r.name, "words", r.not_read, r.rationale)
+        return _stopped(r.company_id, r.name, "models" if r.not_read == "screened_out" else "words", r.not_read, r.rationale)
     if r.left_out_by_link:
         proven = link_names(link.type for link in r.links or [])
         return _stopped(r.company_id, r.name, "theme", "link", f"{proven}. You did not choose this type of link." if proven else "No type of link was proven.")

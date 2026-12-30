@@ -22,6 +22,7 @@ from typing import Literal, NamedTuple
 import Stemmer
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, func, select, tuple_
+from sqlalchemy.dialects.postgresql import distinct_on
 
 from arp.config import Settings
 from arp.core import model_registry
@@ -191,6 +192,34 @@ def first_passages(parser_versions: dict[str, str], n: int, settings: Settings, 
                 *without(exclude)).order_by(c.char_start)
             chunk_ids += session.scalars(stmt.limit(n - len(chunk_ids)))
     return _passages(dsn, CONTEXT_CHARS, [_Match(chunk_id, "", "") for chunk_id in chunk_ids])
+
+
+def _by_closeness(parser_versions: dict[str, str], query: str):
+    """The statement over the stored vectors of these documents' chunks: (doc_id, chunk_id, cosine similarity to `query`), unordered."""
+    c, e = DocumentChunkModel, ChunkEmbeddingModel
+    similarity = (1 - e.embedding.cosine_distance(_query_vectors([query])[0].tolist())).label("similarity")
+    return select(c.doc_id, c.chunk_id, similarity).join(e, e.chunk_id == c.chunk_id).where(
+        e.embed_model == EMBED_MODEL, c.chunker_version == CHUNKER_VERSION,
+        tuple_(c.doc_id, c.parser_version).in_(list(parser_versions.items()))), similarity
+
+
+def best_chunk_per_document(settings: Settings, parser_versions: dict[str, str], query: str) -> dict[str, tuple[str, float]]:
+    """For each document (doc_id -> parser version) the stored chunk closest in meaning to `query`: (chunk_id, cosine similarity).
+    A document without stored vectors is not in the answer."""
+    stmt, similarity = _by_closeness(parser_versions, query)
+    with transaction(require_dsn(settings)) as session:
+        rows = session.execute(stmt.order_by(DocumentChunkModel.doc_id, similarity.desc()).ext(distinct_on(DocumentChunkModel.doc_id)))
+        return {doc_id: (chunk_id, float(sim)) for doc_id, chunk_id, sim in rows if sim is not None}
+
+
+def closest_passages(parser_versions: dict[str, str], query: str, n: int, settings: Settings) -> list[Passage]:
+    """The `n` chunks of the documents whose stored vectors are closest in meaning to `query`, best first (`scores.vector` is the cosine similarity)."""
+    stmt, similarity = _by_closeness(parser_versions, query)
+    dsn = require_dsn(settings)
+    with transaction(dsn) as session:
+        rows = session.execute(stmt.order_by(similarity.desc()).limit(n)).all()
+    matches = [_Match(chunk_id, "", "", scores=Scores(vector=float(sim))) for _, chunk_id, sim in rows if sim is not None]
+    return _passages(dsn, CONTEXT_CHARS, matches) if matches else []
 
 
 def chunk_ids_at(settings: Settings, spans: list[tuple[str, str | None, int]]) -> list[str | None]:

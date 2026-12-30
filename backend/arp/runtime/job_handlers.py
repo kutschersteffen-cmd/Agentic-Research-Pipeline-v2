@@ -74,6 +74,7 @@ from arp.refine.turns import finish_turn
 from arp.reporting.service import ReportingService
 from arp.research.authority_taxonomy import run as authority_run
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
+from arp.research.meaning_search import MeaningUnavailable
 from arp.research.pipeline import execute_theme_run
 from arp.research_desk import uploads
 from arp.research_desk.turn import run_turn as run_turn_desk
@@ -121,8 +122,8 @@ def registry_for(settings: Settings):
 
 def mark_run_failed(run_store: RunStore, run_id: str, exc: BaseException) -> None:
     """A crash before the run finished would leave it "running" forever: the run fails, with its traceback as an event."""
-    try:  # a refused resume says why in its own words (arp.orchestration.resume)
-        JobManager(run_store).finish_run(run_id, error=str(exc) if isinstance(exc, NotResumable) else f"{type(exc).__name__}: {exc}")
+    try:  # a refused resume, or vectors that cannot be worked out, say why in their own words (arp.orchestration.resume, arp.research.meaning_search)
+        JobManager(run_store).finish_run(run_id, error=str(exc) if isinstance(exc, NotResumable | MeaningUnavailable) else f"{type(exc).__name__}: {exc}")
     except Exception:  # noqa: BLE001 - the run's own error is the one to raise
         logger.exception("could not mark run %s failed", run_id)
     try:
