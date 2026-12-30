@@ -82,11 +82,11 @@ async def test_an_excluded_word_in_the_quote_is_a_doubt():
 
 def test_a_text_field_reads_its_best_sentence_first_and_whole_passages_later(monkeypatch):
     monkeypatch.setattr(ce, "embed_texts", lambda texts: np.ones((len(texts), 4), dtype=np.float32))
-    ce._vector.cache_clear()
+    ce._VECTORS.clear()
     at = TEXT.index(WANTED)
     passages = [passage(0, 3500, "a"), passage(at - 1500, at + 2000, "b"), *(passage(i * 3500, (i + 1) * 3500, f"c{i}") for i in range(1, 7))]
     found = ce.checked_evidence(BOARD, passages, [DOC], 2025)
-    ce._vector.cache_clear()
+    ce._VECTORS.clear()
     assert any(WANTED in c.text for c in found.first)
     assert ce.SENTENCE_CHARS <= sum(len(c.text) for c in found.first) < ce.SENTENCE_CHARS + 1200
     assert all(c.text == TEXT[c.char_start:c.char_end] for c in found.first)

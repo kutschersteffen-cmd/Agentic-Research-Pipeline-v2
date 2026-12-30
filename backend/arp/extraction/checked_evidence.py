@@ -5,7 +5,6 @@ the model reads when code cannot confirm its first answer. The text of a block i
 
 from __future__ import annotations
 
-import functools
 import math
 import re
 from collections import Counter
@@ -31,6 +30,8 @@ SENTENCE_CHARS = 9000  # of the first package for a field that asks for no numbe
 _AROUND, _SHORTEST, _LONGEST = 250, 80, 600  # characters: text kept beside a sentence, and the length of one
 _RRF = 20
 _BEFORE, _AFTER = 220, 80  # characters of the page around a number: its row, and the line above
+MOST_VECTORS = 50_000
+_VECTORS: dict[str, np.ndarray] = {}
 _WORD = re.compile(r"[^\W\d_]{3,}")
 _TOKEN = re.compile(r"[^\W_]+")
 _SENTENCE = re.compile(r"[^.!?\n]+(?:[.!?]+|\n|$)")
@@ -142,15 +143,20 @@ def _by_words(query: str, texts: list[str]) -> np.ndarray:
 
 
 def _by_meaning(queries: list[str], texts: list[str]) -> np.ndarray:
-    asked, read = (np.stack([_vector(t) for t in some]) for some in (queries, texts))
-    return _ranks((read @ asked.T).max(axis=1))
+    vectors = _vectors([*queries, *texts])
+    return _ranks((vectors[len(queries):] @ vectors[:len(queries)].T).max(axis=1))
 
 
-@functools.lru_cache(maxsize=50_000)
-def _vector(text: str) -> np.ndarray:
-    """Kept: the fields of a schema share most of their sentences."""
-    v = embed_texts([text])[0]
-    return v / (np.linalg.norm(v) or 1.0)
+def _vectors(texts: list[str]) -> np.ndarray:
+    """One row per text. Kept, since the fields of a schema share most of their sentences; the new ones are embedded together."""
+    known = {t: _VECTORS.get(t) for t in texts}
+    if new := [t for t, v in known.items() if v is None]:
+        found = {t: v / (np.linalg.norm(v) or 1.0) for t, v in zip(new, embed_texts(new), strict=True)}
+        known |= found
+        if len(_VECTORS) > MOST_VECTORS:
+            _VECTORS.clear()
+        _VECTORS.update(found)
+    return np.stack([known[t] for t in texts])
 
 
 def _ranks(scores: np.ndarray) -> np.ndarray:

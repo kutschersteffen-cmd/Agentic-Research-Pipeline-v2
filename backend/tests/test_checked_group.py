@@ -95,6 +95,16 @@ async def test_a_failed_first_call_reads_one_by_one_and_a_failed_later_one_keeps
 
 
 @pytest.mark.usefixtures("pg")
+async def test_open_fields_with_much_evidence_are_asked_again_in_several_calls(fake_llm, tmp_path, monkeypatch):
+    monkeypatch.setattr("arp.extraction.confirmed_reading.AGAIN_CHARS", 10)
+    wrong = answers(spills=_draft(9, "Spills: 7 incidents"), fines=_draft(8, "Fines: 3 penalties"), water=_WATER)
+    llm = fake_llm({"GroupDraft": [wrong, answers(spills=_SPILLS), answers(fines=_FINES)]})
+    rows, _ = await run(llm, tmp_path)
+    assert [asked(p) for p in llm.prompts[1:]] == [["spills"], ["fines"]]
+    assert [rows[n].value for n in NAMES] == [7, 3, 42]
+
+
+@pytest.mark.usefixtures("pg")
 async def test_the_groups_of_the_schema_decide_which_fields_share_a_call(fake_llm, tmp_path):
     fields = [_field(n).model_copy(update={"group": g}) for n, g in zip(NAMES, ("Safety", "Safety", None), strict=True)]
     llm = fake_llm({"GroupDraft": [answers(**GOOD)], "ExtractionDraft": [_WATER]})

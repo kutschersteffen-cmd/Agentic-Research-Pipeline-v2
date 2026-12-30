@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import re
+import threading
 from bisect import bisect_left
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +26,7 @@ _ANY_VALUE = re.compile(r"(?<![\w,.])[(<~]?[$€£]?(?:\d{3,}|\d+[.,%])[\d.,]*%?
 
 ROWS_UP = 45  # how far above a number its column heading is looked for
 PROSE = 16  # words: a longer line is no heading
+_READING = threading.Lock()
 MIN_ROWS = 14  # a page with fewer rows is not split into two columns of text
 
 
@@ -66,11 +68,13 @@ def read_year(text: str) -> int | None:
 
 
 def read_printed_numbers(path: str) -> tuple[PrintedNumber, ...]:
-    """All numbers of the PDF, page by page. Blocking; kept for the last documents, since every field of a schema asks for them."""
-    return _printed_numbers(path, Path(path).stat().st_mtime_ns)
+    """All numbers of the PDF, page by page. Blocking; kept for the last documents, since every field of a schema asks for them.
+    One at a time: the fields of a call ask at once, and each would read the same report."""
+    with _READING:
+        return _printed_numbers(path, Path(path).stat().st_mtime_ns)
 
 
-@functools.lru_cache(maxsize=4)
+@functools.lru_cache(maxsize=12)  # the reports of a few companies side by side; a long one takes some 30 MB
 def _printed_numbers(path: str, _changed: int) -> tuple[PrintedNumber, ...]:
     import pymupdf
 

@@ -24,6 +24,7 @@ from arp.schemas.datapoints import FieldDataType, FieldDefinition
 logger = logging.getLogger(__name__)
 
 READINGS = 3  # the first and at most two more
+AGAIN_CHARS = 400_000  # of evidence in one further call for many fields, about 100,000 tokens
 Read = Callable[[FieldDefinition, list[DocumentChunk]], Awaitable[tuple[ExtractionDraft, LLMUsage]]]
 ReadGroup = Callable[[list[tuple[FieldDefinition, list[DocumentChunk]]]], Awaitable[tuple[dict[str, ExtractionDraft], LLMUsage]]]
 
@@ -69,15 +70,32 @@ async def read_group_until_confirmed(questions: list[Question], documents_by_id:
     still = readings
     while still := [r for r, is_open in zip(still, await asyncio.gather(
             *(r.is_open(documents_by_id, fuzzy_threshold) for r in still)), strict=True) if is_open]:
-        try:
-            drafts, usage = await read([r.next_question() for r in still])
-        except Exception as exc:  # noqa: BLE001 -- the answers so far stand
-            logger.warning("another reading of %d fields failed: %s", len(still), exc)
-            break
-        still = [r for r in still if r.field_id in drafts]
-        for r in still:
-            r.take(drafts[r.field_id], usage)
+        answered = []
+        for asked in _calls(still):
+            try:
+                drafts, usage = await read([r.next_question() for r in asked])
+            except Exception as exc:  # noqa: BLE001 -- the answers so far stand
+                logger.warning("another reading of %d fields failed: %s", len(asked), exc)
+                continue
+            for r in asked:
+                if r.field_id in drafts:
+                    r.take(drafts[r.field_id], usage)
+                    answered.append(r)
+        still = answered
     return {r.field_id: r.done() for r in readings}
+
+
+def _calls(readings: list[_Reading]) -> list[list[_Reading]]:
+    """The open fields, as many to a call as their evidence allows: a second package can hold every number of the report."""
+    calls: list[list[_Reading]] = [[]]
+    size = 0
+    for r in readings:
+        size += r.next_size
+        if size > AGAIN_CHARS and calls[-1]:
+            calls.append([])
+            size = r.next_size
+        calls[-1].append(r)
+    return calls
 
 
 class _Reading:
@@ -106,6 +124,10 @@ class _Reading:
     def next_question(self) -> tuple[FieldDefinition, list[DocumentChunk]]:
         self._evidence = [*self._question.first, *self._question.rest]
         return _asked_again(self._question.field, self._draft, self._doubts), self._evidence
+
+    @property
+    def next_size(self) -> int:
+        return sum(len(c.text) for c in (*self._question.first, *self._question.rest))
 
     def done(self) -> Confirmed:
         return Confirmed(self._draft, self._evidence, self._usages, self._doubts)
@@ -140,7 +162,10 @@ def _number_doubts(field: FieldDefinition, pv: PeriodValue, quotes: list[str]) -
 
 def _year_names(pv: PeriodValue) -> frozenset[int]:
     """What a report can call the year of the value: a year to March 2026 is its 2026 or its 2025."""
-    end = date.fromisoformat(pv.planned_period_end) if pv.planned_period_end else resolve_period(pv.period_text, fiscal_year_end=None).end
+    try:
+        end = date.fromisoformat(pv.planned_period_end or "")
+    except ValueError:  # none, or in the model's own spelling
+        end = resolve_period(pv.planned_period_end or pv.period_text, fiscal_year_end=None).end
     if end is None:
         return frozenset()
     return frozenset({end.year, end.year - 1} if end.month <= 6 else {end.year})

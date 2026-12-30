@@ -63,7 +63,8 @@ type are read as today.
 In a shared call each question names its own evidence blocks (`B1`, `B2`, …); a passage two fields need is sent once. Each answer is
 confirmed on its own, and the next call asks only for the open fields. A field the first call leaves out, or answers with a value
 of the wrong type, gets its own call; if the first call fails, every field does. Another reading of a shared call stays a `GroupDraft`,
-even for one field; only a set that has one field from the start is an `ExtractionDraft`. If a later call fails, the answers so far stay,
+even for one field; only a set that has one field from the start is an `ExtractionDraft`. Further readings with more than 400,000
+characters of evidence are split into several calls. If a later call fails, the answers so far stay,
 with their reasons. High-risk fields share the call too.
 
 How a test sees the calls: with `ARP_STANDINS_DIR` set, every model call is one line in `calls.jsonl` (`name`, `prompt`). A shared

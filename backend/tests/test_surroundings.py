@@ -77,3 +77,5 @@ def test_a_year_to_march_has_two_names():
     assert _year_names(PeriodValue(planned_period_end="2026-03-31")) == {2025, 2026}
     assert _year_names(PeriodValue(period_text="2025")) == {2025}
     assert _year_names(PeriodValue()) == frozenset()
+    assert _year_names(PeriodValue(planned_period_end="FY2025")) == {2025}  # not a date: the model's own spelling
+    assert _year_names(PeriodValue(planned_period_end="soon")) == frozenset()

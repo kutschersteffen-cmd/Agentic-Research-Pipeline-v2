@@ -1,5 +1,7 @@
 """The numbers of a PDF page with their row, column, year and heading, read from a page drawn here."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pymupdf
 import pytest
 
@@ -47,6 +49,15 @@ def test_a_page_of_two_columns_of_text_is_read_column_by_column(tmp_path):
                                                           (320, 345, "Water use was 815 thousand litres")))}
     assert found["815"].left == "Water use was"
     assert found["4,711"].left == "Our staff grew to"
+
+
+def test_fields_that_ask_at_once_read_the_report_once(tmp_path, monkeypatch):
+    path, opened = pdf(tmp_path / "once.pdf", (50, 80, "Spills 7")), []
+    real = pymupdf.open
+    monkeypatch.setattr(pymupdf, "open", lambda *a: opened.append(a) or real(*a))
+    with ThreadPoolExecutor(8) as pool:
+        assert len({id(r) for r in pool.map(read_printed_numbers, [path] * 8)}) == 1
+    assert len(opened) == 1
 
 
 @pytest.mark.parametrize(("text", "value"), [("(1,234.5)", 1234.5), ("€12.3bn", 12.3), ("1 234", 1234), ("12,34,567", 1234567), ("Scope", None)])
