@@ -168,7 +168,7 @@ def _rating(company_id: str, **more) -> CompanyRating:
 
 def _same_company(monkeypatch, *ids: str) -> None:
     one = uuid4()
-    monkeypatch.setattr(lab, "_registry_ids", lambda wanted: {i: one for i in wanted if i in ids})
+    monkeypatch.setattr(lab, "registry_ids", lambda session, wanted: {i: one for i in wanted if i in ids})
 
 
 def _applied(*companies: AppliedCompany) -> AppliedList:
