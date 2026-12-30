@@ -35106,6 +35106,8 @@ export interface components {
         ReviewRow: {
             /** Approved At */
             approved_at: string | null;
+            /** Companies */
+            companies: number | null;
             /** Cut Off */
             cut_off: string | null;
             /** Due */
@@ -35131,6 +35133,8 @@ export interface components {
             base: components["schemas"]["BaseInfo"];
             /** Changes */
             changes: components["schemas"]["arp__domains__rd_lab__theme_builder__review_changes__Change"][];
+            /** Companies */
+            companies: number | null;
             /** Cut Off */
             cut_off: string | null;
             /** Due */

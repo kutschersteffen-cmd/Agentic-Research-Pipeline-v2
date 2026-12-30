@@ -52990,6 +52990,17 @@
       ],
       "title": "Approved At"
      },
+     "companies": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Companies"
+     },
      "cut_off": {
       "anyOf": [
        {
@@ -53048,7 +53059,8 @@
      "cut_off",
      "due",
      "started_at",
-     "approved_at"
+     "approved_at",
+     "companies"
     ],
     "title": "ReviewRow",
     "type": "object"
@@ -53075,6 +53087,17 @@
       },
       "title": "Changes",
       "type": "array"
+     },
+     "companies": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Companies"
      },
      "cut_off": {
       "anyOf": [
@@ -53158,6 +53181,7 @@
      "due",
      "started_at",
      "approved_at",
+     "companies",
      "leave_rule",
      "started_by",
      "base",

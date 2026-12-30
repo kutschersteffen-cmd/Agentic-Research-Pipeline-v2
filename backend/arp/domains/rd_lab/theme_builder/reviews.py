@@ -51,6 +51,7 @@ class ReviewRow(BaseModel):
     due: date | None
     started_at: str
     approved_at: str | None
+    companies: int | None  # members of its list once the list was submitted; null while it is open
 
 
 class BaseInfo(BaseModel):
@@ -96,7 +97,7 @@ def base_info(base: ApprovedList) -> BaseInfo:
 
 def row_of(review: Review) -> ReviewRow:
     return ReviewRow(review_id=review.review_id, name=review.name, version=review.version, state=review.state, cut_off=review.cut_off, due=review.due,
-                     started_at=review.started_at, approved_at=review.approved_at)
+                     started_at=review.started_at, approved_at=review.approved_at, companies=review.summary["after"] if review.summary else None)
 
 
 def open_review_of(doc: ReviewDoc) -> Review | None:
