@@ -2,7 +2,7 @@
 export const PAGES = [["machine", "Theme Machine"], ["companies", "Companies"], ["search", "Search & Results"]] as const;
 export type Page = (typeof PAGES)[number][0];
 /** The tabs of Search & Results, in order. `search` is the first. */
-export const TAB_IDS = ["search", "run", "review", "result", "changes", "delivery"] as const;
+const TAB_IDS = ["search", "run", "review", "result", "changes", "delivery"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 /** The title of a theme's page. */
 export const screenTitle = (screen: Page | "overview"): string => PAGES.find(([id]) => id === screen)?.[1] ?? "Overview";
@@ -12,10 +12,10 @@ export type ThemeRef = { taxonomyId: string; version: number };
 export type GraphStart = "choose" | "new" | "extend" | "version";
 
 export type MachineAddress = { screen: "machine"; theme: ThemeRef | null; from?: GraphStart; signal?: string };
-export type CompaniesAddress = { screen: "companies"; theme: ThemeRef | null };
+type CompaniesAddress = { screen: "companies"; theme: ThemeRef | null };
 /** `tab` null: the page opens the tab the theme waits on. */
-export type SearchAddress = { screen: "search"; theme: ThemeRef | null; tab: TabId | null };
-export type StepAddress = MachineAddress | CompaniesAddress | SearchAddress;
+type SearchAddress = { screen: "search"; theme: ThemeRef | null; tab: TabId | null };
+type StepAddress = MachineAddress | CompaniesAddress | SearchAddress;
 /** A theme without its version, or a run: the page finds the version and goes there. */
 export type LookupAddress = { screen: "find"; theme: string } | { screen: "find"; run: string };
 /** `overview`: the old page of one theme, which leads to the page the theme waits on. `redirect`: an old address that has a new one. */
