@@ -12,6 +12,7 @@ import { engineApi } from "../src/features/stewardiq/proxybeacon/engine/api";
 import { policiesApi, type VotingPolicy } from "../src/features/stewardiq/proxybeacon/policies";
 import { setViewedPolicy } from "../src/features/stewardiq/proxybeacon/policyViewed";
 import { votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "../src/features/stewardiq/proxybeacon/votes";
+import { measured } from "../src/features/stewardiq/proxybeacon/desk/BallotTable";
 import { WithPanel } from "./panelHarness";
 import { typeAndPick } from "./pick";
 
@@ -56,6 +57,7 @@ const PROFILE: MeetingProfile = {
   key_figures: { auditor: "KPMG", auditor_tenure_years: 12, ceo_pay: 56e6, ceo_pay_change_pct: 3, ceo_pay_ratio: 420, chair_ceo_combined: false, independence_pct: 75, non_audit_fee_pct: null, prior_say_on_pay_support_pct: 90, women_pct: 30 },
   later_filings: [LATER], kept: [], unplaced: [],
 };
+const YEARS: MeetingProfile = { ...PROFILE, figures: { ...PROFILE.figures!, series: [{ year: 2024, ceo_pay: null, tsr_pct: -12, peer_tsr_pct: 5 }, { year: 2025, ceo_pay: 56e6, tsr_pct: 8, peer_tsr_pct: 3 }] } };
 
 function Where() {
   const l = useLocation();
@@ -83,9 +85,14 @@ function mount({ sub, search = "", as = ANALYST as typeof ANALYST | typeof VIEWE
 const OPEN = "?meeting=M1";
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const itemRow = (n: number) => within(document.querySelector(`[data-item="M1-${n}"]`) as HTMLElement);
-const research = async () => { await screen.findByRole("region", { name: "Ballot items and rules engine trace" }); };
-/** Opens `Details` of an item: its facts, sources, analysis and document go to the panel. */
-const details = async (n = 1) => { await research(); fireEvent.click(itemRow(n).getByRole("button", { name: `Details of item ${n}` })); await screen.findByRole("heading", { name: `Item ${n}` }); };
+const research = async () => { await screen.findByRole("region", { name: "Ballot" }); };
+/** Opens the line of an item: its checks, `Override` and `Facts and sources` stand below it. */
+const line = (n: number) => document.querySelector(`[data-item="M1-${n}"]`) as HTMLElement;
+const more = (n = 1) => { const name = line(n).querySelector(".pd-pick") as HTMLElement; if (name.getAttribute("aria-expanded") !== "true") fireEvent.click(name); return within(line(n).nextElementSibling as HTMLElement); };
+/** What the table says in the column `Engine` or `Your rating`. */
+const said = (n: number, column: string) => line(n).querySelector(`[data-l="${column}"]`)?.textContent;
+/** Opens `Facts and sources` of an item: its facts, sources, analysis and document go to the panel. */
+const details = async (n = 1) => { await research(); fireEvent.click(more(n).getByRole("button", { name: "Facts and sources" })); await screen.findByRole("heading", { name: `Item ${n}` }); };
 const savedDialog = () => { HTMLDialogElement.prototype.showModal = function () { this.open = true; }; };
 beforeEach(() => { localStorage.clear(); setViewedPolicy("House policy"); savedDialog(); });
 afterEach(() => {
@@ -107,6 +114,32 @@ describe("Words", () => {
   });
 });
 
+describe("What the policy asks", () => {
+  const asks = (outcome: TraceEntry["outcome"], words: string, over: Partial<TraceEntry> = {}) => measured(trace({ outcome, reason: `mandates 5 is ${words}`, ...over })).asked;
+  it.each([ // the words of the engine for `<`, `<=`, `>` and `>=`: when the check fires, and when it passes
+    ["below the limit 7", "at or above the limit 4", "at least"],
+    ["at or below the limit 5", "above the limit 4", "more than"],
+    ["above the limit 4", "within the limit 7", "at most"],
+    ["at or above the limit 5", "below the limit 7", "less than"],
+  ])("reads the direction from the words and the outcome: %s", (fired, passed, words) => {
+    expect(asks("fired", fired)).toBe(`${words} ${fired.slice(-1)}`);
+    expect(asks("excepted", fired)).toBe(`${words} ${fired.slice(-1)}`);
+    expect(asks("passed", passed)).toBe(`${words} ${passed.slice(-1)}`);
+  });
+
+  it("keeps the sum behind a computed value, and names a limit that is another fact", () => {
+    expect(measured(trace({ reason: "board_independence_pct 87.5 is at or above the limit 50 (7 of 8 nominees independent × 100 = 87.5; 1 without a usable start year)" })))
+      .toEqual({ found: "87.5%", asked: "at least 50%", sum: "7 of 8 nominees independent; 1 without a usable start year" });
+    expect(measured(trace({ outcome: "fired", reason: "tsr_gap_pct -31 is below the limit -20 ((69 - 100) / 100 × 100 = -31)" }))).toMatchObject({ found: "-31%", asked: "at least -20%", sum: "(69 - 100) / 100" });
+    expect(asks("passed", "within the limit 7 (attendance_pct)")).toMatch(/^at most 7 \(Meeting attendance/);
+  });
+
+  it("asks for nothing where a rule speaks for the item or hands it to a person", () => {
+    expect(asks("fired", "above the limit 4", { result: "for" })).toBe("");
+    expect(asks("fired", "above the limit 4", { result: "refer" })).toBe("");
+  });
+});
+
 describe("Facts of an item", () => {
   it("shows a company fact no check read on the item it is about", () => {
     const [ratio, dissent, board] = ["non_audit_fees", "prior_say_on_pay_support_pct", "board_independence_pct"].map((fact_key) => fact({ fact_id: fact_key, fact_key, director_name: null }));
@@ -117,20 +150,94 @@ describe("Facts of an item", () => {
 
 
 describe("Research & Ballot", () => {
-  it("puts the company, the key figures, the summary and the ballot items in this order", async () => { // AC-83
+  it("puts the company, the figures as charts, the filings and the ballot in this order", async () => { // AC-83
+    mount({ sub: "research", search: OPEN, profile: YEARS });
+    await research();
+    const ballot = screen.getByRole("region", { name: "Ballot" });
+    const parts = [screen.getByRole("heading", { name: "Test Corp" }), screen.getByRole("region", { name: "Governance" }), screen.getByRole("region", { name: "Filings" }), ballot];
+    expect(parts.slice(1).every((part, i) => parts[i].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(within(parts[1]).getByText("75%")).toBeTruthy();
+    expect(screen.getByText("2025: $56m, +3%")).toBeTruthy();
+    expect(within(ballot).getAllByRole("button", { expanded: false }).map((b) => b.textContent)).toEqual(["Elect Anna Berg", "Advisory vote on pay", "Report on pay gaps"]);
+  });
+
+  it("draws the policy's limit on a bar, and keeps it back while the recommendation is hidden", async () => {
+    const checked = trace({ issue_id: "audit.auditor_tenure", outcome: "fired", reason: "auditor_tenure_years 12 is above the limit 10" });
+    mount({ sub: "research", search: OPEN, meeting: { ...MEETING, items: [item(1, "Ratify KPMG", rec(1, { policy_direction: "against", trace: [checked] }))] } as MeetingDetail });
+    await research();
+    const governance = within(screen.getByRole("region", { name: "Governance" }));
+    expect(governance.getByText("at most 10 years")).toBeTruthy();
+    expect(document.querySelector('[data-tip^="Auditor in office"][fill="var(--arp-red)"]')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Hide the recommendation until I have rated"));
+    expect(governance.queryByText("at most 10 years")).toBeNull();
+    expect(document.querySelector('[fill="var(--arp-red)"]')).toBeNull();
+  });
+
+  it("reads the limit of a computed fact, and turns the limit on the votes against into one on the votes for", async () => {
+    const checked = [
+      trace({ issue_id: "board.independence", reason: "board_independence_pct 87.5 is at or above the limit 50 (7 of 8 nominees independent × 100 = 87.5)" }),
+      trace({ issue_id: "board.responsiveness", outcome: "fired", reason: "prior_say_on_pay_dissent_pct 10 is at or above the limit 10" }),
+    ];
+    mount({ sub: "research", search: OPEN, meeting: { ...MEETING, items: [item(1, "Elect Anna Berg", rec(1, { trace: checked }))] } as MeetingDetail });
+    await research();
+    expect(screen.getByText("at least 50%")).toBeTruthy();
+    expect(screen.getByText("more than 90%")).toBeTruthy();
+    expect(document.querySelector('[data-tip^="Say-on-pay last year"][fill="var(--arp-red)"]')).toBeTruthy(); // 90 is not more than 90
+  });
+
+  it("does not call a rule that speaks for an item against policy, and names management's recommendation in the line", async () => {
+    mount({ sub: "research", search: OPEN, meeting: { ...MEETING, items: [item(1, "Lobbying report", rec(1, { trace: [trace({ issue_id: "gov.lobbying_political", outcome: "fired", result: "for", reason: "item_text contains lobbying" })] }), { management_recommendation: "against" })] } as MeetingDetail });
+    await research();
+    expect(more(1).getByText("Speaks for it")).toBeTruthy();
+    expect(screen.queryByText("Against policy")).toBeNull();
+    expect(itemRow(1).getByText("Management: Against")).toBeTruthy();
+  });
+
+  it("moves the focus to the next item when a rating takes the item out of the filter", async () => {
+    const state = mount({ sub: "research", search: OPEN, meeting: { ...MEETING, items: [1, 2].map((n) => item(n, `Elect ${n}`, rec(n, { policy_direction: "refer" }))) } as MeetingDetail });
+    vi.spyOn(reviewsApi, "rate").mockImplementation(async (id, body) => { state.ratings[id] = rating({ direction: body.direction }); return {} as never; });
+    await research();
+    click("Open 2");
+    for (const n of [1, 2]) {
+      itemRow(n).getByRole("button", { name: "Decide" }).focus();
+      fireEvent.click(itemRow(n).getByRole("button", { name: "Decide" }));
+      fireEvent.change(screen.getByLabelText("Correct recommendation"), { target: { value: "for" } });
+      fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Fine." } });
+      fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+      await waitFor(() => expect(line(n)).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(n === 1 ? itemRow(2).getByRole("button", { name: "Decide" }) : screen.getByRole("button", { name: "Open 0" })));
+    }
+  });
+
+  it("shows every chart as a table with the same figures, and names the years without a value", async () => {
+    mount({ sub: "research", search: OPEN, profile: YEARS });
+    await research();
+    const rows = (name: string) => {
+      const chart = within(screen.getByRole("region", { name }));
+      fireEvent.click(chart.getByRole("button", { name: "Table" }));
+      return chart.getAllByRole("row").slice(1).map((row) => [...row.children].map((c) => c.textContent));
+    };
+    expect(screen.getByText("Not found for 2024.")).toBeTruthy();
+    expect(rows("CEO pay")).toEqual([["2024", "Not found"], ["2025", "$56m"]]);
+    expect(rows("Shareholder return per year")).toEqual([["2024", "-12%", "5%"], ["2025", "8%", "3%"]]);
+    expect(rows("Governance")).toContainEqual(["Women on the board", "30%", "–"]);
+  });
+
+  it("gives the pay and the return as figures when the filing has no table of years", async () => {
     mount({ sub: "research", search: OPEN });
     await research();
-    const at = (el: HTMLElement) => el;
-    const company = screen.getByRole("heading", { name: "Test Corp" });
-    const figure = screen.getByText("Board independence");
-    const summary = screen.getByRole("region", { name: "Governance and financial summary from the filings" });
-    const ballot = screen.getByRole("region", { name: "Ballot items and rules engine trace" });
-    const follows = (a: HTMLElement, b: HTMLElement) => Boolean(at(a).compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect([follows(company, figure), follows(figure, summary), follows(summary, ballot)]).toEqual([true, true, true]);
-    expect(screen.getByText("75%")).toBeTruthy();
-    expect(screen.getByText("$56m")).toBeTruthy();
-    expect(screen.getByText("A summary of the filings.")).toBeTruthy();
-    expect(within(ballot).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Elect Anna Berg", "Advisory vote on pay", "Report on pay gaps"]);
+    expect(screen.queryByRole("region", { name: "CEO pay" })).toBeNull();
+    expect(screen.getByText("$56m").previousElementSibling?.textContent).toBe("CEO pay");
+    expect(screen.getByText("peer group 3%")).toBeTruthy();
+  });
+
+  it("filters the ballot by what the answer is", async () => {
+    mount({ sub: "research", search: OPEN });
+    await research();
+    click("Against 1");
+    expect([line(1), line(2)].map(Boolean)).toEqual([true, false]);
+    click("Open 2");
+    expect([line(1), line(2), line(3)].map(Boolean)).toEqual([false, true, true]);
   });
 
   it("opens the newest meeting when none is named, and says when there is none", async () => {
@@ -153,18 +260,18 @@ describe("Research & Ballot", () => {
   it("shows the engine and the final answer, the rule that decided and its quote", async () => {
     mount({ sub: "research", search: OPEN });
     await research();
-    const one = itemRow(1);
-    expect(one.getByText("Engine").nextElementSibling?.textContent).toBe("AGAINST");
-    expect(one.getByText("Final").nextElementSibling?.textContent).toBe("AGAINST");
-    expect(one.getByText("Attendance")).toBeTruthy();
+    expect(said(1, "Engine")).toBe("Against");
+    expect(said(1, "Your rating")).toBe("–");
+    expect(itemRow(1).getByText(/^Attendance/)).toBeTruthy();
+    const one = more(1);
+    expect(one.getByText("Against policy")).toBeTruthy();
     expect(one.queryByText("attended 70% of meetings")).toBeNull();
     fireEvent.click(one.getByRole("button", { name: "Page 2" }));
     expect(one.getByText("attended 70% of meetings")).toBeTruthy();
     fireEvent.click(one.getByRole("button", { name: "Open in the filing" }));
     expect(await screen.findByRole("heading", { name: "Item 1" })).toBeTruthy();
-    const two = itemRow(2);
-    expect(two.getByText("Engine").nextElementSibling?.textContent).toBe("OPEN");
-    expect(two.getByText("One rule not checked")).toBeTruthy();
+    expect(said(2, "Engine")).toBe("Open");
+    expect(more(2).getByText("Not checked")).toBeTruthy();
   });
 
   it("overrides an item, keeps the engine's answer, and takes the rating back", async () => { // AC-80, AC-81
@@ -172,16 +279,16 @@ describe("Research & Ballot", () => {
     const rate = vi.spyOn(reviewsApi, "rate").mockImplementation(async (id, body) => { state.ratings[id] = rating({ direction: body.direction, confirmed: !body.cause, cause: body.cause ?? null, reason: body.reason ?? null }); return {} as never; });
     const withdraw = vi.spyOn(reviewsApi, "withdraw").mockImplementation(async (id) => { delete state.ratings[id]; return {} as never; });
     await research();
-    fireEvent.click(itemRow(1).getByRole("button", { name: "Override" }));
+    fireEvent.click(more(1).getByRole("button", { name: "Override" }));
     expect((screen.getByLabelText("Correct recommendation") as HTMLSelectElement).value).toBe("for");
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "The filing says 96 percent." } });
     fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
-    expect(await within(document.querySelector('[data-item="M1-1"]') as HTMLElement).findByText(/Corrected to FOR/)).toBeTruthy();
+    await waitFor(() => expect(said(1, "Your rating")).toBe("For"));
+    expect(more(1).getByText(/^Corrected to/).textContent).toBe("Corrected to For by analyst1: The filing says 96 percent.");
     expect(rate).toHaveBeenCalledWith("M1-1", expect.objectContaining({ direction: "for", cause: "judgement", reason: "The filing says 96 percent." }));
-    expect(itemRow(1).getByText("Engine").nextElementSibling?.textContent).toBe("AGAINST");
-    expect(itemRow(1).getByText("Final").nextElementSibling?.textContent).toBe("FOR");
-    fireEvent.click(itemRow(1).getByRole("button", { name: "Undo rating" }));
-    await waitFor(() => expect(itemRow(1).getByText("Final").nextElementSibling?.textContent).toBe("AGAINST"));
+    expect(said(1, "Engine")).toBe("Against");
+    fireEvent.click(itemRow(1).getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(said(1, "Your rating")).toBe("–"));
     expect(withdraw).toHaveBeenCalledWith("M1-1");
   });
 
@@ -196,12 +303,14 @@ describe("Research & Ballot", () => {
     fireEvent.change(screen.getByLabelText("Correct recommendation"), { target: { value: "against" } });
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Pay is far above peers." } });
     fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
-    expect(await itemRow(2).findByText(/Corrected to AGAINST/)).toBeTruthy();
+    await waitFor(() => expect(said(2, "Your rating")).toBe("Against"));
+    expect(more(2).getByText(/^Corrected to/)).toBeTruthy();
     expect(rate).toHaveBeenCalledWith("M1-2", expect.objectContaining({ direction: "against", cause: "judgement" }));
     itemRow(1).getByRole("button", { name: "Confirm" }).focus();
     fireEvent.click(itemRow(1).getByRole("button", { name: "Confirm" }));
-    expect(await itemRow(1).findByText(/Confirmed/)).toBeTruthy();
+    await waitFor(() => expect(said(1, "Your rating")).toBe("Against"));
     await waitFor(() => expect(document.activeElement?.closest("[data-item]")?.getAttribute("data-item")).toBe("M1-1")); // the pressed button went away
+    expect(more(1).getByText("Confirmed by analyst1.")).toBeTruthy();
     expect(rate).toHaveBeenCalledWith("M1-1", { direction: "against" });
   });
 
@@ -263,7 +372,7 @@ describe("Research & Ballot", () => {
     expect((await screen.findByLabelText("What was wrong") as HTMLSelectElement).value).toBe("fact_missing");
   });
 
-  it("gives a viewer nothing to press but Details", async () => { // AC-87
+  it("gives a viewer nothing to press but Facts and sources", async () => { // AC-87
     mount({ sub: "research", search: OPEN, as: VIEWER });
     await details(1);
     for (const name of [/^Decide$/, /^Override$/, /^Confirm$/, /^Right$/, /^Wrong$/, /^Mark as checked$/]) expect(screen.queryByRole("button", { name })).toBeNull();
@@ -274,19 +383,19 @@ describe("Research & Ballot", () => {
     const state = mount({ sub: "research", search: OPEN });
     await research();
     fireEvent.click(screen.getByLabelText("Hide the recommendation until I have rated"));
-    expect(screen.queryByText("Engine")).toBeNull();
-    expect(screen.queryByText("Final")).toBeNull();
-    expect(screen.queryByText("Attendance")).toBeNull();
-    expect(screen.queryByText(/open\./)).toBeNull();
+    expect([1, 2, 3].map((n) => said(n, "Engine"))).toEqual(["–", "–", "–"]);
+    expect(screen.queryByText(/^Attendance/)).toBeNull();
+    expect(more(1).queryByText("Against policy")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Against|Open) \d/ })).toBeNull(); // the counts would give it away
     expect(screen.getByText(/^0 of 3 rated/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Generate research memo" })).toBeNull();
-    expect(screen.getAllByText(/Mgmt:/).length).toBe(3);
+    expect([1, 2, 3].map((n) => said(n, "Management"))).toEqual(["For", "For", "For"]);
     cleanup();
     state.ratings["M1-1"] = rating();
     mount({ sub: "research", search: OPEN, reviews: { ratings: { "M1-1": rating() } } });
     await research();
-    expect(itemRow(1).getByText("Engine")).toBeTruthy();
-    expect(itemRow(2).queryByText("Engine")).toBeNull();
+    expect(said(1, "Engine")).toBe("Against");
+    expect(said(2, "Engine")).toBe("–");
   });
 
   it("asks for the rating before it shows the recommendation, then for the cause when they differ", async () => {
@@ -314,7 +423,8 @@ describe("Research & Ballot", () => {
     mount({ sub: "research", search: OPEN });
     const check = vi.spyOn(deskApi, "checkLater").mockResolvedValue({} as never);
     await research();
-    expect(screen.getByText(/Change of directors or officers, filed after the proxy statement of 1 Apr 2025. Read it before you recommend/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Change of directors or officers \(8-K\)/ })).toBeTruthy();
+    expect(screen.getByText(/Read it before you recommend/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mark as checked" }));
     await waitFor(() => expect(check).toHaveBeenCalledWith("M1", "0001-26-000001", true));
     cleanup();
@@ -366,7 +476,7 @@ describe("Research & Ballot", () => {
     vi.spyOn(deskApi, "committees").mockResolvedValue([existing] as never);
     await research();
     click("Committees");
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(within((await screen.findByText("Audit Committee")).closest("li") as HTMLElement).getByRole("button", { name: "Edit" }));
     expect((screen.getByLabelText("Chair") as HTMLInputElement).value).toBe("Dee Fox");
     expect(screen.getByText(/not a nominee on the ballot/)).toBeTruthy();
     expect((screen.getByLabelText("Anna Berg") as HTMLInputElement).checked).toBe(true);
@@ -378,15 +488,57 @@ describe("Research & Ballot", () => {
     await waitFor(() => expect(put).toHaveBeenLastCalledWith("M1", []));
   });
 
-  it("writes the research memo for the policy being viewed", async () => {
+  it("writes the research memo for the policy being viewed in a window with an export", async () => {
     mount({ sub: "research", search: OPEN });
-    const memo = vi.spyOn(deskApi, "memo").mockResolvedValue("Test Corp: one page of memo.");
+    const memo = vi.spyOn(deskApi, "memo").mockResolvedValue("PROXY RESEARCH MEMO: TEST CORP\nPolicy: House policy, version 1\n\n1. FINANCIALS AND BOARD\n• Revenue: $12bn in 2025");
+    const file = vi.spyOn(deskApi, "memoFile").mockResolvedValue();
+    await research();
+    screen.getByRole("button", { name: "Generate research memo" }).focus();
+    click("Generate research memo");
+    expect(screen.queryByRole("dialog")).toBeNull(); // written first, then shown in its full size
+    const dialog = within(await screen.findByRole("dialog", { name: "Research memo: Test Corp" }));
+    expect(await dialog.findByText("Revenue: $12bn in 2025")).toBeTruthy();
+    expect(dialog.getByRole("heading", { name: "Financials and board" })).toBeTruthy();
+    expect(memo).toHaveBeenCalledWith("M1", null);
+    fireEvent.click(dialog.getByRole("button", { name: "Export" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Word" }));
+    await waitFor(() => expect(file).toHaveBeenCalledWith("M1", null, "docx"));
+    fireEvent.click(dialog.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Generate research memo" })); // back where it was opened
+  });
+
+  it("says when the memo cannot be copied, and gives the focus back after an export", async () => {
+    mount({ sub: "research", search: OPEN });
+    vi.spyOn(deskApi, "memo").mockResolvedValue("PROXY RESEARCH MEMO: TEST CORP\nPolicy: House policy, version 1\n\n1. BOARD\n• Women: 30%");
+    vi.spyOn(deskApi, "memoFile").mockImplementation(() => new Promise((done) => setTimeout(done, 20)));
     await research();
     click("Generate research memo");
-    expect(await screen.findByText("Test Corp: one page of memo.")).toBeTruthy();
-    expect(memo).toHaveBeenCalledWith("M1", null);
-    click("Close");
-    expect(screen.queryByText("Test Corp: one page of memo.")).toBeNull();
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(await dialog.findByRole("button", { name: "Export" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Copy the text" })); // jsdom has no clipboard, like a page without https
+    expect(await dialog.findByText(/The browser did not allow the copy/)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Export" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "PDF" }));
+    const button = dialog.getByRole("button", { name: "Export" }) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(true));
+    button.blur(); // a browser takes the focus from a locked button, jsdom does not
+    await waitFor(() => expect(document.activeElement).toBe(button));
+  });
+
+  it("says that another policy is still being worked out, and when it could not be", async () => {
+    vi.spyOn(policiesApi, "list").mockResolvedValue([HOUSE_POLICY, { ...HOUSE_POLICY, version: 2, name: "Strict board", status: "own" } as VotingPolicy]);
+    let fail = (_: Error) => {};
+    vi.spyOn(engineApi, "evaluationsOn").mockReturnValue(new Promise((_, no) => { fail = no; }));
+    setViewedPolicy("Strict board");
+    mount({ sub: "research", search: OPEN });
+    await research();
+    await waitFor(() => expect(itemRow(1).getByText("Checking…")).toBeTruthy());
+    expect(more(1).queryByText("No rule of the policy checks this item.")).toBeNull();
+    await waitFor(() => expect(engineApi.evaluationsOn).toHaveBeenCalled());
+    fail(new Error("422: a rule is wrong"));
+    expect(await screen.findByText(/Strict board could not be worked out/)).toBeTruthy();
+    expect(itemRow(1).getByText("Not evaluated")).toBeTruthy();
   });
 
   it("shows another policy's answer, and decides only for the house policy", async () => {
@@ -396,7 +548,7 @@ describe("Research & Ballot", () => {
     setViewedPolicy("Strict board");
     mount({ sub: "research", search: OPEN });
     await research();
-    await waitFor(() => expect(itemRow(1).getByText("Engine").nextElementSibling?.textContent).toBe("FOR"));
+    await waitFor(() => expect(said(1, "Engine")).toBe("For"));
     expect(screen.getByText("Strict board")).toBeTruthy();
     expect(screen.getByText(/Switch to the house policy to decide/)).toBeTruthy();
     expect((itemRow(3).getByRole("button", { name: "Decide" }) as HTMLButtonElement).disabled).toBe(true);
@@ -452,7 +604,7 @@ describe("Corrections", () => {
     expect(screen.getByRole("link", { name: "Overview & Ingestion" }).getAttribute("aria-current")).toBe("page");
     cleanup();
     mount({ sub: "ballots", search: OPEN }); // an old address with a meeting opens its Research & Ballot
-    expect(await screen.findByRole("heading", { name: "Elect Anna Berg" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Elect Anna Berg" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Research & Ballot" }).getAttribute("aria-current")).toBe("page");
     cleanup();
     mount({ sub: "corrections" });

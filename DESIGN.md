@@ -399,7 +399,7 @@ Read the radius from its token, never as a number. A picture, quote or frame ins
 
 ## Motion & Micro-interaction
 
-`--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A pressed button moves 1px down at once. Under `prefers-reduced-motion: reduce` nothing slides, moves, flows or pulses.
+`--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A window with `soft` (the research memo) rises in `--dur-slow` with `--ease-out` and leaves in `--dur` with `--ease-in`; what it shows is loaded first, so it never changes size on the way. A pressed button moves 1px down at once. Under `prefers-reduced-motion: reduce` nothing slides, moves, flows or pulses.
 
 **The loading wheel** is one form everywhere: eight strokes in the colour of its text, one turn in 0.8s, first shown after 0.3s, still under reduced motion. `styles/loading.css` draws it; no component draws its own.
 - **A button that works** gets `aria-busy`. Its label, colour and width stay; the wheel stands left of the label. Only the button that was pressed turns, the others are just locked. Buttons that open, close, filter or switch never get it.

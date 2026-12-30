@@ -14118,6 +14118,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/meetings/{meeting_id}/memo/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Memo File
+         * @description The memo as a Word file or a PDF.
+         */
+        get: operations["get_memo_file_api_stewardship_voting_meetings__meeting_id__memo_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/meetings/{meeting_id}/profile": {
         parameters: {
             query?: never;
@@ -29250,6 +29270,7 @@ export interface components {
             dropped_corrections: components["schemas"]["DroppedCorrection"][];
             /** Evidence Version */
             evidence_version: number | null;
+            group_revenue: components["schemas"]["RevenueAmount"] | null;
             /** Newer Year Available */
             newer_year_available: boolean;
             /** Rules Version */
@@ -29306,8 +29327,42 @@ export interface components {
             passages: number;
             /** Search Complete */
             search_complete: boolean;
+            sorts: components["schemas"]["SortCounts"];
+            /** Uncleared */
+            uncleared: number;
             /** Words */
             words: string[];
+        };
+        /**
+         * SortCounts
+         * @description How many passages the model gave each sort. A person's rejection does not change them.
+         */
+        SortCounts: {
+            /**
+             * Denied
+             * @default 0
+             */
+            denied: number;
+            /**
+             * Mention
+             * @default 0
+             */
+            mention: number;
+            /**
+             * Own Use
+             * @default 0
+             */
+            own_use: number;
+            /**
+             * Sells
+             * @default 0
+             */
+            sells: number;
+            /**
+             * Unsorted
+             * @default 0
+             */
+            unsorted: number;
         };
         /** FitCorrection */
         FitCorrection: {
@@ -74332,6 +74387,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingMemo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_memo_file_api_stewardship_voting_meetings__meeting_id__memo_file_get: {
+        parameters: {
+            query?: {
+                format?: "docx" | "pdf";
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
                 };
             };
             /** @description Validation Error */
