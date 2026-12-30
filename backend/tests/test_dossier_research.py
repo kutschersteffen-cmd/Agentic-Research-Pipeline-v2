@@ -420,6 +420,33 @@ def test_a_round_whose_run_died_reads_as_failed_and_can_be_retried(env, pg):  # 
     assert env.research()["rounds"][0]["note"]["status"] == "written"
 
 
+@pytest.mark.parametrize("step", ["proposal", "note"])
+def test_a_run_that_ends_during_a_read_does_not_read_as_failed(tmp_path, step):
+    from arp.themes.research import ResearchNote, ResearchRound, ResearchStore
+
+    worker = ResearchStore(tmp_path)
+
+    def start(record):
+        r = ResearchRound(round=1, taxonomy_version=1, proposal_run_id="run_1")
+        if step == "note":
+            r.plan_status, r.note, r.note_run_id = "approved", ResearchNote(), "run_1"
+        record.rounds.append(r)
+
+    def finish(record):
+        if step == "note":
+            record.latest.note.status = "written"
+        else:
+            record.latest.plan_status = "proposed"
+
+    def ends_now(_run_id):  # the worker saves its outcome and ends its job after the reader has read the record
+        worker.update("d1", finish)
+        return False
+
+    worker.update("d1", start)
+    latest = ResearchStore(tmp_path, ends_now).get("d1").latest
+    assert (latest.note.status if step == "note" else latest.plan_status) == ("written" if step == "note" else "proposed")
+
+
 def test_a_later_round_over_twelve_sources_cannot_be_approved(env):
     env.approved()
     _default_note(env)
