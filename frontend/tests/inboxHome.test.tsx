@@ -30,7 +30,7 @@ const UNCLEAR = [{ verb: "change", label: "Belongs", reason: true, value: "Belon
 const NAMES = ["Alpha", "Beta", "Gamma"];
 
 type Posted = { path: string; body: Record<string, unknown> };
-type Fake = { you: InboxTask[]; waiting: InboxTask[]; runs: RunManifest[]; portfolios: unknown[]; parts: TaskPart[]; done: Record<string, unknown>[]; posted: Posted[]; fail: Partial<Record<string, () => Response | Promise<Response>>>; part: Partial<InboxPart>; signedIn: string };
+type Fake = { you: InboxTask[]; waiting: InboxTask[]; runs: RunManifest[]; portfolios: unknown[]; parts: TaskPart[]; done: Record<string, unknown>[]; posted: Posted[]; fail: Partial<Record<string, () => Response | Promise<Response>>>; part: Partial<InboxPart>; /** The parts of every other task, which has one otherwise. */ others?: TaskPart[]; signedIn: string };
 let server: Fake;
 
 function decided(body: Record<string, unknown>) {
@@ -53,7 +53,7 @@ function answer(path: string, query: URLSearchParams, body: Record<string, unkno
     const id = query.get("id")!;
     if (id === T) return json({ id, title: "Heat pumps", workspace: "Theme Lab", unit: ["company", "companies"], href: "#/theme/T", columns: ["Company", "ARP proposes", "Confidence"], parts: server.parts });
     const t = [...server.you, ...server.waiting].find((x) => x.id === id)!;
-    return json({ id, title: t.title, workspace: t.workspace, unit: null, href: "#/stewardship", columns: ["Item"], parts: [{ key: "-", cells: [t.title], status: server.waiting.includes(t) ? "waiting" : "open", label: null }] });
+    return json({ id, title: t.title, workspace: t.workspace, unit: null, href: "#/stewardship", columns: ["Item"], parts: server.others ?? [{ key: "-", cells: [t.title], status: server.waiting.includes(t) ? "waiting" : "open", label: null }] });
   }
   if (path === "/api/inbox/part") {
     const i = NAMES.findIndex((n) => n === query.get("key"));
@@ -600,6 +600,104 @@ describe("the row of a task just decided", () => {
     expect((await screen.findByText("Already used elsewhere.")).closest("tr")!.dataset.row).toBe(T);
   });
 
+  /** Undo is pressed and the server takes its time; `answer` sends its reply. */
+  function slowUndo(): (r: Response) => Promise<void> {
+    let answer!: (r: Response) => void;
+    server.fail["/api/inbox/reopen"] = () => new Promise<Response>((done) => { answer = done; }) as never;
+    undo();
+    return async (r) => {
+      await waitFor(() => expect(answer).toBeTruthy());
+      await act(async () => answer(r));
+    };
+  }
+  const THREE: TaskPart[] = ["One", "Two", "Three"].map((key) => ({ key, cells: [key], status: "open", label: null }));
+  const tab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", { name }));
+
+  it("an Undo that takes longer does not move the panel of the task opened meanwhile", async () => {
+    server.others = THREE;
+    await finish();
+    const answer = slowUndo();
+    await press("Next task");
+    expect(await panel().findByText("1 of 3")).toBeTruthy();
+    await press("Next");
+    expect(await panel().findByText("2 of 3")).toBeTruthy();
+    await answer(json({}));
+    await waitFor(() => expect(settled()).toBeNull());
+    expect(address()).toBe("?task=B");
+    expect(panel().getByText("2 of 3")).toBeTruthy();
+  });
+
+  it("tells of an Undo that failed while another tab was open, once", async () => {
+    await finish();
+    const answer = slowUndo();
+    tab(/^Done/);
+    await answer(json({ detail: "Already used elsewhere." }, 409));
+    tab(/^For you/);
+    expect((await screen.findByRole("alert")).textContent).toBe("Already used elsewhere.");
+    tab(/^Done/);
+    tab(/^For you/);
+    await waitFor(() => expect(rows().length).toBeGreaterThan(0));
+    expect(settled()).toBeNull();
+  });
+
+  it("does not come back when its time passed while it was searched away", async () => {
+    await finish();
+    slowly();
+    fireEvent.pointerEnter(settled()!);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Task B" } });
+    await later(1000);
+    expect(settled()).toBeNull();
+    await later(6300);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    await later(1000);
+    expect(rows().map((r) => r.dataset.row)).toEqual(["B"]);
+  });
+
+  it("ends when several parts of another task are approved at once", async () => {
+    server.others = THREE;
+    await finish();
+    await press("Next task");
+    await panel().findByText("1 of 3");
+    fireEvent.click(await panel().findByRole("button", { name: "Show as a list" }));
+    const box = await screen.findByRole<HTMLInputElement>("checkbox", { name: "Approve One" });
+    await waitFor(() => expect(box.disabled).toBe(false));
+    fireEvent.click(box);
+    const go = screen.getByRole("button", { name: "Hold to approve 1" });
+    fireEvent.click(go);
+    fireEvent.click(go);
+    await screen.findByText("1 approved.");
+    fireEvent.click(screen.getByRole("button", { name: "Back to all tasks" }));
+    await waitFor(() => expect(rows().length).toBeGreaterThan(0));
+    expect(settled()).toBeNull();
+  });
+
+  it("folds away together with the time headings that nobody needs without it", async () => {
+    server.you = [task("C"), { ...HEAT, since: new Date(NOW.getTime() - 60_000).toISOString() }, task("B")];
+    await finish();
+    const heads = () => [...document.querySelectorAll<HTMLElement>(".ibx-when")].map((h) => `${h.textContent}${h.dataset.leaving ? " folds" : ""}`);
+    expect(heads()).toEqual(["Yesterday", "Last hour", "Yesterday"]);
+    slowly();
+    fireEvent.pointerEnter(settled()!);
+    fireEvent.pointerLeave(settled()!);
+    await later(6050);
+    expect(settled()!.dataset.leaving).toBe("true");
+    expect(heads()).toEqual(["Yesterday folds", "Last hour folds", "Yesterday folds"]);
+    await later(300);
+    expect(heads()).toEqual([]);
+  });
+
+  it("keeps the heading over the other tasks of its time", async () => {
+    server.you = [HEAT, task("B"), task("C", { since: "2026-12-01T08:00:00Z" })];
+    await finish();
+    slowly();
+    fireEvent.pointerEnter(settled()!);
+    fireEvent.pointerLeave(settled()!);
+    await later(6050);
+    expect(settled()!.dataset.leaving).toBe("true");
+    expect(document.querySelectorAll(".ibx-when")).toHaveLength(2);
+    expect(document.querySelector(".ibx-when[data-leaving]")).toBeNull();
+  });
+
   it("is left out where the panel lies over the list: there the panel has the Undo", async () => {
     server.parts = server.parts.map((p, i) => (i < 2 ? { ...p, status: "done", label: "Approved" } : p));
     await openHeat();
@@ -840,6 +938,14 @@ describe("collecting", () => {
   const hold = (name: string) => { const go = screen.getByRole("button", { name }); fireEvent.click(go); fireEvent.click(go); };
   const reread = () => act(async () => { window.dispatchEvent(new Event("arp:decided")); });
 
+  it("does not tick a part by itself again once its approval was taken back in the panel", async () => {
+    await ticked();
+    await press("Approve");
+    await press("Undo");
+    await waitFor(() => expect(tick("Alpha").disabled).toBe(false));
+    await pause();
+    expect(tick("Alpha").checked).toBe(false);
+  });
   it("does not count a part as read while the panel is closed", async () => {
     const { close, reopen } = await ticked();
     close();

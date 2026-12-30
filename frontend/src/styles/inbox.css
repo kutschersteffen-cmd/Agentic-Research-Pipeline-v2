@@ -37,11 +37,11 @@
 .ibx-fold button { flex: none; margin: 0; }
 .inbox-table small.ibx-error { color: var(--arp-red); }
 @media (prefers-reduced-motion: no-preference) {
-  .ibx-settled td { transition: padding var(--dur-slow) var(--ease-out); }
+  .ibx-settled td, .ibx-when th { transition: padding var(--dur-slow) var(--ease-out), height var(--dur-slow) var(--ease-out); }
   .ibx-fold { transition: grid-template-rows var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease); }
 }
 .inbox-table .ibx-settled[data-leaving] td { padding-block: 0; }
-.ibx-settled[data-leaving] .ibx-fold { grid-template-rows: 0fr; opacity: 0; }
+.inbox-table [data-leaving] .ibx-fold { grid-template-rows: 0fr; opacity: 0; }
 
 .ibx-order { margin-left: auto; }
 .ibx-new { flex: none; margin: 0 0 0 auto; }
@@ -186,6 +186,7 @@
 @media (max-width: 759px) { .ibx-collect { position: sticky; z-index: 2; bottom: 56px; background: var(--arp-ground); } .ibx-collect .rv-error { max-height: 66px; overflow-y: auto; } } /* a tick on a long page shows at once what it leads to; 56px is the bar of the app */
 
 /* The list by time: a heading for each group */
+.inbox-table .ibx-when[data-leaving] th { height: 0; padding-block: 0; }
 .inbox-table .ibx-when th { height: 34px; padding: 10px 8px 4px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink3); font-size: 13px; font-weight: 500; text-align: left; vertical-align: bottom; }
 .inbox-table tr.ibx-when, .inbox-table tr.ibx-when:hover { background: none; cursor: default; }
 /* The new value beside the old one */

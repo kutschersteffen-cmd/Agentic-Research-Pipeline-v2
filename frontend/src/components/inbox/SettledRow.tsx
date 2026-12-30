@@ -11,20 +11,32 @@ const LEAVE_MS = 240; // --dur-slow
 /** A task whose last part was just decided, still in its place in the list: the row, where it stood, and what went wrong with Undo. */
 export type Settled = { decided: Decided; row: InboxTask; index: number; pending?: boolean; error?: string };
 
-/** Says what was decided and offers Undo for six seconds. The pointer or the focus on the row holds the time; so does an Undo that is under way or failed. */
-export function SettledRow({ settled, columns, chosen, onPick, onUndo, onGone }: { settled: Settled; columns: number; chosen: boolean; onPick: () => void; onUndo: () => void; onGone: () => void }) {
-  const { decided, row, pending = false, error } = settled;
-  const [pointed, setPointed] = useState(false);
-  const [focused, setFocused] = useState(false);
+/** Counts the six seconds of a decided task, also while its row is not in view. The pointer or the focus on the row (`onHold`) holds the time;
+ * so does an Undo that is under way or failed. `leaving`: the row folds away. */
+export function useSettledTime(settled: Settled | null, onGone: () => void): { leaving: boolean; onHold: (held: boolean) => void } {
+  const [onRow, setOnRow] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const gone = useStableCallback(onGone);
-  const held = pointed || focused || pending || !!error;
+  const decided = settled?.decided;
+  const held = onRow || !!settled?.pending || !!settled?.error;
   useEffect(() => {
-    if (held) return;
+    if (!decided || held) return;
     const fold = setTimeout(() => setLeaving(true), SHOWN_MS);
     const end = setTimeout(gone, SHOWN_MS + LEAVE_MS);
     return () => { clearTimeout(fold); clearTimeout(end); setLeaving(false); };
-  }, [held, gone]);
+  }, [decided, held, gone]);
+  return { leaving, onHold: setOnRow };
+}
+
+/** Says what was decided and offers Undo. */
+export function SettledRow({ settled, columns, chosen, leaving, onHold, onPick, onUndo }: { settled: Settled; columns: number; chosen: boolean; leaving: boolean; onHold: (held: boolean) => void; onPick: () => void; onUndo: () => void }) {
+  const { decided, row, pending = false, error } = settled;
+  const [pointed, setPointed] = useState(false);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    onHold(pointed || focused);
+    return () => onHold(false); // a row that is not drawn any more holds nothing
+  }, [pointed, focused, onHold]);
   return (
     <tr
       className="ibx-settled" data-row={row.id} data-leaving={leaving || undefined} aria-selected={chosen} onClick={onPick}

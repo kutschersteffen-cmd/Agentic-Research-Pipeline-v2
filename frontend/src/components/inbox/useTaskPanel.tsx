@@ -128,10 +128,9 @@ export function useTaskPanel({ id, waiting, row, next, asList, onList, onOpen, o
     announce(`${out.label}: ${shown.title}`);
   });
   const reopened = (task: string, key: string) => {
-    if (task === id) {
-      setAt({ task, key });
-      setLast(null);
-    }
+    // Compared when the answer is there: the person may have gone to another task meanwhile.
+    setAt((a) => (a?.task === task ? { task, key } : a));
+    setLast((l) => (l?.task === task ? null : l));
     mark(task, key, { status: "open", label: null });
   };
   const reopen = (key: string, title: string, when: string) => run(async () => {

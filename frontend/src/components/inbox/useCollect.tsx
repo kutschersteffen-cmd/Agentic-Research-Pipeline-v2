@@ -31,9 +31,11 @@ function resultText({ approved, failed, stay }: Result): string {
 
 /** Approving several parts of one task at once. Only a part that a person has read in the open panel can be ticked: nobody decides what they
  * do not see. The server gets one decision per part, each with the state the person saw, so a part that changed since is refused. */
-export function useCollect({ task, parts, columns, on }: { task: string | null; parts: TaskPart[]; columns: string[]; on: boolean }): {
+export function useCollect({ task, parts, columns, on, onApprove }: { task: string | null; parts: TaskPart[]; columns: string[]; on: boolean; onApprove: () => void }): {
   /** The part stood in the open panel long enough to be read. */
   read: (key: string, part: InboxPart) => void;
+  /** The part was decided in the panel: should it open again, its tick is gone. */
+  decided: (task: string, key: string) => void;
   tick: (part: TaskPart) => ReactNode; bar: ReactNode;
 } {
   const queryClient = useQueryClient();
@@ -64,6 +66,8 @@ export function useCollect({ task, parts, columns, on }: { task: string | null; 
     });
   }
 
+  const decided = (of: string, key: string) => change(of, (_, ticks) => ticks.delete(key));
+
   const open = parts.filter((p) => p.status === "open");
   const readable = (key: string) => { const s = seen.get(key); return s && !s.again ? s : undefined; };
   const chosen = open.filter((p) => ticked.has(p.key) && readable(p.key)?.approvable);
@@ -72,6 +76,7 @@ export function useCollect({ task, parts, columns, on }: { task: string | null; 
   async function approve() {
     const out: Result = { task: task!, approved: [], failed: [], stay: [] };
     setLast(null);
+    onApprove();
     for (const [i, p] of chosen.entries()) {
       const was = seen.get(p.key)!;
       setProgress({ task: out.task, text: `Approving ${i + 1} of ${chosen.length}: ${was.title}` });
@@ -124,5 +129,5 @@ export function useCollect({ task, parts, columns, on }: { task: string | null; 
       {!!result?.failed.length && <p className="rv-error" role="alert">Not done: {result.failed.join("; ")}</p>}
     </div>
   );
-  return { read, tick, bar };
+  return { read, decided, tick, bar };
 }
