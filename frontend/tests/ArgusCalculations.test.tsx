@@ -240,6 +240,18 @@ describe("what the review of the tab found", () => {
     expect(screen.getByText(/your text is kept; saving it now replaces/)).toBeTruthy();
     expect((screen.getByLabelText("Formula") as HTMLTextAreaElement).value).toBe("[Renewable energy] * 2");
   });
+  it("drops only the typed text on Discard changes after a conflict, not the other person's draft", async () => {
+    const w = stub({ conflict: true, draft: body("[Renewable energy] * 5") });
+    mount("c1");
+    const formula = await screen.findByLabelText("Formula");
+    fireEvent.change(formula, { target: { value: "[Renewable energy] * 2" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText(/Someone else changed this calculation\./)).toBeTruthy();
+    expect(screen.getByText(/Discard changes drops only your text/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect((screen.getByLabelText("Formula") as HTMLTextAreaElement).value).toBe("[Renewable energy] * 5"));
+    expect(w.calls.filter((c) => c.startsWith("PUT")).map((c) => JSON.parse(c.slice(c.indexOf("{"))).body)).toEqual([body("[Renewable energy] * 2")]); // no PUT that discards the draft
+  });
   it("holds Release back while the typed formula is not checked yet", async () => {
     stub();
     mount("c1");

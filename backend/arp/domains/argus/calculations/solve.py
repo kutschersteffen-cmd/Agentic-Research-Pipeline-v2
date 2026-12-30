@@ -1,5 +1,5 @@
 """From the cells of one company to the result of a calculation for one year (spec calculation-workbench, "How a result is made").
-Pure: the cells come in as arguments. Of a case only the answers for `parts` are known here; the rest comes with slice 4."""
+Pure: the cells, and a company's case, come in as arguments."""
 
 from __future__ import annotations
 
@@ -21,7 +21,18 @@ from arp.core.rule_formula import (
     plain_number,
     result_unit_differs,
 )
-from arp.domains.argus.calculations.model import Calculation, Cell, Input, Result, State, base_unit_of, in_base
+from arp.domains.argus.calculations.model import (
+    Calculation,
+    Cell,
+    Choice,
+    Input,
+    Origin,
+    OwnCase,
+    Result,
+    State,
+    base_unit_of,
+    in_base,
+)
 from arp.domains.argus.calculations.shares import as_text, shares_of
 from arp.normalise.parsing import to_number
 
@@ -39,11 +50,38 @@ class _Cells:
         self.fields = {f.id: f for f in fields}
         self.single: dict[tuple[str, int], Cell] = {}
         self.rows: dict[tuple[str, int], list[Cell]] = defaultdict(list)
+        self.origin: dict[tuple[str, int], Origin] = {}  # what a case put in place of a single cell
         for cell in cells:
             if (cell.basis or "").startswith(SEGMENT):
                 self.rows[cell.field_id, cell.year].append(cell)
             else:
                 self.single[cell.field_id, cell.year] = cell
+
+    def apply(self, values: Mapping[str, Choice], year: int, alternatives: Mapping[tuple[str, int], list[Cell]]) -> list[str]:
+        """Puts a case's own, picked and left-out inputs in place of the cells; returns the names of the inputs whose cell is not what the
+        case saw, or whose picked value is gone."""
+        changed = []
+        for key, choice in values.items():
+            field_id, _, at = key.partition("@")
+            if field_id not in self.fields:
+                continue
+            slot = (field_id, int(at) if at else year)
+            name = self.fields[field_id].name
+            if choice.shown is not None and choice.shown != shown(self.single.get(slot)):
+                changed.append(name)
+            if choice.leave_out:
+                self.single.pop(slot, None)
+                self.origin[slot] = "left_out"
+            elif choice.own is not None:
+                f = self.fields[field_id]
+                self.single[slot] = Cell(field_id, slot[1], choice.own, _unit_text(f, None))
+                self.origin[slot] = "own"
+            elif found := next((c for c in alternatives.get(slot, ()) if (c.run_id, c.item_key) == choice.pick), None):
+                self.single[slot] = replace(found, status="approved")
+                self.origin[slot] = "pick"
+            elif name not in changed:
+                changed.append(name)
+        return changed
 
     def of(self, read: Read) -> list[Cell]:
         """The one cell, or the rows of one run: the newest with a settled row, else the newest."""
@@ -74,7 +112,8 @@ class _Cells:
     def inputs(self, reads: Iterable[Read], year: int) -> tuple[Input, ...]:
         found = []
         for read in reads:
-            one = Input(read.field_id, read.label(self.fields[read.field_id].name, year), read.year)
+            one = Input(read.field_id, read.label(self.fields[read.field_id].name, year), read.year,
+                        origin=self.origin.get((read.field_id, read.year), "read") if not read.all_rows else "read")
             rows = [replace(one, cell=c, part=part_name(c) if read.all_rows else None) for c in self.of(read)]
             found += rows or [one]
         return tuple(found)
@@ -101,10 +140,15 @@ def _in_unit_of(f: FormulaField, value: float, unit: Unit | None) -> float:
     return value / factor if unit else value
 
 
-def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: Mapping[str, str] | None = None) -> Result:
+def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: Mapping[str, str] | None = None, case: OwnCase | None = None,
+          alternatives: Mapping[tuple[str, int], list[Cell]] | None = None) -> Result:
     """The result for the company the `cells` belong to; rows for segments stand in them newest run first, without rejected ones.
-    `answers`: part name -> a choice of the group list, `Not assigned` or `Leave out`."""
+    `answers`: part name -> a choice of the group list, `Not assigned` or `Leave out`; the parts of `case` when it has any, if you pass none.
+    `alternatives`: the company's stored values per field and year, for the values a case picks."""
+    if case and case.formula:
+        calculation = replace(calculation, ways=[case.formula])
     held = _Cells(cells, calculation.fields)
+    changed = held.apply(case.values, year, alternatives or {}) if case else []
     way, made, asked = _first_way(calculation, held, year)
     cell = held.single.get((calculation.result.id, year))
     printed = _printed(calculation.result, cell)
@@ -120,16 +164,18 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
         return replace(result, state="refused", reason=made.refused)
     if made.missing:
         return replace(result, state="missing", reason=f"Missing: {', '.join(made.missing)}")
-    share_note = None
+    share_notes: list[str] = []
     try:
         if made.parts:
-            shares, share_note = shares_of(made.parts, calculation.group, answers or {})
+            shares, share_notes = shares_of(made.parts, calculation.group, answers or (case.parts if case else {}))
             result = replace(result, value=as_text(shares), parts=shares)
         else:
             result = _with_number(calculation.result, made.number, made.worked, result, printed)
     except Refused as why:
         return replace(result, state="refused", reason=str(why))
-    state, reason = _state(_scope_note(result.inputs, calculation.scope) or share_note, result.inputs)
+    notes = [*([f"{changed[0]} changed after the case was approved."] if changed else []), *filter(None, [_scope_note(result.inputs, calculation.scope)]), *share_notes]
+    still = [n for n in notes if not case or n != case.accepted]  # the analyst accepted the check of this text, and no other
+    state, reason = _state(still[0] if still else None, result.inputs)
     return replace(result, state=state, reason=reason, way=way)
 
 
@@ -197,9 +243,19 @@ def _scope_note(inputs: tuple[Input, ...], scope: str | None) -> str | None:
 def _state(note: str | None, inputs: tuple[Input, ...]) -> tuple[State, str | None]:
     if note:
         return "check", note
-    # An input without a cell gets here only as a part that `sum_found` left out: nobody has looked for it yet.
-    still_open = dict.fromkeys(i.name for i in inputs if i.cell is None or not i.cell.is_settled)
+    # An input without a cell gets here only as a part that `sum_found` left out: nobody has looked for it yet. A case settles its own.
+    still_open = dict.fromkeys(i.name for i in inputs if i.origin == "read" and (i.cell is None or not i.cell.is_settled))
     return ("waiting", f"Waits for review of {', '.join(still_open)}") if still_open else ("calculated", None)
+
+
+def parts_for(cases: Mapping[tuple[str, int], OwnCase], company: str, year: int) -> Mapping[str, str]:
+    """The parts of the company's case for the year; else those of its nearest earlier year with parts, else of its nearest later year."""
+    own = cases.get((company, year))
+    if own and own.parts:
+        return own.parts
+    years = sorted(y for (c, y), case in cases.items() if c == company and case.parts)
+    near = next((y for y in reversed(years) if y < year), None) or next((y for y in years if y > year), None)
+    return cases[company, near].parts if near is not None else {}
 
 
 def held(cells: Iterable[Cell]) -> _Cells:
@@ -212,6 +268,35 @@ def fingerprint(cells: Iterable[Cell] | _Cells, reads: Iterable[Read]) -> list:
     each row's own. Equal fingerprints mean the same result."""
     found = cells if isinstance(cells, _Cells) else held(cells)
     return [[r.field_id, r.year, r.all_rows, [_seen(c, r.all_rows) for c in found.of(r)]] for r in reads]
+
+
+PICKED = "pick"  # in the place of `all_rows` in a watched entry that is a value a case picked
+
+
+def _picked_seen(alternatives: Mapping[tuple[str, int], list[Cell]], slot: tuple[str, int], pick: tuple[str, str]) -> list | None:
+    found = next((c for c in alternatives.get(slot, ()) if (c.run_id, c.item_key) == tuple(pick)), None)
+    return None if found is None else _seen(found, False)
+
+
+def pick_watch(values: Mapping[str, Choice], year: int, alternatives: Mapping[tuple[str, int], list[Cell]]) -> list:
+    """What each value a case picked says now. A result made with it stays right only while that is the same: a value a person rejects is gone."""
+    out = []
+    for key, choice in values.items():
+        if choice.pick is not None:
+            field_id, _, at = key.partition("@")
+            slot = (field_id, int(at) if at else year)
+            out.append([slot[0], slot[1], PICKED, [*choice.pick, _picked_seen(alternatives, slot, choice.pick)]])
+    return out
+
+
+def picks_hold(watched: Iterable[list], alternatives: Mapping[tuple[str, int], list[Cell]]) -> bool:
+    """Whether every watched pick (from `pick_watch`) still says what it did."""
+    return all(_picked_seen(alternatives, (field_id, year), (run_id, item_key)) == seen for field_id, year, _, [run_id, item_key, seen] in watched)
+
+
+def shown(cell: Cell | None) -> list:
+    """What a cell says, as a case stores it to notice a change: value, unit and basis; a cell that does not exist says nothing."""
+    return [None, None, None] if cell is None else [cell.value, cell.unit, cell.basis]
 
 
 def _seen(cell: Cell, row: bool) -> list:

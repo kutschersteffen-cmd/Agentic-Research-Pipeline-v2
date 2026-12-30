@@ -1865,6 +1865,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cases
+         * @description The cases of the calculation, newest first, each with the result it gives by itself.
+         */
+        get: operations["list_cases_api_argus_projects__project_id__calculations__calculation_id__cases_get"];
+        put?: never;
+        /**
+         * Save Case
+         * @description A case for one company and year, `proposed`; the one proposed before is withdrawn. Until it is approved the general result stays.
+         */
+        post: operations["save_case_api_argus_projects__project_id__calculations__calculation_id__cases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Case */
+        post: operations["decide_case_api_argus_projects__project_id__calculations__calculation_id__cases__case_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/calculations/{calculation_id}/draft": {
         parameters: {
             query?: never;
@@ -1953,6 +1994,26 @@ export interface paths {
          * @description What the formula gives for every company in the year. Nothing is stored.
          */
         post: operations["try_calculation_api_argus_projects__project_id__calculations__calculation_id__try_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calculations/{calculation_id}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Stored Values
+         * @description What the company has stored in any run for each input of the formula: the values a case can take instead of the one shown.
+         */
+        get: operations["get_stored_values_api_argus_projects__project_id__calculations__calculation_id__values_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -26824,6 +26885,34 @@ export interface components {
             /** Ways */
             ways: string[];
         };
+        /**
+         * CalculationCase
+         * @description Answered with `response_model_exclude_unset`: what `body` leaves unset is not in it.
+         */
+        CalculationCase: {
+            /** Author */
+            author: string;
+            body: components["schemas"]["CaseBody"];
+            /** Case Id */
+            case_id: string;
+            /** Company Id */
+            company_id: string;
+            /** Decided By */
+            decided_by: string | null;
+            /** Note */
+            note: string | null;
+            /** Reason */
+            reason: string;
+            /** @description What the case gives by itself; null when the calculation cannot be calculated now. */
+            result: components["schemas"]["ResultView"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "suggested" | "proposed" | "approved" | "rejected" | "withdrawn" | "ended";
+            /** Year */
+            year: number;
+        };
         /** CalculationLine */
         CalculationLine: {
             /** Addon Id */
@@ -26887,6 +26976,78 @@ export interface components {
             /** Years */
             years: number[];
         };
+        /**
+         * CaseBody
+         * @description What a case changes. `values` is keyed by field id, or `<field id>@<year>` for an input of another year.
+         */
+        CaseBody: {
+            /**
+             * Accepted
+             * @description The text of the check the analyst accepts.
+             */
+            accepted?: string | null;
+            /**
+             * Formula
+             * @description A formula for this company only, in place of all ways.
+             */
+            formula?: string | null;
+            /**
+             * Parts
+             * @description Part name -> a choice of the group list, `Not assigned` or `Leave out`.
+             */
+            parts?: {
+                [key: string]: string;
+            } | null;
+            /** Values */
+            values?: {
+                [key: string]: components["schemas"]["CaseInput"];
+            } | null;
+        };
+        /**
+         * CaseInput
+         * @description What a case does with one input: exactly one of `pick`, `own` (with `source`) and `leave_out`.
+         */
+        CaseInput: {
+            /**
+             * Leave Out
+             * @description Makes the input missing.
+             */
+            leave_out?: true | null;
+            /**
+             * Own
+             * @description A number in the field's unit.
+             */
+            own?: number | null;
+            /** @description Another stored value of the company for this field and year. */
+            pick?: components["schemas"]["CasePick"] | null;
+            /**
+             * Source
+             * @description Where the own value comes from; 1 to 300 characters.
+             */
+            source?: string | null;
+        };
+        /** CaseList */
+        CaseList: {
+            /** Cases */
+            cases: components["schemas"]["CalculationCase"][];
+        };
+        /** CasePick */
+        CasePick: {
+            /** Item Key */
+            item_key: string;
+            /** Run Id */
+            run_id: string;
+        };
+        /** DecideCase */
+        DecideCase: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject" | "withdraw" | "end" | "take" | "discard";
+            /** Note */
+            note?: string | null;
+        };
         /** GroupBody */
         GroupBody: {
             /** Choices */
@@ -26938,6 +27099,16 @@ export interface components {
             addon_id?: string | null;
             /** Field Id */
             field_id: string;
+        };
+        /** NewCase */
+        NewCase: {
+            body: components["schemas"]["CaseBody"];
+            /** Company Id */
+            company_id: string;
+            /** Reason */
+            reason: string;
+            /** Year */
+            year: number;
         };
         /** Queued */
         Queued: {
@@ -27011,14 +27182,51 @@ export interface components {
             /** Share */
             share: number;
         };
+        /** StoredValue */
+        StoredValue: {
+            /** Basis */
+            basis: string | null;
+            /** Item Key */
+            item_key: string;
+            /** Run Id */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
+        };
+        /**
+         * StoredValues
+         * @description What a company has stored for one input field and year, in any run, the value the project shows first.
+         */
+        StoredValues: {
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Values */
+            values: components["schemas"]["StoredValue"][];
+            /** Year */
+            year: number;
+        };
+        /** StoredValuesList */
+        StoredValuesList: {
+            /** Fields */
+            fields: components["schemas"]["StoredValues"][];
+        };
+        /** TryCase */
+        TryCase: {
+            body: components["schemas"]["CaseBody"];
+            /** Company Id */
+            company_id: string;
+        };
         /** TryRequest */
         TryRequest: {
             body: components["schemas"]["Body"];
-            /**
-             * Case
-             * @description A case for one company comes with slice 4.
-             */
-            case?: null;
+            /** @description Another formula, own values and parts for one company; stored nowhere. */
+            case?: components["schemas"]["TryCase"] | null;
             /** Year */
             year: number;
         };
@@ -50875,6 +51083,114 @@ export interface operations {
             };
         };
     };
+    list_cases_api_argus_projects__project_id__calculations__calculation_id__cases_get: {
+        parameters: {
+            query?: {
+                company_id?: string | null;
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_case_api_argus_projects__project_id__calculations__calculation_id__cases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCase"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_case_api_argus_projects__project_id__calculations__calculation_id__cases__case_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideCase"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalculationCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_draft_api_argus_projects__project_id__calculations__calculation_id__draft_put: {
         parameters: {
             query?: never;
@@ -51040,6 +51356,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TryResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stored_values_api_argus_projects__project_id__calculations__calculation_id__values_get: {
+        parameters: {
+            query: {
+                company_id: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                calculation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredValuesList"];
                 };
             };
             /** @description Validation Error */

@@ -10,13 +10,19 @@ from datetime import UTC, datetime
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 
-from arp.db.calculation_models import CalculationModel, CalculationResult, CalculationVersion
+from arp.core.auth import Principal, is_author, needs_second_person
+from arp.db.calculation_models import CalculationCase, CalculationModel, CalculationResult, CalculationVersion
 from arp.db.session import transaction
 from arp.domains.argus.projects.store import Conflict, NotFound
 
 KIND = "project_calculations"
 STALE = "Someone else changed this calculation. Load it again."
 NO_DRAFT = "There is no draft to release."
+SECOND_PERSON = "Someone else has to decide this case."
+AUTHOR_ONLY = "Only the author takes a case back."
+# decision -> the states a case must be in, and the state it gets
+DECISIONS = {"approve": ("proposed", "approved"), "reject": ("proposed", "rejected"), "withdraw": ("proposed", "withdrawn"),
+             "end": ("approved", "ended"), "take": ("suggested", "proposed"), "discard": ("suggested", "rejected")}
 
 
 @dataclass(frozen=True)
@@ -42,6 +48,21 @@ class StoredResult:
     state: str
     result: dict
     watched: list
+
+
+@dataclass(frozen=True)
+class CaseRow:
+    case_id: str
+    calculation_id: str
+    company_id: str
+    year: int
+    state: str
+    author: str
+    author_id: str | None
+    reason: str
+    body: dict
+    note: str | None
+    decided_by: str | None
 
 
 def _row(m: CalculationModel) -> Row:
@@ -201,3 +222,78 @@ def finished_last(project_id: str) -> datetime | None:
         return session.scalar(text(
             "SELECT max(finished_at) FROM jobs WHERE kind = :kind AND status = 'done' AND params->>'project_id' = :project"),
             {"kind": KIND, "project": project_id})
+
+
+def _case_row(m: CalculationCase) -> CaseRow:
+    return CaseRow(m.case_id, m.calculation_id, m.company_id, m.year, m.state, m.author, m.author_id, m.reason, m.body, m.note, m.decided_by)
+
+
+def _withdraw_proposed(session, calculation_id: str, company_id: str, year: int, by: str) -> None:
+    """A company, year and calculation has one proposed case: a new one takes the old one's place."""
+    session.execute(update(CalculationCase).where(
+        CalculationCase.calculation_id == calculation_id, CalculationCase.company_id == company_id, CalculationCase.year == year,
+        CalculationCase.state == "proposed").values(state="withdrawn", decided_by=by, decided_at=datetime.now(UTC)))
+    session.flush()  # the old row leaves the index before the new one enters it
+
+
+def add_case(project_id: str, calculation_id: str, company_id: str, year: int, author: Principal, reason: str, body: dict) -> CaseRow:
+    """A new `proposed` case; the one proposed before for the same company and year is withdrawn."""
+    with transaction() as session:
+        _live(session, project_id, calculation_id, lock=True)
+        _withdraw_proposed(session, calculation_id, company_id, year, author.name)
+        row = CalculationCase(case_id=uuid.uuid4().hex, calculation_id=calculation_id, company_id=company_id, year=year, state="proposed",
+                              author=author.name, author_id=author.user_id, reason=reason, body=body)
+        session.add(row)
+        session.flush()
+        session.refresh(row)
+        return _case_row(row)
+
+
+def list_cases(project_id: str, calculation_id: str, company_id: str | None = None, year: int | None = None) -> list[CaseRow]:
+    """Newest first."""
+    with transaction() as session:
+        _live(session, project_id, calculation_id)
+        query = select(CalculationCase).where(CalculationCase.calculation_id == calculation_id)
+        if company_id is not None:
+            query = query.where(CalculationCase.company_id == company_id)
+        if year is not None:
+            query = query.where(CalculationCase.year == year)
+        return [_case_row(m) for m in session.scalars(query.order_by(CalculationCase.created_at.desc(), CalculationCase.case_id.desc()))]
+
+
+def cases_in_state(calculation_ids: Iterable[str], state: str) -> list[CaseRow]:
+    ids = list(calculation_ids)
+    if not ids:
+        return []
+    with transaction() as session:
+        return [_case_row(m) for m in session.scalars(select(CalculationCase).where(
+            CalculationCase.calculation_id.in_(ids), CalculationCase.state == state))]
+
+
+def decide(project_id: str, calculation_id: str, case_id: str, decision: str, by: Principal, note: str | None) -> CaseRow:
+    """One step of a case's life. A case that is `rejected`, `withdrawn` or `ended` never changes again."""
+    wanted, new_state = DECISIONS[decision]
+    with transaction() as session:
+        _live(session, project_id, calculation_id, lock=True)  # one decision of a calculation at a time
+        case = session.scalar(select(CalculationCase).where(
+            CalculationCase.calculation_id == calculation_id, CalculationCase.case_id == case_id).with_for_update())
+        if case is None:
+            raise NotFound(f"Case {case_id} not found.")
+        if case.state != wanted:
+            raise Conflict(f"This case is {case.state}: it cannot be decided with “{decision}”.")
+        if decision in ("approve", "reject") and needs_second_person(by.user_id, [case.author_id], by.approves_own):
+            raise Conflict(SECOND_PERSON)
+        if decision == "withdraw" and not by.approves_own and not is_author(by.user_id, [case.author_id]):
+            raise Conflict(AUTHOR_ONLY)
+        now = datetime.now(UTC)
+        if decision == "approve":
+            session.execute(update(CalculationCase).where(
+                CalculationCase.calculation_id == calculation_id, CalculationCase.company_id == case.company_id, CalculationCase.year == case.year,
+                CalculationCase.state == "approved").values(state="ended", decided_by=by.name, decided_at=now))
+            session.flush()
+        if decision == "take":
+            _withdraw_proposed(session, calculation_id, case.company_id, case.year, by.name)
+            case.author, case.author_id = by.name, by.user_id
+        case.state, case.decided_by, case.decided_at, case.note = new_state, by.name, now, note
+        session.flush()
+        return _case_row(case)

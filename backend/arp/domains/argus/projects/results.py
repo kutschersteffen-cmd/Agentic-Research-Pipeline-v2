@@ -7,12 +7,14 @@ import csv
 import io
 import uuid
 from collections import defaultdict
+from collections.abc import Iterable
 
 from pydantic import BaseModel, Field, model_serializer
 from sqlalchemy import select
 
 from arp.argus.flows import FlowStore, safe_key
 from arp.argus.ledger_grid import GridCell, Status, busiest_year, cells_keeping_decided, companies_with_value, segment_cells
+from arp.argus.ledger_grid import stored_values as ledger_stored_values
 from arp.argus.run_list import run_list
 from arp.config import get_settings
 from arp.core.auth import Principal
@@ -208,7 +210,8 @@ def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: s
 def _fill_gaps(project: Project, addon_id: str | None, run_store: RunStore, flows: FlowStore, year: int | None, wanted: set[str],
                values: dict[str, dict[str, ResultCell]]) -> None:
     """A calculated value stands where the field has no value of a run; a printed one is never replaced."""
-    for v in overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows)):
+    for v in overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows),
+                                      lambda companies: stored_values(project, run_store, flows, companies)):
         shown = values.get(v.company_id, {}).get(v.field_id)
         if v.year == year and v.field_id in wanted and v.company_id in values and (shown is None or shown.value is None):
             values[v.company_id][v.field_id] = ResultCell(
@@ -242,6 +245,18 @@ def calculation_cells(project: Project, run_store: RunStore, flows: FlowStore) -
             c.company_id = companies[c.company_id.lower()]
         for c in [*grid, *rows]:
             out[c.company_id].append(Cell(c.field_id, c.year, c.value, c.unit, c.status, c.basis, c.hidden_scale, c.run_id, c.item_key))
+    return out
+
+
+def stored_values(project: Project, run_store: RunStore, flows: FlowStore, company_ids: Iterable[str]) -> dict[str, dict[tuple[str, int], list[Cell]]]:
+    """The values each of these companies (registry ids) has stored per field and year, in any run, the one shown first: what a case can pick."""
+    wanted = set(company_ids)
+    keys = {rid: key.lower() for rid, _, key in _universe(project) if rid in wanted}
+    fields = {f.field_id for ref in [project.schema_ref, *(a.schema_ref for a in project.addons)] if (schema := _schema(ref)) for f in schema.fields}
+    out: dict[str, dict[tuple[str, int], list[Cell]]] = {rid: {} for rid in keys}
+    by_key = {key: rid for rid, key in keys.items()}
+    for (company, field_id, year), found in ledger_stored_values(run_store, _flow_years(flows), fields=fields, companies=set(keys.values())).items():
+        out[by_key[company]][field_id, year] = [Cell(c.field_id, c.year, c.value, c.unit, c.status, c.basis, c.hidden_scale, c.run_id, c.item_key) for c in found]
     return out
 
 
@@ -330,7 +345,8 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
 def _with_calculated(cells: list[MatrixCell], project: Project, addon_id: str | None, run_store: RunStore, flows: FlowStore,
                      years: set[int], fields: set[str], companies: set[str]) -> list[MatrixCell]:
     """The cells with a calculated value in each gap: where the field has no cell, or a cell without a value."""
-    found = overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows))
+    found = overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows),
+                                      lambda companies: stored_values(project, run_store, flows, companies))
     found = [v for v in found if v.year in years and v.field_id in fields and v.company_id in companies]
     if not found:
         return cells

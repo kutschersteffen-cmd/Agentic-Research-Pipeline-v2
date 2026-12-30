@@ -10,6 +10,7 @@ from arp.argus.flows import FlowStore
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
+from arp.domains.argus.calculations import cases as case_bodies
 from arp.domains.argus.calculations import compute, store
 from arp.domains.argus.calculations.fields import project_schemas
 from arp.domains.argus.projects import results
@@ -60,7 +61,10 @@ def run(project_id: str, settings: Settings) -> int:
             if result_field is not None:
                 stored = store.version_body(row.calculation_id, row.released_version)
                 calculation = compute.calculation_of(stored, result_field[0], fields)
-                for (company, year), made in compute.results_of(calculation, stored, cells, companies).items():
-                    fresh[company, year] = (row.released_version, None, made.result.state, _json(compute.result_json(made.result)), _json(made.watched))
+                approved = case_bodies.approved(row.calculation_id)
+                picking = case_bodies.companies_that_pick(approved)
+                picked = results.stored_values(project, run_store, flows, picking) if picking else {}
+                for (company, year), made in compute.results_of(calculation, stored, cells, companies, None, approved, picked).items():
+                    fresh[company, year] = (row.released_version, made.case_id, made.result.state, _json(compute.result_json(made.result)), _json(made.watched))
             written += store.write_results(session, row.calculation_id, fresh)
     return written

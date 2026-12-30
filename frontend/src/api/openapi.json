@@ -31248,6 +31248,93 @@
     "title": "Body",
     "type": "object"
    },
+   "CalculationCase": {
+    "description": "Answered with `response_model_exclude_unset`: what `body` leaves unset is not in it.",
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "body": {
+      "$ref": "#/components/schemas/CaseBody"
+     },
+     "case_id": {
+      "title": "Case Id",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResultView"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What the case gives by itself; null when the calculation cannot be calculated now."
+     },
+     "state": {
+      "enum": [
+       "suggested",
+       "proposed",
+       "approved",
+       "rejected",
+       "withdrawn",
+       "ended"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "case_id",
+     "company_id",
+     "year",
+     "state",
+     "author",
+     "reason",
+     "body",
+     "note",
+     "decided_by",
+     "result"
+    ],
+    "title": "CalculationCase",
+    "type": "object"
+   },
    "CalculationLine": {
     "properties": {
      "addon_id": {
@@ -31488,6 +31575,195 @@
     "title": "CalculationView",
     "type": "object"
    },
+   "CaseBody": {
+    "additionalProperties": false,
+    "description": "What a case changes. `values` is keyed by field id, or `<field id>@<year>` for an input of another year.",
+    "properties": {
+     "accepted": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The text of the check the analyst accepts.",
+      "title": "Accepted"
+     },
+     "formula": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A formula for this company only, in place of all ways.",
+      "title": "Formula"
+     },
+     "parts": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Part name -> a choice of the group list, `Not assigned` or `Leave out`.",
+      "title": "Parts"
+     },
+     "values": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/CaseInput"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Values"
+     }
+    },
+    "title": "CaseBody",
+    "type": "object"
+   },
+   "CaseInput": {
+    "additionalProperties": false,
+    "description": "What a case does with one input: exactly one of `pick`, `own` (with `source`) and `leave_out`.",
+    "properties": {
+     "leave_out": {
+      "anyOf": [
+       {
+        "const": true,
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Makes the input missing.",
+      "title": "Leave Out"
+     },
+     "own": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A number in the field's unit.",
+      "title": "Own"
+     },
+     "pick": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CasePick"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Another stored value of the company for this field and year."
+     },
+     "source": {
+      "anyOf": [
+       {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where the own value comes from; 1 to 300 characters.",
+      "title": "Source"
+     }
+    },
+    "title": "CaseInput",
+    "type": "object"
+   },
+   "CaseList": {
+    "properties": {
+     "cases": {
+      "items": {
+       "$ref": "#/components/schemas/CalculationCase"
+      },
+      "title": "Cases",
+      "type": "array"
+     }
+    },
+    "required": [
+     "cases"
+    ],
+    "title": "CaseList",
+    "type": "object"
+   },
+   "CasePick": {
+    "additionalProperties": false,
+    "properties": {
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "item_key"
+    ],
+    "title": "CasePick",
+    "type": "object"
+   },
+   "DecideCase": {
+    "additionalProperties": false,
+    "properties": {
+     "decision": {
+      "enum": [
+       "approve",
+       "reject",
+       "withdraw",
+       "end",
+       "take",
+       "discard"
+      ],
+      "title": "Decision",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "title": "DecideCase",
+    "type": "object"
+   },
    "GroupBody": {
     "additionalProperties": false,
     "properties": {
@@ -31673,6 +31949,36 @@
      "field_id"
     ],
     "title": "NewCalculation",
+    "type": "object"
+   },
+   "NewCase": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "$ref": "#/components/schemas/CaseBody"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "year",
+     "body",
+     "reason"
+    ],
+    "title": "NewCase",
     "type": "object"
    },
    "Queued": {
@@ -31968,6 +32274,137 @@
     "title": "ShareView",
     "type": "object"
    },
+   "StoredValue": {
+    "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "run_id",
+     "item_key",
+     "value",
+     "unit",
+     "status",
+     "basis"
+    ],
+    "title": "StoredValue",
+    "type": "object"
+   },
+   "StoredValues": {
+    "description": "What a company has stored for one input field and year, in any run, the value the project shows first.",
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/StoredValue"
+      },
+      "title": "Values",
+      "type": "array"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "year",
+     "values"
+    ],
+    "title": "StoredValues",
+    "type": "object"
+   },
+   "StoredValuesList": {
+    "properties": {
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/StoredValues"
+      },
+      "title": "Fields",
+      "type": "array"
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "title": "StoredValuesList",
+    "type": "object"
+   },
+   "TryCase": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "$ref": "#/components/schemas/CaseBody"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "body"
+    ],
+    "title": "TryCase",
+    "type": "object"
+   },
    "TryRequest": {
     "additionalProperties": false,
     "properties": {
@@ -31975,9 +32412,15 @@
       "$ref": "#/components/schemas/Body"
      },
      "case": {
-      "description": "A case for one company comes with slice 4.",
-      "title": "Case",
-      "type": "null"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TryCase"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Another formula, own values and parts for one company; stored nowhere."
      },
      "year": {
       "title": "Year",
@@ -93367,6 +93810,220 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/cases": {
+   "get": {
+    "description": "The cases of the calculation, newest first, each with the result it gives by itself.",
+    "operationId": "list_cases_api_argus_projects__project_id__calculations__calculation_id__cases_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Cases",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "description": "A case for one company and year, `proposed`; the one proposed before is withdrawn. Until it is approved the general result stays.",
+    "operationId": "save_case_api_argus_projects__project_id__calculations__calculation_id__cases_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewCase"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalculationCase"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Case",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision": {
+   "post": {
+    "operationId": "decide_case_api_argus_projects__project_id__calculations__calculation_id__cases__case_id__decision_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "case_id",
+      "required": true,
+      "schema": {
+       "title": "Case Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecideCase"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalculationCase"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Case",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/calculations/{calculation_id}/draft": {
    "put": {
     "operationId": "save_draft_api_argus_projects__project_id__calculations__calculation_id__draft_put",
@@ -93676,6 +94333,67 @@
      }
     },
     "summary": "Try Calculation",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calculations/{calculation_id}/values": {
+   "get": {
+    "description": "What the company has stored in any run for each input of the formula: the values a case can take instead of the one shown.",
+    "operationId": "get_stored_values_api_argus_projects__project_id__calculations__calculation_id__values_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "calculation_id",
+      "required": true,
+      "schema": {
+       "title": "Calculation Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoredValuesList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Stored Values",
     "tags": [
      "argus"
     ]
