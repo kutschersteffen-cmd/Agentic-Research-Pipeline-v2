@@ -1,6 +1,6 @@
-from arp.presets.transition_capex import build_transition_capex_schema
 from arp.schemas.datapoints import Correction, ExtractedField
 from arp.schemas.review import ReasonCode
+from arp.transition_data.presets.capex import build_transition_capex_schema
 
 
 def test_a_row_stored_before_corrections_loads_with_an_empty_list():  # AC-14

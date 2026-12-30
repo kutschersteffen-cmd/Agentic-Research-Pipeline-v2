@@ -6,9 +6,9 @@ stay in `sch_transition_plan_indicators`.
 
 from __future__ import annotations
 
-from arp.presets.transition_plan import build_transition_plan_schema
 from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.rules import ComputedFrom, ComputedRule
+from arp.transition_data.presets.plan import build_transition_plan_schema
 
 SCHEMA_ID = "sch_transition_numbers"
 

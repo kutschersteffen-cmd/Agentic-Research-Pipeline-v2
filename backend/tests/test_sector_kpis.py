@@ -12,10 +12,10 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.planning.applicability import plan_fields
 from arp.presets.registry import PRESETS, install_preset
 from arp.presets.sector_kpis import SCHEMA_ID, SECTORS, build_sector_kpis_schema, sector_of
-from arp.presets.transition_delivery_kpis import build_transition_delivery_kpis_schema
-from arp.presets.transition_plan import build_transition_plan_schema
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import ApplicabilityRules, FieldQuality, FieldStatus, ValueState
+from arp.transition_data.presets.delivery_kpis import build_transition_delivery_kpis_schema
+from arp.transition_data.presets.plan import build_transition_plan_schema
 from tests.postgres_helpers import pg_dsn  # noqa: F401  (the pg fixture of the pipeline tests)
 from tests.test_computed_fields import COMPANY, _Docs, _row, _settings
 

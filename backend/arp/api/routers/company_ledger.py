@@ -13,7 +13,7 @@ from arp.db.company_ledger_models import CompanyList, LedgerOut, Tab, TrackedThe
 from arp.db.company_list import SortKey, list_companies
 from arp.db.session import require_dsn, transaction
 from arp.domains.rd_lab import public as rd_lab
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
 
 router = APIRouter(prefix="/api", tags=["companies"])
 

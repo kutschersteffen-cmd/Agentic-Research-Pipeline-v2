@@ -16,7 +16,6 @@ from arp.grounding import ground_citations
 from arp.ingestion.local_files import table_spans_from_docling
 from arp.ingestion.outline import outline
 from arp.ingestion.parsing import chunk_document
-from arp.presets.transition_plan import build_transition_plan_schema
 from arp.retrieval import rerank
 from arp.retrieval.evidence import EvidenceRequest, find_evidence
 from arp.retrieval.financial_tokens import financial_tokenize
@@ -26,6 +25,7 @@ from arp.retrieval.index_text import index_texts
 from arp.retrieval.keywords_de import with_german
 from arp.retrieval.sections import CHUNKER_VERSION, chunks_of, extract_esrs_refs, sections_of
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
+from arp.transition_data.presets.plan import build_transition_plan_schema
 
 
 def _doc(text: str, *, doc_id: str = "d1", page_breaks: list[int] | None = None, table_spans: list | None = None) -> SourceDocument:

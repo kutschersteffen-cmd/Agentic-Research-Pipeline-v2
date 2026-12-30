@@ -6,6 +6,11 @@ import arp.domains.transition.ratings as ratings
 from arp.domains.transition.analysis import company_detail, plan_analysis
 from arp.domains.transition.audit import evidence_audit
 from arp.domains.transition.audit import lever_rows as lever_audit
+from arp.domains.transition.barrier.dataset import check_rule_book
+from arp.domains.transition.barrier.dataset import filter_scores as barrier_scores
+from arp.domains.transition.barrier.dataset import sectors as barrier_sectors
+from arp.domains.transition.barrier.ratings import Ratings, current_cell
+from arp.domains.transition.barrier.register_mirror import RULEBOOK_SCHEMA_ID, build_rulebook_schema, mirror_from_data_dir
 from arp.domains.transition.handoffs import (
     compose_schema,
     publish_preset,
@@ -42,12 +47,7 @@ from arp.domains.transition.research_golden import load_cases as load_draft_gold
 from arp.domains.transition.research_golden import score as score_draft_golden
 from arp.domains.transition.semantic import RunTransitionSource
 from arp.domains.transition.store import WorkbenchError
-from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
-from arp.transition_barrier.dataset import check_rule_book
-from arp.transition_barrier.dataset import filter_scores as barrier_scores
-from arp.transition_barrier.dataset import sectors as barrier_sectors
-from arp.transition_barrier.ratings import Ratings, current_cell
-from arp.transition_barrier.register_mirror import RULEBOOK_SCHEMA_ID, build_rulebook_schema, mirror_from_data_dir
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE
 from arp.transition_data.benchmarks import check_benchmarks, load_benchmarks, sector_for_isic
 
 DOMAIN_NAME = "transition"

@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from arp.api.deps import settings_dep
 from arp.api.main import app
 from arp.config import Settings, get_settings
-from arp.transition_barrier import dataset, ratings
+from arp.domains.transition.barrier import dataset, ratings
 from arp.transition_data.rule_book import sign_rule_book
 from tests.test_tb_derivation import (  # noqa: F401  (env is a fixture)
     API,

@@ -13,7 +13,7 @@ from arp.api.review_endpoints import (
 )
 from arp.db.runs import RunStore
 from arp.schemas.transition_plan import TransitionPlanIndicator
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
 
 router = APIRouter(prefix="/api/transition-plan", tags=["transition-plan"])
 

@@ -14,8 +14,8 @@ import pytest
 
 from arp.config import Settings, get_settings
 from arp.db.company_view import FactTrail
+from arp.domains.transition.barrier import dataset
 from arp.schemas.transition_alignment import TransitionOut
-from arp.transition_barrier import dataset
 from arp.transition_data.rule_book import compute_fingerprint, load_rule_book
 from arp.transition_data.validation import read_and_validate
 from tests.transition_alignment_helpers import FIXTURES

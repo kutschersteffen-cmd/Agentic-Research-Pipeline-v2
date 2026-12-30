@@ -173,3 +173,20 @@ def request_calculations(run_store: Any, run_id: str, settings: Any = None) -> N
         _calculation_trigger(run_store, run_id, settings)
     except Exception:  # noqa: BLE001 - see the docstring
         logging.getLogger(__name__).warning("Calculations of run %s were not started", run_id, exc_info=True)
+
+
+BarrierRating = Callable[[str, str, Any], str]
+
+_barrier_rating: BarrierRating | None = None
+
+
+def register_barrier_rating(fn: BarrierRating) -> None:
+    """Register `fn(code, region, run_store) -> str`: the rating a transition barrier cell has now."""
+    global _barrier_rating
+    _barrier_rating = fn
+
+
+def barrier_rating(code: str, region: str, run_store: Any) -> str:
+    if _barrier_rating is None:
+        raise RuntimeError("Barrier rating not registered; call arp.runtime.container.wire() at startup.")
+    return _barrier_rating(code, region, run_store)

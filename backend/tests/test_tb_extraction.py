@@ -12,11 +12,12 @@ from pathlib import Path
 import pytest
 
 from arp.config import Settings
+from arp.domains.transition.barrier import extraction, facts
+from arp.domains.transition.barrier.facts import pdf_pages
 from arp.extraction import field_graph
 from arp.extraction.extractor_agent import PeriodValue
 from arp.schemas.common import Citation, DocType, DocumentChunk
-from arp.transition_barrier import extraction, facts
-from arp.transition_barrier.facts import pdf_pages
+from arp.transition_data import data_files
 from arp.transition_data.rule_book import FactDef, load_rule_book
 from tests.transition_barrier_helpers import DOCS, FIXTURES, QUOTES, FactStub, fixture_pdf
 
@@ -27,7 +28,7 @@ BOOK, _ = load_rule_book(FIXTURES)
 FACTS = {f.id: f for f in BOOK.criteria["STL-R1"].facts}
 SETTINGS = Settings(hybrid_retrieval_enabled=False, postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN"))
 DOC_IDS = {"D1": 1, "D2": 2, "D3": 3, "D4": 4}
-KEYWORDS = json.loads((Path(extraction.__file__).parent / "data" / "fact_keywords.json").read_text(encoding="utf-8"))
+KEYWORDS = json.loads((Path(data_files.__file__).parent / "data" / "barrier" / "fact_keywords.json").read_text(encoding="utf-8"))
 
 
 def doc(name: str, *, html: bool = False) -> dict:
@@ -173,7 +174,7 @@ def test_fingerprint_follows_the_fact_keywords(monkeypatch):
 
 
 def test_instructions_name_the_current_year(monkeypatch):  # "in force in the current year" needs it
-    monkeypatch.setattr("arp.transition_barrier.clock.today", lambda: date(2026, 11, 5))
+    monkeypatch.setattr("arp.domains.transition.barrier.clock.today", lambda: date(2026, 11, 5))
     text = extraction.field_for(FACTS["levy"], CELL, BOOK.conversions).extraction_instructions
     assert "The current year is 2026." in text
 
@@ -206,7 +207,7 @@ def test_seed_keywords_fall_back_to_the_label_words():
 
 
 def test_every_typed_fact_has_three_to_eight_curated_keywords():
-    book = load_rule_book(Path(extraction.__file__).parent / "data")[0]
+    book = load_rule_book(Path(data_files.__file__).parent / "data" / "barrier")[0]
     typed = {(code, f.id) for code, c in book.criteria.items() for f in c.facts if f.type}
     listed = {(code, fact) for code, facts in KEYWORDS.items() for fact in facts}
     assert listed == typed  # none missing, and no key names an unknown code or fact

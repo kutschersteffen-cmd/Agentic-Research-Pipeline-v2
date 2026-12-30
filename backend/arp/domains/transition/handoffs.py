@@ -15,11 +15,11 @@ from sqlalchemy.exc import OperationalError
 from arp.config import get_settings
 from arp.db.postgres_models import CustomArgusPresetModel
 from arp.domains.argus import public as argus
+from arp.domains.transition.barrier.register_mirror import RULEBOOK_SCHEMA_ID
 from arp.domains.transition.overlays import indicators
 from arp.domains.transition.projects import get_project
 from arp.domains.transition.store import Conflict, Invalid, tx
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
-from arp.transition_barrier.register_mirror import RULEBOOK_SCHEMA_ID
 
 log = logging.getLogger(__name__)
 COMPOSE_PRESETS = ("transition_plan_indicators", "sch_transition_capex", "sch_transition_plan_actions",
@@ -30,7 +30,7 @@ COMPOSE_PRESETS = ("transition_plan_indicators", "sch_transition_capex", "sch_tr
 
 
 def _bundled_field_id(identifier: str) -> str:
-    return "tp_" + identifier.lower().replace(" ", "_")  # as arp/presets/transition_plan.py names them
+    return "tp_" + identifier.lower().replace(" ", "_")  # as arp/transition_data/presets/plan.py names them
 
 
 def _indicator_field(item: dict) -> FieldDefinition:

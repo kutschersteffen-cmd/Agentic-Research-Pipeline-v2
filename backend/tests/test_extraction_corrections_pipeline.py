@@ -10,10 +10,10 @@ from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMUsage
-from arp.presets.transition_capex import SCHEMA_ID as CAPEX_ID
-from arp.presets.transition_capex import build_transition_capex_schema
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.transition_data.presets.capex import SCHEMA_ID as CAPEX_ID
+from arp.transition_data.presets.capex import build_transition_capex_schema
 from tests.test_extraction_pipeline import _FixedDocSource, _released_run, _settings
 
 pytestmark = pytest.mark.usefixtures("pg")

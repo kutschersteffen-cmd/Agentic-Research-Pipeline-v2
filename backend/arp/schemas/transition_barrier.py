@@ -13,6 +13,8 @@ from arp.schemas.common import now_iso
 # pinned here so the inconsistency cannot come back.
 CRITERION_CODE_PATTERN = r"^[A-Z]{3}-[TRDE]\d+$"
 
+BARRIER_RUN_TYPE = "transition_barrier_derivation"  # runs whose items rate one cell each
+
 
 class Region(StrEnum):
     """The three jurisdictions the matrix is rated for. Values are the literal
@@ -98,7 +100,7 @@ class PrimarySource(BaseModel):
 class BarrierCriterion(BaseModel):
     """One of the 35 transition-barrier criteria: a sector x pillar pair with a
     measurable metric and an explicit H/M/L rubric. Static reference data, not a
-    per-run record. See arp/transition_barrier/dataset.py for the loader.
+    per-run record. See arp/domains/transition/barrier/dataset.py for the loader.
     """
 
     code: str = Field(pattern=CRITERION_CODE_PATTERN, description="Sector-pillar code, e.g. 'PWR-T1'.")
@@ -216,7 +218,7 @@ class RefreshOutcome(StrEnum):
 
 # The only two outcomes that may be written back without human approval, and
 # even then only the evidence text and last_verified date -- never the H/M/L
-# rating. Defined once here; arp/transition_barrier/refresh/reconciler.py
+# rating. Defined once here; arp/domains/transition/barrier/refresh/reconciler.py
 # exposes it as is_auto_applicable().
 _AUTO_APPLICABLE_OUTCOMES = frozenset({RefreshOutcome.UNCHANGED, RefreshOutcome.EVIDENCE_DRIFT})
 

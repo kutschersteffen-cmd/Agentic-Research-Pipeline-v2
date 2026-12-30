@@ -3,8 +3,7 @@ from __future__ import annotations
 import collections
 import re
 
-from arp.schemas.transition_barrier import CRITERION_CODE_PATTERN, AccessPattern, Pillar, Region
-from arp.transition_barrier.dataset import (
+from arp.domains.transition.barrier.dataset import (
     build_matrix,
     filter_scores,
     load_criteria,
@@ -14,6 +13,7 @@ from arp.transition_barrier.dataset import (
     sectors,
     sources_for_criterion,
 )
+from arp.schemas.transition_barrier import CRITERION_CODE_PATTERN, AccessPattern, Pillar, Region
 
 # Sector -> criterion count, straight from the research tool's Criteria
 # Reference sheet. Pinned so a bad edit to the bundled JSON fails loudly

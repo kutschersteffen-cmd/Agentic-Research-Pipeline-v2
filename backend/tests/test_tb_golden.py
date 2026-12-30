@@ -13,9 +13,10 @@ from typer.testing import CliRunner
 from arp.checks.numeric import candidates
 from arp.cli.transition_barrier import transition_barrier_app
 from arp.config import Settings, get_settings
+from arp.domains.transition.barrier import dataset, golden
 from arp.extraction.extractor_agent import PeriodValue
 from arp.schemas.common import Citation, DocType
-from arp.transition_barrier import dataset, golden
+from arp.transition_data import data_files
 from arp.transition_data.rule_book import load_rule_book
 from tests.transition_barrier_helpers import FIXTURES, QUOTES, FactStub, fixture_pdf
 
@@ -63,7 +64,8 @@ def run_golden(tmp_path, monkeypatch):
         path.write_text(json.dumps(cases))
         titles = {f"tbsrc_{i}": name for i, name in enumerate(dict.fromkeys(c["document"] for c in cases), 1)}
         stub = FactStub(answers, titles.__getitem__)
-        monkeypatch.setattr(golden, "_llms", lambda settings: (stub, stub))
+        for name in ("build_llm_client", "build_verifier_llm_client"):
+            monkeypatch.setattr(f"arp.cli.transition_barrier.{name}", lambda settings: stub)
         monkeypatch.setattr("arp.cli.transition_barrier.get_settings", lambda: Settings(hybrid_retrieval_enabled=False, postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN")))
         return CliRunner().invoke(
             transition_barrier_app, ["golden", "--cases", str(path), "--documents-dir", str(docs), *args]
@@ -126,7 +128,7 @@ def _squash(text: str) -> str:
 
 def test_golden_set_shape():  # G for AC-123: the drafted labels hold before the owner's check
     cases = golden.load_cases(G / "cases.json")
-    book = load_rule_book(Path(golden.__file__).parent / "data")[0]
+    book = load_rule_book(Path(data_files.__file__).parent / "data" / "barrier")[0]
     rates = [1.0] + [r["rate"] for r in book.conversions]
     rows = [
         [cell.strip() for cell in line.strip().strip("|").split("|")]

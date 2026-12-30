@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -12,11 +13,13 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
+from arp.core.nace import nace_title, normalise_nace
 from arp.db.companies import normalise_identifier
 from arp.db.company_universe import ANNUAL_DOC_TYPES
-from arp.db.models import CompanyIdentifier, Document, IdScheme
+from arp.db.models import CompanyClassification, CompanyIdentifier, Document, IdScheme
 from arp.db.runs import RunStore
 from arp.db.session import transaction
+from arp.domains.rd_lab.theme_builder.applied import AppliedCompany, AppliedList, LeftOutBy
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.domains.rd_lab.universe_companies import country_region
@@ -42,12 +45,30 @@ class CompanyRow(BaseModel):
     new_filing: bool = False  # it came in after the company was rated
 
 
+class LeftOut(BaseModel):
+    company_id: str
+    name: str
+    by: LeftOutBy  # the first filter, in this order, that the company fails
+
+
+class CodeCount(BaseModel):
+    code: str  # a NACE Rev. 2.1 division
+    title: str
+    count: int  # companies of the whole index with this division, before any filter
+
+
 class ThemeCompanies(BaseModel):
     scope: CompanyScope
     total: int  # in the chosen index or portfolio
     regions: list[str]
     sectors: list[str]
-    rows: list[CompanyRow]
+    rows: list[CompanyRow]  # the companies that pass the filters
+    left_out: list[LeftOut]
+    industry_codes: list[CodeCount]
+    no_code: int  # companies of the index without an industry code
+    activities: int  # of the theme: a company is read once for each
+    reported_revenue_default: bool  # what "Reported revenue decides" is while the scope has no choice
+    filters_changed: bool  # a rated company is left out, or not, since the filters were applied the last time
 
 
 class RunRow(BaseModel):
@@ -58,6 +79,14 @@ class RunRow(BaseModel):
     confidence: float | None = None
     not_read: NotRead | None = None
     error: str | None = None
+    left_out_by: LeftOutBy | None = None  # an applied filter leaves the company out: it is not decided and not counted
+
+
+class RunSettingsUsed(BaseModel):
+    search_words: bool
+    passages: int
+    reported_revenue: bool
+    company_reading: bool
 
 
 class RunView(BaseModel):
@@ -68,6 +97,7 @@ class RunView(BaseModel):
     earlier: list[RunRow]  # companies of earlier runs that need or had a decision; empty while a run goes
     has_results: bool  # this run or an earlier one rated a company
     company_reading: bool  # the run also read revenue share, risks and opportunities; false for a run from before that
+    settings: RunSettingsUsed
 
 
 _MODEL_REFUSAL = re.compile(r"[45]\d\d [\w ]+\. \{")
@@ -126,31 +156,97 @@ def new_filing_count(ratings: list[CompanyRating]) -> int:
     return sum(_is_new(filings[r.company_id], r) for r in ratings if r.company_id in filings)
 
 
-def _passes(ref: CompanyRef, scope: CompanyScope) -> bool:
-    return (not scope.regions or country_region(ref.country) in scope.regions) and (not scope.sectors or ref.sector in scope.sectors)
+class Rated:
+    """The ratings by company id, and by registry company for a company that a portfolio or a run names by another id."""
+
+    def __init__(self, ratings: list[CompanyRating], company_ids: list[str]) -> None:
+        self.registry = _registry_ids([*company_ids, *(r.company_id for r in ratings)])
+        self._by_id = {r.company_id: r for r in ratings}
+        self._by_registry = {self.registry[r.company_id]: r for r in ratings if r.company_id in self.registry}
+        self._ids_by_registry: dict[UUID, list[str]] = {}
+        for r in ratings:
+            if r.company_id in self.registry:
+                self._ids_by_registry.setdefault(self.registry[r.company_id], []).append(r.company_id)
+
+    def of(self, company_id: str) -> CompanyRating | None:
+        return self._by_id.get(company_id) or self._by_registry.get(self.registry.get(company_id))
+
+    def rating_ids(self, company_id: str) -> list[str]:
+        """Every id a rating of this company stands under: a company rated from an index and again from a portfolio has two."""
+        return self._ids_by_registry.get(self.registry.get(company_id), []) or [company_id]
+
+
+def _divisions(registry: dict[str, UUID]) -> dict[UUID, set[str]]:
+    """The NACE Rev. 2.1 divisions of each registry company: the first two digits of its current codes."""
+    found: dict[UUID, set[str]] = {}
+    with transaction() as session:
+        rows = session.execute(select(CompanyClassification.company_id, CompanyClassification.code).where(
+            CompanyClassification.scheme == "NACE2.1", CompanyClassification.valid_to.is_(None),
+            CompanyClassification.company_id.in_(set(registry.values()))))
+        for company, code in rows:
+            if (division := normalise_nace(code)[:2]).isdigit() and len(division) == 2:
+                found.setdefault(company, set()).add(division)
+    return found
+
+
+def _left_out_by(ref: CompanyRef, scope: CompanyScope, divisions: set[str]) -> LeftOutBy | None:
+    if ref.company_id in scope.check_anyway:
+        return None
+    if scope.regions and country_region(ref.country) not in scope.regions:
+        return "region"
+    if scope.sectors and ref.sector not in scope.sectors:
+        return "sector"
+    if scope.industry_codes and not (divisions & set(scope.industry_codes) if divisions else scope.without_code):
+        return "industry_code"
+    return None
+
+
+def _industry_codes(divisions: list[set[str]]) -> list[CodeCount]:
+    counts = Counter(d for one in divisions for d in one)
+    return [CodeCount(code=code, title=nace_title(code, "2.1") or code, count=counts[code]) for code in sorted(counts)]
+
+
+def _filters_changed(refs: list[CompanyRef], by: dict[str, LeftOutBy | None], rated: Rated, applied: AppliedList | None) -> bool:
+    """A rated company's `left_out_by` in the applied list differs from the one the filters give it now; without a list it was never left out."""
+    earlier = applied.left_out() if applied else {}
+    return any(earlier.get(rating.company_id) != by[ref.company_id] for ref in refs if (rating := rated.of(ref.company_id)))
 
 
 def company_list(
-    refs: list[CompanyRef], scope: CompanyScope, ratings: list[CompanyRating], *, documents_dir: Path, esef: bool,
+    refs: list[CompanyRef], scope: CompanyScope, rated: Rated, applied: AppliedList | None, *,
+    documents_dir: Path, esef: bool, activities: int, reported_revenue_default: bool,
 ) -> ThemeCompanies:
-    rated = {r.company_id: r for r in ratings}
-    chosen = [c for c in refs if _passes(c, scope)]
+    """The companies of the index: the ones that pass the analyst's filters as rows, the others as `left_out`."""
+    divisions = _divisions(rated.registry)
+    division_of = {c.company_id: divisions.get(rated.registry.get(c.company_id), set()) for c in refs}
+    by = {c.company_id: _left_out_by(c, scope, division_of[c.company_id]) for c in refs}
+    chosen = [c for c in refs if by[c.company_id] is None]
     stored = latest_filings([c.company_id for c in chosen])
-    registry = _registry_ids([c.company_id for c in chosen] + list(rated))
-    rated_as_other = {registry[i]: r for i, r in rated.items() if i in registry}
     rows = []
     for ref in chosen:
         filing = stored.get(ref.company_id) or _on_disk(documents_dir, ref.company_id) or _online(ref, esef)
-        rating = rated.get(ref.company_id) or rated_as_other.get(registry.get(ref.company_id))
+        rating = rated.of(ref.company_id)
         new = bool(filing and rating and _is_new(filing, rating))
-        action: Action = "has_result" if rating and not new else "read" if filing else "missing"
+        again = scope.read_again and filing is not None
+        action: Action = "has_result" if rating and not new and not again else "read" if filing else "missing"
         if action == "read" and ref.company_id in stored:
             filing = _newer_upload(documents_dir, ref.company_id, stored[ref.company_id]) or filing
         rows.append(CompanyRow(company_id=ref.company_id, name=ref.name, region=country_region(ref.country), sector=ref.sector,
                                filing=filing.title if filing else None, action=action, new_filing=new))
+    left_out = sorted((LeftOut(company_id=c.company_id, name=c.name, by=by[c.company_id]) for c in refs if by[c.company_id]),
+                      key=lambda c: c.name.casefold())
     return ThemeCompanies(
         scope=scope, total=len(refs), regions=sorted({r for c in refs if (r := country_region(c.country))}),
-        sectors=sorted({c.sector for c in refs if c.sector}), rows=rows)
+        sectors=sorted({c.sector for c in refs if c.sector}), rows=rows, left_out=left_out,
+        industry_codes=_industry_codes(list(division_of.values())), no_code=sum(not d for d in division_of.values()), activities=activities,
+        reported_revenue_default=reported_revenue_default, filters_changed=_filters_changed(refs, by, rated, applied))
+
+
+def applied_entries(listed: ThemeCompanies, rated: Rated) -> list[AppliedCompany]:
+    """The list as the applied list keeps it: a company that has a rating stands under the id of each of its ratings."""
+    return [
+        *(AppliedCompany(company_id=rating_id, name=r.name, has_report=r.action != "missing", left_out_by=None) for r in listed.rows for rating_id in rated.rating_ids(r.company_id)),
+        *(AppliedCompany(company_id=rating_id, name=c.name, has_report=None, left_out_by=c.by) for c in listed.left_out for rating_id in rated.rating_ids(c.company_id))]
 
 
 def _run_state(run: RunManifest) -> str:
@@ -168,14 +264,25 @@ def _plain_error(error: str | None) -> str:
     return "The model service did not answer. Try it again later." if _MODEL_REFUSAL.match(error) else error
 
 
-def _rated_row(rating: CompanyRating) -> RunRow:
+def _rated_row(rating: CompanyRating, left_out_by: LeftOutBy | None = None) -> RunRow:
     status: RowStatus = {None: "done", "open": "unclear"}.get(rating.decision, rating.decision)
-    return RunRow(company_id=rating.company_id, name=rating.name, status=status, rating=rating.rating, confidence=rating.confidence,
-                  not_read=rating.not_read)
+    return RunRow(company_id=rating.company_id, name=rating.name, status="done" if left_out_by else status, rating=rating.rating,
+                  confidence=rating.confidence, not_read=rating.not_read, left_out_by=left_out_by)
 
 
-def run_view(run_store: RunStore, run: RunManifest, ratings: list[CompanyRating]) -> RunView:
-    """The companies of a run in its order, each with what is known about it now."""
+def run_settings(run: RunManifest, default_passages: int) -> RunSettingsUsed:
+    """What the run used; a run from before these settings used the defaults of its time."""
+    params = run.params
+    return RunSettingsUsed(
+        search_words=params.get("search_words", True), passages=params.get("passages") or default_passages,
+        reported_revenue=bool(params.get("theme_revenue_share")), company_reading=bool(params.get("company_reading")))
+
+
+def run_view(
+    run_store: RunStore, run: RunManifest, ratings: list[CompanyRating], default_passages: int, left_out: dict[str, LeftOutBy],
+) -> RunView:
+    """The companies of a run in its order, each with what is known about it now. `ratings` are the ones before the applied filter:
+    a company it leaves out is not a row, and shows under `earlier` when a person had to decide on it."""
     state = _run_state(run)
     ended = state not in ("running", "stopping")
     rated = {r.company_id: r for r in ratings if r.run_id == run.run_id}
@@ -184,7 +291,7 @@ def run_view(run_store: RunStore, run: RunManifest, ratings: list[CompanyRating]
     rows = []
     # A run from before its companies were stored is told by its results.
     companies = run_store.load_companies(run.run_id) or [CompanyRef(company_id=r.company_id, name=r.name) for r in rated.values()]
-    for ref in companies:
+    for ref in (c for c in companies if c.company_id not in left_out):
         rating = rated.get(ref.company_id)
         if rating is not None:
             rows.append(_rated_row(rating))
@@ -194,6 +301,7 @@ def run_view(run_store: RunStore, run: RunManifest, ratings: list[CompanyRating]
             rows.append(RunRow(company_id=ref.company_id, name=ref.name, status="no_report"))
         else:
             rows.append(RunRow(company_id=ref.company_id, name=ref.name, status="stopped" if ended else "waiting"))
-    earlier = [_rated_row(r) for r in ratings if ended and r.run_id != run.run_id and r.decision is not None]
+    earlier = [_rated_row(r, left_out.get(r.company_id)) for r in ratings
+               if ended and r.decision is not None and (r.run_id != run.run_id or r.company_id in left_out)]
     return RunView(run_id=run.run_id, state=state, error=run.error, rows=rows, earlier=earlier, has_results=bool(ratings),
-                   company_reading=bool(run.params.get("company_reading")))
+                   company_reading=bool(run.params.get("company_reading")), settings=run_settings(run, default_passages))

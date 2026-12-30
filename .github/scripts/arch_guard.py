@@ -108,11 +108,6 @@ LEGACY_DOMAINS: dict[str, str] = {
     "refine": "stewardiq",
     "rfp": "stewardiq",
     "stewardship": "stewardiq",
-    # transition: transition barrier, alignment and plan data
-    "transition_alignment": "transition",
-    "transition_barrier": "transition",
-    "transition_data": "transition",
-    "transition_plan": "transition",
     # data_hub: holdings, portfolios, published facts, data search
     "catalog": "data_hub",
     "holdings": "data_hub",
@@ -145,6 +140,7 @@ LEGACY_DOMAINS: dict[str, str] = {
     "schemas": SHARED,
     "standins": SHARED,
     "storage": SHARED,
+    "transition_data": SHARED,  # rule books, benchmarks and field definitions: Argus extracts with them, Transition rates with them
     "universe": SHARED,
 }
 

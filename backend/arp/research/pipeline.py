@@ -155,6 +155,8 @@ async def _match_company(
     budget: int | None = None,
     screening: bool = False,
     company_reading: bool = False,
+    search_words: bool = True,
+    passages: int | None = None,
 ) -> CompanyMatchesResult:
     """One company's matches. Three ways to run it. Alone: every pair goes the whole way. With `screening`: the
     screening phase, where a pair that would go to the debate stops before it (`not_assessed`). With the company's
@@ -207,7 +209,7 @@ async def _match_company(
             documents_by_id=documents_by_id,
             llm=llm,
             verifier_llm=verifier_llm,
-            settings=settings,
+            settings=settings.model_copy(update={"evidence_max_chunks": passages}) if passages else settings,  # not the company reading's
             indirect_model=indirect_model,
             revenue_resolver=revenue_resolver,
             rd_resolver=rd_resolver,
@@ -217,6 +219,7 @@ async def _match_company(
             phrase_hits=theme.kind == "risk",
             screen_only=screening,
             screened=screen.matches[i] if screen else None,
+            search_words=search_words,
         )
         matches.append(match)
         usages.extend(activity_usages)
@@ -263,6 +266,9 @@ def create_theme_run(
     field_request_budget: int = 0,
     resolver_extract: bool = False,
     company_reading: bool = False,
+    search_words: bool = True,
+    passages: int | None = None,
+    theme_revenue_share: bool | None = None,
 ) -> str:
     """Creates the run manifest synchronously (fast, file-only) so an API
     caller gets a run_id back immediately; execute_theme_run does the actual
@@ -292,7 +298,7 @@ def create_theme_run(
             "revenue_catalogue_path": revenue_catalogue_path,
             "enable_rd_exposure": enable_rd_exposure,
             "resolver_extract": resolver_extract,  # the resolvers may ask the model for what the catalogue lacks (the CLI)
-            "theme_revenue_share": settings.theme_revenue_share_enabled,
+            "theme_revenue_share": settings.theme_revenue_share_enabled if theme_revenue_share is None else theme_revenue_share,
             # The saved taxonomy version the theme came from, if any: the output catalog's "used by" link.
             **({"batch": True} if settings.llm_batch else {}),
             "taxonomy_id": taxonomy_id,
@@ -303,6 +309,8 @@ def create_theme_run(
             "deep_check_budget": deep_check_budget,
             "field_request_budget": field_request_budget,
             "company_reading": company_reading,
+            "search_words": search_words,  # false: the model also reads a company whose reports hold none of the search words
+            "passages": passages,  # per activity; null: the setting `evidence_max_chunks`
         },
         len(companies),
         model=settings.llm_model,
@@ -467,7 +475,8 @@ async def execute_theme_run(
         return _match_company(
             company, theme, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings, indirect_model=indirect_model,
             revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, search_plans=search_plans,
-            company_reading=bool(params.get("company_reading")), **phase)
+            company_reading=bool(params.get("company_reading")), search_words=params.get("search_words", True),
+            passages=params.get("passages"), **phase)
 
     budget = params.get("deep_check_budget")
     field_budget = params.get("field_request_budget") or 0

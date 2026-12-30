@@ -13,20 +13,20 @@ from arp.db import company_view as view
 from arp.db import models as m
 from arp.db.documents import get_document
 from arp.db.session import transaction
-from arp.presets import transition_plan_actions as plan
-from arp.presets.transition_capex import BOOLEAN_FIELDS, FIELD_IDS
+from arp.domains.transition.alignment.actions import Cell, CellLookup, _first, score_plan
+from arp.domains.transition.alignment.capex import Fact, score_capex
+from arp.domains.transition.alignment.delivery import scenario_entries, score_coverage, score_phaseouts, score_targets
+from arp.domains.transition.alignment.delivery_kpis import score_delivery_kpis
+from arp.domains.transition.alignment.flags import score_flags
+from arp.domains.transition.barrier import dataset
+from arp.domains.transition.barrier.ratings import Ratings
 from arp.schemas.common import DocType
 from arp.schemas.transition_alignment import (
     TransitionOut,
 )
-from arp.transition_alignment.actions import Cell, CellLookup, _first, score_plan
-from arp.transition_alignment.capex import Fact, score_capex
-from arp.transition_alignment.delivery import scenario_entries, score_coverage, score_phaseouts, score_targets
-from arp.transition_alignment.delivery_kpis import score_delivery_kpis
-from arp.transition_alignment.flags import score_flags
-from arp.transition_barrier import dataset
-from arp.transition_barrier.ratings import Ratings
 from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
+from arp.transition_data.presets import plan_actions as plan
+from arp.transition_data.presets.capex import BOOLEAN_FIELDS, FIELD_IDS
 from arp.transition_data.render import fmt_number
 from arp.transition_data.rule_book import load_rule_book
 

@@ -10,9 +10,9 @@ from arp.extraction.pipeline import _moved_from
 from arp.ingestion.local_files import parser_version, stored_reading
 from arp.ingestion.outline import pages_in, text_page_breaks
 from arp.job_runtime.trace import read_trace
-from arp.presets import transition_plan_actions as plan_preset
 from arp.review.context import _text, run_field_names
 from arp.schemas.object_types import BASIS_PREFIX
+from arp.transition_data.presets import plan_actions as plan_preset
 
 SECTIONS = {
     "financials": {"segments": "Business segments", "capex": "CapEx", "rnd": "R&D"},

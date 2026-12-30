@@ -19,13 +19,13 @@ from arp.db.postgres_models import (
     ProjectBenchmarkModel,
     ProjectIndicatorModel,
 )
+from arp.domains.transition.barrier.dataset import current_scores, load_criteria
 from arp.domains.transition.projects import FLAGSHIP, get_project
 from arp.domains.transition.store import Conflict, Invalid, NotFound, now, tx
 from arp.schemas.rules import RequiresRule, SeriesRule, ThresholdRule
 from arp.schemas.transition_barrier import CRITERION_CODE_PATTERN, Region
-from arp.transition_barrier.dataset import current_scores, load_criteria
 from arp.transition_data.benchmarks import load_benchmarks
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
 
 ANALYST = "analyst_assessment"
 _RULES = TypeAdapter(list[RequiresRule | ThresholdRule | SeriesRule])

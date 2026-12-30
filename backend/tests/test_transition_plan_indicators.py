@@ -1,5 +1,5 @@
 from arp.schemas.transition_plan import IndicatorCategory, WalkOrTalk
-from arp.transition_plan.indicators import load_indicators
+from arp.transition_data.indicators import load_indicators
 
 
 def test_loads_all_64_paper_indicators():

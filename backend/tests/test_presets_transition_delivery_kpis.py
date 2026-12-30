@@ -1,5 +1,5 @@
 from arp.presets.registry import PRESETS
-from arp.presets.transition_delivery_kpis import (
+from arp.transition_data.presets.delivery_kpis import (
     FIELD_PREFIXES,
     SCHEMA_ID,
     build_transition_delivery_kpis_schema,
