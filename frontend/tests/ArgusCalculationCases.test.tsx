@@ -17,7 +17,7 @@ const project: Project = { project_id: "esg", name: "ESG", universe: ["a", "b"],
   schema_ref: { schema_id: "s", version: 3 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1 };
 const FIELDS = [
   { field_id: "fe", name: "Renewable energy", data_type: "number", unit: "MWh" },
-  { field_id: "ft", name: "Total energy use", data_type: "number", unit: "MWh" },
+  { field_id: "ft", name: "Total energy use", data_type: "number", unit: "MWh", object_type: "energy" },
   { field_id: "fs", name: "Renewable share", data_type: "percentage", unit: "%" },
 ];
 const input = (field_id: string, name: string, value: number | null, over: object = {}) =>
@@ -237,6 +237,14 @@ describe("the case in the panel", () => {
     fireEvent.click(pick);
     expect(total.getByText("Power, segment")).toBeTruthy();
     expect(total.queryByText("Alpha SE, group")).toBeNull();
+  });
+  it("says the object is open, not that the value is missing, when several objects have one", async () => {
+    const objects = [{ type_id: "energy", name: "Energy use", chosen: null, options: ["Beta SE", "Beta AG"] }];
+    stub({ rows: [row("a"), row("b", { state: "refused", value: null, reason: "Several objects of Energy use: Beta AG, Beta SE. Choose one.", inputs: [input("ft", "Total energy use", null)], objects })] });
+    mount();
+    const total = await inputRow("Total energy use");
+    expect(total.getByText("Several objects have a value: choose one below")).toBeTruthy();
+    expect(total.queryByText("Not found in the report")).toBeNull();
   });
   it("lets a person choose which object counts, as a case", async () => {
     const objects = [{ type_id: "energy", name: "Energy use", chosen: "Beta SE", options: ["Beta SE", "Beta AG, a name that is much too long to fit on one line of the panel"] }];

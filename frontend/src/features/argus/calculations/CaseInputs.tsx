@@ -9,8 +9,9 @@ const shown = (v: StoredValue["value"] | undefined, unit: string | null | undefi
 const WORDS = { read: "Read from the report", pick: "Another stored value", own: "Own value", left_out: "Left out" } as const;
 
 /** One input of the value, with where it comes from and what a person may change about it. */
-export function InputRow({ i, source, change, others, open, canChange, fieldUnit, onOpen, onChange }: {
-  i: CalcInput; source: Pick<CalcInput, "document" | "page"> | undefined; change: Change | undefined; others: StoredValue[]; open: boolean; canChange: boolean; fieldUnit: string | null;
+export function InputRow({ i, source, change, others, open, canChange, fieldUnit, choosing, onOpen, onChange }: {
+  /** The value waits for the choice of an object: the report has values, but nobody said whose. */
+  choosing?: boolean; i: CalcInput; source: Pick<CalcInput, "document" | "page"> | undefined; change: Change | undefined; others: StoredValue[]; open: boolean; canChange: boolean; fieldUnit: string | null;
   onOpen: (open: boolean) => void; onChange: (next: Change | null) => void;
 }) {
   const found = i.status !== null;
@@ -24,7 +25,7 @@ export function InputRow({ i, source, change, others, open, canChange, fieldUnit
       {i.assumed?.net === "gross" && <div className="muted">Counted as gross: the report does not say.</div>}
       <div className="muted">
         {origin !== "read" && WORDS[origin]}
-        {origin === "read" && !found && "Not found in the report"}
+        {origin === "read" && !found && (choosing ? "Several objects have a value: choose one below" : "Not found in the report")}
         {origin === "read" && found && isOpen(i) && <>Not reviewed yet{i.run_id && i.item_key && <> · <a href={reviewHref(i.run_id, i.item_key)}>Review</a></>}</>}
         {origin === "read" && found && !isOpen(i) && WORDS.read}
       </div>

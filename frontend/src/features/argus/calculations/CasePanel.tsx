@@ -86,6 +86,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
             const key = keyOf(i, year);
             const field = fields.find((f) => f.field.field_id === i.field_id)?.field;
             return <InputRow key={key} i={i} source={sourceOf(i)} change={form.values[key]} open={open === key} canChange={canEdit && !!released}
+              choosing={!!field?.object_type && choices.some((o) => o.type_id === field.object_type && !o.chosen)}
               fieldUnit={field?.unit ?? (field?.data_type === "percentage" ? "%" : null)}
               others={stored.data?.fields.find((f) => f.field_id === i.field_id && f.year === i.year)?.values ?? []}
               onOpen={(on) => setOpen(on ? key : null)} onChange={(next) => setValue(key, next)} />;
