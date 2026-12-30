@@ -13,9 +13,9 @@ type Props = {
   onChange: (patch: Patch) => void;
 };
 
-/** One button of a row of values: pressed means the value is on; the check mark tells it without colour. */
+/** One button of a row of values: pressed means the value is on; the check mark tells it without colour. It keeps its place when off, so the buttons after it do not move. */
 function Toggle({ on, disabled, onClick, children }: { on: boolean; disabled: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" className="secondary" aria-pressed={on} disabled={disabled} onClick={onClick}>{on && <Icon name="Approve" />}{children}</button>;
+  return <button type="button" className="secondary" aria-pressed={on} disabled={disabled} onClick={onClick}><Icon name="Approve" />{children}</button>;
 }
 
 function Choice<T extends string | number>({ label, value, options, disabled, onChange }: { label: string; value: T; options: [T, string][]; disabled: boolean; onChange: (next: T) => void }) {

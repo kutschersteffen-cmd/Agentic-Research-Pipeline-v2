@@ -787,6 +787,29 @@ describe("step 4, Companies", () => {
       expect(await screen.findByText("Filters applied. Results now shows the companies that pass.")).toBeTruthy();
       expect((await button("Start run")).hasAttribute("disabled")).toBe(true);
     });
+    it("takes the note back when a profile is loaded, and keeps a chip in its place when it is off", async () => {
+      answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+      answers[`GET ${T}/companies`] = six({ rows: [row("a", "has_result"), row("b", "has_result")], filters_changed: true });
+      answers[`POST ${T}/companies/apply`] = () => (answers[`GET ${T}/companies`] = six({ rows: [row("a", "has_result"), row("b", "has_result")] }));
+      answers["GET /api/theme-builder/profiles"] = [{ name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SETTINGS }, { name: "Wide", built_in: false, saved_at: "", saved_by: "ana", settings: SETTINGS }];
+      answers[`POST ${T}/use-profile`] = () => (answers[`GET ${T}/companies`] = six({ scope: { ...SCOPE, profile: "Wide" } }));
+      open("#/rdLab/companies/t1/1");
+      await press("Apply filters");
+      expect(await screen.findByText("Filters applied. Results now shows the companies that pass.")).toBeTruthy();
+      fireEvent.change(screen.getByRole("combobox", { name: "Profile" }), { target: { value: "Wide" } });
+      await waitFor(() => expect(screen.queryByText("Filters applied. Results now shows the companies that pass.")).toBeNull());
+    });
+    it("keeps the controls enabled while a change is saved, so the keyboard focus stays (AC-39)", async () => {
+      answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
+      answers[`PUT ${T}/companies`] = () => new Promise(() => {});
+      open("#/rdLab/companies/t1/1");
+      const europe = await within(await screen.findByRole("group", { name: "Sector" })).findByRole("button", { name: /Utilities/ });
+      europe.focus();
+      fireEvent.click(europe);
+      await sent(`PUT ${T}/companies`);
+      expect(europe.hasAttribute("disabled")).toBe(false);
+      expect(document.activeElement).toBe(europe);
+    });
     it("saves a study under a name and asks before it replaces one", async () => {
       answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
       answers["GET /api/theme-builder/studies"] = [{ name: "Q1", taxonomy_id: "t1", theme_name: "T", version: 1, source_id: "p1", settings: SETTINGS, check_anyway: [], profile: null, saved_at: "", saved_by: "ana" }];

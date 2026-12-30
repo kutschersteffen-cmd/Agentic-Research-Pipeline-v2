@@ -175,13 +175,16 @@
 
 /* Companies: the table of settings, in two groups, and the bar that saves them. */
 .tb-settings { table-layout: fixed; }
-.tb-settings th[scope="row"] { width: 22%; font-weight: 500; }
+.tb-settings thead th:first-child { width: 22%; }
+.tb-settings th[scope="row"] { font-weight: 500; }
 .tb-settings thead th:nth-child(3), .tb-settings td.tb-number { width: 9rem; }
 .tb-settings .tb-group th { padding-top: 16px; color: var(--arp-ink2); font-size: 13px; font-weight: 600; }
 .tb-settings td { min-width: 0; }
 .tb-settings td > * + * { margin-top: 8px; }
 .tb-settings .chips { margin: 0; }
-.tb-settings .chips > button { height: 28px; min-height: 28px; }
+.tb-settings td > .seg + .chips { margin-top: 8px; }
+:root:root:root .tb-settings .chips > button { height: auto; min-height: 28px; max-width: 100%; white-space: normal; text-align: left; }
+.tb-settings .chips > button[aria-pressed="false"] .icon { visibility: hidden; }
 .tb-settings select { max-width: 100%; }
 .tb-settings input[role="switch"] { margin: 0; }
 .tb-savebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; border: solid var(--arp-line); border-width: 1px 0; }

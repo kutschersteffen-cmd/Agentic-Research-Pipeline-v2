@@ -90,9 +90,9 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       {applied && !applying && <Note tone="good">Filters applied. Results now shows the companies that pass.</Note>}
       {list.data && scope && (
         <>
-          <SavedSelects theme={theme} scope={scope} disabled={!canEdit || busy} />
-          <SettingsTable list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit || busy} noSearchWord={noSearchWord} onChange={(patch) => choose.mutate(patch)} />
-          <SaveBar theme={theme} scope={scope} disabled={!canEdit || busy} />
+          <SavedSelects theme={theme} scope={scope} disabled={!canEdit} busy={busy} onLoaded={() => setApplied(false)} />
+          <SettingsTable key={`${scope.source_id}|${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} noSearchWord={noSearchWord} onChange={(patch) => !busy && choose.mutate(patch)} />
+          <SaveBar theme={theme} scope={scope} disabled={!canEdit} />
         </>
       )}
       {list.isPending && <Loading />}
