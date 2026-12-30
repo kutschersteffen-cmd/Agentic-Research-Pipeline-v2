@@ -27,7 +27,24 @@ What `main` does (read in the code at `99444a8`, not tried in the running app):
 - `company_reading` gives the share of revenue, risks and opportunities, but no verdict on gain or loss.
 - The role `negatively_exposed` exists only in the radar and in theme tracking, from single claims.
 - A run looks for companies that do the theme's business. A company the theme displaces usually does not, so the run drops it.
+- The theme graph gives the first activities: on approval `_approved_activities` (`theme_builder/approval.py`) turns every approved `BusinessActivity` box into an activity of the theme.
+- The graph can already say who is displaced: `DISPLACED_BY` links two activities or two products, `SUBSTITUTES_FOR` two products. No run uses either. A displaced activity that is an approved
+  box therefore becomes an activity of the theme today, on the same side as the winners.
+- `THREATENED_BY`, `REDUCES_NEED_FOR` and `DEPENDS_ON` are defined but not open in the graph's first version (`2026-12-02-theme-knowledge-graph.md`).
 - Drivers (`drivers_impact.py`) already carry a direction along the flow edges.
+
+## Where the businesses come from
+
+The approved theme graph is the start (the owner, 2026-12-30: the theme graph supplies the initial activities). The analyst checks and completes it on Activities, as today.
+
+| Business | From the graph | Otherwise |
+|---|---|---|
+| `activity` | an approved `BusinessActivity` box without a `DISPLACED_BY` link to another activity of the theme | added by the analyst as a box |
+| `affected`, `displacement` | an approved `BusinessActivity` box with such a link; the link names the cause | added as a box with that link |
+| `affected`, `input_cost` | a hint only: an approved `InputMaterial` box feeds the theme; the graph does not hold its other users | added by the analyst |
+| `affected`, `new_competition` | none until `THREATENED_BY` is open | added by the analyst |
+
+A `SUBSTITUTES_FOR` or `DISPLACED_BY` link between two products is a hint to ask for the activity that makes the replaced product. The side is a proposal until the theme is approved.
 
 ## The taxonomy and what follows from it
 
@@ -93,7 +110,7 @@ proposal that no test supports yet. An analyst can also add a metric of their ow
 ## Slices
 
 1. **Choice and schema.** The theme stores the chosen metrics per business; `build_taxonomy_schema` writes only these; the new fields and a step to choose them.
-2. **Affected businesses.** Side, mechanism and cause on a business of the theme; both sides on Activities; the match finds companies on either side.
+2. **Affected businesses.** Side, mechanism and cause on a business of the theme, proposed from the graph; both sides on Activities; the match finds companies on either side.
 3. **Reading.** The run reads the released fields of the matched businesses, checks every quote and stores the values with the company's result.
 4. **Impact and Results.** Computed values, the verdict, the filter by verdict, the evidence per company, and the companies found only through an affected business.
 
@@ -127,6 +144,8 @@ First rows, to be completed per slice after the owner's decisions.
 | AC-7 | A company with a revenue share of 88 % in an activity and a margin change of −1.8 points | Results is read | participation High, impact Loses | holdout |
 | AC-8 | A company with only a partnership | Results is read | impact Unclear | holdout |
 | AC-9 | A company matched only to an affected business | Results is read | it does not take part, and it is not in the exported list of the theme | holdout |
+| AC-11 | A graph with the approved activity boxes "Heat pumps" and "Gas boilers", and an approved link "Gas boilers" `DISPLACED_BY` "Heat pumps" | the theme is approved | "Heat pumps" is an `activity`; "Gas boilers" is `affected`, `displacement`, caused by "Heat pumps" | holdout |
+| AC-12 | A graph without a `DISPLACED_BY` link | the theme is approved | all approved activity boxes are activities, as today | holdout |
 | AC-10 | A value whose quote is not in the report | Results is read | the value is not shown and does not count | holdout |
 
 Must not change: the 16 fields of today and their ids (AC-4), participation by share of revenue, the list a second person approves.
