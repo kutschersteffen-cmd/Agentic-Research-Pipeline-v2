@@ -109,3 +109,18 @@ def test_the_day_of_the_cut_off_counts_and_a_document_without_a_day_is_kept():  
     on_the_day, after, undated = _doc("2027-02-26", "a"), _doc("2027-02-27", "b"), _doc("2026-01-01", "c").model_copy(update={"published_at": None})
     assert without_later_documents([on_the_day, after, undated], "2027-02-26") == [on_the_day, undated]
     assert without_later_documents([after], None) == [after]
+
+
+async def test_similar_meaning_ranks_by_the_reports_filed_by_the_cut_off(tmp_path, monkeypatch):  # AC-27
+    import asyncio
+
+    from arp.research import meaning_search
+
+    seen = []
+    monkeypatch.setattr(meaning_search, "_score_documents", lambda company_id, documents, theme, settings: seen.append([d.published_at for d in documents]) or [])
+    theme, _ = _theme()
+    registry = DocumentSourceRegistry([_FixedDocSource([_doc(OLD, "Old report."), _doc(NEW, "New report.")])])
+    company, gate = CompanyRef(company_id="c1", name="Acme"), asyncio.Semaphore(1)
+    await meaning_search._score_company(company, theme, registry, _settings(tmp_path), gate, "2027-02-26")
+    await meaning_search._score_company(company, theme, registry, _settings(tmp_path), gate, None)
+    assert seen == [[OLD], [OLD, NEW]]

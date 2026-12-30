@@ -153,8 +153,8 @@ class Layer:
     def overlay(self, draft: list[CompanyRating]) -> list[CompanyRating]:
         """The draft with the answers: a company that is not in the index is left out, a `keep` brings the row of the base back."""
         self.cs = cs = changes_of.compute(self._inputs(draft))
-        drafts = {self.canon(r.company_id): r for r in draft}
-        base = {self.canon(r.company_id): r for r in self.base_rows}
+        drafts = changes_of.newest_by_company(draft, self.canon)
+        base = changes_of.newest_by_company(self.base_rows, self.canon)
         rows = {key: row for key, row in drafts.items() if cs.index is None or key in cs.index}
         for key, change in cs.by_key.items():
             if change.answer != "keep":
@@ -296,7 +296,13 @@ class Reviews:
             due=due.isoformat() if due else None, leave_rule=leave_rule, base=base, base_kept=self._kept_leaves(doc, base), started_by=user, started_at=_now(),
             sent_at_before=self.builder.get(taxonomy.taxonomy_id, taxonomy.version).sent_at)
         open_for_run(self.workspaces, self.builder, taxonomy, user)
-        self.store.change(taxonomy.taxonomy_id, lambda d: d.reviews.append(review))
+
+        def add(stored: ReviewDoc) -> None:
+            if (other := open_review_of(stored)) is not None:  # two starts at the same moment: checked again under the lock of the document
+                raise GovernanceError(f'The review "{other.name}" is still open.', 409)
+            stored.reviews.append(review)
+
+        self.store.change(taxonomy.taxonomy_id, add)
         return review
 
     @staticmethod
@@ -343,7 +349,7 @@ class Reviews:
         if review is None or workspace_of(self.workspaces, taxonomy).lifecycle_state == "in_review":
             raise GovernanceError("The ratings wait for approval. Take them back before you change one.", 409)
         key = layer.canon(row.company_id)
-        change, own = layer.cs.by_key[key], next((r for r in draft if layer.canon(r.company_id) == key), None)
+        change, own = layer.cs.by_key[key], changes_of.newest_by_company(draft, layer.canon).get(key)
         if own is None and tier != "None":
             raise GovernanceError("This company has no result in this review to correct.", 409)
 

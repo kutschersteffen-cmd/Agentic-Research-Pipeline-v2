@@ -514,7 +514,7 @@ async def execute_theme_run(
 
     wide = WideSearch.from_params(params) if "can_find" in params else None
     if wide is not None and "meaning" in (*wide.can_find, *wide.must_match):  # before the first company: the ranks need all of them
-        wide.meaning = await meaning_search.meaning_hits(run_id, theme, wide, registry=registry, settings=settings, run_store=run_store)
+        wide.meaning = await meaning_search.meaning_hits(run_id, theme, wide, registry=registry, settings=settings, run_store=run_store, cut_off=params.get("cut_off"))
 
     def match(company: CompanyRef, **phase) -> Awaitable[CompanyMatchesResult]:
         return _match_company(

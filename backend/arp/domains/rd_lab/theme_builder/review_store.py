@@ -65,9 +65,13 @@ class ReviewDoc(BaseModel):
 class ReviewStore:
     def __init__(self, dsn: str) -> None:
         self._repo = JsonDocumentRepo(dsn, NAMESPACE)
+        self._read: dict[str, ReviewDoc] = {}  # a store lives for one request: the document is read once, not once per question
 
     def get(self, taxonomy_id: str) -> ReviewDoc:
-        return ReviewDoc.model_validate(self._repo.get(taxonomy_id) or {})
+        """The stored document; callers read it and do not change it (`change` does)."""
+        if taxonomy_id not in self._read:
+            self._read[taxonomy_id] = ReviewDoc.model_validate(self._repo.get(taxonomy_id) or {})
+        return self._read[taxonomy_id]
 
     def change(self, taxonomy_id: str, edit: Callable[[ReviewDoc], None]) -> ReviewDoc:
         """Applies `edit` to the stored document under its lock; an exception from `edit` changes nothing."""
@@ -77,4 +81,5 @@ class ReviewStore:
             edit(doc)
             return doc.model_dump(mode="json")
 
-        return ReviewDoc.model_validate(self._repo.update(taxonomy_id, updater))
+        self._read[taxonomy_id] = ReviewDoc.model_validate(self._repo.update(taxonomy_id, updater))
+        return self._read[taxonomy_id]

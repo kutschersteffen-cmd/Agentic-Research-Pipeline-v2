@@ -91,6 +91,11 @@ class ChangeSet:
     keys: list[object] = field(default_factory=list)  # every company that is a member of the base or has a draft row
 
 
+def newest_by_company(rows: list[CompanyRating], canon: Callable[[str], object]) -> dict[object, CompanyRating]:
+    """One row per registry company: the newest rating of a company that two runs named by different ids."""
+    return {canon(r.company_id): r for r in sorted(rows, key=lambda r: r.rated_at)}
+
+
 def _waiting(row: CompanyRating) -> bool:
     return row.decision == "open" or row.rating == "Unclear"
 
@@ -146,8 +151,8 @@ def _reason(d: CompanyRating | None, in_index: bool, left: bool) -> str:
 def compute(i: Inputs) -> ChangeSet:
     """The changes, each with its answer; the first line of the table that fits a company decides."""
     canon = i.canon
-    base = {canon(r.company_id): r for r in i.base_rows}
-    draft = {canon(r.company_id): r for r in i.draft}
+    base = newest_by_company(i.base_rows, canon)
+    draft = newest_by_company(i.draft, canon)
     base_keys = None if i.base_companies is None else {canon(c) for c in i.base_companies}
     left = {canon(c): by for c, by in i.left_out.items()}
     index = None if i.in_index is None else {canon(c) for c in i.in_index}

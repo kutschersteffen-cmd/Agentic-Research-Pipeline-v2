@@ -252,15 +252,16 @@ def company_list(
     by = {c.company_id: _left_out_by(c, scope, division_of[c.company_id], hits[c.company_id]) for c in refs}
     chosen = [c for c in refs if by[c.company_id] is None]
     stored = latest_filings([c.company_id for c in chosen], cut_off)
+    known = latest_filings([c.company_id for c in chosen]) if cut_off else stored  # with the reports after the cut-off
     rows = []
     for ref in chosen:
-        filing = stored.get(ref.company_id) or _on_disk(documents_dir, ref.company_id) or _online(ref, esef, cut_off)
+        filing = stored.get(ref.company_id) or (None if ref.company_id in known else _on_disk(documents_dir, ref.company_id)) or _online(ref, esef, cut_off)
         rating = rated.of(ref.company_id)
         new = bool(filing and rating and _is_new(filing, rating))
         again = scope.read_again and filing is not None
         action: Action = "has_result" if rating and not new and not again else "read" if filing else "missing"
         if action == "read" and ref.company_id in stored:
-            filing = _newer_upload(documents_dir, ref.company_id, stored[ref.company_id]) or filing
+            filing = _newer_upload(documents_dir, ref.company_id, known[ref.company_id]) or filing
         rows.append(CompanyRow(company_id=ref.company_id, name=ref.name, region=country_region(ref.country), sector=ref.sector,
                                filing=filing.title if filing else None, action=action, new_filing=new))
     left_out = sorted((LeftOut(company_id=c.company_id, name=c.name, by=by[c.company_id]) for c in refs if by[c.company_id]),

@@ -654,6 +654,10 @@ def send_back_ratings(body: SendBackIn, t: ThemeBench = Depends(theme_bench), us
 def approve_ratings(
     body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver")), snapshots=Depends(get_snapshot_repo),
 ) -> ThemeState:
+    opened = t.b.reviews.open_of(t.taxonomy)
+    if opened is not None and opened.changes is None and ratings.workspace_of(t.b.workspaces, t.taxonomy).lifecycle_state == "in_review":
+        layer, _ = t.b.primed(t.taxonomy)  # a submit that broke off before it fixed the changes: fixed now, as the approval needs them
+        t.b.reviews.freeze(t.taxonomy, layer.view(None))
     ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, user.user_id, body.submission, user.approves_own)
     t.b.reviews.record_approval(t.taxonomy, t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version), t.b.runs_of(t.taxonomy), t.b.settings.evidence_max_chunks)
     return t.b.state(t.taxonomy)

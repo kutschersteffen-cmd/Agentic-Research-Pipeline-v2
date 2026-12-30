@@ -13,7 +13,8 @@ from arp.api.main import app
 from arp.core.auth import Principal
 from arp.domains.rd_lab.theme_builder.review_store import ReviewStore
 from tests.test_theme_builder_api import ANA, BEN, VIC, at, env  # noqa: F401  (fixture)
-from tests.test_theme_lab_run_settings import approve_theme_version, six  # noqa: F401  (fixture)
+from tests.test_theme_builder_api import _Model as api_model
+from tests.test_theme_lab_run_settings import INDEX, approve_theme_version, six  # noqa: F401  (fixture)
 
 _SEED = importlib.util.spec_from_file_location("e2e_theme_lab_seed", Path(__file__).parents[1] / "scripts" / "e2e_theme_lab_seed.py")
 seed = importlib.util.module_from_spec(_SEED)
@@ -304,3 +305,175 @@ def test_a_list_approved_before_the_reviews_has_no_companies_or_settings(six):  
     stored = ReviewStore(six.dsn).get(six.state["taxonomy_id"]).reviews[-1].base
     assert (stored.companies, stored.settings) == (None, None) and stored.version == 1
     assert review["state"] == "open" and review["base"]["count"] == 4
+
+
+def test_two_starts_at_the_same_moment_leave_one_open_review(six, monkeypatch):  # AC-32
+    import threading
+
+    from arp.domains.rd_lab.theme_builder import reviews as reviews_module
+
+    approved_base(six)
+    both_checked = threading.Barrier(2, timeout=20)
+
+    def wait_for_the_other(*_args, **_kwargs):  # each start has passed its check for an open review, none has added its own yet
+        both_checked.wait()
+
+    monkeypatch.setattr(reviews_module, "open_for_run", wait_for_the_other)
+    answers = []
+
+    def post(name: str) -> None:
+        answers.append(six.http.post(f"/api/theme-builder{at(six.state)}/reviews", json={"name": name}).status_code)
+
+    threads = [threading.Thread(target=post, args=(f"Q{n}",)) for n in (1, 2)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert sorted(answers) == [201, 409]
+    assert [r["state"] for r in six.call("GET", f"{at(six.state)}/reviews")] == ["open"]
+
+
+def test_a_new_rating_counts_when_a_run_names_the_company_by_another_id(six):  # AC-61
+    from arp.db.companies import resolve
+    from arp.db.models import IdScheme
+    from arp.db.session import transaction
+
+    with transaction(six.dsn) as session:
+        resolve(session, [(IdScheme.ISIN, "DE000TESTG01"), (IdScheme.UNIVERSE, "GAM")], name="Gamma", allow_create=True)
+    base = {"matches": [match(six, "isin_DE000TESTG01", "Low", "G1")], "applied": applied("isin_DE000TESTG01")}
+    six.base_run = seed.seed_theme_run(six.runs, six.state["taxonomy_id"], [], approved_before=base)
+    six.review = start(six)
+    new_run(six, {"GAM": "High"}, index=("GAM",))
+    change = shown(six)["GAM"]
+    assert (change["change"], change["before"], change["after"]) == ("level", "Low", "High")
+    assert {r["rating"] for r in ratings(six).values()} == {"High"}  # the draft shows the newest rating, not the lowest
+
+
+def test_an_upload_from_after_the_cut_off_is_no_report_in_the_list_of_companies(six, monkeypatch, tmp_path):  # AC-28
+    import datetime
+
+    from sqlalchemy import update
+
+    from arp.config import get_settings
+    from arp.db.models import Document
+    from arp.db.session import transaction
+
+    monkeypatch.setattr(get_settings(), "documents_dir", tmp_path)
+    with transaction(six.dsn) as session:  # E has only a report of 2027-03-05, stored, and its file is on disk
+        session.execute(update(Document).where(Document.universe_id == "E").values(published_at=datetime.date(2027, 3, 5)))
+    upload = tmp_path / "E" / "10-K" / "annual-report-2026.pdf"
+    upload.parent.mkdir(parents=True)
+    upload.write_bytes(b"%PDF")
+    approved_base(six)
+    six.call("PUT", f"{at(six.state)}/companies", {**INDEX, "sectors": ["Industrials"]})
+
+    def action() -> tuple[str, str | None]:
+        row = next(r for r in six.call("GET", f"{at(six.state)}/companies")["rows"] if r["company_id"] == "E")
+        return row["action"], row["filing"]
+
+    assert action()[0] == "read"
+    six.review = start(six, cut_off="2027-02-26")
+    assert action() == ("missing", None)
+
+
+def test_a_submit_that_breaks_off_leaves_a_review_that_can_be_read_after_the_approval(review, monkeypatch):  # AC-13
+    from arp.domains.rd_lab.theme_builder.reviews import Reviews
+
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    frozen = Reviews.freeze
+
+    def breaks(self, taxonomy, changes):
+        raise RuntimeError("the second write fails")
+
+    monkeypatch.setattr(Reviews, "freeze", breaks)
+    with pytest.raises(RuntimeError):
+        review.call("POST", f"{at(review.state)}/ratings-submit")
+    monkeypatch.setattr(Reviews, "freeze", frozen)
+    state = review.call("GET", at(review.state))
+    review.user = BEN
+    review.call("POST", f"{at(review.state)}/ratings-approve", {"submission": state["ratings"]["submission"]})
+    done = review.call("GET", f"{at(review.state)}/reviews/{review.review['review_id']}")
+    assert done["state"] == "approved" and {c["company_id"]: c["answer"] for c in done["changes"]} == {"A": "keep", "B": "accept", "D": "accept", "E": "accept", "F": "accept"}
+
+
+def test_a_rating_from_a_report_after_the_cut_off_does_not_count_and_the_day_itself_does(six):  # AC-62, AC-85
+    approved_base(six)
+    six.review = start(six, cut_off="2027-02-26")
+    seed.seed_theme_run(six.runs, six.state["taxonomy_id"], [
+        match(six, "A", "None", "A2", "2027-03-05T10:00:00+00:00"), match(six, "B", "Medium", "B2", "2027-02-26T10:00:00+00:00"),
+        match(six, "C", "None", "C2", "2027-02-25T00:00:00+00:00")], applied=applied("A", "B", "C", "D", "F"))
+    changes = shown(six)
+    assert {c: (v["change"], v["after"]) for c, v in changes.items()} == {"B": ("level", "Medium"), "C": ("leaves", "None")}
+    assert ratings(six)["A"]["rating"] == "Low"  # the older rating, from a report filed by the cut-off, counts again
+
+
+def test_the_cut_off_of_the_open_review_goes_to_a_run_and_a_repeated_run_keeps_its_own():  # AC-27, AC-29
+    from types import SimpleNamespace
+
+    from arp.api.routers.theme_builder import _cut_off
+
+    def bench(opened_cut_off, run_params):
+        reviews = SimpleNamespace(open_of=lambda _t: None if opened_cut_off == "none" else SimpleNamespace(cut_off=opened_cut_off))
+        return SimpleNamespace(b=SimpleNamespace(reviews=reviews, runs_of=lambda _t: [SimpleNamespace(params=run_params)]), taxonomy=None)
+
+    assert _cut_off(bench("2027-02-26", {}), retry=False).isoformat() == "2027-02-26"
+    assert _cut_off(bench("none", {}), retry=False) is None and _cut_off(bench(None, {}), retry=False) is None
+    assert _cut_off(bench("2027-02-26", {"cut_off": "2026-12-31"}), retry=True).isoformat() == "2026-12-31"
+    assert _cut_off(bench("2027-02-26", {}), retry=True) is None
+
+
+def test_a_start_is_refused_for_a_used_name(review):  # AC-18
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    approve_list(review)
+    assert review.call("POST", f"{at(review.state)}/reviews", {"name": "Q1 2027"}, 409)["detail"] == 'A review named "Q1 2027" exists.'
+
+
+def test_a_start_is_refused_while_a_run_goes_and_for_a_version_nobody_approved(six):  # AC-19, AC-20
+    approved_base(six)
+    seed.seed_theme_run(six.runs, six.state["taxonomy_id"], [], status="running")
+    assert six.call("POST", f"{at(six.state)}/reviews", {"name": "Q1"}, 409)["detail"] == "A run of this theme is going already. Wait until it is done, or stop it."
+
+
+def test_a_start_on_a_version_nobody_approved_is_refused(six):  # AC-20
+    approved_base(six)
+    six.model = api_model([])
+    draft = six.propose(six.call("POST", f"{at(six.state)}/versions", {"instruction": "More"}, 201))
+    assert six.call("POST", f"{at(draft)}/reviews", {"name": "Q1"}, 409)["detail"] == "The theme is not approved yet."
+
+
+def test_the_changes_are_fixed_by_the_submit_and_free_again_by_taking_the_ratings_back(review):  # AC-15, AC-16
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    submit(review)
+    new_run(review, {"A": "None", "B": "Medium", "D": "High", "E": "High"})  # a later run changes D
+    assert shown(review)["D"]["after"] == "Low"
+    review.call("POST", f"{at(review.state)}/ratings-take-back")
+    assert shown(review)["D"]["after"] == "High" and shown(review)["D"]["answer"] is None  # the answer was for the level of before
+
+
+def test_a_cancel_gives_back_the_day_the_list_was_sent_and_a_review_of_a_later_version_leaves_the_first_list(six):  # AC-17, AC-58
+    approved_base(six)
+    key = (six.state["taxonomy_id"], six.state["version"])
+    six.builder.change(*key, lambda r: setattr(r, "sent_at", "2026-12-01T09:00:00+00:00"))
+    six.review = start(six)
+    assert six.call("GET", at(six.state))["ratings"]["sent_at"] is None
+    six.call("POST", f"{at(six.state)}/reviews/{six.review['review_id']}/cancel")
+    assert six.call("GET", at(six.state))["ratings"]["sent_at"] == "2026-12-01T09:00:00+00:00"
+    first, second = six.state, second_version(six)
+    six.state = second
+    six.review = start(six, name="Q2 2027")
+    six.call("POST", f"{at(second)}/reviews/{six.review['review_id']}/cancel")
+    assert six.call("GET", at(second))["ratings"]["state"] == "draft" and six.call("GET", at(first))["ratings"]["state"] == "approved"
+
+
+def test_an_approved_list_keeps_its_companies_and_its_settings(review):  # AC-12, AC-13
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    approve_list(review)
+    entry = ReviewStore(review.dsn).get(review.state["taxonomy_id"]).approved[-1]
+    assert entry.review_id == review.review["review_id"]
+    assert {c["company_id"] for c in entry.companies} == {"A", "B", "C", "D", "E"} and set(entry.settings) == {"run", "links"}
+
+
+def test_a_run_from_before_the_review_counts_even_with_a_report_after_the_cut_off(six):  # AC-62
+    approved_base(six)
+    seed.seed_theme_run(six.runs, six.state["taxonomy_id"], [match(six, "A", "None", "A2", "2027-03-05T10:00:00+00:00")],
+                        created_at="2026-12-15T09:00:00+00:00", applied=applied("A", "B", "C", "D", "F"))
+    six.review = start(six, cut_off="2027-02-26")
+    assert (shown(six)["A"]["change"], shown(six)["A"]["after"]) == ("leaves", "None")
