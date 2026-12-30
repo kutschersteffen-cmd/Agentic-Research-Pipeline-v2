@@ -10,7 +10,7 @@ const KEYS = /^(.*) \(((?:(?:Ctrl|Alt|Shift) )+\w|\/)\)$/;
 const NAME_MS = 120;
 
 /** The one tooltip of the app: it shows the `title` of what the pointer rests on or the keyboard reaches. While it does, the element has no
- * `title`, else the browser would show its own as well. An element with `data-tip`, an icon without a visible name, shows that name first and
+ * `title`, else the browser would show its own as well. An element with `data-name`, an icon without a visible name, shows that name first and
  * has the tooltip at its right. */
 export function Tooltips() {
   const [tip, setTip] = useState<{ of: Element; text: string } | null>(null);
@@ -23,7 +23,7 @@ export function Tooltips() {
       clearTimeout(timer);
       if (!held) return;
       if (held.shown) {
-        if (!held.of.hasAttribute("title")) held.text && held.of.setAttribute("title", held.text);
+        if (held.text && !held.of.hasAttribute("title")) held.of.setAttribute("title", held.text);
         if (held.lent) held.of.removeAttribute(held.lent);
         setTip(null);
       }
@@ -41,9 +41,9 @@ export function Tooltips() {
       setTip({ of, text: [name, text].filter(Boolean).join(", ") });
     };
     const take = (target: EventTarget | null, wait: number) => {
-      const of = target instanceof Element ? target.closest("[title]:not(iframe), [data-tip]") : null;
+      const of = target instanceof Element ? target.closest("[title]:not(iframe), [data-name]") : null;
       const text = of?.getAttribute("title") ?? "";
-      const name = of?.getAttribute("data-tip") ?? null;
+      const name = of?.getAttribute("data-name") ?? null;
       if (held && target instanceof Node && held.of.contains(target) && !(of && held.of.contains(of))) return;
       drop();
       if (!of || !(text || name)) return;
@@ -53,7 +53,7 @@ export function Tooltips() {
     };
     const over = (e: PointerEvent) => { if (e.pointerType !== "touch") take(e.target, HOVER_MS); };
     const focus = (e: FocusEvent) => { if (e.target instanceof Element && e.target.matches(":focus-visible")) take(e.target, 0); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") drop(); };
+    const key = (e: KeyboardEvent) => { if (["Escape", "Enter", " "].includes(e.key)) drop(); }; // a press by key ends it as one by pointer does
     document.addEventListener("pointerover", over);
     document.addEventListener("focusin", focus);
     document.addEventListener("focusout", drop);
@@ -79,7 +79,7 @@ export function Tooltips() {
     el.showPopover?.(); // jsdom has none
     const at = tip.of.getBoundingClientRect();
     const own = el.getBoundingClientRect();
-    if (tip.of.hasAttribute("data-tip")) {
+    if (tip.of.hasAttribute("data-name")) {
       el.style.top = `${Math.max(GAP, at.top + (at.height - own.height) / 2)}px`;
       el.style.left = `${at.right + GAP}px`;
       return;

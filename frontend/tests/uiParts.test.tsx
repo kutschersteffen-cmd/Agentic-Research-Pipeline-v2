@@ -141,7 +141,7 @@ describe("Tooltips", () => {
 describe("a name that stands only in a tooltip", () => {
   it("shows with what waits, soon after the mouse comes and at once for the keyboard", () => {
     vi.useFakeTimers();
-    render(<><a href="#/x" data-tip="StewardIQ" title="3 waiting for you" aria-label="StewardIQ">icon</a><Tooltips /></>);
+    render(<><a href="#/x" data-name="StewardIQ" title="3 waiting for you" aria-label="StewardIQ">icon</a><Tooltips /></>);
     const link = screen.getByRole("link");
     fireEvent.pointerOver(link, { pointerType: "mouse" });
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -154,12 +154,29 @@ describe("a name that stands only in a tooltip", () => {
   });
   it("leaves no empty title behind", () => {
     vi.useFakeTimers();
-    render(<><a href="#/x" data-tip="Data Hub" aria-label="Data Hub">icon</a><Tooltips /></>);
+    render(<><a href="#/x" data-name="Data Hub" aria-label="Data Hub">icon</a><Tooltips /></>);
     fireEvent.pointerOver(screen.getByRole("link"), { pointerType: "mouse" });
     act(() => void vi.advanceTimersByTime(150));
     expect(screen.getByRole("tooltip").textContent).toBe("Data Hub");
     fireEvent.pointerDown(screen.getByRole("link"));
     expect(screen.getByRole("link").hasAttribute("title")).toBe(false);
+    vi.useRealTimers();
+  });
+  it("goes when the button is pressed by key, so it does not lie over the list that opens", () => {
+    render(<><button type="button" data-name="More">icon</button><Tooltips /></>);
+    const button = screen.getByRole("button");
+    vi.spyOn(button, "matches").mockReturnValue(true); // jsdom knows no :focus-visible
+    act(() => button.focus());
+    expect(screen.getByRole("tooltip").textContent).toBe("More");
+    fireEvent.keyDown(button, { key: "Enter" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+  it("leaves the marks of a chart alone, which shows its own text beside the pointer", () => {
+    vi.useFakeTimers();
+    render(<><svg><rect data-testid="bar" data-tip="2024" /></svg><Tooltips /></>);
+    fireEvent.pointerOver(screen.getByTestId("bar"), { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.queryByRole("tooltip")).toBeNull();
     vi.useRealTimers();
   });
 });
