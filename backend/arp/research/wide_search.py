@@ -14,6 +14,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from arp.schemas.thematic import FunnelRecord
+
 Way = Literal["words", "code", "meaning", "segments", "chain"]
 WAYS: tuple[Way, ...] = ("words", "code", "meaning", "segments", "chain")
 WAY_NAMES: dict[str, str] = {
@@ -64,13 +66,15 @@ class WideSearch(BaseModel):
     must_match: list[Way] = Field(default_factory=list)  # `meaning`, `segments`, `chain`; the words and the code have their own settings
     meaning_top: Literal[25, 50, 100] = 50
     find_in: list[Place] = Field(default_factory=list)  # the places of stored data that count; a run from before has none
-    near_words: bool = False  # a search word of several words is also found where its words stand a little apart
+    near_words: bool = False
+    whole_report: bool = False  # the model gets the whole text of the newest usable report, not passages (spec theme-lab-three-pages)  # a search word of several words is also found where its words stand a little apart
     small_models: bool | None = None
     code_must_match: bool = False  # the scope has industry codes and `code` is not in `can_find`
     check_anyway: list[str] = Field(default_factory=list)
     hits: dict[str, Hits] = Field(default_factory=dict)  # by company id: the real hits, not the ones `check_anyway` implies
     meaning_companies: list[str] = Field(default_factory=list)  # the companies Similar meaning ranks: the list's rows that have a report
     meaning_from: str | None = None  # a repeated run takes the scores of this run
+    scores: dict[str, dict[str, FunnelRecord]] = Field(default_factory=dict, exclude=True)  # company id -> activity id -> the small models' score of the run a repeated run copies
     meaning: dict[str, list[str]] = Field(default_factory=dict, exclude=True)  # company id -> the ids of the activities it has a hit by meaning for
 
     @classmethod

@@ -212,6 +212,14 @@ def ensure_schema(taxonomy: Taxonomy, registry: SchemaRegistry, user: str) -> Da
     return registry.release(draft.schema_id, draft.version, released_by=user)
 
 
+def released_schema_version(taxonomy: Taxonomy, registry: SchemaRegistry) -> int | None:
+    """The version of the theme's released schema; none before it is built."""
+    try:
+        return registry.latest_released(schema_id_for(taxonomy.taxonomy_id, taxonomy.version)).version
+    except KeyError:
+        return None
+
+
 def approve_theme(
     taxonomies: TaxonomyStore, builder: BuilderStore, registry: SchemaRegistry, taxonomy: Taxonomy, user: str, submission: str, approves_own: bool = False,
 ) -> Taxonomy:

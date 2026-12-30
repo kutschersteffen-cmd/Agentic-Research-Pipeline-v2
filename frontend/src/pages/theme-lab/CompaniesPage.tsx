@@ -60,7 +60,7 @@ function ChooseCompanies({ theme }: { theme: ThemeState }) {
   const left = list.data?.left_out.length ?? 0;
   /** What the run does with a company. */
   const inRun = ({ row, by }: Listed | { row?: undefined; by?: undefined }, c: Coverage): string => {
-    if (by) return `Left out: ${LEFT_OUT_BY[by] ?? by}`;
+    if (by) return `Left out: ${LEFT_OUT_BY[by as keyof typeof LEFT_OUT_BY] ?? by}`;
     if (!row) return "–";
     if (row.action === "has_result") return "Has a result";
     if (row.action === "missing") return c.fetchable ? "ARP looks for its report" : "No report";
