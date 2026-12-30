@@ -57,12 +57,19 @@ ZA South Africa; ZM Zambia; ZW Zimbabwe
 """.replace("\n", " ").split(";")
 )
 COUNTRY_NAMES = frozenset(_ISO2.values())
+_CODE_OF = {name.upper(): code for code, name in _ISO2.items()}
 
 
 def country_name(country: str | None) -> str:
     """The English name of a stored country; an ISO-2 code is translated, no country is `Not linked`."""
     cleaned = (country or "").strip()
     return _ISO2.get(cleaned.upper(), cleaned) or NOT_LINKED
+
+
+def country_code(country: str | None) -> str:
+    """The ISO-2 code of a stored country; what the table does not know comes back in upper case, no country is empty."""
+    cleaned = (country or "").strip().upper()
+    return _CODE_OF.get(cleaned, cleaned)
 
 
 def region_of(country: str | None) -> str:

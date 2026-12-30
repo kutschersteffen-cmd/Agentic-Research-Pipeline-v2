@@ -15,6 +15,7 @@ from pathlib import PurePath
 
 from sqlalchemy import select, true
 
+from arp.core.regions import country_code
 from arp.db import models as m
 from arp.domains.argus.public import PRESETS
 from arp.domains.transition.inputs import COMPANY_FIELDS, stored_inputs
@@ -25,14 +26,14 @@ TRANSITION_PRESETS = ("transition_plan_indicators", "sch_transition_capex", "sch
                       "sch_transition_delivery_kpis")
 COUNTED = (m.FactStatus.APPROVED, m.FactStatus.AUTO_ACCEPTED, m.FactStatus.EDITED)
 _BOOLS = {"yes": True, "true": True, "no": False, "false": False}
-_US = {"US", "USA", "UNITED STATES"}
-_CN = {"CN", "CHN", "CHINA"}
+_US = {"US", "USA"}
+_CN = {"CN", "CHN"}
 _EU = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT",
        "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"}
 
 
 def _region(country: str | None) -> str | None:
-    c = (country or "").strip().upper()
+    c = country_code(country)
     if c in _US:
         return "United States"
     if c in _CN:
