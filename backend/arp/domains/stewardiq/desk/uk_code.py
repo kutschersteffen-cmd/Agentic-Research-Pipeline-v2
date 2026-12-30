@@ -11,7 +11,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, StringConstraints
 
 from arp.domains.stewardiq.desk.lists import DeskError
-from arp.domains.stewardiq.desk.report_sections import SECTIONS, UK_CODE, Rhythm
+from arp.domains.stewardiq.desk.report_sections import SECTIONS, UK_CODE, UK_CODE_ASKS, Rhythm
+from arp.domains.stewardiq.desk.uk_code_notes import Finding, Kept, Note, numbers
 from arp.rfp.compare import compare
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -46,6 +47,7 @@ class Drafted(BaseModel):
 
     sources: list[TextSource]
     checked: bool = False
+    from_last: bool = False  # it is the text ARP found in the last report, with a suggestion used
 
 
 class StoredCode(BaseModel):
@@ -56,6 +58,8 @@ class StoredCode(BaseModel):
     drafted: dict[str, Drafted] = {}
     found: dict[str, str] = {}  # last texts ARP found in a document and nobody checked yet, with the mark of that document
     last_drafted: list[str] = []  # last texts that began as a draft by ARP in the report they stood in
+    conflicts: dict[str, list[Finding]] = {}  # by part, as the last check found them
+    kept_words: list[Kept] = []
 
     def rhythm(self, key: str) -> Rhythm:
         return self.rhythms.get(key, PARTS[key].rhythm)
@@ -70,9 +74,14 @@ class StoredCode(BaseModel):
         """`stored`: the report has a text of its own here; else its text is the last one."""
         return (key in self.drafted and not self.drafted[key].checked) if stored else key in self.found and self.kept_text(key) is not None
 
+    def numbers_of(self, key: str) -> set[str]:
+        """The numbers that stand in the sources of this part and in the last report."""
+        sources = self.drafted[key].sources if key in self.drafted else []
+        return numbers("\n".join([*(f"{s.quote}\n{s.value}" for s in sources), *(t.text for t in self.last_texts.values())]))
+
     def by_arp(self, stored: Collection[str]) -> set[str]:
         """The parts whose text began as a draft by ARP, for this report or for the one it is kept from."""
-        return {*self.drafted, *(k for k in self.last_drafted if k not in stored and self.kept_text(k))}
+        return {*(k for k, d in self.drafted.items() if not d.from_last), *(k for k in self.last_drafted if k not in stored and self.kept_text(k))}
 
     def written(self, texts: dict[str, str], stored: Collection[str]) -> StoredCode:
         """A person wrote these texts, which settles them; an empty one is no draft by ARP any more, and one that takes over or
@@ -125,6 +134,14 @@ class Drafting(BaseModel):
     at: int  # the step ARP is on
 
 
+class Requirement(BaseModel):
+    """What the Financial Reporting Council expects, and whether the parts that answer it have no open point."""
+
+    text: str
+    parts: list[str]
+    met: bool
+
+
 class CodeView(BaseModel):
     """What the page shows of a report under the UK Code beside its texts."""
 
@@ -134,6 +151,9 @@ class CodeView(BaseModel):
     signature: Signature | None
     drafting: Drafting | None = None  # while ARP writes
     draft_failed: bool = False  # the last draft ended without a text
+    check_failed: bool = False  # the last search for contradictions ended without an answer
+    notes: list[Note] = []  # of a draft only
+    requirements: list[Requirement] = []
 
 
 def started_from(earlier: tuple[str, dict[str, str], StoredCode | None, set[str]] | None) -> StoredCode:
@@ -171,6 +191,10 @@ def _part(code: StoredCode, key: str, text: str, unchecked: bool) -> CodePart:
         key=key, title=PARTS[key].title, question=PARTS[key].question, rhythm=code.rhythm(key), follows_record=PARTS[key].follows_record,
         kept=bool(last) and text == last.text, unchecked=unchecked, last=last, segments=segments, same_pct=same, sources=sources,
         own_words_pct=own_words_pct(text, [s.quote for s in sources if s.quote] + ([last.text] if last else [])) if sources else None)
+
+
+def requirements(open_parts: set[str]) -> list[Requirement]:
+    return [Requirement(text=text, parts=list(parts), met=not open_parts & {*parts}) for text, parts in UK_CODE_ASKS]
 
 
 def own_words_pct(text: str, own: list[str]) -> int:

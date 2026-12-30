@@ -72,3 +72,17 @@
   .page.pf-page.dk-page .uk-sections button { flex: none; width: auto; }
   .uk-section > h3 { scroll-margin-top: 104px; }
 }
+.uk-mark { background: color-mix(in srgb, var(--arp-amberDot) 18%, transparent); color: inherit; text-decoration: underline 2px var(--arp-amberDot); text-underline-offset: 4px; }
+.uk-check { display: grid; gap: 22px; }
+.dk-report .uk-check > .dk-head { flex-flow: row wrap; align-items: center; }
+.uk-check select { width: auto; margin: 0; }
+.dk-report :is(.uk-notes, .uk-asks, .uk-words), .uk-notes { margin: 0; padding: 0; list-style: none; }
+.uk-check .uk-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 0 32px; align-items: start; }
+.uk-note { display: grid; gap: 8px; min-width: 0; padding: 14px 0; border-bottom: 1px solid var(--arp-line); font-size: 14px; overflow-wrap: anywhere; }
+.uk-note > * { margin: 0; justify-self: start; text-align: left; }
+.uk-note b { font-weight: 600; }
+.uk-note small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.uk-asks li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--arp-line); }
+.dk-report .uk-asks small { margin: 0; }
+.dk-report .uk-asks small.dk-amber { color: var(--arp-amber); }
+.uk-words li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); overflow-wrap: anywhere; }

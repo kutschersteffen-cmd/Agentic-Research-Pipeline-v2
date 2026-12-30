@@ -16,12 +16,15 @@ from sqlalchemy import func, select
 from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.stewardiq.desk.lists import DeskError
+from arp.domains.stewardiq.desk.uk_code_notes import Vocabulary, vocabulary
 from arp.platform.storage.document_blob_store import upload_or_fail
 from arp.rfp import documents as rfp_documents
 from arp.rfp.documents import RefDoc
 from arp.schemas.common import DocType, SourceDocument
 
+NAMESPACE = "uk_code_documents"
 DocumentKind = Literal["last_report", "statement", "policy", "activity", "other"]
 
 
@@ -53,7 +56,7 @@ class StoredDocument(BaseModel):
 class Documents:
     def __init__(self, dsn: str) -> None:
         self.dsn = dsn
-        self._repo = JsonDocumentRepo(dsn, "uk_code_documents")
+        self._repo = JsonDocumentRepo(dsn, NAMESPACE)
 
     def all(self) -> ReportDocuments:
         own = [_line(key, doc) for key, doc in self._repo.list_items("text")]
@@ -93,6 +96,14 @@ class Documents:
 
     def _stored(self) -> list[StoredDocument]:
         return [StoredDocument.model_validate(doc) for _, doc in self._repo.list_items()]
+
+
+@kept
+def our_words(dsn: str) -> Vocabulary:
+    """How all documents of the reports and those of the RFP answers put things."""
+    own = [doc["text"] for _, doc in JsonDocumentRepo(dsn, NAMESPACE).list_items()]
+    with transaction(dsn) as s:
+        return vocabulary([*own, *(rfp_documents.ref_doc(d).source.full_text for d in s.scalars(_active_rfp()))])
 
 
 def _active_rfp():

@@ -59775,6 +59775,41 @@
     "title": "QuestionTheme",
     "type": "object"
    },
+   "NotePoint": {
+    "description": "A note a person has to decide on.",
+    "properties": {
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section",
+     "question",
+     "note"
+    ],
+    "title": "NotePoint",
+    "type": "object"
+   },
    "OpenPoint": {
     "properties": {
      "proposal": {
@@ -60013,6 +60048,23 @@
     "title": "Share",
     "type": "object"
    },
+   "ReportWords": {
+    "properties": {
+     "words": {
+      "default": [],
+      "items": {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 200,
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "title": "ReportWords",
+    "type": "object"
+   },
    "ChangedReport": {
     "description": "What is left out stays as it is.",
     "properties": {
@@ -60101,6 +60153,36 @@
     "title": "ChangedReport",
     "type": "object"
    },
+   "DecidedNotes": {
+    "description": "Notes by their id: `use` takes the suggestion, `keep` keeps the wording.",
+    "properties": {
+     "keep": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Keep",
+      "type": "array"
+     },
+     "use": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Use",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "DecidedNotes",
+    "type": "object"
+   },
    "DeskReport": {
     "properties": {
      "approved_at": {
@@ -60184,7 +60266,14 @@
      },
      "open_points": {
       "items": {
-       "$ref": "#/components/schemas/OpenPoint"
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/NotePoint"
+        },
+        {
+         "$ref": "#/components/schemas/OpenPoint"
+        }
+       ]
       },
       "title": "Open Points",
       "type": "array"
@@ -61119,6 +61208,11 @@
    "CodeView": {
     "description": "What the page shows of a report under the UK Code beside its texts.",
     "properties": {
+     "check_failed": {
+      "default": false,
+      "title": "Check Failed",
+      "type": "boolean"
+     },
      "draft_failed": {
       "default": false,
       "title": "Draft Failed",
@@ -61145,11 +61239,27 @@
       ],
       "title": "Eligible Items"
      },
+     "notes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Note"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
      "parts": {
       "items": {
        "$ref": "#/components/schemas/CodePart"
       },
       "title": "Parts",
+      "type": "array"
+     },
+     "requirements": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Requirement"
+      },
+      "title": "Requirements",
       "type": "array"
      },
      "sections": {
@@ -61249,6 +61359,33 @@
      "rhythm"
     ],
     "title": "PartRhythm",
+    "type": "object"
+   },
+   "Requirement": {
+    "description": "What the Financial Reporting Council expects, and whether the parts that answer it have no open point.",
+    "properties": {
+     "met": {
+      "title": "Met",
+      "type": "boolean"
+     },
+     "parts": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "parts",
+     "met"
+    ],
+    "title": "Requirement",
     "type": "object"
    },
    "Segment": {
@@ -61368,6 +61505,98 @@
      "title"
     ],
     "title": "TextSource",
+    "type": "object"
+   },
+   "Note": {
+    "properties": {
+     "fix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fix"
+     },
+     "hit": {
+      "title": "Hit",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "conflict",
+       "forbidden",
+       "emco",
+       "number",
+       "term",
+       "style"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "part": {
+      "title": "Part",
+      "type": "string"
+     },
+     "says": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Statement"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "hit",
+     "why",
+     "id",
+     "part"
+    ],
+    "title": "Note",
+    "type": "object"
+   },
+   "Statement": {
+    "description": "What a document or the record says instead.",
+    "properties": {
+     "place": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "quote"
+    ],
+    "title": "Statement",
     "type": "object"
    },
    "GapIn": {
@@ -112037,6 +112266,66 @@
     ]
    }
   },
+  "/api/engagement/desk/report-words": {
+   "get": {
+    "operationId": "get_report_words_api_engagement_desk_report_words_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportWords"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Report Words",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "put_report_words_api_engagement_desk_report_words_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReportWords"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportWords"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Report Words",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/reports": {
    "get": {
     "operationId": "list_reports_api_engagement_desk_reports_get",
@@ -112278,9 +112567,62 @@
     ]
    }
   },
+  "/api/engagement/desk/reports/{report_id}/check": {
+   "post": {
+    "description": "ARP looks for contradictions and writes no text.",
+    "operationId": "check_report_api_engagement_desk_reports__report_id__check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeenReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/reports/{report_id}/draft": {
    "post": {
-    "description": "ARP writes what is open or unchecked; `code.drafting` says how far it is.",
+    "description": "ARP writes what is open or unchecked, then looks for contradictions; `code.drafting` says how far it is.",
     "operationId": "draft_report_api_engagement_desk_reports__report_id__draft_post",
     "parameters": [
      {
@@ -112467,6 +112809,58 @@
      }
     },
     "summary": "New Report Version",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/notes": {
+   "post": {
+    "operationId": "decide_on_notes_api_engagement_desk_reports__report_id__notes_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecidedNotes"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide On Notes",
     "tags": [
      "engagement"
     ]

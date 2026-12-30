@@ -16,6 +16,7 @@ import { SignForm } from "./SignForm";
 import { useDrafts } from "./useDrafts";
 import { VoiceContent } from "./VoiceContent";
 import { Drafting } from "./Drafting";
+import { Check } from "./Notes";
 import { Sources } from "./Sources";
 import { Icon } from "../../../../components/Icon";
 
@@ -97,7 +98,8 @@ function Delete({ report }: { report: Report }) {
   );
 }
 
-const VIEWS = { report: "Report", sources: "Sources" };
+const VIEWS = { report: "Report", sources: "Sources", check: "Check" };
+type View = keyof typeof VIEWS;
 
 /** One report from draft to approved: what comes next on top, then the report as it will read. */
 export function ReportPage({ report }: { report: Report }) {
@@ -107,7 +109,8 @@ export function ReportPage({ report }: { report: Report }) {
   const writing = report.code?.drafting;
   const drafting = mayChange && report.state === "draft" && !writing;
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "sources" ? "sources" : "report";
+  const asked = params.get("view") as View;
+  const view = asked in VIEWS ? asked : "report";
   const record = (
     <>
       <section>
@@ -129,7 +132,7 @@ export function ReportPage({ report }: { report: Report }) {
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       {drafting && <Due report={report} change={change} />}
       {report.code && <Switch label="View" options={VIEWS} value={view} onChange={(v) => setParams(v === "report" ? {} : { view: v }, { replace: true })} />}
-      {report.code && view === "sources" ? <Sources report={report} mayChange={drafting} /> : report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
+      {report.code && view === "sources" ? <Sources report={report} mayChange={drafting} /> : report.code && view === "check" ? <Check report={report} code={report.code} change={change} mayChange={drafting} onOpen={(section) => setParams({ section })} /> : report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
       {report.voice ? <VoiceContent voice={report.voice} year={report.year} /> : !report.code && record}
       {drafting && <Delete report={report} />}
     </div>

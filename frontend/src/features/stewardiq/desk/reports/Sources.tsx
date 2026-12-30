@@ -4,6 +4,7 @@ import { detailOf } from "../../../../lib/board";
 import { dateText } from "../../../../lib/runs";
 import { plural } from "../figures/content.ts";
 import { useDocumentChange, useReportDocuments, type NewDocument } from "./api";
+import { Words } from "./Words";
 import { DOCUMENT_KINDS, kindOfFile, type DocumentKind, type Report, type ReportDocument } from "./reports";
 
 /** What has to be said about a chosen file before it is stored. */
@@ -73,6 +74,7 @@ export function Sources({ report, mayChange }: { report: Report; mayChange: bool
         <h3>From the record of {report.year}</h3>
         {record.map((s) => <p key={s.key}>{s.text}</p>)}
       </section>
+      <Words mayChange={mayChange} />
       <p className="muted">An earlier report is shown beside the new text and gives the style. ARP takes no facts from it for the parts written every year.</p>
     </div>
   );

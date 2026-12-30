@@ -25,6 +25,9 @@ export const send = {
   signature: async ({ id, version }: Report, signature: S["Signature"]) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/sign", { ...one(id), body: { ...signature, version } })),
   draft: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/draft", { ...one(id), body: { version } })),
   stop: async ({ id }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/draft/stop", one(id))),
+  check: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/check", { ...one(id), body: { version } })),
+  decide: async ({ id, version }: Report, notes: { use?: string[]; keep?: string[] }) =>
+    unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/notes", { ...one(id), body: { use: [], keep: [], ...notes, version } })),
   back: async ({ id }: Report, reason: string) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/send-back", { ...one(id), body: { reason } })),
   newVersion: async ({ id }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/new-version", one(id))),
 };
@@ -48,13 +51,23 @@ export function useReportDelete({ id }: Report, leave: () => void) {
   });
 }
 
+const WORDS = [...DESK, "report-words"];
+export const useReportWords = () => useQuery({ queryKey: WORDS, queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/report-words")) });
+export function useWordsChange() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (words: string[]) => unwrap(await typedApi.PUT("/api/engagement/desk/report-words", { body: { words } })),
+    onSuccess: (stored) => { cache.setQueryData(WORDS, stored); void refreshOthers(cache, WORDS); }, // the notes of every draft follow the list
+  });
+}
+
 const DOCUMENTS = [...DESK, "report-documents"];
 export const useReportDocuments = () => useQuery({ queryKey: DOCUMENTS, queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/report-documents")) });
 export type NewDocument = { file: File; kind: DocumentKind; day: string };
 /** Adds or removes a reference document and reads the list again. */
 export function useDocumentChange() {
   const cache = useQueryClient();
-  const onSuccess = () => cache.invalidateQueries({ queryKey: DOCUMENTS });
+  const onSuccess = () => { void refreshOthers(cache, DOCUMENTS); return cache.invalidateQueries({ queryKey: DOCUMENTS }); }; // the notes compare with the documents
   const add = useMutation({
     mutationFn: async ({ file, ...said }: NewDocument) => {
       const form = new FormData();

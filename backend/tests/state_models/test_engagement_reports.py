@@ -1,5 +1,5 @@
-"""A report of the desk (spec `engagement-desk` R1..R3, `uk-stewardship-report` R1, R4..R8): edits, rhythms, drafts by ARP,
-stops, checks, reading, approval, signature and new versions in any order, by two approvers and an analyst, with old versions
+"""A report of the desk (spec `engagement-desk` R1..R3, `uk-stewardship-report` R1, R4..R9): edits, rhythms, drafts by ARP,
+stops, notes, checks, reading, approval, signature and new versions in any order, by two approvers and an analyst, with old versions
 and with the second reader switched on and off. The job of a draft is played step by step; the model is not part of it."""
 
 from __future__ import annotations
@@ -13,8 +13,9 @@ from arp.domains.stewardiq.desk import reports as reports_module
 from arp.domains.stewardiq.desk.desk_settings import change_settings, desk_settings
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.desk.report_sections import SECTIONS
-from arp.domains.stewardiq.desk.reports import ChangedReport, DraftStopped, NewReport, Reports, ReportSignatureIn
+from arp.domains.stewardiq.desk.reports import ChangedReport, DecidedNotes, DraftStopped, NewReport, Reports, ReportSignatureIn
 from arp.domains.stewardiq.desk.uk_code import LastText, TextSource
+from arp.domains.stewardiq.desk.uk_code_notes import Finding
 from tests.test_stewardiq_war_room import db, needs_pg  # noqa: F401
 
 KNOWN_BROKEN: dict[str, str] = {}
@@ -127,6 +128,28 @@ class ReportMachine(RuleBasedStateMachine):
                 self.check(by, [key], 0)
         self.send_as_it_is(0)
 
+    @rule(by=PEOPLE, key=st.sampled_from(DRAFTED), found=st.booleans(), use=st.booleans(), stale=STALE)
+    def decide(self, by, key, found, use, stale):
+        """ARP writes or finds a text and doubts a word of it; a person takes the suggestion or keeps the word."""
+        self.new_version(by)
+        self.send_back()
+        self.draft(by, 0)
+        self.arp_writes(key, "By ARP", latest=True, found=found)
+        if self.busy():
+            doubt = Finding(kind="conflict", hit="ARP", why="It was us.", fix="us")
+            self.reports.write(self.id, [*self.jobs][-1], lambda r: document.with_conflicts(r, key, [doubt]))
+        self.stop()
+        unchecked = document.unchecked_parts(self.reports._stored(self.id))
+        notes = [n.id for n in self.reports.get(self.id).code.notes if n.part == key]
+        body = DecidedNotes(version=self.version(stale), use=notes if use else [], keep=[] if use else notes)
+        if notes and self.attempt(lambda: self.reports.decide(self.id, body, by)):
+            self.wrote[self.id].add(by)
+            after = self.reports._stored(self.id)
+            assert document.unchecked_parts(after) == unchecked or "R9" in KNOWN_BROKEN, "R9: a decision on a note checked the text"
+            if key in self.settled[self.id]:
+                self.settled[self.id][key] = after.texts[key]
+        self.send_as_it_is(0)
+
     @rule()
     def stop(self):
         running = [run for run, report_id in self.jobs.items() if report_id == self.id]
@@ -168,11 +191,13 @@ class ReportMachine(RuleBasedStateMachine):
             assert not unchecked or "R6" in KNOWN_BROKEN, "R6: sent with a text nobody checked"
             self.stopped.update(run for run, report_id in self.jobs.items() if report_id == self.id)
 
-    @rule(by=PEOPLE, signs=st.booleans())
-    def finish(self, by, signs):
-        """One person writes every section and sends it, everyone tries to approve it, at last without a second reader, and it is
-        signed twice: random edits rarely get this far."""
+    @rule(by=PEOPLE, signs=st.booleans(), gap=st.sampled_from([None, None, *OPEN[:2]]))
+    def finish(self, by, signs, gap):
+        """One person writes every section, or all but one, and sends it, everyone tries to approve it, at last without a second
+        reader, and it is signed twice: random edits rarely get this far."""
         self.write_as(by, OPEN, "Text", 0)
+        if gap:
+            self.write_as(by, [gap], "", 0)
         self.send_as_it_is(0)
         for reader in ROLES:
             self.approve_as(reader, 0)

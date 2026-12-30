@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ReportsPage } from "../src/features/stewardiq/desk/reports/ReportsPage";
-import { kindOfFile, lastName, partState, stateText, type CodePart, type Report } from "../src/features/stewardiq/desk/reports/reports";
+import { kindOfFile, lastName, splitAtHits, partState, stateText, type CodePart, type Report } from "../src/features/stewardiq/desk/reports/reports";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const LAST = { text: "Our approach.", source: "UK Stewardship Code 2025", page: null };
@@ -19,7 +19,7 @@ const REPORT = {
   code: {
     sections: [{ key: "a", title: "A: Organisation, beliefs and approach", short: "A Organisation", parts: ["approach", "clients"] }, { key: "p4", title: "Principle 4: Rights and responsibilities", short: "4 Voting rights", parts: ["eligible"] }],
     parts: [part("approach", "Approach and beliefs", { last: LAST, same_pct: 67, segments: [{ text: "Our", change: "kept" }, { text: "new", change: "added" }, { text: "approach.", change: "kept" }] }), part("clients", "Clients"), part("eligible", "Share of all possible votes", { rhythm: "yearly", follows_record: true })],
-    eligible_items: null, signature: null, drafting: null, draft_failed: false,
+    eligible_items: null, signature: null, drafting: null, draft_failed: false, check_failed: false, notes: [], requirements: [],
   },
 } as unknown as Report;
 
@@ -35,6 +35,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
+    if (pathname.endsWith("/report-words")) return json({ words: [] });
     if (pathname.endsWith("/report-documents")) {
       if (init?.body instanceof FormData || request.method === "POST") { const form = await request.formData(); uploads.push(`${form.get("kind")} ${form.get("day")}`); return json({}, 201); }
       return json(documents);
@@ -104,6 +105,26 @@ describe("the report under the UK Stewardship Code", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Use this text: Approach and beliefs" }));
     await waitFor(() => expect(sent[0]?.body).toEqual({ version: 4, sections: [], checked: ["approach"] }));
+  });
+  it("underlines the words of a note and takes the decision of a person", async () => {
+    const note = { id: "n1", part: "approach", kind: "style" as const, hit: "new", why: "Nobody says this.", fix: "fresh", says: null };
+    report = { ...REPORT, open_points: [{ section: "approach", question: "“new”: Nobody says this.", proposal: "fresh", note: "n1" }], code: { ...REPORT.code!, notes: [note], requirements: [{ text: "Policies are described", parts: ["policies"], met: true }, { text: "Beliefs are described", parts: ["approach"], met: false }] } };
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Notes: Approach and beliefs" }));
+    expect(document.querySelector(".uk-section mark")?.textContent).toBe("new");
+    expect(screen.queryByRole("button", { name: "Use the record" })).toBeNull(); // a suggestion is no proposal of the record
+    cleanup();
+    open("?view=check");
+    expect(await screen.findByText("1 note to look at")).toBeTruthy();
+    expect(screen.getByText("Policies are described").closest("li")?.textContent).toContain("Met");
+    expect(screen.getByText("Beliefs are described").closest("li")?.textContent).toContain("Points are open");
+    fireEvent.click(screen.getByRole("button", { name: "Keep my wording" }));
+    await waitFor(() => expect(sent[0]).toEqual({ path: "/api/engagement/desk/reports/r1/notes", body: { version: 4, use: [], keep: ["n1"] } }));
+    fireEvent.click(screen.getByRole("button", { name: "Use all suggestions" }));
+    await waitFor(() => expect(sent[1]?.body).toEqual({ version: 4, use: ["n1"], keep: [] }));
+  });
+  it("cuts a text at whole words, the longest first and over a line break", () => {
+    expect(splitAtHits("Net zero by\n2030, not zeroes. Zero (a.b)", ["zero", "net zero by 2030", "(a.b)"])).toEqual(["", "Net zero by\n2030", ", not zeroes. ", "Zero", " ", "(a.b)", ""]);
   });
   it("lists the sources and adds a document with its kind and day", async () => {
     documents = { approved_answers: 25, documents: [{ id: "1", name: "Report 2025.pdf", kind: "last_report", day: "2026-04-01", pages: 40, uploaded_by: "ana", from: "report" }, { id: "2", name: "Statement", kind: null, day: "2026-01-01", pages: 3, uploaded_by: "ben", from: "rfp" }] };

@@ -1,4 +1,4 @@
-"""The reference documents of the UK Stewardship Code report (spec `uk-stewardship-report`, slice 2). Reading needs a viewer and
+"""The reference documents of the UK Stewardship Code report and the words it avoids (spec `uk-stewardship-report`). Reading needs a viewer and
 changing an analyst, through the router-level `authorize`."""
 
 from __future__ import annotations
@@ -13,21 +13,23 @@ from arp.api.deps import blob_store_dep, read_capped, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.domains.stewardiq.desk.report_documents import DocumentKind, Documents, ReportDocumentLine, ReportDocuments
+from arp.domains.stewardiq.desk.report_words import ReportWords, report_words, set_report_words
 from arp.rfp.documents import parse
 
-router = APIRouter(prefix="/api/engagement/desk/report-documents", tags=["engagement"])
+router = APIRouter(prefix="/api/engagement/desk", tags=["engagement"])
+DOCUMENTS = "/report-documents"
 
 
 def _documents(settings: Settings = Depends(settings_dep)) -> Documents:
     return Documents(require_dsn(settings))
 
 
-@router.get("")
+@router.get(DOCUMENTS)
 def list_report_documents(documents: Documents = Depends(_documents)) -> ReportDocuments:
     return documents.all()
 
 
-@router.post("", status_code=201)
+@router.post(DOCUMENTS, status_code=201)
 async def upload_report_document(
     file: UploadFile = File(...), kind: DocumentKind = Form(...), day: date = Form(...), documents: Documents = Depends(_documents),
     user: Principal = Depends(current_user), blobs=Depends(blob_store_dep), settings: Settings = Depends(settings_dep),
@@ -37,6 +39,16 @@ async def upload_report_document(
     return await asyncio.to_thread(documents.add, name, data, parsed, kind, day, user.name, blobs)
 
 
-@router.delete("/{document_id}", status_code=204)
+@router.delete(DOCUMENTS + "/{document_id}", status_code=204)
 def delete_report_document(document_id: str, documents: Documents = Depends(_documents)) -> None:
     documents.remove(document_id)
+
+
+@router.get("/report-words")
+def get_report_words(settings: Settings = Depends(settings_dep)) -> ReportWords:
+    return report_words(require_dsn(settings))
+
+
+@router.put("/report-words")
+def put_report_words(body: ReportWords, settings: Settings = Depends(settings_dep)) -> ReportWords:
+    return set_report_words(require_dsn(settings), body)

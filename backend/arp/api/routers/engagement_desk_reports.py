@@ -3,6 +3,7 @@ viewer and changing an analyst, through the router-level `authorize`."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -19,7 +20,15 @@ from arp.core.errors import NotConfigured
 from arp.db.runs import RunStore
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.desk.engagements import today
-from arp.domains.stewardiq.desk.reports import ChangedReport, DeskReport, NewReport, ReportLine, Reports, ReportSignatureIn
+from arp.domains.stewardiq.desk.reports import (
+    ChangedReport,
+    DecidedNotes,
+    DeskReport,
+    NewReport,
+    ReportLine,
+    Reports,
+    ReportSignatureIn,
+)
 from arp.job_runtime.job_manager import JobManager
 from arp.llm.factory import build_llm_client
 from arp.reporting.standard.content import prepare
@@ -45,6 +54,20 @@ def _reports(user: DeskUser = Depends()) -> Reports:
 
 ReportsDep = Annotated[Reports, Depends(_reports)]
 UserDep = Annotated[Principal, Depends(current_user)]
+
+
+def _start(report_id: str, user: UserDep, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store)) -> Callable[[], str]:
+    """Queues the job that writes or checks this report and names its run."""
+    try:
+        build_llm_client(settings)
+    except NotConfigured:
+        raise NotConfigured("No model is set up, so ARP cannot write a draft.") from None
+    return lambda: schedule_job(
+        "report_draft", create_fn=lambda: JobManager(run_store).create_run("report_draft", {"report_id": report_id}, 0).run_id, settings=settings,
+        run_store=run_store, started_by=user, params={"report_id": report_id, "holdings": "holdings_reader" in user.roles})
+
+
+StartDep = Annotated[Callable[[], str], Depends(_start)]
 
 
 @router.get("")
@@ -83,21 +106,20 @@ def approve_report(report_id: str, body: SeenReport, reports: ReportsDep, user: 
 
 
 @router.post(f"{ONE}/draft")
-def draft_report(
-    report_id: str, body: SeenReport, reports: ReportsDep, user: UserDep, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
-) -> DeskReport:
-    """ARP writes what is open or unchecked; `code.drafting` says how far it is."""
-    try:
-        build_llm_client(settings)
-    except NotConfigured:
-        raise NotConfigured("No model is set up, so ARP cannot write a draft.") from None
-
-    def start() -> str:
-        return schedule_job(
-            "report_draft", create_fn=lambda: JobManager(run_store).create_run("report_draft", {"report_id": report_id}, 0).run_id, settings=settings,
-            run_store=run_store, started_by=user, params={"report_id": report_id, "holdings": "holdings_reader" in user.roles})
-
+def draft_report(report_id: str, body: SeenReport, reports: ReportsDep, user: UserDep, start: StartDep) -> DeskReport:
+    """ARP writes what is open or unchecked, then looks for contradictions; `code.drafting` says how far it is."""
     return reports.draft(report_id, body.version, user.name, start)
+
+
+@router.post(f"{ONE}/check")
+def check_report(report_id: str, body: SeenReport, reports: ReportsDep, user: UserDep, start: StartDep) -> DeskReport:
+    """ARP looks for contradictions and writes no text."""
+    return reports.draft(report_id, body.version, user.name, start, only_check=True)
+
+
+@router.post(f"{ONE}/notes")
+def decide_on_notes(report_id: str, body: DecidedNotes, reports: ReportsDep, user: UserDep) -> DeskReport:
+    return reports.decide(report_id, body, user.name)
 
 
 @router.post(f"{ONE}/draft/stop")
