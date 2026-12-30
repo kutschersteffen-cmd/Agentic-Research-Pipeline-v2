@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import (
     ColumnElement,
@@ -265,6 +265,25 @@ def stats(
     total, *found = sorted(_read(session, union_all(totals, rows)), key=lambda r: (r.place, r.key2 is None, r.key2))
     split = (lambda r: {"key2": OTHER if r.key2 is None else r.key2}) if then_by else (lambda r: {})
     return {"totals": _figures(total), "rows": [{"key": r.key, **split(r), **_figures(r)} for r in found]}
+
+
+class OwnVotes(NamedTuple):
+    meetings: int  # with at least one vote
+    voted: int
+    against: int  # against management
+    proposals: int  # voted items put forward by shareholders
+    supported: int
+
+
+def own_votes(session: Session, year: int) -> OwnVotes:
+    """The votes of our own funds in a year, each item once; an item we chose not to vote on is no vote."""
+    by_shareholder = _proponent == "shareholder"
+    query = _items(
+        func.count(distinct(_I.meeting_id)), func.count(), func.count().filter(_against), func.count().filter(by_shareholder),
+        func.count().filter(by_shareholder, func.lower(_LATEST.c.vote) == "for"),
+        flt=VoteFilter(source=[HOUSE_SOURCE], year=[year]),
+    ).join(_LATEST, _LATEST.c.item_id == _I.item_id).where(func.lower(func.coalesce(_LATEST.c.vote, "")) != "do_not_vote")
+    return OwnVotes(*_read(session, query).one())
 
 
 def _agenda_order() -> tuple[ColumnElement, ...]:

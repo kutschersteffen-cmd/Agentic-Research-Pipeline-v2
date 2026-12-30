@@ -18,6 +18,7 @@ export const send = {
     unwrap(await typedApi.PUT("/api/engagement/desk/reports/{report_id}", { ...one(id), body: { sections: [], ...body, version } })),
   forReading: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/review", { ...one(id), body: { version } })),
   approval: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/approve", { ...one(id), body: { version } })),
+  signature: async ({ id, version }: Report, signature: S["Signature"]) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/sign", { ...one(id), body: { ...signature, version } })),
   back: async ({ id }: Report, reason: string) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/send-back", { ...one(id), body: { reason } })),
   newVersion: async ({ id }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/new-version", one(id))),
 };

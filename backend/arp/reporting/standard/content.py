@@ -136,6 +136,7 @@ class Section:
     table: Table | None = None
     chart: Chart | None = None
     excel_only: bool = False  # the full table that the other formats leave out
+    part: bool = False  # belongs to the section before it: a smaller heading in Word and in a running text
 
     def __post_init__(self) -> None:
         for s in self.sentences:

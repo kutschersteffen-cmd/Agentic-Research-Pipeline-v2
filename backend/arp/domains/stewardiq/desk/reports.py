@@ -14,20 +14,22 @@ from arp.domains.stewardiq.case_studies.content import Inputs
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.desk import report_document as document
 from arp.domains.stewardiq.desk.desk_settings import desk_settings
+from arp.domains.stewardiq.desk.engagements import today
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.desk.report_cases import Source, case_sources, cases_of, names_told, needs_names_check
 from arp.domains.stewardiq.desk.report_document import (
-    SECTIONS,
     TITLES,
     Frozen,
-    Kind,
     OpenPoint,
     ReportCase,
     State,
     StoredReport,
     Text,
 )
-from arp.domains.stewardiq.desk.report_record import ReportFigures, held_in, named_engagements, report_record
+from arp.domains.stewardiq.desk.report_record import ReportFigures, ReportRecord, held_in, named_engagements, report_record
+from arp.domains.stewardiq.desk.report_sections import BEFORE_PARTS, SECTIONS, Kind
+from arp.domains.stewardiq.desk.uk_code import CodeView, PartRhythm, Signature, StoredCode, started_from, view, with_rhythms
+from arp.domains.stewardiq.desk.uk_code_record import code_texts, votes_of
 from arp.domains.stewardiq.voice.report import VoiceReport, voice_report
 from arp.domains.stewardiq.war_room import _rows
 
@@ -66,6 +68,15 @@ class ChangedReport(BaseModel):
     sections: list[SectionText] = []
     case_studies: list[PickedCase] | None = None
     due: date | None = None
+    rhythms: list[PartRhythm] | None = None
+    eligible_items: int | None = Field(None, ge=1)
+
+    def changes_code(self) -> bool:
+        return bool(self.rhythms) or "eligible_items" in self.model_fields_set
+
+
+class ReportSignatureIn(Signature):
+    version: int  # the one the caller saw
 
 
 class ReportLine(BaseModel):
@@ -78,6 +89,7 @@ class ReportLine(BaseModel):
     state: State
     open_points: int
     authors: list[str]
+    signed: bool | None  # null where a report is not signed at all
 
 
 class DeskReportSection(BaseModel):
@@ -101,6 +113,7 @@ class DeskReport(BaseModel):
     figures: ReportFigures
     case_studies: list[ReportCase]
     voice: VoiceReport | None  # of the kind `voice` only
+    code: CodeView | None  # of the kind `uk_code` only
     authors: list[str]
     sent_back: str | None
     approved_by: str | None
@@ -125,9 +138,11 @@ class Reports:
 
     def _line(self, report_id: str, r: StoredReport, sources: dict[str, Source], unnamed: list[Inputs]) -> ReportLine:
         # A section that follows the record is never open, so the record itself is not needed here.
-        filled = {s.key: "filled" for s in SECTIONS[r.kind] if s.follows_record}
+        filled = {s.key: "filled" for s in SECTIONS[r.kind] if s.follows_record and not (s.key == "eligible" and r.code.eligible_items is None)}
         points = document.open_points(r, filled, cases_of(r, sources), names_told(r, sources, unnamed)) if r.state == "draft" else []
-        return ReportLine(id=report_id, open_points=len(points), **r.model_dump(include=ReportLine.model_fields.keys() - {"id", "open_points"}))
+        return ReportLine(
+            id=report_id, open_points=len(points), signed=r.code and r.code.signature is not None,
+            **r.model_dump(include=ReportLine.model_fields.keys() - {"id", "open_points", "signed"}))
 
     def get(self, report_id: str) -> DeskReport:
         return self._shown(report_id, self._stored(report_id))
@@ -135,10 +150,18 @@ class Reports:
     def create(self, new: NewReport, by: str) -> DeskReport:
         if new.portfolio_ids and not self.sees_holdings:
             raise DeskError(403, NO_HOLDINGS)
+        is_code = new.kind == "uk_code"
+        due = new.due or (date(new.year + 1, 4, 30) if is_code else None)
         report = StoredReport(
-            kind=new.kind, year=new.year, title=new.title or f"{TITLES[new.kind]} {new.year}", due=new.due and new.due.isoformat(), portfolio_ids=new.portfolio_ids,
+            kind=new.kind, year=new.year, title=new.title or f"{TITLES[new.kind]} {new.year}", due=due and due.isoformat(), portfolio_ids=new.portfolio_ids,
+            code=self._code_from_last(new.year) if is_code else None,
             audience=AUDIENCES.get(new.kind) or self._portfolio_names(new.portfolio_ids), authors=[by])
         return self._add(report)
+
+    def _code_from_last(self, year: int) -> StoredCode:
+        stored = [StoredReport.model_validate(doc) for _, doc in self._repo.list_items(kind="uk_code", state="approved")]
+        earlier = max((r for r in stored if r.year < year), key=lambda r: (r.year, r.approved_at), default=None)
+        return started_from(earlier and (earlier.title, earlier.frozen.texts, earlier.code))
 
     def change(self, report_id: str, body: ChangedReport, by: str) -> DeskReport:
         more: dict = {"due": body.due and body.due.isoformat()} if "due" in body.model_fields_set else {}
@@ -148,12 +171,29 @@ class Reports:
             more["case_studies"] = list(dict.fromkeys(c.engagement_id for c in body.case_studies))
             if len(case_sources(self.dsn, {*more["case_studies"]})) < len(more["case_studies"]):
                 raise DeskError(422, "One of these engagements is not known.")
-        return self._update(report_id, lambda r: document.change(r, body.version, by, {s.key: s.text for s in body.sections}, **more))
+        texts = {s.key: s.text for s in body.sections}
+        if body.changes_code():
+            code = self._changed_code(self._stored(report_id), body)
+            more["code"] = code  # of the version the caller saw, or `change` refuses it
+        return self._update(report_id, lambda r: document.change(r, body.version, by, texts, **more))
+
+    def _changed_code(self, r: StoredReport, body: ChangedReport) -> StoredCode | None:
+        if r.kind != "uk_code":
+            raise DeskError(422, "Only the UK Stewardship Code report has these fields.")
+        if r.code is None:
+            return None  # sent before the UK Code had parts: the change itself is refused
+        code = with_rhythms(r.code, body.rhythms or [])
+        if "eligible_items" not in body.model_fields_set:
+            return code
+        voted = votes_of(self.dsn, r.year).voted
+        if body.eligible_items is not None and body.eligible_items < voted:
+            raise DeskError(422, f"We voted on {voted:,} items, so this cannot be less.")
+        return code.model_copy(update={"eligible_items": body.eligible_items})
 
     def send_for_reading(self, report_id: str, version: int) -> DeskReport:
         """Freezes what the reader sees."""
         shown = self.get(report_id)
-        frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies, voice=shown.voice)
+        frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies, voice=shown.voice, code=shown.code)
         return self._update(report_id, lambda r: document.send_for_reading(r, version, shown.open_points, frozen))
 
     def approve(self, report_id: str, version: int, by: str, role: str, approves_own: bool) -> DeskReport:
@@ -178,6 +218,14 @@ class Reports:
     def send_back(self, report_id: str, reason: str) -> DeskReport:
         return self._update(report_id, lambda r: document.send_back(r, reason))
 
+    def sign(self, report_id: str, body: ReportSignatureIn, role: str) -> DeskReport:
+        if role != "approver":
+            raise DeskError(403, "Only an approver records the signature.")
+        if body.approved_on > today():
+            raise DeskError(422, "The day of approval cannot be in the future.")
+        signature = Signature(**body.model_dump(exclude={"version"}))
+        return self._update(report_id, lambda r: document.sign(r, body.version, signature))
+
     def new_version(self, report_id: str, by: str) -> DeskReport:
         return self._add(document.copied(self._stored(report_id), by))
 
@@ -188,12 +236,12 @@ class Reports:
 
     def _add(self, report: StoredReport) -> DeskReport:
         report_id = uuid4().hex
-        self._repo.put(report_id, report.model_dump())
+        self._repo.put(report_id, report.model_dump(mode="json"))
         return self._shown(report_id, report)
 
     def _update(self, report_id: str, apply) -> DeskReport:
         self._stored(report_id)  # 404 and the right to see it
-        doc = self._repo.update(report_id, lambda stored: apply(StoredReport.model_validate(stored)).model_dump())
+        doc = self._repo.update(report_id, lambda stored: apply(StoredReport.model_validate(stored)).model_dump(mode="json"))
         return self._shown(report_id, StoredReport.model_validate(doc))
 
     def _stored(self, report_id: str) -> StoredReport:
@@ -208,18 +256,23 @@ class Reports:
     def _shown(self, report_id: str, r: StoredReport) -> DeskReport:
         if r.frozen:
             texts, figures, cases, voice, points = r.frozen.texts, r.frozen.figures, r.frozen.case_studies, r.frozen.voice, []
+            code = r.frozen.code and r.frozen.code.model_copy(update={"signature": r.code.signature})
         else:
-            record = report_record(self.dsn, r.year, r.portfolio_ids, only_allowed_names=r.kind in document.PUBLIC)
+            record = self._record(r)
             sources = case_sources(self.dsn, {*r.case_studies})
             cases = cases_of(r, sources)
             texts, figures = document.texts_of(r, record.texts), record.figures
             points = document.open_points(r, record.texts, cases, names_told(r, sources, self._not_to_be_named(r)))
             voice = self._voice(r) if r.kind == "voice" else None
-        sections = [
-            DeskReportSection(key=s.key, title=s.title, text=texts[s.key], from_record=bool(texts[s.key]) and s.key not in r.texts)
-            for s in SECTIONS[r.kind]]
-        return DeskReport(id=report_id, open_points=points, sections=sections, figures=figures, case_studies=cases, voice=voice, **r.model_dump(
-            include=DeskReport.model_fields.keys() - {"id", "open_points", "sections", "figures", "case_studies", "voice"}))
+            code = view(r.code, texts) if r.code else None
+        shown = {"open_points": points, "sections": _sections(r, texts, code), "figures": figures, "case_studies": cases, "voice": voice, "code": code}
+        return DeskReport(id=report_id, **shown, **r.model_dump(include=DeskReport.model_fields.keys() - {"id", *shown}))
+
+    def _record(self, r: StoredReport) -> ReportRecord:
+        record = report_record(self.dsn, r.year, r.portfolio_ids, only_allowed_names=r.kind in document.PUBLIC)
+        if r.code is None:
+            return record
+        return record._replace(texts=record.texts | code_texts(r.year, votes_of(self.dsn, r.year), record.figures, r.code.eligible_items))
 
     def _voice(self, r: StoredReport) -> VoiceReport:
         return voice_report(self.dsn, r.year, held_in(self.dsn, r.year, r.portfolio_ids), named_engagements(self.dsn))
@@ -230,3 +283,13 @@ class Reports:
         if unknown := [i for i in ids if i not in names]:
             raise DeskError(422, f"There is no portfolio {unknown[0]}.")
         return ", ".join(names[i] for i in dict.fromkeys(ids))
+
+
+def _sections(r: StoredReport, texts: dict[str, str], code: CodeView | None) -> list[DeskReportSection]:
+    if r.kind == "uk_code" and code is None:
+        titles = {key: (title, key == "principle_3") for key, title in BEFORE_PARTS.items()}
+    else:
+        titles = {s.key: (s.title, s.follows_record) for s in SECTIONS[r.kind]}
+    return [
+        DeskReportSection(key=key, title=title, text=texts[key], from_record=follows and bool(texts[key]) and key not in r.texts)
+        for key, (title, follows) in titles.items()]

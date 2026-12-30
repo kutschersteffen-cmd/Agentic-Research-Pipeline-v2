@@ -59802,6 +59802,32 @@
       ],
       "title": "Due"
      },
+     "eligible_items": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eligible Items"
+     },
+     "rhythms": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/PartRhythm"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rhythms"
+     },
      "sections": {
       "default": [],
       "items": {
@@ -59862,6 +59888,16 @@
       },
       "title": "Case Studies",
       "type": "array"
+     },
+     "code": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CodeView"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "due": {
       "anyOf": [
@@ -59963,6 +59999,7 @@
      "figures",
      "case_studies",
      "voice",
+     "code",
      "authors",
      "sent_back",
      "approved_by",
@@ -60114,6 +60151,17 @@
       "title": "Open Points",
       "type": "integer"
      },
+     "signed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signed"
+     },
      "state": {
       "enum": [
        "draft",
@@ -60141,9 +60189,53 @@
      "due",
      "state",
      "open_points",
-     "authors"
+     "authors",
+     "signed"
     ],
     "title": "ReportLine",
+    "type": "object"
+   },
+   "ReportSignatureIn": {
+    "properties": {
+     "approved_on": {
+      "format": "date",
+      "title": "Approved On",
+      "type": "string"
+     },
+     "body": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Body",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "Chair",
+       "Chief Executive",
+       "Chief Investment Officer"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "body",
+     "approved_on",
+     "name",
+     "role",
+     "version"
+    ],
+    "title": "ReportSignatureIn",
     "type": "object"
    },
    "SectionText": {
@@ -60640,6 +60732,270 @@
      "text"
     ],
     "title": "WaitingLine",
+    "type": "object"
+   },
+   "CodeGroup": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "parts": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "short": {
+      "title": "Short",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "title",
+     "short",
+     "parts"
+    ],
+    "title": "CodeGroup",
+    "type": "object"
+   },
+   "CodePart": {
+    "properties": {
+     "follows_record": {
+      "title": "Follows Record",
+      "type": "boolean"
+     },
+     "kept": {
+      "title": "Kept",
+      "type": "boolean"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LastText"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "rhythm": {
+      "enum": [
+       "yearly",
+       "on_change"
+      ],
+      "title": "Rhythm",
+      "type": "string"
+     },
+     "same_pct": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Same Pct"
+     },
+     "segments": {
+      "items": {
+       "$ref": "#/components/schemas/Segment"
+      },
+      "title": "Segments",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "title",
+     "question",
+     "rhythm",
+     "follows_record",
+     "kept",
+     "last",
+     "segments",
+     "same_pct"
+    ],
+    "title": "CodePart",
+    "type": "object"
+   },
+   "CodeView": {
+    "description": "What the page shows of a report under the UK Code beside its texts.",
+    "properties": {
+     "eligible_items": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eligible Items"
+     },
+     "parts": {
+      "items": {
+       "$ref": "#/components/schemas/CodePart"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/CodeGroup"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "signature": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Signature"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "sections",
+     "parts",
+     "eligible_items",
+     "signature"
+    ],
+    "title": "CodeView",
+    "type": "object"
+   },
+   "LastText": {
+    "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "source"
+    ],
+    "title": "LastText",
+    "type": "object"
+   },
+   "PartRhythm": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "rhythm": {
+      "enum": [
+       "yearly",
+       "on_change"
+      ],
+      "title": "Rhythm",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "rhythm"
+    ],
+    "title": "PartRhythm",
+    "type": "object"
+   },
+   "Segment": {
+    "properties": {
+     "change": {
+      "enum": [
+       "kept",
+       "added",
+       "removed"
+      ],
+      "title": "Change",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "change"
+    ],
+    "title": "Segment",
+    "type": "object"
+   },
+   "Signature": {
+    "properties": {
+     "approved_on": {
+      "format": "date",
+      "title": "Approved On",
+      "type": "string"
+     },
+     "body": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Body",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "Chair",
+       "Chief Executive",
+       "Chief Investment Officer"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "body",
+     "approved_on",
+     "name",
+     "role"
+    ],
+    "title": "Signature",
     "type": "object"
    },
    "GapIn": {
@@ -111620,6 +111976,58 @@
      }
     },
     "summary": "Send Report Back",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/sign": {
+   "post": {
+    "operationId": "sign_report_api_engagement_desk_reports__report_id__sign_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReportSignatureIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Sign Report",
     "tags": [
      "engagement"
     ]

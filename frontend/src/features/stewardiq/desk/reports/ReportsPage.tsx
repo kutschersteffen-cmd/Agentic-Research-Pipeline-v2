@@ -13,7 +13,7 @@ function Listed() {
 
 function One({ id }: { id: string }) {
   const report = useReport(id);
-  return report.data ? <ReportPage report={report.data} /> : <Waiting query={report} />;
+  return report.data ? <ReportPage key={report.data.id} report={report.data} /> : <Waiting query={report} />;
 }
 
 /** `#/stewardiq/reports/reports[/new|/<id>]` (spec engagement-desk, slice 8). */
