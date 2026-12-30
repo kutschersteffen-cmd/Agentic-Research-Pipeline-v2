@@ -10,11 +10,18 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
+from arp.api.deps import get_run_store, settings_dep
 from arp.api.routers.engagement_desk import DeskUser
 from arp.api.routers.standard_reports import MEDIA, released_file
+from arp.api.run_scheduling import schedule_job
+from arp.config import Settings
+from arp.core.errors import NotConfigured
+from arp.db.runs import RunStore
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.desk.engagements import today
 from arp.domains.stewardiq.desk.reports import ChangedReport, DeskReport, NewReport, ReportLine, Reports, ReportSignatureIn
+from arp.job_runtime.job_manager import JobManager
+from arp.llm.factory import build_llm_client
 from arp.reporting.standard.content import prepare
 from arp.reporting.standard.engagement_report import engagement_report
 from arp.reporting.standard.voice_influence import voice_influence
@@ -73,6 +80,29 @@ def send_report_for_reading(report_id: str, body: SeenReport, reports: ReportsDe
 @router.post(f"{ONE}/approve")
 def approve_report(report_id: str, body: SeenReport, reports: ReportsDep, user: UserDep) -> DeskReport:
     return reports.approve(report_id, body.version, user.name, user.role, user.approves_own)
+
+
+@router.post(f"{ONE}/draft")
+def draft_report(
+    report_id: str, body: SeenReport, reports: ReportsDep, user: UserDep, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+) -> DeskReport:
+    """ARP writes what is open or unchecked; `code.drafting` says how far it is."""
+    try:
+        build_llm_client(settings)
+    except NotConfigured:
+        raise NotConfigured("No model is set up, so ARP cannot write a draft.") from None
+
+    def start() -> str:
+        return schedule_job(
+            "report_draft", create_fn=lambda: JobManager(run_store).create_run("report_draft", {"report_id": report_id}, 0).run_id, settings=settings,
+            run_store=run_store, started_by=user, params={"report_id": report_id, "holdings": "holdings_reader" in user.roles})
+
+    return reports.draft(report_id, body.version, user.name, start)
+
+
+@router.post(f"{ONE}/draft/stop")
+def stop_report_draft(report_id: str, reports: ReportsDep, run_store: RunStore = Depends(get_run_store)) -> DeskReport:
+    return reports.stop(report_id, JobManager(run_store).mark_cancelled)
 
 
 @router.post(f"{ONE}/sign")

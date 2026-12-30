@@ -15,6 +15,7 @@ class SectionKind(NamedTuple):
     question: str  # asked while the section has no text
     follows_record: bool = False  # filled from the record until a person writes something else
     rhythm: Rhythm = "yearly"
+    by_person: bool = False  # no document knows it: ARP never drafts it
 
 
 class CodeSection(NamedTuple):
@@ -32,7 +33,7 @@ _NEXT = SectionKind("next", "What comes next", "Which steps and promises are ope
 UK_CODE = (
     CodeSection("intro", "Introduction", "Introduction", (
         SectionKind("glance", "The year at a glance", "What did the year look like in figures?", True),
-        SectionKind("assets", "Assets under management", "How much do we manage, split by asset class, region and type of client?"),
+        SectionKind("assets", "Assets under management", "How much do we manage, split by asset class, region and type of client?", by_person=True),
         SectionKind("ai_use", "How AI was used", "How was AI used in stewardship and for this report?", True))),
     CodeSection("a", "A: Organisation, beliefs and approach", "A Organisation", (
         SectionKind("approach", "Approach and beliefs", "What is our purpose, what do we believe, and what is stewardship for us?", rhythm="on_change"),
@@ -62,7 +63,7 @@ UK_CODE = (
         SectionKind("principle_4", "How we voted", "How did we use our votes?", True),
         SectionKind("no_vote", "When we do not vote", "When do we not vote, and what about lent shares?", rhythm="on_change"),
         SectionKind("eligible", "Share of all possible votes", "On how many items could we have voted in the year?", True),
-        SectionKind("key_votes", "Results of the key votes", "Which votes mattered most, how did we vote, and how did they end?"))),
+        SectionKind("key_votes", "Results of the key votes", "Which votes mattered most, how did we vote, and how did they end?", by_person=True))),
     CodeSection("p5", "Principle 5: External managers", "5 External managers", (
         SectionKind("principle_5", "Use of external managers", "How do we choose and oversee external managers?", rhythm="on_change"),)),
     CodeSection("p6", "Principle 6: Service providers", "6 Service providers", (

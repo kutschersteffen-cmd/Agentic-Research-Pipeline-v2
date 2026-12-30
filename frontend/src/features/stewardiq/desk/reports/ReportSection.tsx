@@ -18,19 +18,20 @@ export function ReportSection({ report, section, change, drafts, mayChange, part
   const draft = drafts.texts[section.key] ?? null;
   const setDraft = (text: string | null) => drafts.set(section.key, text);
   const store = (text: string) => change.mutate(() => send.change(report, { sections: [{ key: section.key, text }] }), { onSuccess: () => setDraft(null) });
-  const writing = mayChange && (draft !== null || !!point);
+  const open = !!point && !section.text; // a text ARP wrote has a point too, but there is something to read
+  const writing = mayChange && (draft !== null || open);
   const Title = part ? "h4" : "h3";
   return (
     <section>
       <div className="dk-head"><Title>{section.title}</Title>{part?.beside}{mayChange && !writing && <button type="button" className="link-button" aria-label={`Edit ${section.title}`} onClick={() => setDraft(section.text)}>Edit</button>}</div>
       {point && <p className="dk-amber">{point.question}</p>}
       {writing && point?.proposal && <div className="dk-proposal"><small>From the record as it is today</small><p>{point.proposal}</p><button type="button" className="wg-button" disabled={change.isPending} onClick={() => store(point.proposal!)}>Use the record</button></div>}
-      {point && draft === null && part?.asks ? part.asks : writing ? (
+      {open && draft === null && part?.asks ? part.asks : writing ? (
         <form onSubmit={(e) => { e.preventDefault(); store(draft ?? ""); }}>
-          <textarea rows={part && section.text ? 8 : 4} required={!!point} aria-label={section.title} value={draft ?? ""} onChange={(e) => setDraft(e.target.value)} />
+          <textarea rows={part && section.text ? 8 : 4} required={open} aria-label={section.title} value={draft ?? ""} onChange={(e) => setDraft(e.target.value)} />
           <span className="wg-actions">
             <button type="submit" className="wg-button" disabled={change.isPending}><Icon name="Save" />Save</button>
-            {!point && <button type="button" className="wg-button" onClick={() => setDraft(null)}>Cancel</button>}
+            {!open && <button type="button" className="wg-button" onClick={() => setDraft(null)}>Cancel</button>}
           </span>
         </form>
       ) : <p className="dk-text">{section.text}</p>}

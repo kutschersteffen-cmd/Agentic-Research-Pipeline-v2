@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { detailOf } from "../../../../lib/board";
 import { dayMonth } from "../../../../lib/issuer360";
 import { useMe } from "../../../../lib/reviewer";
@@ -15,6 +15,8 @@ import { ReportSection, type Change } from "./ReportSection";
 import { SignForm } from "./SignForm";
 import { useDrafts } from "./useDrafts";
 import { VoiceContent } from "./VoiceContent";
+import { Drafting } from "./Drafting";
+import { Sources } from "./Sources";
 import { Icon } from "../../../../components/Icon";
 
 function SendBack({ report, change, onDone }: { report: Report; change: Change; onDone: () => void }) {
@@ -36,19 +38,22 @@ function NextStep({ report, change, mayChange }: { report: Report; change: Chang
   const [signing, setSigning] = useState(false);
   const signature = report.code?.signature;
   const open = report.open_points.length;
+  const drafted = report.code?.parts.some((p) => p.sources.length > 0); // ARP wrote before
+  const mayDraft = mayChange && report.code && report.state === "draft" && open > 0;
   const mayApprove = me?.role === "approver" && !(second && needsOther(me, report.authors));
   if (sendingBack) return <SendBack report={report} change={change} onDone={() => setSendingBack(false)} />;
   if (signing) return <SignForm report={report} change={change} onDone={() => setSigning(false)} />;
   const line = signature ? `Signed by ${signature.name}, ${signature.role}` : report.state === "approved" ? `Approved by ${report.approved_by} on ${dayMonth(report.approved_at!)}` : report.state === "in_review" ? "Being read" : open ? pointsOpen(open) : "No open points";
   const note = signature ? `Approved by ${signature.body} on ${dayMonth(signature.approved_on)}. Texts, figures and case studies stay as they were read.` : report.state === "approved" ? report.voice ? "Levels, classes and sources stay as they were read." : "Texts, figures and case studies stay as they were read."
-    : report.state === "in_review" ? (mayApprove ? null : second ? "An approver who did not write it approves it." : "An approver approves it.") : report.sent_back ? `Sent back: ${report.sent_back}` : report.voice && "Everything comes from the record and is kept up to date until the report is sent for reading.";
+    : report.state === "in_review" ? (mayApprove ? null : second ? "An approver who did not write it approves it." : "An approver approves it.") : report.sent_back ? `Sent back: ${report.sent_back}` : mayDraft && !drafted ? "ARP can write the draft from your sources. You check every text." : report.voice && "Everything comes from the record and is kept up to date until the report is sent for reading.";
   const run = (call: () => Promise<Report>) => change.mutate(call);
   return (
     <div className="dk-next">
       <p><b className={open && report.state === "draft" ? "dk-amber" : undefined}>{line}</b>{note && <small>{note}</small>}</p>
       {mayChange && (
         <span className="wg-actions">
-          {report.state === "draft" && <button type="button" className="btn-primary" disabled={open > 0 || change.isPending} onClick={() => run(() => send.forReading(report))}><Icon name="Send" />Send for reading</button>}
+          {mayDraft && <button type="button" className={drafted ? "wg-button" : "btn-primary"} disabled={change.isPending} onClick={() => run(() => send.draft(report))}><Icon name="Edit" />{drafted ? "Draft again" : "Draft the whole report"}</button>}
+          {report.state === "draft" && <button type="button" className={mayDraft && !drafted ? "wg-button" : "btn-primary"} disabled={open > 0 || change.isPending} onClick={() => run(() => send.forReading(report))}><Icon name="Send" />Send for reading</button>}
           {report.state === "in_review" && <button type="button" className="wg-button" onClick={() => setSendingBack(true)}>Send back</button>}
           {report.state === "in_review" && mayApprove && <button type="button" className="btn-primary" disabled={change.isPending} onClick={() => run(() => send.approval(report))}><Icon name="Approve" />Approve</button>}
           {report.state === "approved" && report.code && !signature && me?.role === "approver" && <button type="button" className="btn-primary" onClick={() => setSigning(true)}><Icon name="Approve" />Record the signature</button>}
@@ -92,12 +97,17 @@ function Delete({ report }: { report: Report }) {
   );
 }
 
+const VIEWS = { report: "Report", sources: "Sources" };
+
 /** One report from draft to approved: what comes next on top, then the report as it will read. */
 export function ReportPage({ report }: { report: Report }) {
   const change = useReportChange(report.id);
   const drafts = useDrafts();
   const mayChange = useMe()?.role !== "viewer";
-  const drafting = mayChange && report.state === "draft";
+  const writing = report.code?.drafting;
+  const drafting = mayChange && report.state === "draft" && !writing;
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") === "sources" ? "sources" : "report";
   const record = (
     <>
       <section>
@@ -114,10 +124,12 @@ export function ReportPage({ report }: { report: Report }) {
         <div><h2 className="dk-goal">{report.title}</h2><p className="muted">For {report.code ? `the ${report.audience}, one document` : report.audience}{!drafting && report.due ? `, due ${dayMonth(report.due)}` : ""}</p></div>
         <Download report={report} />
       </div>
-      <NextStep report={report} change={change} mayChange={mayChange} />
+      {writing ? <Drafting report={report} drafting={writing} change={change} mayChange={mayChange} /> : <NextStep report={report} change={change} mayChange={mayChange} />}
+      {report.code?.draft_failed && <p className="error-text" role="alert">The draft could not be written. Try again.</p>}
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       {drafting && <Due report={report} change={change} />}
-      {report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
+      {report.code && <Switch label="View" options={VIEWS} value={view} onChange={(v) => setParams(v === "report" ? {} : { view: v }, { replace: true })} />}
+      {report.code && view === "sources" ? <Sources report={report} mayChange={drafting} /> : report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
       {report.voice ? <VoiceContent voice={report.voice} year={report.year} /> : !report.code && record}
       {drafting && <Delete report={report} />}
     </div>

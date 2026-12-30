@@ -61,7 +61,7 @@ export const pageColor = (page: string): string | undefined => PAGE_HUES.has(pag
 /** The kind of a run, by its type. */
 export const RUN_ICONS: Partial<Record<string, IconName>> = {
   extraction: "Source", discovery: "Search", theme: "Theme", emerging_themes: "Theme", transition_plan: "Transition", transition_barrier_refresh: "Exclude",
-  transition_barrier_derivation: "Exclude", taxonomy_research: "Standard", authority_taxonomy: "Standard", identity: "Company", rfp: "Letter", calibration: "Check",
+  transition_barrier_derivation: "Exclude", taxonomy_research: "Standard", authority_taxonomy: "Standard", identity: "Company", rfp: "Letter", report_draft: "Letter", calibration: "Check",
 };
 
 /** What a task of the Inbox is about, by the start of its id (backend `arp/api/inbox/`). */

@@ -308,6 +308,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/engagement/desk/report-documents": {
+    "flat": true,
+    "max_sql": 3
+  },
   "GET /api/engagement/desk/reports": {
     "flat": true,
     "max_sql": 1
