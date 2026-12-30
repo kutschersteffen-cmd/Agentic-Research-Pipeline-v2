@@ -60545,6 +60545,10 @@
    },
    "CodePart": {
     "properties": {
+     "follows_record": {
+      "title": "Follows Record",
+      "type": "boolean"
+     },
      "kept": {
       "title": "Kept",
       "type": "boolean"
@@ -60603,6 +60607,7 @@
      "title",
      "question",
      "rhythm",
+     "follows_record",
      "kept",
      "last",
      "segments",

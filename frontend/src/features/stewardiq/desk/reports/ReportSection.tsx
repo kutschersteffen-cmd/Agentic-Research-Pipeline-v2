@@ -1,20 +1,22 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Icon } from "../../../../components/Icon";
 import type { S } from "../../../../types";
 import { send, type useReportChange } from "./api";
 import type { Report } from "./reports";
+import type { Drafts } from "./useDrafts";
 
 export type Change = ReturnType<typeof useReportChange>;
 type Props = {
-  report: Report; section: S["DeskReportSection"]; change: Change; mayChange: boolean;
+  report: Report; section: S["DeskReportSection"]; change: Change; drafts: Drafts; mayChange: boolean;
   /** Inside a section of the UK Code: a smaller title, with what stands beside it and below its text; `asks` is the form an open part shows instead of the text field. */
   part?: { beside: ReactNode; below: ReactNode; asks?: ReactNode };
 };
 
 /** One section: its text, or while it is open the question, what the record proposes, and a field to write in. */
-export function ReportSection({ report, section, change, mayChange, part }: Props) {
+export function ReportSection({ report, section, change, drafts, mayChange, part }: Props) {
   const point = report.open_points.find((p) => p.section === section.key);
-  const [draft, setDraft] = useState<string | null>(null);
+  const draft = drafts.texts[section.key] ?? null;
+  const setDraft = (text: string | null) => drafts.set(section.key, text);
   const store = (text: string) => change.mutate(() => send.change(report, { sections: [{ key: section.key, text }] }), { onSuccess: () => setDraft(null) });
   const writing = mayChange && (draft !== null || !!point);
   const Title = part ? "h4" : "h3";

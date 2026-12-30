@@ -4,12 +4,14 @@ of our own funds, the engagements of the year and what a person entered. No mode
 from __future__ import annotations
 
 from arp.db.session import transaction
+from arp.db.table_versions import kept
 from arp.domains.stewardiq.desk.report_record import ReportFigures
 from arp.domains.stewardiq.vote_stats import OwnVotes, own_votes
 
 NO_AI = "No text of this report was drafted with AI."
 
 
+@kept
 def votes_of(dsn: str, year: int) -> OwnVotes:
     with transaction(dsn) as session:
         return own_votes(session, year)

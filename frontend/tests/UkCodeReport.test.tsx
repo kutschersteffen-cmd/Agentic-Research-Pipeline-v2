@@ -10,7 +10,7 @@ import { lastName, partState, stateText, type CodePart, type Report } from "../s
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const LAST = { text: "Our approach.", source: "UK Stewardship Code 2025", page: null };
-const part = (key: string, title: string, more: Partial<CodePart> = {}): CodePart => ({ key, title, question: `${title}?`, rhythm: "on_change", kept: false, last: null, segments: [], same_pct: null, ...more });
+const part = (key: string, title: string, more: Partial<CodePart> = {}): CodePart => ({ key, title, question: `${title}?`, rhythm: "on_change", follows_record: false, kept: false, last: null, segments: [], same_pct: null, ...more });
 const REPORT = {
   id: "r1", version: 4, kind: "uk_code", year: 2026, title: "UK Stewardship Code 2026", audience: "Financial Reporting Council", due: "2027-04-30", state: "draft", authors: ["ana"], sent_back: null, approved_by: null, approved_at: null,
   open_points: [{ section: "clients", question: "Who are our clients?" }, { section: "eligible", question: "On how many items could we have voted in the year?" }], case_studies: [],
@@ -18,7 +18,7 @@ const REPORT = {
   sections: [{ key: "approach", title: "Approach and beliefs", text: "Our new approach.", from_record: false }, { key: "clients", title: "Clients", text: "", from_record: false }, { key: "eligible", title: "Share of all possible votes", text: "", from_record: false }],
   code: {
     sections: [{ key: "a", title: "A: Organisation, beliefs and approach", short: "A Organisation", parts: ["approach", "clients"] }, { key: "p4", title: "Principle 4: Rights and responsibilities", short: "4 Voting rights", parts: ["eligible"] }],
-    parts: [part("approach", "Approach and beliefs", { last: LAST, same_pct: 67, segments: [{ text: "Our", change: "kept" }, { text: "new", change: "added" }, { text: "approach.", change: "kept" }] }), part("clients", "Clients"), part("eligible", "Share of all possible votes", { rhythm: "yearly" })],
+    parts: [part("approach", "Approach and beliefs", { last: LAST, same_pct: 67, segments: [{ text: "Our", change: "kept" }, { text: "new", change: "added" }, { text: "approach.", change: "kept" }] }), part("clients", "Clients"), part("eligible", "Share of all possible votes", { rhythm: "yearly", follows_record: true })],
     eligible_items: null, signature: null,
   },
 } as unknown as Report;
@@ -59,6 +59,16 @@ describe("the report under the UK Stewardship Code", () => {
     open();
     fireEvent.change(await screen.findByLabelText("Approach and beliefs: how often it is written"), { target: { value: "yearly" } });
     await waitFor(() => expect(sent[0]?.body).toEqual({ version: 4, sections: [], rhythms: [{ key: "approach", rhythm: "yearly" }] }));
+  });
+  it("keeps what is typed while another section is read, until a last text is taken over", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Approach and beliefs" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Approach and beliefs" }), { target: { value: "Half a sentence" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /^4 Voting rights/ })[0]);
+    await screen.findByRole("heading", { name: "Share of all possible votes" });
+    expect(screen.queryByLabelText("Share of all possible votes: how often it is written")).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /^A Organisation/ })[0]);
+    expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Approach and beliefs" })).value).toBe("Half a sentence");
   });
   it("asks for the number of possible votes and for no sentence", async () => {
     open("?section=p4");

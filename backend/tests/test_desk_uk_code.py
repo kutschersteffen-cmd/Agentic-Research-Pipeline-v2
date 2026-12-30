@@ -103,6 +103,18 @@ def test_what_the_last_report_said_is_kept_or_shown_beside(db, api):  # noqa: F8
 
 
 @needs_pg
+def test_what_follows_the_record_never_takes_last_years_figures(db, api):  # noqa: F811
+    _own_votes(db)
+    old = api("POST", "/reports", 201, json={"kind": "uk_code", "year": Y0 - 1})
+    _approved(api, _write(api, old, eligible_items=70, sections=[{"key": "glance", "text": "We met Company X."}]))
+    report = _new(api)
+    assert (_text(report, "eligible"), _part(report, "eligible")["last"]["text"][:9]) == ("", "We voted ")
+    refused = _write(api, report, 422, rhythms=[{"key": "eligible", "rhythm": "on_change"}])
+    assert refused == {"detail": "Share of all possible votes follows the record, so it is written every year."}
+    assert [p["key"] for p in report["code"]["parts"] if p["follows_record"]] == ["glance", "ai_use", "principle_3", "principle_4", "eligible"]
+
+
+@needs_pg
 def test_a_kept_text_names_no_company_that_took_back_its_yes(db, api, one, x):  # noqa: F811
     _name(db, one.id, "named", released="named")
     _last_year(api, approach="We met Company X.")

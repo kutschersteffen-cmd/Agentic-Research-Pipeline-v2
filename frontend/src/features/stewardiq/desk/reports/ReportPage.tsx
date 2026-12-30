@@ -13,6 +13,7 @@ import { CodeReport } from "./CodeReport";
 import { figureRows, formatsOf, pointsOpen, reportPath, REPORTS, type Format, type Report } from "./reports";
 import { ReportSection, type Change } from "./ReportSection";
 import { SignForm } from "./SignForm";
+import { useDrafts } from "./useDrafts";
 import { VoiceContent } from "./VoiceContent";
 import { Icon } from "../../../../components/Icon";
 
@@ -94,6 +95,7 @@ function Delete({ report }: { report: Report }) {
 /** One report from draft to approved: what comes next on top, then the report as it will read. */
 export function ReportPage({ report }: { report: Report }) {
   const change = useReportChange(report.id);
+  const drafts = useDrafts();
   const mayChange = useMe()?.role !== "viewer";
   const drafting = mayChange && report.state === "draft";
   const record = (
@@ -115,7 +117,7 @@ export function ReportPage({ report }: { report: Report }) {
       <NextStep report={report} change={change} mayChange={mayChange} />
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       {drafting && <Due report={report} change={change} />}
-      {report.code ? <CodeReport report={report} code={report.code} change={change} mayChange={drafting} engagement={record} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} mayChange={drafting} />)}
+      {report.code ? <CodeReport report={report} code={report.code} change={change} drafts={drafts} mayChange={drafting} engagement={record} /> : report.sections.map((s) => <ReportSection key={s.key} report={report} section={s} change={change} drafts={drafts} mayChange={drafting} />)}
       {report.voice ? <VoiceContent voice={report.voice} year={report.year} /> : !report.code && record}
       {drafting && <Delete report={report} />}
     </div>

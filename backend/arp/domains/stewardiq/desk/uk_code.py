@@ -40,9 +40,10 @@ class StoredCode(BaseModel):
         return self.rhythms.get(key, PARTS[key].rhythm)
 
     def kept_text(self, key: str) -> str | None:
-        """What stood in the last report, for a part that only changes when something changed."""
+        """What stood in the last report, for a part that only changes when something changed. A part that follows the record
+        never keeps it: last year's figures are not this year's."""
         last = self.last_texts.get(key)
-        return last.text if last and self.rhythm(key) == "on_change" else None
+        return last.text if last and not PARTS[key].follows_record and self.rhythm(key) == "on_change" else None
 
 
 class PartRhythm(BaseModel):
@@ -67,6 +68,7 @@ class CodePart(BaseModel):
     title: str
     question: str
     rhythm: Rhythm
+    follows_record: bool  # written from the record of the year, so it has no rhythm to choose
     kept: bool  # its text is the last one, unchanged
     last: LastText | None
     segments: list[Segment]  # the last text and this one, word by word; empty without both
@@ -94,6 +96,8 @@ def started_from(earlier: tuple[str, dict[str, str], StoredCode | None] | None) 
 def with_rhythms(code: StoredCode, chosen: list[PartRhythm]) -> StoredCode:
     if unknown := {c.key for c in chosen} - PARTS.keys():
         raise DeskError(422, f"This report has no section {min(unknown)}.")
+    if bound := [c.key for c in chosen if PARTS[c.key].follows_record]:
+        raise DeskError(422, f"{PARTS[bound[0]].title} follows the record, so it is written every year.")
     return code.model_copy(update={"rhythms": {**code.rhythms, **{c.key: c.rhythm for c in chosen}}})
 
 
@@ -106,5 +110,6 @@ def _part(code: StoredCode, key: str, text: str) -> CodePart:
     last = code.last_texts.get(key)
     segments, same = compare(last.text, text) if last and text else ([], None)
     return CodePart(
-        key=key, title=PARTS[key].title, question=PARTS[key].question, rhythm=code.rhythm(key), kept=bool(last) and text == last.text,
+        key=key, title=PARTS[key].title, question=PARTS[key].question, rhythm=code.rhythm(key), follows_record=PARTS[key].follows_record,
+        kept=bool(last) and text == last.text,
         last=last, segments=segments, same_pct=same)

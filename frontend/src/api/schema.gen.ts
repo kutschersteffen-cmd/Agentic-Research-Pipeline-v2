@@ -37186,6 +37186,8 @@ export interface components {
         };
         /** CodePart */
         CodePart: {
+            /** Follows Record */
+            follows_record: boolean;
             /** Kept */
             kept: boolean;
             /** Key */

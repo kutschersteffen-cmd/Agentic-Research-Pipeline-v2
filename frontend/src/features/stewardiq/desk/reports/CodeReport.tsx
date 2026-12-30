@@ -6,8 +6,9 @@ import { send } from "./api";
 import { LastAnswer } from "./LastAnswer";
 import { ReportSection, type Change } from "./ReportSection";
 import { lastName, partState, RHYTHMS, type Code, type CodePart, type Report } from "./reports";
+import type { Drafts } from "./useDrafts";
 
-type Props = { report: Report; code: Code; change: Change; mayChange: boolean; engagement: ReactNode };
+type Props = { report: Report; code: Code; change: Change; drafts: Drafts; mayChange: boolean; engagement: ReactNode };
 type Section = S["DeskReportSection"];
 
 function Rhythm({ part, report, change, mayChange }: { part: CodePart; report: Report; change: Change; mayChange: boolean }) {
@@ -32,9 +33,9 @@ function EligibleItems({ report, code, change }: { report: Report; code: Code; c
 }
 
 function Part({ part, section, onLast, ...rest }: Omit<Props, "engagement"> & { part: CodePart; section: Section; onLast: () => void }) {
-  const { report, code, change, mayChange } = rest;
+  const { report, code, change, drafts, mayChange } = rest;
   const state = partState(part, section.text, section.from_record);
-  const beside = <Rhythm part={part} report={report} change={change} mayChange={mayChange} />;
+  const beside = !part.follows_record && <Rhythm part={part} report={report} change={change} mayChange={mayChange} />;
   const number = part.key === "eligible" && mayChange ? <EligibleItems report={report} code={code} change={change} /> : undefined;
   const below = (
     <>
@@ -42,12 +43,12 @@ function Part({ part, section, onLast, ...rest }: Omit<Props, "engagement"> & { 
       {part.last && <p className="uk-state">{state && <span>{state}</span>}<button type="button" className="link-button" onClick={onLast} aria-label={`${lastName(part.last.source)}: ${part.title}`}>{lastName(part.last.source)}</button></p>}
     </>
   );
-  return <ReportSection report={report} section={section} change={change} mayChange={mayChange} part={{ beside, below, asks: number }} />;
+  return <ReportSection report={report} section={section} change={change} drafts={drafts} mayChange={mayChange} part={{ beside, below, asks: number }} />;
 }
 
 /** The report under the UK Stewardship Code: its sections at the left, one of them open (spec uk-stewardship-report). */
 export function CodeReport({ engagement, ...props }: Props) {
-  const { report, code, change, mayChange } = props;
+  const { report, code, change, drafts, mayChange } = props;
   const [params, setParams] = useSearchParams();
   const [beside, setBeside] = useState<string | null>(null);
   const at = Math.max(code.sections.findIndex((s) => s.key === params.get("section")), 0);
@@ -56,6 +57,12 @@ export function CodeReport({ engagement, ...props }: Props) {
   useEffect(() => { // on a phone the sections are one row that scrolls: keep the open one in view
     const row = nav.current, current = row?.querySelector<HTMLElement>("[aria-current]");
     if (row && current) row.scrollLeft = current.offsetLeft - row.offsetLeft - 40;
+  }, [at]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(at);
+  useEffect(() => { // the next section starts at its heading, however far down the last one was read
+    if (shown.current !== at) heading.current?.scrollIntoView?.({ block: "start" });
+    shown.current = at;
   }, [at]);
   const open = (key: string) => { setBeside(null); setParams({ section: key }, { replace: true }); };
   const waits = (s: Code["sections"][number]) => report.open_points.some((p) => s.parts.includes(p.section) || (s.key === "p3" && p.section === "case_studies"));
@@ -68,7 +75,7 @@ export function CodeReport({ engagement, ...props }: Props) {
         {code.sections.map((s) => <button key={s.key} type="button" aria-current={s === section ? "true" : undefined} onClick={() => open(s.key)}><span>{s.short}</span>{waits(s) && <i className="uk-open"><span className="visually-hidden">open points</span></i>}</button>)}
       </nav>
       <div className="uk-section" key={section.key}>
-        <h3>{section.title}</h3>
+        <h3 ref={heading}>{section.title}</h3>
         {section.parts.map((key) => <Part key={key} {...props} part={part(key)} section={text(key)} onLast={() => setBeside(key)} />)}
         {section.key === "p3" && engagement}
         <div className="uk-turn">
@@ -77,7 +84,7 @@ export function CodeReport({ engagement, ...props }: Props) {
         </div>
       </div>
       {beside && part(beside).last && <LastAnswer part={part(beside)} last={part(beside).last!} onClose={() => setBeside(null)} busy={change.isPending}
-        onTake={mayChange && !part(beside).kept ? (words) => change.mutate(() => send.change(report, { sections: [{ key: beside, text: words }] })) : null} />}
+        onTake={mayChange && !part(beside).kept ? (words) => change.mutate(() => send.change(report, { sections: [{ key: beside, text: words }] }), { onSuccess: () => drafts.set(beside, null) }) : null} />}
     </div>
   );
 }
