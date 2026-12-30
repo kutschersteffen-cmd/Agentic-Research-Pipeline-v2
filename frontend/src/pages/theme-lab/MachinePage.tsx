@@ -76,7 +76,7 @@ function Machine({ theme }: { theme: ThemeState }) {
         <HoldButton disabled={accept.isPending || !graph.data || graph.isPlaceholderData} aria-busy={accept.isPending} onHold={() => accept.mutate(undefined)}>Approve theme</HoldButton>
       </>}
       {schemaWaits && me?.role === "approver" && <button type="button" disabled={approveValues.isPending} aria-busy={approveValues.isPending} onClick={() => approveValues.mutate(undefined)}>Approve schema</button>}
-      {approved && !schemaWaits && <a className="button-link" href={companiesHref(ref)}>Next: Companies</a>}
+      {approved && <a className={schemaWaits ? "button-link secondary" : "button-link"} href={companiesHref(ref)}>Next: Companies</a>}
     </>}>
       <Failure of={graph.error ?? step.error ?? accept.error ?? approveValues.error} />
       {schemaWaits && (

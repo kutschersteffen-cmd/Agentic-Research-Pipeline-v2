@@ -610,14 +610,14 @@ describe("Theme Machine, the Schema window", () => {
 describe("Theme Machine, a schema draft that waits for the approval", () => {
   const waiting = () => approved({ schema: { approved_version: null, approved_by: null, approved_at: null, draft_version: 1 }, next_step: "machine", next_text: "The schema is not approved yet." });
   const draft = { schema_id: "sch_t1_v1", version: 1, fields: [] };
-  it("lets an approver release the draft and keeps the way to Companies shut until then", async () => {
+  it("lets an approver release the draft; the way to Companies stays open (AC-42)", async () => {
     asApprover();
     answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
     answers[`GET ${T}/schema-draft`] = { schema: draft };
     answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = draft;
     open("#/rdLab/machine/t1/1");
     expect(await screen.findByText(/It is not approved yet/)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Next: Companies" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Next: Companies" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
     await press("Approve schema");
     expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draft });
