@@ -8,7 +8,7 @@ export type Show = "needs" | "companies" | "all";
 export const needsYou = (r: CompanyRating) => r.decision === "open" || r.rating === "Unclear" || (r.decision === "belongs" && r.rating === "None");
 
 /** Companies the run flagged, decided or not: everything a person has touched or still has to touch. */
-export const isCompany = (r: CompanyRating) => r.decision != null || r.correction != null || r.rating === "Unclear";
+const isCompany = (r: CompanyRating) => r.decision != null || r.correction != null || r.rating === "Unclear";
 
 export const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
   ["needs", "Needs you", needsYou], ["companies", "Companies", isCompany], ["all", "All", () => true],

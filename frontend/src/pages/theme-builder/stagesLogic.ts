@@ -13,7 +13,7 @@ export const same = (a: Choice | null, b: Choice) => a?.kind === b.kind && (a.ki
 export const toggled = (a: Choice | null, b: Choice): Choice | null => (same(a, b) ? null : b);
 
 const ORDER: Stage[] = ["filters", "report", "words", "models", "theme"];
-export const STAGE_NAMES: Record<Stage, string> = { filters: "Filters", report: "Report", words: "Search words", models: "Reranker and NLI", theme: "Theme check" };
+const STAGE_NAMES: Record<Stage, string> = { filters: "Filters", report: "Report", words: "Search words", models: "Reranker and NLI", theme: "Theme check" };
 export const OUTCOMES: Outcome[] = ["High", "Medium", "Low", "needs_person"];
 export const OUTCOME_NAMES: Record<Outcome, string> = { High: "Pure play", Medium: "Significant", Low: "Minor", needs_person: "Needs you" };
 export const REASON_NAMES: Record<Reason, string> = {

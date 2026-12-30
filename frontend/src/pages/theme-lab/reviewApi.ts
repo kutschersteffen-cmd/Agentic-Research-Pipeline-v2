@@ -27,7 +27,7 @@ const assign = async (t: ThemeRef, companyId: string, decide: "belongs" | "left_
 export type Verdict = { kind: "approve"; note: string } | { kind: "reject"; note: string } | { kind: "override"; level: Exclude<Tier, "Unclear" | "None">; reason: string };
 
 const UNDONE = "Correction undone";
-export const REJECTED = "Rejected in Review";
+const REJECTED = "Rejected in Review";
 
 /** Records what the person decided on one company and answers what takes it back. A company a person left out is opened first, since a left-out company has no level to correct. */
 export async function decide(t: ThemeRef, row: CompanyRating, verdict: Verdict): Promise<() => Promise<unknown>> {
