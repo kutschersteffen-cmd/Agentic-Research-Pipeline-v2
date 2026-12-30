@@ -15,10 +15,11 @@ def judge(fit: Fit, block: Block, activity: Activity, rules: VerdictRules) -> tu
         return fit.answer, None
     if fit.corrected_by:  # a person read the text; the signals no longer count
         return "unlikely", "high"
-    if fit.entailment is not None and fit.entailment >= rules.nli_threshold:
+    reads_score = rules.nli_threshold is not None
+    if reads_score and fit.entailment is not None and fit.entailment >= rules.nli_threshold:
         return "possible", None
     if any(code.startswith(prefix) for code in block.nace for prefix in activity.related_nace):
         return "possible", None
     text = (block.text or "").casefold()
-    doubts = [any(w.casefold() in text for w in rules.open_wording), fit.entailment is None, not block.nace]
+    doubts = [any(w.casefold() in text for w in rules.open_wording), reads_score and fit.entailment is None, not block.nace]
     return "unlikely", _STEPS[min(sum(doubts), len(_STEPS) - 1)]

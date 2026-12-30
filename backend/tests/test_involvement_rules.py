@@ -20,9 +20,9 @@ BY_ID = {a.id: a for a in RULES.activities}
 GAMBLING = BY_ID["gambling"]
 
 
-def judged(text="We make cars.", nace=("29.10",), entailment: float | None = 0.1, answer="unlikely"):
+def judged(text="We make cars.", nace=("29.10",), entailment: float | None = 0.1, answer="unlikely", threshold: float | None = 0.8):
     block = Block(id="segment-1", kind="segment", text=text, nace=list(nace))
-    return judge(Fit(block="segment-1", activity="gambling", answer=answer, entailment=entailment), block, GAMBLING, RULES)
+    return judge(Fit(block="segment-1", activity="gambling", answer=answer, entailment=entailment), block, GAMBLING, RULES.model_copy(update={"nli_threshold": threshold}))
 
 
 def test_an_unrelated_activity_is_unlikely_with_a_high_level():  # AC-4
@@ -45,6 +45,11 @@ def test_entailment_from_the_threshold_on_makes_it_possible(entailment, expected
 
 def test_a_missing_entailment_score_lowers_the_level_by_one():  # AC-8
     assert judged(entailment=None) == ("unlikely", "medium")
+
+
+@pytest.mark.parametrize("entailment", [0.98, None])
+def test_the_standard_rules_ignore_the_entailment_score(entailment):  # AC-87
+    assert judged(entailment=entailment, threshold=RULES.nli_threshold) == ("unlikely", "high")
 
 
 def test_the_level_never_falls_below_low():
