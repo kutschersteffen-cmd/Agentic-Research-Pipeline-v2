@@ -74,22 +74,25 @@ def _page_texts(session: Session, ids: Collection[UUID]) -> dict[UUID, list[str]
     return texts
 
 
-def _shown(text: str, words: list[str]) -> str:
+def _shown(text: str, words: list[str], near: bool = False) -> str:
     """The text, or if it is long, its first 300 characters, or the 300 that start at the hit with "…" before and after."""
-    if len(text) <= SHOWN_LENGTH or names_hold_word(prepared([text[:SHOWN_LENGTH]]), words):
-        return text if len(text) <= SHOWN_LENGTH else text[:SHOWN_LENGTH] + "…"
-    start = _hit_start(text, words)
+    if len(text) <= SHOWN_LENGTH:
+        return text
+    whole = text[:SHOWN_LENGTH] if text[SHOWN_LENGTH].isspace() else text[:SHOWN_LENGTH].rpartition(" ")[0]  # a word cut at the 300th character is no hit
+    if names_hold_word(prepared([whole]), words, near):
+        return text[:SHOWN_LENGTH] + "…"
+    start = _hit_start(text, words, near)
     end = start + SHOWN_LENGTH
     return ("…" if start else "") + text[start:end] + ("…" if end < len(text) else "")
 
 
-def _hit_start(text: str, words: list[str]) -> int:
+def _hit_start(text: str, words: list[str], near: bool) -> int:
     """Where the first hit starts in the text as it was written: the last place from which a few words on still hold it, by the rule that found it."""
     tokens = [m.span() for m in re.finditer(r"\S+", text)]
-    width = max(len(w.split()) for w in words)  # one more than the words: a word may be hyphenated over a line break
+    width = max(len(w.split()) + (3 if near else 0) for w in words)  # one more than the words: a word may be hyphenated over a line break
 
     def holds(i: int) -> bool:
-        return i < len(tokens) and names_hold_word(prepared([text[tokens[i][0]:tokens[min(i + width, len(tokens) - 1)][1]]]), words)
+        return i < len(tokens) and names_hold_word(prepared([text[tokens[i][0]:tokens[min(i + width, len(tokens) - 1)][1]]]), words, near)
 
     first = next((i for i in range(len(tokens)) if holds(i)), 0)
     while holds(first + 1):
@@ -100,13 +103,13 @@ def _hit_start(text: str, words: list[str]) -> int:
 def _stored_hits(wanted: dict[str, list[str]], texts: list[str], near: bool) -> list[StoredHit]:
     """One entry per activity whose search words a text holds: the first text that does, cut for showing. `wanted` are the words as `prepared` gives them."""
     together = prepared([" ".join(texts)])  # one look at all texts; most companies hold no word at all
-    named = {activity: words for activity, words in wanted.items() if names_hold_word(together, words)}
+    named = {activity: words for activity, words in wanted.items() if names_hold_word(together, words, near)}
     normal = [(text, prepared([text])) for text in texts] if named else []
     found = []
     for activity, words in named.items():
         for text, name in normal:
             if matching := [w for w in words if names_hold_word(name, [w], near)]:
-                found.append(StoredHit(activity_id=activity, text=_shown(text, matching)))
+                found.append(StoredHit(activity_id=activity, text=_shown(text, matching, near)))
                 break
     return found
 

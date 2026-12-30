@@ -137,8 +137,11 @@ def test_an_earlier_result_counts_only_from_a_finished_run_and_a_box_that_is_not
 
 
 def test_a_company_found_by_a_stored_text_has_the_places_in_found_by(standins, run_store):  # AC-5
-    found = results(run_store, known_run(standins, run_store))
+    run_id = known_run(standins, run_store)
+    found = results(run_store, run_id)
     assert [found[c]["found_by"] for c in "BCD"] == [["segments"], ["pages"], ["earlier"]]
+    rated = {r.company_id: r for r in ratings_module.rated_companies(run_store, [run_store.load_manifest(run_id)])}  # and as the company's rating says it
+    assert [rated[c].found_by for c in "BCD"] == [["segments"], ["pages"], ["earlier"]]
 
 
 def test_the_list_asks_for_the_earlier_results_of_the_other_themes_only_and_so_does_the_run(known, monkeypatch):  # AC-17
@@ -175,14 +178,25 @@ def test_a_long_text_is_cut_to_the_300_characters_that_start_at_the_hit():  # AC
 def test_a_long_text_is_cut_where_the_rule_that_found_the_hit_finds_it(text, expected_start):  # AC-37
     words = {"a1": ["electrolyser" if "lyzer" in text else "hydrogen generation" if "generation" in text else "robot"]}
     long = "x " * 200 + text + " " + "y " * 200
-    shown = hits_module._stored_hits(words, [long])[0].text
+    shown = hits_module._stored_hits(words, [long], False)[0].text
     assert shown.startswith("…" + expected_start) and shown.endswith("…") and len(shown) <= 302
 
 
 def test_the_stored_texts_are_looked_at_as_a_whole_first_and_a_word_across_two_texts_is_no_hit():
     two = {"a1": ["hydrogen generation"]}
-    assert hits_module._stored_hits(two, ["Hydrogen", "generation of power"]) == []
-    assert hits_module._stored_hits(two, ["Nothing", "We sell hydrogen generation units."]) == [StoredHit(activity_id="a1", text="We sell hydrogen generation units.")]
+    assert hits_module._stored_hits(two, ["Hydrogen", "generation of power"], False) == []
+    assert hits_module._stored_hits(two, ["Nothing", "We sell hydrogen generation units."], False) == [StoredHit(activity_id="a1", text="We sell hydrogen generation units.")]
+
+
+def test_a_word_cut_by_the_300th_character_is_no_hit_and_words_that_stand_apart_are_a_hit_only_with_near_words():  # AC-37, AC-42
+    cut = "x " * 148 + "Robot" + "ics is a trend. " + "y " * 100 + "We sell a robot arm."  # "Robot" ends at the 300th character
+    shown = hits_module._stored_hits({"a1": ["robot"]}, [cut], False)[0].text
+    assert shown.startswith("…") and "robot arm" in shown
+    apart = {"a1": ["hydrogen generation"]}
+    long = "x " * 200 + "We sell hydrogen based energy generation units. " + "y " * 200
+    assert hits_module._stored_hits(apart, [long], False) == []
+    near = hits_module._stored_hits(apart, [long], True)
+    assert len(near) == 1 and near[0].text.startswith("…hydrogen based energy generation") and len(near[0].text) <= 302
 
 
 def test_a_run_that_was_stopped_goes_on_with_the_places_it_started_with(standins, run_store):  # AC-23
