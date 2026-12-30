@@ -29,7 +29,7 @@ const GROUP = { name: "Industry", choices: ["Energy trading", "Power generation"
 const caseOf = (state: string, over: Partial<CalcCase> = {}): CalcCase => ({ case_id: "k1", company_id: "b", year: 2025, state, author: "Alice", reason: "Checked", body: { values: { ft: { own: 5000000, source: "Report" } } },
   note: null, decided_by: null, result: row("b", { value: 25.2 }), ...over }) as CalcCase;
 
-interface World { role: string; group: unknown; rows: CalcResult[]; cases: CalcCase[]; calls: string[]; me: object; conflict: boolean; draft: unknown }
+interface World { role: string; group: unknown; rows: CalcResult[]; cases: CalcCase[]; calls: string[]; me: object; conflict: boolean; draft: unknown; objects?: boolean }
 
 function stub(over: Partial<World> = {}): World {
   const w: World = { role: "analyst", group: null, rows: [row("a"), row("b")], cases: [], calls: [], me: {}, conflict: false, draft: null, ...over };
@@ -52,7 +52,7 @@ function stub(over: Partial<World> = {}): World {
     if (path === `${P}/calculations/c1/results`) return json({ year: 2025, rows: w.rows });
     if (path === `${P}/calculations/c1/values`)
       return json({ fields: [{ field_id: "ft", name: "Total energy use", year: 2025, values: [
-        { run_id: "r1", item_key: "b/ft", value: 5263457, unit: "MWh", status: "approved", basis: null }, { run_id: "r0", item_key: "b/ft0", value: 5000000, unit: "MWh", status: "approved", basis: null }] }] });
+        { run_id: "r1", item_key: "b/ft", value: 5263457, unit: "MWh", status: "approved", basis: null }, { run_id: "r0", item_key: "b/ft0", value: 5000000, unit: "MWh", status: "approved", basis: null, ...(w.objects ? { object: "Power", answers: { level: "segment" } } : {}) }] }] });
     if (path === `${P}/calculations/c1/cases` && method === "GET") return json({ cases: w.cases });
     if (path === `${P}/calculations/c1/cases` && method === "POST") { w.cases = [caseOf("proposed", { body: JSON.parse(text).body }), ...w.cases]; return json(w.cases[0], 201); }
     if (path.startsWith(`${P}/calculations/c1/cases/`)) return json(caseOf("approved"));
@@ -203,6 +203,7 @@ describe("the case in the panel", () => {
     fireEvent.click(await (await panel()).findByRole("button", { name: "Use it with this note" }));
     w.rows = [row("a"), row("b", { state: "check", reason: B })]; // what the preview answers once the first check is accepted
     expect(await (await panel()).findByText(`Accepted: ${A}`, { exact: false })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector(".calc-panel .calc-state")?.textContent).toContain(B)); // the state line is the check the button below it accepts
     fireEvent.click(await (await panel()).findByRole("button", { name: "Use it with this note" }));
     expect((await panel()).getAllByRole("button", { name: "Undo" })).toHaveLength(2);
     fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Both are fine here" } });
@@ -226,14 +227,36 @@ describe("the case in the panel", () => {
     expect(total.getByText("Beta SE, group")).toBeTruthy();
     expect(total.getByText("Counted as gross: the report does not say.")).toBeTruthy();
   });
+  it("shows the object of another stored value, and keeps it under the input once picked", async () => {
+    stub({ objects: true, rows: [row("a"), row("b", { inputs: [input("ft", "Total energy use", 5263457, { object: "Alpha SE", answers: { level: "group" } })] })] });
+    mount();
+    const total = await inputRow("Total energy use");
+    fireEvent.click(total.getByRole("button", { name: "Change" }));
+    const pick = await total.findByRole("button", { name: /5,000,000 MWh/ });
+    expect(pick.textContent).toContain("Power, segment");
+    fireEvent.click(pick);
+    expect(total.getByText("Power, segment")).toBeTruthy();
+    expect(total.queryByText("Alpha SE, group")).toBeNull();
+  });
   it("lets a person choose which object counts, as a case", async () => {
     const objects = [{ type_id: "energy", name: "Energy use", chosen: "Beta SE", options: ["Beta SE", "Beta AG, a name that is much too long to fit on one line of the panel"] }];
     const w = stub({ rows: [row("a"), row("b", { objects })] });
     mount();
     await pickIn(await (await panel()).findByRole("combobox", { name: "Which object" }), "Beta AG, a name that is much too long to fit on one line of the panel");
+    expect(((await panel()).getByRole("combobox", { name: "Which object" })).textContent).toContain("Beta AG, a name that is much too long"); // the whole name stands in the list
     fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "The AG is the reporting entity" } });
     fireEvent.click((await panel()).getByRole("button", { name: "Save for Beta only" }));
     await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ objects: { energy: "Beta AG, a name that is much too long to fit on one line of the panel" } }));
+  });
+  it("keeps the object of the approved case in the list, and takes it back with As the calculation says", async () => {
+    const objects = [{ type_id: "energy", name: "Energy use", chosen: "Beta AG", options: ["Beta SE", "Beta AG"] }];
+    stub({ rows: [row("a"), row("b", { objects, case_id: "k1" })], cases: [caseOf("approved", { body: { objects: { energy: "Beta AG" } } })] });
+    mount();
+    const choice = await (await panel()).findByRole("combobox", { name: "Which object" });
+    await waitFor(() => expect(choice.textContent).toContain("Beta AG"));
+    await pickIn(choice, "As the calculation says");
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Back to the general object" } });
+    expect(((await panel()).getByRole("button", { name: "Save for Beta only" }) as HTMLButtonElement).disabled).toBe(true); // nothing is left to save
   });
   it("writes another formula for this company only", async () => {
     const w = stub();

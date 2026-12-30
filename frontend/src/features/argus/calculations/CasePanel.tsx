@@ -56,6 +56,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
   });
   // The check shown is the first one the case does not accept; once something is changed it is the preview's, and while that loads there is none.
   const shown = touched !== null && ready ? own : result;
+  const view = shown ?? result; // what the state line says: the same row as the check below it
   const check = shown?.state === "check" && shown.reason && !form.accepted.includes(shown.reason) ? shown.reason : null;
   const changedAfter = !!check && check.endsWith(CHANGED_AFTER); // settled by saving the case again, never accepted
   const accept = canEdit && check && !changedAfter ? check : null;
@@ -68,8 +69,8 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
       <p className="calc-big">{worth(result)}</p>
       {result.parts && <ul className="calc-lines">{result.parts.map((p) => <li key={p.name}><span>{p.name}</span><b>{numberText(p.share, "%")}</b></li>)}</ul>}
       {result.worked && <p className="calc-work mono">{result.worked}</p>}
-      <p><State r={result} ways={ways} /></p>
-      {result.state !== "calculated" && result.reason && stateText(result, ways) !== result.reason && <p className="muted">{result.reason}</p>}
+      <p><State r={view} ways={ways} /></p>
+      {view.state !== "calculated" && view.reason && stateText(view, ways) !== view.reason && <p className="muted">{view.reason}</p>}
       {accept && <div><button type="button" className="secondary" onClick={() => change({ accepted: [...form.accepted, accept] })}>Use it with this note</button></div>}
       {canEdit && form.accepted.map((text) => (
         <p key={text} className="muted">Accepted: {text} <button type="button" className="link-button" onClick={() => change({ accepted: form.accepted.filter((t) => t !== text) })}>Undo</button></p>
@@ -118,11 +119,11 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
               <li key={o.type_id} className="calc-part">
                 <span>{o.name}</span>
                 {canEdit ? (
-                  <Select name={choices.length > 1 ? `Which object, ${o.name}` : "Which object"} value={form.objects[o.type_id] ?? ""}
+                  <Select name={choices.length > 1 ? `Which object, ${o.name}` : "Which object"} value={form.objects[o.type_id] ?? o.chosen ?? ""}
                     onChange={(name) => change({ objects: name ? { ...form.objects, [o.type_id]: name } : without(form.objects, o.type_id) })}
-                    options={[{ value: "", label: o.chosen ? `${o.chosen}, as now` : "Not chosen", disabled: !o.chosen && !form.objects[o.type_id] }, ...o.options.map((n) => ({ value: n, label: n }))]} />
+                    options={[...(form.objects[o.type_id] ? [{ value: "", label: "As the calculation says" }] : o.chosen ? [] : [{ value: "", label: "Not chosen", disabled: true }]),
+                      ...o.options.map((n) => ({ value: n, label: n }))]} />
                 ) : <span className="muted">{form.objects[o.type_id] ?? o.chosen ?? "Not chosen"}</span>}
-                {canEdit && (form.objects[o.type_id] ?? o.chosen ?? "").length > 28 && <span className="muted calc-object">{form.objects[o.type_id] ?? o.chosen}</span>}
               </li>
             ))}
           </ul>

@@ -39,6 +39,10 @@ const choicesOf = (text: string) => text.split("\n").map((c) => c.trim()).filter
 const wayLabel = (i: number, n: number) => (n === 1 ? "Formula" : i === 0 ? "Way 1" : `Way ${i + 1}, used when way ${i} lacks an input`);
 const asProblem = (e: { message: string; start: number; end: number } | null): Problem | null => (e ? { part: "formula", message: e.message, start: e.start, end: e.end, unknown: null } : null);
 
+/** What a key of `distinguish` asks, in words, and the answer read when none is chosen. */
+const FIGURE_KEYS: Record<string, string> = { level: "level", net: "gross or net", gas: "gas", s2: "Scope 2 method", share: "share counted", timing: "timing", effect: "effect", span: "period" };
+const DEFAULTS: Record<string, string> = { level: "group", net: "gross" };
+
 /** A choice map with `key` set to `value`, or without it when the value is empty; undefined when nothing is left. */
 const withKey = (map: Record<string, string> | null | undefined, key: string, value: string) => {
   const next = Object.fromEntries(Object.entries({ ...map, [key]: value }).filter(([, v]) => v));
@@ -267,10 +271,11 @@ export function Editor({ project, calculationId, companyId, search }: { project:
           {groupIncomplete && <p className="muted" role="status">A group list needs at least two choices.</p>}
           {answerKeys.map((key) => {
             const answers = [...new Set(objectFields.flatMap((f) => f.distinguish?.[key] ?? []))];
+            const word = FIGURE_KEYS[key] ?? key;
             return (
-              <label key={key} className="field-label">Which figures: {key}
-                <Select name={`Which figures, ${key}`} value={body.figures?.[key] ?? ""} disabled={!canEdit}
-                  options={[{ value: "", label: "As the report says, else the default" }, ...answers.map((a) => ({ value: a, label: a }))]}
+              <label key={key} className="field-label">Which figures: {word}
+                <Select name={`Which figures, ${word}`} value={body.figures?.[key] ?? ""} disabled={!canEdit}
+                  options={[{ value: "", label: DEFAULTS[key] ? `Not chosen: ${DEFAULTS[key]}` : "Not chosen" }, ...answers.map((a) => ({ value: a, label: a }))]}
                   onChange={(a) => change({ ...body, figures: withKey(body.figures, key, a) })} />
               </label>
             );

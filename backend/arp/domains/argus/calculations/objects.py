@@ -115,9 +115,11 @@ def _name_slug(row: Row) -> str:
     return slug_of(row.cell.object_name, None, []) if row.cell.object_name else row.slug
 
 
-def resolve(calculation: Calculation, rows: list[Cell], reads: Iterable[Slot], year: int, wanted: Mapping[str, str]) -> Resolved:
+def resolve(calculation: Calculation, rows: list[Cell], reads: Iterable[Slot], year: int, wanted: Mapping[str, str],
+            own_values: frozenset[Slot] = frozenset()) -> Resolved:
     """`rows`: all rows of objects the company has, the newest run first; `reads`: what the way reads of fields with an object, in the order of
-    the formula; `wanted`: type id -> the object to read, the case's before the calculation's."""
+    the formula; `wanted`: type id -> the object to read, the case's before the calculation's; `own_values`: the reads whose own cell has a value.
+    A read without any row of an object stands on its own cell, and no object has it when that is empty."""
     by_type: dict[str, list[Slot]] = defaultdict(list)
     for slot in dict.fromkeys(reads):
         by_type[calculation.object_fields[slot[0]].type_id].append(slot)
@@ -125,7 +127,7 @@ def resolve(calculation: Calculation, rows: list[Cell], reads: Iterable[Slot], y
     readings: dict[Slot, Reading] = {}
     choices, ties = [], {}
     for type_id, slots in by_type.items():
-        found, choice, tie = _of_type(calculation, rows, slots, year, wanted.get(type_id), names)
+        found, choice, tie = _of_type(calculation, rows, slots, year, wanted.get(type_id), names, own_values)
         readings |= found
         choices.append(choice)
         if tie:
@@ -134,7 +136,7 @@ def resolve(calculation: Calculation, rows: list[Cell], reads: Iterable[Slot], y
 
 
 def _of_type(calculation: Calculation, cells: list[Cell], slots: list[Slot], year: int, name: str | None,
-             names: Mapping[str, str]) -> tuple[dict[Slot, Reading], ObjectChoice, str | None]:
+             names: Mapping[str, str], own_values: frozenset[Slot]) -> tuple[dict[Slot, Reading], ObjectChoice, str | None]:
     spec_of = calculation.object_fields
     type_id, type_name = spec_of[slots[0][0]].type_id, spec_of[slots[0][0]].type_name
     figures = calculation.figures
@@ -165,8 +167,10 @@ def _of_type(calculation: Calculation, cells: list[Cell], slots: list[Slot], yea
         target = slug_of(name, None, [])
         chosen = next((slug for slug, rows in objects.items() if target in {_name_slug(r) for r in rows}), None)
     else:
-        needs = [s for s in kept if s[1] == year] or list(kept)
-        lacking = {slug: sum(not any(r.slug == slug and r.cell.value is not None for r in kept[s]) for s in needs) for slug in objects}
+        own = [s for s, r in readings.items() if r.own_cell]
+        needs = [s for s in (*kept, *own) if s[1] == year] or [*kept, *own]
+        lacking = {slug: sum(s not in own_values if s in readings else not any(r.slug == slug and r.cell.value is not None for r in kept[s]) for s in needs)
+                   for slug in objects}
         complete = [slug for slug, n in lacking.items() if n == 0]
         if len(complete) > 1:
             text = _several(type_name, (called[slug] for slug in complete))

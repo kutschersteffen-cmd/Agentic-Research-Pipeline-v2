@@ -304,6 +304,8 @@ class StoredValue(BaseModel):
     unit: str | None
     status: str
     basis: str | None
+    object: str | None = Field(default=None, description="A row of an object: its name as printed.")
+    answers: dict[str, str] = Field(default_factory=dict, description="The answers (key -> answer) the row states.")
 
 
 class StoredValues(BaseModel):

@@ -13,7 +13,8 @@ GREEN = FormulaField("green", "Green share", "number", percent=True)
 CHANGE = FormulaField("tchange", "Target change", "number", percent=True)
 AIMED = FormulaField("aimed", "Aligned share", "number", percent=True)
 USED = FormulaField("used", "Scope 2 used", "number", "t")
-FIELDS = [
+BASE_YEAR = FormulaField("by", "Base year", "number")
+FIELDS = [BASE_YEAR, 
     FormulaField("e_total", "Energy total", "number", "MWh"), FormulaField("e_ren", "Energy renewable", "number", "MWh"),
     FormulaField("s2", "Scope 2", "number", "t"), FormulaField("base", "Base level", "number", "t"), FormulaField("cur", "Current level", "number", "t"),
     FormulaField("aligned", "Aligned amount", "number", "EUR"), FormulaField("whole", "Total amount", "number", "EUR"),
@@ -23,7 +24,7 @@ ENERGY = ObjectField("energy", "Energy use", {"level": ("group", "segment")})
 OBJECTS = {
     "e_total": ENERGY, "e_ren": ENERGY, "s2": ObjectField("emissions", "Emissions", {"level": ("group", "segment"), "s2": ("location", "market")}),
     "base": ObjectField("target", "Climate target", {"net": ("gross", "net")}), "cur": ObjectField("target", "Climate target", {"net": ("gross", "net")}),
-    "aligned": ObjectField("taxonomy", "Taxonomy figure", {}), "whole": ObjectField("taxonomy", "Taxonomy figure", {}),
+    "by": ENERGY, "aligned": ObjectField("taxonomy", "Taxonomy figure", {}), "whole": ObjectField("taxonomy", "Taxonomy figure", {}),
 }
 G = "[Energy renewable] / [Energy total] * 100"
 T = "([Current level] / [Base level] - 1) * 100"
@@ -113,6 +114,21 @@ def test_the_object_that_lacks_the_fewest_counts_and_what_it_lacks_is_missing():
 def test_a_tie_is_refused_where_the_way_would_still_give_a_value():  # AC-115
     made = run("sum_found([Base level], [Current level])", GAMMA, USED)
     assert (made.state, made.reason) == ("refused", "Several objects of Climate target: A, B. Choose one.")
+
+
+def test_a_field_with_no_row_of_any_object_leaves_every_object_lacking_it():  # AC-96, a read that stands on no row
+    two = [row("base", 100, "A"), row("base", 200, "B")]
+    made = run(T, two, CHANGE)
+    assert (made.state, made.reason) == ("missing", "Missing: Current level")
+    own = [*two, Cell("cur", 2025, 50, "t", "approved", None, False, "r1", "r1/cur")]  # its own cell has a value: nothing lacks
+    assert run(T, own, CHANGE).reason == "Several objects of Climate target: A, B. Choose one."
+
+
+def test_a_year_that_comes_from_a_field_of_objects_is_read_from_the_row_chosen():  # value_in with an object field as the year
+    cells = [Cell("by", 2025, 2020, None, "approved", "object:energy:alpha-se:level=group", False, "r1", "r1/by", "Alpha SE"),
+             row("e_total", 500, "Alpha SE", "level=group", year=2020)]
+    made = run("value_in([Energy total], [Base year])", cells, FormulaField("res", "Result", "number", "MWh"))
+    assert (made.state, made.value) == ("calculated", 500)
 
 
 def test_the_calculation_names_the_object():  # AC-97

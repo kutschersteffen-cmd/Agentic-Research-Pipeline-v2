@@ -20,7 +20,7 @@ export function InputRow({ i, source, change, others, open, canChange, fieldUnit
   return (
     <li className="calc-input">
       <div><span id={`in-${i.field_id}-${i.year}`}>{i.name}</span><span className="mono">{picked ? shown(picked.value, picked.unit) : value}</span></div>
-      {objectText(i) && <div className="muted calc-object">{objectText(i)}</div>}
+      {objectText(picked ? { object: picked.object, answers: picked.answers } : i) && <div className="muted calc-object">{objectText(picked ? { object: picked.object, answers: picked.answers } : i)}</div>}
       {i.assumed?.net === "gross" && <div className="muted">Counted as gross: the report does not say.</div>}
       <div className="muted">
         {origin !== "read" && WORDS[origin]}
@@ -45,7 +45,7 @@ export function InputRow({ i, source, change, others, open, canChange, fieldUnit
                   const used = o.run_id === i.run_id && o.item_key === i.item_key;
                   return <li key={`${o.run_id}/${o.item_key}`}>
                     <button type="button" className="secondary" disabled={used} onClick={() => { onChange({ kind: "pick", run_id: o.run_id, item_key: o.item_key }); onOpen(false); }}>
-                      {shown(o.value, o.unit)}{used && " (used now)"}
+                      {shown(o.value, o.unit)}{o.object && <small className="calc-object"> {objectText(o)}</small>}{used && " (used now)"}
                     </button>
                   </li>;
                 })}

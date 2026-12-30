@@ -138,19 +138,33 @@ class _Cells:
         """The facts for one way: for a field of objects the row `resolve` chose, which needs the way's reads of the object type."""
         if not calculation.object_fields:
             return _Way(self, None)
-        names = {f.id: f for f in calculation.fields}
+        own = frozenset(at for at, c in self.single.items() if c.value is not None)
+        resolved: Resolved | None = None
         asked: list[tuple[str, int]] = []
+        for _ in range(3):  # a year can come from an object field too: what it reads is known only once that row is chosen
+            before, asked = asked, self._asked(calculation, tree, year, resolved)
+            resolved = resolve(calculation, self.objects, asked, year, wanted, own) if asked else None
+            if asked == before:
+                break
+        return _Way(self, resolved)
+
+    def _asked(self, calculation: Calculation, tree: Tree, year: int, resolved: Resolved | None) -> list[tuple[str, int]]:
+        """What the way reads of fields with an object; a read already resolved gives its row, the others 1."""
+        asked: list[tuple[str, int]] = []
+        names = {f.id: f for f in calculation.fields}
 
         def probe(read: Read) -> list[Fact]:
             slot = (read.field_id, read.year)
             if read.field_id in calculation.object_fields and not read.all_rows and slot not in self.origin:
                 asked.append(slot)
+                if resolved and slot in resolved.readings:
+                    return _Way(self, resolved).facts(read)
                 f = names[read.field_id]
                 return [Fact(1.0, in_base(f.unit, percent=f.percent)[0])]  # what the row will be is not known yet
             return self.facts(read)
 
         calculate(tree, calculation.fields, probe, year)
-        return _Way(self, resolve(calculation, self.objects, asked, year, wanted) if asked else None)
+        return asked
 
 
 class _Way:

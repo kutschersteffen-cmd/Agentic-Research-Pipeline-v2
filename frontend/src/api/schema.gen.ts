@@ -27402,10 +27402,22 @@ export interface components {
         };
         /** StoredValue */
         StoredValue: {
+            /**
+             * Answers
+             * @description The answers (key -> answer) the row states.
+             */
+            answers?: {
+                [key: string]: string;
+            };
             /** Basis */
             basis: string | null;
             /** Item Key */
             item_key: string;
+            /**
+             * Object
+             * @description A row of an object: its name as printed.
+             */
+            object?: string | null;
             /** Run Id */
             run_id: string;
             /** Status */

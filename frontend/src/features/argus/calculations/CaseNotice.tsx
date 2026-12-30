@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProposedTag } from "../../../components/ProposedTag";
-import { CASE_APPROVED, CASE_WAITING, calcApi, calcKeys, numberText, valueText, whenStepEnds, type CalcCase, type CaseDecision } from "../../../lib/argusCalculations";
+import { CASE_APPROVED, CASE_WAITING, calcApi, calcKeys, numberText, objectText, valueText, whenStepEnds, type CalcCase, type CaseDecision } from "../../../lib/argusCalculations";
 import { errorDetail } from "../../../lib/barrier";
 import { useMe } from "../../../lib/reviewer";
 
@@ -13,7 +13,7 @@ function Changes({ c }: { c: CalcCase }) {
     const name = input?.name ?? key;
     if (v.leave_out) return `${name} is left out.`;
     if (v.own !== undefined && v.own !== null) return `${name} is set to ${numberText(Number(v.own), input?.unit)}. Source: ${v.source}`;
-    return `${name} takes ${typeof input?.value === "number" ? numberText(input.value, input.unit) : "a value"} of another run.`;
+    return `${name} takes ${typeof input?.value === "number" ? numberText(input.value, input.unit) : "a value"} of ${input?.object ? objectText(input) : "another run"}.`;
   });
   const parts = Object.entries(c.body.parts ?? {});
   if (c.body.formula) lines.push(`Its own formula: ${c.body.formula}`);

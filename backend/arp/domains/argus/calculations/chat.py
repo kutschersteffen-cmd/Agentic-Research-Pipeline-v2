@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -21,6 +22,7 @@ from arp.domains.argus.calculations.agent import company_of, stores
 from arp.domains.argus.calculations.fields import ProjectSchemas
 from arp.domains.argus.calculations.model import Calculation, in_base, read_way
 from arp.domains.argus.calculations.numbers import in_text
+from arp.domains.argus.calculations.objects import row_of
 from arp.domains.argus.calculations.solve import held
 from arp.domains.argus.calculations.views import CaseBody, CaseInput, NewCase, ResultView
 from arp.domains.argus.projects import new_field
@@ -360,11 +362,17 @@ def _result_text(r: ResultView | None) -> str:
     return _value_text(r.value, r.unit) or ""
 
 
+def _of_object(text: str, name: str | None, answers: Mapping[str, str]) -> str:
+    """A value with the object it was read from: `300 MWh (Power, segment)`."""
+    return f"{text} ({', '.join([name, *answers.values()])})" if name else text
+
+
 def _case_card(project: Project, row: store.Row, new: NewCase, company: str, preview: service.CasePreview, stored: list[ResultView],
                now_ways: list[str], notes: list[dict[str, Any]]) -> dict[str, Any]:
     body, year = new.body, new.year
     fields = {f.id: f for f in preview.calculation.fields}
     single = held(preview.cells).single
+    now = next((r for r in stored if (r.company_id, r.year) == (new.company_id, year)), None)
     changes = []
     if body.formula:
         changes += [_row(f"Formula for {company}", "\n".join(now_ways) or None, body.formula), *notes]
@@ -380,15 +388,17 @@ def _case_card(project: Project, row: store.Row, new: NewCase, company: str, pre
             after = "Left out"
         else:
             picked = next((c for c in preview.alternatives.get(slot, ()) if x.pick and (c.run_id, c.item_key) == (x.pick.run_id, x.pick.item_key)), None)
-            after = _value_text(picked.value, picked.unit) if picked else "Another stored value"
-        changes.append(_row(label, _value_text(cell.value, cell.unit) if cell and cell.value is not None else None, after or ""))
+            after = _of_object(_value_text(picked.value, picked.unit), picked.object_name, row_of(picked).answers) if picked else "Another stored value"
+        was = next((i for i in now.inputs if (i.field_id, i.year, i.part) == (*slot, None)), None) if now else None
+        before = _value_text(cell.value, cell.unit) if cell and cell.value is not None else (
+            _of_object(_value_text(was.value, was.unit), was.object, was.answers) if was and was.object and was.value is not None else None)
+        changes.append(_row(label, before, after or ""))
         if x.own is not None:
             changes.append(_row(f"Source of {label}", None, x.source or ""))
     changes += [_row(part, None, choice) for part, choice in (body.parts or {}).items()]
     types = {o.type_id: o.type_name for o in preview.calculation.object_fields.values()}
     changes += [_row(f"Object of {types.get(type_id, type_id)}", preview.calculation.objects.get(type_id), name) for type_id, name in (body.objects or {}).items()]
     changes += [_row("Accepted check", None, text) for text in body.accepted or ()]
-    now = next((r for r in stored if (r.company_id, r.year) == (new.company_id, year)), None)
     changes += [_row("Result", _result_text(now), _result_text(preview.result)), _row("Reason", None, new.reason)]
     command = {"do": "case", "project_id": project.project_id, "calculation_id": row.calculation_id, "company_id": new.company_id, "year": year,
                "body": body.model_dump(exclude_none=True), "reason": new.reason}

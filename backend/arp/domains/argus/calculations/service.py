@@ -20,7 +20,7 @@ from arp.domains.argus.calculations import cases as case_bodies
 from arp.domains.argus.calculations import compute, draft, overlay, sources, step, store
 from arp.domains.argus.calculations.fields import ProjectSchemas, can_be_calculated, project_schemas
 from arp.domains.argus.calculations.model import Calculation, Cell, OwnCase, Result, read_way
-from arp.domains.argus.calculations.objects import fits, is_object_row
+from arp.domains.argus.calculations.objects import fits, is_object_row, row_of
 from arp.domains.argus.calculations.solve import objects_for, parts_for, solve
 from arp.domains.argus.calculations.views import (
     Body,
@@ -60,6 +60,12 @@ from arp.schemas.datapoints import FieldDefinition
 
 logger = logging.getLogger(__name__)
 TRIAL = "try"  # the id of a case that is only tried out
+
+
+def _stored_value(c: Cell) -> StoredValue:
+    row = row_of(c) if is_object_row(c) else None
+    return StoredValue(run_id=c.run_id or "", item_key=c.item_key or "", value=c.value, unit=c.unit, status=c.status, basis=c.basis,
+                       object=c.object_name if row else None, answers=dict(row.answers) if row else {})
 
 
 def _view_of(company_id: str, year: int, r: dict, released_value: float | str | None = None, case_id: str | None = None,
@@ -547,5 +553,5 @@ def stored_values(project: Project, calculation_id: str, company_id: str, run_st
     found = project_results.stored_values(project, run_store, flows, [company])[company]
     return StoredValuesList(fields=[
         StoredValues(field_id=field_id, name=names[field_id], year=year, values=[
-            StoredValue(run_id=c.run_id or "", item_key=c.item_key or "", value=c.value, unit=c.unit, status=c.status, basis=c.basis) for c in cells])
+            _stored_value(c) for c in cells])
         for (field_id, year), cells in sorted(found.items()) if field_id in reads])

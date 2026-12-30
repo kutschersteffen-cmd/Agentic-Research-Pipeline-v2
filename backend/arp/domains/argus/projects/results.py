@@ -246,7 +246,8 @@ def company_names(project: Project) -> dict[str, str]:
 def default_year(project: Project, run_store: RunStore, flows: FlowStore) -> int | None:
     """The year `results` shows for the main schema."""
     schema = _schema(project.schema_ref)
-    return _year_shown(_cells(project.schema_ref, run_store, flows, _universe(project), _inputs(schema))) if schema else None
+    shown = _year_shown(_cells(project.schema_ref, run_store, flows, _universe(project), _inputs(schema))) if schema else None
+    return shown or _calculated_year(project, None, run_store, flows)
 
 
 def calculation_cells(project: Project, run_store: RunStore, flows: FlowStore) -> dict[str, list[Cell]]:

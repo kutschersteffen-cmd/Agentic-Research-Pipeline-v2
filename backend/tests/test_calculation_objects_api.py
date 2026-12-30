@@ -10,7 +10,9 @@ import pytest
 
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
+from arp.argus.flows import FlowStore
 from arp.db.fields import SchemaRegistry
+from arp.db.session import require_dsn
 from arp.domains.argus.calculations import step
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import results_field_key
@@ -201,6 +203,13 @@ def test_a_case_names_the_object_and_the_step_stores_it(q):  # AC-98, AC-116
     assert (q.stored(calc, q.b, 2024)["state"], q.stored(calc, q.b, 2024)["value"]) == ("calculated", pytest.approx(-20))  # the case counts for the other year
 
 
+def test_the_stored_values_of_a_company_say_which_object_each_is_of(q):  # what "Another stored value" offers
+    calc = q.release("Green share", G)
+    found = q.client.get(f"{CALC}/{calc['calculation_id']}/values", params={"company_id": q.a}).json()["fields"]
+    total = next(f for f in found if f["field_id"] == fid("energy_total"))
+    assert sorted((v["object"], v["value"], v["answers"].get("level")) for v in total["values"]) == [("Alpha SE", 400, "group"), ("Power", 300, "segment")]
+
+
 def test_a_case_with_an_unknown_object_type_is_refused(q):
     calc = q.release("Target change", T)
     r = q.client.post(f"{CALC}/{calc['calculation_id']}/cases", json={"company_id": q.b, "year": 2025, "body": {"objects": {"planet": "X"}}, "reason": "x"})
@@ -240,6 +249,10 @@ def test_results_show_the_year_of_a_calculated_value_when_the_schema_has_none_of
     assert results["year"] == 2025
     alpha = next(r for r in results["rows"] if r["company_id"] == q.a)["values"][fid("green_share")]
     assert (alpha["value"], alpha["status"]) == (25, "calculated")
+    from arp.domains.argus.projects import results as project_results
+    from arp.domains.argus.projects import store as projects
+
+    assert project_results.default_year(projects.get_project("esg"), q.run_store, FlowStore(require_dsn(q.settings), q.settings.runs_dir / "_flows")) == 2025  # the year the chat finds
     table = q.client.get(f"{ESG}/matrix").json()
     assert (table["default_year"], table["years"]) == (2025, [2025])
     assert any(c["company_id"] == q.a and c["field_id"] == fid("green_share") and c["value"] == 25 for c in table["cells"])
@@ -291,3 +304,10 @@ def test_the_agent_proposes_a_formula_with_figures_and_objects(q):
     bad = cap.input_model.model_validate({"project_id": "esg", "calculation": "Green share", "formula": G, "figures": {"level": "planet"}})
     with pytest.raises(Exception, match="planet"):
         cap.handler(bad, agent)
+
+
+def test_a_value_in_a_card_names_the_object_it_is_of():
+    from arp.domains.argus.calculations.chat import _of_object
+
+    assert _of_object("300 MWh", "Power", {"level": "segment"}) == "300 MWh (Power, segment)"
+    assert _of_object("300 MWh", None, {}) == "300 MWh"

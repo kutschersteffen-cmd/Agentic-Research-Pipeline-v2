@@ -32604,6 +32604,14 @@
    },
    "StoredValue": {
     "properties": {
+     "answers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "The answers (key -> answer) the row states.",
+      "title": "Answers",
+      "type": "object"
+     },
      "basis": {
       "anyOf": [
        {
@@ -32618,6 +32626,18 @@
      "item_key": {
       "title": "Item Key",
       "type": "string"
+     },
+     "object": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A row of an object: its name as printed.",
+      "title": "Object"
      },
      "run_id": {
       "title": "Run Id",
