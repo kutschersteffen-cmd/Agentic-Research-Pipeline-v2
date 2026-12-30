@@ -1,5 +1,6 @@
 import { Failure, Loading, Pill, Section, count } from "../../theme-builder/parts";
 import type { ThemeRef } from "../../theme-builder/address";
+import { when } from "../../../lib/runs";
 import { SEARCH_NAME } from "./names";
 import { useRuns, type RunSummary } from "../../theme-builder/themeApi";
 
@@ -23,7 +24,7 @@ export function AllRuns({ theme, live }: { theme: ThemeRef; live: boolean }) {
                 <td>{r.search ? SEARCH_NAME[r.search] : "Run"}, {count(r.companies, "company", "companies")}</td>
                 <td data-label="Schema">{r.schema_version == null ? "No schema" : `Version ${r.schema_version}`}</td>
                 <td data-label="Status"><Pill tone={STATE[r.state].tone}>{STATE[r.state].text}</Pill></td>
-                <td data-label="Started">{new Date(r.started_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</td>
+                <td data-label="Started">{when(r.started_at)}</td>
                 <td data-label="Cost" className="mono">{r.cost_usd.toFixed(2)}{r.cost_limit_usd != null && ` of ${r.cost_limit_usd}`} USD</td>
               </tr>
             ))}
