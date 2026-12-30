@@ -41440,9 +41440,11 @@ export interface components {
          * EntityKind
          * @enum {string}
          */
-        EntityKind: "Company" | "Sector" | "Security" | "Portfolio" | "Holding" | "Fact" | "Document" | "TransitionBarrier" | "ThemeDossier" | "EmergingThemeCandidate" | "Taxonomy" | "BusinessActivity" | "ThemeResearchNote" | "ValueChainSector" | "Engagement" | "VoteMeeting" | "Run" | "Theme" | "SubTheme" | "ProductTechnology" | "InputMaterial" | "Application" | "Driver";
+        EntityKind: "Company" | "Sector" | "Security" | "Portfolio" | "Holding" | "Fact" | "Document" | "TransitionBarrier" | "ThemeDossier" | "EmergingThemeCandidate" | "Taxonomy" | "BusinessActivity" | "ThemeResearchNote" | "ValueChainSector" | "Engagement" | "VoteMeeting" | "Run" | "Theme" | "SubTheme" | "ProductTechnology" | "InputMaterial" | "Application" | "Driver" | "Field" | "Person" | "GroupEntity" | "BillOfMaterials" | "ImpactPool" | "VotingFund" | "Calculation";
         /** EntitySpec */
         EntitySpec: {
+            /** Definition */
+            definition: string;
             /** Key */
             key: string;
             kind: components["schemas"]["EntityKind"];
@@ -41464,13 +41466,15 @@ export interface components {
          * RelationKind
          * @enum {string}
          */
-        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "EXPOSED_TO_NODE" | "SUPPLIES_TO" | "PPA_SUPPLIES_TO" | "PARENT_OF" | "FLOWS_TO" | "IN_SECTOR" | "CLASSIFIED_AS" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON" | "AFFECTS";
+        RelationKind: "HELD_IN" | "ISSUES" | "HAS_FACT" | "CITES" | "EXPOSED_TO_THEME" | "EXPOSED_TO_NODE" | "SUPPLIES_TO" | "PPA_SUPPLIES_TO" | "PARENT_OF" | "FLOWS_TO" | "IN_SECTOR" | "CLASSIFIED_AS" | "SUBJECT_TO_BARRIER" | "ORIGINATED_FROM" | "DEFINED_BY" | "HAS_RESEARCH_NOTE" | "HAS_ENGAGEMENT" | "HAS_VOTE_MEETING" | "MEASURES" | "HAS_ROLE_AT" | "HAS_GROUP_ENTITY" | "HAS_BILL_OF_MATERIALS" | "HAS_COMPONENT" | "HAS_IMPACT_POOL" | "FINANCED_BY" | "VOTES_AT" | "COMPUTES" | "HAS_SUBTHEME" | "INCLUDES_ACTIVITY" | "PRODUCES" | "PROVIDES_SERVICE" | "USES_TECHNOLOGY" | "INPUT_TO" | "COMPONENT_OF" | "PROCESSED_INTO" | "USED_IN" | "ENABLES" | "CONTRIBUTES_TO" | "DRIVES_DEMAND_FOR" | "SUBSTITUTES_FOR" | "DISPLACED_BY" | "REDUCES_NEED_FOR" | "THREATENED_BY" | "DEPENDS_ON" | "AFFECTS";
         /** RelationSpec */
         RelationSpec: {
             /** Attributes */
             attributes: string[];
             /** Available */
             available: boolean;
+            /** Definition */
+            definition: string;
             /** Family */
             family?: string | null;
             from_kind: components["schemas"]["EntityKind"];
