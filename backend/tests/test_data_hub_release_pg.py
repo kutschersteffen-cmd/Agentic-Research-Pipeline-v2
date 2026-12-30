@@ -19,6 +19,7 @@ from arp.domains.data_hub.states.store import BEING_WRITTEN, Refused
 from arp.schemas.portfolio import DataPointObservation
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.data_hub_helpers import ALONE, ANALYST, APPROVER, FUND, NEW, OLD, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin
+from tests.postgres_helpers import registry_id
 
 TODAY = datetime.now(UTC).date()
 TOMORROW = (TODAY + timedelta(days=1)).isoformat()
@@ -86,7 +87,7 @@ def test_going_back_restores_everything_and_the_same_files_can_be_released_again
     released, loads = hub.in_use(), hub.state()["in_use"]["loads"]
     changed = {name for name in before if before[name] != released[name]}
     assert changed == {"holdings", "securities", "resolutions", "values", "master", "sectors"}
-    assert dict.fromkeys(row[0] for row in released["values"]) == {"c_siemens": None, "ISS_NEW": None}
+    assert dict.fromkeys(row[0] for row in released["values"]) == {str(hub.siemens): None, registry_id(hub.dsn, "ISS_NEW"): None}
     assert ("index", "IX", NEW, SAP, 100.0) in {row[:5] for row in released["holdings"]}
 
     asked = hub.step(state_id, "go-back", reason="Wrong file")

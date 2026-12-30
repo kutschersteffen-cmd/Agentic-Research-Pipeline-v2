@@ -37,7 +37,12 @@ from arp.schemas.portfolio import (
     PortfolioGroup,
 )
 from arp.schemas.portfolio_monitoring import Alert, AlertRule, AlertStatus, AlertTransition
-from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, holdings_date_label, portfolio_directories
+from arp.storage.postgres_portfolio_store import (
+    PostgresPortfolioStore,
+    as_run_companies,
+    holdings_date_label,
+    portfolio_directories,
+)
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 logger = logging.getLogger(__name__)
@@ -145,7 +150,7 @@ def holdings_universe(
     unresolved = sum(1 for r in result.rows if r.group_value not in companies)
     label, newest = holdings_date_label(holdings, between="_to_")
     name = "holdings_" + ("_".join(req.portfolio_ids) if req.portfolio_ids else "all") + f"_{label}"
-    return {**save_universe(settings, held, name[:80]), "as_of": newest, "unresolved": unresolved}
+    return {**save_universe(settings, as_run_companies(store, held), name[:80]), "as_of": newest, "unresolved": unresolved}
 
 
 class AskRequest(BaseModel):

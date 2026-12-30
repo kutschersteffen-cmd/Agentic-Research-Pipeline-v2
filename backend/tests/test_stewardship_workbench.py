@@ -26,6 +26,7 @@ from arp.stewardship.notes import NoteLog
 from arp.stewardship.sample import load_sample
 from arp.stewardship.universe import HouseUniverseSetting
 from arp.storage.portfolio_store_factory import build_portfolio_store
+from tests.postgres_helpers import registry_id
 
 pytestmark = pytest.mark.usefixtures("sample_house_universe", "pg")
 Q = worklist.cycle_of(datetime.now(UTC).date())
@@ -185,32 +186,33 @@ def test_funds_are_ordered_by_portfolio_id_whatever_order_the_store_returns(fund
 
 def test_fund_scopes(client, funds, pg):
     # AC-66, AC-68, AC-69, AC-70, AC-111, AC-112 (on two small funds)
+    a_id, b_id = registry_id(pg, "A"), registry_id(pg, "B")
     p1 = _rows(client, "portfolio:P1")
     assert sum(r["holdings_weight_pct"] for r in p1.values()) == pytest.approx(100, abs=0.1)
     assert all("P1" in [h["portfolio_id"] for h in r["held_in"]] for r in p1.values())
-    a = p1["A"]
+    a = p1[a_id]
     assert (a["aum_held_eur_m"], a["equity_held_eur_m"], a["holdings_weight_pct"]) == (50.0, 30.0, 50.0)
     assert a["ownership_pct"] == {"value": 0.5, "simulated": True}
     assert a["norms_violation"] == {"value": True, "simulated": True}
     assert a["esg_extra"] == {"coal_revenue_pct": {"value": 0.1, "simulated": True}}
     house = _rows(client)
-    assert (house["B"]["aum_held_eur_m"], house["B"]["equity_held_eur_m"]) == (150.0, 150.0)
-    assert house["B"]["held_in"] == [
+    assert (house[b_id]["aum_held_eur_m"], house[b_id]["equity_held_eur_m"]) == (150.0, 150.0)
+    assert house[b_id]["held_in"] == [
         {"portfolio_id": "P1", "name": "Fund P1", "weight_pct": 50.0, "market_value_eur_m": 50.0, "selection_status": None},
         {"portfolio_id": "P2", "name": "Fund P2", "weight_pct": 100.0, "market_value_eur_m": 100.0, "selection_status": None},
     ]
     for cid in ("open_triggers", "overdue_commitments", "escalated", "transition_grade"):
-        assert [p for p in p1["B"]["parts"] if p["id"] == cid][0]["normalised"] == [p for p in house["B"]["parts"] if p["id"] == cid][0]["normalised"]
+        assert [p for p in p1[b_id]["parts"] if p["id"] == cid][0]["normalised"] == [p for p in house[b_id]["parts"] if p["id"] == cid][0]["normalised"]
     # a fund selection shows in held_in and selected_elsewhere of every other scope
-    log, today, names = worklist.SelectionLog(pg), datetime.now(UTC).date(), {"A": "A", "B": "B"}
-    with pytest.raises(ValueError, match="not in scope portfolio:P2: A"):
-        log.change(Q, today, names, ["A"], [], "Test", 0, "portfolio:P2", {"B"})
-    log.change(Q, today, names, ["B"], [], "Test", 0, "portfolio:P2", {"B"})
-    b = _rows(client)["B"]
+    log, today, names = worklist.SelectionLog(pg), datetime.now(UTC).date(), {a_id: "A", b_id: "B"}
+    with pytest.raises(ValueError, match=f"not in scope portfolio:P2: {a_id}"):
+        log.change(Q, today, names, [a_id], [], "Test", 0, "portfolio:P2", {b_id})
+    log.change(Q, today, names, [b_id], [], "Test", 0, "portfolio:P2", {b_id})
+    b = _rows(client)[b_id]
     assert [h["selection_status"] for h in b["held_in"]] == [None, "proposed"]
     assert b["selected_elsewhere"] == [{"scope": "portfolio:P2", "label": "Fund P2", "status": "proposed"}]
     g = _group(client, "portfolios", ["P2"], name="Only P2")
-    assert set(_rows(client, f"group:{g}")) == {"B"}
+    assert set(_rows(client, f"group:{g}")) == {b_id}
     assert client.get("/api/stewardship/worklist", params={"scope": "portfolio:P9"}).status_code == 404
 
 

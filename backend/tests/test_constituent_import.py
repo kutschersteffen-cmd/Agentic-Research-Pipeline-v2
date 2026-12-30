@@ -1,7 +1,6 @@
 import pytest
 from openpyxl import Workbook
 
-from arp.core.safe_path import safe_id
 from arp.db.source_loads import latest_load
 from arp.portfolio.constituent_import import (
     ASSET_CLASS,
@@ -12,6 +11,7 @@ from arp.portfolio.constituent_import import (
     import_holdings_files,
 )
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.postgres_helpers import registry_id
 
 HEADER = [
     None,
@@ -71,10 +71,9 @@ def test_import(tmp_path, pg):
     assert store.get_security("XS0000000001").asset_class == "other"
     c = store.get_company("isin_US0378331005")
     assert (c.country, c.sector) == ("United States", "Information Technology")
-    assert store.get_company("isin_CASH_EUR").sector is None
+    assert store.get_company("isin_CASH_EUR") is None
     assert store.get_company("isin_XS0000000001").country == "Atlantis"
-    # placeholder ISINs with a leading "_" still give a safe id: the prefix starts it alphanumerically
-    assert safe_id(store.get_security("___ADI2VD0J5").company_id) == "isin____ADI2VD0J5"
+    assert store.get_security("___ADI2VD0J5").company_id is None  # a derivative or cash line is no company
 
 
 def test_unsafe_isin_fails_at_import(tmp_path, pg):
@@ -129,7 +128,7 @@ def test_two_projects_get_disjoint_tagged_portfolios(tmp_path, pg):
     assert set(ps) == {"alpha-portfolio-ie00testfund", "beta-portfolio-ie00testfund"}
     assert "project:alpha" in ps["alpha-portfolio-ie00testfund"].tags and "project:beta" not in ps["alpha-portfolio-ie00testfund"].tags
     assert "project:beta" in ps["beta-portfolio-ie00testfund"].tags
-    assert len(store.list_companies()) == 5  # shared across projects, not duplicated (the N/A-weight row counts too)
+    assert len(store.list_companies()) == 3  # shared across projects, not duplicated (the N/A-weight row counts too)
 
 
 def test_no_project_keeps_old_id_and_no_project_tag(tmp_path, pg):
@@ -213,14 +212,12 @@ def test_english_labels_and_the_missing_german_countries(tmp_path, pg):
     classes = {sec.security_id: sec.asset_class for sec in store.list_securities()}
     assert classes == {"US67066G1040": "equity", "KR7005931001": "equity", "ZAE000351946": "equity",
                        "XS0000000003": "fund", "XS0000000004": "derivative"}
-    got = {c.company_id[5:]: (c.country, c.sector) for c in store.list_companies()}
+    got = {isin: (c.country, c.sector) for isin in classes if (c := store.get_company(f"isin_{isin}"))}
     assert got == {
         "US67066G1040": ("United States", "Technology"),
         "KR7005931001": ("South Korea", "Unknown"),
         "ZAE000351946": ("South Africa", "Basic Materials"),
-        "XS0000000003": ("India", "Telecommunications"),
-        "XS0000000004": ("Poland", "Financials"),
-    }
+    }  # a fund and a right are no companies
 
 
 def test_every_label_of_the_seven_public_files_is_known():
@@ -255,7 +252,7 @@ def test_a_row_without_a_weight_registers_its_company_and_security_but_no_holdin
     p = s["portfolios"][0]
     assert p["skipped_no_weight"] == [{"name": "Dead Co", "isin": "GB00DEAD0001", "weighting": "N/A"}]
     assert store.get_company("isin_GB00DEAD0001").country == "United Kingdom"
-    assert store.get_security("GB00DEAD0001").company_id == "isin_GB00DEAD0001"
+    assert store.get_security("GB00DEAD0001").company_id == registry_id(pg, "isin_GB00DEAD0001")
     assert "GB00DEAD0001" not in {h.security_id for h in store.load_snapshot(p["portfolio_id"], "2026-10-02")}
     assert p["holdings_written"] == 4
 
@@ -304,7 +301,7 @@ def test_a_row_without_a_weight_whose_isin_cannot_form_an_id_is_skipped_not_fata
     p = import_holdings_files(store, [_xlsx(tmp_path, rows, name=name)])["portfolios"][0]
     assert p["skipped_no_weight"] == [{"name": "EUR Cash", "isin": "N/A", "weighting": "-"}]
     assert (p["rows_read"], p["holdings_written"]) == (2, 1)
-    assert [c.company_id for c in store.list_companies()] == ["isin_US0378331005"]
+    assert [c.company_id for c in store.list_companies()] == [registry_id(pg, "isin_US0378331005")]
     assert latest_load(store, "holdings", p["portfolio_id"], "2026-10").status == "ok"
 
 

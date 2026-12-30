@@ -91,8 +91,6 @@ def match(session: Session, security_id: str, company_id: UUID, by: Principal) -
     company = session.get(Company, merged_into(session, company_id) or company_id)
     if company is None:
         raise matching.UnknownCompany("Unknown company.")
-    # The older id is the company's, not the match's: written inside, one match could not be undone while another uses it.
-    matching.text_key(session, company.id)
     payload = {"security_id": security_id, "company_ids": [str(company.id)]}
     with recording(session, MATCH, f"Matched {security.name} to {company.name}", by, payload) as change:
         matching.match(session, security_id, company.id, by.name)

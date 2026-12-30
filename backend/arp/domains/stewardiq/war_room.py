@@ -75,21 +75,16 @@ def _isins(session: Session, cuuid: uuid.UUID) -> list[str]:
 
 
 def _stw_companies(session: Session, cuuid: uuid.UUID, isins: list[str]) -> list[str]:
-    keys = [f"isin_{v}" for v in isins] or [""]
-    return [r["company_id"] for r in _rows(
-        session, "SELECT company_id FROM stw_companies WHERE company_uuid = :u OR company_id IN :keys", u=cuuid, keys=keys)]
+    """The stewardship companies stored for a registry company: under its id, linked to it, or under its ISIN; in this order."""
+    keys = [str(cuuid), *(f"isin_{v}" for v in isins)]
+    return [r["company_id"] for r in _rows(session, """
+        SELECT company_id FROM stw_companies WHERE company_uuid = :u OR company_id IN :keys
+        ORDER BY company_id = :id DESC, company_uuid = :u DESC NULLS LAST, company_id""", u=cuuid, id=str(cuuid), keys=keys)]
 
 
 def stewardship_company_id(session: Session, cuuid: uuid.UUID) -> str:
-    """The stewardship company that stands for a registry company: the one linked to it, else `isin_<ISIN>`. When neither
-    is stored yet, the id to create it under (the registry's own id for a company without an ISIN)."""
-    isins = sorted(_isins(session, cuuid))
-    linked = _rows(session, """
-        SELECT company_id FROM stw_companies WHERE company_uuid = :u OR company_id IN :keys
-        ORDER BY company_uuid = :u DESC NULLS LAST, company_id LIMIT 1""", u=cuuid, keys=[f"isin_{v}" for v in isins] or [""])
-    if linked:
-        return linked[0]["company_id"]
-    return f"isin_{isins[0]}" if isins else str(cuuid)
+    """The stewardship company that stands for a registry company, else the id to create it under: the registry's own."""
+    return next(iter(_stw_companies(session, cuuid, _isins(session, cuuid))), str(cuuid))
 
 
 def _engagements(session: Session, cuuid: uuid.UUID, stw: list[str]) -> list[dict]:

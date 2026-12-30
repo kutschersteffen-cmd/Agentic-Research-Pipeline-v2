@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
 from arp.core.nace import nace_title, normalise_nace
-from arp.db.companies import normalise_identifier
+from arp.db.companies import normalise_identifier, registry_ids
 from arp.db.company_universe import ANNUAL_DOC_TYPES
 from arp.db.models import CompanyClassification, CompanyIdentifier, Document, IdScheme
 from arp.db.runs import RunStore
@@ -118,15 +118,6 @@ def latest_filings(company_ids: list[str]) -> dict[str, Filing]:
         return {wanted[key]: Filing(title=title, added_at=added) for key, title, added in rows}
 
 
-def _registry_ids(company_ids: list[str]) -> dict[str, UUID]:
-    """The registry company behind each company id: a portfolio can name a company by its ISIN, a run by its ticker."""
-    wanted = {normalise_identifier(IdScheme.UNIVERSE, c): c for c in company_ids}
-    with transaction() as session:
-        rows = session.execute(select(CompanyIdentifier.value, CompanyIdentifier.company_id).where(
-            CompanyIdentifier.scheme == str(IdScheme.UNIVERSE), CompanyIdentifier.valid_to.is_(None), CompanyIdentifier.value.in_(list(wanted))))
-        return {wanted[value]: company for value, company in rows}
-
-
 def _on_disk(documents_dir: Path, company_id: str) -> Filing | None:
     count = files_on_disk(documents_dir, company_id)
     return Filing(title=f"{count} uploaded document{'' if count == 1 else 's'}") if count else None
@@ -160,7 +151,8 @@ class Rated:
     """The ratings by company id, and by registry company for a company that a portfolio or a run names by another id."""
 
     def __init__(self, ratings: list[CompanyRating], company_ids: list[str]) -> None:
-        self.registry = _registry_ids([*company_ids, *(r.company_id for r in ratings)])
+        with transaction() as session:
+            self.registry = registry_ids(session, [*company_ids, *(r.company_id for r in ratings)])
         self._by_id = {r.company_id: r for r in ratings}
         self._by_registry = {self.registry[r.company_id]: r for r in ratings if r.company_id in self.registry}
         self._ids_by_registry: dict[UUID, list[str]] = {}

@@ -6,6 +6,8 @@ the file store is gone, so this runs against Postgres only. Needs ARP_TEST_POSTG
 
 from __future__ import annotations
 
+from uuid import UUID
+
 import pytest
 
 from arp.schemas.common import CompanyRef
@@ -137,8 +139,9 @@ def test_security_round_trip(store):
         security_id="DE0005190003", isin="DE0005190003", name="BMW AG", asset_class="equity",
         currency="EUR", company_id="bmw",
     )
-    store.save_company(CompanyRef(company_id="bmw", name="BMW AG"))
+    company_id = store.save_company(CompanyRef(company_id="bmw", name="BMW AG"))
     store.save_security(security)
+    security = security.model_copy(update={"company_id": company_id})  # stored under the registry id
 
     assert store.get_security("DE0005190003") == security
     assert store.get_security("nope") is None
@@ -147,10 +150,10 @@ def test_security_round_trip(store):
 
 def test_company_round_trip(store):
     company = CompanyRef(
-        company_id="bmw", name="BMW AG", ticker="BMW", website="https://www.bmwgroup.com",
-        cik="0000313616", country="DE", sector="Automobiles", isic_code="2910",
+        company_id="bmw", name="BMW AG", cik="313616", country="Germany", sector="Automobiles", isic_code="2910",
     )
-    store.save_company(company)
+    company_id = store.save_company(company)
+    company = company.model_copy(update={"company_id": company_id, "entity_id": UUID(company_id)})
 
     assert store.get_company("bmw") == company
     assert store.get_company("nope") is None

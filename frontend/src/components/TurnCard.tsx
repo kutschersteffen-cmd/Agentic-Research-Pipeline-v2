@@ -1,3 +1,4 @@
+import { CopyButton } from "./CopyButton";
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
 import { calculationFile, companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, readCalculation, tableColumns } from "../lib/turnExport";
@@ -389,7 +390,6 @@ const FILE_BUTTONS: { fmt: TurnFileFormat; label: string }[] = [
 ];
 
 function ShareBar({ turn }: { turn: AgentTurn }) {
-  const [copied, setCopied] = useState(false);
   const [exporting, setExporting] = useState<TurnFileFormat | null>(null);
   const [exportErr, setExportErr] = useState<string | null>(null);
 
@@ -404,12 +404,10 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     setExportErr(null);
     try {
       await copyTurnToClipboard(await toShare());
-    } catch {
+    } catch (e) {
       setExportErr("The browser did not allow the copy. Please try again.");
-      return;
+      throw e;
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   }
 
   async function onFile(fmt: TurnFileFormat) {
@@ -444,9 +442,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
         </div>
       )}
       <div className="ask-share-bar" role="group" aria-label="Share or export answer">
-        <button type="button" className="ask-csv-btn" disabled={blocked} onClick={() => void onCopy()} title={blocked ? "Rewrite blocked disclosure wording before copying" : undefined}>
-          {copied ? "Copied" : "Copy brief"}
-        </button>
+        <CopyButton icon={false} className="ask-csv-btn" disabled={blocked} copy={onCopy} title={blocked ? "Rewrite blocked disclosure wording before copying" : undefined}>Copy brief</CopyButton>
         {FILE_BUTTONS.map(({ fmt, label }) => (
           <button key={fmt} type="button" className="ask-csv-btn" disabled={exporting !== null || blocked} aria-busy={exporting !== null} onClick={() => void onFile(fmt)} title={blocked ? "Rewrite blocked disclosure wording before exporting" : undefined}>
             {label}

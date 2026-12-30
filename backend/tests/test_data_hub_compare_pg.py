@@ -36,7 +36,7 @@ def test_a_security_stored_under_an_older_id_is_the_same_position(hub):
     """A seeded installation names securities and companies by ids of its own."""
     with transaction(hub.dsn) as s:
         s.execute(text("""INSERT INTO securities (security_id, isin, name, asset_class, currency, company_id)
-                          SELECT 'sec_sap', isin, 'SAP', 'equity', 'EUR', 'c_sap' FROM securities WHERE security_id = :sap"""), {"sap": SAP})
+                          SELECT 'sec_sap', isin, 'SAP', 'equity', 'EUR', :company FROM securities WHERE security_id = :sap"""), {"sap": SAP, "company": str(hub.sap)})
         s.execute(text("UPDATE holdings SET security_id = 'sec_sap' WHERE security_id = :sap"), {"sap": SAP})
         s.execute(text("DELETE FROM security_resolutions WHERE security_id = :sap"), {"sap": SAP})
         s.execute(text("DELETE FROM securities WHERE security_id = :sap"), {"sap": SAP})
@@ -45,4 +45,4 @@ def test_a_security_stored_under_an_older_id_is_the_same_position(hub):
     path = f"/states/{hub.state()['new']['state_id']}"
     assert hub.get(f"{path}/compare")["position_counts"] == {"new": 0, "sold": 0, "changed": 2}
     assert [(r["company"], r["kind"]) for r in hub.get(f"{path}/positions")["rows"]] == [("SAP", "changed"), ("Siemens", "changed")]
-    assert hub.point("unmatched") is None  # it keeps the company it has under its older id
+    assert hub.point("unmatched") is None  # it keeps the company it has

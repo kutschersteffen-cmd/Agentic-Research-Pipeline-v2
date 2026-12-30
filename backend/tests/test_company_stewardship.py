@@ -32,10 +32,10 @@ def _insert(dsn: str, table: str, **cols) -> None:
     _sql(dsn, f"INSERT INTO {table} ({names}) VALUES ({values})", **cols)
 
 
-def _confirm(dsn: str, programme: str) -> None:
+def _confirm(dsn: str, programme: str, company: str) -> None:
     log = ProgrammeLog(dsn)
-    log._mutate(lambda *_: ([{"event": "proposed", "programme_id": programme, "issuer_id": STW}], None), "A. Test")
-    log._mutate(lambda *_: ([{"event": "confirmed", "programme_id": programme, "issuer_id": STW}], None), "A. Test")
+    log._mutate(lambda *_: ([{"event": "proposed", "programme_id": programme, "issuer_id": company}], None), "A. Test")
+    log._mutate(lambda *_: ([{"event": "confirmed", "programme_id": programme, "issuer_id": company}], None), "A. Test")
 
 
 def test_theme_name_prefers_the_reporting_theme():
@@ -102,9 +102,9 @@ def test_contacts_come_newest_first_with_kind_and_details(db, client, company): 
 
 @needs_pg
 def test_programmes_are_the_enrolled_and_the_confirmed(db, client, company):  # noqa: F811  # AC-5, AC-6, AC-7
-    ProgrammeLog(db)._mutate(lambda *_: ([{"event": "proposed", "programme_id": "nature", "issuer_id": STW}], None), "A. Test")
+    ProgrammeLog(db)._mutate(lambda *_: ([{"event": "proposed", "programme_id": "nature", "issuer_id": company}], None), "A. Test")
     assert _page(client, company)["programmes"] == []
-    _confirm(db, "climate")
+    _confirm(db, "climate", company)
     assert _page(client, company)["programmes"] == [{"programme_id": "climate", "label": "Climate", "covered": False}]
     _engagement(db, "e1", STW, company, theme="x", fir_theme="climate_mitigation", status="open")
     _event(db, company, "ev1", "climate", "INCLUDE", "2026-01-01")
@@ -114,7 +114,7 @@ def test_programmes_are_the_enrolled_and_the_confirmed(db, client, company):  # 
 @needs_pg
 def test_a_programme_only_the_log_knows_is_covered_by_name(db, client, company):  # noqa: F811  # AC-72
     ProgrammeLog(db).create("Water", "A. Test")
-    _confirm(db, "water")
+    _confirm(db, "water", company)
     assert _page(client, company)["programmes"][0] == {"programme_id": "water", "label": "Water", "covered": False}
     _engagement(db, "e1", STW, company, theme="water", status="open")
     assert _page(client, company)["programmes"][0]["covered"] is True

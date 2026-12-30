@@ -151,10 +151,11 @@ def escalate_issue(
 ) -> dict:
     """The non-negotiable escalation-lever human checkpoint -- this is the
     only code path that can move an issue's escalation_stage."""
-    issue = _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
+    record = _get_record_or_404(store, company_id)
+    issue = _get_issue_or_404(record, issue_id)
     if issue.status in (IssueStatus.RESOLVED, IssueStatus.CLOSED):
         raise HTTPException(409, "A resolved or closed issue cannot be escalated.")
-    return store.set_escalation_stage(company_id, issue_id, req.stage, principal.name, req.reason).model_dump(mode="json")
+    return store.set_escalation_stage(record.company_id, issue_id, req.stage, principal.name, req.reason).model_dump(mode="json")
 
 
 @router.get("/report")

@@ -464,7 +464,7 @@ def test_started_engagement_shows_in_the_war_room_and_the_ledger(db, client, isi
     assert (row["engagement_id"], row["theme"], row["reason"], row["priority"]) == (started.json()["engagement_id"], "Pay", "r", "high")
     listed = client.get(f"/api/companies/{company}/ledger?tab=stewardship").json()["content"]["engagements"]
     assert [e["theme"] for e in listed] == ["Pay"]
-    assert _sql(db, "SELECT company_id FROM stw_companies WHERE company_uuid = :u", u=company) == (f"isin_{isin}" if isin else company)
+    assert _sql(db, "SELECT company_id FROM stw_companies WHERE company_uuid = :u", u=company) == company
 
 
 @needs_pg

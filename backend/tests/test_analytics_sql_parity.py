@@ -71,7 +71,7 @@ def stores(pg):
     """The dataset in Postgres, plus the securities/companies lookups `execute` takes."""
     store = PostgresPortfolioStore(pg)
     _seed(store)
-    return store, {s.security_id: s for s in _SECURITIES}, {c.company_id: c for c in _COMPANIES}
+    return store, {s.security_id: s for s in store.list_securities()}, {c.company_id: c for c in store.list_companies()}
 
 
 def _both_paths(spec, stores, monkeypatch):

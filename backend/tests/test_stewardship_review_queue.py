@@ -27,7 +27,7 @@ pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -
 URL = "/api/stewardship/review-queue"
 CLEAR = (
     "TRUNCATE vote_recommendation_events, vote_recommendations, vote_items, vote_meetings, holdings, security_resolutions, "
-    "securities, portfolios, legacy_companies, stw_client_exceptions, stw_validation_events, stw_evidence_assessments, stw_policy_activations, stw_policy_versions, "
+    "securities, portfolios, stw_client_exceptions, stw_validation_events, stw_evidence_assessments, stw_policy_activations, stw_policy_versions, "
     "stw_commitments, stw_activities, stw_objectives, stw_engagements, stw_companies CASCADE"
 )
 SEED = """
@@ -43,8 +43,8 @@ INSERT INTO stw_engagements (engagement_id, source, company_id) VALUES ('e1', 't
 INSERT INTO stw_commitments (commitment_id, source, engagement_id, text, recorded_by, status) VALUES ('cm1', 't', 'e1', 'Publish a target', 'analyst1', 'Broken');
 INSERT INTO stw_client_exceptions (exception_id, source, client_id, client_name, legacy_company_id, exception_type, note, status, decision,
   extension_metadata, created_at) VALUES
-  ('cexc_1', 'app', 'nordic', 'Nordic', 'c_a', 'exclusion_list', 'n', 'open', 'pending', '{"created_by": "analyst1"}', '2026-12-11T10:00:00+00'),
-  ('cexc_2', 'app', 'nordic', 'Nordic', 'c_a', 'exclusion_list', 'n', 'active', 'adopt', '{"created_by": "analyst1"}', now());
+  ('cexc_1', 'app', 'nordic', 'Nordic', :alpha, 'exclusion_list', 'n', 'open', 'pending', '{"created_by": "analyst1"}', '2026-12-11T10:00:00+00'),
+  ('cexc_2', 'app', 'nordic', 'Nordic', :alpha, 'exclusion_list', 'n', 'active', 'adopt', '{"created_by": "analyst1"}', now());
 """
 
 
@@ -75,9 +75,10 @@ def db(head_db, monkeypatch, tmp_path):
     engine = create_engine(head_db, poolclass=pool.NullPool)
     with engine.begin() as conn:
         conn.exec_driver_sql(CLEAR)
-        conn.exec_driver_sql(SEED.replace("%", "%%"))
     store = build_portfolio_store(get_settings())
-    store.save_company(CompanyRef(company_id="c_a", name="Alpha AG"))
+    alpha = store.save_company(CompanyRef(company_id="c_a", name="Alpha AG"))
+    with engine.begin() as conn:
+        conn.exec_driver_sql(SEED.replace("%", "%%").replace(":alpha", f"'{alpha}'"))
     store.save_security(SecurityRef(security_id="s_a", name="Alpha AG", asset_class="equity", currency="EUR", company_id="c_a"))
     store.save_portfolio(Portfolio(portfolio_id="p_n", name="p_n", tags=["client:nordic", "client_name:Nordic Sovereign"]))
     store.save_snapshot("p_n", "2026-06-30", [Holding(holder_id="p_n", security_id="s_a", as_of_date="2026-06-30", market_value_eur=5.0)])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -16,6 +17,7 @@ from arp.db import models as m
 from arp.db.change_journal import RELEASE, InTheWay, recording, undo
 from arp.db.session import transaction
 from arp.domains.data_hub.public import merge_companies
+from arp.stewardship.trigger_store import trigger_id
 from tests.test_company_merge_fixes import _cli, _company, _fact, db  # noqa: F401
 
 ANA = Principal(user_id="ana", name="Ana", role="analyst")
@@ -65,6 +67,44 @@ def _merge(client, keep, drop):
 
 def _undo(client, change):
     return client.post(f"/api/data-hub/changes/{change['change_id']}/undo")
+
+
+def test_a_merge_moves_everything_that_names_the_company_by_its_id_and_the_undo_takes_it_back(db, pair, client):  # noqa: F811
+    keep, drop = map(str, pair)
+    was, now = trigger_id(drop, "clti"), trigger_id(keep, "clti")
+    documents = {
+        "alert_rules": {"company_ids": [drop, keep]},
+        "portfolio_groups": {"versions": [{"kind": "companies", "members": [keep, drop]}]},
+        "stewardship_drafts": {"company_id": drop},
+    }
+    logged = [("stewardship_notes", {"company_id": drop}), ("stewardship_programmes", {"issuer_id": drop}),
+              ("stewardship_triggers", {"event": "run", "triggers": [{"issuer_id": drop, "rule": "clti"}]}),
+              ("stewardship_triggers", {"event": "transition", "trigger_id": was})]
+    observation = {"company_id": drop, "field_id": "f", "value": 1}
+    alert = {"alert": {"company_id": drop, "scope_id": drop}}
+    with transaction(db) as s:
+        s.execute(text("UPDATE securities SET company_id = company_uuid::text"))
+        s.execute(text("INSERT INTO security_resolutions (security_id, company_id, company_uuid, confidence, method, needs_review, resolved_at)"
+                       " VALUES ('DE000B000002', CAST(:d AS text), CAST(CAST(:d AS text) AS uuid), 1, 'manual', false, '2026-01-01')"), {"d": drop})
+        s.execute(text("INSERT INTO value_chain_link_rules (subject, kind, parts, set_by, set_at) VALUES ('company:' || :d, 'sector', '[]', 'x', '2026-01-01')"), {"d": drop})
+        s.execute(text("INSERT INTO stw_companies (company_id, source, external_id, name) VALUES (:d, 'app', 'E1', 'Beta AG')"), {"d": drop})
+        s.execute(text("INSERT INTO stw_engagements (engagement_id, source, company_id) VALUES ('e1', 'app', :d)"), {"d": drop})
+        s.execute(text("INSERT INTO portfolio_events (stream, scope_id, payload) VALUES ('alert', :d, CAST(:p AS jsonb))"), {"d": drop, "p": json.dumps(alert)})
+        s.execute(text("INSERT INTO portfolio_observations (company_id, field_id, observed_at, source, payload)"
+                       " VALUES (:d, 'f', '2026-01-01', 'extracted', CAST(:p AS jsonb))"), {"d": drop, "p": json.dumps(observation)})
+        for namespace, payload in documents.items():
+            s.execute(text("INSERT INTO app_documents (namespace, doc_key, payload) VALUES (:n, 'x', CAST(:p AS jsonb))"), {"n": namespace, "p": json.dumps(payload)})
+        for log, body in logged:
+            s.execute(text("INSERT INTO app_log_rows (log, body) VALUES (:l, CAST(:b AS jsonb))"), {"l": log, "b": json.dumps(body)})
+    before = _rows(db)
+    change = _merge(client, keep, drop)
+
+    after = {t: "\n".join(rows) for t, rows in _rows(db).items() if t not in ("companies", "company_identifiers")}
+    assert [t for t, rows in after.items() if drop in rows or was in rows] == []
+    assert after["app_log_rows"].count(now) == 1 and after["app_documents"].count(keep) == 3  # a list names the company once
+    assert f"({keep},app,E1,\"Beta AG\"" in after["stw_companies"]
+    assert _undo(client, change).status_code == 200
+    assert _rows(db) == before
 
 
 def test_undo_of_a_merge_restores_every_row(db, pair, client):  # AC-1, AC-2  # noqa: F811
@@ -253,6 +293,39 @@ def test_holdings_and_votes_loaded_after_the_merge_go_back_too(db, pair, client)
         votes = [s.scalar(text(f"SELECT company_uuid FROM {table}")) for table in ("vote_meetings", "vote_items", "vote_decisions")]
     assert held == {"P-Alpha": keep, "P-Beta AG": drop, "P-apart": keep, "P-later": drop, "P-own": keep}
     assert votes == [drop] * 3
+
+
+@pytest.mark.parametrize("filed_under", ["DE000A000001", "DE000B000002"])
+def test_what_is_loaded_under_a_stewardship_company_the_merge_added_does_not_block_the_undo(db, pair, client, filed_under):  # noqa: F811
+    keep, drop = map(str, pair)
+    with transaction(db) as s:
+        s.execute(text("UPDATE securities SET company_id = company_uuid::text"))
+        s.execute(text("INSERT INTO stw_companies (company_id, source, name) VALUES (:d, 'app', 'Beta AG')"), {"d": drop})
+    change = _merge(client, keep, drop)
+    with transaction(db) as s:
+        s.execute(text("INSERT INTO securities (security_id, isin, name, asset_class, currency, company_uuid, company_id)"
+                       " VALUES ('later', 'DE000B000002', 'x', 'equity', 'EUR', CAST(CAST(:k AS text) AS uuid), CAST(:k AS text))"), {"k": keep})
+        s.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, company_uuid, company_id)"
+                       " VALUES ('m', 't', :isin, CAST(CAST(:k AS text) AS uuid), CAST(:k AS text))"), {"k": keep, "isin": filed_under})
+    assert _undo(client, change).status_code == 200
+    owner = drop if filed_under == "DE000B000002" else keep
+    with transaction(db) as s:
+        assert s.execute(text("SELECT company_uuid::text, company_id FROM securities WHERE security_id = 'later'")).one() == (drop, drop)
+        assert s.execute(text("SELECT company_uuid::text, company_id FROM vote_meetings")).one() == (owner, owner)
+        assert set(s.scalars(text("SELECT company_id FROM stw_companies"))) == {drop, owner}  # the added one stays only while it is used
+
+
+def test_an_alert_rule_edited_since_the_merge_gets_its_companies_back(db, pair, client):  # noqa: F811
+    keep, drop = map(str, pair)
+    with transaction(db) as s:
+        s.execute(text("INSERT INTO app_documents (namespace, doc_key, payload) VALUES ('alert_rules', 'x', CAST(:p AS jsonb))"),
+                  {"p": json.dumps({"company_ids": [drop], "name": "a"})})
+    change = _merge(client, keep, drop)
+    with transaction(db) as s:
+        s.execute(text("UPDATE app_documents SET payload = payload || '{\"name\": \"b\"}'"))
+    assert _undo(client, change).status_code == 200
+    with transaction(db) as s:
+        assert s.scalar(text("SELECT payload FROM app_documents")) == {"company_ids": [drop], "name": "b"}
 
 
 def test_a_restricted_company_stays_restricted(db, pair, client):  # noqa: F811

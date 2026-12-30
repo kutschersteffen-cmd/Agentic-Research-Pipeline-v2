@@ -26,7 +26,7 @@ Valid metrics: "market_value_sum" (a plain EUR exposure figure),
 the supplied data point directory; WACI, the weighted average carbon
 intensity, is this metric on the carbon intensity field), "count".
 security_filter is a dict of dimension_name -> exact value to filter
-holdings to, e.g. {{"company_id": "isin_DE0005190003", "asset_class": "equity"}}.
+holdings to, e.g. {{"company_id": "<an id of the company directory>", "asset_class": "equity"}}.
 portfolio_filter is a list of portfolio_ids from the supplied portfolio
 directory to restrict to; empty means all portfolios. A name from the
 portfolio directory (such as "DAX") goes in portfolio_filter, never in
@@ -136,6 +136,10 @@ async def answer_question(
             return QAAnswer(question=question, resolvable=False,
                             clarification_needed=f"No holding has {dim} '{given}'. Known: {', '.join(known) or 'none'}."), usage
         parsed.security_filter[dim] = match
+    # The holdings name a company by its registry id; an older id of it is as good an answer.
+    given = parsed.security_filter.get("company_id")
+    if given and (company := await run_in_threadpool(store.get_company, given)):
+        parsed.security_filter["company_id"] = company.company_id
     # A built-in data point named by its label gets its field id; any other id is taken as given (custom fields).
     field_ids = {f.name.lower(): f.field_id for f in build_climate_schema().fields}
     if parsed.data_point_field_id:

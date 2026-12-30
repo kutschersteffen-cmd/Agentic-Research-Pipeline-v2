@@ -34,6 +34,9 @@ import { AskPanelContext, useAskChat } from "./lib/useAskChat";
 import { ARGUS_SCREENS } from "./lib/sidebar";
 import type { RunManifest, SchemaRef } from "./types";
 import { useRunBeat } from "./lib/runList";
+import { useRuns } from "./lib/hubData";
+import { useRunWatch } from "./lib/useRunWatch";
+import { Toast } from "./components/ui/Toast";
 import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
@@ -253,6 +256,7 @@ function App() {
   // The rail's Inbox count: the tasks for you, refreshed on every navigation, after every decision and every 30 s.
   const inbox = useInboxCount();
   const stateOf = useWorkspaceStates();
+  const watch = useRunWatch(useRuns().runs, `#${location.pathname}${location.search}`);
   const inboxCount = inbox.failed ? "?" : inbox.count || null; // a count nobody received is unknown, never zero: the badge goes and a neutral mark stands there
   const openValues = useOpenValues(active === "argus");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
@@ -399,6 +403,8 @@ function App() {
           hash={`#${location.pathname}`}
           inbox={inboxCount}
           stateOf={stateOf}
+          running={watch.running}
+          ended={watch.ended}
           panelShown={panel.shown}
           onPanel={() => { setAskInPanel(true); if (panel.shown) panel.hide(); else panel.show(); }}
           leftShown={phone ? listOnPhone : listShown}
@@ -406,6 +412,7 @@ function App() {
           phone={phone}
         />
       </div>
+      <Toast className="toasts-runs" said={watch.said} onGone={watch.onGone} />
       <KeyShortcuts pageKeys={pageKeys} />
       {paletteOpen && (
         <CommandPalette

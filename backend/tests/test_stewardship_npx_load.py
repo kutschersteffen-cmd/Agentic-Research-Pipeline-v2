@@ -94,11 +94,11 @@ def test_registry_match_isin_and_cusip(run, pg):
         toyota = resolve_company(s, CompanyRef(company_id="toyota_jp", name="Toyota")).company_id
         s.add(m.CompanyIdentifier(company_id=toyota, scheme="CUSIP", value="J92676113"))
         resolve_company(s, CompanyRef(company_id="isin_FR0000130809", name="SocGen", isin="FR0000130809"))  # no stw row
-        for key in ("isin_US0378331005", "toyota_jp"):
+        for key in ("isin_US0378331005", str(toyota)):
             s.add(StwCompanyModel(company_id=key, source="app", name=key))
     run(FIXTURE)
     by_isin = {x.isin: x.company_id for x in _all(pg, VoteMeetingModel)}
-    assert by_isin == {"US0378331005": "isin_US0378331005", "JP3633400001": "toyota_jp", "FR0000130809": None}
+    assert by_isin == {"US0378331005": "isin_US0378331005", "JP3633400001": str(toyota), "FR0000130809": None}
 
 
 def test_rerun_refreshes_company_only(run, pg):
@@ -132,17 +132,17 @@ def test_ac35_ac36_ac37_committed_csvs(run, pg):
 
 def test_registry_match_isin_under_other_universe_id(run, pg):
     with transaction(pg) as s:
-        resolve_company(s, CompanyRef(company_id="toyota_jp", name="Toyota", isin="JP3633400001"))
-        s.add(StwCompanyModel(company_id="toyota_jp", source="app", name="Toyota"))
+        toyota = resolve_company(s, CompanyRef(company_id="toyota_jp", name="Toyota", isin="JP3633400001")).company_id
+        s.add(StwCompanyModel(company_id=str(toyota), source="app", name="Toyota"))
         # ISIN registered without an stw row: falls through to the CUSIP
         socgen = resolve_company(s, CompanyRef(company_id="isin_FR0000130809", name="SocGen", isin="FR0000130809")).company_id
         other = resolve_company(s, CompanyRef(company_id="socgen_fr", name="SocGen listing")).company_id
         s.add(m.CompanyIdentifier(company_id=other, scheme="CUSIP", value="F43638141"))
-        s.add(StwCompanyModel(company_id="socgen_fr", source="app", name="SocGen"))
+        s.add(StwCompanyModel(company_id=str(other), source="app", name="SocGen"))
         assert socgen != other
     run(FIXTURE)
     by_isin = {x.isin: x.company_id for x in _all(pg, VoteMeetingModel)}
-    assert by_isin == {"US0378331005": None, "JP3633400001": "toyota_jp", "FR0000130809": "socgen_fr"}
+    assert by_isin == {"US0378331005": None, "JP3633400001": str(toyota), "FR0000130809": str(other)}
 
 
 # --- spec vote-abstain-and-seed-fixes: against_management follows the vote-intake rule ------------------------------

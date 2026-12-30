@@ -16,6 +16,7 @@ from arp.stewardship.npx_load import load_npx
 from arp.stewardship.universe import SAMPLE_PATH, HouseBuild
 from arp.stewardship.vote_ledger_feed import ledger_rows
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
+from tests.postgres_helpers import registry_id
 
 FIXTURE = Path(__file__).parent / "fixtures" / "npx" / "fixture.csv"
 SOCGEN = "isin_FR0000130809"  # in the house universe, no stw_companies row
@@ -79,31 +80,25 @@ def test_null_against_counts_decided_only(tmp_path, pg):
     assert (fields["vote.decided"], fields["vote.against_management"]) == (1, 0)
 
 
-def test_isin_registered_under_a_universe_id_gives_that_id(tmp_path, pg):
+def test_an_isin_of_the_registry_gives_the_registry_id(tmp_path, pg):
     from arp.db.companies import resolve_company
     from arp.schemas.common import CompanyRef
 
-    issuer = {**house.house_universe()["issuers"][0], "issuer_id": "SgFr01"}
     with transaction(pg) as s:
-        resolve_company(s, CompanyRef(company_id="SgFr01", name="Societe Generale", isin="FR0000130809"))
+        socgen = resolve_company(s, CompanyRef(company_id="SgFr01", name="Societe Generale", isin="FR0000130809")).company_id
     _load(tmp_path, pg, lines=[1])  # stw_companies is empty: the meeting has no company_id
-    [row] = ledger_rows(pg, 365, house_issuers=[issuer])
-    assert row["company_id"] == "SgFr01"
+    [row] = ledger_rows(pg, 365)
+    assert row["company_id"] == str(socgen)
 
 
-def test_isin_of_a_company_outside_the_house_universe_keeps_isin_key(tmp_path, pg):
-    from arp.db.companies import resolve_company
-    from arp.schemas.common import CompanyRef
-
-    with transaction(pg) as s:
-        resolve_company(s, CompanyRef(company_id="Other99", name="Societe Generale", isin="FR0000130809"))
+def test_an_isin_no_company_has_keeps_the_isin_key(tmp_path, pg):
     _load(tmp_path, pg, lines=[1])
-    [row] = ledger_rows(pg, 365, house_issuers=house.house_universe()["issuers"])
+    [row] = ledger_rows(pg, 365)
     assert row["company_id"] == SOCGEN
 
 
 def test_ac38_house_issuer_holding_the_isin_gets_the_trigger(tmp_path, pg, monkeypatch):
-    """A portfolio universe names issuers by portfolio company id (here BMW's `isin_DE0005190003`), not
+    """A portfolio universe names issuers by portfolio company id (here BMW's), not
     `isin_<ISIN>` of the held security (the seed's mock ISIN): the vote on the ISIN the portfolio holds must reach
     that issuer, with stw_* empty."""
     import asyncio
@@ -116,7 +111,8 @@ def test_ac38_house_issuer_holding_the_isin_gets_the_trigger(tmp_path, pg, monke
 
     store = PostgresPortfolioStore(pg)
     asyncio.run(generate_demo_dataset(store))
-    isin = next(i for i, c in held_isins(store).items() if c == "isin_DE0005190003")
+    bmw = registry_id(pg, "isin_DE0005190003")
+    isin = next(i for i, c in held_isins(store).items() if c == bmw)
     # an unheld security-master row on the same ISIN, naming another company: the held issuer still wins
     store.save_company(CompanyRef(company_id="bmw_legacy", name="BMW legacy"))
     store.save_security(SecurityRef(security_id="BMW_GY", isin=isin, name="BMW", asset_class="equity", currency="EUR", company_id="bmw_legacy"))
@@ -128,7 +124,7 @@ def test_ac38_house_issuer_holding_the_isin_gets_the_trigger(tmp_path, pg, monke
     (d / "f.csv").write_text(FIXTURE.read_text().replace("FR0000130809", isin).replace("/2024,", "/2026,"))
     load_npx(d, pg)
     out = _raised(pg)
-    assert [t["rule"] for t in out if t["issuer_id"] == "isin_DE0005190003" and t["type"] == "vote_outcome"] == ["vote_against_management"]
+    assert [t["rule"] for t in out if t["issuer_id"] == bmw and t["type"] == "vote_outcome"] == ["vote_against_management"]
 
 
 # stewardship-decisions-round-2, area 1: a trigger raised by demo votes alone carries `demo`

@@ -13,7 +13,7 @@ from arp.core.errors import ClientInputError
 from arp.domains.rd_lab.universe_sources import CascadeCompany
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, HoldingKind
-from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, as_run_companies
 from arp.universe import UniverseRejected, load_company_universe
 
 
@@ -44,7 +44,7 @@ def _holdings_companies(store: PostgresPortfolioStore, holdings: list[Holding]) 
         company = companies.get(company_id)
         name = company.name if company else (security.name if security else company_id)
         out[company_id] = company or CompanyRef(company_id=company_id, name=name)
-    return list(out.values())
+    return as_run_companies(store, list(out.values()))
 
 
 def _is_known_holder(store: PostgresPortfolioStore, kind: HoldingKind, holder_id: str) -> bool:

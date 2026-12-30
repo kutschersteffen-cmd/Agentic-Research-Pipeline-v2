@@ -41,7 +41,7 @@ def test_companies_and_securities_round_trip(tmp_path, pg):
     store.save_company(CompanyRef(company_id="bmw", name="BMW AG"))
     store.save_security(SecurityRef(security_id="bmw_eq", name="BMW AG", asset_class="equity", currency="EUR", company_id="bmw"))
     assert store.get_company("bmw").name == "BMW AG"
-    assert store.get_security("bmw_eq").company_id == "bmw"
+    assert store.get_security("bmw_eq").company_id == store.get_company("bmw").company_id
     assert len(store.list_companies()) == 1
     assert len(store.list_securities()) == 1
 

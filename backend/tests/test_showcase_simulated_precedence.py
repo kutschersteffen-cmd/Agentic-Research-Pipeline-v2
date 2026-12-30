@@ -11,6 +11,7 @@ from arp.schemas.portfolio import DataPointObservation, Holding, Portfolio, Secu
 from arp.showcase.load import _esg
 from arp.stewardship.universe import from_portfolio
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.postgres_helpers import registry_id
 
 REAL, SIM_ONLY = "isin_US0378331005", "isin_DE0007164600"
 
@@ -53,5 +54,5 @@ def test_latest_observation_prefers_the_real_value_and_falls_back_to_the_simulat
 def test_the_stewardship_universe_takes_the_real_value_and_its_note_says_simulated(tmp_path, pg):
     sample = from_portfolio(_store(pg, tmp_path), as_of="2026-11-30")
     fields = {i["issuer_id"]: i["fields"] for i in sample["issuers"]}
-    assert fields[REAL][f"portfolio.{FIELD_SCOPE1}"] == 1000.0 and fields[SIM_ONLY][f"portfolio.{FIELD_SCOPE1}"] == 7.0
+    assert fields[registry_id(pg, REAL)][f"portfolio.{FIELD_SCOPE1}"] == 1000.0 and fields[registry_id(pg, SIM_ONLY)][f"portfolio.{FIELD_SCOPE1}"] == 7.0
     assert "Simulated" in sample["note"]

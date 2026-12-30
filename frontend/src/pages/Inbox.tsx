@@ -14,8 +14,10 @@ import { useMe } from "../lib/reviewer";
 import { clock, dayMonth, when } from "../lib/runs";
 import { useNarrow } from "../lib/useNarrow";
 import { useListSearch } from "../lib/useListSearch";
+import { useArrivals } from "../lib/useArrivals";
 import "../styles/inbox.css";
 import { Icon } from "../components/Icon";
+import { WorkButton } from "../components/WorkButton";
 import { taskIcon } from "../lib/icons";
 
 type Tab = "you" | "waiting" | "done";
@@ -75,7 +77,7 @@ function useDonePanel(row: DoneRow | null, onGone: () => void): PanelSelection |
       actions: (
         <div className="ibx-foot">
           {failed?.key === doneKey(row) && <p className="rv-error" role="alert">{failed.text}</p>}
-          {row.reopen && <div className="ibx-buttons"><button type="button" className="ibx-ghost" onClick={() => void reopen()}>Open again</button></div>}
+          {row.reopen && <div className="ibx-buttons"><WorkButton className="ibx-ghost" onClick={reopen}>Open again</WorkButton></div>}
           <p className="ibx-note">{row.reopen ? "It goes back to “For you”." : row.note}</p>
         </div>
       ),
@@ -102,7 +104,8 @@ export function Inbox({ search }: { search: string }) {
   const done = useQuery({ ...doneQuery, enabled: tab === "done" });
   const you = inbox.data?.you ?? NO_TASKS;
   const others = inbox.data?.waiting ?? NO_TASKS;
-  const tasks = tab === "waiting" ? others : you;
+  const arrivals = useArrivals(inbox.data?.you, tab, id);
+  const tasks = tab === "waiting" ? others : arrivals.shown;
   const [listed, setListed] = useState<string | null>(null); // the task whose parts replace the list of tasks
   const [picked, setPicked] = useState<string | null>(null); // the chosen row of Done
   const asList = id !== null && listed === id;
@@ -115,7 +118,7 @@ export function Inbox({ search }: { search: string }) {
   };
 
   const task = useTaskPanel({
-    id, waiting: tab === "waiting", row: tasks.find((t) => t.id === id), next: you.find((t) => t.id !== id), asList,
+    id, waiting: tab === "waiting", row: tasks.find((t) => t.id === id), next: arrivals.shown.find((t) => t.id !== id), asList,
     onList: showParts, onOpen: (to) => go("you", to), onClose: () => go(tab, null),
   });
   const doneRows = done.data?.rows ?? NO_ROWS;
@@ -131,10 +134,13 @@ export function Inbox({ search }: { search: string }) {
   const [mostOpen, setMostOpen] = useState(false);
   const ordered = useMemo(() => (mostOpen && tab === "you" ? [...tasks].sort((a, b) => b.open - a.open) : tasks), [tasks, mostOpen, tab]);
   const order = tab === "you" && (
+    <>
+    {arrivals.fresh > 0 && <button type="button" className="secondary ibx-new" onClick={arrivals.show}>{arrivals.fresh === 1 ? "Show 1 new task" : `Show ${arrivals.fresh} new tasks`}</button>}
     <span className="seg ibx-order" role="group" aria-label="Order">
       <button type="button" aria-pressed={!mostOpen} onClick={() => setMostOpen(false)}>Newest</button>
       <button type="button" aria-pressed={mostOpen} onClick={() => setMostOpen(true)}>Most open</button>
     </span>
+    </>
   );
   const mine = useListSearch(ordered, (t) => `${t.title} ${t.about} ${t.why} ${t.workspace} ${openText(t)} ${dueText(t.due)} ${since(t.since)} ${t.waits_for ?? ""}`, "Search the inbox", true, "Nothing found", order);
   const parts = useListSearch(asList ? task.detail?.parts ?? NO_PARTS : NO_PARTS, (p) => `${p.cells.join(" ")} ${p.label ?? PART_STATUS[p.status]}`, "Search this list", true, "Nothing found");

@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 
 from arp.db.companies import normalise_identifier
 from arp.db.models import Company, CompanyIdentifier, IdScheme
-from arp.db.postgres_models import CompanyModel
 from arp.domains.data_hub.states.matching import Matches, read_matches
 from arp.schemas.issuer import IdentifierMap
 from arp.storage.identifier_map import IdentifierIndex, IdentifierMapStore
@@ -51,12 +50,11 @@ class SecurityToday(NamedTuple):
 
 @dataclass
 class Registry:
-    """The active identifiers of the companies, by normalised value. `text_names`: companies known by their older text id."""
+    """The active identifiers of the companies, by normalised value."""
 
     names: dict[UUID, str] = field(default_factory=dict)
     countries: dict[UUID, str | None] = field(default_factory=dict)
     by_scheme: dict[str, dict[str, UUID]] = field(default_factory=dict)
-    text_names: dict[str, str] = field(default_factory=dict)
 
     def find(self, scheme: str, value: str | None) -> UUID | None:
         return self.by_scheme.get(scheme, {}).get(normalise_identifier(scheme, value)) if value else None
@@ -74,11 +72,11 @@ class Registry:
 
     def name_of(self, owner: Owner) -> str:
         known = self.names.get(owner.company_id) if owner.company_id else None
-        return known or self.text_names.get(owner.issuer_id or "") or owner.issuer_id or ""
+        return known or owner.issuer_id or ""
 
 
 def read_registry(session: Session) -> Registry:
-    registry = Registry(text_names={text_id: name for text_id, name in session.execute(select(CompanyModel.company_id, CompanyModel.name))})
+    registry = Registry()
     for company_id, name, country in session.execute(select(Company.id, Company.name, Company.country)):
         registry.names[company_id], registry.countries[company_id] = name, country
     active = select(CompanyIdentifier.scheme, CompanyIdentifier.value, CompanyIdentifier.company_id).where(CompanyIdentifier.valid_to.is_(None))

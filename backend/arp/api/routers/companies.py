@@ -3,14 +3,12 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_portfolio_store, settings_dep
 from arp.config import Settings
 from arp.db import company_view as view
-from arp.db.companies import normalise_identifier
-from arp.db.models import CompanyIdentifier, FieldKind
+from arp.db.models import FieldKind
 from arp.db.session import transaction
 from arp.portfolio.climate.esg_intake import FIELD_IDS as CLIMATE_FIELD_IDS
 from arp.schemas.portfolio import DataPointObservation
@@ -47,16 +45,9 @@ def get_simulated_esg(ref: str, store=Depends(get_portfolio_store)) -> list[Data
     order; empty when it has none. Only source `simulated`: every value here is invented and must be shown so."""
     with transaction() as s:
         cid = _resolve(s, ref)
-        universe = set(s.scalars(select(CompanyIdentifier.value).where(
-            CompanyIdentifier.company_id == cid, CompanyIdentifier.scheme == "UNIVERSE", CompanyIdentifier.valid_to.is_(None))))
-    if not universe:
-        return []
-    # UNIVERSE aliases are stored upper-cased; the portfolio store keeps the id as written
-    # shortcut: reads every portfolio-store company per call; index by normalised id if the store grows past ~10k
-    company_id = next((c.company_id for c in store.list_companies() if normalise_identifier("UNIVERSE", c.company_id) in universe), None)
     out = []
-    for field_id in [*CLIMATE_FIELD_IDS, *SIMULATED_FIELD_IDS] if company_id else []:
-        simulated = [o for o in store.load_observations(company_id, field_id) if o.source == "simulated"]
+    for field_id in [*CLIMATE_FIELD_IDS, *SIMULATED_FIELD_IDS]:
+        simulated = [o for o in store.load_observations(str(cid), field_id) if o.source == "simulated"]
         if simulated:
             out.append(sorted(simulated, key=lambda o: o.observed_at)[-1])  # a tie: the later row is the correction, as resolve_field_value
     return out
