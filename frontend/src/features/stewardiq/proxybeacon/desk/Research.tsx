@@ -19,7 +19,7 @@ import { CorrectionForm, DIFFERS, newDraft, ratingOf, sentence, subjects, type D
 import "../../../../styles/ballot.css";
 import { BallotTable, type Judgement } from "./BallotTable";
 import { FactCharts } from "./FactCharts";
-import { CompanyLine, Findings, Memo } from "./ResearchTop";
+import { CompanyLine, Findings, Memo, memoQuery } from "./ResearchTop";
 import { useViewed, useViewedJudgements } from "./viewed";
 
 /** `#/proxybeacon/research?meeting=<id>`: one meeting with the research of the filings and the ballot items with the engine's trace.
@@ -166,6 +166,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   if (!data || !reviews.data || !profile.data) return <p className="pd-state loading">Loading the meeting…</p>;
   const p = profile.data;
   const rated = data.items.filter((i) => ratings[i.item_id]).length;
+  const memoVersion = viewed.isHouse ? null : viewed.policy?.version ?? null;
   const allVisible = !blind || rated === data.items.length;
   const openItem = (i: MeetingItem) => { setPanel({ kind: "item", itemId: i.item_id }); setFactId(null); showPanel("facts"); };
 
@@ -173,10 +174,11 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
     <div className="dk-page dk-research">
       <CompanyLine
         profile={p} meetingId={meetingId} canWrite={canWrite} memoAllowed={allVisible}
-        onMemo={() => setMemo(true)} onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
+        onMemo={async () => { await qc.prefetchQuery(memoQuery(meetingId, memoVersion)); setMemo(true); }} // written first: the window comes in its full size
+        onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
       />
       <FactCharts profile={p} meetingId={meetingId} canWrite={canWrite} traces={allVisible ? data.items.flatMap((i) => judgement(i)?.trace ?? []) : []} />
-      {memo && allVisible && <Memo meetingId={meetingId} version={viewed.isHouse ? null : viewed.policy?.version ?? null} company={p.company} onClose={() => setMemo(false)} />}
+      {memo && allVisible && <Memo meetingId={meetingId} version={memoVersion} company={p.company} onClose={() => setMemo(false)} />}
       <Findings profile={p} names={names} />
       <section className="dk-ballot" aria-label="Ballot">
         <div className="dk-head bt-head">

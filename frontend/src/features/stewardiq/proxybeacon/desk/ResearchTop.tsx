@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
 import { Menu, MenuItem } from "../../../../components/ui/Menu";
@@ -10,8 +11,9 @@ import { CsvButtons } from "./CsvButtons";
 // The top of Research & Ballot: the company line, the memo and the findings that stand on no item.
 
 export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo, memoAllowed }: {
-  profile: MeetingProfile; meetingId: string; canWrite: boolean; onCommittees: () => void; onMemo: () => void; memoAllowed: boolean;
+  profile: MeetingProfile; meetingId: string; canWrite: boolean; onCommittees: () => void; onMemo: () => Promise<void>; memoAllowed: boolean;
 }) {
+  const [writing, setWriting] = useState(false);
   const sec = profile.cik ? `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(profile.cik)}&type=DEF+14A` : null;
   return (
     <div className="dk-company-line" data-meeting={meetingId}>
@@ -31,16 +33,18 @@ export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo
       <div className="dk-company-actions">
         <button type="button" className="secondary" onClick={onCommittees}><Icon name="Committee" />Committees</button>
         <CsvButtons only="copy" />
-        {memoAllowed && <button type="button" onClick={onMemo}><Icon name="Report" />Generate research memo</button>}
+        {memoAllowed && <button type="button" aria-busy={writing} onClick={() => { if (writing) return; setWriting(true); void onMemo().finally(() => setWriting(false)); }}><Icon name="Report" />Generate research memo</button>}
         {!canWrite && <span className="pd-quiet">You can read this research. Rating it needs the analyst role.</span>}
       </div>
     </div>
   );
 }
 
+export const memoQuery = (meetingId: string, version: number | null) => ({ queryKey: deskKeys.memo(meetingId, version), queryFn: () => deskApi.memo(meetingId, version) });
+
 /** The memo in a small window over the page, with its export. */
 export function Memo({ meetingId, version, company, onClose }: { meetingId: string; version: number | null; company: string; onClose: () => void }) {
-  const memo = useQuery({ queryKey: deskKeys.memo(meetingId, version), queryFn: () => deskApi.memo(meetingId, version) });
+  const memo = useQuery(memoQuery(meetingId, version));
   const file = useMutation({ mutationFn: (format: "docx" | "pdf") => deskApi.memoFile(meetingId, version, format) });
   const copy = useMutation({ mutationFn: async (text: string) => navigator.clipboard.writeText(text) }); // no clipboard without https
   const foot = memo.data && (
@@ -51,7 +55,7 @@ export function Memo({ meetingId, version, company, onClose }: { meetingId: stri
     </Menu>
   );
   return (
-    <Modal title={`Research memo: ${company}`} onClose={onClose} compact foot={foot}>
+    <Modal title={`Research memo: ${company}`} onClose={onClose} compact soft foot={foot}>
       {memo.isPending && <p className="pd-quiet loading">Writing the memo…</p>}
       {memo.isError && <p className="error-text" role="alert">The memo could not be written: {errorDetail(memo.error)}</p>}
       {memo.data && <MemoText text={memo.data} />}

@@ -493,7 +493,9 @@ describe("Research & Ballot", () => {
     const memo = vi.spyOn(deskApi, "memo").mockResolvedValue("PROXY RESEARCH MEMO: TEST CORP\nPolicy: House policy, version 1\n\n1. FINANCIALS AND BOARD\n• Revenue: $12bn in 2025");
     const file = vi.spyOn(deskApi, "memoFile").mockResolvedValue();
     await research();
+    screen.getByRole("button", { name: "Generate research memo" }).focus();
     click("Generate research memo");
+    expect(screen.queryByRole("dialog")).toBeNull(); // written first, then shown in its full size
     const dialog = within(await screen.findByRole("dialog", { name: "Research memo: Test Corp" }));
     expect(await dialog.findByText("Revenue: $12bn in 2025")).toBeTruthy();
     expect(dialog.getByRole("heading", { name: "Financials and board" })).toBeTruthy();
@@ -503,6 +505,7 @@ describe("Research & Ballot", () => {
     await waitFor(() => expect(file).toHaveBeenCalledWith("M1", null, "docx"));
     fireEvent.click(dialog.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Generate research memo" })); // back where it was opened
   });
 
   it("says when the memo cannot be copied, and gives the focus back after an export", async () => {
