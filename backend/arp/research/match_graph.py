@@ -22,6 +22,7 @@ from arp.research.matcher_agents import run_adjudicator, run_advocate, run_oppos
 from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company_activity_rd_exposure
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
 from arp.research.search_words import plain_words, words_not_found
+from arp.research.wide_search import WideSearch, way_names
 from arp.schemas.common import CompanyRef, DocumentChunk, SourceDocument
 from arp.schemas.exposure import IndirectExposureResult
 from arp.schemas.rd_exposure import RDExposureResult
@@ -78,6 +79,9 @@ class MatchState(TypedDict):
     funnel: FunnelRecord | None
     screened: CompanyMatch | None  # the pair's match from the screening phase: its resolver results and funnel score are reused
     search_words: bool  # false: the model reads a pair whose reports hold none of the search words
+    wide: WideSearch | None  # the ways the run finds a company by (spec theme-lab-wide-search); none outside the Theme Builder
+    words_hit: bool  # a report holds a search word, or the words could not be tested
+    not_found: bool  # none of the ways in `wide.can_find` found the pair: the model does not read it
     screen_only: bool  # stop before the debate: a deep-check budget picks the pairs that get one
     advocate: AgentOpinion | None
     opposing: AgentOpinion | None
@@ -198,14 +202,19 @@ async def _finalize_from_revenue(state: MatchState) -> dict:
 
 async def _gather_evidence(state: MatchState) -> dict:
     # Chunking and ranking are CPU-bound and wait on the embedding lock: on the event loop they froze the whole API.
-    if state["search_words"] and not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
+    wide, words_hit = state["wide"], True
+    if (state["search_words"] or wide and "words" in wide.can_find) and not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
         plan = state["funnel_query"]
         missing = await asyncio.to_thread(
             words_not_found, state["documents"], state["activity"].seed_keywords, plan.extra_keywords if plan else ())
-        if missing:
-            return {"evidence": [], "words_not_found": missing}
+        words_hit = not missing
+        if missing and state["search_words"]:
+            return {"evidence": [], "words_not_found": missing, "words_hit": False}
+    ids = state["company"].company_id, state["activity"].activity_id
+    if wide and state["documents"] and not wide.reads(*ids, search_words=state["search_words"], words_hit=words_hit):
+        return {"evidence": [], "not_found": True, "words_hit": words_hit}
     evidence, explain = await asyncio.to_thread(_select_evidence, state)
-    return {"evidence": evidence, "evidence_explain": explain}
+    return {"evidence": evidence, "evidence_explain": explain, "words_hit": words_hit}
 
 
 def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
@@ -311,7 +320,10 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
     elif state["words_not_found"]:
         status = "no_search_word"
         rationale = f"Not read by the model: the reports hold none of the search words ({', '.join(state['words_not_found'])})."
-    opinion = None if status == "no_search_word" else _no_evidence_opinion()
+    elif state["not_found"]:
+        status = "not_found"
+        rationale = f"Not read by the model: none of the chosen ways found it ({way_names(state['wide'].can_find)})."
+    opinion = None if status in ("no_search_word", "not_found") else _no_evidence_opinion()
     if structural_flag:
         rationale += (
             " However, input-output propagation shows structural exposure to this activity's core "
@@ -485,6 +497,7 @@ async def match_company_activity(
     screen_only: bool = False,
     screened: CompanyMatch | None = None,
     search_words: bool = True,
+    wide: WideSearch | None = None,
 ) -> tuple[CompanyMatch, list[LLMUsage]]:
     """Runs the full per-(company, activity) matching decision as a
     LangGraph graph: the zero-LLM indirect-exposure computation, the
@@ -503,7 +516,9 @@ async def match_company_activity(
     carries the match the screening phase made: its resolver results and funnel score are reused).
     With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence. In other themes a company
     whose reports hold none of the search words costs no model call: `evidence_status` `no_search_word`; with `search_words` false the
-    model reads it as any other, and a report with no passage that matches stays `no_matching_chunks`.
+    model reads it as any other, and a report with no passage that matches stays `no_matching_chunks`. With `wide` the ways of
+    `can_find` decide as well (`WideSearch.reads`): a pair none of them finds has `evidence_status` `not_found`, and the
+    match says by which ways it was found (`found_by`).
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
     """
@@ -531,6 +546,9 @@ async def match_company_activity(
         "funnel": screened.funnel if screened else None,
         "screened": screened,
         "search_words": search_words,
+        "wide": wide,
+        "words_hit": False,
+        "not_found": False,
         "screen_only": screen_only,
         "advocate": None,
         "opposing": None,
@@ -538,4 +556,8 @@ async def match_company_activity(
         "match": None,
     }
     final_state = await _compiled_graph().ainvoke(initial)
-    return final_state["match"], final_state["usages"]
+    match = final_state["match"]
+    if wide is not None:
+        found_by = wide.found_by(company.company_id, activity.activity_id, search_words=search_words, words_hit=final_state["words_hit"])
+        match = match.model_copy(update={"found_by": found_by})
+    return match, final_state["usages"]

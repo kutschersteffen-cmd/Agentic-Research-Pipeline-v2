@@ -21,13 +21,14 @@ from arp.schemas.common import CompanyRef, RunManifest
 
 Stage = Literal["filters", "report", "words", "theme"]
 Reason = Literal[
-    "region", "sector", "industry_code", "no_report", "no_usable_report", "failed", "not_read_yet", "no_search_word", "no_matching_chunks",
-    "not_in_theme", "not_judged", "left_out", "link"]
+    "region", "sector", "industry_code", "segments", "chain", "no_report", "no_usable_report", "failed", "not_read_yet", "no_search_word",
+    "no_matching_chunks", "not_found", "not_in_theme", "not_judged", "left_out", "link"]
 Outcome = Literal["High", "Medium", "Low", "needs_person"]
 
 _FILTER_DETAIL: dict[LeftOutBy, str] = {
     "region": "You did not choose its region.", "sector": "You did not choose its sector.",
-    "industry_code": "Its industry code is not among the ones you chose."}
+    "industry_code": "Its industry code is not among the ones you chose.",
+    "segments": "None of its reported segments has a search word in its name.", "chain": "ARP knows no supplier or customer of it that is in the theme."}
 
 
 class StageCompany(BaseModel):

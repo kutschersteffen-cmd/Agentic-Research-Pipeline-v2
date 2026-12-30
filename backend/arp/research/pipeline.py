@@ -35,6 +35,7 @@ from arp.research.revenue_exposure.catalogue import by_company as catalogue_by_c
 from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.risk_assessment import assess_risk
+from arp.research.wide_search import WAYS, WideSearch
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
@@ -52,6 +53,7 @@ class CompanyMatchesResult:
         self, matches: list[CompanyMatch], usage: LLMUsage, cost_usd: float,
         isic_code: str | None = None, isic_from_model: bool = False, risk: RiskAssessment | None = None,
         reading: StoredReading | None = None, older_report: str | None = None, links: StoredLinks | None = None,
+        found_by: list[str] | None = None,
     ) -> None:
         self.matches = matches
         self.usage = usage
@@ -61,6 +63,7 @@ class CompanyMatchesResult:
         self.risk = risk
         self.reading = reading
         self.links = links
+        self.found_by = found_by  # the ways that found the company, over its activities; none for a run that has no ways
         self.older_report = older_report  # the title of the newest filing that was too old to read, when that left no document
 
 
@@ -161,6 +164,7 @@ async def _match_company(
     link_types: bool = False,
     search_words: bool = True,
     passages: int | None = None,
+    wide: WideSearch | None = None,
 ) -> CompanyMatchesResult:
     """One company's matches. Three ways to run it. Alone: every pair goes the whole way. With `screening`: the
     screening phase, where a pair that would go to the debate stops before it (`not_assessed`). With the company's
@@ -226,6 +230,7 @@ async def _match_company(
             screen_only=screening,
             screened=screen.matches[i] if screen else None,
             search_words=search_words,
+            wide=wide,
         )
         matches.append(match)
         usages.extend(activity_usages)
@@ -254,6 +259,7 @@ async def _match_company(
     result = CompanyMatchesResult(
         matches, combine_usage(*usages) if usages else LLMUsage(), cost, isic_code=company_sector, isic_from_model=isic_from_model,
         risk=risk, reading=reading, older_report=older, links=links,
+        found_by=None if wide is None else [w for w in WAYS if any(w in (m.found_by or ()) for m in matches)],
     )
     return _with_screen_cost(result, screen)
 
@@ -280,6 +286,7 @@ def create_theme_run(
     search_words: bool = True,
     passages: int | None = None,
     theme_revenue_share: bool | None = None,
+    wide: WideSearch | None = None,
 ) -> str:
     """Creates the run manifest synchronously (fast, file-only) so an API
     caller gets a run_id back immediately; execute_theme_run does the actual
@@ -323,6 +330,7 @@ def create_theme_run(
             "link_types": link_types,  # one more model call per company: the types of link to the theme
             "search_words": search_words,  # false: the model also reads a company whose reports hold none of the search words
             "passages": passages,  # per activity; null: the setting `evidence_max_chunks`
+            **(wide.model_dump(mode="json") if wide else {}),  # the ways that find a company (spec theme-lab-wide-search)
         },
         len(companies),
         model=settings.llm_model,
@@ -488,7 +496,8 @@ async def execute_theme_run(
             company, theme, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings, indirect_model=indirect_model,
             revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, search_plans=search_plans,
             company_reading=bool(params.get("company_reading")), link_types=bool(params.get("link_types")), search_words=params.get("search_words", True),
-            passages=params.get("passages"), **phase)
+            passages=params.get("passages"),
+            wide=WideSearch.from_params(params) if "can_find" in params else None, **phase)
 
     budget = params.get("deep_check_budget")
     field_budget = params.get("field_request_budget") or 0
@@ -531,6 +540,7 @@ async def execute_theme_run(
                 **({"risk": r.risk.model_dump(mode="json")} if theme.kind == "risk" else {}),
                 **({"company_reading": r.reading.model_dump(mode="json")} if r.reading else {}),
                 **({"company_links": r.links.model_dump(mode="json")} if r.links else {}),
+                **({"found_by": r.found_by} if r.found_by is not None else {}),
                 **({"older_report": r.older_report} if r.older_report else {}),
             },
             review_items=theme_review_items,

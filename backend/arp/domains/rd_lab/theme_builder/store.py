@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.research.company_links import LINK_TYPES, LinkType
+from arp.research.wide_search import WAYS, Way
 
 NAMESPACE = "theme_builder"
 
@@ -56,6 +57,10 @@ class RunSettings(BaseModel):
     company_reading: bool = True  # also read revenue share, risks and opportunities
     link_types: bool = True  # also name how each company is linked to the theme: one more model call per company
     links: list[LinkType] | None = None  # the types of link that count; none: as the theme says
+    can_find: list[Way] = Field(default_factory=list)  # the ways set to "Can find": one hit is enough (spec theme-lab-wide-search)
+    must_match: list[Literal["meaning", "segments", "chain"]] = Field(default_factory=list)  # the ways set to "Must match"; the words and the code have their own settings
+    meaning_top: Literal[25, 50, 100] = 50  # how many companies per activity Similar meaning finds
+    small_models: bool | None = None  # the two small models leave companies out; none: as the server's setting says, without leaving anybody out
 
     @field_validator("links")
     @classmethod
@@ -66,6 +71,24 @@ class RunSettings(BaseModel):
         if not chosen:
             raise ValueError("Choose at least one type of link, or none to go by the theme.")
         return [t for t in LINK_TYPES if t in chosen]
+
+    @field_validator("can_find", "must_match")
+    @classmethod
+    def _ways_once(cls, ways: list[Way]) -> list[Way]:
+        """Each way once, in the order of the table of ways."""
+        return [w for w in WAYS if w in ways]
+
+    @model_validator(mode="after")
+    def _ways_agree(self) -> RunSettings:
+        if both := set(self.can_find) & set(self.must_match):
+            raise ValueError(f"A way is either \"Can find\" or \"Must match\", not both: {', '.join(sorted(both))}.")
+        if "words" in self.can_find and self.search_words:
+            raise ValueError("Search words are \"Must match\" here. Turn that off to make them \"Can find\".")
+        if "code" in self.can_find and not self.industry_codes:
+            raise ValueError("Choose industry codes first: without one, \"Can find\" has nothing to find.")
+        if "meaning" in (*self.can_find, *self.must_match) or self.small_models:
+            raise ValueError("Not available yet.")
+        return self
 
 
 class CompanyScope(RunSettings):
