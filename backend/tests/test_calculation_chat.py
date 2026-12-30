@@ -39,12 +39,14 @@ class Model:
         self.asked = 0
         self.drafted = 0
         self.formula = W1
+        self.prompts: list[str] = []
 
     async def complete_structured(self, *, system, prompt, output_model, **_kw):
         if output_model is FormulaDraft:
             self.drafted += 1
             return FormulaDraft(formula=self.formula), LLMUsage(provider="fake")
         self.asked += 1
+        self.prompts.append(prompt)
         return self.steps[min(self.asked, len(self.steps)) - 1], LLMUsage(input_tokens=1, output_tokens=1, provider="fake")
 
 
@@ -118,6 +120,30 @@ def test_a_formula_with_an_unknown_field_ends_the_turn_and_a_sentence_goes_to_th
     assert (rows(turn["proposal"])["Formula"][1], model.drafted) == (W1, 1)
 
 
+def test_a_formula_typed_in_several_lines_is_stored_as_typed_even_when_the_model_joins_the_lines(p, w1, client, model):  # AC-132
+    typed = "Part = [Renewable energy]\nAll = [Total energy use]\n[Part] / [All] * 50"
+    joined = " ".join(typed.split())
+    turn = ask(client, model, act("propose_calculation", calculation="Renewable share", text=joined), f"Use this for the calculation Renewable share:\n{typed}")
+    assert (turn["status"], rows(turn["proposal"])["Formula"][1], turn["proposal"]["command"]["formula"]) == ("done", typed, typed)
+    assert press(client, turn)["state"] == "SAVED"
+    assert p.client.get(f"{CALC}/{w1['calculation_id']}").json()["suggestion"]["ways"] == [typed]
+
+
+def test_a_field_the_extraction_calculates_gets_no_card_and_no_model_step(p, client, model, monkeypatch):  # AC-155
+    from types import SimpleNamespace
+
+    from arp.domains.argus.calculations import service
+
+    monkeypatch.setattr(service, "_definition", lambda *_: SimpleNamespace(name="Emissions change", computed_from={"formula": "x"}, derived_rule=None))
+    turn = ask(client, model, act("propose_calculation", calculation="Emissions change", text="the change of emissions"))
+    assert (turn["status"], turn["error"], turn["proposal"], model.drafted) == ("failed", "Emissions change is already calculated in the extraction.", None, 0)
+
+
+def test_the_router_model_is_told_the_calculations_of_the_project_and_what_they_read(p, w1, client, model):  # AC-137
+    ask(client, model, act("propose_calculation", calculation="Renewable share", text=HALF))
+    assert "Calculations of the open project: Renewable share reads Renewable energy, Total energy use" in model.prompts[0]
+
+
 def test_a_case_card_shows_what_it_changes_and_stores_nothing_until_the_button(p, w1, client, model):  # AC-137, AC-138, AC-153
     p.step()
     turn = ask(client, model, case_routing(), GAMMA)
@@ -150,6 +176,11 @@ def test_the_year_of_the_tab_is_taken_when_nobody_says_one(p, w1, client, model)
     (400, "MWh", "Gamma has total energy use", "Write the value of Total energy use as a number, for example 12,000."),
     (6, "million MWh", "Gamma has 6 million MWh total energy use", "6,000,000 MWh"),
     (12000, "MWh", "Gamma has 12.000 MWh total energy use", "12,000 MWh"),
+    (-5, "MWh", "Gamma has -5 MWh total energy use", "-5.0 MWh"),
+    (-5, "MWh", "Gamma has \u22125 MWh total energy use", "-5.0 MWh"),
+    (5, "MWh", "Gamma has -5 MWh total energy use", "Write the value of Total energy use as a number, for example 12,000."),
+    (-2025, "MWh", "Gamma has 2024-2025 MWh total energy use", "Write the value of Total energy use as a number, for example 12,000."),
+    (2025, "MWh", "Gamma has 2024-2025 MWh total energy use", "2,025 MWh"),
 ])
 def test_an_own_value_is_checked_against_the_question_and_the_unit(p, w1, client, model, number, unit, question, expected):  # AC-139, AC-140
     value = {"field": "Total energy use", "number": number, "unit": unit, "source": "Annual report, page 12"}

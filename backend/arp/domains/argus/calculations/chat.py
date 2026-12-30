@@ -31,6 +31,7 @@ NO_PROJECT = "Open the project in Argus and ask there. ARP calculates within one
 READ_ONLY = "Your role can read but not change records."
 OTHER = "ARP can suggest a formula or a case and run the calculations. Release and approve in the tab Calculations."
 READS = ("list_calculations", "explain_calculation")
+NAMES_LIMIT = 50
 OLDER_CHANGES = ("commitment", "next_step")
 
 
@@ -81,6 +82,26 @@ def read_args(capability: str, args: dict[str, Any], context: dict[str, Any]) ->
     return out
 
 
+def names_line(context: dict[str, Any]) -> str:
+    """`Calculations of the open project: <name> reads <inputs>; …` for the router prompt, '' without a project or a calculation: the model
+    writes the names of the person's words, and these are the ones that count."""
+    if not context.get("project_id"):
+        return ""
+    try:
+        project = projects.get_project(context["project_id"])
+        found = []
+        for row in store.list_rows(project.project_id)[:NAMES_LIMIT]:
+            try:
+                _, _, calculation, stored = service.released_calculation(project, row.calculation_id)
+                names = {f.id: f.name for f in calculation.fields}
+                found.append(f"{row.name} reads {', '.join(names.get(i, i) for i in compute.field_ids(*stored['ways']))}")
+            except ProjectError:
+                found.append(row.name)  # not released yet: only its name
+    except ProjectError:
+        return ""
+    return "Calculations of the open project: " + "; ".join(found) if found else ""
+
+
 def failed(error: str) -> dict[str, Any]:
     return {"status": "failed", "error": error}
 
@@ -94,7 +115,7 @@ async def prepare(capability: str | None, raw: dict[str, Any] | None, question: 
     try:
         project = await asyncio.to_thread(projects.get_project, context["project_id"])
         if capability == FORMULA:
-            card = await _formula(project, FormulaArgs.model_validate(raw or {}), context, llm)
+            card = await _formula(project, FormulaArgs.model_validate(raw or {}), question, context, llm)
         elif capability == CASE:
             card = await asyncio.to_thread(_case, project, CaseArgs.model_validate(raw or {}), question, context)
         elif capability == RUN:
@@ -111,7 +132,7 @@ async def prepare(capability: str | None, raw: dict[str, Any] | None, question: 
 # --- the formula --------------------------------------------------------------------------------------------------------
 
 
-async def _formula(project: Project, args: FormulaArgs, context: dict[str, Any], llm: LLMClient) -> dict[str, Any]:
+async def _formula(project: Project, args: FormulaArgs, question: str, context: dict[str, Any], llm: LLMClient) -> dict[str, Any]:
     reference = args.calculation or context.get("calculation_id")
     if not reference:
         raise Invalid("Say which calculation you mean.")
@@ -119,8 +140,19 @@ async def _formula(project: Project, args: FormulaArgs, context: dict[str, Any],
     if not text:
         raise Invalid("Say the formula, or what to calculate.")
     at = await asyncio.to_thread(service.locate, project, reference)
-    formula = text if "[" in text else await draft.draft_way(text, at.result, at.schemas.for_parsing(at.addon_id), llm)
+    service.check_creatable(at)  # before the model is asked: a field the extraction calculates gets no card
+    formula = _typed(text, question) or text  # as typed, whatever the model made of the lines
+    if "[" not in formula:
+        formula = await draft.draft_way(formula, at.result, at.schemas.for_parsing(at.addon_id), llm)
     return await asyncio.to_thread(_formula_card, project, at, formula)
+
+
+def _typed(text: str | None, question: str) -> str | None:
+    """The passage of the question that is `text` apart from white space: the model may join the lines of a formula the person typed in
+    several, and the formula is stored as typed."""
+    words = (text or "").split()
+    found = re.search(r"\s+".join(re.escape(w) for w in words), question) if words else None
+    return found.group(0) if found else None
 
 
 def _formula_card(project: Project, at: service.Located, formula: str) -> dict[str, Any]:
@@ -152,7 +184,8 @@ def _case(project: Project, args: CaseArgs, question: str, context: dict[str, An
         raise Invalid(f"Say what is different for {name}: a value of its own, an input to leave out, or a formula.")
     approved = next((c.body for c in store.cases_in_state([row.calculation_id], "approved") if (c.company_id, c.year) == (company, year)), None)
     base = case_bodies.body_of(approved) if approved else CaseBody()
-    formula = (args.formula or base.formula or "").strip() or None
+    typed = (args.formula or "").strip()
+    formula = (_typed(typed, question) or typed or base.formula or "").strip() or None
     try:
         trees = [read_way(formula, calculation.result, schemas.for_parsing(row.addon_id), calculation.group)] if formula else stored["ways"]
         reads = set(compute.field_ids(*trees))
@@ -214,15 +247,21 @@ def _in_unit_of(number: float, unit: str | None, f: FormulaField) -> float:
     return float(f"{number * by / wanted_by:.12g}")
 
 
-_NUMBER = re.compile(r"\d[\d.,]*\d|\d")
+_NUMBER = re.compile(r"(?:(?<!\w)([-\u2212]))?(\d[\d.,]*\d|\d)")  # a sign only where no word or digit stands before it: `2024-2025` is no -2025
 
 
 def _in_question(number: float, question: str) -> bool:
-    """Whether the question holds the number, in English or German notation: `12,000` and `12.000` are twelve thousand, `0,4` and `0.4` are 0.4."""
-    return any(abs(number - n) <= 1e-9 * max(1.0, abs(number)) for token in _NUMBER.findall(question) for n in _readings(token))
+    """Whether the question holds the number, in English or German notation: `12,000` and `12.000` are twelve thousand, `0,4` and `0.4` are 0.4;
+    a minus sign (`-` or `−`) before the digits makes it negative."""
+    return any(abs(number - n) <= 1e-9 * max(1.0, abs(number))
+               for sign, token in _NUMBER.findall(question) for n in _readings(token, -1.0 if sign else 1.0))
 
 
-def _readings(token: str) -> list[float]:
+def _readings(token: str, sign: float = 1.0) -> list[float]:
+    return [sign * n for n in _digits(token)]
+
+
+def _digits(token: str) -> list[float]:
     separators = [c for c in token if c in ".,"]
     if not separators:
         return [float(token)]

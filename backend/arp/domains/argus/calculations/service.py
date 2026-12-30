@@ -91,13 +91,19 @@ def _unit_of(schemas: ProjectSchemas, field_id: str) -> str | None:
     return found[1].unit if found else None
 
 
-def create(project: Project, field_id: str, addon_id: str | None, by: str, settings: Settings) -> CalculationView:
-    schemas = project_schemas(project)
+def _creatable(schemas: ProjectSchemas, field_id: str, addon_id: str | None) -> FieldDefinition:
+    """The field a calculation may be made for; the extraction's own calculated fields and non-numbers are refused."""
     field = _definition(schemas, field_id, addon_id)
     if field.computed_from or field.derived_rule:
         raise Invalid(f"{field.name} is already calculated in the extraction.")
     if not can_be_calculated(field):
         raise Invalid(f"{field.name} is no number or text, so it cannot be calculated.")
+    return field
+
+
+def create(project: Project, field_id: str, addon_id: str | None, by: str, settings: Settings) -> CalculationView:
+    schemas = project_schemas(project)
+    field = _creatable(schemas, field_id, addon_id)
     row = store.create(project.project_id, field_id, addon_id, field.name, by)
     return _calculation_view(project, row, schemas, None, None)
 
@@ -185,8 +191,16 @@ def locate(project: Project, reference: str) -> Located:
     return Located(schemas, row, addon_id, field_id, name, result[0])
 
 
+def check_creatable(at: Located) -> None:
+    """A field without a calculation must be one that may get it; `Invalid` otherwise."""
+    if at.row is None:
+        _creatable(at.schemas, at.field_id, at.addon_id)
+
+
 def formula_body(project: Project, at: Located, formula: str) -> Body:
-    """The body a suggested formula makes: the scope and group list stay as the person set them. A formula with an error raises `Invalid`."""
+    """The body a suggested formula makes: the scope and group list stay as the person set them. A formula with an error, or for a field that
+    cannot get a calculation, raises `Invalid`."""
+    check_creatable(at)
     shown = _calculation_view(project, at.row, at.schemas, None, None) if at.row else None
     base = (shown.draft or shown.released) if shown else None
     body = Body(ways=[formula], scope=base.scope if base else None, group=base.group if base else None)

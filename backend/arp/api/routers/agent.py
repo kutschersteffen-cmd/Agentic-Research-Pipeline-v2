@@ -627,7 +627,8 @@ async def _route(req: AgentTurnRequest, skill: Skill | None, history: list[str],
             return known, user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios)
     router_client = _router_llm(llm, settings, req.thinking_level)
     themes = await run_in_threadpool(stored_themes, settings)
-    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes)
+    calculations = await run_in_threadpool(argus.calculation_names_line, context)
+    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes, calculations=calculations)
     routing, _usage = await router_client.complete_structured(
         system=system_prompt(req.context.document is not None, skill), prompt=prompt, output_model=TurnRouting)
     return routing, prompt

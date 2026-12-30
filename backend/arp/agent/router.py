@@ -75,7 +75,11 @@ stores nothing. Take reason, source and numbers only from the person's words and
   million MWh), source (where the person says it comes from), leave_out (true to leave the input out)}}), formula (for this company
   only, field names in [brackets]) and reason.
   run_calculations: no args; starts the calculation step of the project.
-Releasing or approving a formula or a case is no change ARP makes: choose act with the capability the person asked for.
+The project's calculations and what each reads are in the context line "Calculations of the open project". Use their names exactly as
+written there for calculation, company and field, also when the person words them differently or in German; put [brackets] only in
+a formula the person typed with them, never add your own.
+Releasing or approving a formula or a case, or anything else of the calculations that is none of these three, is no change ARP makes:
+choose act with the capability release_or_approve and no args.
 assignment: the person wants a whole company analysis or company report written, not one question answered. args: company
 (its name as typed) and peers (a list of names, only when the person names them).
 
@@ -197,9 +201,9 @@ def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool
 
 
 def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None, *,
-                portfolios: Sequence[tuple[str, str]] = (), themes: Sequence[tuple[str, str]] = ()) -> str:
+                portfolios: Sequence[tuple[str, str]] = (), themes: Sequence[tuple[str, str]] = (), calculations: str = "") -> str:
     parts = [f"Today: {datetime.now(UTC).date().isoformat()}", f"Question: {question}", f"Context: {json.dumps(context)}",
-             *filter(None, [names_line("Portfolios", portfolios), names_line("Themes", themes)])]
+             *filter(None, [names_line("Portfolios", portfolios), names_line("Themes", themes), calculations])]
     if earlier_summary:
         parts.append(f"Earlier thread summary:\n{earlier_summary}")
     parts.append(f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")

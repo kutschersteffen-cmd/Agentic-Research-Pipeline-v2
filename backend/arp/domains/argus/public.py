@@ -38,6 +38,7 @@ is_calculation_change = _calculation_chat.is_change
 prepare_calculation_change = _calculation_chat.prepare
 apply_calculation_change = _calculation_chat.apply
 calculation_read_args = _calculation_chat.read_args
+calculation_names_line = _calculation_chat.names_line
 
 
 def create_extraction_run(*args, **kwargs):
