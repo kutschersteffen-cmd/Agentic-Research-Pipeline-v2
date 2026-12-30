@@ -3,7 +3,7 @@ takes back and approves, in any order, through the real Theme Builder API on Pos
 
 from __future__ import annotations
 
-from hypothesis import settings
+from hypothesis import Phase, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
 
@@ -71,8 +71,9 @@ class FiltersMachine(RuleBasedStateMachine):
 
     @rule()
     def submit(self):
+        before = self.ratings()  # read before the submit, so a submit that drops a company shows
         if self.post(ANA, "/ratings-submit").status_code == 200:
-            self.snapshot = self.ratings()
+            self.snapshot = before
 
     @rule()
     def take_back(self):
@@ -96,4 +97,6 @@ class FiltersMachine(RuleBasedStateMachine):
 
 
 def test_theme_company_filters(six):  # noqa: F811
-    run_state_machine_as_test(lambda: FiltersMachine(six), settings=settings.get_profile("state-models"))
+    # No shrinking: each example runs the real API on Postgres, so shrinking a failure would run past the 300 s test timeout and hide the assertion.
+    profile = settings(settings.get_profile("state-models"), phases=[p for p in settings.get_profile("state-models").phases if p is not Phase.shrink])
+    run_state_machine_as_test(lambda: FiltersMachine(six), settings=profile)

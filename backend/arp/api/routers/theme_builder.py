@@ -472,8 +472,8 @@ async def start_run(
     kept = None if body.retry else await run_in_threadpool(_listing, t, portfolios)
     await start_theme_run(request, settings=t.b.settings, run_store=t.b.runs, registry=registry, taxonomy_store=t.b.taxonomies)
     if kept is not None:
-        _keep_applied(t, *kept)
-        _set_scope(t, lambda s: s.model_copy(update={"read_again": False}))
+        await run_in_threadpool(_keep_applied, t, *kept)
+        await run_in_threadpool(_set_scope, t, lambda s: s.model_copy(update={"read_again": False}))
     return await run_in_threadpool(t.b.newest_run, t.taxonomy)
 
 

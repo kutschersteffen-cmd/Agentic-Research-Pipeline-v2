@@ -10,6 +10,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.rd_lab.governance import GovernanceError
 from arp.domains.rd_lab.theme_builder.store import CompanyScope, RunSettings
 from arp.schemas.common import now_iso
+from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.taxonomy_store import TaxonomyStore
 
 BUILT_IN = {"Standard": RunSettings(), "Model reads all": RunSettings(search_words=False)}
@@ -70,17 +71,22 @@ class SavedStudies:
         self._repo = JsonDocumentRepo(dsn, "theme_lab_studies")
         self._taxonomies = taxonomies
 
-    def _entry(self, name: str, doc: dict) -> ThemeStudy:
-        approved = self._taxonomies.latest_ratified(doc["taxonomy_id"])
-        newest = approved or self._taxonomies.get(doc["taxonomy_id"])
+    def _entry(self, name: str, doc: dict, versions: list[Taxonomy]) -> ThemeStudy:
+        """`versions` are the versions of the study's theme, oldest first."""
+        approved = next((t for t in reversed(versions) if t.status == TaxonomyStatus.RATIFIED), None)
+        newest = approved or (versions[-1] if versions else None)
         return ThemeStudy(name=name, theme_name=newest.name if newest else doc["taxonomy_id"], version=approved.version if approved else None, **doc)
 
     def list(self) -> list[ThemeStudy]:
-        return sorted((self._entry(name, doc) for name, doc in self._repo.list_items()), key=lambda s: s.name.casefold())
+        """Reads every theme version once, however many studies there are."""
+        by_theme: dict[str, list[Taxonomy]] = {}
+        for t in self._taxonomies.all_versions():
+            by_theme.setdefault(t.taxonomy_id, []).append(t)
+        return sorted((self._entry(name, doc, by_theme.get(doc["taxonomy_id"], [])) for name, doc in self._repo.list_items()), key=lambda s: s.name.casefold())
 
     def get(self, name: str) -> ThemeStudy | None:
         doc = self._repo.get(name)
-        return self._entry(name, doc) if doc is not None else None
+        return self._entry(name, doc, self._taxonomies.list_versions(doc["taxonomy_id"])) if doc is not None else None
 
     def save(self, name: Name, taxonomy_id: str, scope: CompanyScope, by: str, *, replace: bool) -> ThemeStudy:
         if scope.source_id is None:
@@ -91,4 +97,4 @@ class SavedStudies:
             self._repo.put(name, doc)
         elif not self._repo.put_if_absent(name, doc):
             raise GovernanceError(f'A study named "{name}" exists.', 409)
-        return self._entry(name, doc)
+        return self._entry(name, doc, self._taxonomies.list_versions(taxonomy_id))

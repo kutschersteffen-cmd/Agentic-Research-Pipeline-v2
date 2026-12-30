@@ -855,7 +855,7 @@
   },
   "GET /api/theme-builder/studies": {
     "flat": true,
-    "max_sql": 1
+    "max_sql": 2
   },
   "GET /api/theme-builder/themes": {
     "flat": true,

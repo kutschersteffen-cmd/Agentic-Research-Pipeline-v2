@@ -16,13 +16,15 @@ from arp.db.session import transaction
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.job_manager import JobManager
+from arp.orchestration.resume import resume_run
 from arp.platform.llm.base import LLMUsage
 from arp.research.match_graph import match_company_activity
 from arp.research.matcher_agents import AdjudicatorOutput
-from arp.research.pipeline import CompanyMatchesResult, _match_company, create_theme_run, execute_theme_run
+from arp.research.pipeline import CompanyMatchesResult, _match_company, create_theme_run
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, MatchVerdict, ThemeDefinition
 from tests import test_theme_builder_api as api
+from tests.taxonomy_schema_helpers import registered_schema
 from tests.test_theme_builder_api import ANA, BEN, VIC, at, env  # noqa: F401  (fixture)
 from tests.test_theme_builder_api import _store_document as store_document
 
@@ -235,6 +237,39 @@ def test_a_study_opens_the_newest_approved_version_of_its_theme(six):  # AC-25, 
     assert (scope["source_id"], scope["industry_codes"], scope["check_anyway"], scope["study"]) == ("index:H2", ["28"], ["C"], "Q1")
 
 
+def test_the_studies_are_listed_with_the_same_few_queries_however_many_there_are(six):  # AC-25
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+
+    choose(six)
+    for n in range(4):
+        six.call("POST", f"{at(six.state)}/save-study", {"name": f"Q{n}"})
+    statements = []
+    count = lambda _conn, _cursor, statement, *_args: statements.append(statement)  # noqa: E731
+    event.listen(Engine, "before_cursor_execute", count)
+    try:
+        studies = six.call("GET", "/studies")
+    finally:
+        event.remove(Engine, "before_cursor_execute", count)
+    assert [s["name"] for s in studies] == ["Q0", "Q1", "Q2", "Q3"] and {s["version"] for s in studies} == {1}
+    assert len(statements) <= 3, statements
+
+
+def test_a_company_rated_under_two_ids_is_left_out_under_both(monkeypatch):  # AC-9
+    from uuid import uuid4
+
+    from arp.domains.rd_lab.theme_builder import companies as lab
+    from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
+
+    one = uuid4()
+    monkeypatch.setattr(lab, "_registry_ids", lambda ids: {i: one for i in ids if i in ("E", "DE000E")})
+    rating = lambda cid: CompanyRating(company_id=cid, name="Epsilon", run_id="r", rated_at="t", activity_id="a", activity="x",  # noqa: E731
+                                       rating="High", confidence=1.0, rationale="")
+    rated = lab.Rated([rating("E"), rating("DE000E")], ["E"])
+    listed = lab.ThemeCompanies.model_construct(rows=[], left_out=[lab.LeftOut(company_id="DE000E", name="Epsilon", by="industry_code")])
+    assert {c.company_id: c.left_out_by for c in lab.applied_entries(listed, rated)} == {"E": "industry_code", "DE000E": "industry_code"}
+
+
 def test_only_an_analyst_starts_applies_or_saves(six):  # AC-26
     app.dependency_overrides.pop(authorize, None)  # the real router-level check, as in test_auth.py
     six.user = api.Principal(user_id="vi", name="Vi", role="viewer")
@@ -322,11 +357,16 @@ class _Assessor:
 async def test_a_resumed_run_goes_on_with_the_settings_it_started_with(pg, tmp_path, monkeypatch):  # AC-12
     assessor = _Assessor()
     monkeypatch.setattr(research_pipeline, "_match_company", assessor)
-    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache")
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
+                        theme_revenue_share_enabled=True)  # the default now is the opposite of what the run asked for
     store, theme = RunStore(pg, settings.runs_dir), ThemeDefinition(name="T", description="")
-    companies = [CompanyRef(company_id="c1", name="Co 1")]
-    run_id = create_theme_run(theme, companies, settings, store, search_words=False, passages=24, theme_revenue_share=True)
+    company = CompanyRef(company_id="c1", name="Co 1")
+    run_id = create_theme_run(theme, [company], settings, store, search_words=False, passages=24, theme_revenue_share=False,
+                              extraction_schema=registered_schema(*theme.activities))
     params = store.load_manifest(run_id).params
-    assert (params["search_words"], params["passages"], params["theme_revenue_share"]) == (False, 24, True)
-    await execute_theme_run(run_id, theme, companies, llm=object(), verifier_llm=object(), registry=DocumentSourceRegistry([]), settings=settings, run_store=store)
+    assert (params["search_words"], params["passages"], params["theme_revenue_share"]) == (False, 24, False)
+    JobManager(store).request_cancel(run_id)  # stopped before the company was read
+
+    llm = object()
+    await resume_run(run_id, llm=llm, verifier_llm=llm, registry=DocumentSourceRegistry([]), settings=settings, run_store=store)
     assert assessor.calls == [{"search_words": False, "passages": 24}]
