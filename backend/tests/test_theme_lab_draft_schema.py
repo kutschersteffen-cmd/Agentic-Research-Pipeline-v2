@@ -9,7 +9,7 @@ from arp.db.fields import SchemaRegistry
 from arp.domains.rd_lab.theme_builder.proposals import ProposedBox
 from arp.research.funnel import funnel_query
 from arp.research.taxonomy_schema import SCHEMA_ORDER, TODAY_KEYS, build_taxonomy_schema, schema_id_for
-from arp.schemas.datapoints import CheckOutcome, ExtractedField, FieldDefinition, FieldStatus
+from arp.schemas.datapoints import CheckOutcome, ExtractedField, FieldDefinition
 from arp.schemas.rules import RequiresRule
 from tests.test_theme_builder_api import ANA, BEN, VIC, Env, _Model, at, env  # noqa: F401  (fixture)
 
