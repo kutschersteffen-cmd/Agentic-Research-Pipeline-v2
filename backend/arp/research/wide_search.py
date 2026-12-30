@@ -2,7 +2,8 @@
 
 A way is `words` (a report holds a search word), `code` (the industry code), `meaning`, `segments` (a reported segment holds a
 search word) or `chain` (a supplier or customer of a company in the theme). Each is off, "can find" or "must match". The hits of
-`code`, `segments` and `chain` are worked out when the list is built and stored with the run, so a resumed run reads the same."""
+`code`, `segments` and `chain` are worked out when the list is built and stored with the run, so a resumed run reads the same. The hits
+of `meaning` are worked out when the run starts (arp/research/meaning_search.py) and kept apart from the params."""
 
 from __future__ import annotations
 
@@ -40,16 +41,22 @@ class WideSearch(BaseModel):
     code_must_match: bool = False  # the scope has industry codes and `code` is not in `can_find`
     check_anyway: list[str] = Field(default_factory=list)
     hits: dict[str, Hits] = Field(default_factory=dict)  # by company id: the real hits, not the ones `check_anyway` implies
+    meaning_companies: list[str] = Field(default_factory=list)  # the companies Similar meaning ranks: the list's rows that have a report
+    meaning_from: str | None = None  # a repeated run takes the scores of this run
+    meaning: dict[str, list[str]] = Field(default_factory=dict, exclude=True)  # company id -> the ids of the activities it has a hit by meaning for
 
     @classmethod
     def from_params(cls, params: dict) -> WideSearch:
         return cls.model_validate({k: params[k] for k in cls.model_fields if params.get(k) is not None})
 
     def _real(self, company_id: str, activity_id: str) -> set[Way]:
-        hit = self.hits.get(company_id)
-        if hit is None:
-            return set()
-        return {w for w, found in (("code", hit.code), ("segments", activity_id in hit.segments), ("chain", hit.chain)) if found}  # type: ignore[misc]
+        hit = self.hits.get(company_id) or Hits()
+        return {w for w, found in (
+            ("code", hit.code), ("meaning", self.meaning_hit(company_id, activity_id)), ("segments", activity_id in hit.segments),
+            ("chain", hit.chain)) if found}  # type: ignore[misc]
+
+    def meaning_hit(self, company_id: str, activity_id: str) -> bool:
+        return activity_id in self.meaning.get(company_id, ())
 
     def _on(self, search_words: bool) -> set[Way]:
         """The ways that are not off."""

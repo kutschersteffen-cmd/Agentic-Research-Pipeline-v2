@@ -49,6 +49,7 @@ from arp.domains.rd_lab.theme_builder.stages import Stages, theme_stages
 from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.research import meaning_search
 from arp.research.funnel import funnel_query
 from arp.research.taxonomy_schema import schema_id_for
 from arp.research.wide_search import Hits, WideSearch
@@ -476,13 +477,24 @@ def _wide_search(t: ThemeBench, scope: CompanyScope, companies: list[CompanyRef]
     """The ways of the run. With `retry` they are the ones of the run that is repeated, with its hits; else they come from the saved scope, and
     the hits are worked out for the run's companies now."""
     if retry:
-        return WideSearch.from_params(t.b.runs_of(t.taxonomy)[0].params)
+        newest = t.b.runs_of(t.taxonomy)[0]
+        return WideSearch.from_params(newest.params).model_copy(update={"meaning_from": newest.run_id})
     rated = Rated(t.b.ratings_before_filter(t.taxonomy), [c.company_id for c in companies])
     hits, _ = hits_of(companies, rated, scope, _search_words(t))
     return WideSearch(
         can_find=scope.can_find, must_match=scope.must_match, meaning_top=scope.meaning_top, small_models=scope.small_models,
         code_must_match=bool(scope.industry_codes) and "code" not in scope.can_find, check_anyway=scope.check_anyway,
         hits={company: found for company, found in hits.items() if found != Hits()})  # a company without a hit has no entry: the params stay small
+
+
+def _meaning_companies(t: ThemeBench, portfolios: PostgresPortfolioStore, wide: WideSearch, known: dict[str, CompanyRef], retry: bool) -> list[CompanyRef]:
+    """The companies Similar meaning ranks: every row of the list that has a report, also the ones this run does not read. A repeated run keeps
+    the ones of the run it repeats."""
+    if "meaning" not in (*wide.can_find, *wide.must_match):
+        return []
+    if retry:
+        return meaning_search.saved_companies(t.b.dsn, t.b.runs_of(t.taxonomy)[0].run_id)
+    return [known[row.company_id] for row in _listing(t, portfolios)[0].rows if row.filing and row.company_id in known]
 
 
 def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn) -> RunRequest:
@@ -499,10 +511,14 @@ def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn)
     schema = approval.ensure_schema(taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
     ratings.open_for_run(t.b.workspaces, t.b.builder, taxonomy, t.b.user.user_id)
     chosen = [known[c] for c in dict.fromkeys(company_ids)]
+    wide = _wide_search(t, scope, chosen, body.retry)
+    refs = _meaning_companies(t, portfolios, wide, known, body.retry)
+    if refs and not body.retry:  # a repeated run has them in the params it copies
+        wide = wide.model_copy(update={"meaning_companies": [c.company_id for c in refs]})
     return RunRequest(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, schema_version=schema.version,
                       companies=chosen, company_reading=scope.company_reading, link_types=scope.link_types,
                       search_words=scope.search_words, passages=scope.passages, reported_revenue=scope.reported_revenue,
-                      wide_search=_wide_search(t, scope, chosen, body.retry))
+                      wide_search=wide, meaning_list=refs or None)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/run", status_code=201, response_model=RunView)

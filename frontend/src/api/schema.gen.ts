@@ -25175,6 +25175,11 @@ export interface components {
              */
             link_types: boolean;
             /**
+             * Meaning List
+             * @description The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.
+             */
+            meaning_list?: components["schemas"]["CompanyRef"][] | null;
+            /**
              * Passages
              * @description Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.
              */
@@ -34355,7 +34360,7 @@ export interface components {
             /** Name */
             name: string;
             /** Not Read */
-            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found") | null;
+            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out") | null;
             /** Rating */
             rating?: string | null;
             /**
@@ -34397,11 +34402,15 @@ export interface components {
             error: string | null;
             /** Has Results */
             has_results: boolean;
+            /** Phase */
+            phase: "meaning" | null;
             /** Rows */
             rows: components["schemas"]["RunRow"][];
             /** Run Id */
             run_id: string;
             settings: components["schemas"]["RunSettingsUsed"];
+            /** Small Models Failed */
+            small_models_failed: number;
             /**
              * State
              * @enum {string}
@@ -34576,7 +34585,7 @@ export interface components {
             /** Name */
             name: string;
             /** Not Read */
-            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found") | null;
+            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out") | null;
             /** Opportunities */
             opportunities?: number | null;
             /** Rated At */
@@ -34756,9 +34765,9 @@ export interface components {
             /** Outcome */
             outcome: ("High" | "Medium" | "Low" | "needs_person") | null;
             /** Reason */
-            reason: ("region" | "sector" | "industry_code" | "segments" | "chain" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_found" | "not_in_theme" | "not_judged" | "left_out" | "link") | null;
+            reason: ("region" | "sector" | "industry_code" | "segments" | "chain" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out" | "not_in_theme" | "not_judged" | "left_out" | "link") | null;
             /** Stopped At */
-            stopped_at: ("filters" | "report" | "words" | "theme") | null;
+            stopped_at: ("filters" | "report" | "words" | "models" | "theme") | null;
         };
         /** Stages */
         Stages: {
@@ -42335,6 +42344,14 @@ export interface components {
             hits?: {
                 [key: string]: components["schemas"]["Hits"];
             };
+            /** Meaning */
+            meaning?: {
+                [key: string]: string[];
+            };
+            /** Meaning Companies */
+            meaning_companies?: string[];
+            /** Meaning From */
+            meaning_from?: string | null;
             /**
              * Meaning Top
              * @default 50
@@ -45971,7 +45988,7 @@ export interface components {
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
-            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_found" | "not_assessed") | null;
+            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_found" | "no_similar_meaning" | "screened_out" | "not_assessed") | null;
             exposure_estimate: components["schemas"]["ExposureEstimate"];
             /**
              * Flagged For Review

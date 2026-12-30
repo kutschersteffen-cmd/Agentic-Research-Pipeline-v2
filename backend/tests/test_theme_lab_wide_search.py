@@ -174,8 +174,6 @@ def test_a_way_in_both_lists_or_a_way_without_what_it_needs_is_refused(six):  # 
     refused(can_find=["words"])  # search words are still on "Must match"
     refused(can_find=["code"])  # no industry codes
     refused(can_find=["segments"], must_match=["segments"])
-    refused(can_find=["meaning"])  # slice 2
-    refused(small_models=True)
     refused(meaning_top=30)
     assert choose(six, can_find=["segments", "chain"], must_match=[])["scope"]["can_find"] == ["segments", "chain"]
     assert choose(six, search_words=False, can_find=["words", "code"], industry_codes=["27"])["scope"]["can_find"] == ["words", "code"]
@@ -255,6 +253,34 @@ def test_the_run_stores_the_ways_and_their_hits_and_a_retry_takes_the_ones_of_th
     JobManager(robots.runs).finish_run(first["run_id"])
     again = robots.call("POST", f"{at(robots.state)}/run", {"company_ids": ["A"], "retry": True}, 201)
     assert (again["settings"]["can_find"], robots.runs.load_manifest(again["run_id"]).params["hits"]["C"]["segments"]) == (["code", "segments"], [activity])
+
+
+def test_the_run_takes_the_must_match_ways_and_the_codes_that_must_match_from_the_saved_scope(robots):
+    choose(robots, search_words=False, must_match=["segments"], industry_codes=["27"])
+    started = robots.call("POST", f"{at(robots.state)}/run", {"company_ids": ["A"]}, 201)
+    assert (started["settings"]["must_match"], started["settings"]["code_must_match"]) == (["segments"], True)
+    params = robots.runs.load_manifest(started["run_id"]).params
+    assert (params["must_match"], params["code_must_match"], params["can_find"]) == (["segments"], True, [])
+
+
+def test_the_hits_of_a_run_use_the_ratings_from_before_the_applied_filter(robots):
+    robots.finished_run(robots.state, {"A": ("pure_play", False)})
+    choose(robots, search_words=False, can_find=["chain"], industry_codes=["35"], without_code=False)
+    left = robots.call("POST", f"{at(robots.state)}/companies/apply")
+    assert "A" in [c["company_id"] for c in left["left_out"]]  # A is rated, and the filter leaves it out
+    started = robots.call("POST", f"{at(robots.state)}/run", {"company_ids": ["D"]}, 201)
+    assert robots.runs.load_manifest(started["run_id"]).params["hits"]["D"]["chain"] is True
+
+
+def test_any_way_that_must_match_makes_the_model_read_every_report_that_passed_the_search_words():
+    assert WideSearch(can_find=["segments"], must_match=["chain"]).reads("X", "a1", search_words=False, words_hit=False) is True
+    assert WideSearch(can_find=["segments"]).reads("X", "a1", search_words=False, words_hit=False) is False
+
+
+def test_a_company_found_by_the_codes_that_must_match_says_so():
+    wide = WideSearch(code_must_match=True, hits={"B": Hits(code=True)})
+    assert wide.found_by("B", "a1", search_words=False, words_hit=False) == ["code"]
+    assert WideSearch(hits={"B": Hits(code=True)}).found_by("B", "a1", search_words=False, words_hit=False) == []
 
 
 # --- the hits --------------------------------------------------------------------------------------------------------------

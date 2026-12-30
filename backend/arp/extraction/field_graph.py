@@ -31,6 +31,7 @@ from arp.retrieval.evidence import (
     EvidenceRequest,
     Passage,
     chunk_ids_at,
+    closest_passages,
     contains_phrase,
     find_evidence,
     first_passages,
@@ -206,6 +207,17 @@ def document_evidence(
     if explain is not None:
         _explain_package(explain, package, package.passages, by_id)
     return [_prompt_chunk(p, by_id[p.doc_id]) for p in package.passages]
+
+
+def closest_evidence(documents: list[SourceDocument], query: str, settings: Settings, *, first: bool = False) -> list[DocumentChunk]:
+    """The `settings.evidence_max_chunks` passages of the documents whose stored vectors are closest in meaning to `query`, best first, found
+    by no word. With `first` the first passages of the documents stand in for them (tests that replace the vectors)."""
+    index_documents(documents, settings, embed=not first)
+    versions = {d.doc_id: d.parser_version or "none" for d in documents}
+    n = settings.evidence_max_chunks
+    passages = first_passages(versions, n, settings) if first else closest_passages(versions, query, n, settings)
+    by_id = {d.doc_id: d for d in documents}
+    return [_prompt_chunk(p, by_id[p.doc_id]) for p in passages]
 
 
 def _explain_package(explain: dict, package: EvidencePackage, passages: list[Passage], by_id: dict[str, SourceDocument]) -> None:

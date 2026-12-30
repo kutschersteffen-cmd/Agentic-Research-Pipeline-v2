@@ -23,7 +23,7 @@ from arp.domains.argus.projects.store import list_projects
 from arp.domains.argus.projects.themes import receive_theme as add_to_project
 from arp.extraction import pipeline as _extraction_pipeline
 from arp.extraction.extractor_agent import format_evidence
-from arp.extraction.field_graph import document_evidence, extract_one_field, field_evidence, merge_evidence
+from arp.extraction.field_graph import closest_evidence, document_evidence, extract_one_field, field_evidence, merge_evidence
 from arp.extraction.field_requests import request_fields
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.review_queue import queue_for_review
@@ -86,6 +86,7 @@ __all__ = [
     "decide",
     "execute_extraction_run",
     "extract_one_field",
+    "closest_evidence",
     "document_evidence",
     "field_evidence",
     "merge_evidence",

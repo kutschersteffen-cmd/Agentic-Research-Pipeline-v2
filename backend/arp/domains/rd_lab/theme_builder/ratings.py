@@ -44,7 +44,7 @@ from arp.schemas.taxonomy import Taxonomy
 Tier = Literal["Unclear", "High", "Medium", "Low", "None"]  # Unclear: the readings of the revenue share do not agree on one level
 Decision = Literal["open", "belongs", "left_out"]
 Verdict = Literal["include", "exclude", "uncertain"]
-NotRead = Literal["no_search_word", "no_matching_chunks", "not_found"]
+NotRead = Literal["no_search_word", "no_matching_chunks", "not_found", "no_similar_meaning", "screened_out"]
 RatingsState = Literal["draft", "in_review", "sent_back", "approved"]
 _TIER = {estimate: tier for tier, estimate in ESTIMATE_OF_TIER.items()}
 UNFINISHED = {JobStatus.PENDING, JobStatus.RUNNING, JobStatus.CANCELLED, JobStatus.FAILED}

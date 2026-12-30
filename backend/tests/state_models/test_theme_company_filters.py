@@ -18,7 +18,12 @@ KNOWN_BROKEN: dict[str, str] = {}
 COVERS = ("arp/domains/rd_lab/theme_builder/ratings.py", "arp/domains/rd_lab/theme_builder/companies.py", "arp/domains/rd_lab/theme_builder/applied.py")
 SYNC = "d8ce774"
 
-FILTERS = [{}, {"industry_codes": ["27"]}, {"industry_codes": ["28"], "without_code": False}, {"regions": ["Europe"]}, {"industry_codes": ["27", "35"]}]
+FILTERS = [
+    {}, {"industry_codes": ["27"]}, {"industry_codes": ["28"], "without_code": False}, {"regions": ["Europe"]}, {"industry_codes": ["27", "35"]},
+    # the ways of spec theme-lab-wide-search
+    {"can_find": ["code"], "industry_codes": ["27"]}, {"must_match": ["segments"]}, {"must_match": ["chain", "meaning"], "meaning_top": 25},
+    {"can_find": ["meaning"], "meaning_top": 100, "small_models": True},
+]
 TIERS = ["High", "Medium", "Low", "None"]
 
 

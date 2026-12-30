@@ -110,6 +110,8 @@ class RunRequest(BaseModel):
     )
     wide_search: WideSearch | None = Field(
         default=None, description="The ways that find a company (spec theme-lab-wide-search); the Theme Builder sets it. Empty: the search words decide.")
+    meaning_list: list[CompanyRef] | None = Field(
+        default=None, description="The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.")
 
 
 def _refuse_budget_with_reading(req: RunRequest) -> None:
@@ -215,6 +217,7 @@ async def start_theme_run(
             passages=req.passages,
             theme_revenue_share=reported_revenue,
             wide=req.wide_search,
+            meaning_refs=req.meaning_list,
         )
 
     run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store)

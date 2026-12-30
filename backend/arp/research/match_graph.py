@@ -8,7 +8,7 @@ from functools import lru_cache
 from typing import TypedDict
 
 from arp.config import Settings
-from arp.domains.argus.public import document_evidence, merge_evidence
+from arp.domains.argus.public import closest_evidence, document_evidence, merge_evidence
 from arp.grounding import _page_for_offset, ground_citations
 from arp.job_runtime import trace
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -19,6 +19,7 @@ from arp.research.indirect_exposure.company_mapper import company_nace
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.matcher_agents import run_adjudicator, run_advocate, run_opposing
+from arp.research.meaning_search import query_text, standin_scores
 from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company_activity_rd_exposure
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
 from arp.research.search_words import plain_words, words_not_found
@@ -81,7 +82,8 @@ class MatchState(TypedDict):
     search_words: bool  # false: the model reads a pair whose reports hold none of the search words
     wide: WideSearch | None  # the ways the run finds a company by (spec theme-lab-wide-search); none outside the Theme Builder
     words_hit: bool  # a report holds a search word, or the words could not be tested
-    not_found: bool  # none of the ways in `wide.can_find` found the pair: the model does not read it
+    not_read: str | None  # `not_found` (none of the ways in `wide.can_find` found the pair) or `no_similar_meaning`: the model does not read it
+    small_models: bool  # the two small models decide whether the large one reads the passages (the run's choice, not the server's setting)
     screen_only: bool  # stop before the debate: a deep-check budget picks the pairs that get one
     advocate: AgentOpinion | None
     opposing: AgentOpinion | None
@@ -203,6 +205,7 @@ async def _finalize_from_revenue(state: MatchState) -> dict:
 async def _gather_evidence(state: MatchState) -> dict:
     # Chunking and ranking are CPU-bound and wait on the embedding lock: on the event loop they froze the whole API.
     wide, words_hit = state["wide"], True
+    ids = state["company"].company_id, state["activity"].activity_id
     if (state["search_words"] or wide and "words" in wide.can_find) and not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
         plan = state["funnel_query"]
         missing = await asyncio.to_thread(
@@ -210,9 +213,11 @@ async def _gather_evidence(state: MatchState) -> dict:
         words_hit = not missing
         if missing and state["search_words"]:
             return {"evidence": [], "words_not_found": missing, "words_hit": False}
-    ids = state["company"].company_id, state["activity"].activity_id
-    if wide and state["documents"] and not wide.reads(*ids, search_words=state["search_words"], words_hit=words_hit):
-        return {"evidence": [], "not_found": True, "words_hit": words_hit}
+    if wide and state["documents"]:
+        if "meaning" in wide.must_match and not wide.meaning_hit(*ids):
+            return {"evidence": [], "not_read": "no_similar_meaning", "words_hit": words_hit}
+        if not wide.reads(*ids, search_words=state["search_words"], words_hit=words_hit):
+            return {"evidence": [], "not_read": "not_found", "words_hit": words_hit}
     evidence, explain = await asyncio.to_thread(_select_evidence, state)
     return {"evidence": evidence, "evidence_explain": explain, "words_hit": words_hit}
 
@@ -223,7 +228,7 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     plan = state["funnel_query"]
     keywords = list(activity.seed_keywords)
     if plan:
-        keywords = plan.keywords if state["funnel_thresholds"] is not None else [*keywords, *plan.extra_keywords]
+        keywords = plan.keywords if state["funnel_thresholds"] is not None and not state.get("small_models") else [*keywords, *plan.extra_keywords]
     explain: dict = {}
     chunks = document_evidence(
         state["documents"], f"{activity.name} {activity.in_scope_description}", keywords, state["settings"], explain,
@@ -238,6 +243,11 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
         naming = document_evidence(state["documents"], " ".join(words), words, state["settings"], by_word)
         chunks = merge_evidence([naming, chunks], state["settings"].evidence_max_chunks)
         explain["scores"] = {**by_word["scores"], **explain["scores"]}
+    wide = state.get("wide")
+    if wide and not state["phrase_hits"] and wide.meaning_hit(state["company"].company_id, activity.activity_id):
+        by_meaning = closest_evidence(  # takes every second place, so a report that shares no word with the activity has passages too
+            state["documents"], query_text(activity), state["settings"], first=standin_scores(state["settings"]) is not None)
+        chunks = merge_evidence([by_meaning, chunks], state["settings"].evidence_max_chunks)
     return chunks, explain
 
 
@@ -286,7 +296,15 @@ async def _funnel(state: MatchState) -> dict:
     return {"funnel": record}
 
 
+def _screened_out(state: MatchState) -> bool:
+    """The two small models, switched on for this run, found no passage that states the business. A model that gave no score does not leave it out."""
+    funnel = state["funnel"]
+    return state["small_models"] and funnel is not None and funnel.rerank_max is not None and not funnel.passed
+
+
 def _route_after_funnel(state: MatchState) -> str:
+    if _screened_out(state):
+        return "finalize_screened_out"
     return "defer" if state["screen_only"] else "run_advocate"
 
 
@@ -320,10 +338,13 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
     elif state["words_not_found"]:
         status = "no_search_word"
         rationale = f"Not read by the model: the reports hold none of the search words ({', '.join(state['words_not_found'])})."
-    elif state["not_found"]:
+    elif state["not_read"] == "not_found":
         status = "not_found"
         rationale = f"Not read by the model: none of the chosen ways found it ({way_names(state['wide'].can_find)})."
-    opinion = None if status in ("no_search_word", "not_found") else _no_evidence_opinion()
+    elif state["not_read"] == "no_similar_meaning":
+        status = "no_similar_meaning"
+        rationale = f"Not read by the model: its report is not among the {state['wide'].meaning_top} closest in meaning."
+    opinion = None if status in ("no_search_word", "not_found", "no_similar_meaning") else _no_evidence_opinion()
     if structural_flag:
         rationale += (
             " However, input-output propagation shows structural exposure to this activity's core "
@@ -356,6 +377,18 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
         flagged_for_review=undocumented or structural_flag or arbitration.methods_disagree or arbitration.mid_band,
         evidence_status=status,
     )
+    return {"match": match}
+
+
+async def _finalize_screened_out(state: MatchState) -> dict:
+    """Left out by the small models: nobody reads it, and no indirect exposure flags it."""
+    company, activity = state["company"], state["activity"]
+    match = CompanyMatch(
+        company_id=company.company_id, ticker=company.ticker, name=company.name, activity_id=activity.activity_id, activity_name=activity.name,
+        verdict=MatchVerdict.EXCLUDE, exposure_estimate=ExposureEstimate.NONE, confidence=0.0,
+        adjudicator_rationale="Not read by the large model: the two small models found no passage that states this business.",
+        indirect_exposure=state["indirect"], revenue_exposure=state["revenue_exposure"], rd_exposure=state["rd_exposure"],
+        funnel=state["funnel"], evidence_status="screened_out", evidence=_evidence_refs(state), flagged_for_review=False)
     return {"match": match}
 
 
@@ -454,6 +487,7 @@ def _compiled_graph():
     graph.add_node("finalize_no_evidence", _finalize_no_evidence)
     graph.add_node("funnel", _funnel)
     graph.add_node("defer", _defer_to_budget)
+    graph.add_node("finalize_screened_out", _finalize_screened_out)
     graph.add_node("run_advocate", _run_advocate_node)
     graph.add_node("run_opposing", _run_opposing_node)
     graph.add_node("run_adjudicator", _run_adjudicator_node)
@@ -467,10 +501,13 @@ def _compiled_graph():
     graph.add_edge("finalize_from_revenue", END)
     graph.add_conditional_edges(
         "gather_evidence", _route_after_evidence,
-        {"run_advocate": "run_advocate", "finalize_no_evidence": "finalize_no_evidence", "funnel": "funnel", "defer": "defer"},
+        {"run_advocate": "run_advocate", "finalize_no_evidence": "finalize_no_evidence", "funnel": "funnel", "defer": "defer",
+         "finalize_screened_out": "finalize_screened_out"},
     )
     graph.add_edge("finalize_no_evidence", END)
-    graph.add_conditional_edges("funnel", _route_after_funnel, {"run_advocate": "run_advocate", "defer": "defer"})
+    graph.add_conditional_edges(
+        "funnel", _route_after_funnel, {"run_advocate": "run_advocate", "defer": "defer", "finalize_screened_out": "finalize_screened_out"})
+    graph.add_edge("finalize_screened_out", END)
     graph.add_edge("defer", END)
     graph.add_edge("run_advocate", "run_opposing")
     graph.add_edge("run_opposing", "run_adjudicator")
@@ -498,6 +535,7 @@ async def match_company_activity(
     screened: CompanyMatch | None = None,
     search_words: bool = True,
     wide: WideSearch | None = None,
+    small_models: bool = False,
 ) -> tuple[CompanyMatch, list[LLMUsage]]:
     """Runs the full per-(company, activity) matching decision as a
     LangGraph graph: the zero-LLM indirect-exposure computation, the
@@ -518,7 +556,8 @@ async def match_company_activity(
     whose reports hold none of the search words costs no model call: `evidence_status` `no_search_word`; with `search_words` false the
     model reads it as any other, and a report with no passage that matches stays `no_matching_chunks`. With `wide` the ways of
     `can_find` decide as well (`WideSearch.reads`): a pair none of them finds has `evidence_status` `not_found`, and the
-    match says by which ways it was found (`found_by`).
+    match says by which ways it was found (`found_by`). With `small_models` (the run's choice, with `funnel_thresholds` of the theme) a pair
+    whose passages the funnel does not pass is left out without a reading: `evidence_status` `screened_out`.
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
     """
@@ -548,7 +587,8 @@ async def match_company_activity(
         "search_words": search_words,
         "wide": wide,
         "words_hit": False,
-        "not_found": False,
+        "not_read": None,
+        "small_models": small_models,
         "screen_only": screen_only,
         "advocate": None,
         "opposing": None,
