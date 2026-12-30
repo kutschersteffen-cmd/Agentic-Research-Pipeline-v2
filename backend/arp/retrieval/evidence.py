@@ -194,6 +194,23 @@ def first_passages(parser_versions: dict[str, str], n: int, settings: Settings, 
     return _passages(dsn, CONTEXT_CHARS, [_Match(chunk_id, "", "") for chunk_id in chunk_ids])
 
 
+def report_chunks(doc_id: str, parser_version: str, max_tokens: int, settings: Settings) -> tuple[list[DocumentChunk], bool]:
+    """The stored chunks of one document in the order of its text, as many as fit in `max_tokens` by their `token_count`; the second value says
+    the rest was left out (from the first chunk that no longer fits)."""
+    c = DocumentChunkModel
+    with transaction(require_dsn(settings)) as session:
+        rows = session.execute(select(c.chunk_id, c.doc_id, c.company_id, c.doc_type, c.page, c.char_start, c.char_end, c.token_count, c.text).where(
+            c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == parser_version).order_by(c.char_start)).all()
+    chunks, used = [], 0
+    for row in rows:
+        if used + row.token_count > max_tokens:
+            return chunks, True
+        used += row.token_count
+        chunks.append(DocumentChunk(chunk_id=row.chunk_id, doc_id=row.doc_id, company_id=row.company_id, doc_type=row.doc_type, page=row.page,
+                                    text=row.text, char_start=row.char_start, char_end=row.char_end))
+    return chunks, False
+
+
 def _by_closeness(parser_versions: dict[str, str], query: str):
     """The statement over the stored vectors of these documents' chunks: (doc_id, chunk_id, cosine similarity to `query`), unordered."""
     c, e = DocumentChunkModel, ChunkEmbeddingModel

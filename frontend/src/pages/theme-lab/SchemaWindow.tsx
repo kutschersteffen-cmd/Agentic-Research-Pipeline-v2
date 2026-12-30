@@ -16,12 +16,12 @@ const HANDED_OVER = [
 const typeOf = (f: SchemaField) => TYPE_NAME[f.data_type] ?? f.data_type;
 const capital = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 /** A generated field is named `<activity>: <value>`; a field added in the Schema Workbench may have no activity. */
-export function splitName(f: SchemaField): [activity: string, value: string] {
+function splitName(f: SchemaField): [activity: string, value: string] {
   const at = f.name.lastIndexOf(": ");
   return at < 0 ? ["Added in the Schema Workbench", f.name] : [f.name.slice(0, at), f.name.slice(at + 2)];
 }
 
-export function byActivity(fields: SchemaField[]) {
+function byActivity(fields: SchemaField[]) {
   const groups = new Map<string, SchemaField[]>();
   for (const f of fields) groups.set(splitName(f)[0], [...(groups.get(splitName(f)[0]) ?? []), f]);
   return [...groups];
@@ -57,15 +57,17 @@ function Values({ theme }: { theme: ThemeState }) {
   const schema = useSchema(ref);
   const build = useThemeAction(() => buildSchema(ref));
   const fields = schema.data?.fields ?? [];
+  const waits = theme.next_step === "machine"; // only a draft, with chosen values, that nobody approved yet
   return (
     <div className="tb-page">
       <p className="tb-intro">ARP built this list from the approved graph. A run looks for these values in every filing. To change them, open the Schema Workbench.</p>
       <Failure of={schema.error ?? build.error} />
       {schema.isPending && <Loading />}
-      {schema.data === null && (
+      {schema.data === null && waits && <Note>ARP built a draft of this schema. It is not approved yet, so no run can use it. You can read its values in the Schema Workbench.</Note>}
+      {schema.data === null && !waits && (
         <Note action={canEdit && <button type="button" disabled={build.isPending} aria-busy={build.isPending} onClick={() => build.mutate(undefined)}>Build the schema</button>}>This theme was approved before ARP built schemas by itself.</Note>
       )}
-      {schema.data && <div className="tb-actions"><a className="button-link secondary" href={schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`)}>Open in Schema Workbench</a></div>}
+      {(schema.data || waits) && <div className="tb-actions"><a className="button-link secondary" href={schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`)}>Open in Schema Workbench</a></div>}
       {(schema.data?.version ?? 1) > 1 && <Note>Changed in the Schema Workbench: schema version {schema.data?.version} is released. New runs use it.</Note>}
       {byActivity(fields).map(([activity, values]) => (
         <Section key={activity} title={`${activity}, ${values.length} values`}>

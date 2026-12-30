@@ -20,6 +20,7 @@ from arp.api.main import app
 from arp.api.review_endpoints import submit_review
 from arp.api.routers import theme_builder as router
 from arp.config import get_settings
+from arp.core.errors import ClientInputError
 from arp.db.companies import ensure_universe_company
 from arp.db.fields import SchemaRegistry
 from arp.db.models import CompanyIdentifier, Document
@@ -117,6 +118,13 @@ class Env:
     def new_theme(self) -> dict:
         return self.propose(self.call("POST", "/themes", FORM, 201))
 
+    def approve_schema(self, state: dict) -> dict:
+        """The approver releases the draft of the schema, as the button on the Theme Machine does."""
+        draft = self.call("GET", f"{at(state)}/schema-draft")["schema"]
+        res = self.http.post(f"/api/extraction/schemas/{draft['schema_id']}/versions/{draft['version']}/release", json={"expected": draft})
+        assert res.status_code == 200, res.text
+        return self.call("GET", at(state))
+
     def approved_theme(self) -> dict:
         state = self.new_theme()
         for name in ("PEM electrolyser", "Iridium", "Green hydrogen"):
@@ -125,6 +133,7 @@ class Env:
         self.call("POST", f"{at(state)}/submit")
         self.user = BEN
         state = self.judge(state, "approve")
+        state = self.approve_schema(state)
         self.user = ANA
         return state
 
@@ -297,9 +306,14 @@ def test_a_second_person_approves_the_theme_and_its_schema_is_released(env):
     env.call("POST", f"{at(state)}/submit")
     env.user = BEN
     state = env.judge(state, "approve")
-    assert (state["status"], state["approved_by"], state["next_step"], state["next_text"]) == ("approved", "ben", "companies", "Choose companies")
+    assert (state["status"], state["approved_by"], state["next_step"], state["next_text"]) == ("approved", "ben", "machine", "The schema is not approved yet.")
+    assert (state["schema"]["approved_version"], state["schema"]["draft_version"]) == (None, 1)
+    assert env.call("GET", f"{at(state)}/schema") is None
+    state = env.approve_schema(state)
+    assert (state["next_step"], state["next_text"], state["schema"]["approved_version"], state["schema"]["approved_by"]) == ("companies", "Choose companies", 1, "ben")
     schema = SchemaRegistry(env.dsn).latest_released(schema_id_for(state["taxonomy_id"], 1))
-    assert len(schema.fields) == 16 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
+    # "Recommended" is 23 values; the rejected Iridium leaves no material, so "Materials it names" is not there
+    assert len(schema.fields) == 21 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
     assert env.call("POST", f"{at(state)}/schema")["version"] == schema.version  # nothing new to build
     assert env.call("GET", f"{at(state)}/schema")["version"] == schema.version
 
@@ -833,3 +847,21 @@ def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):
     assert rows()["NEL"] == ("None", "left_out")
     env.call("POST", assignment, {"decision": "open"})
     assert rows()["NEL"] == ("High", "open")
+
+
+def test_an_index_that_cannot_be_read_leaves_its_cell_empty_and_the_list_of_themes_loads(env, monkeypatch):
+    env.state = env.approved_theme()
+    env.call("PUT", f"{at(env.state)}/companies", {"source_id": "index:H2"})
+    app.dependency_overrides[deps.get_portfolio_store] = lambda: SimpleNamespace(list_holders=list, list_portfolios=list)
+    monkeypatch.setattr(router.rd_lab, "collect_universe_sources", lambda *_: SimpleNamespace(sources=[SimpleNamespace(source_id="index:H2", name="Mine")]))
+
+    def index() -> list[tuple]:
+        return [(t["source_name"], t["source_count"]) for t in env.call("GET", "/themes")]
+
+    assert index() == [("Mine", len(REFS))]
+
+    def broken(*_):
+        raise ClientInputError("Row 1: company_id is required.")
+
+    monkeypatch.setattr(router, "source_companies", broken)
+    assert index() == [(None, None)]

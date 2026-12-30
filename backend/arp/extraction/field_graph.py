@@ -35,10 +35,11 @@ from arp.retrieval.evidence import (
     contains_phrase,
     find_evidence,
     first_passages,
+    report_chunks,
 )
 from arp.retrieval.index import index_documents
 from arp.retrieval.keywords_de import with_german
-from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
+from arp.schemas.common import Citation, DocType, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
 
@@ -207,6 +208,17 @@ def document_evidence(
     if explain is not None:
         _explain_package(explain, package, package.passages, by_id)
     return [_prompt_chunk(p, by_id[p.doc_id]) for p in package.passages]
+
+
+def whole_report_evidence(documents: list[SourceDocument], settings: Settings, max_tokens: int) -> tuple[list[DocumentChunk], bool]:
+    """The chunks of the company's newest usable report in the order of its text, at most `max_tokens` of them; the second value says the rest was
+    left out. The newest usable report is the newest annual report, else the newest of the other documents (`published_at`)."""
+    usable = [d for d in documents if d.doc_type != DocType.PROXY_DEF14A]
+    if not usable:
+        return [], False
+    report = max(usable, key=lambda d: (d.doc_type in (DocType.ANNUAL_REPORT, DocType.ANNUAL_REPORT_10K), d.published_at or ""))
+    index_documents([report], settings, embed=False)
+    return report_chunks(report.doc_id, report.parser_version or "none", max_tokens, settings)
 
 
 def closest_evidence(documents: list[SourceDocument], query: str, settings: Settings, *, first: bool = False) -> list[DocumentChunk]:

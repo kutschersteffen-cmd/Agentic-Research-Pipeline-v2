@@ -36,7 +36,7 @@ import { ArgusProjectResults } from "../src/pages/ArgusProjectResults";
 import { DriverPage } from "../src/pages/DriverPage";
 import { GraphStep } from "../src/pages/theme-builder/GraphStep";
 import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
-import { ThemesRadar } from "../src/pages/theme-builder/ThemesRadar";
+import { OverviewPage } from "../src/pages/theme-lab/OverviewPage";
 import { CompanyTransition } from "../src/pages/transition/CompanyTransition";
 import { PlanAnalysis } from "../src/pages/transition/PlanAnalysis";
 import { ReferenceLibrary } from "../src/pages/transition/ReferenceLibrary";
@@ -77,7 +77,7 @@ const PAGES: [string, () => ReactElement][] = [
   ["Project calibration", () => <ArgusProjectCalibration project={PROJECT} />],
   ["Project results", () => <ArgusProjectResults project={PROJECT} />],
   ["Theme graph", () => <GraphStep address={{} as never} theme={null} />],
-  ["Theme radar", () => <ThemesRadar />],
+  ["Theme radar", () => <OverviewPage />],
   ["Plan assessments", () => <PlanAnalysis />],
   ["Reference Library", () => <ReferenceLibrary />],
   ["Extraction setup", () => <ArgusFlow flowId="f1" param="1" />],
@@ -127,7 +127,7 @@ describe("a page whose first read failed keeps its title", () => {
   it.each<[string, ReactElement]>([
     ["Companies", <ArgusFlow flowId="f1" param="1" />], ["Extraction Profile", <ArgusFlow flowId="f1" param="3" />], ["Check", <ArgusFlow flowId="f1" param="check" />],
     ["Company", <CompanyTransition companyRef="isin_A" />],
-    ["Overview", theme("overview")], ["Theme Graph", theme("graph")], ["Activities", theme("activities")], ["Schema", theme("schema")], ["Companies", theme("companies")], ["Results", theme("results")],
+    ["Overview", theme("overview")], ["Theme Machine", theme("machine")], ["Companies", theme("companies")], ["Search & Results", theme("search")],
   ])("%s", async (title, page) => {
     answer(500, "The store is down");
     show(page);

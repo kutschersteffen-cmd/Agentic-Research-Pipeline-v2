@@ -221,6 +221,14 @@ class RunStore:
         with self._tx(run_id) as s:
             return list(s.scalars(select(RunResult.result).where(RunResult.run_id == run_id).order_by(RunResult.id)))
 
+    def count_matches_with(self, run_ids: list[str], without: tuple[str, ...]) -> dict[str, int]:
+        """For each theme run: how many results have a match whose `evidence_status` is none of `without`. Counted in the database: the rows are large."""
+        match = func.jsonb_array_elements(func.coalesce(RunResult.result["company_matches"], text("'[]'::jsonb"))).table_valued("value")
+        status = func.coalesce(func.jsonb_extract_path_text(match.c.value, "evidence_status"), "")
+        with transaction(self.dsn) as s:
+            return dict(s.execute(select(RunResult.run_id, func.count()).where(
+                RunResult.run_id.in_(run_ids), select(1).select_from(match).where(status.not_in(without)).exists()).group_by(RunResult.run_id)).all())
+
     def companies_read(self, run_id: str) -> frozenset[str | None]:
         """The `company_id` of the run's results, without reading them."""
         return _companies_read(self.dsn, run_id)

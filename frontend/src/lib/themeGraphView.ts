@@ -8,7 +8,7 @@ export type NodeCode = S["NodeCode"];
 export type Direction = "up" | "down" | "both";
 
 /** The page that shows a version's theme graph and its activities. */
-export const graphUrl = (taxonomyId: string, version: number) => `#/rdLab/machine/${encodeURIComponent(taxonomyId)}/${version}`;
+export const graphUrl = (taxonomyId: string, version: number) => `#/rdLab/activities/${encodeURIComponent(taxonomyId)}/${version}`;
 
 /** The node kind in words, as the side panel and the cards say it. */
 export const KIND_LABEL: Record<GraphNode["kind"], string> = {
