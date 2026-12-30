@@ -235,10 +235,10 @@ def generate_taxonomy_schema(
     With `graph_terms`, each activity's search words also get the approved theme graph's words."""
     taxonomy = _ratified_version(store, taxonomy_id, version)
     registry = SchemaRegistry(settings.postgres_dsn)
-    if not graph_terms:
-        return registry.save(build_taxonomy_schema(taxonomy))
     if (rebuilt := schema_draft.rebuild(schema_draft.Theme(taxonomy), registry)) is not None:  # a theme whose values were chosen in Theme Lab
         return rebuilt
+    if not graph_terms:
+        return registry.save(build_taxonomy_schema(taxonomy))
     built = build_taxonomy_schema(taxonomy, rd_lab.graph_words(taxonomy))
     try:
         latest = registry.get(built.schema_id)

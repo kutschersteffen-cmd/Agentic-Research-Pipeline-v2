@@ -45,7 +45,7 @@ function ReadSchema({ theme }: { theme: ThemeState }) {
   const schema = useSchema(ref);
   const build = useThemeAction(() => buildSchema(ref));
   const approve = useThemeAction(() => approveSchema(ref));
-  const waits = theme.schema?.approved_version == null && theme.schema?.draft_version != null; // a draft nobody approved yet
+  const waits = theme.next_step === "machine"; // a draft with chosen values that nobody approved yet
   const { picked, pick, close } = usePick<string>();
   const workbench = schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`);
   const fields = schema.data?.fields ?? [];
@@ -54,9 +54,10 @@ function ReadSchema({ theme }: { theme: ThemeState }) {
     <StepPage
       title="Schema" theme={theme} question={QUESTION}
       intro="ARP built this list from the approved graph. A run looks for these values in every filing. To change them, open the Schema Workbench in Design Studio."
-      actions={waits && me?.role === "approver" ? (
-        <button type="button" disabled={approve.isPending} aria-busy={approve.isPending} onClick={() => approve.mutate(undefined)}>Approve schema</button>
-      ) : schema.data && <>
+      actions={waits ? <>
+        <a className="button-link secondary" href={workbench}>Open in Schema Workbench</a>
+        {me?.role === "approver" && <button type="button" disabled={approve.isPending} aria-busy={approve.isPending} onClick={() => approve.mutate(undefined)}>Approve schema</button>}
+      </> : schema.data && <>
         <a className="button-link secondary" href={workbench}>Open in Schema Workbench</a>
         <a className="button-link" href={stepHref("companies", ref)}>Next: Companies</a>
       </>}

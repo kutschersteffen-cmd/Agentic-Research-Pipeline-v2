@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from arp.checks.plausibility import check_percentage
 from arp.db.fields import SchemaRegistry
+from arp.db.schema_choice import ChoiceStore, SchemaChoice
 from arp.domains.rd_lab.theme_builder.proposals import ProposedBox
 from arp.research.funnel import funnel_query
-from arp.research.taxonomy_schema import SCHEMA_ORDER, TODAY_KEYS, build_taxonomy_schema, schema_id_for
+from arp.research.taxonomy_schema import SCHEMA_ORDER, TODAY_KEYS, build_taxonomy_schema, keys_on, schema_id_for
 from arp.schemas.datapoints import CheckOutcome, ExtractedField, FieldDefinition
 from arp.schemas.rules import RequiresRule
 from tests.test_theme_builder_api import ANA, BEN, VIC, Env, _Model, at, env  # noqa: F401  (fixture)
@@ -174,6 +177,8 @@ def test_a_released_version_never_changes_and_a_draft_can_be_discarded(lab):  # 
     gone = lab.call("POST", f"{at(lab.state)}/schema-draft/discard", {"choice_version": view["choice_version"]})
     assert gone["schema"]["version"] == 1 and for_all(gone, "early", "rd_amount")["on"] is False
     assert lab.call("GET", at(lab.state))["schema"]["draft_version"] is None
+    assert lab.registry.get(schema_id_for(lab.tid, 1)).version == 1  # the unused draft is deleted, not only hidden
+    assert "2" not in ChoiceStore(lab.dsn).get(lab.tid, 1).versions  # and its choice goes with it
 
 
 def test_values_can_be_taken_from_a_schema_you_have_and_given_back(lab):  # AC-23, AC-37
@@ -265,7 +270,10 @@ def test_switching_a_value_off_never_changes_the_search_words(lab):  # AC-25, AC
 def test_the_next_version_of_a_theme_starts_from_the_choice_of_the_version_before(lab):  # AC-44
     view = put(lab, read(lab), all={"backlog": False})
     view = put(lab, view, activity=lab.m.activity_id, values={"backlog": True})
-    approve(lab, view)
+    own = FieldDefinition(field_id="own_x", name="Own value", data_type="string", description="D.", extraction_instructions="Find it.", seed_keywords=["x"])
+    sid = view["schema"]["schema_id"]
+    lab.http.put(f"/api/extraction/schemas/{sid}/draft", json={"base": view["schema"], "schema": {**view["schema"], "fields": [*view["schema"]["fields"], own.model_dump(mode="json")]}})
+    approve(lab, read(lab))
     lab.model = _Model([])
     v2 = lab.propose(lab.call("POST", f"{at(lab.state)}/versions", {"instruction": "Add membranes"}, 201))
     for name in APPROVE:
@@ -279,3 +287,90 @@ def test_the_next_version_of_a_theme_starts_from_the_choice_of_the_version_befor
     activities = lab.taxonomies.get(lab.tid, 2).theme.activities
     assert "backlog" in ids(both, activities[0]) and "backlog" not in ids(both, activities[-1])
     assert both["schema"]["schema_id"].endswith("_v2") and not both["schema"]["release_flag"]
+    assert "own_x" in {f["field_id"] for f in both["schema"]["fields"]}  # an own value comes along
+
+
+def test_the_values_of_today_are_what_build_taxonomy_schema_builds_without_a_choice(lab):  # AC-4
+    taxonomy = lab.taxonomies.get(lab.tid, 1)
+    old = build_taxonomy_schema(taxonomy)
+    today = build_taxonomy_schema(taxonomy, choice=SchemaChoice(all={k: k in TODAY_KEYS for k in SCHEMA_ORDER}))
+    assert [f.model_dump() for f in old.fields] == [f.model_dump() for f in today.fields]
+    for a in (lab.m, lab.p):
+        assert {f.field_id.removeprefix(f"{lab.tid}_{a.activity_id}_") for f in old.fields if f.field_id.startswith(f"{lab.tid}_{a.activity_id}_")} == set(TODAY_KEYS)
+    view = put(lab, read(lab), preset="today")
+    assert ids(view, lab.m) == ids(view, lab.p) == set(TODAY_KEYS)
+    assert {f["field_id"]: f["extraction_instructions"] for f in view["schema"]["fields"]} == {f.field_id: f.extraction_instructions for f in old.fields}
+
+
+def test_the_own_values_of_a_theme_are_in_its_first_draft(env):  # noqa: F811  # the review of 5d3a6901: the KPIs of the theme
+    env.model = _Model(BOXES)
+    state = env.new_theme()
+    taxonomy = env.taxonomies.get(state["taxonomy_id"], 1)
+    kpi = FieldDefinition(field_id="own_kpi", name="Own KPI", data_type="percentage", description="D.", extraction_instructions="Find it.", seed_keywords=["kpi"])
+    env.taxonomies.replace_draft(taxonomy.taxonomy_id, 1, taxonomy.name, taxonomy.theme.model_copy(update={"kpis": [kpi]}))
+    for name in APPROVE:
+        env.decide(state, name, "approve")
+    env.user = ANA
+    env.call("POST", f"{at(state)}/submit")
+    env.user = BEN
+    state = env.judge(state, "approve")
+    assert "own_kpi" in {f["field_id"] for f in env.call("GET", f"{at(state)}/schema-draft")["schema"]["fields"]}
+
+
+def _workbench(lab, view: dict, rng: random.Random, delete: bool) -> dict:
+    schema = view["schema"]
+    field = rng.choice(schema["fields"])
+    fields = [f for f in schema["fields"] if f["field_id"] != field["field_id"]] if delete else [{**f, "exclusion_keywords": ["x"]} if f is field else f for f in schema["fields"]]
+    lab.http.put(f"/api/extraction/schemas/{schema['schema_id']}/draft", json={"base": schema, "schema": {**schema, "fields": fields}})
+    return read(lab)
+
+
+def _try(lab, view: dict, **change) -> dict:
+    """The change; a refusal ("A schema needs at least one value.", a rule that names a value) leaves the view as it was."""
+    body = {"base": view["schema"], "choice_version": view["choice_version"], **change}
+    res = lab.http.put(f"/api/theme-builder{at(lab.state)}/schema-draft", json=body)
+    assert res.status_code in (200, 409, 422), res.text
+    return res.json() if res.status_code == 200 else view
+
+
+def _one_step(lab, view: dict, rng: random.Random, released: dict) -> tuple[str, dict]:
+    """One random change, as the window or the Workbench would make it; the answer is the view after it."""
+    schema = view["schema"]
+    what = rng.choice(["all", "activity", "reset", "preset", "workbench_edit", "workbench_delete", "approve", "discard"])
+    key = rng.choice(["backlog", "volume", "margin_change", "process", "order_intake", "rd_amount"])
+    activity = rng.choice([lab.m, lab.p]).activity_id
+    if what == "all":
+        return what, _try(lab, view, all={key: rng.random() < 0.5})
+    if what == "activity":
+        return what, _try(lab, view, activity=activity, values={key: rng.random() < 0.5})
+    if what == "reset":
+        return what, _try(lab, view, activity=activity, reset=True)
+    if what == "preset":
+        return what, _try(lab, view, preset=rng.choice(["recommended", "today", "all", "none"]))
+    if what.startswith("workbench"):
+        return what, _workbench(lab, view, rng, delete=what.endswith("delete"))
+    if what == "approve" and not schema["release_flag"]:
+        approve(lab, view)
+        released[schema["version"]] = lab.registry.get(schema["schema_id"], schema["version"]).model_dump()
+    elif what == "discard":
+        lab.http.post(f"/api/theme-builder/themes/{lab.tid}/1/schema-draft/discard", json={"choice_version": view["choice_version"]})
+    return what, read(lab)
+
+
+def test_any_order_of_changes_leaves_exactly_the_values_that_are_on_in_the_newest_version(lab):  # AC-28
+    rng = random.Random(28)
+    released: dict[int, dict] = {}
+    view = read(lab)
+    for step in range(60):
+        what, view = _one_step(lab, view, rng, released)
+        for a in (lab.m, lab.p):  # the schema and what the screen says is on agree, in every group
+            for group in view["groups"]:
+                for row in next(x for x in group["activities"] if x["activity_id"] == a.activity_id)["values"]:
+                    assert row["on"] == (row["key"] in ids(view, a)), (step, what, a.activity_id, row["key"])
+        for version, was in released.items():  # no released version has changed
+            assert lab.registry.get(view["schema"]["schema_id"], version).model_dump() == was, (step, what, version)
+        doc = ChoiceStore(lab.dsn).get(lab.tid, 1)
+        choice = doc.choice_for(view["schema"]["version"]) if doc else None
+        if choice is not None and choice.source == "graph" and what in ("all", "activity", "reset", "preset"):  # what the choice says is what the schema has
+            for a in (lab.m, lab.p):
+                assert ids(view, a) == {k for k in keys_on(choice, a.activity_id) if a is lab.m or k not in ("parts", "materials")}, (step, what)

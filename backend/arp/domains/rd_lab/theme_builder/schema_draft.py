@@ -478,6 +478,8 @@ def start_draft(taxonomies, registry: SchemaRegistry, taxonomy: Taxonomy) -> Dat
         fields = current
     else:
         fields, choice.parked = assemble(theme, choice, current)
+        have = {f.field_id for f in fields}  # the theme's own KPIs are "Other values", as build_taxonomy_schema adds them
+        fields += [k.model_copy(update={"version": taxonomy.version}) for k in taxonomy.theme.kpis if k.field_id not in have]
     if not fields:
         raise Invalid("A schema needs at least one value.")
     built = DataPointSchema(

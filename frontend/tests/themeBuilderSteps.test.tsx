@@ -570,6 +570,7 @@ describe("step 3, Schema, a draft that waits for the approval", () => {
     open("#/rdLab/schema/t1/1");
     expect(await screen.findByText(/It is not approved yet/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Next: Companies" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
     await press("Approve schema");
     expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draft });
   });
