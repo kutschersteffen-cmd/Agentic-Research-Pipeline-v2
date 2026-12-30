@@ -87,6 +87,7 @@ class RunSettingsUsed(BaseModel):
     passages: int
     reported_revenue: bool
     company_reading: bool
+    link_types: bool  # the run also named the types of link; false for a run from before
 
 
 class RunView(BaseModel):
@@ -151,6 +152,7 @@ class Rated:
     """The ratings by company id, and by registry company for a company that a portfolio or a run names by another id."""
 
     def __init__(self, ratings: list[CompanyRating], company_ids: list[str]) -> None:
+        self.ratings = ratings
         with transaction() as session:
             self.registry = registry_ids(session, [*company_ids, *(r.company_id for r in ratings)])
         self._by_id = {r.company_id: r for r in ratings}
@@ -198,9 +200,12 @@ def _industry_codes(divisions: list[set[str]]) -> list[CodeCount]:
     return [CodeCount(code=code, title=nace_title(code, "2.1") or code, count=counts[code]) for code in sorted(counts)]
 
 
-def _filters_changed(refs: list[CompanyRef], by: dict[str, LeftOutBy | None], rated: Rated, applied: AppliedList | None) -> bool:
-    """A rated company's `left_out_by` in the applied list differs from the one the filters give it now; without a list it was never left out."""
+def _filters_changed(refs: list[CompanyRef], by: dict[str, LeftOutBy | None], rated: Rated, applied: AppliedList | None, scope: CompanyScope) -> bool:
+    """A rated company's `left_out_by` in the applied list differs from the one the filters give it now; without a list it was never left out.
+    So does the choice of links, if a rating has links to count: without a list they count as the theme says."""
     earlier = applied.left_out() if applied else {}
+    if (applied.scope.links if applied else None) != scope.links and any(r.links is not None for r in rated.ratings):
+        return True
     return any(earlier.get(rating.company_id) != by[ref.company_id] for ref in refs if (rating := rated.of(ref.company_id)))
 
 
@@ -231,7 +236,7 @@ def company_list(
         scope=scope, total=len(refs), regions=sorted({r for c in refs if (r := country_region(c.country))}),
         sectors=sorted({c.sector for c in refs if c.sector}), rows=rows, left_out=left_out,
         industry_codes=_industry_codes(list(division_of.values())), no_code=sum(not d for d in division_of.values()), activities=activities,
-        reported_revenue_default=reported_revenue_default, filters_changed=_filters_changed(refs, by, rated, applied))
+        reported_revenue_default=reported_revenue_default, filters_changed=_filters_changed(refs, by, rated, applied, scope))
 
 
 def applied_entries(listed: ThemeCompanies, rated: Rated) -> list[AppliedCompany]:
@@ -267,7 +272,8 @@ def run_settings(run: RunManifest, default_passages: int) -> RunSettingsUsed:
     params = run.params
     return RunSettingsUsed(
         search_words=params.get("search_words", True), passages=params.get("passages") or default_passages,
-        reported_revenue=bool(params.get("theme_revenue_share")), company_reading=bool(params.get("company_reading")))
+        reported_revenue=bool(params.get("theme_revenue_share")), company_reading=bool(params.get("company_reading")),
+        link_types=bool(params.get("link_types")))
 
 
 def run_view(

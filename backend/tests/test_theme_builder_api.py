@@ -786,7 +786,7 @@ def test_the_export_ends_with_the_reading_of_each_company_and_leaves_it_out_when
     state = env.judge(state, "ratings-approve")
     rows = lambda audience: {r["company_id"]: r for r in csv.DictReader(io.StringIO(env.call("POST", f"{at(state)}/export", {"audience": audience})["csv"]))}  # noqa: E731
     cells = lambda row: [row[c] for c in ("share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities")]  # noqa: E731
-    assert list(rows("internal")["NEL"])[-5:] == ["share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities"]
+    assert list(rows("internal")["NEL"])[-6:] == ["share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities", "links"]  # `links` came after: spec theme-lab-link-types
     internal = rows("internal")
     assert cells(internal["NEL"]) == ["71", "78", "48", "Copper prices (p. 3): Hedges copper. | Quiet (p. 3): not mentioned", ""]
     assert cells(internal["GHS"])[:3] == ["10", "10", "48"] and cells(internal["SAP"]) == ["", "", "", "", ""]

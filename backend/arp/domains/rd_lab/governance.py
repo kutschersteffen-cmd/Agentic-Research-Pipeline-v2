@@ -55,6 +55,7 @@ class OverrideEntry(BaseModel):
     actor: str
     at: datetime
     mnpi: bool = False
+    undone: bool = False  # the person chose the level the run gave: the correction is taken back, whatever the run says later
 
 
 class OverrideRequest(BaseModel):
@@ -65,6 +66,7 @@ class OverrideRequest(BaseModel):
     new_tier: str = Field(min_length=1)
     rationale: str
     mnpi: bool = False
+    undone: bool = False
 
     @field_validator("rationale")
     @classmethod
@@ -101,6 +103,7 @@ class ExportRow(BaseModel):
     filing_url: str = ""
     mnpi: bool = False
     stale: bool = False
+    links: str = ""  # the names of the proven links to the theme (spec theme-lab-link-types)
     # What the company reading found (spec theme-company-reading), as the file prints it; empty without a reading.
     share_low_pct: str = ""
     share_high_pct: str = ""
@@ -160,6 +163,7 @@ def record_override(
         actor=actor,
         at=datetime.now(UTC),
         mnpi=req.mnpi,
+        undone=req.undone,
     )
     next_log = [*ws.override_log, entry.model_dump(mode="json")]
     return store.save(
@@ -279,6 +283,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                         "provenance": REDACTED_MARKER,
                         "quote": REDACTED_MARKER,
                         "filing_url": "",
+                        "links": "",
                         **dict.fromkeys(READING_COLUMNS, ""),
                     }
                 )
@@ -305,6 +310,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
             "mnpi",
             "stale",
             *READING_COLUMNS,
+            "links",
         ]
     )
     ratified_iso = ws.ratified_at.isoformat() if ws.ratified_at else ""
@@ -326,6 +332,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                 str(r.mnpi).lower(),
                 str(r.stale).lower(),
                 *(getattr(r, column) for column in READING_COLUMNS),
+                r.links,
             ])
         )
 

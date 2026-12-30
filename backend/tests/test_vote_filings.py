@@ -10,8 +10,11 @@ import base64
 import csv
 import io
 import json
+import re
 
+import docx
 import httpx
+import pypdf
 import pytest
 from sqlalchemy import text
 
@@ -454,6 +457,27 @@ def test_the_memo_lists_the_recommendations_against_and_what_is_open_the_same_ev
     assert against.startswith("3)") and all(f"• Item {n}," in against for n in "123")
     assert "3. STILL TO DECIDE (1)\n• Items 6:" in one and "4. PAY AND AUDITOR" in one and "not found" in one
     assert get("/meetings/M1/memo?version=99").status_code == 404 and get("/meetings/nope/memo").status_code == 404
+
+
+@pytest.mark.parametrize("fmt", ["docx", "pdf"])
+def test_the_memo_is_a_file_that_says_what_the_screen_says(ruled, fmt):
+    memo = get("/meetings/M1/memo").json()["text"]
+    file = get(f"/meetings/M1/memo/file?format={fmt}")
+    assert file.status_code == 200 and f'filename="Test Corp proxy research memo.{fmt}"' in file.headers["content-disposition"]
+    if fmt == "docx":
+        said = " ".join(p.text for p in docx.Document(io.BytesIO(file.content)).paragraphs)
+    else:
+        said = " ".join(page.extract_text() for page in pypdf.PdfReader(io.BytesIO(file.content)).pages)
+
+    def letters(t: str) -> str:  # a PDF breaks lines and draws its own hyphens
+        return re.sub(r"[^a-z0-9$%.]", "", t.lower())
+
+    said = letters(said)
+    for line in memo.splitlines()[1:]:
+        if line.startswith("• "):
+            assert letters(line) in said
+    assert letters("Recommendations to vote against (3)") in said and letters("Policy: House policy, version 1") in said
+    assert get(f"/meetings/M1/memo/file?format={fmt}&version=99").status_code == 404
 
 
 def test_a_memo_under_a_version_without_stored_recommendations_evaluates_it_and_writes_nothing(ruled, db):

@@ -36,6 +36,7 @@ from arp.core.errors import NotConfigured
 from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
+from arp.domains.argus import public as argus
 from arp.job_runtime.jobs import enqueue
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_planner import PlanRejected, draft_plan
@@ -362,6 +363,9 @@ class TurnContext(BaseModel):
     run_id: str | None = None
     taxonomy_id: str | None = None
     document: TurnDocument | None = None
+    project_id: str | None = None  # an Argus project: where ARP calculates (spec calculation-workbench)
+    calculation_id: str | None = None
+    year: int | None = None
 
 
 ThinkingLevel = Literal["minimal", "low", "medium", "high"]
@@ -623,7 +627,8 @@ async def _route(req: AgentTurnRequest, skill: Skill | None, history: list[str],
             return known, user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios)
     router_client = _router_llm(llm, settings, req.thinking_level)
     themes = await run_in_threadpool(stored_themes, settings)
-    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes)
+    calculations = await run_in_threadpool(argus.calculation_names_line, context)
+    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes, calculations=calculations)
     routing, _usage = await router_client.complete_structured(
         system=system_prompt(req.context.document is not None, skill), prompt=prompt, output_model=TurnRouting)
     return routing, prompt
@@ -709,6 +714,8 @@ async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequ
     if refusal:
         return failed(refusal)
     if routing.route == "act":
+        if argus.is_calculation_change(routing.capability, context):
+            return await argus.prepare_calculation_change(routing.capability, routing.args, req.question, context, principal, llm)
         return await run_in_threadpool(proposals.prepare, routing.capability, routing.args, req.question, context, principal)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
@@ -882,10 +889,18 @@ def propose_turn_change(turn_id: str, turns: TurnStore = Depends(turn_store), pr
     with turns.locked(turn_id, principal.user_id) as body:
         if body is None or not body.get("proposal"):
             raise HTTPException(404, "turn not found")
-        if body["proposal"]["action_id"] is None:
-            request = ActionProposal.model_validate(body["proposal"]["request"])
+        proposal = body["proposal"]
+        if proposal.get("kind", "approval") != "approval":
+            if proposal.get("state") is None:
+                try:
+                    pressed = argus.apply_calculation_change(proposal["command"], principal)
+                except PermissionError as exc:
+                    raise HTTPException(403, str(exc)) from exc
+                body["proposal"] = {**proposal, **pressed, "pressed_by": principal.name}
+        elif proposal["action_id"] is None:
+            request = ActionProposal.model_validate(proposal["request"])
             receipt = semantic.propose_ontology_action(request, principal)
-            body["proposal"] = {**body["proposal"], "action_id": receipt.action_id}
+            body["proposal"] = {**proposal, "action_id": receipt.action_id}
     return get_agent_turn(turn_id, turns, principal)
 
 

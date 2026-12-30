@@ -14178,6 +14178,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/meetings/{meeting_id}/memo/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Memo File
+         * @description The memo as a Word file or a PDF.
+         */
+        get: operations["get_memo_file_api_stewardship_voting_meetings__meeting_id__memo_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/meetings/{meeting_id}/profile": {
         parameters: {
             query?: never;
@@ -17202,20 +17222,35 @@ export interface components {
         };
         /**
          * ChangeProposal
-         * @description A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval.
+         * @description A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval; the `state` of a
+         *     suggestion or a run is what its button did (spec calculation-workbench, "In the chat").
          */
         ChangeProposal: {
             /** Action Id */
             action_id?: string | null;
             /** Changes */
             changes: components["schemas"]["ChangeRow"][];
+            /** Command */
+            command?: {
+                [key: string]: unknown;
+            } | null;
             /** Decided By */
             decided_by?: string | null;
+            /**
+             * Kind
+             * @default approval
+             * @enum {string}
+             */
+            kind: "approval" | "suggestion" | "run";
+            /** Link */
+            link?: string | null;
             /** Note */
             note?: string | null;
-            request: components["schemas"]["ActionProposal"];
+            /** Pressed By */
+            pressed_by?: string | null;
+            request?: components["schemas"]["ActionProposal"] | null;
             /** State */
-            state?: ("PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED") | null;
+            state?: ("PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED" | "SAVED" | "STARTED" | "ALREADY_WAITING") | null;
             /** Subject */
             subject: string;
             /** Title */
@@ -17904,9 +17939,13 @@ export interface components {
          * @description What the person is looking at; ids are passed on as given, in the id space the screen uses.
          */
         TurnContext: {
+            /** Calculation Id */
+            calculation_id?: string | null;
             /** Company Id */
             company_id?: string | null;
             document?: components["schemas"]["TurnDocument"] | null;
+            /** Project Id */
+            project_id?: string | null;
             /** Run Id */
             run_id?: string | null;
             /** Taxonomy Id */
@@ -17916,6 +17955,8 @@ export interface components {
              * @enum {string}
              */
             workspace: "home" | "argus" | "rd_lab" | "transition" | "stewardiq" | "data_hub";
+            /** Year */
+            year?: number | null;
         };
         /** TurnDocument */
         TurnDocument: {
@@ -20628,7 +20669,7 @@ export interface components {
              */
             min_confidence: "high" | "medium" | "low";
             /** Nli Threshold */
-            nli_threshold: number;
+            nli_threshold: number | null;
             /** Open Wording */
             open_wording: string[];
             /** Require Search */
@@ -24997,6 +25038,12 @@ export interface components {
              */
             field_request_budget: number;
             /**
+             * Link Types
+             * @description Also name how each company is linked to the theme (makes it, supplies parts, runs it, holds a stake, develops it), with a quote: one more model call per company. Not with a deep-check or field-request budget.
+             * @default false
+             */
+            link_types: boolean;
+            /**
              * Passages
              * @description Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.
              */
@@ -29258,6 +29305,7 @@ export interface components {
             dropped_corrections: components["schemas"]["DroppedCorrection"][];
             /** Evidence Version */
             evidence_version: number | null;
+            group_revenue: components["schemas"]["RevenueAmount"] | null;
             /** Newer Year Available */
             newer_year_available: boolean;
             /** Rules Version */
@@ -29314,8 +29362,42 @@ export interface components {
             passages: number;
             /** Search Complete */
             search_complete: boolean;
+            sorts: components["schemas"]["SortCounts"];
+            /** Uncleared */
+            uncleared: number;
             /** Words */
             words: string[];
+        };
+        /**
+         * SortCounts
+         * @description How many passages the model gave each sort. A person's rejection does not change them.
+         */
+        SortCounts: {
+            /**
+             * Denied
+             * @default 0
+             */
+            denied: number;
+            /**
+             * Mention
+             * @default 0
+             */
+            mention: number;
+            /**
+             * Own Use
+             * @default 0
+             */
+            own_use: number;
+            /**
+             * Sells
+             * @default 0
+             */
+            sells: number;
+            /**
+             * Unsorted
+             * @default 0
+             */
+            unsorted: number;
         };
         /** FitCorrection */
         FitCorrection: {
@@ -29422,7 +29504,7 @@ export interface components {
              */
             min_confidence: "high" | "medium" | "low";
             /** Nli Threshold */
-            nli_threshold: number;
+            nli_threshold: number | null;
             /** Open Wording */
             open_wording: string[];
             /** Require Search */
@@ -29454,7 +29536,7 @@ export interface components {
              */
             min_confidence: "high" | "medium" | "low";
             /** Nli Threshold */
-            nli_threshold: number;
+            nli_threshold: number | null;
             /** Open Wording */
             open_wording: string[];
             /** Require Search */
@@ -33708,6 +33790,11 @@ export interface components {
              */
             lei: string;
             /**
+             * Links
+             * @default
+             */
+            links: string;
+            /**
              * Mnpi
              * @default false
              */
@@ -34071,6 +34158,8 @@ export interface components {
         RunSettingsUsed: {
             /** Company Reading */
             company_reading: boolean;
+            /** Link Types */
+            link_types: boolean;
             /** Passages */
             passages: number;
             /** Reported Revenue */
@@ -34242,6 +34331,13 @@ export interface components {
             correction?: components["schemas"]["Correction"] | null;
             /** Decision */
             decision?: ("open" | "belongs" | "left_out") | null;
+            /**
+             * Left Out By Link
+             * @default false
+             */
+            left_out_by_link: boolean;
+            /** Links */
+            links?: components["schemas"]["RatingLink"][] | null;
             /** Name */
             name: string;
             /** Not Read */
@@ -34282,6 +34378,17 @@ export interface components {
             non_public: boolean;
             /** Reason */
             reason: string;
+        };
+        /**
+         * RatingLink
+         * @description A link of the company to the theme that its quote proves.
+         */
+        RatingLink: {
+            /** Activity */
+            activity: string;
+            source: components["schemas"]["RatingSource"];
+            /** Type */
+            type: string;
         };
         /** RatingSource */
         RatingSource: {
@@ -34414,7 +34521,7 @@ export interface components {
             /** Outcome */
             outcome: ("High" | "Medium" | "Low" | "needs_person") | null;
             /** Reason */
-            reason: ("region" | "sector" | "industry_code" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_in_theme" | "not_judged" | "left_out") | null;
+            reason: ("region" | "sector" | "industry_code" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_in_theme" | "not_judged" | "left_out" | "link") | null;
             /** Stopped At */
             stopped_at: ("filters" | "report" | "words" | "theme") | null;
         };
@@ -34479,6 +34586,13 @@ export interface components {
             /** Industry Codes */
             industry_codes?: string[];
             /**
+             * Link Types
+             * @default true
+             */
+            link_types: boolean;
+            /** Links */
+            links?: ("makes" | "supplies" | "uses" | "holds" | "develops")[] | null;
+            /**
              * Passages
              * @default 12
              * @enum {integer}
@@ -34524,6 +34638,13 @@ export interface components {
             company_reading: boolean;
             /** Industry Codes */
             industry_codes?: string[];
+            /**
+             * Link Types
+             * @default true
+             */
+            link_types: boolean;
+            /** Links */
+            links?: ("makes" | "supplies" | "uses" | "holds" | "develops")[] | null;
             /**
              * Passages
              * @default 12
@@ -74427,6 +74548,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingMemo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_memo_file_api_stewardship_voting_meetings__meeting_id__memo_file_get: {
+        parameters: {
+            query?: {
+                format?: "docx" | "pdf";
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
                 };
             };
             /** @description Validation Error */

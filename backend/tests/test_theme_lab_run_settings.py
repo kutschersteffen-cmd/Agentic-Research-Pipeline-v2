@@ -191,7 +191,7 @@ def test_a_run_takes_the_settings_of_the_theme_and_a_retry_the_ones_of_the_newes
     assert six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"], "retry": True}, 409)["detail"] == "There is no run to repeat."
     choose(six, passages=24, search_words=False, reported_revenue=True, company_reading=False)
     first = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"]}, 201)
-    assert first["settings"] == {"search_words": False, "passages": 24, "reported_revenue": True, "company_reading": False}
+    assert first["settings"] == {"search_words": False, "passages": 24, "reported_revenue": True, "company_reading": False, "link_types": True}
     JobManager(six.runs).finish_run(first["run_id"])
     choose(six)
     again = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"], "retry": True}, 201)
@@ -201,7 +201,7 @@ def test_a_run_takes_the_settings_of_the_theme_and_a_retry_the_ones_of_the_newes
 def test_a_run_with_the_defaults_reads_the_default_number_of_passages(six):
     choose(six)
     started = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"]}, 201)
-    assert started["settings"] == {"search_words": True, "passages": 12, "reported_revenue": False, "company_reading": True}
+    assert started["settings"] == {"search_words": True, "passages": 12, "reported_revenue": False, "company_reading": True, "link_types": True}
 
 
 # --- profiles and studies ----------------------------------------------------------------------------------------

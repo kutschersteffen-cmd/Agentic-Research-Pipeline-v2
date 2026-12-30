@@ -37,14 +37,14 @@ const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boo
 const draftOf = (r: Rules): Draft => ({
   accept_denial: r.accept_denial, use_profile: r.use_profile, require_search: r.require_search, min_confidence: r.min_confidence,
   max_unexplained_pct: String(r.max_unexplained_pct), involved_above_pct: String(r.involved_above_pct),
-  denial_max_age_years: String(r.denial_max_age_years), nli_threshold: String(r.nli_threshold), open_wording: r.open_wording.join("\n"),
+  denial_max_age_years: String(r.denial_max_age_years), nli_threshold: String(r.nli_threshold ?? ""), open_wording: r.open_wording.join("\n"),
   activities: Object.fromEntries(r.activities.map((a) => [a.id, { definition: a.definition, search_words: a.search_words.join("\n"), related_nace: a.related_nace.join(", ") }])),
 });
 
 const rulesOf = (d: Draft, r: Rules): RulesDraft => ({
   accept_denial: d.accept_denial, use_profile: d.use_profile, require_search: d.require_search, min_confidence: d.min_confidence,
   max_unexplained_pct: Number(d.max_unexplained_pct), involved_above_pct: Number(d.involved_above_pct),
-  denial_max_age_years: Number(d.denial_max_age_years), nli_threshold: Number(d.nli_threshold), open_wording: lines(d.open_wording),
+  denial_max_age_years: Number(d.denial_max_age_years), nli_threshold: d.nli_threshold === "" ? null : Number(d.nli_threshold), open_wording: lines(d.open_wording),
   activities: r.activities.map((a) => ({
     ...a, definition: d.activities[a.id].definition.trim(), search_words: lines(d.activities[a.id].search_words),
     related_nace: d.activities[a.id].related_nace.split(",").map((n) => n.trim()).filter(Boolean),
@@ -114,7 +114,7 @@ function RulesFields({ rules, draft, mayEdit, onChange }: Form & { mayEdit: bool
       <fieldset className="inv-fields" disabled={!mayEdit}>
         <legend className="visually-hidden">Limits</legend>
         {NUMBERS.map(([name, label, max, step]) => (
-          <label key={name} className="field-label">{label}<input type="number" required min={0} max={max} step={step === 1 ? 1 : "any"} value={draft[name]} onChange={(e) => change({ [name]: e.target.value })} /></label>
+          <label key={name} className="field-label">{label}<input type="number" required={name !== "nli_threshold"} placeholder={name === "nli_threshold" ? "Off" : undefined} min={0} max={max} step={step === 1 ? 1 : "any"} value={draft[name]} onChange={(e) => change({ [name]: e.target.value })} /></label>
         ))}
         <label className="field-label">Lowest accepted confidence<Select value={draft.min_confidence} options={LEVELS} disabled={!mayEdit} onChange={(min_confidence) => change({ min_confidence })} /></label>
       </fieldset>

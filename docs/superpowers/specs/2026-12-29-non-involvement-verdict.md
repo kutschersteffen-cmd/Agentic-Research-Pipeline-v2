@@ -1,6 +1,6 @@
 # Controversial activities: say what a company does not do, with the evidence behind it
 
-Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; three published marks that prove less (AC-15, AC-79; at 67be9e1): approved by the project coordinator the same day; revenue in no segment, rejected denials and dropped corrections (AC-83 to AC-86; at aee1534): approved by the project coordinator the same day, wording made stricter after the review read it
+Status: approved by Steffen on 2026-12-29 (decision card, at 3c87e55); trade as its own activity: his choice the same day, this wording (at 315fd82) approved by the project coordinator under his standing delegation; three published marks that prove less (AC-15, AC-79; at 67be9e1): approved by the project coordinator the same day; revenue in no segment, rejected denials and dropped corrections (AC-83 to AC-86; at aee1534): approved by the project coordinator the same day, wording made stricter after the review read it; text match off (AC-7, AC-8, AC-87, AC-88): Steffen's choice on 2026-12-30 (decision card "Beheben, nicht neu messen"), this wording (at 945d11bb) approved by the project coordinator under his standing delegation
 Slug: `non-involvement-verdict`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency.
 Size: `L`, three slices, one PR each, in the order 1 → 2 → 3. Each PR says `Spec: non-involvement-verdict` and lists its
@@ -39,13 +39,19 @@ So this model answers "contradiction" to plain silence, for example 1.00 for the
 trading, although the company does trade coal. Its contradiction score is no evidence of non-involvement. Embedding similarity
 ranks a related activity above an unrelated one in 77 % of the pairs, which is too weak on its own.
 
+**Measured again the same day** on the golden set (10 companies, labels confirmed by Steffen): the entailment score was at least
+0.8 for 30 pairs of a segment text and an activity that the language model had called `unlikely`. None of these texts names the
+activity: 0.99 for yoghurt and defence (Danone), 0.98 for a region of ConocoPhillips and tobacco. This kept 18 activities the
+companies are not involved in at `limited`. Without the score no involved pair became `not_involved_*`.
+
 ## Decisions taken (defaults; any can be changed before approval)
 
 1. **Four signals instead of one model.** Whether an activity can sit in a segment is judged by a language model with fixed
-   answers, a list of open wording, a table of related industries, and NLI for statements only. The result is a level, never
-   a percentage.
-2. **NLI entailment finds stated activities. NLI contradiction is never used.**
-3. **A sign of involvement always stops "unlikely".** Entailment or a related industry turns `unlikely` into `possible`. Open
+   answers, a list of open wording, a table of related industries, and NLI for statements only, which is off in the standard
+   rules. The result is a level, never a percentage.
+2. **NLI entailment is off in the standard rules** (Steffen, 2026-12-30: it raised false signs on the golden set). An analyst can
+   switch it on with a threshold. NLI contradiction is never used.
+3. **A sign of involvement always stops "unlikely".** A related industry, or entailment when it is on, turns `unlikely` into `possible`. Open
    wording or a missing signal only lowers the confidence.
 4. **The model never decides a verdict.** It sorts and quotes text. Rules in code decide.
 5. **No button overwrites a verdict.** An analyst changes a rule, corrects a fit, rejects an evidence item or adds one.
@@ -70,7 +76,8 @@ model call per company reads the segment and revenue notes of the annual report 
 and any amount the report labels "other" or explains with open wording, with its quote. A block without a grounded quote has
 no text. The profile block is the published `cp_business_description`.
 
-**Fit.** One model call gets all blocks with text and all activities, and answers for each pair one of:
+**Fit.** One model call gets all blocks with text and all activities, and answers for each pair one of the four below. A second call asks
+once more for the pairs the first left out; a pair still missing is `possible`.
 
 | Answer | When | Quote |
 |---|---|---|
@@ -85,8 +92,8 @@ segments) and the entailment score (null without the `models` extra).
 
 **Level**, computed when the verdict is read, only for the answer `unlikely`:
 
-- Entailment at or above `nli_threshold`, or a NACE class on the activity's list of related industries: the fit is `possible`.
-- Otherwise `high`; one step lower for open wording in the block text (looked for at this moment, ignoring case, also inside a word), one for a missing entailment score, one for missing NACE classes
+- Entailment at or above `nli_threshold`, unless that is null, or a NACE class on the activity's list of related industries: the fit is `possible`.
+- Otherwise `high`; one step lower for open wording in the block text (looked for at this moment, ignoring case, also inside a word), one for a missing entailment score unless `nli_threshold` is null, one for missing NACE classes
   (`high`, `medium`, `low`; never below `low`).
 
 **Search.** Each search word or phrase of an activity runs as one quoted `search_sections` query over the company's documents;
@@ -134,7 +141,7 @@ and quote. A corrected fit is kept when a block of the same kind, segment and te
 | `min_confidence` | `medium` | lowest accepted level of `unlikely` per block |
 | `use_profile` | true | the company profile must also be `unlikely` |
 | `require_search` | true | the search must be complete |
-| `nli_threshold` | 0.8 | entailment from which a text counts as naming the activity |
+| `nli_threshold` | null | entailment from which a text counts as naming the activity, 0 to 1; null (an empty field on the screen): the score is ignored |
 | `open_wording` | list | `among other things`, `including but not limited to`, `other activities`, `unter anderem`, `insbesondere`, `sonstige` |
 | `activities` | the 22 below | id, name, definition, search words, related industries (NACE prefixes) |
 
@@ -252,7 +259,8 @@ the same name; `oil_gas_production` covers oil production and gas production; `c
 
 ## Cost and real-model runs
 
-Two model calls per company plus one per activity with passages. The real cost is not known and is measured on the golden set. No real
+Two model calls per company, three when the fit call left pairs out, plus one per activity with passages. The golden run of 2026-12-29
+cost 0.34 USD for 10 companies, worked out from the token counts. No real
 model runs without the owner's yes; all tests use the stand-in model. The PR of slice 2 quotes the `derived:` line of the golden run; the
 owner sets a threshold for it afterwards.
 
@@ -272,8 +280,8 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-4 | 1 | `unlikely`, no open wording, unrelated NACE class, entailment 0.1 | level | `high` | unit |
 | AC-5 | 1 | AC-4 with "among other things" in the text | level | `medium` | unit |
 | AC-6 | 1 | AC-4 with a related NACE class | fit | `possible` | unit |
-| AC-7 | 1 | AC-4 with entailment 0.9 | fit | `possible` | unit |
-| AC-8 | 1 | AC-4 without the `models` extra | level | `medium` | unit |
+| AC-7 | 1 | AC-4 with entailment 0.9 and `nli_threshold` 0.8 | fit | `possible` | unit |
+| AC-8 | 1 | AC-4 without the `models` extra and `nli_threshold` 0.8 | level | `medium` | unit |
 | AC-9 | 1 | the NLI model gives contradiction 1.00 and entailment 0.00; the stand-in answers `possible` | collect | the fit stays `possible`; no `against` item | unit |
 | AC-10 | 1 | three documents indexed, among them the annual report; no passage matches gambling | collect | the search record has the words, 3 documents, 0 passages, `search_complete` true | unit |
 | AC-11 | 1 | 51 passages match one activity | collect | 50 passages stored, `search_complete` false | unit |
@@ -323,7 +331,7 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-55 | 2 | state rule V3: a rejected item does not count until a person takes the rejection back | the same | V3 holds | unit |
 | AC-56 | 2 | state rule V4: `not_involved_*` never stands beside a counting `for` or `open` item | the same | V4 holds | unit |
 | AC-57 | 2 | state rule V5: at most one collection runs per company | the same, with failures | V5 holds | unit |
-| AC-58 | 2 | golden set `backend/tests/golden/involvement/cases.jsonl`: 10 companies × 22 activities, at least 10 denied pairs, labels checked by a person; a real-model run the owner allowed | `arp involvement golden --cases <file>` | 0 involved pairs get `not_involved_*` | golden |
+| AC-58 | 2 | golden set `backend/tests/golden/involvement/cases.jsonl`: 10 companies × 22 activities, at least 10 denied pairs, labels checked by a person, no label where the report leaves it open; a real-model run the owner allowed | `arp involvement golden --cases <file>` | 0 involved pairs get `not_involved_*` | golden |
 | AC-59 | 2 | AC-58 | the same run | at least 90 % of the denied pairs get `not_involved_stated` | golden |
 | AC-60 | 2 | AC-58 | the same run | the output has a line `derived: <n> of <m> not-involved pairs` | unit |
 | AC-61 | 2 | golden texts: a car segment and oil; unarmed trucks for armed forces and other defence; armed vehicles and other defence | the same run | `unlikely`; not `stated`; `stated` | golden |
@@ -352,5 +360,7 @@ Every row that uses the demo company starts with `arp involvement seed-demo`.
 | AC-84 | 2 | AC-28 with a segment that has text and no amount | verdict | `unexplained_pct` null, `limited` | unit |
 | AC-85 | 2 | AC-28, but one block `denied` | the analyst rejects its `against` item | `not_involved_stated` before, `limited` after | unit |
 | AC-86 | 2 | AC-28, an analyst had set segment A to `stated`, the next collection dropped the correction | collect once more; the analyst sets segment B to `unlikely`; then segment A | `limited` with a reason after each of the first two; `not_involved_derived` after the third | unit |
+| AC-87 | 2 | the standard rules; AC-4 once with entailment 0.98, once without the `models` extra | level | `high` both times | unit |
+| AC-88 | 3 | an analyst on the rules form with the standard rules | look at the field for the text match, enter 0.8 and save, then empty it and save | the field is empty; the saved `nli_threshold` is 0.8, then null | unit |
 
 Must not change: the answers of `search_sections` (AC-21) and the company ledger (AC-77).

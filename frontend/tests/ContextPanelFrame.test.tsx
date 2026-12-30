@@ -278,4 +278,17 @@ describe("what opens the panel and how long it stays (Steffen 2026-12-15: closed
     expect(document.activeElement).toBe(tab);
     document.body.innerHTML = "";
   });
+
+  it("closing gives the focus to the last pick beside the open panel, not to the first; a pick inside the panel does not count", () => {
+    viewport(1440);
+    document.body.innerHTML = '<button id="first">1</button><button id="second">2</button><aside class="ctx-panel"><button id="inside">3</button></aside>';
+    const { result } = renderHook(() => useContextPanel());
+    const pick = (id: string) => { document.getElementById(id)!.focus(); act(() => result.current.showForPage()); };
+    pick("first");
+    pick("second");
+    pick("inside");
+    act(() => result.current.hide());
+    expect(document.activeElement!.id).toBe("second");
+    document.body.innerHTML = "";
+  });
 });

@@ -971,7 +971,7 @@
     "type": "object"
    },
    "ChangeProposal": {
-    "description": "A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval.",
+    "description": "A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval; the `state` of a\nsuggestion or a run is what its button did (spec calculation-workbench, \"In the chat\").",
     "properties": {
      "action_id": {
       "anyOf": [
@@ -991,6 +991,18 @@
       "title": "Changes",
       "type": "array"
      },
+     "command": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Command"
+     },
      "decided_by": {
       "anyOf": [
        {
@@ -1001,6 +1013,27 @@
        }
       ],
       "title": "Decided By"
+     },
+     "kind": {
+      "default": "approval",
+      "enum": [
+       "approval",
+       "suggestion",
+       "run"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Link"
      },
      "note": {
       "anyOf": [
@@ -1013,8 +1046,26 @@
       ],
       "title": "Note"
      },
+     "pressed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pressed By"
+     },
      "request": {
-      "$ref": "#/components/schemas/ActionProposal"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ActionProposal"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "state": {
       "anyOf": [
@@ -1024,7 +1075,10 @@
          "APPROVED",
          "REJECTED",
          "EXECUTED",
-         "FAILED"
+         "FAILED",
+         "SAVED",
+         "STARTED",
+         "ALREADY_WAITING"
         ],
         "type": "string"
        },
@@ -1046,8 +1100,7 @@
     "required": [
      "title",
      "subject",
-     "changes",
-     "request"
+     "changes"
     ],
     "title": "ChangeProposal",
     "type": "object"
@@ -2973,6 +3026,17 @@
     "additionalProperties": false,
     "description": "What the person is looking at; ids are passed on as given, in the id space the screen uses.",
     "properties": {
+     "calculation_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculation Id"
+     },
      "company_id": {
       "anyOf": [
        {
@@ -2993,6 +3057,17 @@
         "type": "null"
        }
       ]
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
      },
      "run_id": {
       "anyOf": [
@@ -3027,6 +3102,17 @@
       ],
       "title": "Workspace",
       "type": "string"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
      }
     },
     "required": [
@@ -10990,10 +11076,17 @@
       "type": "string"
      },
      "nli_threshold": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Nli Threshold",
-      "type": "number"
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nli Threshold"
      },
      "open_wording": {
       "items": {
@@ -24829,6 +24922,12 @@
       "title": "Field Request Budget",
       "type": "integer"
      },
+     "link_types": {
+      "default": false,
+      "description": "Also name how each company is linked to the theme (makes it, supplies parts, runs it, holds a stake, develops it), with a quote: one more model call per company. Not with a deep-check or field-request budget.",
+      "title": "Link Types",
+      "type": "boolean"
+     },
      "passages": {
       "anyOf": [
        {
@@ -37182,6 +37281,16 @@
       ],
       "title": "Evidence Version"
      },
+     "group_revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RevenueAmount"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "newer_year_available": {
       "title": "Newer Year Available",
       "type": "boolean"
@@ -37220,6 +37329,7 @@
      "evidence_version",
      "rules_version",
      "unexplained_pct",
+     "group_revenue",
      "blocks",
      "dropped_corrections",
      "activities"
@@ -37376,6 +37486,13 @@
       "title": "Search Complete",
       "type": "boolean"
      },
+     "sorts": {
+      "$ref": "#/components/schemas/SortCounts"
+     },
+     "uncleared": {
+      "title": "Uncleared",
+      "type": "integer"
+     },
      "words": {
       "items": {
        "type": "string"
@@ -37388,9 +37505,43 @@
      "words",
      "documents",
      "passages",
+     "sorts",
+     "uncleared",
      "search_complete"
     ],
     "title": "SearchSummary",
+    "type": "object"
+   },
+   "SortCounts": {
+    "description": "How many passages the model gave each sort. A person's rejection does not change them.",
+    "properties": {
+     "denied": {
+      "default": 0,
+      "title": "Denied",
+      "type": "integer"
+     },
+     "mention": {
+      "default": 0,
+      "title": "Mention",
+      "type": "integer"
+     },
+     "own_use": {
+      "default": 0,
+      "title": "Own Use",
+      "type": "integer"
+     },
+     "sells": {
+      "default": 0,
+      "title": "Sells",
+      "type": "integer"
+     },
+     "unsorted": {
+      "default": 0,
+      "title": "Unsorted",
+      "type": "integer"
+     }
+    },
+    "title": "SortCounts",
     "type": "object"
    },
    "FitCorrection": {
@@ -37705,10 +37856,17 @@
       "type": "string"
      },
      "nli_threshold": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Nli Threshold",
-      "type": "number"
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nli Threshold"
      },
      "open_wording": {
       "items": {
@@ -37811,10 +37969,17 @@
       "type": "string"
      },
      "nli_threshold": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Nli Threshold",
-      "type": "number"
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nli Threshold"
      },
      "open_wording": {
       "items": {
@@ -49952,6 +50117,11 @@
       "title": "Lei",
       "type": "string"
      },
+     "links": {
+      "default": "",
+      "title": "Links",
+      "type": "string"
+     },
      "mnpi": {
       "default": false,
       "title": "Mnpi",
@@ -50785,6 +50955,10 @@
       "title": "Company Reading",
       "type": "boolean"
      },
+     "link_types": {
+      "title": "Link Types",
+      "type": "boolean"
+     },
      "passages": {
       "title": "Passages",
       "type": "integer"
@@ -50802,7 +50976,8 @@
      "search_words",
      "passages",
      "reported_revenue",
-     "company_reading"
+     "company_reading",
+     "link_types"
     ],
     "title": "RunSettingsUsed",
     "type": "object"
@@ -51331,6 +51506,25 @@
       ],
       "title": "Decision"
      },
+     "left_out_by_link": {
+      "default": false,
+      "title": "Left Out By Link",
+      "type": "boolean"
+     },
+     "links": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/RatingLink"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Links"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -51491,6 +51685,29 @@
      "non_public"
     ],
     "title": "Correction",
+    "type": "object"
+   },
+   "RatingLink": {
+    "description": "A link of the company to the theme that its quote proves.",
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "source": {
+      "$ref": "#/components/schemas/RatingSource"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "activity",
+     "source"
+    ],
+    "title": "RatingLink",
     "type": "object"
    },
    "RatingSource": {
@@ -51962,7 +52179,8 @@
          "no_matching_chunks",
          "not_in_theme",
          "not_judged",
-         "left_out"
+         "left_out",
+         "link"
         ],
         "type": "string"
        },
@@ -52143,6 +52361,32 @@
       "title": "Industry Codes",
       "type": "array"
      },
+     "link_types": {
+      "default": true,
+      "title": "Link Types",
+      "type": "boolean"
+     },
+     "links": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "makes",
+          "supplies",
+          "uses",
+          "holds",
+          "develops"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Links"
+     },
      "passages": {
       "default": 12,
       "enum": [
@@ -52245,6 +52489,32 @@
       },
       "title": "Industry Codes",
       "type": "array"
+     },
+     "link_types": {
+      "default": true,
+      "title": "Link Types",
+      "type": "boolean"
+     },
+     "links": {
+      "anyOf": [
+       {
+        "items": {
+         "enum": [
+          "makes",
+          "supplies",
+          "uses",
+          "holds",
+          "develops"
+         ],
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Links"
      },
      "passages": {
       "default": 12,
@@ -129049,6 +129319,77 @@
      }
     },
     "summary": "Get Memo",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/memo/file": {
+   "get": {
+    "description": "The memo as a Word file or a PDF.",
+    "operationId": "get_memo_file_api_stewardship_voting_meetings__meeting_id__memo_file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Memo File",
     "tags": [
      "stewardship"
     ]

@@ -24,6 +24,7 @@ from arp.db.engine import get_engine
 from arp.db.session import transaction
 from arp.db.strata_dataset import shown_ids
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, no_job_names
+from arp.platform import hooks
 from arp.platform.agent.catalog import Capability, catalog
 from arp.platform.semantic.metrics import InvalidAggregationError
 from arp.platform.semantic.query_engine import (
@@ -65,6 +66,20 @@ act: the person tells ARP to record something about an engagement. capability is
 or next_step (what we do next); args: company, engagement (its topic, when named), text (the promise or step in the
 person's own words) and due (a date as YYYY-MM-DD, null when none is named; "by June 2027" is 2027-06-30). ARP shows the
 change and writes nothing. A question about engagements is a read, not act.
+act in a project (the context has project_id) also takes these changes of the project's calculations; ARP shows the suggestion and
+stores nothing. Take reason, source and numbers only from the person's words and leave out what the person did not say.
+  propose_calculation: args calculation (the calculation's name, or the name of the field it fills) and text (the formula as the
+  person typed it, with field names in [brackets]; else what to calculate, in the person's words).
+  propose_calculation_case: a different value or formula for one company. args calculation, company, year (only when named),
+  values (a list of {{field, year (only for another year), number (a JSON number), unit (as typed, with its scale word, such as
+  million MWh), source (where the person says it comes from), leave_out (true to leave the input out)}}), formula (for this company
+  only, field names in [brackets]) and reason.
+  run_calculations: no args; starts the calculation step of the project.
+The project's calculations and what each reads are in the context line "Calculations of the open project". Use their names exactly as
+written there for calculation, company and field, also when the person words them differently or in German; put [brackets] only in
+a formula the person typed with them, never add your own.
+Releasing or approving a formula or a case, or anything else of the calculations that is none of these three, is no change ARP makes:
+choose act with the capability release_or_approve and no args.
 assignment: the person wants a whole company analysis or company report written, not one question answered. args: company
 (its name as typed) and peers (a list of names, only when the person names them).
 
@@ -186,9 +201,9 @@ def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool
 
 
 def user_prompt(question: str, context: dict, history: list[str], earlier_summary: str | None = None, *,
-                portfolios: Sequence[tuple[str, str]] = (), themes: Sequence[tuple[str, str]] = ()) -> str:
+                portfolios: Sequence[tuple[str, str]] = (), themes: Sequence[tuple[str, str]] = (), calculations: str = "") -> str:
     parts = [f"Today: {datetime.now(UTC).date().isoformat()}", f"Question: {question}", f"Context: {json.dumps(context)}",
-             *filter(None, [names_line("Portfolios", portfolios), names_line("Themes", themes)])]
+             *filter(None, [names_line("Portfolios", portfolios), names_line("Themes", themes), calculations])]
     if earlier_summary:
         parts.append(f"Earlier thread summary:\n{earlier_summary}")
     parts.append(f"Thread, oldest first:\n{chr(10).join(history) or '(none)'}")
@@ -268,6 +283,10 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         args["company_ids"] = [read_company_id(context["company_id"])]
     if context.get("taxonomy_id") and "taxonomy_id" in fields and args.get("taxonomy_id") is None:
         args["taxonomy_id"] = context["taxonomy_id"]
+    adjusted = hooks.read_context(cap.id, args, context)  # a read of another domain takes what its page gives
+    if isinstance(adjusted, str):
+        return failed(adjusted)
+    args = adjusted or args
     if "trust_floor" in fields:
         args["trust_floor"] = trust_floor
     for shown in ("include_citations", "include_names"):  # the person sees the passage and the names behind each value
@@ -372,7 +391,8 @@ class TurnStore:
         count = select(func.count()).where(in_thread).scalar_subquery()
         # a question that waits for a choice, or a change nobody sent yet, waits for its asker; an analysis for its approver
         waits = or_(Turn.body["choice"]["typed"].astext.is_not(None),
-                    and_(Turn.body["proposal"]["title"].astext.is_not(None), Turn.body["proposal"]["action_id"].astext.is_(None)),
+                    and_(Turn.body["proposal"]["title"].astext.is_not(None), Turn.body["proposal"]["action_id"].astext.is_(None),
+                         Turn.body["proposal"]["state"].astext.is_(None)),
                     Turn.body["assignment"]["state"].astext == "to_approve")
         status = select(case((waits, "waiting"), else_=Turn.body["status"].astext)).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
 

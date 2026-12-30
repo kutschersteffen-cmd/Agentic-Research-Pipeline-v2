@@ -113,8 +113,16 @@ td .ui-avatar { width: 24px; height: 24px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .modal-back, .modal-panel, .ui-pop:not([data-closed]), .toast { animation: ui-in var(--dur) var(--ease); } /* a closed one goes at once, or two menus are there for a moment */
+  /* `soft`: rises with ease-out, leaves quicker with ease-in. */
+  .modal-back[data-soft] { animation: ui-in var(--dur-slow) var(--ease-out); }
+  .modal-panel[data-soft] { animation: modal-in var(--dur-slow) var(--ease-out); }
+  .modal-back[data-soft][data-closed] { animation: ui-out var(--dur) var(--ease-in) forwards; }
+  .modal-panel[data-soft][data-closed] { animation: modal-out var(--dur) var(--ease-in) forwards; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root:root:root :is(.modal-back, .modal-panel, .ui-pop, .toast) { animation: none !important; transition: none !important; }
 }
 @keyframes ui-in { from { opacity: 0; } }
+@keyframes ui-out { to { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(8px) scale(0.98); } }

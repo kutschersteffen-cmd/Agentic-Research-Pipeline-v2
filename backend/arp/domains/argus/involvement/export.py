@@ -64,7 +64,7 @@ def _evidence(a: ActivityVerdict, blocks: dict[str, Block], titles: dict[str, st
 def _rules(rules: VerdictRules) -> Iterator[list[Any]]:
     for name, label in _RULES.items():
         value = getattr(rules, name)
-        yield [label, "\n".join(value) if isinstance(value, list) else value]
+        yield [label, "off" if value is None else "\n".join(value) if isinstance(value, list) else value]
     yield []
     yield ["Activity", "Definition", "Search words", "Related industries (NACE)"]
     for a in rules.activities:

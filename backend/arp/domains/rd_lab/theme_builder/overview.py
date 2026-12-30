@@ -155,5 +155,5 @@ def all_themes(
         states.append(theme_state(
             taxonomy, records.get(key) or BuilderRecord(), boxes.get((taxonomy.taxonomy_id, taxonomy.version), (0, 0)),
             mine[0] if mine else None,
-            ratings_now(run_store, mine, workspace, applied_list.left_out() if applied_list else ()), workspace))
+            ratings_now(run_store, mine, workspace, applied_list.left_out() if applied_list else (), applied_list.scope.links if applied_list else None), workspace))
     return sorted(states, key=lambda s: (s.status != "approved" and not s.boxes, s.name.casefold(), s.version))

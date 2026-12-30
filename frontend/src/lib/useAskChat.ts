@@ -1,6 +1,7 @@
 import { createContext, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { projectQuery } from "./argusProjects";
 import type { AgentTurn, EarlierRead, TurnContext } from "../types";
 import { askContext, formatQuestion, type AskPage, type OutputFormatId } from "./askContext";
 import { askErrorText } from "./askError";
@@ -37,7 +38,9 @@ export const AskPanelContext = createContext<{
  * `title` its title; an empty chat asks about that page, a chat with a question keeps the page it was asked on. */
 export function useAskChat(canAsk: boolean, hash: string, title: string, showPanel: (tab: PanelTab) => void) {
   const queryClient = useQueryClient();
-  const here = askContext(hash, title);
+  const opened = askContext(hash, title);
+  const project = useQuery({ ...projectQuery(opened.context.project_id ?? ""), enabled: Boolean(opened.context.project_id) }).data;
+  const here = opened.kind === "Project" ? { ...opened, label: project?.name ?? "Argus" } : opened; // a project's title once it is loaded
   const [pinned, setPinned] = useState<AskPage | null>(null); // the page a chat keeps once it has a question
   const page = pinned ?? here;
   const [view, setView] = useState<"chat" | "chats">("chat");
