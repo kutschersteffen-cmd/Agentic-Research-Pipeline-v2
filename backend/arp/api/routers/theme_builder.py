@@ -26,11 +26,21 @@ from arp.db.companies import company_for_ref
 from arp.db.company_universe import with_registry_ids
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
+from arp.db.schema_choice import ChoiceStore, choice_of_schema
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus import public as argus
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.governance import snapshot_repo_for
-from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings, reading, review_changes
+from arp.domains.rd_lab.theme_builder import (
+    approval,
+    describe,
+    overview,
+    proposals,
+    ratings,
+    reading,
+    review_changes,
+    schema_draft,
+)
 from arp.domains.rd_lab.theme_builder.applied import AppliedStore, LeftOutBy
 from arp.domains.rd_lab.theme_builder.companies import (
     Rated,
@@ -210,7 +220,7 @@ class Bench:
         return overview.theme_state(
             taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
             ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy), self.layer(taxonomy, runs)), workspace,
-            self.reviews.info(taxonomy.taxonomy_id))
+            self.reviews.info(taxonomy.taxonomy_id), SchemaRegistry(self.dsn))
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -256,7 +266,7 @@ def _check_files(sources: list[BuilderSource], settings: Settings) -> None:
 
 @router.get("/themes", response_model=list[ThemeState])
 def themes(b: Bench = Depends(bench)) -> list[ThemeState]:
-    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks)
+    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, SchemaRegistry(b.dsn))
 
 
 @router.post("/themes", status_code=201, response_model=ThemeState)
@@ -318,7 +328,7 @@ def send_back(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Prin
 
 @router.post("/themes/{taxonomy_id}/{version}/approve", response_model=ThemeState)
 def approve(body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
-    """Approves the theme, then generates and releases its schema."""
+    """Approves the theme, then saves its schema as a draft; an approver releases it on the Theme Machine."""
     return t.b.state(approval.approve_theme(t.b.taxonomies, t.b.builder, SchemaRegistry(t.b.dsn), t.taxonomy, user.user_id, body.submission, user.approves_own))
 
 
@@ -344,6 +354,36 @@ def build_schema(t: ThemeBench = Depends(theme_bench)) -> DataPointSchema:
     return approval.ensure_schema(t.taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
 
 
+def _draft_of(t: ThemeBench) -> schema_draft.Draft:
+    return schema_draft.Draft(schema_draft.Theme(t.taxonomy), SchemaRegistry(t.b.dsn), ChoiceStore(t.b.dsn))
+
+
+@router.get("/themes/{taxonomy_id}/{version}/schema-draft", response_model=schema_draft.SchemaDraftView)
+def get_schema_draft(t: ThemeBench = Depends(theme_bench)) -> schema_draft.SchemaDraftView:
+    """The newest schema of the theme in four groups of values, with what is on for all activities and for each one."""
+    return schema_draft.view(_draft_of(t))
+
+
+@router.put("/themes/{taxonomy_id}/{version}/schema-draft", response_model=schema_draft.SchemaDraftView)
+def change_schema_draft(
+    body: schema_draft.SchemaDraftChange, t: ThemeBench = Depends(theme_bench), _: Principal = Depends(require_role("analyst")),
+) -> schema_draft.SchemaDraftView:
+    """One change to the draft, saved at once: a preset, values for all activities, values or a reset for one, or the source."""
+    return schema_draft.view(schema_draft.change(schema_draft.Theme(t.taxonomy), SchemaRegistry(t.b.dsn), body))
+
+
+class SchemaDraftDiscard(_Body):
+    choice_version: int
+
+
+@router.post("/themes/{taxonomy_id}/{version}/schema-draft/discard", response_model=schema_draft.SchemaDraftView)
+def discard_schema_draft(
+    body: SchemaDraftDiscard, t: ThemeBench = Depends(theme_bench), _: Principal = Depends(require_role("analyst")),
+) -> schema_draft.SchemaDraftView:
+    """Goes back to the newest approved version of the schema."""
+    return schema_draft.view(schema_draft.discard(schema_draft.Theme(t.taxonomy), SchemaRegistry(t.b.dsn), body.choice_version))
+
+
 # --- step 4, Companies -------------------------------------------------------------------------------------------
 
 
@@ -365,8 +405,9 @@ def _scope_companies(t: ThemeBench, portfolios: PostgresPortfolioStore, *, requi
 def _search_words(t: ThemeBench) -> dict[str, list[str]]:
     """The search words of each activity, as a run uses them: its own and, with a schema, the words the schema adds."""
     schema = _released_schema(t)
+    choice = choice_of_schema(t.b.dsn, schema.schema_id, schema.version) if schema else None
     theme = t.taxonomy.theme
-    return {a.activity_id: list(dict.fromkeys([*a.seed_keywords, *(funnel_query(theme, a, schema).extra_keywords if schema else ())]))
+    return {a.activity_id: list(dict.fromkeys([*a.seed_keywords, *(funnel_query(theme, a, schema, choice).extra_keywords if schema else ())]))
             for a in theme.activities}
 
 
