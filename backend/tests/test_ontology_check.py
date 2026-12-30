@@ -85,6 +85,13 @@ def test_the_rules_find_what_they_name(database_f):  # AC-14
     ]
 
 
+def test_a_unit_that_starts_with_in_is_found_whatever_its_case(database_f):  # AC-14, "case ignored"
+    upper = _fact(database_f["dsn"], A, "t_x", "2025-12-31", "In €m", 1)
+    lines = _lines(_run())
+    assert f"violation fact_unit_plain: 2 ({database_f['f3']}, {upper})" in lines or \
+        f"violation fact_unit_plain: 2 ({upper}, {database_f['f3']})" in lines
+
+
 def test_a_link_to_a_code_that_no_table_lists_is_a_broken_end(database_f):  # AC-15
     _sql(database_f["dsn"], "insert into drivers (driver_id, kind, title, jurisdiction, stage, source, created_by, created_at) "
                             "values ('d1', 'regulation', 'T', 'EU', 'adopted', '{}', 'u', now())")

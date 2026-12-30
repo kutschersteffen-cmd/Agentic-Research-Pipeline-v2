@@ -75,7 +75,7 @@ app = typer.Typer(cls=_RootGroup, help="Agentic Research Pipeline CLI -- the hea
 def _require_postgres(ctx: typer.Context) -> None:
     """Postgres is the system of record: every command needs ARP_POSTGRES_DSN, reachable, and every
     command but `arp db ...` (which migrates and imports) a cut-over database. `--help` and `arp io ...`
-    (local input-output table files only) need neither."""
+    (local input-output table files only) need neither; `arp ontology` checks the database itself, for `check` only."""
     import sys
 
     if "--help" in sys.argv[1:] or ctx.invoked_subcommand in ("io", "ontology"):
