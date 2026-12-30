@@ -28,7 +28,8 @@ Outcome = Literal["High", "Medium", "Low", "needs_person"]
 _FILTER_DETAIL: dict[LeftOutBy, str] = {
     "region": "You did not choose its region.", "sector": "You did not choose its sector.",
     "industry_code": "Its industry code is not among the ones you chose.",
-    "segments": "None of its reported segments has a search word in its name.", "chain": "ARP knows no supplier or customer of it that is in the theme."}
+    "segments": "None of its reported segments has a search word in its name.", "chain": "ARP knows no supplier or customer of it that is in the theme.",
+    "no_report": "ARP has no report of this company, and you left these out."}
 
 
 class StageCompany(BaseModel):

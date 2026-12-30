@@ -63,6 +63,9 @@ class RunSettings(BaseModel):
     small_models: bool | None = None  # the two small models leave companies out; none: as the server's setting says, without leaving anybody out
     find_in: list[Place] = Field(default_factory=lambda: list(PLACES))  # what ARP already stores that the search words are also looked up in (spec theme-lab-known-data)
     near_words: bool = True  # a search word of several words is also found where its words stand a little apart
+    models: Literal["cheap", "normal", "max"] = "normal"  # `normal`: the models of the app; the others the two models of the mode of that name (spec theme-lab-three-pages)
+    whole_report: bool = False  # the model gets the whole text of the company's newest usable report instead of passages
+    without_report: Literal["keep", "leave_out"] = "keep"  # `leave_out`: a company with no report and no stored hit is left out, as the last filter
 
     @field_validator("links")
     @classmethod
@@ -105,6 +108,7 @@ class CompanyScope(RunSettings):
     read_again: bool = False  # companies with a rating are read again even without a new filing
     profile: str | None = None  # the name of the profile that was used or saved last
     study: str | None = None
+    search_chosen: bool = False  # one of the three searches was chosen, by hand or by a profile, a study or a run
 
 
 class BuilderRecord(BaseModel):

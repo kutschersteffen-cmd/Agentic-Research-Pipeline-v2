@@ -12,6 +12,7 @@ from urllib.parse import quote as url_quote
 from pydantic import BaseModel, Field
 
 from arp.config import Settings
+from arp.domains.argus.public import document_evidence, merge_evidence
 from arp.grounding import ground_citations
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.company_reading import MAX_TOKENS, Proven, Quote, format_evidence
@@ -83,6 +84,15 @@ def link_passages(matches: list[CompanyMatch], documents: dict[str, SourceDocume
                     chunk_id=ref.chunk_id, doc_id=doc.doc_id, company_id=doc.company_id, doc_type=doc.doc_type, section=ref.section, page=ref.page,
                     text=doc.full_text[ref.char_start:ref.char_end], char_start=ref.char_start, char_end=ref.char_end)
     return list(chosen.values())[:MAX_PASSAGES]
+
+
+def selection_passages(theme: ThemeDefinition, matches: list[CompanyMatch], documents: list[SourceDocument], settings: Settings) -> list[DocumentChunk]:
+    """The passages today's selection gives for the activities of the matches that have evidence (at most `MAX_PASSAGES`), for a run whose matches
+    hold only the passages a citation names: the best of each activity first, then the second best of each, and so on."""
+    wanted = {m.activity_id for m in matches if m.evidence_status == "selected"}
+    rankings = [document_evidence(documents, f"{a.name} {a.in_scope_description}", list(a.seed_keywords), settings)
+                for a in theme.activities if a.activity_id in wanted]
+    return merge_evidence(rankings, MAX_PASSAGES)
 
 
 # --- the call -----------------------------------------------------------------------------------------------------------
@@ -165,10 +175,12 @@ async def read_passages(
 
 async def read_links(
     theme: ThemeDefinition, company: str, documents: list[SourceDocument], matches: list[CompanyMatch], *, llm: LLMClient, settings: Settings,
+    whole_report: bool = False,
 ) -> tuple[StoredLinks | None, list[LLMUsage]]:
-    """The company's links, or None: no match has passages to read."""
+    """The company's links, or None: no match has passages to read. With `whole_report` the matches hold only cited passages, so the
+    passages come from today's selection."""
     by_id = {d.doc_id: d for d in documents}
-    passages = link_passages(matches, by_id)
+    passages = selection_passages(theme, matches, documents, settings) if whole_report else link_passages(matches, by_id)
     if not passages:
         return None, []
     return await read_passages(theme, company, passages, by_id, llm=llm, settings=settings)
