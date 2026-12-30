@@ -15449,6 +15449,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stages
+         * @description How the list came about: for each company of the version's runs where it stopped and why, or its outcome. Null before the first run.
+         */
+        get: operations["stages_api_theme_builder_themes__taxonomy_id___version__stages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/submit": {
         parameters: {
             query?: never;
@@ -34261,6 +34281,29 @@ export interface components {
             theme_name: string;
             /** Version */
             version: number | null;
+        };
+        /** StageCompany */
+        StageCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Detail */
+            detail: string | null;
+            /** Name */
+            name: string;
+            /** Outcome */
+            outcome: ("High" | "Medium" | "Low" | "needs_person") | null;
+            /** Reason */
+            reason: ("region" | "sector" | "industry_code" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_in_theme" | "not_judged" | "left_out") | null;
+            /** Stopped At */
+            stopped_at: ("filters" | "report" | "words" | "theme") | null;
+        };
+        /** Stages */
+        Stages: {
+            /** Companies */
+            companies: components["schemas"]["StageCompany"][];
+            /** List Stored */
+            list_stored: boolean;
+            scope: components["schemas"]["CompanyScope"] | null;
         };
         /**
          * BuildState
@@ -76758,6 +76801,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stages_api_theme_builder_themes__taxonomy_id___version__stages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stages"] | null;
                 };
             };
             /** @description Validation Error */

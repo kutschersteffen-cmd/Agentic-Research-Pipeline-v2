@@ -44,6 +44,7 @@ from arp.domains.rd_lab.theme_builder.companies import (
 from arp.domains.rd_lab.theme_builder.describe import Description
 from arp.domains.rd_lab.theme_builder.overview import ThemeState
 from arp.domains.rd_lab.theme_builder.saved_settings import SavedProfiles, SavedStudies, ThemeProfile, ThemeStudy
+from arp.domains.rd_lab.theme_builder.stages import Stages, theme_stages
 from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
@@ -414,6 +415,12 @@ def use_study(body: SavedNameIn, b: Bench = Depends(bench)) -> StudyOpened:
     chosen = {**study.settings.model_dump(), "source_id": study.source_id, "check_anyway": study.check_anyway, "profile": study.profile, "study": study.name}
     b.builder.change(study.taxonomy_id, study.version, lambda r: setattr(r, "scope", r.scope.model_copy(update=chosen)))
     return StudyOpened(taxonomy_id=study.taxonomy_id, version=study.version)
+
+
+@router.get("/themes/{taxonomy_id}/{version}/stages", response_model=Stages | None)
+def stages(t: ThemeBench = Depends(theme_bench)) -> Stages | None:
+    """How the list came about: for each company of the version's runs where it stopped and why, or its outcome. Null before the first run."""
+    return theme_stages(t.b.runs, t.b.runs_of(t.taxonomy), t.b.ratings(t.taxonomy), t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version))
 
 
 @router.get("/themes/{taxonomy_id}/{version}/run", response_model=RunView | None)
