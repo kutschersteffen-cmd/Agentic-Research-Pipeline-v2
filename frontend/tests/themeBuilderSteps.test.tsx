@@ -469,6 +469,24 @@ describe("Theme Machine, the check of the boxes", () => {
     await press(/PEM electrolyser/); await press("Approve");
     expect(await sent(`POST ${T}/boxes/pem`)).toEqual({ decision: "approve", reason: "" });
   });
+  it("closes the panel of the box that was decided, and not the one opened meanwhile", async () => {
+    answers[`GET ${T}`] = checking();
+    let release = () => undefined as void;
+    answers[`POST ${T}/boxes/ir`] = () => new Promise((done) => { release = () => done(checking()); });
+    answers[`POST ${T}/boxes/pem`] = checking();
+    open("#/rdLab/machine/t1/1");
+    await press(/Iridium/);
+    await press("Approve");
+    await sent(`POST ${T}/boxes/ir`);
+    fireEvent.click(screen.getAllByRole("button", { name: /PEM electrolyser/ }).at(-1)!); // the analyst goes on to the next box while the decision is saved
+    await screen.findByRole("heading", { name: "PEM electrolyser" });
+    release();
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.getByRole("heading", { name: "PEM electrolyser" })).toBeTruthy();
+    await press("Approve");
+    await sent(`POST ${T}/boxes/pem`);
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "PEM electrolyser" })).toBeNull()); // its own decision closes its own panel
+  });
   it("brings a rejected box back", async () => {
     answers[`GET ${T}`] = checking();
     answers["GET /api/theme-graph/t1/1"] = { nodes: [...NODES, node("au", "InputMaterial", "Gold", { status: "rejected" })], edges: EDGES, entries: [] };
