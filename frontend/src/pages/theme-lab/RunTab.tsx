@@ -70,7 +70,7 @@ const BUCKET: Record<Bucket, { text: string; tone?: "good" | "warn" | "bad" }> =
 const BUCKETS = Object.keys(BUCKET) as Bucket[];
 
 /** Whether each report read so far fits or needs a person: the funnel moves a dot on for each. */
-const fitsOf = (run: RunView): boolean[] => run.rows.filter(wasRead).map(fitsOrWaits);
+const fitsOf = (run: RunView) => new Map(run.rows.filter(wasRead).map((r) => [r.company_id, fitsOrWaits(r)]));
 
 /** The words about the small models and about the search by meaning. */
 function Phase({ run }: { run: RunView }) {

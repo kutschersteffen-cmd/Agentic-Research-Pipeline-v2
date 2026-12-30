@@ -29,7 +29,7 @@ describe("the player of the funnel", () => {
   const frames: FrameRequestCallback[] = [];
   const player = (still = false) => new FunnelPlayer(canvas, () => words, () => still, onSettled);
   const onSettled = vi.fn();
-  const input = (n: FunnelNumbers, running = false): PlayerInput => ({ n, running, fits: Array.from({ length: n.read }, (_, i) => i < n.fit) });
+  const input = (n: FunnelNumbers, running = false): PlayerInput => ({ n, running, fits: new Map(Array.from({ length: n.read }, (_, i) => [`c${i}`, i < n.fit])) });
 
   beforeEach(() => {
     draws.length = 0; frames.length = 0; onSettled.mockClear();

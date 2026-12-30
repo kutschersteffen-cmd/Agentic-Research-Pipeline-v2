@@ -7,7 +7,8 @@ import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
 import type { RunView, ThemeState } from "../src/pages/theme-builder/themeApi";
-import { funnelState, runBuckets, runNumbers } from "../src/pages/theme-lab/funnel/funnelState";
+import { FunnelPlayer } from "../src/pages/theme-lab/funnel/player";
+import { funnelState, perDot, runBuckets, runNumbers } from "../src/pages/theme-lab/funnel/funnelState";
 import { PanelHost } from "./PanelHost";
 
 type Row = RunView["rows"][number];
@@ -62,7 +63,7 @@ const press = async (name: string | RegExp) => fireEvent.click(await screen.find
 
 describe("the numbers of the funnel", () => {
   it("shows no name and no number for a stage without dots (AC-133)", () => {
-    const n = { universe: 1249, companies: 1249, withReport: 751, toModel: 106, read: 14, fit: 9 };
+    const n = { universe: 1249, companies: 1249, withReport: 751, toModel: 106, read: 14, fit: 9, needYou: 0 };
     const going = funnelState({ ...n, searching: true });
     expect(going.map((s) => s.shown)).toEqual([true, true, true, false, false]);
     const after = funnelState({ ...n, searching: false });
@@ -86,6 +87,55 @@ describe("the numbers of the funnel", () => {
   });
 });
 
+describe("the funnel of a run that goes", () => {
+  it("counts only the companies that are known: the others wait in the search", () => {
+    const n = runNumbers({ rows: rows([{ status: "waiting" }, { status: "waiting" }, {}, { status: "no_report" }, { not_read: "no_search_word", rating: null }]), state: "running", phase: null });
+    expect([n.waiting, n.toModel, n.read, n.searching]).toEqual([2, 1, 1, false]);
+    expect(funnelState(n).map((s) => [s.dots, s.goOn])).toEqual([[5, 5], [5, 4], [4, 3], [1, 1], [1, 1]]);
+    expect(runNumbers({ rows: rows([{ status: "waiting" }, { status: "no_report" }]), state: "running", phase: null }).searching).toBe(true);
+    expect(runNumbers({ rows: rows([{}, { status: "stopped" }]), state: "stopped", phase: null }).toModel).toBe(1);
+  });
+  it("shows stage 5 when only stored data names the companies that need you", () => {
+    expect(funnelState(runNumbers({ rows: rows([{ not_read: "known_only", status: "unclear" }]), state: "finished", phase: null })).map((s) => s.shown)).toEqual([true, true, false, false, true]);
+  });
+  it("says so far while companies wait", async () => {
+    answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }, { status: "waiting" }, {}, { status: "no_report" }]);
+    open();
+    const f = await funnel();
+    expect(f.getByText("1 has a report so far")).toBeTruthy(); expect(f.getByText("1 goes to the model so far")).toBeTruthy(); expect(f.getByText("1 read so far")).toBeTruthy();
+    expect(screen.getByText("2 of 4 done")).toBeTruthy();
+  });
+  /** the dots of the last picture, drawn without movement: [stage, colour] with the place */
+  const drawn = () => {
+    let dots: { x: number; y: number; fill: string }[] = [], at = [0, 0];
+    const ctx = { fillStyle: "", globalAlpha: 1, setTransform: () => undefined, clearRect: () => { dots = []; }, beginPath: () => undefined, arc: (x: number, y: number) => { at = [x, y]; }, fill: () => { dots.push({ x: at[0], y: at[1], fill: ctx.fillStyle }); } };
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(ctx as never);
+    const box = document.createElement("div"), canvas = document.createElement("canvas"); box.append(canvas);
+    Object.defineProperty(box, "clientWidth", { value: 1000 }); Object.defineProperty(box, "clientHeight", { value: 150 });
+    const player = new FunnelPlayer(canvas, () => [], () => true, () => undefined);
+    return { player, stage: (i: number) => dots.filter((d) => Math.floor(d.x / 200) === i) };
+  };
+  it("keeps the dot of a company when an earlier one in the list is read after it", () => {
+    const p = drawn(), n = { universe: 10, companies: 10, withReport: 10, toModel: 1, read: 1, fit: 1, needYou: 0, waiting: 9, searching: false };
+    p.player.showFinal({ n, fits: new Map([["b", true]]), running: false });
+    const [before] = p.stage(4);
+    p.player.showFinal({ n: { ...n, toModel: 2, read: 2, waiting: 8 }, fits: new Map([["a", false], ["b", true]]), running: false });
+    expect(p.stage(4)).toHaveLength(2);
+    expect(p.stage(4)[0]).toEqual(before);
+    expect(p.stage(3)).toHaveLength(2);
+    expect(new Set(p.stage(4).map((d) => d.fill)).size).toBe(2); // the one that does not fit is grey
+  });
+  it("draws at most 2,000 dots in a stage and says for how many companies one stands", async () => {
+    expect([perDot(2000), perDot(2001), perDot(5000)]).toEqual([1, 2, 3]);
+    const p = drawn();
+    p.player.showFinal({ n: { universe: 5000, companies: 5000, withReport: 5000, toModel: 3, read: 3, fit: 3, needYou: 0, waiting: 0, searching: false }, fits: new Map([["a", true], ["b", true], ["c", true]]), running: false });
+    expect(p.stage(0)).toHaveLength(1667);
+    answers[`GET ${T}/run`] = run("finished", SIX); (answers[`GET ${T}/companies`] as { total: number }).total = 5000;
+    open();
+    expect(await screen.findByText("One dot is 3 companies.")).toBeTruthy();
+  });
+});
+
 describe("the tab Run", () => {
   it("shows the five stages of a finished run (AC-77)", async () => {
     answers[`GET ${T}`] = theme({ ratings: { rated: 3, unclear: 1 } as ThemeState["ratings"] });
@@ -106,7 +156,7 @@ describe("the tab Run", () => {
     open();
     expect(await screen.findByText("1 of 5 done")).toBeTruthy();
     expect(screen.getByText("2.10 of 25 USD")).toBeTruthy();
-    expect((await funnel()).getByRole("heading", { name: "4. The model is reading" }).closest("li")).toBeTruthy();
+    expect((await funnel()).getByRole("heading", { name: "4. The model is reading" }).closest("li")!.getAttribute("aria-current")).toBe("step");
     await press("Stop run");
     await waitFor(() => expect(calls.map((c) => c.what)).toContain("POST /api/runs/r1/cancel"));
   });
@@ -140,12 +190,13 @@ describe("the tab Run", () => {
   it("lists all runs of the list, the newer first (AC-81)", async () => {
     answers[`GET ${T}/run`] = run("finished", SIX);
     const summary = (run_id: string, over = {}) => ({ run_id, companies: 5, cost_limit_usd: null, cost_usd: 1.5, models: "normal", read: 3, schema_version: 1, search: "narrow", started_at: "2026-12-30T10:00:00Z", started_by: "Ana", state: "finished", ...over });
-    answers[`GET ${T}/runs`] = [summary("r2", { search: "wide", started_at: "2026-12-30T12:00:00Z" }), summary("r1")];
+    answers[`GET ${T}/runs`] = [summary("r2", { search: "wide", schema_version: 2, cost_limit_usd: 25, started_at: "2026-12-30T12:00:00Z" }), summary("r1")];
     open();
     const table = within(await screen.findByRole("table", { name: "All runs of this list" }));
     await waitFor(() => expect(table.getAllByRole("row")).toHaveLength(3));
     const names = table.getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent);
     expect(names).toEqual(["Wide search, 5 companies", "Narrow search, 5 companies"]);
+    expect(table.getAllByRole("row")[1].textContent).toContain("Version 2"); expect(table.getAllByRole("row")[1].textContent).toContain("1.50 of 25 USD");
   });
   it("names the small models that did not run and the search by meaning (AC-83)", async () => {
     answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }], { small_models_failed: 3, phase: "meaning" });
@@ -161,6 +212,38 @@ describe("the tab Run", () => {
     expect(f.getByText("3 go to the model")).toBeTruthy();
     expect(f.getByText("1 needs you")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Show it again" })).toBeNull();
+  });
+  it("chooses the companies of the table by status, and names the ones outside the run", async () => {
+    (answers[`GET ${T}/companies`] as { total: number }).total = 1244;
+    answers[`GET ${T}/run`] = run("finished", [...SIX, { status: "no_report", rating: null }]);
+    open();
+    expect(await screen.findByText("1,238 companies are not part of this run. They keep their result or wait for a report.")).toBeTruthy();
+    const table = () => within(screen.getByRole("table", { name: "Result by company" })).getAllByRole("row").length - 1;
+    expect(table()).toBe(6);
+    await press("Not read 2"); expect(table()).toBe(2);
+    await press("No report 1"); expect(table()).toBe(1);
+    expect((await funnel()).getByRole("heading", { name: "5. You decide" }).closest("li")!.className).toBe("tl-warn");
+  });
+  it("offers a viewer nothing that changes the run", async () => {
+    setMe({ user_id: "vic", display_name: "Vic", role: "viewer" } as never);
+    answers[`GET ${T}/run`] = run("stopped", [{}, { status: "stopped" }, { status: "no_report", rating: null }], { stopped_for_cost: true, cost_limit_usd: 1, cost_usd: 1 });
+    open();
+    expect(await screen.findByText("The run reached its limit of 1 USD. 2 of 3 companies are done.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Continue run" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Upload report" })).toBeNull();
+  });
+  it("reads the failed companies again with the cost limit of the run", async () => {
+    answers[`GET ${T}/run`] = run("finished", [{}, { status: "failed", rating: null, error: "The PDF is damaged" }], { cost_limit_usd: 25 });
+    answers[`POST ${T}/run`] = run("running", [{ status: "waiting" }]);
+    open();
+    await press("Read failed companies again");
+    await waitFor(() => expect(calls.find((c) => c.what === `POST ${T}/run`)?.body).toEqual({ company_ids: ["c1"], retry: true, company_reading: true, cost_limit_usd: 25 }));
+  });
+  it("counts a company rated None as read, not as one that fits", async () => {
+    answers[`GET ${T}/run`] = run("finished", [{}, { rating: "None" }]);
+    open();
+    const f = await funnel();
+    expect(f.getByText("2 read")).toBeTruthy(); expect(f.getByText("1 fit or may fit so far.")).toBeTruthy();
   });
   it("plays the movement again with the same numbers (AC-135)", async () => {
     answers[`GET ${T}/run`] = run("finished", SIX);

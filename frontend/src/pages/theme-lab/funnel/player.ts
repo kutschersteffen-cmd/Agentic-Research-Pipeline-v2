@@ -1,8 +1,8 @@
 import { layDots, seeded, type Dot } from "./layout";
-import type { FunnelNumbers } from "./funnelState";
+import { perDot, type FunnelNumbers } from "./funnelState";
 
-/** What the player draws: the numbers of the run and, for each report read so far, whether the company fits or needs a person. */
-export type PlayerInput = { n: FunnelNumbers; fits: boolean[]; running: boolean };
+/** What the player draws: the numbers of the run and, for each company read so far, whether it fits or needs a person. */
+export type PlayerInput = { n: FunnelNumbers; fits: Map<string, boolean>; running: boolean };
 
 type Stage = { into: number; goOn: number; dots: Dot[]; size: number; from?: ([number, number] | undefined)[] };
 
@@ -26,6 +26,11 @@ export class FunnelPlayer {
   private wasSearching = false;
   /** when each report was read, in the time of the movement */
   private reads: number[] = [];
+  /** the companies read, in the order they became known: a dot keeps its company, whatever comes in later */
+  private order: string[] = [];
+  private per = 1;
+  /** when each company that goes to the model came into stage 4 */
+  private arrive: number[] = [];
   private geo: Stage[] = [];
   private geoKey = "";
   private frame = 0;
@@ -51,7 +56,7 @@ export class FunnelPlayer {
   }
 
   set(input: PlayerInput): void {
-    this.input = input;
+    this.take(input);
     if (input.running) { this.frozen = false; this.settled = false; }
     if (!this.canDraw) return this.showAll();
     if (!this.started) { this.started = true; this.start = performance.now(); this.speed = input.running ? 1 : 1.35; }
@@ -60,10 +65,18 @@ export class FunnelPlayer {
 
   /** The funnel as far as the run has come, with no movement. */
   showFinal(input: PlayerInput): void {
-    this.input = input;
+    this.take(input);
     this.frozen = true;
     this.started = true;
     this.showAll();
+  }
+
+  /** In dots, not companies: above the most dots a funnel holds, one dot stands for several companies. */
+  private take({ n, fits, running }: PlayerInput): void {
+    this.per = perDot(n.universe);
+    const dots = (x: number) => Math.ceil(x / this.per), known = new Set(this.order);
+    this.order = [...this.order.filter((id) => fits.has(id)), ...[...fits.keys()].filter((id) => !known.has(id))];
+    this.input = { n: { ...n, universe: dots(n.universe), companies: dots(n.companies), withReport: dots(n.withReport), toModel: dots(n.toModel), read: dots(n.read), waiting: dots(n.waiting ?? 0) }, fits, running };
   }
 
   /** The size of the box changed. */
@@ -78,6 +91,7 @@ export class FunnelPlayer {
     this.searchEnd = 0;
     this.wasSearching = false;
     this.reads = [];
+    this.arrive = [];
     this.geoKey = "";
     this.settled = false;
     this.frozen = false;
@@ -101,14 +115,14 @@ export class FunnelPlayer {
 
   /** The stages laid out for this size and these numbers; made again only when one of them changes. */
   private layout(width: number, height: number): Stage[] {
-    const { n } = this.input!;
-    const key = [n.universe, n.companies, n.withReport, n.searching ? -1 : n.toModel, width, height].join();
+    const { n } = this.input!, most = Math.min(n.withReport, n.toModel + (n.waiting ?? 0)); // stage 4 has room for the ones that still wait, so its dots stay where they are
+    const key = [n.universe, n.companies, n.withReport, n.searching ? -1 : most, width, height].join();
     if (key === this.geoKey) return this.geo;
     this.geoKey = key;
     const column = width / 5;
     const plan: [number, number][] = [
-      [n.universe, n.companies], [n.companies, n.withReport], [n.withReport, n.searching ? n.withReport : n.toModel],
-      ...(n.searching ? [] : [[n.toModel, n.toModel], [n.toModel, Math.ceil(n.toModel * 0.4)]] as [number, number][]),
+      [n.universe, n.companies], [n.companies, n.withReport], [n.withReport, n.searching ? n.withReport : most],
+      ...(n.searching ? [] : [[most, most], [most, Math.ceil(most * 0.4)]] as [number, number][]),
     ];
     const stages: Stage[] = plan.map(([into, goOn], i) => {
       if (!into) return { into, goOn, dots: [], size: 4 };
@@ -158,12 +172,14 @@ export class FunnelPlayer {
     // reports read since the last picture get their moment; many at once go one after the other
     if (!n.searching) {
       if (this.reads.length > n.read) this.reads.length = n.read;
+      if (this.arrive.length > n.toModel) this.arrive.length = n.toModel;
+      while (this.arrive.length < n.toModel) this.arrive.push(rest ? 0 : Math.max(now, enter[3]));
       const fresh = n.read - this.reads.length;
       const gap = running ? Math.min(60, 240 / Math.max(1, fresh)) : Math.min(40, 1500 / Math.max(1, fresh));
       const first = Math.max(now, modelStart);
-      for (let j = 0; j < fresh; j++) this.reads.push(rest ? 0 : first + j * gap);
+      for (let j = 0; j < fresh; j++) this.reads.push(rest ? 0 : Math.max(first + j * gap, this.arrive[this.reads.length] + hold));
     }
-    enter[4] = n.searching || !this.reads.length ? NEVER : this.reads[0];
+    enter[4] = n.searching ? NEVER : this.reads.length ? this.reads[0] : n.needYou ? modelStart : NEVER;
 
     const stages = this.layout(width, height);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -186,6 +202,9 @@ export class FunnelPlayer {
       const before = stages[i - 1];
       stage.dots.forEach((d, k) => {
         let x = d.x, y = d.y, alpha = 1, fill = blue, size = stage.size;
+        if (i === 3 && k >= n.toModel) return; // not known yet: it waits in stage 3
+        const t = now - (i === 3 ? this.arrive[k] : enter[i]);
+        if (i === 3 && t < FLY + 20) moving = true;
         if (before && stage.from) {
           const [origin, delay] = stage.from[k] ?? [0, 0];
           const u = ease((t - delay * FLY * 0.45) / (FLY * 0.55));
@@ -195,13 +214,14 @@ export class FunnelPlayer {
         } else if (!i) alpha = clamp((t - seeded(k + 1) * 400) / 350);
         if (i < 3) {
           if (known && k >= stage.goOn) { if (fade > 0.5) fill = grey; alpha *= fade > 0.5 ? 0.3 + 0.25 * (fade - 0.5) * 2 : 1 - 1.4 * fade; }
+          else if (i === 2 && !n.searching && k >= n.toModel) { if (running && !rest) { alpha = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now / 260 - (x / width) * 30)); moving = true; } }
           else if (known && next >= 0) alpha *= 1 - 0.42 * clamp(next / 500);
           else if (i === 2 && !known && t > FLY && !rest && running) { alpha = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(now / 260 - (x / width) * 30)); moving = true; }
         } else {
           const when = this.reads[k];
           if (when === undefined || now < when) {
             fill = grey; alpha = 0.85;
-            if (running && k < n.read + 4 && k >= n.read) { fill = blue; alpha = rest ? 1 : 0.65 + 0.35 * Math.sin(now / 220); moving = true; }
+            if (running && k < n.read + 4 && k >= n.read) { fill = blue; alpha = rest ? 1 : 0.65 + 0.35 * Math.sin(now / 220); if (!rest) moving = true; }
           } else alpha = 0.58 + 0.42 * (1 - clamp((now - when) / 500));
         }
         dot(x, y, size, fill, alpha);
@@ -212,7 +232,7 @@ export class FunnelPlayer {
     if (!n.searching && last && model && n.toModel) {
       let kept = 0, dropped = 0;
       this.reads.forEach((when, j) => {
-        const fits = input.fits[j] ?? false, to = last.dots[fits ? kept++ : last.into - 1 - dropped++], from = model.dots[j];
+        const fits = input.fits.get(this.order[j * this.per]) ?? false, to = last.dots[fits ? kept++ : last.into - 1 - dropped++], from = model.dots[j];
         if (!to || !from) return;
         if (now < when) { moving = true; return; }
         const w = now - when, u = ease(w / 700);

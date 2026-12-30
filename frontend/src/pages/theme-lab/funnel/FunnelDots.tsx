@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./funnel.css";
-import { funnelState, type FunnelNumbers } from "./funnelState";
+import { funnelState, perDot, type FunnelNumbers } from "./funnelState";
 import { FunnelPlayer } from "./player";
 
 /** The runs whose movement has been played on this visit to the app: a run plays once, "Show it again" plays it again. */
@@ -14,7 +14,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
  * The funnel of a run: dots from the left to the right through the five stages, with the numbers of each stage below. It starts with the
  * whole list, and each stage appears when its dots arrive. The numbers are right without the movement and never ahead of the run.
  */
-export function FunnelDots({ runId, numbers, fits, running, searchName }: { runId: string; numbers: FunnelNumbers; fits: boolean[]; running: boolean; searchName: string }) {
+export function FunnelDots({ runId, numbers, fits, running, searchName }: { runId: string; numbers: FunnelNumbers; fits: Map<string, boolean>; running: boolean; searchName: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), list = useRef<HTMLOListElement>(null), player = useRef<FunnelPlayer | null>(null);
   const [again, setAgain] = useState(0);
   const n = numbers;
@@ -27,7 +27,9 @@ export function FunnelDots({ runId, numbers, fits, running, searchName }: { runI
     const box = canvas.current!.parentElement!;
     const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => p.redraw());
     watch?.observe(box);
-    return () => { watch?.disconnect(); p.stop(); player.current = null; };
+    const theme = new MutationObserver(() => p.redraw()); // the canvas holds the colours of the theme it was drawn in
+    theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    return () => { watch?.disconnect(); theme.disconnect(); p.stop(); player.current = null; };
   }, [runId]);
 
   useEffect(() => {
@@ -37,7 +39,8 @@ export function FunnelDots({ runId, numbers, fits, running, searchName }: { runI
     else p.set(input);
   }, [input, runId, running, again]);
 
-  const stage = n.searching ? 2 : n.read < n.toModel ? 3 : 4;
+  const stage = n.searching ? 2 : 3;
+  const waiting = n.waiting ?? 0, soFar = waiting && !n.searching ? " so far" : "", per = perDot(n.universe);
   const calm = reducedMotion();
   const word = (i: number) => (stages[i].shown ? "true" : "false");
   return (
@@ -57,16 +60,16 @@ export function FunnelDots({ runId, numbers, fits, running, searchName }: { runI
         </li>
         <li data-shown={word(1)}>
           <h3>2. Reports</h3>
-          <p className="tl-line">{`${n.withReport} ${plural(n.withReport, "has a report", "have a report")}`}</p>
+          <p className="tl-line">{n.searching ? "… ARP looks for the reports" : `${n.withReport - waiting} ${plural(n.withReport - waiting, "has a report", "have a report")}${soFar}`}</p>
           <p className="muted">All stored reports and the Company Ledger.</p>
         </li>
         <li data-shown={word(2)} aria-current={running && stage === 2 ? "step" : undefined}>
           <h3>3. {n.searching ? "Searching now" : "Search"}</h3>
-          <p className="tl-line">{`${n.searching ? "…" : n.toModel} ${n.searching ? "ARP goes through the reports" : plural(n.toModel, "goes to the model", "go to the model")}`}</p>
+          <p className="tl-line">{`${n.searching ? "…" : n.toModel} ${n.searching ? "ARP goes through the reports" : plural(n.toModel, "goes to the model", "go to the model") + soFar}`}</p>
         </li>
         <li data-shown={word(3)} aria-current={running && stage === 3 ? "step" : undefined}>
           <h3>4. {running && !n.searching ? "The model is reading" : "The model reads"}</h3>
-          <p className="tl-line">{`${n.searching ? "–" : n.read} ${n.searching ? "starts after the search" : n.read < n.toModel ? `of ${n.toModel} read` : "read"}`}</p>
+          <p className="tl-line">{`${n.searching ? "–" : n.read} ${n.searching ? "starts after the search" : n.read < n.toModel ? `of ${n.toModel} read` : `read${soFar}`}`}</p>
         </li>
         <li data-shown={word(4)} className={n.needYou && !n.searching ? "tl-warn" : undefined}>
           <h3>5. You decide</h3>
@@ -74,6 +77,7 @@ export function FunnelDots({ runId, numbers, fits, running, searchName }: { runI
           {!n.searching && <p className="muted">{n.fit} fit or may fit so far.</p>}
         </li>
       </ol>
+      {per > 1 && <p className="muted">One dot is {per} companies.</p>}
     </section>
   );
 }
