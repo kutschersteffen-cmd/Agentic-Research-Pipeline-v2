@@ -52,6 +52,8 @@ from arp.domains.stewardiq import vote_filings as vote_filings_job
 from arp.domains.stewardiq import vote_gaps as vote_gaps_job
 from arp.domains.stewardiq.tracker.control import run_check
 from arp.domains.stewardiq.tracker.store import TrackerStore
+from arp.domains.transition.barrier.derivation import run_derivation
+from arp.domains.transition.barrier.refresh.pipeline import execute_refresh_run
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
 from arp.extraction.schema_drafts import fail_if_running, run_draft
@@ -95,8 +97,6 @@ from arp.themes.research import (
     read_sources,
     write_note,
 )
-from arp.transition_barrier.derivation import run_derivation
-from arp.transition_barrier.refresh.pipeline import execute_refresh_run
 
 logger = logging.getLogger(__name__)
 
@@ -342,7 +342,9 @@ async def _transition_refresh(params: dict, settings: Settings, run_store: RunSt
 
 
 async def _barrier_derivation(params: dict, settings: Settings, run_store: RunStore) -> None:
-    await run_derivation(run_store, params["_run_id"], settings)
+    await run_derivation(
+        run_store, params["_run_id"], settings, llms=lambda: (build_llm_client(settings), build_verifier_llm_client(settings)),
+    )
 
 
 risk_theme_run = handler(_risk_theme)

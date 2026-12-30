@@ -104,7 +104,7 @@ def _resolve_holdings_as_of(store: PostgresPortfolioStore, as_of: str | None) ->
     """This never raises --
     a scheduled evaluation pass with no holdings ingested yet should skip
     holdings-dependent rule types silently rather than fail the whole run
-    (see monitoring/scheduler.py's bare except Exception around this)."""
+    (see domains/stewardiq/monthly_schedule.py's bare except Exception around this)."""
     if as_of:
         return as_of
     dates = store.all_snapshot_dates()
@@ -297,7 +297,7 @@ def evaluate_threshold_rules(store: PostgresPortfolioStore, *, as_of: str | None
     breaching scope that doesn't already have one open for that
     (rule_id, scope_id) -- see _has_open_alert. Never raises: a rule type
     with no data/holdings yet to evaluate against is silently skipped, not
-    an error (see monitoring/scheduler.py's bare except around the caller
+    an error (see domains/stewardiq/monthly_schedule.py's bare except around the caller
     for the same reasoning applied one level up)."""
     securities, companies = portfolio_directories(store)
     resolved_as_of = _resolve_holdings_as_of(store, as_of)

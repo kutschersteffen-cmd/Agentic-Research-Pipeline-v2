@@ -643,7 +643,7 @@ class Settings(BaseSettings):
     portfolio_monitoring_state_dir: Path = Field(default=REPO_ROOT / "backend" / ".portfolio_monitoring_state")
     portfolio_monitoring_schedule_enabled: bool = Field(default=False)
 
-    # Transition Barrier Assessment (arp/transition_barrier/). The 105-cell
+    # Transition Barrier Assessment (arp/domains/transition/barrier/). The 105-cell
     # matrix itself is bundled static data and always readable; only the
     # source-refresh pipeline is gated, since it makes live outbound requests.
     transition_barrier_refresh_enabled: bool = Field(
@@ -659,11 +659,11 @@ class Settings(BaseSettings):
         "low-confidence.",
     )
     transition_barrier_data_dir: Path = Field(
-        default=REPO_ROOT / "backend" / "arp" / "transition_barrier" / "data",
+        default=REPO_ROOT / "backend" / "arp" / "transition_data" / "data" / "barrier",
         description="Directory holding criteria_schema.json, assessment_scores.json and source_registry.json.",
     )
     transition_alignment_data_dir: Path = Field(
-        default=REPO_ROOT / "backend" / "arp" / "transition_alignment" / "data",
+        default=REPO_ROOT / "backend" / "arp" / "transition_data" / "data" / "alignment",
         description="Directory holding benchmarks.json (capex benchmarks, R&D tests, redlines, ACT levers, assumptions).",
     )
 

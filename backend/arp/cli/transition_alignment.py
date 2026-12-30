@@ -5,7 +5,7 @@ from pathlib import Path
 
 import typer
 
-from arp.transition_barrier import dataset
+from arp.domains.transition.barrier import dataset
 from arp.transition_data import benchmarks
 from arp.transition_data.benchmarks import STALE, BenchmarksError, count_redlines, read_and_validate, sign_benchmarks
 from arp.transition_data.rule_book import RuleBookError, RuleBookNotFound

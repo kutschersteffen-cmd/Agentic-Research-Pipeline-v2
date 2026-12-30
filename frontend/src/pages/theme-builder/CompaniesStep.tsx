@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
-import { Failure, Field, FileDrop, ListWindow, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "./parts";
-import { ReadingChoice, useReadingChoice } from "./ReadingChoice";
-import { RunProgress } from "./RunProgress";
-import { chooseCompanies, refOf, startRun, useCompanyList, useCompanySources, useRunView, useThemeAction, type ThemeCompanies, type CompanyScope, type ThemeState } from "./themeApi";
+import { Failure, FileDrop, ListWindow, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { LEFT_OUT_BY, RunProgress } from "./RunProgress";
+import { SaveBar, SavedSelects } from "./SavedSettings";
+import { SettingsTable } from "./SettingsTable";
+import { applyFilters, chooseCompanies, refOf, startRun, useCompanyList, useCompanySources, useRatings, useRunView, useThemeAction, type ThemeCompanies, type CompanyScope, type FullScope, type ThemeState } from "./themeApi";
 import { Icon } from "../../components/Icon";
 
 const QUESTION = "Which companies do we check?";
@@ -42,57 +43,93 @@ function summary(list: ThemeCompanies): string {
   return `${count(list.total, "company", "companies")} in the list${passed}: ${parts.join(", ")}.`;
 }
 
+/** Each company to read costs one call for each of the three reading steps of an activity, and two more with the company reading. */
+const modelCalls = (list: ThemeCompanies, toRead: number): number => toRead * (list.activities * 3 + (list.scope.company_reading ? 2 : 0));
+
+/** The companies of the list that pass the filters, and the ones a filter left out, by name. */
+type Listed = { company_id: string; name: string; row?: Row; by?: NonNullable<ThemeCompanies["left_out"][number]["by"]> };
+const listed = (list: ThemeCompanies): Listed[] =>
+  [...list.rows.map((r): Listed => ({ company_id: r.company_id, name: r.name, row: r })), ...list.left_out.map((c): Listed => ({ company_id: c.company_id, name: c.name, by: c.by }))]
+    .sort((a, b) => a.name.localeCompare(b.name));
+
 function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBack?: () => void; onStarted: () => void }) {
   const ref = refOf(theme);
+  const qc = useQueryClient();
   const { canEdit } = useRights();
   const sources = useCompanySources();
   const list = useCompanyList(ref);
+  const ratings = useRatings(ref, theme.ratings.submission);
   const { picked, pick, close } = usePick<Row>();
-  const choose = useThemeAction((scope: CompanyScope) => chooseCompanies(ref, scope));
-  const [reading, setReading] = useReadingChoice();
-  const start = useThemeAction((ids: string[]) => startRun(ref, ids, reading), onStarted);
-  const scope = list.data?.scope;
+  const [applied, setApplied] = useState(false);
+  // A choice made while another is saved or the page reads again waits and goes out when that is done; the buttons show both, so none is lost.
+  const [queued, setQueued] = useState<Partial<CompanyScope> | null>(null);
+  const waiting = useRef<Partial<CompanyScope> | null>(null);
+  const again = useRef<(patch: Partial<CompanyScope>) => void>(() => undefined);
+  const key = ["theme-builder", "companies", ref.taxonomyId, ref.version];
+  const choose = useThemeAction(async (patch: Partial<CompanyScope>) => {
+    const next = await chooseCompanies(ref, { ...qc.getQueryData<ThemeCompanies>(key)!.scope, ...patch });
+    qc.setQueryData(key, next); // the buttons answer at once, the refetch confirms
+    return next;
+  }, () => {
+    setApplied(false);
+    const later = waiting.current;
+    waiting.current = null;
+    if (later) again.current(later); else setQueued(null);
+  });
+  const change = (patch: Partial<CompanyScope>) => {
+    again.current = choose.mutate;
+    if (!choose.isPending) { waiting.current = null; setQueued(null); choose.mutate(patch); return; }
+    waiting.current = { ...waiting.current, ...patch };
+    setQueued((q) => ({ ...q, ...patch }));
+  };
+  const start = useThemeAction((ids: string[]) => startRun(ref, ids), onStarted);
+  const apply = useThemeAction(() => applyFilters(ref), () => setApplied(true));
+  const saved = list.data?.scope as FullScope | undefined;
+  const scope = saved && { ...saved, ...(choose.isPending ? { ...choose.variables, ...queued } : null) };
   const toRead = (list.data?.rows ?? []).filter((r) => r.action === "read").map((r) => r.company_id);
   const locked = theme.ratings.state === "in_review";
+  const applying = toRead.length === 0 && !!list.data?.filters_changed;
+  const busy = choose.isPending || start.isPending || apply.isPending;
+  const noSearchWord = ratings.data?.length ? ratings.data.filter((r) => r.not_read === "no_search_word").length : null;
+  const anyway = scope?.check_anyway ?? [];
   return (
     <StepPage
       title="Companies" theme={theme} question={QUESTION} intro="Choose an index or portfolio, then narrow it down. The list shows at once who is left and whether a filing is there."
       actions={<>
         {onBack && <button type="button" className="secondary" onClick={onBack}><Icon name="Back" />Back to the run</button>}
-        <button type="button" disabled={!canEdit || locked || toRead.length === 0 || choose.isPending || start.isPending} aria-busy={choose.isPending || start.isPending} onClick={() => start.mutate(toRead)}><Icon name="Start" />Start run</button>
+        {applying
+          ? <button type="button" disabled={!canEdit || locked || busy} aria-busy={apply.isPending} onClick={() => apply.mutate()}><Icon name="Check" />Apply filters</button>
+          : <button type="button" disabled={!canEdit || locked || toRead.length === 0 || busy} aria-busy={choose.isPending || start.isPending} onClick={() => start.mutate(toRead)}><Icon name="Start" />Start run</button>}
       </>}
     >
-      <Failure of={list.error ?? sources.error ?? choose.error ?? start.error} />
+      <Failure of={list.error ?? sources.error ?? choose.error ?? start.error ?? apply.error} />
       {locked && <Note tone="warn">The ratings wait for approval. A new run can start after that.</Note>}
+      {applied && !applying && <Note tone="good">Filters applied. Results now shows the companies that pass.</Note>}
       {list.data && scope && (
-        <div className="tb-fields">
-          <Field label="Index or portfolio">
-            <select value={scope.source_id ?? ""} disabled={!canEdit || choose.isPending} onChange={(e) => choose.mutate({ source_id: e.target.value || null, regions: [], sectors: [] })}>
-              <option value="">Choose one</option>
-              {(sources.data ?? []).map((s) => <option key={s.source_id} value={s.source_id}>{s.name}{s.company_count != null ? ` (${count(s.company_count, "company", "companies")})` : ""}</option>)}
-            </select>
-          </Field>
-          <Filter label="Regions" options={list.data.regions} chosen={scope.regions ?? []} disabled={!canEdit || !scope.source_id || choose.isPending} onChange={(regions) => choose.mutate({ ...scope, regions })} />
-          <Filter label="Sectors" options={list.data.sectors} chosen={scope.sectors ?? []} disabled={!canEdit || !scope.source_id || choose.isPending} onChange={(sectors) => choose.mutate({ ...scope, sectors })} />
-        </div>
+        <>
+          <SavedSelects theme={theme} scope={scope} disabled={!canEdit} busy={busy} onLoaded={() => setApplied(false)} />
+          <SettingsTable key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} noSearchWord={noSearchWord} onChange={change} />
+          <SaveBar theme={theme} scope={scope} disabled={!canEdit} />
+        </>
       )}
-      {list.data && <ReadingChoice value={reading} onChange={setReading} disabled={!canEdit || locked} />}
-      {(list.isPending || choose.isPending) && <Loading />}
-      {list.data && !choose.isPending && !scope?.source_id && <Note>Choose an index or portfolio to see its companies.</Note>}
-      {list.data && !choose.isPending && scope?.source_id && <Note>{summary(list.data)}</Note>}
-      {!!list.data?.rows.length && !choose.isPending && (
-        <ListWindow rows={list.data.rows} name={(r) => r.name} find="Find a company">{(shown) => (
+      {list.isPending && <Loading />}
+      {list.data && !scope?.source_id && <Note>Choose an index or portfolio to see its companies.</Note>}
+      {list.data && scope?.source_id && <Note><span>{summary(list.data)}</span> <span>Up to {modelCalls(list.data, toRead.length).toLocaleString("en-US")} model {modelCalls(list.data, toRead.length) === 1 ? "call" : "calls"}.</span></Note>}
+      {list.data && scope?.source_id && list.data.rows.length + list.data.left_out.length > 0 && (
+        <ListWindow rows={listed(list.data)} name={(r) => r.name} find="Find a company">{(shown) => (
           <table className="tb-table phone-rows" aria-label="Companies">
             <thead><tr><th>Company</th><th className="tb-w-filing">Filing</th><th className="tb-w-next">What happens</th></tr></thead>
             <tbody>
-              {shown.map((r) => (
-                <tr key={r.company_id} aria-selected={picked?.company_id === r.company_id}>
-                  <td>{r.name}</td>
-                  <td>{r.filing ?? <span className="tb-warn">Missing</span>}</td>
+              {shown.map(({ company_id, name, row: r, by }) => (
+                <tr key={company_id} aria-selected={picked?.company_id === company_id}>
+                  <td>{name}</td>
+                  <td>{r ? r.filing ?? <span className="tb-warn">Missing</span> : "–"}</td>
                   <td>
                     <div className="tb-actions">
-                      <span>{r.action === "missing" ? !canEdit && "Left out" : r.action === "has_result" ? "Result is there, not read again" : r.new_filing ? "New filing, will be read again" : "Will be read"}</span>
-                      {canEdit && r.action !== "has_result" && <button type="button" className="secondary" aria-label={`Upload report for ${r.name}`} onClick={() => pick(r)}><Icon name="Upload" />Upload report</button>}
+                      <span>{by ? `Left out: ${LEFT_OUT_BY[by]}` : r!.action === "missing" ? !canEdit && "Left out" : r!.action === "has_result" ? "Result is there, not read again" : r!.new_filing ? "New filing, will be read again" : "Will be read"}</span>
+                      {canEdit && by && <button type="button" className="secondary" aria-label={`Check ${name} anyway`} disabled={busy} onClick={() => choose.mutate({ check_anyway: [...anyway, company_id] })}>Check anyway</button>}
+                      {canEdit && anyway.includes(company_id) && <button type="button" className="secondary" aria-label={`Undo checking ${name} anyway`} disabled={busy} onClick={() => choose.mutate({ check_anyway: anyway.filter((id) => id !== company_id) })}><Icon name="Undo" />Undo</button>}
+                      {canEdit && r && r.action !== "has_result" && <button type="button" className="secondary" aria-label={`Upload report for ${name}`} onClick={() => pick(r)}><Icon name="Upload" />Upload report</button>}
                     </div>
                   </td>
                 </tr>
@@ -103,31 +140,6 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       )}
       {picked && <UploadReport row={picked} onClose={close} />}
     </StepPage>
-  );
-}
-
-/** Several values of one kind: a closed field that says `All` or `2 chosen` and opens a short list to tick; none ticked means all. */
-function Filter({ label, options, chosen, disabled, onChange }: { label: string; options: string[]; chosen: string[]; disabled: boolean; onChange: (next: string[]) => void }) {
-  const box = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const close = (e: PointerEvent) => { if (box.current?.open && !box.current.contains(e.target as Node)) box.current.open = false; };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, []);
-  return (
-    <div className="tb-pick">
-      <span>{label}</span>
-      <details ref={box} aria-disabled={disabled || undefined}>
-        <summary aria-label={label} onClick={(e) => disabled && e.preventDefault()}>{chosen.length === 0 ? "All" : `${chosen.length} chosen`}</summary>
-        <fieldset className="tb-pick-list" disabled={disabled}>
-          <legend className="visually-hidden">{label}</legend>
-          {options.map((o) => (
-            <label key={o}><input type="checkbox" checked={chosen.includes(o)} onChange={(e) => onChange(e.target.checked ? [...chosen, o] : chosen.filter((x) => x !== o))} />{o}</label>
-          ))}
-          {options.length === 0 && <p className="muted">Choose an index or portfolio first.</p>}
-        </fieldset>
-      </details>
-    </div>
   );
 }
 

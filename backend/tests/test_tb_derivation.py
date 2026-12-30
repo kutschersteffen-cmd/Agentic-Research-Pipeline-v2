@@ -18,9 +18,10 @@ from arp.cli import transition_barrier as cli
 from arp.config import Settings, get_settings
 from arp.core.errors import NotConfigured
 from arp.db.runs import RunStore
+from arp.domains.transition.barrier import clock, dataset
 from arp.llm import factory
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE as RUN_TYPE
 from arp.storage.document_store import DocumentContentStore
-from arp.transition_barrier import RUN_TYPE, clock, dataset
 from arp.transition_data.rule_book import sign_rule_book
 from tests.postgres_helpers import pg_dsn
 from tests.transition_barrier_helpers import (
@@ -325,7 +326,7 @@ def test_unknown_cell_404(client):
 
 
 def test_failed_derivation_marks_the_run_failed(client, env, monkeypatch):
-    from arp.transition_barrier import derivation
+    from arp.domains.transition.barrier import derivation
 
     def boom(*a, **k):
         raise NotConfigured("store down")

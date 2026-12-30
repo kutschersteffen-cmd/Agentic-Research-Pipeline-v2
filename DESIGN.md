@@ -463,6 +463,8 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Tabs:** (`.tabs`) the pages of one thing. Plain text over a hairline, the open one with a straight 2px ink line, never a curved one. A row of pages inside a page that already has tabs is a toggle bar (Voting Analytics, Voting Policy). The three controls live in `styles/shapes.css`; a page sets only where they stand, never how they look.
 - **Phone tables:** on a phone a table becomes a list (`phone-rows` at 759px and less, the older `stack-on-phone` at 560px and less). Every row has a 1px `--arp-line` hairline as its `border-bottom`, each cell still labelled, with no fill and no corners.
 
+- **Settings table** (Theme Lab, Companies): `table[aria-label="Settings"]` with the columns Setting, Your choice, Leaves out, in two groups with a 13px grey heading row. One row per setting; the choice is a toggle bar (`.seg`, exactly one), a row of filter chips (`.chips`, many may be on) or a switch. A chip that is on carries a check mark, so on and off differ without colour. A saved value that the index does not have stays as a chip with the number 0. On a phone each row is a block: name, choice, number. Below it the save bar: one line between two hairlines with the profile text and the buttons Save study and Save profile.
+
 ### Sections and boxes
 - **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
 - **Table:** no outer frame; a hairline under the header row and between rows.

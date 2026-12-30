@@ -12,13 +12,14 @@ from typing import get_args
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from arp.core.months import month_end
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.postgres_models import PortfolioModel
 from arp.domains.data_hub.states import esg_files, master_files, views
 from arp.domains.data_hub.states.columns import REMEMBERED, Sheet, headers_key, recognise, template_of
 from arp.domains.data_hub.states.held import KIND_OF_FEED, Snapshot, finder_for, securities_in, snapshot_of, snapshots_in_use
 from arp.domains.data_hub.states.isin_fixes import isin_fixes
-from arp.domains.data_hub.states.store import Invalid, Load, day, documents, month_end, new_id
+from arp.domains.data_hub.states.store import Invalid, Load, day, documents, new_id
 from arp.holdings.file_source import file_ref, mapped_row, read_sheet
 from arp.holdings.intake import RESERVED_IDS
 from arp.holdings.validate import CASH_PREFIX, RowError, iso_date, validate

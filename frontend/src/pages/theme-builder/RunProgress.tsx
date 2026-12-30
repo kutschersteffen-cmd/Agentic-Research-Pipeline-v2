@@ -19,6 +19,8 @@ const STATUS: Record<Row["status"], { tone?: "good" | "warn" | "bad"; text: stri
   waiting: { text: "In progress", now: () => "Being read, or next in line" },
   stopped: { tone: "warn", text: "Stopped", now: () => "Not read" },
 };
+/** What a filter that left a company out is called on the page. */
+export const LEFT_OUT_BY: Record<NonNullable<Row["left_out_by"]>, string> = { region: "region", sector: "sector", industry_code: "industry code" };
 const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out"]);
 
 /** After a run the companies that need or had a person come first, then the unread ones. A decision does not move a row. */
@@ -44,7 +46,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
     mutationFn: async (what: "stop" | "continue") => { await (what === "stop" ? api.cancelRun(run.run_id) : api.resumeRun(run.run_id)); },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["theme-builder"] }),
   });
-  const retry = useThemeAction((ids: string[]) => startRun(ref, ids, run.company_reading));
+  const retry = useThemeAction((ids: string[]) => startRun(ref, ids, { companyReading: run.company_reading }));
   const decide = useThemeAction((d: { id: string; decision: "belongs" | "left_out" | "open" }) => decideCompany(ref, d.id, d.decision), (_, d) => {
     const next = d.decision === "open" ? undefined : unclear.find((r) => r.company_id !== d.id);
     if (next) pick(next.company_id); else close();
@@ -102,8 +104,10 @@ function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUnd
           {shown.map((r) => (
             <tr key={r.company_id} aria-selected={picked === r.company_id}>
               <td>{r.name}</td>
-              {FINISHED.has(r.status) && ratings.has(r.company_id) ? <RatingCells of={ratings.get(r.company_id)!} /> : <td colSpan={3}>{STATUS[r.status].now(r)}</td>}
-              <td>{r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill>}</td>
+              {r.left_out_by ? <td colSpan={3}>Not in Results</td>
+                : FINISHED.has(r.status) && ratings.has(r.company_id) ? <RatingCells of={ratings.get(r.company_id)!} /> : <td colSpan={3}>{STATUS[r.status].now(r)}</td>}
+              <td>{r.left_out_by ? <Pill>Left out: {LEFT_OUT_BY[r.left_out_by]}</Pill>
+                : r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill>}</td>
               <td data-do>
                 {decidable && r.status === "unclear" && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => onPick(r.company_id)}>Decide</button>}
                 {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-busy={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}><Icon name="Undo" />Undo</button>}

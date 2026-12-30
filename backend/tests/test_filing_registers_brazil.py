@@ -252,3 +252,52 @@ def test_the_check_command_says_what_went_wrong(reg, monkeypatch):  # AC-40
     result = CliRunner().invoke(cli_app, ["discover", "registers"])
     assert (result.exit_code, result.output.strip()) == (1, "Brazilian register (CVM) did not answer (no connection).")
     get_settings.cache_clear()
+
+
+def test_a_subject_with_two_years_is_stored_under_the_year_of_the_period(client, reg, pg, tmp_path):  # AC-30
+    from arp.db.doc_identity import reporting_year
+
+    lists(reg, [ipe(CNPJ, 60, "Dados", STATEMENTS, "dfp.pdf", subject="DFP 2024-2025")])
+    empty_year(reg, YEAR - 1)
+    pdf(reg, tmp_path, "dfp.pdf")
+    reg.save()
+    [file] = search(client, pg, company(client))["files"]
+    assert reporting_year(file["filename"], "") == (date.today() - timedelta(days=60)).year
+
+
+def test_a_title_with_one_year_keeps_it_whatever_the_reference_date(client, reg, pg, tmp_path):  # AC-30
+    from arp.db.doc_identity import reporting_year
+
+    lists(reg, [ipe(CNPJ, 5, "Dados", REPORT, "ra.pdf", subject="Relatório Anual 2025")])  # B3: the company typed the filing day
+    empty_year(reg, YEAR - 1)
+    pdf(reg, tmp_path, "ra.pdf")
+    reg.save()
+    [file] = search(client, pg, company(client))["files"]
+    assert reporting_year(file["filename"], "") == 2025
+
+
+def test_a_list_damaged_inside_is_not_kept(client, reg, pg):  # AC-36
+    lists(reg, [ipe(CNPJ, 60, "Dados", STATEMENTS, f"f{i}.pdf", subject=f"DFP {i}") for i in range(400)])
+    path = reg.folder / f"ipe{YEAR}.zip"
+    data = bytearray(path.read_bytes())
+    data[len(data) // 2:len(data) // 2 + 40] = b"\x00" * 40  # the stream is broken, the directory is not
+    path.write_bytes(bytes(data))
+    empty_year(reg, YEAR - 1)
+    reg.save()
+    view = search(client, pg, company(client))
+    assert [n["message"] for n in notes(view, "PET")] == ["Brazilian register (CVM) did not answer (no connection)."]
+    assert not list((Path(get_settings().cache_dir) / "registers").glob("*.bin"))  # nothing unreadable is kept
+
+
+def test_a_year_in_the_pdf_beats_the_reference_date_in_the_name(client, reg, pg, tmp_path):  # AC-30
+    from arp.db.doc_identity import reporting_year
+
+    lists(reg, [ipe(CNPJ, 5, "Dados", STATEMENTS, "s.pdf")])  # the company typed the filing day as the reference date
+    empty_year(reg, YEAR - 1)
+    front = "Petrobras Demonstracoes financeiras em 31 de dezembro de 2025"
+    reg.folder.joinpath("s.pdf").write_bytes(make_pdf(tmp_path / "s.pdf", [front, FILLER], n_pages=2).read_bytes())
+    reg.answers[LINK.format("s.pdf")] = {"status": 200, "headers": {"content-type": "application/pdf"}, "file": "s.pdf"}
+    reg.save()
+    [file] = search(client, pg, company(client))["files"]
+    assert file["check"] == "✓ Petrobras, 2025" and reporting_year(file["filename"], front) == 2025
+    assert reporting_year(file["filename"], "") == 2025  # the name alone says it too

@@ -9,8 +9,8 @@ import pytest
 
 from arp.config import Settings
 from arp.db.runs import RunStore
-from arp.orchestration import publishing_scheduler as S
-from arp.orchestration.publishing_scheduler import PublishingScheduleConfig, PublishingScheduler, due_jobs
+from arp.domains.data_hub.publishing import schedule as S
+from arp.domains.data_hub.publishing.schedule import PublishingScheduleConfig, PublishingScheduler, due_jobs
 from arp.platform.storage.document_blob_store import LocalBlobStore
 from arp.publish.facts import Fact
 from arp.schemas.common import Citation

@@ -77,6 +77,7 @@ class MatchState(TypedDict):
     funnel_query: FunnelQuery | None
     funnel: FunnelRecord | None
     screened: CompanyMatch | None  # the pair's match from the screening phase: its resolver results and funnel score are reused
+    search_words: bool  # false: the model reads a pair whose reports hold none of the search words
     screen_only: bool  # stop before the debate: a deep-check budget picks the pairs that get one
     advocate: AgentOpinion | None
     opposing: AgentOpinion | None
@@ -197,7 +198,7 @@ async def _finalize_from_revenue(state: MatchState) -> dict:
 
 async def _gather_evidence(state: MatchState) -> dict:
     # Chunking and ranking are CPU-bound and wait on the embedding lock: on the event loop they froze the whole API.
-    if not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
+    if state["search_words"] and not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
         plan = state["funnel_query"]
         missing = await asyncio.to_thread(
             words_not_found, state["documents"], state["activity"].seed_keywords, plan.extra_keywords if plan else ())
@@ -483,6 +484,7 @@ async def match_company_activity(
     phrase_hits: bool = False,
     screen_only: bool = False,
     screened: CompanyMatch | None = None,
+    search_words: bool = True,
 ) -> tuple[CompanyMatch, list[LLMUsage]]:
     """Runs the full per-(company, activity) matching decision as a
     LangGraph graph: the zero-LLM indirect-exposure computation, the
@@ -500,7 +502,8 @@ async def match_company_activity(
     before it with `evidence_status` `not_assessed` (the deep-check budget decides who goes on; `screened`
     carries the match the screening phase made: its resolver results and funnel score are reused).
     With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence. In other themes a company
-    whose reports hold none of the search words costs no model call: `evidence_status` `no_search_word`.
+    whose reports hold none of the search words costs no model call: `evidence_status` `no_search_word`; with `search_words` false the
+    model reads it as any other, and a report with no passage that matches stays `no_matching_chunks`.
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
     """
@@ -527,6 +530,7 @@ async def match_company_activity(
         "funnel_query": funnel_query,
         "funnel": screened.funnel if screened else None,
         "screened": screened,
+        "search_words": search_words,
         "screen_only": screen_only,
         "advocate": None,
         "opposing": None,

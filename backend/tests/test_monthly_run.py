@@ -6,9 +6,9 @@ import pytest
 
 from arp.config import Settings
 from arp.db.source_loads import LoadRecord, record_load
+from arp.domains.stewardiq.monthly_run import run_month
 from arp.portfolio.mock_data import generate_demo_dataset
 from arp.portfolio.monitoring.evaluator import list_alerts
-from arp.portfolio.monthly_run import run_month
 from arp.schemas.portfolio_monitoring import AlertRule
 from arp.stewardship.trigger_store import TriggerStore, trigger_id
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
@@ -113,7 +113,7 @@ def test_route_defaults_to_all_portfolios_and_blocks_without_loads(store, settin
 
 
 def test_scheduler_run_swallows_monthly_run_failure(store, settings, monkeypatch):
-    from arp.portfolio.monitoring import scheduler as sched
+    from arp.domains.stewardiq import monthly_schedule as sched
     from arp.schemas.portfolio_monitoring import PortfolioMonitoringScheduleConfig
 
     def boom(*a, **k):
@@ -146,7 +146,7 @@ def test_run_follows_the_activated_monitoring_rules(store, settings, pg):
 
 
 def test_esg_uploaded_after_month_end_is_used_by_stewardship(store, settings, monkeypatch):
-    from arp.portfolio import monthly_run
+    from arp.domains.stewardiq import monthly_run
     from arp.portfolio.climate.esg_intake import ESG_TEMPLATE_COLUMNS, FIELD_IDS, ingest_esg_bytes
 
     body = ",".join(ESG_TEMPLATE_COLUMNS) + "\n" + "".join(
@@ -193,7 +193,7 @@ def test_month_must_be_strict_yyyy_mm(store, settings, monkeypatch, bad):
 
 
 def _sched_run(store, settings, monkeypatch, pull):
-    from arp.portfolio.monitoring import scheduler as sched
+    from arp.domains.stewardiq import monthly_schedule as sched
     from arp.schemas.portfolio_monitoring import PortfolioMonitoringScheduleConfig
 
     calls = []
@@ -294,7 +294,7 @@ def test_no_provider_named_uses_simulated_for_a_month_with_only_a_simulated_esg_
 
     from arp.api.deps import get_portfolio_store, settings_dep
     from arp.api.main import app
-    from arp.portfolio.monthly_run import default_esg_provider
+    from arp.domains.stewardiq.monthly_run import default_esg_provider
 
     for pid in _ids(store):
         _load(store, "holdings", pid)
@@ -314,7 +314,7 @@ def test_no_provider_named_uses_simulated_for_a_month_with_only_a_simulated_esg_
 
 
 def test_a_default_esg_load_keeps_the_default_provider_even_when_it_failed(store, settings):
-    from arp.portfolio.monthly_run import default_esg_provider, load_status
+    from arp.domains.stewardiq.monthly_run import default_esg_provider, load_status
 
     _ready(store, esg_status="failed")
     _esg(store, "simulated")

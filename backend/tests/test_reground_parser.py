@@ -4,10 +4,10 @@ import hashlib
 
 import pytest
 
-import arp.orchestration.reground as R
+import arp.domains.data_hub.publishing.reground as R
 from arp.config import Settings
 from arp.db.runs import RunStore
-from arp.orchestration.reground import RegroundReport, reground_if_parser_changed, reground_runs
+from arp.domains.data_hub.publishing.reground import RegroundReport, reground_if_parser_changed, reground_runs
 from arp.platform.storage.document_blob_store import LocalBlobStore
 from arp.publish.gate import reground_citation
 from arp.schemas.common import Citation, RunManifest
@@ -237,8 +237,8 @@ def test_gate_reground_still_works(world):
 def test_daily_job_records_parser_version(world, tmp_path, monkeypatch, pg):
     import asyncio
 
-    import arp.orchestration.publishing_scheduler as S
-    from arp.orchestration.publishing_scheduler import PublishingScheduleConfig, PublishingScheduler
+    import arp.domains.data_hub.publishing.schedule as S
+    from arp.domains.data_hub.publishing.schedule import PublishingScheduleConfig, PublishingScheduler
     from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     run_store, _, new_parser, settings, _, _ = world

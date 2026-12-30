@@ -21,10 +21,10 @@ from arp.db.documents import DocumentRegistry
 from arp.db.fields import SchemaRegistry
 from arp.db.observations import CitationIn, ObservationIn, queue_item, record
 from arp.db.session import transaction
+from arp.domains.transition.barrier import dataset
 from arp.job_runtime.review_queue import record_review_decision
 from arp.presets.registry import install_preset
 from arp.schemas.common import JobStatus, RunManifest
-from arp.transition_barrier import dataset
 from arp.transition_data import benchmarks
 from tests.transition_barrier_helpers import A_ANALYST, A_APPROVER, derive, enter_fact, pdf_with
 

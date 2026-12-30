@@ -51,8 +51,6 @@ from arp.planning.entity_check import confirm_entity
 from arp.planning.periods import plan_periods, union_planned
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.presets import transition_plan_actions as plan_preset
-from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
 from arp.schemas.common import CompanyRef, DocType, DocumentChunk, MatchStatus, SourceDocument
 from arp.schemas.datapoints import (
     CheckResult,
@@ -71,6 +69,8 @@ from arp.schemas.segment_fields import canonical_id as segment_field
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.xbrl_store import XbrlStore
 from arp.transition_data.benchmarks import load_benchmarks, sector_for_isic
+from arp.transition_data.presets import plan_actions as plan_preset
+from arp.transition_data.presets.plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
 
 logger = logging.getLogger(__name__)
 

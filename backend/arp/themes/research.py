@@ -188,7 +188,12 @@ class ResearchStore:
             return ResearchRecord(dossier_id=dossier_id)
         if not path.is_file():
             return ResearchRecord(dossier_id=dossier_id)
-        return recover(ResearchRecord.model_validate_json(read_text_utf8(path)), self.alive)
+        record = ResearchRecord.model_validate_json(read_text_utf8(path))
+        if recover(record, self.alive):
+            # The run may have saved its outcome and ended between the read and the check: only a second read can tell.
+            record = ResearchRecord.model_validate_json(read_text_utf8(path))
+            recover(record, self.alive)
+        return record
 
     def update(self, dossier_id: str, fn: Callable[[ResearchRecord], object]):
         """Runs `fn` on the record under the dossier's lock and saves it, unless `fn` raises. Returns `fn`'s result."""
@@ -214,15 +219,17 @@ class ResearchStore:
         path.write_bytes(data)
 
 
-def recover(record: ResearchRecord, alive: Callable[[str | None], bool]) -> ResearchRecord:
+def recover(record: ResearchRecord, alive: Callable[[str | None], bool]) -> bool:
     """A proposal or note whose run no longer has a worker (a restart, a crash before it recorded its outcome) reads
-    as failed, so the existing retry paths open again. Derived on read; saved with the next write."""
-    r = record.latest
+    as failed, so the existing retry paths open again. Derived on read; saved with the next write.
+    Returns whether it marked anything failed."""
+    r, failed = record.latest, False
     if r and r.plan_status == "proposing" and not alive(r.proposal_run_id):
-        r.plan_status = "proposal_failed"
+        r.plan_status, failed = "proposal_failed", True
     if r and r.note and r.note.status == "writing" and not alive(r.note_run_id):
         r.note.status, r.note.error = "write_failed", "the run stopped before the note was written"
-    return record
+        failed = True
+    return failed
 
 
 # --- transitions (each runs inside ResearchStore.update) ---

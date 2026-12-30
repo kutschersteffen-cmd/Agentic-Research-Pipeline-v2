@@ -357,7 +357,7 @@ def test_known_answer_item_never_grows_the_gold_set(qenv):
 
 
 def test_system_rows_are_not_a_reviewer(qenv):
-    from arp.orchestration.reground import _reopen
+    from arp.domains.data_hub.publishing.reground import _reopen
 
     rs, _, settings = qenv
     rs.save_manifest(RunManifest(run_id="ext1", run_type="extraction"))

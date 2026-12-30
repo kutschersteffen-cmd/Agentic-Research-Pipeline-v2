@@ -184,7 +184,7 @@ _400 = [
     ("arp.transition_data.rule_book", "RuleBookError"), ("arp.reporting.chart_data", "ChartDataError"),
 ]
 _503 = [
-    ("arp.transition_barrier.refresh.pipeline", "RefreshDisabledError"),
+    ("arp.domains.transition.barrier.refresh.pipeline", "RefreshDisabledError"),
     ("arp.reporting.browser", "BrowserUnavailable"), ("arp.job_runtime.jobs", "RunBusy"),
     ("arp.orchestration.plan_store", "PlanNotReplannable"), ("arp.orchestration.plan_executor", "PlanNotRunnable"),
     ("arp.publish.facts", "ConcurrentPublish"),

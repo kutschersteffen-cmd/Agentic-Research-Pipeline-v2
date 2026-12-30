@@ -2,15 +2,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from arp.schemas.transition_barrier import BarrierScore
-from arp.transition_barrier.dataset import load_scores
-from arp.transition_barrier.staleness import (
+from arp.domains.transition.barrier.dataset import load_scores
+from arp.domains.transition.barrier.staleness import (
     DEFAULT_STALENESS_DAYS,
     build_staleness_report,
     is_stale,
     stale_scores,
     staleness_days,
 )
+from arp.schemas.transition_barrier import BarrierScore
 
 VERIFIED = "2026-08-14"
 

@@ -6,8 +6,8 @@ from decimal import Decimal
 
 import pytest
 
+from arp.domains.transition.alignment.capex import Fact, combine_years, score_capex, share_for
 from arp.schemas.transition_alignment import ShareOut
-from arp.transition_alignment.capex import Fact, combine_years, score_capex, share_for
 from arp.transition_data.benchmarks import load_benchmarks
 from tests.transition_alignment_helpers import _reset, ta_dirs  # noqa: F401 - the fixture
 

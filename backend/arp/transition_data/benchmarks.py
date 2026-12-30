@@ -18,16 +18,16 @@ from pydantic import BaseModel, Field, ValidationError
 
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
-from arp.presets.transition_capex import BOOLEAN_FIELDS, FIELD_IDS
-from arp.presets.transition_delivery_kpis import FIELD_PREFIXES
 from arp.transition_data import data_files as barrier_dataset
 from arp.transition_data import validation as barrier_validation
+from arp.transition_data.presets.capex import BOOLEAN_FIELDS, FIELD_IDS
+from arp.transition_data.presets.delivery_kpis import FIELD_PREFIXES
 from arp.transition_data.render import fmt_number
 from arp.transition_data.rule_book import compute_fingerprint
 from arp.transition_data.validation import _by_id, _dicts, _num, _text, _unit
 
 BENCHMARKS_FILE = "benchmarks.json"
-BUNDLED_DIR = Path(__file__).resolve().parents[1] / "transition_alignment" / "data"
+BUNDLED_DIR = Path(__file__).resolve().parent / "data" / "alignment"
 # Scenario-price region group of each company region (spec section 6).
 REGION_GROUP = {"European Union": "advanced economies", "United States": "advanced economies", "China": "selected EMDE"}
 STALE = "Benchmarks content changed but version is still"

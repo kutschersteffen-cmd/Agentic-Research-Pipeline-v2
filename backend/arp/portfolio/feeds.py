@@ -5,9 +5,10 @@ from __future__ import annotations
 
 from datetime import date
 
+from arp.core.months import previous_month_end
 from arp.db.source_loads import LoadRecord
 from arp.holdings import security_master
-from arp.holdings.intake import holder_status, previous_month_end
+from arp.holdings.intake import holder_status
 from arp.storage.identifier_map import IdentifierMapStore
 
 

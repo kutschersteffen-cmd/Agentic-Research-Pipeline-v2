@@ -12,9 +12,9 @@ from sqlalchemy import text
 from arp import net_safety
 from arp.config import get_settings
 from arp.db.session import transaction
+from arp.domains.transition.barrier import dataset, fetching, store
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
-from arp.transition_barrier import dataset, fetching, store
 from tests.transition_barrier_helpers import D_URLS, DOCS, FIXTURES, QUOTES, fetch_stub, pdf_with
 
 pytestmark = pytest.mark.usefixtures("pg")

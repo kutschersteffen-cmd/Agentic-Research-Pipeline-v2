@@ -8,10 +8,10 @@ from string import ascii_uppercase, digits
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from arp.core.isin import isin_is_valid
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.db.postgres_models import SecurityModel
 from arp.domains.data_hub.states.store import Load
-from arp.holdings.validate import isin_is_valid
 from arp.storage.identifier_map import IdentifierMapStore
 
 _LONGEST = 13  # an ISIN has 12 characters: one more, one less or one other

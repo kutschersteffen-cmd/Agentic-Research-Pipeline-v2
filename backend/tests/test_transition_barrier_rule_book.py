@@ -8,8 +8,9 @@ from pathlib import Path
 import pytest
 
 from arp.config import get_settings
-from arp.transition_barrier import dataset
-from arp.transition_barrier.dataset import load_criteria, load_scores
+from arp.domains.transition.barrier import dataset
+from arp.domains.transition.barrier.dataset import load_criteria, load_scores
+from arp.transition_data import data_files
 from arp.transition_data.rule_book import (
     RuleBookNotFound,
     compute_fingerprint,
@@ -576,7 +577,7 @@ def test_cli_render_refuses_invalid(fixture_dir, tmp_path):
 
 
 def test_bundled_sources_have_key_and_tier():
-    data = Path(dataset.__file__).parent / "data"
+    data = Path(data_files.__file__).parent / "data" / "barrier"
     criteria = json.loads((data / "criteria_schema.json").read_text())["criteria"]
     registry = json.loads((data / "source_registry.json").read_text())["sources"]
     entries = [(c["code"], s) for c in criteria for s in c["primary_sources"]]
@@ -604,7 +605,7 @@ import subprocess  # noqa: E402
 from arp.transition_data.rule_book import RuleBookError  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-BUNDLED = Path(dataset.__file__).parent / "data"
+BUNDLED = Path(data_files.__file__).parent / "data" / "barrier"
 MAIN_SRC = Path(__file__).parent / "fixtures" / "transition_barrier_main"
 REGIONS = ["European Union", "United States", "China"]
 

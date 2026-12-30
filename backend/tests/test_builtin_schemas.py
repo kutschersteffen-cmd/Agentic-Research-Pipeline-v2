@@ -18,13 +18,13 @@ from arp.cli.extraction import extract_app
 from arp.config import Settings, get_settings
 from arp.db.fields import SchemaRegistry
 from arp.db.session import transaction
+from arp.domains.transition.barrier import dataset
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.presets.registry import PRESETS, install_preset
-from arp.transition_barrier import dataset
 from arp.transition_data.rule_book import sign_rule_book
 
 IDS = [*PRESETS, RULEBOOK_SCHEMA_ID]
-REPO_DATA = Path(__file__).resolve().parents[1] / "arp" / "transition_barrier" / "data"
+REPO_DATA = Path(__file__).resolve().parents[1] / "arp" / "transition_data" / "data" / "barrier"
 READ_ONLY = "The rule book schema is read-only; change rule_book.json and sign it."
 
 
@@ -137,7 +137,7 @@ def test_a_keyword_edit_bumps_its_field_without_a_new_signature(pg, registry, da
     keywords["PWR-T1"]["re_lcoe"] = [*keywords["PWR-T1"]["re_lcoe"], "brand new keyword"]
     path.write_text(json.dumps(keywords), encoding="utf-8")
     dataset.reset_caches()
-    from arp.transition_barrier.extraction import _fact_keywords
+    from arp.domains.transition.barrier.extraction import _fact_keywords
     _fact_keywords.cache_clear()
     result = _install()
     assert _lines(result)[-1] == f"{RULEBOOK_SCHEMA_ID} v2 released"

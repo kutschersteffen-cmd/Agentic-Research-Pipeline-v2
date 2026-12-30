@@ -10,11 +10,11 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from arp.config import Settings
+from arp.core.months import month_end, previous_month_end
 from arp.domains.data_hub.states import views
 from arp.domains.data_hub.states.picture import Picture
 from arp.domains.data_hub.states.points import counted
-from arp.domains.data_hub.states.store import day, month_end
-from arp.holdings.intake import previous_month_end
+from arp.domains.data_hub.states.store import day
 
 NAMES: dict[views.FeedName, str] = {
     "security_master": "Security Master", "holdings": "Holdings", "index": "Index weights", "esg": "ESG data", "news": "News", "dataset": "Argus datasets",

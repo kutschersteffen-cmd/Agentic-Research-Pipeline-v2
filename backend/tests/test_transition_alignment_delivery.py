@@ -6,10 +6,10 @@ import json
 from decimal import Decimal
 from itertools import count
 
+from arp.domains.transition.alignment.actions import REGIONS
+from arp.domains.transition.alignment.capex import Fact
+from arp.domains.transition.alignment.delivery import scenario_entries, score_coverage, score_phaseouts, score_targets
 from arp.schemas.transition_alignment import ActionOut, AssumptionOut, B02Out
-from arp.transition_alignment.actions import REGIONS
-from arp.transition_alignment.capex import Fact
-from arp.transition_alignment.delivery import scenario_entries, score_coverage, score_phaseouts, score_targets
 from arp.transition_data.benchmarks import ScenarioGroup
 from tests.transition_alignment_helpers import FIXTURES
 

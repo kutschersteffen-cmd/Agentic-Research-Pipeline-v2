@@ -11,8 +11,9 @@ from arp.api.routers.argus import ArgusFlowView, Viewer
 from arp.argus.companies import add_companies
 from arp.argus.flows import ArgusFlow, FlowStore
 from arp.config import Settings
+from arp.core.saved_name import Name
 from arp.db.session import require_dsn
-from arp.domains.argus.extraction_profiles import Name, NameTaken, SavedProfile, SavedProfiles, use_profile, use_study
+from arp.domains.argus.extraction_profiles import NameTaken, SavedProfile, SavedProfiles, use_profile, use_study
 
 router = APIRouter(prefix="/api/argus", tags=["argus"])
 
