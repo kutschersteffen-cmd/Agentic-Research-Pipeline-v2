@@ -75,6 +75,7 @@
 .dk-company-line { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
 .dk-company { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .dk-company h2 { font-size: 20px; font-weight: 600; }
+.dk-company h2 > .ui-logo { margin-block: 2px; } /* clear of the line below */
 .dk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 6px; color: var(--arp-ink2); font-size: 13px; }
 .dk-meta > * { display: inline-flex; align-items: center; gap: 6px; }
 .dk-company-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
