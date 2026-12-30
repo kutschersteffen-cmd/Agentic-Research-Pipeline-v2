@@ -140,3 +140,16 @@ td .ui-avatar { width: 24px; height: 24px; }
 @media (prefers-reduced-motion: no-preference) {
   .ui-hold:not([data-holding]) > span { transition: clip-path 200ms var(--ease-out); }
 }
+
+/* Rows that load. A fast answer needs no placeholder: they show after 0.15s */
+.ui-rows { display: grid; border-top: 1px solid var(--arp-line); animation: ui-late 0s 0.15s both; }
+.ui-rows i { display: flex; align-items: center; box-sizing: border-box; height: 56px; border-bottom: 1px solid var(--arp-line); }
+.ui-rows[data-compact] i { height: 36px; }
+.ui-rows i::before { content: ""; width: 38%; height: 10px; border-radius: 3px; background: var(--arp-hover); }
+.ui-rows i:nth-child(even)::before { width: 52%; }
+@keyframes ui-late { from { visibility: hidden; } to { visibility: visible; } }
+
+/* What the filters of a list leave out */
+.ui-hidden { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 4px 4px 4px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-md, 8px); color: var(--arp-ink2); font-size: 14px; }
+.ui-hidden + * { margin-top: var(--s-3); }
+.ui-hidden > button { flex: none; margin: 0; }

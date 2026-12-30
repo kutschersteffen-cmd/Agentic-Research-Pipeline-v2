@@ -70,6 +70,17 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("the engagement list", () => {
+  it("Show all empties the filters and the search of the table", async () => {
+    list.companies = Array.from({ length: 12 }, (_, i) => company({ company_uuid: `c-${i}`, name: `Company ${i}`, state: i ? "none" : "engaged" }));
+    open();
+    await screen.findByText("Company 11");
+    type("Search companies", "Company 11");
+    fireEvent.click(within(screen.getByRole("group", { name: "Engaged" })).getByText("Engaged", { exact: true, selector: "button, label" }));
+    expect(screen.getByText("11 companies are hidden by filters.")).toBeTruthy();
+    press("Show all");
+    expect(screen.getAllByRole("row")).toHaveLength(13);
+    expect(screen.queryByText(/hidden by filters/)).toBeNull();
+  });
   it("shows the company, what it was engaged on, and no holdings to a user without the right", async () => {
     list = { ...list, holdings_as_of: null, held_companies: null, companies: [company({ held_eur: null, portfolios: null, financed_t: null })] };
     open();

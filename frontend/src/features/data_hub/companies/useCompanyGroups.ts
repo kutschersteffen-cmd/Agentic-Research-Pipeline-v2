@@ -21,11 +21,12 @@ export function useCompanyGroups() {
   return { loaded: groups.isSuccess, error: groups.isError ? groups.error : null, settled: groups.isSuccess || groups.isError, coverage, saved: mine.filter((g) => g !== coverage), all, create };
 }
 
-/** The rows of a group's members: one ledger head each (the same query as the company page's), at most 50. */
-export function useGroupRows(group: Pick<S["PortfolioGroup"], "members"> | null | undefined): CompanyRow[] {
+/** The rows of a group's members: one ledger head each (the same query as the company page's), at most 50. `pending` while none is there yet. */
+export function useGroupRows(group: Pick<S["PortfolioGroup"], "members"> | null | undefined): { rows: CompanyRow[]; pending: boolean } {
   const ids = (group?.members ?? []).slice(0, MAX_HEADS);
   const heads = useQueries({
     queries: ids.map((id) => ({ queryKey: ["ledger", id, "profile"], queryFn: () => companyLedger(id, "profile"), staleTime: 60_000 })),
   });
-  return heads.flatMap((h) => (h.data ? [fromHead(h.data.head)] : []));
+  const rows = heads.flatMap((h) => (h.data ? [fromHead(h.data.head)] : []));
+  return { rows, pending: rows.length === 0 && heads.some((h) => h.isPending) };
 }

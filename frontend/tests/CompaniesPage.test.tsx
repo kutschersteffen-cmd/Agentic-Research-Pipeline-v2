@@ -159,6 +159,26 @@ describe("the company list (AC-21..24)", () => {
     expect(rowsOf()[0].querySelector("a")!.getAttribute("href")).toBe("#/companies/h-1");
   });
 
+  it.each([["held", "Held One", "/api/portfolio/monitor"], ["coverage", "Alpha", "/api/portfolio/groups"]])("does not call %s empty while it is read, and its hidden line stands above the table", async (scope, name, slow) => {
+    groups = [{ group_id: "g1", name: "My coverage", kind: "companies", members: ["c-1", "c-2"] }];
+    const answer = globalThis.fetch;
+    let come = () => {};
+    const wait = new Promise<void>((done) => { come = done; });
+    vi.stubGlobal("fetch", async (i: RequestInfo | URL, init?: RequestInit) => { if (urlOf(i).includes(slow)) await wait; return answer(i, init); });
+    renderPage(`/companies?scope=${scope}`);
+    expect((await screen.findByText("Loading…")).closest("[role=status]")).not.toBeNull();
+    expect(screen.queryByText(/yet\.$/)).toBeNull();
+    expect(screen.queryByText("0")).toBeNull();
+    come();
+    expect(await screen.findByText(name)).toBeTruthy();
+    expect(screen.queryByText("Loading…")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: name } });
+    if (scope === "held") return;
+    const line = await screen.findByText(/hidden by filters/);
+    expect(line.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    expect(rowsOf()).toHaveLength(2);
+  });
   it("Held says so when the user has no holdings grant, instead of an empty table", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => json({ detail: "Requires role 'holdings_reader'" }, 403)));
     renderPage("/companies?scope=held");
