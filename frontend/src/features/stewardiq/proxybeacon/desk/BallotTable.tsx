@@ -2,10 +2,11 @@ import { Fragment, useState } from "react";
 import { Icon } from "../../../../components/Icon";
 import { checkReason, checks, DIRECTION, factName, ruleId, ruleName, type VoteRating } from "../reviews";
 import type { MeetingFact, MeetingItem, TraceEntry } from "../votes";
-import type { Judgement } from "./BallotItems";
 import { isAgainst } from "./format";
 
 // The ballot as one table: a line per item with what decided it. The checks behind it open under the line.
+
+export type Judgement = { direction: string | null; trace: TraceEntry[] };
 
 type Props = {
   items: MeetingItem[]; judged: (item: MeetingItem) => Judgement | null; ratings: Record<string, VoteRating>; facts: MeetingFact[]; names: Map<string, string>;
@@ -98,6 +99,7 @@ function Line({ item, open, onToggle, ...p }: Props & { item: MeetingItem; open:
       </tr>
       {open && (
         <tr className="bt-more"><td /><td colSpan={6}>
+          {rating?.confirmed && <p>Confirmed by {rating.by}.</p>}
           {rating && !rating.confirmed && <p>Corrected to <b>{word(rating.direction)}</b> by {rating.by}: {rating.reason}</p>}
           {rows.length > 0 && <Checks rows={rows} label={label} facts={p.facts} onOpenInFiling={p.onOpenInFiling} />}
           {!hidden && j && rows.length === 0 && <p className="pd-quiet">No rule of the policy checks this item.</p>}

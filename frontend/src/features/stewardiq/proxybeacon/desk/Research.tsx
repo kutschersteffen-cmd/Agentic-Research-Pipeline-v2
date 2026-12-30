@@ -1,7 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
-import { Icon } from "../../../../components/Icon";
 import { LoadError } from "../../../../components/LoadError";
 import { Modal } from "../../../../components/ui/Modal";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../../../lib/contextPanel";
@@ -13,20 +12,15 @@ import { policyKeys } from "../policies";
 import { factName, itemFacts, missingFacts, readBlind, reviewKeys, reviewsApi, writeBlind, type RatingIn } from "../reviews";
 import { SourceDocument } from "../SourceDocument";
 import { errorDetail, voteKeys, votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type TraceEntry } from "../votes";
-import { BallotItems, EarlierVersion, Unevaluated, type Judgement } from "./BallotItems";
-import { isAgainst } from "./format";
+import { EarlierVersion, Unevaluated } from "./Evaluate";
 import { Committees } from "./Committees";
 import { FactTable, Sources } from "./Facts";
 import { CorrectionForm, DIFFERS, newDraft, ratingOf, sentence, subjects, type Draft } from "./Rating";
 import "../../../../styles/ballot.css";
-import { BallotTable } from "./BallotTable";
+import { BallotTable, type Judgement } from "./BallotTable";
 import { FactCharts } from "./FactCharts";
-import { FactSheet } from "./FactSheet";
-import { CompanyLine, Findings, KeyFigures, Memo, Summary } from "./ResearchTop";
+import { CompanyLine, Findings, Memo } from "./ResearchTop";
 import { useViewed, useViewedJudgements } from "./viewed";
-
-const NEXT = (window as unknown as { __next?: boolean }).__next === true; // prototype switch: today or without boxes
-const CHARTS = (window as unknown as { __charts?: boolean }).__charts === true; // the figures as charts instead of lists
 
 /** `#/proxybeacon/research?meeting=<id>`: one meeting with the research of the filings and the ballot items with the engine's trace.
  * Without a meeting, the newest researched one opens. */
@@ -168,37 +162,29 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   const p = profile.data;
   const rated = data.items.filter((i) => ratings[i.item_id]).length;
   const allVisible = !blind || rated === data.items.length;
-  const counts = data.items.map((i) => ({ i, final: ratings[i.item_id]?.direction ?? judgement(i)?.direction ?? null }));
-  const against = counts.filter((c) => isAgainst(c.final)).length;
-  const open = counts.filter((c) => c.final === "refer" || c.final === null).length;
   const openItem = (i: MeetingItem) => { setPanel({ kind: "item", itemId: i.item_id }); setFactId(null); showPanel("facts"); };
 
   return (
     <div className="dk-page dk-research">
       <CompanyLine
-        profile={p} meetingId={meetingId} canWrite={canWrite} memoAllowed={allVisible} memoOpen={memo}
-        onMemo={() => setMemo(!memo)} onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
+        profile={p} meetingId={meetingId} canWrite={canWrite} memoAllowed={allVisible}
+        onMemo={() => setMemo(true)} onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
       />
-      {CHARTS ? <FactCharts key={p.company} profile={p} meetingId={meetingId} canWrite={canWrite} traces={allVisible ? data.items.flatMap((i) => judgement(i)?.trace ?? []) : []} />
-        : NEXT ? <FactSheet profile={p} meetingId={meetingId} canWrite={canWrite} /> : <><KeyFigures profile={p} /><Summary profile={p} meetingId={meetingId} canWrite={canWrite} /></>}
-      {memo && allVisible && <Memo meetingId={meetingId} version={viewed.isHouse ? null : viewed.policy?.version ?? null} onClose={() => setMemo(false)} />}
+      <FactCharts profile={p} meetingId={meetingId} canWrite={canWrite} traces={allVisible ? data.items.flatMap((i) => judgement(i)?.trace ?? []) : []} />
+      {memo && allVisible && <Memo meetingId={meetingId} version={viewed.isHouse ? null : viewed.policy?.version ?? null} company={p.company} onClose={() => setMemo(false)} />}
       <Findings profile={p} names={names} />
-      <section className="dk-ballot" aria-label="Ballot items and rules engine trace">
-        <div className={NEXT ? "dk-head bt-head" : "dk-head"}>
-          <h2>{!NEXT && <Icon name="Rule" />}{NEXT ? "Ballot" : "Ballot items and rules engine trace"} <span className="dk-count">{data.items.length}</span></h2>
+      <section className="dk-ballot" aria-label="Ballot">
+        <div className="dk-head bt-head">
+          <h2>Ballot <span className="dk-count">{data.items.length}</span></h2>
           <span className="dk-policy-line">
             <label className="pd-blind"><input type="checkbox" checked={blind} onChange={(e) => { setBlind(e.target.checked); writeBlind(e.target.checked); }} /> Hide the recommendation until I have rated</label>
             <span className="pd-quiet">Policy: <b>{viewed.name}</b></span>
           </span>
         </div>
-        {(!NEXT || !viewed.isHouse) && <p className="pd-quiet dk-counts">
-          {rated} of {data.items.length} rated{!NEXT && allVisible && <>, {against} against, {open} open</>}.
-          {!viewed.isHouse && <> Switch to the house policy to decide.</>} ARP sends no votes; a rating only improves the research and the policy.
-        </p>}
+        {!viewed.isHouse && <p className="pd-quiet">Switch to the house policy to decide.</p>}
         {failed && <p className="error-text" role="alert">{sentence(failed)}</p>}
         {viewed.isHouse && viewed.policy && !data.frozen_at && <EarlierVersion items={data.items} version={viewed.policy.version} meetingId={meetingId} canWrite={canWrite} />}
         <Unevaluated open={data.items.filter((i) => !judgement(i)).length} all={data.items.length} meetingId={meetingId} canWrite={canWrite} />
-        {NEXT ? (
         <BallotTable
           rated={`${rated} of ${data.items.length} rated. ARP sends no votes.`}
           items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind}
@@ -209,17 +195,6 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
           onDetails={openItem}
           onOpenInFiling={(f) => { setFactId(f.fact_id); const it = data.items.find((x) => x.recommendation?.trace.some((t) => t.fact_ids.includes(f.fact_id))); if (it) setPanel({ kind: "item", itemId: it.item_id, opensOn: "document" }); showPanel("document"); }}
         />
-        ) : (
-        <BallotItems
-          ticker={p.ticker ?? ""} items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind}
-          canWrite={canWrite} decidable={viewed.isHouse} busy={busy}
-          onDecide={decide}
-          onConfirm={(i, direction) => void run(i, () => rate.mutateAsync({ item: i.item_id, body: { direction: direction as RatingIn["direction"] } }))}
-          onUndo={(i) => void run(i, () => withdraw.mutateAsync(i.item_id))}
-          onDetails={openItem}
-          onOpenInFiling={(f) => { setFactId(f.fact_id); const it = data.items.find((x) => x.recommendation?.trace.some((t) => t.fact_ids.includes(f.fact_id))); if (it) setPanel({ kind: "item", itemId: it.item_id, opensOn: "document" }); showPanel("document"); }}
-        />
-        )}
       </section>
       {deciding && (
         <Decide

@@ -1,17 +1,11 @@
-/* Research & Ballot without boxes: three plain lists of figures and the ballot as one table. */
-.fs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
-.scr-page.st-meridian .pd-page .fs h3 { padding-bottom: 8px; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
-.fs :is(dl, ul) { margin: 0; padding: 4px 0 0; list-style: none; }
+/* Research & Ballot: a filing with its date, and the ballot as one table. */
 .fs-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 4px 0; font-size: 14px; line-height: 20px; }
 .fs-row > :first-child { min-width: 0; color: var(--arp-ink2); }
 .fs-row > :last-child { flex: none; color: var(--arp-ink); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
 .fs-row > a:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
 .fs-row small { line-height: 1; margin-left: 8px; color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
-.fs-row dd[data-missing] { color: var(--arp-ink3); font-weight: 400; }
-.fs-row dd[data-warn] { color: var(--arp-amber); }
+.fs-later button { margin-left: 10px; }
 .fs-later[data-open] > :first-child { color: var(--arp-amber); }
-.fs ul .fs-row > :last-child:not(.fs-value) { color: var(--arp-ink2); font-weight: 400; }
-.scr-page.st-meridian .pd-page .fs-look { padding-top: 4px; font-size: 14px; }
 :root:root .fs-look .link-button { font-size: 14px; }
 
 .bt-head { border-bottom: 0; padding-bottom: 0; }
@@ -53,13 +47,9 @@
 .bt-checks th:nth-child(1) { width: 26%; } .bt-checks th:nth-child(2) { width: 32%; } .bt-checks th:nth-child(5) { width: 80px; }
 
 @container desk (max-width: 980px) {
-  .fs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .fs > :last-child { grid-column: 1 / -1; }
-  .fs ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
   .bt > thead th:nth-child(4), .bt-line > td:nth-child(4) { display: none; }
 }
 @container desk (max-width: 700px) {
-  .fs, .fs ul { grid-template-columns: minmax(0, 1fr); }
   .bt, .bt > tbody { display: block; }
   .bt > thead { display: none; }
   .bt > tbody > .bt-line { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 8px; padding: 12px 0; border-top: 1px solid var(--arp-line); }
@@ -103,7 +93,7 @@
 :root:root:root .fc-edit .wg-types button { height: auto; }
 .fc-filings > section { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; padding-top: 12px; border-top: 1px solid var(--arp-line); }
 .scr-page.st-meridian .pd-page .fc-filings h3 { font-size: 14px; }
-.fc-filings ul { display: contents; list-style: none; }
+.fc-filings ul { display: contents; margin: 0; padding: 0; list-style: none; }
 .fc-filings .fs-row { gap: 8px; }
 .fc-filings .fs-row > :last-child:not(.fs-value) { color: var(--arp-ink2); font-weight: 400; }
 .scr-page.st-meridian .pd-page .fc-filings .fs-look { margin: 0; font-size: 14px; }
@@ -113,3 +103,10 @@
   .fc-filings > section { display: block; }
   .fc-filings ul { display: block; margin: 0; padding: 4px 0; }
 }
+
+/* The research memo in its window (ResearchTop.tsx). */
+.modal-panel.modal-compact:has(.dk-memo) { width: min(640px, 100% - 32px); }
+.dk-memo { font-size: 14px; line-height: 1.5; }
+:root:root .dk-memo :is(h4, p) { margin: 0; }
+:root:root:root .dk-memo h4 { margin: 16px 0 4px; color: var(--arp-ink); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: normal; }
+.dk-memo [data-point] { padding: 2px 0; }

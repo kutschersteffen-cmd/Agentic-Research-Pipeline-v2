@@ -14,7 +14,7 @@ import { useChartStyle } from "../../voting/useChartStyle";
 import type { MeetingProfile } from "../deskApi";
 import type { TraceEntry } from "../votes";
 import { measured } from "./BallotTable";
-import { Filings } from "./FactSheet";
+import { Filings } from "./Filings";
 import { billions, millions, pct, signedPct, years } from "./format";
 
 // The figures of the filings as on the dashboards: key figures in a row, below them free-standing charts from the shared widget set.
@@ -120,11 +120,13 @@ export function FactCharts({ profile, meetingId, canWrite, traces }: { profile: 
   return (
     <div className="fc" style={paletteStyle(style.palette)}>
       <dl className="va-figures">
+        {series.length === 0 && <Key label="CEO pay" value={k.ceo_pay != null ? millions(k.ceo_pay) : null} hint={k.ceo_pay_change_pct != null ? signedPct(k.ceo_pay_change_pct) : null} />}
         <Key label="Chair and CEO" value={k.chair_ceo_combined == null ? null : k.chair_ceo_combined ? "Combined" : "Separate"} />
         <Key label="CEO pay to median employee" value={k.ceo_pay_ratio != null ? `${k.ceo_pay_ratio}:1` : null} />
         {f && <Key label={`Revenue ${f.fiscal_year ?? ""}`} value={f.revenue != null ? billions(f.revenue) : null} hint={f.revenue_change_pct != null ? `${signedPct(f.revenue_change_pct)} on the year` : null} />}
         {f && <Key label="Operating income" value={f.operating_income != null ? billions(f.operating_income) : null} />}
         {f && <Key label="Net income" value={f.net_income != null ? billions(f.net_income) : null} />}
+        {f && series.length === 0 && <Key label="Shareholder return, 1 year" value={f.tsr_pct != null ? pct(f.tsr_pct) : null} hint={f.peer_tsr_pct != null ? `peer group ${pct(f.peer_tsr_pct)}` : null} />}
       </dl>
       <div className="fc-charts">
         <WidgetFrame title={g.title} subtitle={k.auditor ? `Auditor: ${k.auditor.replace(/ LLP$/, "")}` : "Against the voting policy"} editing={g.editing} controls={<Buttons {...g} />}>
