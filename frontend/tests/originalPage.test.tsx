@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { API_BASE, api } from "../src/api/client";
+import { HtmlOriginal } from "../src/components/HtmlOriginal";
 import { OriginalLink, OriginalPage } from "../src/components/OriginalPage";
+import { SourceTab } from "../src/components/review/ItemPanel";
 import { SourcePanel } from "../src/components/SourcePanel";
 import { originalOf } from "../src/lib/originals";
 import { createQueryClient } from "../src/lib/queryClient";
+import type { ItemContext } from "../src/types";
 
 const name = (src: string) => {
   const of = originalOf(src);
@@ -94,4 +97,61 @@ it("the source panel finds the page of a report cited without one", async () => 
   place = () => json({ kind: "pdf", page: 6, pages: 10, found: true });
   show(<SourcePanel source={{ title: "r.pdf", src: api.documentRawUrl("ACME", "10-K", "r.pdf"), quote: "net zero by 2045" }} onClose={() => {}} />);
   expect(await screen.findByText("p. 6 / 10")).toBeTruthy();
+});
+
+describe("a filing laid out as pages", () => {
+  const load = (body: string, onEnlarge?: () => void) => {
+    show(<HtmlOriginal html="" onEnlarge={onEnlarge} />);
+    const doc = document.implementation.createHTMLDocument();
+    doc.body.innerHTML = body;
+    // jsdom lays nothing out: each page starts 1,000 px below the one before, and the frame stands at `top`
+    let top = 0;
+    const scrollTo = vi.fn((_: number, y: number) => { top = y; doc.dispatchEvent(new Event("scroll")); });
+    doc.querySelectorAll("[data-y]").forEach((e) => { e.getBoundingClientRect = () => ({ top: Number(e.getAttribute("data-y")) - top }) as DOMRect; });
+    Object.defineProperty(doc, "defaultView", { value: { innerHeight: 300, get scrollY() { return top; }, scrollTo } });
+    const frame = screen.getByTitle("Original filing");
+    Object.defineProperty(frame, "contentDocument", { value: doc });
+    fireEvent.load(frame);
+    return doc;
+  };
+  const PAGES = '<a id="page-1" data-y="0"></a><a id="page-2" data-y="1000"></a><mark id="quote" data-y="1500">q</mark><a id="page-3" data-y="2000"></a>';
+
+  it("opens at the quote, turns its pages and comes back to the passage", () => {
+    load(PAGES);
+    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("Page 3 of 3")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Next page" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "To the passage" }));
+    expect(screen.getByText("Page 2 of 3")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(screen.getByText("Page 1 of 3")).toBeTruthy();
+    expect(screen.queryByText(/Pictures are not stored/)).toBeNull();
+  });
+  it("puts a box in place of a picture that is not stored, says so, and can be enlarged", () => {
+    const enlarge = vi.fn();
+    const picture = load(`${PAGES}<img alt="tick" style="width:400px">`, enlarge).querySelector("img")!;
+    expect([picture.title, picture.getAttribute("style")]).toEqual(["tick", null]);
+    expect(screen.getByText(/Pictures are not stored/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Enlarge" }));
+    expect(enlarge).toHaveBeenCalledOnce();
+  });
+});
+
+it("the source panel shows a filing's own page first, and its stored text on demand", async () => {
+  place = () => json({ kind: "html", page: null, pages: 3, found: true });
+  const text = { run_id: "r", item_key: "k", doc_id: "d", doc_type: "10-K", page: null, pages: null, page_start: 0, page_text: "net zero by 2045", char_start: 0, char_end: 8 };
+  show(<SourcePanel source={{ title: "10-K", src: api.documentRawUrl("ACME", "10-K", "ar.htm"), quote: "net zero", text: text as never }} onClose={() => {}} />);
+  expect(await screen.findByTitle("Original filing")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Show text" }));
+  expect(screen.queryByTitle("Original filing")).toBeNull();
+});
+
+it("a value to review shows its filing beside the passage", async () => {
+  place = () => json({ kind: "html", page: null, pages: 3, found: true });
+  vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
+  const evidence = { doc_id: "d", doc_type: "10-K", company_id: "ACME", source_filename: "ar.htm", quote: "net zero by 2045", page: null };
+  show(<SourceTab runId="r" itemKey="k" ctx={{ evidence: [evidence], value: { value: 2045 } } as unknown as ItemContext} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Original" }));
+  expect(await screen.findByTitle("Original filing")).toBeTruthy();
 });
