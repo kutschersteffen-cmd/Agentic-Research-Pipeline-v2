@@ -29,10 +29,10 @@ export function CompaniesPage() {
   const groups = useCompanyGroups();
   const held = useQuery({ queryKey: ["portfolio-monitor", "held"], queryFn: heldIssuers, staleTime: 60_000 });
   const heldRows = (held.data?.issuers ?? []).map(fromIssuer);
-  const coverageRows = useGroupRows(groups.coverage);
+  const coverage = useGroupRows(groups.coverage);
   const groupId = params.get("group");
   const saved = groupId ? groups.saved.find((g) => g.group_id === groupId) ?? null : null;
-  const savedRows = useGroupRows(saved);
+  const inGroup = useGroupRows(saved);
 
   const asked = params.get("scope");
   const [typed, setTyped] = useState("");
@@ -70,9 +70,10 @@ export function CompaniesPage() {
   const total = list.data?.pages[0]?.total;
   const onServer = shown === "all";
   const loadedRows = onServer ? (list.data?.pages ?? []).flatMap((p) => p.rows.map(fromList)) : null;
-  const pool: CompanyRow[] = saved ? savedRows : scope === "held" ? heldRows : coverageRows;
+  const pool: CompanyRow[] = saved ? inGroup.rows : scope === "held" ? heldRows : coverage.rows;
+  const loading = onServer ? list.isPending : saved ? inGroup.pending : scope === "held" ? held.isPending : !groups.settled || coverage.pending;
   const rows = loadedRows ?? sortRows(filterRows(pool, { q: typed, country, nace }), sort);
-  const found = onServer ? total : rows.length;
+  const found = onServer ? total : loading ? undefined : rows.length;
   const countries = onServer ? list.data?.pages[list.data.pages.length - 1]?.countries ?? [] : [...new Set(pool.flatMap((r) => (r.country ? [r.country] : [])))].sort();
   const end = useNearEnd(() => void list.fetchNextPage(), onServer && list.hasNextPage && !list.isFetchingNextPage);
 
@@ -113,11 +114,13 @@ export function CompaniesPage() {
       </header>
       {saved && <p className="muted">{saved.name}</p>}
       {error && <LoadError what={onServer || shown === "held" ? "The companies" : "The company groups"} error={error} />}
-      {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && (
+      {!error && !loading && rows.length === 0 && (
         scope === "all" && !saved && !typed && !q && !nace && !country && !list.isPlaceholderData
           ? <EmptyCard title="No companies loaded yet" text="They come in with the files you load in Feeds."><a className="button-link btn-primary" href="#/feeds"><Icon name="Upload" />Open Feeds</a></EmptyCard>
           : <p className="muted">{typed || nace || country || saved || scope === "all" ? "No company matches." : EMPTY[scope]}</p>
       )}
+      {/* above the table, which keeps its height: under it a phone has the bar of the app */}
+      {!onServer && <HiddenRows hidden={pool.length - rows.length} unit={["company is", "companies are"]} onShowAll={() => { setTyped(""); setNace(null); setCountry(null); }} />}
       {rows.length > 0 && (
         <div className="scroll-box scroll-page">
           <table className="co-table co-list">
@@ -146,9 +149,8 @@ export function CompaniesPage() {
           <div ref={end} aria-hidden="true" />
         </div>
       )}
-      {!onServer && <HiddenRows hidden={pool.length - rows.length} unit={["company is", "companies are"]} onShowAll={() => { setTyped(""); setNace(null); setCountry(null); }} />}
       {onServer && list.isFetchingNextPage && <p className="muted loading" role="status">Loading more…</p>}
-      {onServer && list.isPending && !error && <RowsLoading rows={10} what="Loading…" compact />}
+      {loading && !error && <RowsLoading rows={10} what="Loading…" compact />}
     </div>
   );
 }
