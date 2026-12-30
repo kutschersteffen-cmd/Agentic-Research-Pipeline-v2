@@ -56,7 +56,7 @@ beforeEach(() => {
   calls = [];
   answers = {
     "GET /api/theme-builder/profiles": [{ name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SETTINGS }], "GET /api/theme-builder/studies": [],
-    "GET /api/theme-builder/themes": [], "GET /api/emerging-themes/radar": { periods: [], companies: [], themes: [] },
+    [`GET ${T}/stages`]: null, "GET /api/theme-builder/themes": [], "GET /api/emerging-themes/radar": { periods: [], companies: [], themes: [] },
     [`GET ${T}`]: theme(), "GET /api/theme-graph/t1/1": { nodes: NODES, edges: EDGES, entries: [] }, "GET /api/rd-lab/universe-sources": { sources: [{ source_id: "p1", name: "World", kind: "portfolio", company_count: 2 }] },
   };
   setMe({ user_id: "ana", display_name: "Ana", role: "analyst" } as never);
@@ -865,10 +865,15 @@ const RATING: CompanyRating = {
   source: { title: "Alpha report", page: 7, quote: "We make stacks", url: null },
 };
 
+type Entry = components["schemas"]["StageCompany"];
+const stopped = (company_id: string, stopped_at: NonNullable<Entry["stopped_at"]>, reason: NonNullable<Entry["reason"]>, detail: string | null = null): Entry => ({ company_id, name: company_id, stopped_at, reason, outcome: null, detail });
+const goes = (company_id: string, outcome: NonNullable<Entry["outcome"]>): Entry => ({ company_id, name: company_id, stopped_at: null, reason: null, outcome, detail: null });
+
 describe("step 5, Results", () => {
   const rows = [RATING, { ...RATING, company_id: "b", name: "Beta", rating: "Low" as const, source: null }, { ...RATING, company_id: "c", name: "Gamma", decision: "left_out" as const }];
   beforeEach(() => { answers[`GET ${T}`] = finished({ ratings: { rated: 2 } }); answers[`GET ${T}/ratings`] = rows;
     answers[`GET ${T}/run`] = { run_id: "r1", state: "finished", error: null, earlier: [], has_results: true, rows: [{ company_id: "d", name: "Delta", status: "no_report" }] };
+    answers[`GET ${T}/stages`] = { list_stored: true, scope: null, companies: [{ ...goes("a", "High"), name: "Alpha" }, { ...stopped("d", "report", "no_report", "ARP has no report of this company."), name: "Delta" }] };
   });
 
   it("shows the source, saves a correction with its reason, and undoes it", async () => {
@@ -878,7 +883,7 @@ describe("step 5, Results", () => {
     };
     open("#/rdLab/results/t1/1");
     expect(await screen.findByText("2 companies: 1 Pure play, 1 Minor. Left out: Gamma.")).toBeTruthy();
-    expect(await screen.findByText(/1 company is missing here because the last run found no report/)).toBeTruthy();
+    expect(await screen.findByText("1 not checked")).toBeTruthy();
     await press("Source for Alpha");
     expect(await screen.findByText("Alpha report, page 7")).toBeTruthy();
     await press("Correct rating");
@@ -1161,7 +1166,7 @@ describe("step 5, Results", () => {
     expect(isOff(await button("Submit ratings"))).toBe(true);
     expect(screen.getByText("1 assignment is still to decide.")).toBeTruthy();
     cleanup();
-    answers[`GET ${T}/ratings`] = [];
+    answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = null; // no run: there are no stages either
     open("#/rdLab/results/t1/1");
     expect(await screen.findByText("There is no finished run yet.")).toBeTruthy();
   });
@@ -1183,4 +1188,169 @@ it("gives a viewer nothing to change", async () => {
   await press(/Iridium/);
   await screen.findByText("Why ARP proposes it");
   for (const name of ["Approve", "Reject", "Submit theme"]) expect(screen.queryByRole("button", { name })).toBeNull();
+});
+
+describe("step 5, Results, how the list came about", () => {
+  /** The mixed run of the spec: 20 companies, 9 stop at the report, 5 at the search words, 2 at the theme check, 4 go on. */
+  const MIXED: Entry[] = [
+    ...[0, 1, 2, 3, 4, 5].map((i) => stopped(`nofile${i}`, "report", "no_report", "ARP has no report of this company.")),
+    stopped("nodoc1", "report", "no_usable_report", "The newest report is too old: Old Corp 10-K (2015-12-31)."), stopped("nodoc2", "report", "no_usable_report", "The run found no report it could use."),
+    stopped("boom", "report", "failed", "The PDF is damaged"),
+    ...[0, 1, 2, 3, 4].map((i) => stopped(`words${i}`, "words", "no_search_word", "No search word.")),
+    stopped("excl0", "theme", "not_in_theme", "Reads, but not the theme."), stopped("excl1", "theme", "not_in_theme", "Reads, but not the theme."),
+    goes("flag", "needs_person"), goes("pure", "High"), goes("minor0", "Low"), goes("minor1", "Low"),
+  ].sort((a, b) => a.company_id.localeCompare(b.company_id));
+  const rated = (id: string, over: Partial<CompanyRating>): CompanyRating => ({ ...RATING, company_id: id, name: id, ...over });
+  const RATED: CompanyRating[] = [
+    rated("pure", {}), rated("minor0", { rating: "Low" }), rated("minor1", { rating: "Low" }), rated("flag", { rating: "Low", decision: "open" }),
+    ...[0, 1, 2, 3, 4].map((i) => rated(`words${i}`, { rating: "None", not_read: "no_search_word", source: null })),
+    rated("excl0", { rating: "None", source: null }), rated("excl1", { rating: "None", source: null }),
+  ];
+  const RUN = { run_id: "r1", state: "finished", error: null, earlier: [], has_results: true, rows: [], company_reading: true, settings: { search_words: true, passages: 12, reported_revenue: true, company_reading: true } };
+  const stages = (companies: Entry[], over: object = {}) => ({ list_stored: true, scope: null, companies, ...over });
+  const section = async () => (await screen.findByRole("heading", { name: "How the list came about" })).closest("section")!;
+  const numbers = async () => [...(await section()).querySelectorAll(".tb-num")].map((e) => e.textContent);
+  const click = async (name: string | RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
+  beforeEach(() => {
+    answers[`GET ${T}`] = finished({ ratings: { rated: 11 } }); answers[`GET ${T}/ratings`] = RATED; answers[`GET ${T}/run`] = RUN; answers[`GET ${T}/stages`] = stages(MIXED);
+  });
+
+  it("says how many companies went into each stage and why the others stopped (AC-23, AC-24, AC-25, AC-26, AC-49)", async () => {
+    open("#/rdLab/results/t1/1");
+    expect(await numbers()).toEqual(["20 companies in the list", "11 have a usable report", "6 checked against the theme", "4 fit or may fit the theme"]);
+    const report = await screen.findByRole("button", { name: /9 not checked/ });
+    expect(report.textContent).toBe("9 not checkedNo report found: 6No usable current report: 2Reading failed: 1");
+    expect(screen.queryAllByRole("button", { name: /None dropped out/ }).length).toBe(0);
+    expect(screen.getByRole("button", { name: /Pure play/ }).textContent).toBe("1 Pure play");
+    expect(screen.getByRole("button", { name: /Minor/ }).textContent).toBe("2 Minor");
+    expect(screen.getByRole("button", { name: /Needs you/ }).textContent).toBe("1 Needs you");
+    expect(screen.queryByRole("button", { name: /Significant/ })).toBeNull();
+    expect(screen.queryByText(/pass your filters/)).toBeNull();
+  });
+  it("disables the button of a stage nobody stopped at (AC-26)", async () => {
+    answers[`GET ${T}/stages`] = stages(MIXED.filter((c) => c.stopped_at !== "words"));
+    open("#/rdLab/results/t1/1");
+    expect(isOff(await button("None dropped out"))).toBe(true);
+  });
+  it("lists the companies of a stage, and brings the ratings back (AC-27, AC-28, AC-29)", async () => {
+    open("#/rdLab/results/t1/1");
+    await click(/5 dropped out/);
+    expect(await screen.findByRole("heading", { name: "Search words: 5 dropped out" })).toBeTruthy();
+    const table = within(screen.getByRole("table", { name: "Companies" }));
+    expect(table.getAllByText("No search word in the report").length).toBe(5);
+    await click("Show all ratings");
+    expect(await screen.findByRole("group", { name: "Which companies" })).toBeTruthy();
+    await click(/9 not checked/);
+    expect(await screen.findByText("Nobody judged these companies. Upload a report under Companies, then run them again.")).toBeTruthy();
+    expect(within(screen.getByRole("table", { name: "Companies" })).getAllByRole("row").length).toBe(10);
+  });
+  it("shows the ratings of one outcome (AC-30)", async () => {
+    open("#/rdLab/results/t1/1");
+    await click(/Minor/);
+    expect(await screen.findByRole("heading", { name: "Minor: 2" })).toBeTruthy();
+    expect(within(screen.getByRole("table", { name: "Ratings" })).getAllByRole("row").length).toBe(3);
+  });
+  it("finds any company of the run and says where it stands (AC-31, AC-56)", async () => {
+    open("#/rdLab/results/t1/1");
+    fireEvent.change(await screen.findByLabelText("Find any company of the run"), { target: { value: "nofile3" } });
+    const row = within(await screen.findByRole("table", { name: "Companies of the run" })).getAllByRole("row")[1];
+    expect(row.textContent).toContain("Report");
+    expect(row.textContent).toContain("No report found");
+    fireEvent.change(screen.getByLabelText("Find any company of the run"), { target: { value: "pure" } });
+    await waitFor(() => expect(within(screen.getByRole("table", { name: "Companies of the run" })).getAllByRole("row")[1].textContent).toContain("In the themePure play"));
+  });
+  it("has the same numbers in a table (AC-32)", async () => {
+    open("#/rdLab/results/t1/1");
+    await click("Table");
+    const row = (await screen.findByRole("row", { name: /Search words/ })).querySelectorAll("td");
+    expect([...row].map((c) => c.textContent)).toEqual(["11", "5", "No search word in the report", "6"]);
+  });
+  it("shows the way of a company through the stages, with and without a rating (AC-33, AC-34)", async () => {
+    open("#/rdLab/results/t1/1");
+    await click(/9 not checked/);
+    await click("Details for nofile0");
+    expect(await screen.findByText("No report found", { selector: "h3" })).toBeTruthy();
+    expect(screen.getAllByText("ARP has no report of this company.").length).toBeGreaterThan(0);
+    await click("Show all ratings");
+    await click("Source for pure");
+    const way = await screen.findByText("Fits the theme: Pure play");
+    expect([...way.closest("ul")!.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Has a usable report", "Checked against the theme", "Fits the theme: Pure play"]);
+  });
+  it("shows the section instead of 'no finished run' when nobody has a rating (AC-35, AC-54)", async () => {
+    answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = stages(MIXED.filter((c) => c.stopped_at));
+    open("#/rdLab/results/t1/1");
+    expect((await numbers())[0]).toBe("16 companies in the list");
+    expect(screen.queryByText("There is no finished run yet.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Submit ratings" })).toBeNull();
+  });
+  it("shows no section while the run is under way, and names the missing reports of an old run (AC-36, AC-37)", async () => {
+    answers[`GET ${T}`] = finished({ run_status: "running" });
+    open("#/rdLab/results/t1/1");
+    await screen.findByText("Pure play", { selector: "strong" });
+    expect(screen.queryByRole("heading", { name: "How the list came about" })).toBeNull();
+    cleanup();
+    answers[`GET ${T}`] = finished({ ratings: { rated: 11 } }); answers[`GET ${T}/stages`] = stages(MIXED, { list_stored: false });
+    open("#/rdLab/results/t1/1");
+    expect(await screen.findByText("Companies without a report were not stored with this run, so they are missing here.")).toBeTruthy();
+  });
+  it("draws one dot per company, and one per several above 1,500 (AC-38, AC-39)", async () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => (i % 2 ? goes(`c${i}`, "Low") : stopped(`c${i}`, "report", "no_report")));
+    answers[`GET ${T}/stages`] = stages(many(1249));
+    open("#/rdLab/results/t1/1");
+    const first = (await section()).querySelector("svg.tb-dots")!;
+    expect(first.querySelectorAll("circle").length).toBe(1249);
+    expect(screen.getByText("One dot is one company.")).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}/stages`] = stages(many(5000));
+    open("#/rdLab/results/t1/1");
+    expect(await screen.findByText("One dot is 4 companies.")).toBeTruthy();
+  });
+  it("keeps the stage chosen when a second grey dot of it is clicked; only the button takes it back (AC-40)", async () => {
+    open("#/rdLab/results/t1/1");
+    const dots = (await section()).querySelectorAll("svg.tb-dots")[1].querySelectorAll("circle.tb-stop");
+    expect(dots.length).toBe(5);
+    fireEvent.click(dots[0]);
+    fireEvent.click(dots[1]);
+    expect((await screen.findByRole("button", { name: /5 dropped out/ })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("heading", { name: /Search words: 5 dropped out/ })).toBeTruthy();
+    await click(/5 dropped out/);
+    expect(screen.getByRole("button", { name: /5 dropped out/ }).getAttribute("aria-pressed")).toBe("false");
+  });
+  it("shows the error, not 'no finished run', when nobody has a rating and the stages cannot be read (AC-44)", async () => {
+    answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = new Refused(500, "The stages are not available.");
+    open("#/rdLab/results/t1/1");
+    expect(await screen.findByText("The stages are not available.")).toBeTruthy();
+    expect(screen.queryByText("There is no finished run yet.")).toBeNull();
+  });
+  it("draws at most 200 rows of a search over the whole run and says how many fit (AC-27)", async () => {
+    answers[`GET ${T}/stages`] = stages(Array.from({ length: 250 }, (_, i) => stopped(`c${i}`, "report", "no_report")));
+    open("#/rdLab/results/t1/1");
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Find any company of the run" }), { target: { value: "c" } });
+    const table = await screen.findByRole("table", { name: "Companies of the run" });
+    expect(within(table).getAllByRole("row").length).toBe(201);
+    expect(screen.getByText("The first 200 of 250 companies. Type more of the name to narrow the list.")).toBeTruthy();
+  });
+  it("offers no way back to the ratings when there are none (AC-35)", async () => {
+    answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = stages(MIXED.filter((c) => c.stopped_at));
+    open("#/rdLab/results/t1/1");
+    await click(/9 not checked/);
+    expect(await screen.findByRole("heading", { name: /Report: 9 not checked/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show all ratings" })).toBeNull();
+  });
+  it("says so when the stages cannot be read, and keeps the ratings (AC-44)", async () => {
+    answers[`GET ${T}/stages`] = new Refused(500, "The stages are not available.");
+    open("#/rdLab/results/t1/1");
+    expect(await screen.findByText("The stages are not available.")).toBeTruthy();
+    expect(screen.getByRole("table", { name: "Ratings" })).toBeTruthy();
+  });
+  it("counts the companies the filters left out, and names the settings (AC-48, AC-50, AC-53)", async () => {
+    const out = [0, 1, 2, 3, 4].map((i) => stopped(`cut${i}`, "filters", "sector", "You did not choose its sector."));
+    const scope = { regions: [], sectors: ["Industrials"], industry_codes: [], without_code: true, search_words: false, passages: 12, reported_revenue: null, company_reading: true, source_id: "p1", check_anyway: [], read_again: false, profile: "Narrow", study: null };
+    answers[`GET ${T}/stages`] = stages([...out, ...MIXED], { scope });
+    answers["GET /api/theme-builder/profiles"] = [{ name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SETTINGS }, { name: "Narrow", built_in: false, saved_at: "", saved_by: "ana", settings: { ...SETTINGS, sectors: ["Industrials"], search_words: false } }];
+    open("#/rdLab/results/t1/1");
+    expect((await numbers()).slice(0, 3)).toEqual(["25 companies in the list", "20 pass your filters", "11 have a usable report"]);
+    expect((await screen.findByRole("button", { name: /5 left out/ })).textContent).toBe("5 left outSector not chosen");
+    expect(await screen.findByText("Profile “Narrow”: all regions, sectors: Industrials, all industry codes, search words must match.", { exact: false })).toBeTruthy();
+  });
 });
