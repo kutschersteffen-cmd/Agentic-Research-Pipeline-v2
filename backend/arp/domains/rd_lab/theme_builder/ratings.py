@@ -8,7 +8,7 @@ is; from then on that stored list counts, so what the second person approves can
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from typing import Literal, get_args
 from urllib.parse import quote
 
@@ -183,11 +183,23 @@ def corrected(ratings: list[CompanyRating], workspace: ThemeWorkspace) -> list[C
     return rows
 
 
-def ratings_now(run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace) -> list[CompanyRating]:
-    """The submitted or approved list as it was submitted; before that, what the runs and the people say now."""
+def ratings_now(run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace, left_out: Collection[str] = ()) -> list[CompanyRating]:
+    """The submitted or approved list as it was submitted; before that, what the runs and the people say now, without the companies
+    in `left_out`: the ones an applied filter left out (spec theme-lab-run-settings)."""
     if workspace.submitted_ratings is not None:
         return [CompanyRating.model_validate(row) for row in workspace.submitted_ratings]
-    return corrected(rated_companies(run_store, runs), workspace) if runs else []
+    rows = corrected(rated_companies(run_store, runs), workspace) if runs else []
+    return [r for r in rows if r.company_id not in left_out]
+
+
+def ratings_before_filter(run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace) -> list[CompanyRating]:
+    """Every company with a rating, also the ones an applied filter left out. A submitted list has only the ones it was submitted with,
+    so the others come from the runs and the corrections."""
+    now = ratings_now(run_store, runs, workspace)
+    if workspace.submitted_ratings is None:
+        return now
+    submitted = {r.company_id for r in now}
+    return now + [r for r in corrected(rated_companies(run_store, runs), workspace) if r.company_id not in submitted]
 
 
 def workspace_of(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy) -> ThemeWorkspace:
@@ -221,11 +233,12 @@ def correct(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy, row: CompanyRat
 
 def submit_ratings(
     workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, run_store: RunStore, runs: list[RunManifest], user: str,
+    left_out: Collection[str] = (),
 ) -> None:
     if runs and runs[0].status in UNFINISHED:
         raise GovernanceError("The run is not finished, so the list is not complete.", 409)
     workspace = workspace_of(workspaces, taxonomy)  # read before the ratings: a correction in between makes this version stale
-    rows = ratings_now(run_store, runs, workspace)
+    rows = ratings_now(run_store, runs, workspace, left_out)
     still_open = sum(r.decision == "open" for r in rows)
     if still_open:
         raise GovernanceError(f"{still_open} unclear assignments are still to decide.", 409)

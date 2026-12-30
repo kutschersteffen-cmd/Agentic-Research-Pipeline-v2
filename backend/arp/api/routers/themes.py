@@ -85,6 +85,12 @@ class RunRequest(BaseModel):
             "the source `budget_exhausted`."
         ),
     )
+    search_words: bool = Field(
+        default=True, description="False: the model also reads a company whose reports hold none of the search words.")
+    passages: int | None = Field(
+        default=None, ge=1, le=50, description="Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.")
+    reported_revenue: bool | None = Field(
+        default=None, description="Whether reported revenue decides the exposure. Empty: the setting `theme_revenue_share_enabled`.")
     company_reading: bool = Field(
         default=False,
         description=(
@@ -106,6 +112,7 @@ async def start_theme_run(
     if req.company_reading and (req.deep_check_budget is not None or req.field_request_budget > 0):
         raise HTTPException(400, READING_WITH_BUDGET)
     settings = batch_settings(settings, req.batch)
+    reported_revenue = settings.theme_revenue_share_enabled if req.reported_revenue is None else req.reported_revenue
     if req.theme is not None:
         raise HTTPException(400, THEME_NOT_ALLOWED)
     if req.taxonomy_id is None:
@@ -149,10 +156,10 @@ async def start_theme_run(
             settings=settings,
             schema=schema,
             isic_model=indirect_model,
-            xbrl_store=XbrlStore(settings.xbrl_dir) if settings.theme_revenue_share_enabled else None,
+            xbrl_store=XbrlStore(settings.xbrl_dir) if reported_revenue else None,
             extract_enabled=False,  # the run's field-request budget asks for the rest
         )
-    elif settings.theme_revenue_share_enabled:
+    elif reported_revenue:
         revenue_resolver = RevenueResolverContext(
             catalogue_by_company={}, mappings=[], registry=registry, settings=settings, schema=schema,
             isic_model=indirect_model, xbrl_store=XbrlStore(settings.xbrl_dir), extract_enabled=False,
@@ -183,6 +190,9 @@ async def start_theme_run(
             deep_check_budget=req.deep_check_budget,
             field_request_budget=req.field_request_budget,
             company_reading=req.company_reading,
+            search_words=req.search_words,
+            passages=req.passages,
+            theme_revenue_share=reported_revenue,
         )
 
     run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store)

@@ -24358,9 +24358,21 @@
       "type": "array"
      },
      "company_reading": {
-      "default": true,
-      "description": "Also read revenue share, risks and opportunities: two more model calls for each company.",
-      "title": "Company Reading",
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Also read revenue share, risks and opportunities: two more model calls for each company. Null: the choice of the theme.",
+      "title": "Company Reading"
+     },
+     "retry": {
+      "default": false,
+      "description": "Read these companies again as the newest run did, not as the theme's settings say now.",
+      "title": "Retry",
       "type": "boolean"
      }
     },
@@ -24368,6 +24380,42 @@
      "company_ids"
     ],
     "title": "RunIn",
+    "type": "object"
+   },
+   "SaveSettingsIn": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "pattern": "^[^/\\\\]+$",
+      "title": "Name",
+      "type": "string"
+     },
+     "replace": {
+      "default": false,
+      "title": "Replace",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SaveSettingsIn",
+    "type": "object"
+   },
+   "SavedNameIn": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SavedNameIn",
     "type": "object"
    },
    "SendBackIn": {
@@ -24389,6 +24437,24 @@
      "reason"
     ],
     "title": "SendBackIn",
+    "type": "object"
+   },
+   "StudyOpened": {
+    "properties": {
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "taxonomy_id",
+     "version"
+    ],
+    "title": "StudyOpened",
     "type": "object"
    },
    "ActivityTrend": {
@@ -24763,6 +24829,32 @@
       "title": "Field Request Budget",
       "type": "integer"
      },
+     "passages": {
+      "anyOf": [
+       {
+        "maximum": 50.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.",
+      "title": "Passages"
+     },
+     "reported_revenue": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Whether reported revenue decides the exposure. Empty: the setting `theme_revenue_share_enabled`.",
+      "title": "Reported Revenue"
+     },
      "revenue_catalogue_path": {
       "anyOf": [
        {
@@ -24787,6 +24879,12 @@
       ],
       "description": "Exact released schema revision within this taxonomy version.",
       "title": "Schema Version"
+     },
+     "search_words": {
+      "default": true,
+      "description": "False: the model also reads a company whose reports hold none of the search words.",
+      "title": "Search Words",
+      "type": "boolean"
      },
      "taxonomy_id": {
       "anyOf": [
@@ -49977,6 +50075,29 @@
     "title": "Reading",
     "type": "object"
    },
+   "CodeCount": {
+    "properties": {
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "title",
+     "count"
+    ],
+    "title": "CodeCount",
+    "type": "object"
+   },
    "CompanyRow": {
     "properties": {
      "action": {
@@ -50046,6 +50167,34 @@
     "title": "CompanyRow",
     "type": "object"
    },
+   "LeftOut": {
+    "properties": {
+     "by": {
+      "enum": [
+       "region",
+       "sector",
+       "industry_code"
+      ],
+      "title": "By",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "by"
+    ],
+    "title": "LeftOut",
+    "type": "object"
+   },
    "RunRow": {
     "properties": {
      "company_id": {
@@ -50073,6 +50222,22 @@
        }
       ],
       "title": "Error"
+     },
+     "left_out_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "region",
+         "sector",
+         "industry_code"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Left Out By"
      },
      "name": {
       "title": "Name",
@@ -50127,6 +50292,34 @@
     "title": "RunRow",
     "type": "object"
    },
+   "RunSettingsUsed": {
+    "properties": {
+     "company_reading": {
+      "title": "Company Reading",
+      "type": "boolean"
+     },
+     "passages": {
+      "title": "Passages",
+      "type": "integer"
+     },
+     "reported_revenue": {
+      "title": "Reported Revenue",
+      "type": "boolean"
+     },
+     "search_words": {
+      "title": "Search Words",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "search_words",
+     "passages",
+     "reported_revenue",
+     "company_reading"
+    ],
+    "title": "RunSettingsUsed",
+    "type": "object"
+   },
    "RunView": {
     "properties": {
      "company_reading": {
@@ -50166,6 +50359,9 @@
       "title": "Run Id",
       "type": "string"
      },
+     "settings": {
+      "$ref": "#/components/schemas/RunSettingsUsed"
+     },
      "state": {
       "enum": [
        "running",
@@ -50185,19 +50381,50 @@
      "rows",
      "earlier",
      "has_results",
-     "company_reading"
+     "company_reading",
+     "settings"
     ],
     "title": "RunView",
     "type": "object"
    },
    "ThemeCompanies": {
     "properties": {
+     "activities": {
+      "title": "Activities",
+      "type": "integer"
+     },
+     "filters_changed": {
+      "title": "Filters Changed",
+      "type": "boolean"
+     },
+     "industry_codes": {
+      "items": {
+       "$ref": "#/components/schemas/CodeCount"
+      },
+      "title": "Industry Codes",
+      "type": "array"
+     },
+     "left_out": {
+      "items": {
+       "$ref": "#/components/schemas/LeftOut"
+      },
+      "title": "Left Out",
+      "type": "array"
+     },
+     "no_code": {
+      "title": "No Code",
+      "type": "integer"
+     },
      "regions": {
       "items": {
        "type": "string"
       },
       "title": "Regions",
       "type": "array"
+     },
+     "reported_revenue_default": {
+      "title": "Reported Revenue Default",
+      "type": "boolean"
      },
      "rows": {
       "items": {
@@ -50226,7 +50453,13 @@
      "total",
      "regions",
      "sectors",
-     "rows"
+     "rows",
+     "left_out",
+     "industry_codes",
+     "no_code",
+     "activities",
+     "reported_revenue_default",
+     "filters_changed"
     ],
     "title": "ThemeCompanies",
     "type": "object"
@@ -51071,6 +51304,124 @@
     "title": "ReadingSource",
     "type": "object"
    },
+   "ThemeProfile": {
+    "properties": {
+     "built_in": {
+      "default": false,
+      "title": "Built In",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "saved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved At"
+     },
+     "saved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved By"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/RunSettings"
+     }
+    },
+    "required": [
+     "name",
+     "settings"
+    ],
+    "title": "ThemeProfile",
+    "type": "object"
+   },
+   "ThemeStudy": {
+    "properties": {
+     "check_anyway": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Check Anyway",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile"
+     },
+     "saved_at": {
+      "title": "Saved At",
+      "type": "string"
+     },
+     "saved_by": {
+      "title": "Saved By",
+      "type": "string"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/RunSettings"
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "taxonomy_id": {
+      "title": "Taxonomy Id",
+      "type": "string"
+     },
+     "theme_name": {
+      "title": "Theme Name",
+      "type": "string"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "name",
+     "taxonomy_id",
+     "theme_name",
+     "version",
+     "source_id",
+     "settings",
+     "check_anyway",
+     "profile",
+     "saved_at",
+     "saved_by"
+    ],
+    "title": "ThemeStudy",
+    "type": "object"
+   },
    "BuildState": {
     "description": "The background step that proposes boxes for the graph.",
     "properties": {
@@ -51159,14 +51510,76 @@
     "type": "object"
    },
    "CompanyScope": {
-    "description": "Which companies a run checks. An empty list of regions or sectors means all of them.",
+    "description": "Which companies a run checks, and how. Spec theme-lab-run-settings.",
     "properties": {
+     "check_anyway": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Check Anyway",
+      "type": "array"
+     },
+     "company_reading": {
+      "default": true,
+      "title": "Company Reading",
+      "type": "boolean"
+     },
+     "industry_codes": {
+      "items": {
+       "pattern": "^\\d{2}$",
+       "type": "string"
+      },
+      "title": "Industry Codes",
+      "type": "array"
+     },
+     "passages": {
+      "default": 12,
+      "enum": [
+       6,
+       12,
+       24
+      ],
+      "title": "Passages",
+      "type": "integer"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile"
+     },
+     "read_again": {
+      "default": false,
+      "title": "Read Again",
+      "type": "boolean"
+     },
      "regions": {
       "items": {
        "type": "string"
       },
       "title": "Regions",
       "type": "array"
+     },
+     "reported_revenue": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reported Revenue"
+     },
+     "search_words": {
+      "default": true,
+      "title": "Search Words",
+      "type": "boolean"
      },
      "sectors": {
       "items": {
@@ -51185,9 +51598,90 @@
        }
       ],
       "title": "Source Id"
+     },
+     "study": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Study"
+     },
+     "without_code": {
+      "default": true,
+      "title": "Without Code",
+      "type": "boolean"
      }
     },
     "title": "CompanyScope",
+    "type": "object"
+   },
+   "RunSettings": {
+    "description": "What a profile keeps: which companies a run reads and how it reads them. An empty list of regions, sectors or codes means all of them.",
+    "properties": {
+     "company_reading": {
+      "default": true,
+      "title": "Company Reading",
+      "type": "boolean"
+     },
+     "industry_codes": {
+      "items": {
+       "pattern": "^\\d{2}$",
+       "type": "string"
+      },
+      "title": "Industry Codes",
+      "type": "array"
+     },
+     "passages": {
+      "default": 12,
+      "enum": [
+       6,
+       12,
+       24
+      ],
+      "title": "Passages",
+      "type": "integer"
+     },
+     "regions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Regions",
+      "type": "array"
+     },
+     "reported_revenue": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reported Revenue"
+     },
+     "search_words": {
+      "default": true,
+      "title": "Search Words",
+      "type": "boolean"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "without_code": {
+      "default": true,
+      "title": "Without Code",
+      "type": "boolean"
+     }
+    },
+    "title": "RunSettings",
     "type": "object"
    },
    "CodeIn": {
@@ -130640,6 +131134,56 @@
     ]
    }
   },
+  "/api/theme-builder/profiles": {
+   "get": {
+    "operationId": "profiles_api_theme_builder_profiles_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ThemeProfile"
+         },
+         "title": "Response Profiles Api Theme Builder Profiles Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Profiles",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/studies": {
+   "get": {
+    "operationId": "studies_api_theme_builder_studies_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ThemeStudy"
+         },
+         "title": "Response Studies Api Theme Builder Studies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Studies",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
   "/api/theme-builder/themes": {
    "get": {
     "operationId": "themes_api_theme_builder_themes_get",
@@ -131094,6 +131638,58 @@
      }
     },
     "summary": "Choose Companies",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/companies/apply": {
+   "post": {
+    "description": "Keeps the list the saved filters give, without a run: from now on Results shows the companies that pass.",
+    "operationId": "apply_filters_api_theme_builder_themes__taxonomy_id___version__companies_apply_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeCompanies"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Apply Filters",
     "tags": [
      "theme-builder"
     ]
@@ -131709,7 +132305,7 @@
     ]
    },
    "post": {
-    "description": "Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish.",
+    "description": "Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish. Without `retry`\nthe list the filters give is kept, so Results shows the companies that pass.",
     "operationId": "start_run_api_theme_builder_themes__taxonomy_id___version__run_post",
     "parameters": [
      {
@@ -131764,6 +132360,130 @@
      }
     },
     "summary": "Start Run",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/save-profile": {
+   "post": {
+    "description": "Saves the settings of this theme under a name. A taken name is a 409 unless `replace` is set.",
+    "operationId": "save_profile_api_theme_builder_themes__taxonomy_id___version__save_profile_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveSettingsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeProfile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Profile",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/save-study": {
+   "post": {
+    "description": "Saves this theme with its index and settings under a name, to load again for the next quarter.",
+    "operationId": "save_study_api_theme_builder_themes__taxonomy_id___version__save_study_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveSettingsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeStudy"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Study",
     "tags": [
      "theme-builder"
     ]
@@ -132094,6 +132814,68 @@
     ]
    }
   },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/use-profile": {
+   "post": {
+    "description": "Puts the settings of a saved profile on this theme; its index and the companies to check anyway stay.",
+    "operationId": "use_profile_api_theme_builder_themes__taxonomy_id___version__use_profile_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SavedNameIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeCompanies"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Use Profile",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/versions": {
    "post": {
     "operationId": "start_version_api_theme_builder_themes__taxonomy_id___version__versions_post",
@@ -132150,6 +132932,48 @@
      }
     },
     "summary": "Start Version",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/use-study": {
+   "post": {
+    "description": "Puts a study's index and settings on the newest approved version of its theme.",
+    "operationId": "use_study_api_theme_builder_use_study_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SavedNameIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StudyOpened"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Use Study",
     "tags": [
      "theme-builder"
     ]

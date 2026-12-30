@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from arp.db.json_document_repo import JsonDocumentRepo
 
@@ -39,12 +39,30 @@ class SignOff(BaseModel):
     reason: str | None = None  # why it was sent back
 
 
-class CompanyScope(BaseModel):
-    """Which companies a run checks. An empty list of regions or sectors means all of them."""
+Division = Annotated[str, StringConstraints(pattern=r"^\d{2}$")]  # a NACE Rev. 2.1 division, the first two digits of a code
 
-    source_id: str | None = None
+
+class RunSettings(BaseModel):
+    """What a profile keeps: which companies a run reads and how it reads them. An empty list of regions, sectors or codes means all of them."""
+
     regions: list[str] = Field(default_factory=list)
     sectors: list[str] = Field(default_factory=list)
+    industry_codes: list[Division] = Field(default_factory=list)
+    without_code: bool = True  # with a filter on codes, companies without a code pass
+    search_words: bool = True  # false: the model also reads companies whose report holds none of the search words
+    passages: Literal[6, 12, 24] = 12  # passages the model gets per activity
+    reported_revenue: bool | None = None  # null: the setting `theme_revenue_share_enabled`
+    company_reading: bool = True  # also read revenue share, risks and opportunities
+
+
+class CompanyScope(RunSettings):
+    """Which companies a run checks, and how. Spec theme-lab-run-settings."""
+
+    source_id: str | None = None
+    check_anyway: list[str] = Field(default_factory=list)  # these pass the filters for region, sector and code
+    read_again: bool = False  # companies with a rating are read again even without a new filing
+    profile: str | None = None  # the name of the profile that was used or saved last
+    study: str | None = None
 
 
 class BuilderRecord(BaseModel):

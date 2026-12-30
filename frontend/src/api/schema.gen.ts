@@ -14934,6 +14934,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profiles */
+        get: operations["profiles_api_theme_builder_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Studies */
+        get: operations["studies_api_theme_builder_studies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes": {
         parameters: {
             query?: never;
@@ -15042,6 +15076,26 @@ export interface paths {
         /** Choose Companies */
         put: operations["choose_companies_api_theme_builder_themes__taxonomy_id___version__companies_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/companies/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Filters
+         * @description Keeps the list the saved filters give, without a run: from now on Results shows the companies that pass.
+         */
+        post: operations["apply_filters_api_theme_builder_themes__taxonomy_id___version__companies_apply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15223,9 +15277,50 @@ export interface paths {
         put?: never;
         /**
          * Start Run
-         * @description Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish.
+         * @description Reads the filings of these companies: ones from the chosen list, or ones an earlier run could not finish. Without `retry`
+         *     the list the filters give is kept, so Results shows the companies that pass.
          */
         post: operations["start_run_api_theme_builder_themes__taxonomy_id___version__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/save-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Profile
+         * @description Saves the settings of this theme under a name. A taken name is a 409 unless `replace` is set.
+         */
+        post: operations["save_profile_api_theme_builder_themes__taxonomy_id___version__save_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/save-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Study
+         * @description Saves this theme with its index and settings under a name, to load again for the next quarter.
+         */
+        post: operations["save_study_api_theme_builder_themes__taxonomy_id___version__save_study_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15327,6 +15422,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/use-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Profile
+         * @description Puts the settings of a saved profile on this theme; its index and the companies to check anyway stay.
+         */
+        post: operations["use_profile_api_theme_builder_themes__taxonomy_id___version__use_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/versions": {
         parameters: {
             query?: never;
@@ -15338,6 +15453,26 @@ export interface paths {
         put?: never;
         /** Start Version */
         post: operations["start_version_api_theme_builder_themes__taxonomy_id___version__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/use-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Study
+         * @description Puts a study's index and settings on the newest approved version of its theme.
+         */
+        post: operations["use_study_api_theme_builder_use_study_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24482,10 +24617,30 @@ export interface components {
             company_ids: string[];
             /**
              * Company Reading
-             * @description Also read revenue share, risks and opportunities: two more model calls for each company.
-             * @default true
+             * @description Also read revenue share, risks and opportunities: two more model calls for each company. Null: the choice of the theme.
              */
-            company_reading: boolean;
+            company_reading?: boolean | null;
+            /**
+             * Retry
+             * @description Read these companies again as the newest run did, not as the theme's settings say now.
+             * @default false
+             */
+            retry: boolean;
+        };
+        /** SaveSettingsIn */
+        SaveSettingsIn: {
+            /** Name */
+            name: string;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+        };
+        /** SavedNameIn */
+        SavedNameIn: {
+            /** Name */
+            name: string;
         };
         /** SendBackIn */
         SendBackIn: {
@@ -24493,6 +24648,13 @@ export interface components {
             reason: string;
             /** Submission */
             submission: string;
+        };
+        /** StudyOpened */
+        StudyOpened: {
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Version */
+            version: number;
         };
         /** ActivityTrend */
         ActivityTrend: {
@@ -24653,6 +24815,16 @@ export interface components {
              */
             field_request_budget: number;
             /**
+             * Passages
+             * @description Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.
+             */
+            passages?: number | null;
+            /**
+             * Reported Revenue
+             * @description Whether reported revenue decides the exposure. Empty: the setting `theme_revenue_share_enabled`.
+             */
+            reported_revenue?: boolean | null;
+            /**
              * Revenue Catalogue Path
              * @description Server-side path to a structured revenue/capex catalogue CSV.
              */
@@ -24662,6 +24834,12 @@ export interface components {
              * @description Exact released schema revision within this taxonomy version.
              */
             schema_version?: number | null;
+            /**
+             * Search Words
+             * @description False: the model also reads a company whose reports hold none of the search words.
+             * @default true
+             */
+            search_words: boolean;
             /**
              * Taxonomy Id
              * @description The saved taxonomy to run; its version's schema must be released.
@@ -33474,6 +33652,15 @@ export interface components {
              */
             why: string;
         };
+        /** CodeCount */
+        CodeCount: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Title */
+            title: string;
+        };
         /** CompanyRow */
         CompanyRow: {
             /**
@@ -33497,6 +33684,18 @@ export interface components {
             /** Sector */
             sector: string | null;
         };
+        /** LeftOut */
+        LeftOut: {
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "region" | "sector" | "industry_code";
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+        };
         /** RunRow */
         RunRow: {
             /** Company Id */
@@ -33505,6 +33704,8 @@ export interface components {
             confidence?: number | null;
             /** Error */
             error?: string | null;
+            /** Left Out By */
+            left_out_by?: ("region" | "sector" | "industry_code") | null;
             /** Name */
             name: string;
             /** Not Read */
@@ -33516,6 +33717,17 @@ export interface components {
              * @enum {string}
              */
             status: "done" | "unclear" | "belongs" | "left_out" | "no_report" | "failed" | "waiting" | "stopped";
+        };
+        /** RunSettingsUsed */
+        RunSettingsUsed: {
+            /** Company Reading */
+            company_reading: boolean;
+            /** Passages */
+            passages: number;
+            /** Reported Revenue */
+            reported_revenue: boolean;
+            /** Search Words */
+            search_words: boolean;
         };
         /** RunView */
         RunView: {
@@ -33531,6 +33743,7 @@ export interface components {
             rows: components["schemas"]["RunRow"][];
             /** Run Id */
             run_id: string;
+            settings: components["schemas"]["RunSettingsUsed"];
             /**
              * State
              * @enum {string}
@@ -33539,8 +33752,20 @@ export interface components {
         };
         /** ThemeCompanies */
         ThemeCompanies: {
+            /** Activities */
+            activities: number;
+            /** Filters Changed */
+            filters_changed: boolean;
+            /** Industry Codes */
+            industry_codes: components["schemas"]["CodeCount"][];
+            /** Left Out */
+            left_out: components["schemas"]["LeftOut"][];
+            /** No Code */
+            no_code: number;
             /** Regions */
             regions: string[];
+            /** Reported Revenue Default */
+            reported_revenue_default: boolean;
             /** Rows */
             rows: components["schemas"]["CompanyRow"][];
             scope: components["schemas"]["CompanyScope"];
@@ -33792,6 +34017,43 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /** ThemeProfile */
+        ThemeProfile: {
+            /**
+             * Built In
+             * @default false
+             */
+            built_in: boolean;
+            /** Name */
+            name: string;
+            /** Saved At */
+            saved_at?: string | null;
+            /** Saved By */
+            saved_by?: string | null;
+            settings: components["schemas"]["RunSettings"];
+        };
+        /** ThemeStudy */
+        ThemeStudy: {
+            /** Check Anyway */
+            check_anyway: string[];
+            /** Name */
+            name: string;
+            /** Profile */
+            profile: string | null;
+            /** Saved At */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+            settings: components["schemas"]["RunSettings"];
+            /** Source Id */
+            source_id: string;
+            /** Taxonomy Id */
+            taxonomy_id: string;
+            /** Theme Name */
+            theme_name: string;
+            /** Version */
+            version: number | null;
+        };
         /**
          * BuildState
          * @description The background step that proposes boxes for the graph.
@@ -33832,15 +34094,86 @@ export interface components {
         };
         /**
          * CompanyScope
-         * @description Which companies a run checks. An empty list of regions or sectors means all of them.
+         * @description Which companies a run checks, and how. Spec theme-lab-run-settings.
          */
         CompanyScope: {
+            /** Check Anyway */
+            check_anyway?: string[];
+            /**
+             * Company Reading
+             * @default true
+             */
+            company_reading: boolean;
+            /** Industry Codes */
+            industry_codes?: string[];
+            /**
+             * Passages
+             * @default 12
+             * @enum {integer}
+             */
+            passages: 6 | 12 | 24;
+            /** Profile */
+            profile?: string | null;
+            /**
+             * Read Again
+             * @default false
+             */
+            read_again: boolean;
             /** Regions */
             regions?: string[];
+            /** Reported Revenue */
+            reported_revenue?: boolean | null;
+            /**
+             * Search Words
+             * @default true
+             */
+            search_words: boolean;
             /** Sectors */
             sectors?: string[];
             /** Source Id */
             source_id?: string | null;
+            /** Study */
+            study?: string | null;
+            /**
+             * Without Code
+             * @default true
+             */
+            without_code: boolean;
+        };
+        /**
+         * RunSettings
+         * @description What a profile keeps: which companies a run reads and how it reads them. An empty list of regions, sectors or codes means all of them.
+         */
+        RunSettings: {
+            /**
+             * Company Reading
+             * @default true
+             */
+            company_reading: boolean;
+            /** Industry Codes */
+            industry_codes?: string[];
+            /**
+             * Passages
+             * @default 12
+             * @enum {integer}
+             */
+            passages: 6 | 12 | 24;
+            /** Regions */
+            regions?: string[];
+            /** Reported Revenue */
+            reported_revenue?: boolean | null;
+            /**
+             * Search Words
+             * @default true
+             */
+            search_words: boolean;
+            /** Sectors */
+            sectors?: string[];
+            /**
+             * Without Code
+             * @default true
+             */
+            without_code: boolean;
         };
         /** CodeIn */
         CodeIn: {
@@ -75138,6 +75471,46 @@ export interface operations {
             };
         };
     };
+    profiles_api_theme_builder_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeProfile"][];
+                };
+            };
+        };
+    };
+    studies_api_theme_builder_studies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeStudy"][];
+                };
+            };
+        };
+    };
     themes_api_theme_builder_themes_get: {
         parameters: {
             query?: never;
@@ -75412,6 +75785,38 @@ export interface operations {
                 "application/json": components["schemas"]["CompanyScope"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_filters_api_theme_builder_themes__taxonomy_id___version__companies_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -75812,6 +76217,78 @@ export interface operations {
             };
         };
     };
+    save_profile_api_theme_builder_themes__taxonomy_id___version__save_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_study_api_theme_builder_themes__taxonomy_id___version__save_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeStudy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     schema_api_theme_builder_themes__taxonomy_id___version__schema_get: {
         parameters: {
             query?: never;
@@ -76008,6 +76485,42 @@ export interface operations {
             };
         };
     };
+    use_profile_api_theme_builder_themes__taxonomy_id___version__use_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedNameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_version_api_theme_builder_themes__taxonomy_id___version__versions_post: {
         parameters: {
             query?: never;
@@ -76031,6 +76544,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_study_api_theme_builder_use_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedNameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOpened"];
                 };
             };
             /** @description Validation Error */

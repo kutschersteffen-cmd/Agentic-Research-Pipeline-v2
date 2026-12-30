@@ -67,7 +67,7 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       {list.data && scope && (
         <div className="tb-fields">
           <Field label="Index or portfolio">
-            <select value={scope.source_id ?? ""} disabled={!canEdit || choose.isPending} onChange={(e) => choose.mutate({ source_id: e.target.value || null, regions: [], sectors: [] })}>
+            <select value={scope.source_id ?? ""} disabled={!canEdit || choose.isPending} onChange={(e) => choose.mutate({ ...scope, source_id: e.target.value || null, regions: [], sectors: [] })}>
               <option value="">Choose one</option>
               {(sources.data ?? []).map((s) => <option key={s.source_id} value={s.source_id}>{s.name}{s.company_count != null ? ` (${count(s.company_count, "company", "companies")})` : ""}</option>)}
             </select>
