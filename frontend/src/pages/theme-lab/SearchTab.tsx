@@ -48,7 +48,7 @@ export function SearchTab({ theme }: TabProps) {
   const choosePreset = (search: Search) => { setMovedFrom(null); save(PRESETS[search]); };
   const settle = (patch: ScopeChange) => { setMovedFrom(list.data?.search ?? null); save(patch); };
   const why = kept?.text ?? (waiting ? "The ratings wait for approval. A new run can start after that." : running ? "A run is going." : !scope?.search_chosen && hasIndex ? "Choose one of the three searches first." : "");
-  const startOff = disabled || busy || !hasIndex || !scope?.search_chosen || !plan.data;
+  const startOff = disabled || busy || !hasIndex || !plan.data || (!applying && (!scope?.search_chosen || plan.data.scopes.all.length === 0));
   return (
     <StepPage
       title={PAGES[2][1]} theme={theme} question={QUESTION} intro="Choose one of three searches. Each says how ARP finds the companies, how the model reads them and what that costs."
@@ -56,7 +56,7 @@ export function SearchTab({ theme }: TabProps) {
         <span className="tl-startrow">
           {why && <span className="muted">{why}</span>}
           {kept?.toChanges && <a className="button-link" href={searchHref(ref, "changes")}>Go to Changes</a>}
-          <button type="button" disabled={startOff} aria-busy={busy} onClick={() => setDialog("start")}><Icon name={applying ? "Check" : "Start"} />{applying ? "Apply filters" : "Start run"}</button>
+          <button type="button" disabled={startOff} aria-busy={busy} onClick={() => (applying ? apply.mutate() : setDialog("start"))}><Icon name={applying ? "Check" : "Start"} />{applying ? "Apply filters" : "Start run"}</button>
         </span>
       )}
     >
@@ -71,7 +71,7 @@ export function SearchTab({ theme }: TabProps) {
           </div>
           {hasIndex
             ? <SearchColumns
-                list={list.data} scope={scope} numbers={numbersOf(list.data, coverage.data)} plan={plan.data} lastRun={runs.data?.[0]} disabled={disabled || busy} noSearchWord={noSearchWord}
+                list={list.data} scope={scope} numbers={numbersOf(list.data, coverage.data)} plan={plan.data} lastRun={runs.data?.[0]} disabled={disabled} noSearchWord={noSearchWord}
                 movedTo={movedFrom !== null && movedFrom !== list.data.search ? list.data.search : null}
                 onChoose={choosePreset} onChange={settle} onWords={() => setDialog("words")} />
             : <Note action={<a className="button-link" href={companiesHref(ref)}>Go to Companies</a>}>Choose an index or portfolio to see its companies.</Note>}

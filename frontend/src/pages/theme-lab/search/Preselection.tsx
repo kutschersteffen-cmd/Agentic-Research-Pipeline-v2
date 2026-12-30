@@ -83,7 +83,7 @@ export function Preselection({ list, scope, disabled, noSearchWord, onChange, on
                 {PLACES.map(([place, name, key]) => (
                   <label key={place} className="tl-switch-row">
                     <Switch label={name} on={scope.find_in.includes(place)} disabled={disabled} onChange={(on) => onChange({ find_in: PLACES.map(([p]) => p).filter((p) => (p === place ? on : scope.find_in.includes(p))) })} />
-                    <span>{name}</span><span className="tl-count">{list.found[key].toLocaleString("en-US")}</span>
+                    <span>{name}</span>{" "}<span className="tl-count">{list.found[key].toLocaleString("en-US")}</span>
                   </label>
                 ))}
                 <label className="tl-switch-row">

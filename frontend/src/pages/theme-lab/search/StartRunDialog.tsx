@@ -52,7 +52,7 @@ export function StartRunDialog({ list, scope, plan, ratings, disabled, pending, 
           {CHOICES.map(([id, name]) => (
             <label key={id} className="tl-choice">
               <input type="radio" name="reports-to-read" checked={choice === id} onChange={() => setChoice(id)} />
-              <span>{name}</span><span className="tl-count">{plan.scopes[id].length.toLocaleString("en-US")}</span>
+              <span>{name}</span>{" "}<span className="tl-count">{plan.scopes[id].length.toLocaleString("en-US")}</span>
             </label>
           ))}
         </fieldset>
