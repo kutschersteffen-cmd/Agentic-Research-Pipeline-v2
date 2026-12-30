@@ -5,10 +5,9 @@ import { Failure, Field } from "./parts";
 import { profileChanged, studyChanged } from "./settingsLogic";
 import { loadProfile, openStudy, refOf, saveSettings, useProfiles, useStudies, useThemeAction, type FullScope, type ThemeState } from "./themeApi";
 
-const CHANGED = "\u0000changed";
 const STANDARD = "Standard";
 
-/** The two selects above the settings: the study (theme, companies and profile) and the profile (the settings alone). A changed one stands on an extra option that does nothing. While something is saving the controls stay enabled and ignore a choice, so the keyboard focus stays where it is (`busy`). */
+/** The two selects above the settings: the study (theme, companies and profile) and the profile (the settings alone). A changed one stands on an extra option that does nothing; its value is its text, so a script reads the same as a person. While something is saving the controls stay enabled and ignore a choice, so the keyboard focus stays where it is (`busy`). */
 export function SavedSelects({ theme, scope, disabled, busy, onLoaded }: { theme: ThemeState; scope: FullScope; disabled: boolean; busy: boolean; onLoaded: () => void }) {
   const ref = refOf(theme);
   const profiles = useProfiles();
@@ -21,19 +20,21 @@ export function SavedSelects({ theme, scope, disabled, busy, onLoaded }: { theme
   const profileName = scope.profile ?? STANDARD;
   const profileChange = profileChanged(scope, profiles.data?.find((p) => p.name === profileName));
   const studyChange = studyChanged(scope, studies.data?.find((s) => s.name === scope.study));
+  const shownProfile = `${profileName} (changed)`;
+  const shownStudy = `${scope.study} (changed)`;
   return (
     <div className="tb-fields">
       <Field label="Study">
-        <select aria-label="Study" value={studyChange ? CHANGED : scope.study ?? ""} disabled={disabled} onChange={(e) => e.target.value !== CHANGED && e.target.value && !busy && !study.isPending && study.mutate(e.target.value)}>
+        <select aria-label="Study" value={studyChange ? shownStudy : scope.study ?? ""} disabled={disabled} onChange={(e) => e.target.value !== shownStudy && e.target.value && !busy && !study.isPending && study.mutate(e.target.value)}>
           <option value="" disabled={!!scope.study}>No study</option>
-          {studyChange && <option value={CHANGED}>{scope.study} (changed)</option>}
+          {studyChange && <option value={shownStudy}>{shownStudy}</option>}
           {(studies.data ?? []).map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
         </select>
         <small className="muted">Theme, companies and profile. Load it again every quarter.</small>
       </Field>
       <Field label="Profile">
-        <select aria-label="Profile" value={profileChange ? CHANGED : profileName} disabled={disabled} onChange={(e) => e.target.value !== CHANGED && !busy && !profile.isPending && profile.mutate(e.target.value)}>
-          {profileChange && <option value={CHANGED}>{profileName} (changed)</option>}
+        <select aria-label="Profile" value={profileChange ? shownProfile : profileName} disabled={disabled} onChange={(e) => e.target.value !== shownProfile && !busy && !profile.isPending && profile.mutate(e.target.value)}>
+          {profileChange && <option value={shownProfile}>{shownProfile}</option>}
           {(profiles.data ?? []).map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
         </select>
       </Field>
