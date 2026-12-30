@@ -214,7 +214,7 @@ def cmd_check(args) -> int:
 
     upgrade_head(args.dsn)
     with create_engine(args.dsn).connect() as conn:
-        if conn.execute(text("select count(*) from legacy_companies")).scalar():
+        if conn.execute(text("select count(*) from companies")).scalar():
             print("perf_budget: check needs an empty database", file=sys.stderr)
             return 2
     app = load_app(args.app)

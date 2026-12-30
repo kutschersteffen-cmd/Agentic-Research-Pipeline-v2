@@ -35,7 +35,7 @@ from arp.db import reads
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.table_versions import read_versions
 from arp.schemas.portfolio import NOT_A_COMPANY, DataPointObservation
-from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, as_run_companies, portfolio_directories
 
 SOURCES = ("sample", "portfolio")
 SAMPLE_PATH = Path(__file__).parent / "data" / "examples" / "sample_meetings.json"
@@ -196,6 +196,9 @@ def from_portfolio(
     before = _value_by_security_company(store.market_value_by_security(dates[-2]), held) if len(dates) > 1 else {}
     if held_isins_out is not None:
         held_isins_out.update(held_isins(store, latest, securities, resolutions))
+    known = [companies[company_id] for company_id in now if company_id in companies]
+    filed = {c.company_id: run.company_id for c, run in zip(known, as_run_companies(store, known, securities.values()), strict=True)}
+    isins = {held[s]: sec.isin for s, sec in sorted(securities.items(), reverse=True) if sec.isin and s in held}
     total = sum(now.values())
     observed: dict[str, dict] = defaultdict(dict)
     simulated: set[str] = set()
@@ -209,13 +212,15 @@ def from_portfolio(
     issuers = []
     for company_id, value in sorted(now.items(), key=lambda kv: -kv[1]):
         company = companies.get(company_id)
+        key = filed.get(company_id, company_id)  # `isin_<ISIN>` or an older id; the registry id of a company without one
         issuers.append(
             {
                 "issuer_id": company_id,
                 "name": company.name if company else company_id,
+                "identifier": isins.get(company_id, key) if key == company_id else key.removeprefix("isin_"),
                 "region": (company.country if company else None) or "unknown",
                 "sector": (company.sector if company else None) or "unknown",
-                "fields": {"score.clti": placeholder_clti(company_id), **observed[company_id]},
+                "fields": {"score.clti": placeholder_clti(key), **observed[company_id]},
                 "holding": {
                     # No benchmark here: the weight is the company's share of all house holdings.
                     "index_weight_pct": round(value / total * 100, 3) if total else None,
@@ -241,7 +246,7 @@ def from_portfolio(
 # works out the inputs' version first (the shared check below); nothing is stored, nothing is read from another
 # process. Owner decision 16 Nov 2026: build once, rebuild when a holdings, data or settings input changes.
 
-_VERSION_TABLES = ("holdings", "securities", "legacy_companies", "security_resolutions", "portfolios", "portfolio_observations")
+_VERSION_TABLES = ("holdings", "securities", "companies", "company_identifiers", "security_resolutions", "portfolios", "portfolio_observations")
 _SECTORS_SQL = "SELECT coalesce(sum(hashtextextended(r::text, 0)), 0) FROM app_documents r WHERE namespace = 'issuer_sectors'"
 
 

@@ -14,11 +14,9 @@ from arp.core.auth import Principal
 from arp.db.change_journal import RELEASE, recording
 from arp.db.companies import resolve
 from arp.db.models import IdScheme
-from arp.db.postgres_models import CompanyModel
 from arp.domains.data_hub.states import master_files
-from arp.domains.data_hub.states.companies import REGISTERED, CompanyFinder, Owner, read_registry
+from arp.domains.data_hub.states.companies import REGISTERED, read_registry
 from arp.domains.data_hub.states.held import KIND_OF_FEED, HeldSecurity, Snapshot, finder_for, master_of, securities_in
-from arp.domains.data_hub.states.matching import text_keys
 from arp.domains.data_hub.states.picture import Picture
 from arp.domains.data_hub.states.released_values import store_dataset
 from arp.domains.data_hub.states.store import Load, name_in_text, newest_day, state_date, state_name
@@ -53,13 +51,13 @@ def write_state(session: Session, picture: Picture, by: Principal, today: date) 
         snapshots = [*picture.after, *(s for s in picture.loaded if s not in picture.after)]
         finder = finder_for(session, snapshots, [])  # the Security Master of the state is in use now
         securities = securities_in(snapshots, finder)
-        companies = _known_companies(session, securities, finder)
+        companies = _known_companies(securities)
         for load in picture.loads:
             store.load_id = load.load_id
             if load.feed in KIND_OF_FEED:
                 _write_holdings(store, load, companies, by)
             elif load.feed == "esg":
-                _write_esg(session, store, load, _text_ids(securities, companies), finder)
+                _write_esg(session, store, load)
             elif load.feed == "dataset":
                 store_dataset(session, load)
         _link(session, companies, snapshots)
@@ -91,9 +89,7 @@ def _register_issuers(session: Session, issuers: list[dict], today: date) -> Non
         if len(owners) > 1 or (owners and all(registry.find(scheme, value) for scheme, value in ids)):
             continue
         name = issuer["name"] or issuer["issuer_id"]
-        found = resolve(session, ids, name=name, allow_create=True, attrs={"isic_code": issuer["sectors"].get("isic_code")})
-        if found.created and session.get(CompanyModel, issuer["issuer_id"]) is None:
-            session.add(CompanyModel(company_id=issuer["issuer_id"], name=name, **issuer["sectors"]))
+        resolve(session, ids, name=name, allow_create=True, attrs={"isic_code": issuer["sectors"].get("isic_code")})
 
 
 # --- holdings and ESG values ---
@@ -108,35 +104,25 @@ def _write_holdings(store: ReleaseStore, load: Load, companies: dict[str, KnownC
            principal=by, override_reason=BY_THE_HUB, idmap=IdentifierMapStore(store.dsn), companies=companies, always_write=True)  # fmt: skip
 
 
-def _write_esg(session: Session, store: ReleaseStore, load: Load, text_ids: dict[Owner, str], finder: CompanyFinder) -> None:
-    """Under the id the company's securities have."""
-    rows = [{**row, "company_id": text_ids.get(finder.registry.of_text_id(row["company_id"]), row["company_id"])} for row in load.kept_rows()]
-    ingest_esg(store, ValidatedEsg(rows=rows), provider=load.source_id, month=(load.as_of or "")[:7], source_ref=load.file_ref, session=session)
+def _write_esg(session: Session, store: ReleaseStore, load: Load) -> None:
+    ingest_esg(store, ValidatedEsg(rows=load.kept_rows()), provider=load.source_id, month=(load.as_of or "")[:7], source_ref=load.file_ref, session=session)
 
 
 # --- the company of every security ---
 
 
-def _known_companies(session: Session, securities: list[HeldSecurity], finder: CompanyFinder) -> dict[str, KnownCompany | None]:
+def _known_companies(securities: list[HeldSecurity]) -> dict[str, KnownCompany | None]:
     """By security id; None: it needs no company, or has none."""
     found: dict[str, KnownCompany | None] = {}
-    without_id: dict[str, UUID] = {}
     for security in securities:
-        owner, today = security.owner, finder.today.get(security.security_id)
+        owner = security.owner
         if owner is None or security.set_aside:
             found[security.security_id] = None
         elif owner.company_id is None:
             found[security.security_id] = KnownCompany(owner.issuer_id or "", None)
-        elif today and today.text_id in finder.registry.text_names and finder.registry.of_text_id(today.text_id) == owner:
-            found[security.security_id] = KnownCompany(today.text_id, owner.company_id)  # it keeps the id its observations are filed under
         else:
-            without_id[security.security_id] = owner.company_id
-    keys = text_keys(session, set(without_id.values()))
-    return found | {security_id: KnownCompany(keys[company_id], company_id) for security_id, company_id in without_id.items()}
-
-
-def _text_ids(securities: list[HeldSecurity], companies: dict[str, KnownCompany | None]) -> dict[Owner, str]:
-    return {s.owner: known.text_id for s in securities if s.owner and (known := companies[s.security_id])}
+            found[security.security_id] = KnownCompany(str(owner.company_id), owner.company_id)
+    return found
 
 
 _LINKED = "FROM unnest(CAST(:ids AS text[]), CAST(:keys AS text[]), CAST(:companies AS uuid[])) AS v(security_id, key, company_id)"
@@ -150,9 +136,8 @@ def _link(session: Session, companies: dict[str, KnownCompany | None], snapshots
     ids, keys, company_ids = (list(column) for column in zip(*linked, strict=True)) if linked else ([], [], [])
     values = {"ids": ids, "keys": keys, "companies": company_ids}
     session.execute(text(f"""
-        UPDATE securities s SET company_uuid = v.company_id, company_id = c.company_id {_LINKED}
-        LEFT JOIN legacy_companies c ON c.company_id = v.key
-        WHERE s.security_id = v.security_id AND (s.company_uuid, s.company_id) IS DISTINCT FROM (v.company_id, c.company_id)"""), values)
+        UPDATE securities s SET company_uuid = v.company_id, company_id = v.company_id::text {_LINKED}
+        WHERE s.security_id = v.security_id AND (s.company_uuid, s.company_id) IS DISTINCT FROM (v.company_id, v.company_id::text)"""), values)
     session.execute(text(f"""
         UPDATE security_resolutions r SET company_uuid = v.company_id, company_id = v.key, needs_review = false {_LINKED}
         WHERE r.security_id = v.security_id AND (r.company_uuid, r.company_id, r.needs_review) IS DISTINCT FROM (v.company_id, v.key, false)"""), values)

@@ -33,7 +33,7 @@ from arp.domains.stewardiq.portfolio_monitor.vega import to_vega_lite
 from arp.schemas.portfolio import AggregationResult, AggregationRow, AnalyticSpec, TrendPoint
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from seed_portfolio_monitor_f1 import F1_SQL, observations_sql  # noqa: E402
+from seed_portfolio_monitor_f1 import F1_SQL, C, observations_sql  # noqa: E402
 
 DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 needs_pg = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
@@ -111,34 +111,32 @@ def test_monitor_reads_climate_data_of_a_resolved_security_and_prefers_real_data
         with engine.begin() as conn:
             for sql in F1_SQL:
                 conn.execute(text(sql))
-            conn.execute(text("INSERT INTO legacy_companies (company_id, name, sector, country) VALUES"
-                              " ('gamma', 'GAMMA', 'Software', 'CA')"))
-            conn.execute(text("INSERT INTO security_resolutions (security_id, company_id, confidence, method, needs_review,"
-                              " resolved_at) VALUES ('C-EQ', 'gamma', 1.0, 'isin', false, '2026-09-30')"))
-            conn.execute(text(observations_sql(("gamma", "climate_evic_eur_m", 100), ("gamma", "climate_scope1_tco2e", 10000),
-                                               ("gamma", "climate_scope2_tco2e", 0), ("gamma", "climate_carbon_intensity", 7))))
-            conn.execute(text(observations_sql(("gamma", "climate_evic_eur_m", 1), ("gamma", "climate_carbon_intensity", 999),
+            conn.execute(text("UPDATE securities SET company_id = NULL, company_uuid = NULL WHERE security_id = 'C-EQ'"))
+            conn.execute(text("INSERT INTO security_resolutions (security_id, company_id, company_uuid, confidence, method, needs_review,"
+                              f" resolved_at) VALUES ('C-EQ', '{C}', '{C}', 1.0, 'isin', false, '2026-09-30')"))
+            conn.execute(text(observations_sql((C, "climate_evic_eur_m", 100), (C, "climate_scope1_tco2e", 10000),
+                                               (C, "climate_scope2_tco2e", 0), (C, "climate_carbon_intensity", 7))))
+            conn.execute(text(observations_sql((C, "climate_evic_eur_m", 1), (C, "climate_carbon_intensity", 999),
                                                source="simulated")))
         engine.dispose()
         m = compute_monitor(dsn, MonitorFilters())
     gamma = _by_name(m)["Gamma Soft"]
     assert (gamma.financed_emissions_ktco2e, gamma.waci_tco2e_per_eur_m) == (3.0, 7.0)  # 30 EUR m / 100 x 10,000 t
-    assert (gamma.sector, gamma.region) == ("Software", "CA")  # S5-04: the portfolio company list, not the registry's
-    assert _by_name(m)["Alpha Power"].sector == "Utilities"  # no entry there: the registry's
+    assert (gamma.sector, gamma.region) == ("Information Technology", "US")  # the registry's: there is no second company list
+    assert _by_name(m)["Alpha Power"].sector == "Utilities"
     assert m.kpis.financed_emissions_ktco2e == 113.0
 
 
 @needs_pg
 def test_monitor_combines_the_universe_keys_of_one_company_and_labels_simulated_data():  # review of R5
     """A company with two securities under two universe keys: emissions add up key by key, WACI is exposure-weighted
-    over the keys, simulated data is flagged, and the older list's second sector names read as GICS names."""
+    over the keys, simulated data is flagged, and second sector names read as GICS names."""
     with _database() as dsn:
         engine = create_engine(dsn, poolclass=pool.NullPool)
         with engine.begin() as conn:
             for sql in F1_SQL:
                 conn.execute(text(sql))
-            conn.execute(text("UPDATE legacy_companies SET sector = 'Telecommunications' WHERE company_id = 'alpha'"))
-            conn.execute(text("INSERT INTO legacy_companies (company_id, name) VALUES ('alpha2', 'Alpha Power 2')"))
+            conn.execute(text("UPDATE companies SET sector = 'Telecommunications' WHERE name = 'Alpha Power'"))
             conn.execute(text("UPDATE securities SET company_id = 'alpha2' WHERE security_id = 'A-BD'"))
             conn.execute(text(observations_sql(("alpha2", "climate_evic_eur_m", 100), ("alpha2", "climate_scope1_tco2e", 100000),
                                                ("alpha2", "climate_scope2_tco2e", 0), ("alpha2", "climate_carbon_intensity", 100),

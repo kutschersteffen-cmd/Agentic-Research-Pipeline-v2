@@ -36,7 +36,8 @@ const alert = (change: Partial<Alert>): Alert => ({
   rationale: "Emissions limit: P1 = 12500.0 gt 10000.0", triggered_at: "2026-10-02T00:00:00Z", ...change,
 });
 const WEIGHT = rule({ rule_id: "r2", name: "Weight limit", rule_type: "concentration_threshold", field_id: null, threshold_value: 0.5 });
-const HEAVY = alert({ alert_id: "a2", rule_id: "r2", scope_id: "alpha", portfolio_id: null, company_id: "alpha", company_name: "Alpha Power", observed_value: 0.5714, threshold_value: 0.5, breach_type: "holdings_caused" });
+const ALPHA = "00000000-0000-0000-0000-000000000001";
+const HEAVY = alert({ alert_id: "a2", rule_id: "r2", scope_id: ALPHA, portfolio_id: null, company_id: ALPHA, company_name: "Alpha Power", observed_value: 0.5714, threshold_value: 0.5, breach_type: "holdings_caused" });
 
 let rules: AlertRule[] = [];
 let alerts: Alert[] = [];

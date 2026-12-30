@@ -96,11 +96,13 @@ def test_no_llm_call_on_the_nace_path(built, tmp_path, pg):  # AC-11
         ))
         ie = result.matches[0].indirect_exposure
         assert (ie and ie.code_scheme) == EXPECTED_SCHEME[cid], cid
-    store = PostgresPortfolioStore(pg)
+    store = PostgresPortfolioStore(pg, IssuerSectorStore(pg))
     store.save_portfolio(Portfolio(portfolio_id="P", name="P"))
     for cid in NACE_IDS:
         store.save_company(_ref(cid))
         store.save_security(SecurityRef(security_id=f"s_{cid}", name=cid, asset_class="equity", currency="EUR", company_id=cid))
+    codes = ("nace_code", "nace_rev", "gics_code")
+    IssuerSectorStore(pg).replace({cid: {k: v for k, v in N[cid].items() if k in codes} for cid in NACE_IDS})
     store.save_snapshot("P", "2026-09-30", [
         Holding(holder_id="P", security_id=f"s_{c}", as_of_date="2026-09-30", market_value=1, market_value_eur=1) for c in NACE_IDS])
     asyncio.run(classify_unlinked(store, "P", "2026-09-30", model, stub))

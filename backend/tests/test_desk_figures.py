@@ -34,12 +34,10 @@ def call(desk, client):  # noqa: F811
 
 def _emits(dsn: str, company: str, tonnes: float) -> None:
     """The held company emits `tonnes` with an enterprise value of one million, so its financed emissions follow its value."""
-    key = f"u_{company[:8]}"
-    _sql(dsn, "INSERT INTO legacy_companies (company_id, name) VALUES (:k, :k)", k=key)
-    _sql(dsn, "UPDATE securities SET company_id = :k WHERE company_uuid = :u", k=key, u=company)
+    _sql(dsn, "UPDATE securities SET company_id = company_uuid::text WHERE company_uuid = :u", u=company)
     for field, value in {"climate_scope1_tco2e": tonnes, "climate_scope2_tco2e": 0, "climate_evic_eur_m": 1}.items():
-        _insert(dsn, "portfolio_observations", company_id=key, field_id=field, observed_at="2024-01-01", source="extracted", payload=(
-            f'{{"company_id": "{key}", "field_id": "{field}", "field_name": "{field}", "value": {value}, '
+        _insert(dsn, "portfolio_observations", company_id=company, field_id=field, observed_at="2024-01-01", source="extracted", payload=(
+            f'{{"company_id": "{company}", "field_id": "{field}", "field_name": "{field}", "value": {value}, '
             '"observed_at": "2024-01-01", "source": "extracted"}'))
 
 

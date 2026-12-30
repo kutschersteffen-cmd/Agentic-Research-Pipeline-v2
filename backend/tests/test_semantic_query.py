@@ -586,13 +586,13 @@ def test_each_group_shows_only_its_own_holdings(pg, client, engine, p1, as_user)
 
 
 def test_sectors_are_named_as_the_portfolio_pages_name_them(pg, client, engine, p1):
-    """The older company list decides, then the registry, which keeps "Tech" for companies of several GICS sectors."""
+    """The security master decides, then the registry."""
     from arp.db import models as m
     from arp.db.session import transaction
-    from arp.schemas.common import CompanyRef
+    from arp.storage.issuer_sectors import IssuerSectorStore
 
     a, b = p1
-    engine.save_company(CompanyRef(company_id="comp_a", name="A", sector="Communication Services", country="Germany"))
+    IssuerSectorStore(pg).replace({"comp_a": {"sector": "Communication Services"}})
     with transaction(pg) as s:
         s.get(m.Company, uuid.UUID(a)).sector = s.get(m.Company, uuid.UUID(b)).sector = "Tech"
         s.get(m.Company, uuid.UUID(a)).country = "DE"

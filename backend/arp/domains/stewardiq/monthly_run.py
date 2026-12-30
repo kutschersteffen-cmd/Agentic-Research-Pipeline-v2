@@ -72,7 +72,7 @@ def run_month(
     live = [a for a in list_alerts(store) if a.status in LIVE]
     held: dict[str, str] = {}
     sample = from_portfolio(store, as_of=obs_as_of, held_isins_out=held)
-    votes = vote_ledger_feed.ledger_rows_for_settings(settings, sample["issuers"], held)
+    votes = vote_ledger_feed.ledger_rows_for_settings(settings, held)
     for fields in (vote_ledger_feed.issuer_fields(votes), alerts_feed.issuer_fields(live)):
         for issuer in sample["issuers"]:
             issuer["fields"].update(fields.get(issuer["issuer_id"], {}))

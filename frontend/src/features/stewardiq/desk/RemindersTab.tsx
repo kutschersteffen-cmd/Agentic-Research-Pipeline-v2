@@ -16,6 +16,9 @@ type Row = Member & { key: string };
 const FIELDS = [["name", "Name", "text"], ["email", "E-mail", "email"], ["manager_name", "Line manager", "text"], ["manager_email", "E-mail of the line manager", "email"]] as const;
 const row = (m: Partial<Member>): Row => ({ name: "", email: "", manager_name: "", manager_email: "", ...m, key: crypto.randomUUID() });
 
+/** The form's answers as text, without the version that every save counts up. */
+const formOf = ({ version: _, ...answers }: { version: number }) => JSON.stringify(answers);
+
 function Form({ settings, leads }: { settings: S["ControlSettings"]; leads: string[] }) {
   const mayChange = useMe()?.role === "approver";
   const [on, setOn] = useState(settings.reminders_on);
@@ -23,11 +26,12 @@ function Form({ settings, leads }: { settings: S["ControlSettings"]; leads: stri
   // who leads something and is not set up yet stands below the stored people
   const [team, setTeam] = useState<Row[]>(() => [...settings.team, ...leads.filter((n) => !settings.team.some((m) => m.name.toLowerCase() === n.toLowerCase())).map((name) => ({ name }))].map(row));
   const save = useSaveControl();
+  const [savedAs, setSavedAs] = useState(""); // what the last save held: "Saved" stands only while the form still says the same
   const set = (key: string, field: keyof Member, value: string) => setTeam((all) => all.map((m) => (m.key === key ? { ...m, [field]: value } : m)));
   const complete = team.filter((m) => m.email.trim());
   const body = { version: settings.version, reminders_on: on, escalate_after: Number(after), team: complete.map(({ key: _, ...m }) => m) };
   return (
-    <form className="dk-add dk-reminders" onSubmit={(e) => { e.preventDefault(); save.mutate(body); }}>
+    <form className="dk-add dk-reminders" onSubmit={(e) => { e.preventDefault(); save.mutate(body, { onSuccess: () => setSavedAs(formOf(body)) }); }}>
       <div className="dk-row"><span>Reminders</span>
         <div className="dk-choice"><div><label><input type="checkbox" checked={on} disabled={!mayChange} onChange={(e) => setOn(e.target.checked)} />Send e-mails</label>{!mayChange && <small>An approver can change this.</small>}</div></div>
       </div>
@@ -53,7 +57,7 @@ function Form({ settings, leads }: { settings: S["ControlSettings"]; leads: stri
         {mayChange && <button type="button" className="wg-button" onClick={() => setTeam((all) => [...all, row({})])}><Icon name="Add" />Add person</button>}
       </section>
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
-      {mayChange && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>{save.isSuccess && <span className="muted" role="status">Saved</span>}</div>}
+      {mayChange && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>{save.isSuccess && savedAs === formOf(body) && <span className="muted" role="status">Saved</span>}</div>}
     </form>
   );
 }

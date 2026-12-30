@@ -22,6 +22,7 @@ from arp.stewardship import seed_demo as seed_demo_module
 from arp.stewardship.intake import IntakeReport, Rejection
 from arp.stewardship.seed_demo import MSCI_WORLD, seed_demo, select_companies
 from arp.stewardship.style import check, load_blocklist
+from tests.postgres_helpers import registry_id
 
 TABLES = (StwCompanyModel, StwEngagementModel, StwObjectiveModel, StwActivityModel, StwEventModel)
 
@@ -162,10 +163,10 @@ def test_other_seed_keeps_company_of_a_loaded_meeting(seeded, tmp_path, monkeypa
     (tmp_path / "apple.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
     load_npx(tmp_path, seeded)
     with transaction(seeded) as s:
-        assert s.scalars(select(VoteMeetingModel.company_id)).all() == ["isin_US0378331005"]
+        assert s.scalars(select(VoteMeetingModel.company_id)).all() == [registry_id(seeded, "isin_US0378331005")]
     seed_demo(seeded, n=20, seed=8)
     with transaction(seeded) as s:
-        assert s.scalars(select(VoteMeetingModel.company_id)).all() == ["isin_US0378331005"]
+        assert s.scalars(select(VoteMeetingModel.company_id)).all() == [registry_id(seeded, "isin_US0378331005")]
 
 
 def test_other_seed_refuses_when_other_source_rows_hang_on_demo_engagements(seeded, capsys):

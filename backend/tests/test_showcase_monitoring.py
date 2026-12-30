@@ -36,10 +36,11 @@ def env(tmp_path, pg):
 
 def test_clear_alerts_appends_one_status_change_per_live_alert(env):  # AC-54
     store, rule = env["store"], env["rule"]
-    before = store.list_alert_events("c1")
+    c1 = store.get_company("c1").company_id
+    before = store.list_alert_events(c1)
     r = env["client"].post(f"{RULES}/{rule.rule_id}/clear-alerts", json={"status": "false_positive", "reason": "wrong threshold"})
     assert (r.status_code, r.json()) == (200, {"cleared": 2})
-    events = store.list_alert_events("c1")
+    events = store.list_alert_events(c1)
     assert events[: len(before)] == before and len(events) == len(before) + 1
     transition = events[-1]["transition"]
     assert events[-1]["event_type"] == "status_changed"

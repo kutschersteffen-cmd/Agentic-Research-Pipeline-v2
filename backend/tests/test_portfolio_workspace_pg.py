@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from seed_portfolios_fixture_p import FIXTURE_P_SQL, A, holding_sql, observation_sql  # noqa: E402
 
 URL = "/api/portfolio"
+NEW = "00000000-0000-0000-0000-0000000000f0"  # a company a test adds
 STORED = Path(__file__).resolve().parents[2] / "frontend" / "tests" / "fixtures" / "portfolioFixtureP.json"
 VIEWER, ANALYST, MONITOR = "tv" * 12, "ta" * 12, "tm" * 12
 WIDGET = {"id": "w1", "title": "Weights", "group": "country", "measure": "weight", "show": "chart", "chart": "bar", "split_by": None, "width": 3}
@@ -71,7 +72,7 @@ def test_positions_of_a_portfolio_with_the_facts_of_each_company(client):  # AC-
     assert [(p["name"], p["market_value_eur"]) for p in (alpha, beta, cash)] == [
         ("Alpha Power", 100_000_000), ("Beta Steel", 50_000_000), ("Cash, funds and derivatives", 10_000_000)]  # fmt: skip
     assert alpha == {
-        "key": A, "company_id": A, "universe_keys": ["alpha"], "name": "Alpha Power", "sector": "Utilities", "country": "Germany",
+        "key": A, "company_id": A, "universe_keys": [A], "name": "Alpha Power", "sector": "Utilities", "country": "Germany",
         "region": "Europe ex UK", "market_value_eur": 100_000_000, "esg": 3, "esg_e": None, "esg_s": None, "esg_g": None, "controversy": 4,
         "norms_violation": False, "controversial_weapons": None, "transition_grade": "D", "coal": 0.1, "oil_gas": None,
         "tobacco": None, "weapons": None, "green": None, "intensity": 400, "financed_12": 100, "financed_3": 300,
@@ -122,22 +123,22 @@ def test_the_stored_file_the_browser_figures_are_tested_on_is_what_the_api_retur
 
 
 def test_a_value_observed_after_the_snapshot_does_not_count(client, pg):  # AC-13
-    run(pg, observation_sql("alpha", observed_at="2026-10-15", esg_score=9))
+    run(pg, observation_sql(A, observed_at="2026-10-15", esg_score=9))
     assert held(client, "P1")["Alpha Power"]["esg"] == 3
 
 
 def test_all_reads_facts_as_of_the_oldest_of_the_latest_snapshots(client, pg):  # AC-100
-    run(pg, holding_sql("P2", "2026-10-31", {"A-BD": 20}), observation_sql("alpha", observed_at="2026-10-15", esg_score=9))
+    run(pg, holding_sql("P2", "2026-10-31", {"A-BD": 20}), observation_sql(A, observed_at="2026-10-15", esg_score=9))
     assert positions(client, "all")["as_of"] == "2026-09-30"
     assert held(client, "all")["Alpha Power"]["esg"] == 3
     assert held(client, "P2")["Alpha Power"]["esg"] == 9
 
 
 def test_simulated_is_said_only_where_a_simulated_value_is_used(client, pg):  # AC-14
-    run(pg, "INSERT INTO legacy_companies (company_id, name) VALUES ('sim', 'Sim Corp')",
-        "INSERT INTO securities (security_id, name, asset_class, currency, company_id) VALUES ('S-EQ', 'S-EQ', 'equity', 'EUR', 'sim')",
-        holding_sql("P2", "2026-09-30", {"S-EQ": 1}), observation_sql("sim", source="simulated", esg_score=5),
-        observation_sql("alpha", source="simulated", esg_score=5))  # fmt: skip  # loses to Alpha's extracted value
+    run(pg, f"INSERT INTO companies (id, name) VALUES ('{NEW}', 'Sim Corp')",
+        f"INSERT INTO securities (security_id, name, asset_class, currency, company_id, company_uuid) VALUES ('S-EQ', 'S-EQ', 'equity', 'EUR', '{NEW}', '{NEW}')",
+        holding_sql("P2", "2026-09-30", {"S-EQ": 1}), observation_sql(NEW, source="simulated", esg_score=5),
+        observation_sql(A, source="simulated", esg_score=5))  # fmt: skip  # loses to Alpha's extracted value
     assert (positions(client, "P2")["simulated"], positions(client, "P1")["simulated"]) == (True, False)
     assert [name for name, p in held(client, "all").items() if p["simulated"]] == ["Sim Corp"]
     assert {r["portfolio_id"]: r["simulated"] for r in call(client, "GET", "/summary").json()} == {"P1": False, "P2": True, "P0": False}
@@ -252,13 +253,15 @@ def test_upload_refuses_the_ids_that_are_addresses(client):  # AC-23
         assert response.status_code == 422 and holder_id in response.json()["detail"]["message"]
 
 
-def test_a_security_with_only_a_universe_company(client, pg):  # AC-98
-    run(pg, "INSERT INTO legacy_companies (company_id, name, sector, country) VALUES ('delta', 'Delta', 'Energy', 'BR')",
-        "INSERT INTO securities (security_id, name, asset_class, currency, company_id) VALUES ('D-EQ', 'D-EQ', 'equity', 'EUR', 'delta')",
-        holding_sql("P2", "2026-09-30", {"D-EQ": 5}), observation_sql("delta", esg_score=7))  # fmt: skip
+def test_a_security_whose_company_comes_from_its_resolution(client, pg):  # AC-98
+    run(pg, f"INSERT INTO companies (id, name, sector, country) VALUES ('{NEW}', 'Delta', 'Energy', 'BR')",
+        "INSERT INTO securities (security_id, name, asset_class, currency) VALUES ('D-EQ', 'D-EQ', 'equity', 'EUR')",
+        "INSERT INTO security_resolutions (security_id, company_id, company_uuid, confidence, method, needs_review, resolved_at)"
+        f" VALUES ('D-EQ', '{NEW}', '{NEW}', 1, 'manual', false, '2026-01-01')",
+        holding_sql("P2", "2026-09-30", {"D-EQ": 5}), observation_sql(NEW, esg_score=7))  # fmt: skip
     delta = held(client, "P2")["Delta"]
     assert [delta[f] for f in ("key", "company_id", "sector", "country", "region", "esg")] == [
-        "universe:delta", None, "Energy", "Brazil", "Emerging markets", 7]  # fmt: skip
+        NEW, NEW, "Energy", "Brazil", "Emerging markets", 7]  # fmt: skip
 
 
 def test_an_unknown_security_is_its_own_position_and_funds_count_as_cash(client, pg):  # AC-99
@@ -274,8 +277,7 @@ def test_an_unknown_security_is_its_own_position_and_funds_count_as_cash(client,
 
 def test_a_company_with_two_universe_keys_combines_their_facts(client, pg):
     """Intensity and financed emissions are weighted by market value; any other fact is the largest key's that has it."""
-    run(pg, "INSERT INTO legacy_companies (company_id, name, sector) VALUES ('alpha2', 'Alpha 2', 'Tech')",
-        "UPDATE securities SET company_id = 'alpha2' WHERE security_id = 'A-BD'",
+    run(pg, "UPDATE securities SET company_id = 'alpha2' WHERE security_id = 'A-BD'",
         observation_sql("alpha2", climate_scope1_tco2e=0, climate_scope2_tco2e=700, climate_evic_eur_m=1, climate_carbon_intensity=100,
                         esg_score=9, oil_revenue_pct=0.7, gas_revenue_pct=0.6))  # fmt: skip
     alpha = held(client, "all")["Alpha Power"]  # 100m of alpha and 20m of alpha2
@@ -284,11 +286,12 @@ def test_a_company_with_two_universe_keys_combines_their_facts(client, pg):
 
 
 def test_cash_with_only_a_universe_company_is_cash_and_the_sector_unknown_is_unclassified(client, pg):
-    """An ETF import gives every line a universe company, "US DOLLAR" and futures too, with the sector "Unknown"."""
-    run(pg, "INSERT INTO legacy_companies (company_id, name, sector, country) VALUES ('usd', 'US DOLLAR', 'Unknown', 'United States'),"
-        " ('eps', 'Epsilon', 'Unknown', 'Japan')",
+    """A cash line and a future may name a company; an index file calls its sector "Unknown"."""
+    run(pg, f"INSERT INTO companies (id, name, sector, country) VALUES ('{NEW}', 'Epsilon', 'Unknown', 'Japan')",
         "INSERT INTO securities (security_id, name, asset_class, currency, company_id) VALUES ('_CURRENCYUSD', 'USD', 'cash', 'USD', 'usd'),"
-        " ('FUT', 'Future', 'derivative', 'USD', 'eps'), ('E-EQ', 'E-EQ', 'equity', 'JPY', 'eps')",
+        " ('FUT', 'Future', 'derivative', 'USD', 'eps')",
+        "INSERT INTO securities (security_id, name, asset_class, currency, company_id, company_uuid)"
+        f" VALUES ('E-EQ', 'E-EQ', 'equity', 'JPY', '{NEW}', '{NEW}')",
         "UPDATE securities SET asset_class = 'derivative' WHERE security_id = 'A-BD'",
         holding_sql("P2", "2026-09-30", {"_CURRENCYUSD": 2, "FUT": 1, "E-EQ": 4}), observation_sql("usd", esg_score=5))  # fmt: skip
     p2 = held(client, "P2")
@@ -322,10 +325,10 @@ def test_the_limit_is_compared_with_the_unrounded_figure(client):
 
 @pytest.mark.parametrize("change", [
     pytest.param([holding_sql("P2", "2026-10-31", {"C-EQ": 30, "A-EQ": 20}),
-                  observation_sql("alpha", observed_at="2026-10-15", climate_scope1_tco2e=1)], id="another portfolio has a newer snapshot"),
-    pytest.param(["UPDATE securities SET company_id = NULL WHERE company_id = 'alpha'",
+                  observation_sql(A, observed_at="2026-10-15", climate_scope1_tco2e=1)], id="another portfolio has a newer snapshot"),
+    pytest.param([f"UPDATE securities SET company_id = NULL WHERE company_id = '{A}'",
                   "INSERT INTO security_resolutions (security_id, company_id, confidence, method, needs_review, resolved_at)"
-                  " SELECT security_id, 'alpha', 1, 'manual', false, '2026-01-01' FROM securities WHERE security_id LIKE 'A-%'"], id="linked by a resolution"),
+                  f" SELECT security_id, '{A}', 1, 'manual', false, '2026-01-01' FROM securities WHERE security_id LIKE 'A-%'"], id="linked by a resolution"),
     pytest.param(["UPDATE securities SET asset_class = 'derivative', company_uuid = NULL WHERE security_id = 'A-BD'"], id="cash-like"),
 ])  # fmt: skip
 def test_the_alert_shows_the_figure_of_the_summary(client, pg, change):
@@ -337,5 +340,5 @@ def test_the_alert_shows_the_figure_of_the_summary(client, pg, change):
 
 
 def test_an_alert_on_simulated_values_says_so(client, pg):
-    run(pg, "UPDATE portfolio_observations SET source = 'simulated' WHERE company_id = 'alpha'")
+    run(pg, f"UPDATE portfolio_observations SET source = 'simulated' WHERE company_id = '{A}'")
     assert "Simulated" in emissions_alerts(client, 0)["P1"]["rationale"]
