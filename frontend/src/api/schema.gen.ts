@@ -15456,10 +15456,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Schema
-         * @description The newest released schema of the version, also after a change in the Schema Workbench; null when there is none.
-         */
+        /** Schema */
         get: operations["schema_api_theme_builder_themes__taxonomy_id___version__schema_get"];
         put?: never;
         /**
@@ -25054,6 +25051,8 @@ export interface components {
              * @default false
              */
             use_sample_io: boolean;
+            /** @description The ways that find a company (spec theme-lab-wide-search); the Theme Builder sets it. Empty: the search words decide. */
+            wide_search?: components["schemas"]["WideSearch"] | null;
         };
         /** CellRef */
         CellRef: {
@@ -34091,7 +34090,7 @@ export interface components {
              * By
              * @enum {string}
              */
-            by: "region" | "sector" | "industry_code";
+            by: "region" | "sector" | "industry_code" | "segments" | "chain";
             /** Company Id */
             company_id: string;
             /** Name */
@@ -34106,11 +34105,11 @@ export interface components {
             /** Error */
             error?: string | null;
             /** Left Out By */
-            left_out_by?: ("region" | "sector" | "industry_code") | null;
+            left_out_by?: ("region" | "sector" | "industry_code" | "segments" | "chain") | null;
             /** Name */
             name: string;
             /** Not Read */
-            not_read?: ("no_search_word" | "no_matching_chunks") | null;
+            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found") | null;
             /** Rating */
             rating?: string | null;
             /**
@@ -34121,16 +34120,26 @@ export interface components {
         };
         /** RunSettingsUsed */
         RunSettingsUsed: {
+            /** Can Find */
+            can_find: ("words" | "code" | "meaning" | "segments" | "chain")[];
+            /** Code Must Match */
+            code_must_match: boolean;
             /** Company Reading */
             company_reading: boolean;
             /** Link Types */
             link_types: boolean;
+            /** Meaning Top */
+            meaning_top: number;
+            /** Must Match */
+            must_match: ("words" | "code" | "meaning" | "segments" | "chain")[];
             /** Passages */
             passages: number;
             /** Reported Revenue */
             reported_revenue: boolean;
             /** Search Words */
             search_words: boolean;
+            /** Small Models */
+            small_models: boolean | null;
         };
         /** RunView */
         RunView: {
@@ -34159,6 +34168,7 @@ export interface components {
             activities: number;
             /** Filters Changed */
             filters_changed: boolean;
+            found: components["schemas"]["arp__domains__rd_lab__theme_builder__companies__Found"];
             /** Industry Codes */
             industry_codes: components["schemas"]["CodeCount"][];
             /** Left Out */
@@ -34176,6 +34186,18 @@ export interface components {
             sectors: string[];
             /** Total */
             total: number;
+        };
+        /**
+         * Found
+         * @description How many companies of the whole index each way that needs no report finds, whatever is chosen; null where that is not known.
+         */
+        arp__domains__rd_lab__theme_builder__companies__Found: {
+            /** Chain */
+            chain: number | null;
+            /** Code */
+            code: number | null;
+            /** Segments */
+            segments: number;
         };
         /**
          * Description
@@ -34296,6 +34318,8 @@ export interface components {
             correction?: components["schemas"]["Correction"] | null;
             /** Decision */
             decision?: ("open" | "belongs" | "left_out") | null;
+            /** Found By */
+            found_by?: string[] | null;
             /**
              * Left Out By Link
              * @default false
@@ -34306,7 +34330,7 @@ export interface components {
             /** Name */
             name: string;
             /** Not Read */
-            not_read?: ("no_search_word" | "no_matching_chunks") | null;
+            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found") | null;
             /** Opportunities */
             opportunities?: number | null;
             /** Rated At */
@@ -34486,7 +34510,7 @@ export interface components {
             /** Outcome */
             outcome: ("High" | "Medium" | "Low" | "needs_person") | null;
             /** Reason */
-            reason: ("region" | "sector" | "industry_code" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_in_theme" | "not_judged" | "left_out" | "link") | null;
+            reason: ("region" | "sector" | "industry_code" | "segments" | "chain" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_found" | "not_in_theme" | "not_judged" | "left_out" | "link") | null;
             /** Stopped At */
             stopped_at: ("filters" | "report" | "words" | "theme") | null;
         };
@@ -34541,6 +34565,8 @@ export interface components {
          * @description Which companies a run checks, and how. Spec theme-lab-run-settings.
          */
         CompanyScope: {
+            /** Can Find */
+            can_find?: ("words" | "code" | "meaning" | "segments" | "chain")[];
             /** Check Anyway */
             check_anyway?: string[];
             /**
@@ -34557,6 +34583,14 @@ export interface components {
             link_types: boolean;
             /** Links */
             links?: ("makes" | "supplies" | "uses" | "holds" | "develops")[] | null;
+            /**
+             * Meaning Top
+             * @default 50
+             * @enum {integer}
+             */
+            meaning_top: 25 | 50 | 100;
+            /** Must Match */
+            must_match?: ("meaning" | "segments" | "chain")[];
             /**
              * Passages
              * @default 12
@@ -34581,6 +34615,8 @@ export interface components {
             search_words: boolean;
             /** Sectors */
             sectors?: string[];
+            /** Small Models */
+            small_models?: boolean | null;
             /** Source Id */
             source_id?: string | null;
             /** Study */
@@ -34596,6 +34632,8 @@ export interface components {
          * @description What a profile keeps: which companies a run reads and how it reads them. An empty list of regions, sectors or codes means all of them.
          */
         RunSettings: {
+            /** Can Find */
+            can_find?: ("words" | "code" | "meaning" | "segments" | "chain")[];
             /**
              * Company Reading
              * @default true
@@ -34610,6 +34648,14 @@ export interface components {
             link_types: boolean;
             /** Links */
             links?: ("makes" | "supplies" | "uses" | "holds" | "develops")[] | null;
+            /**
+             * Meaning Top
+             * @default 50
+             * @enum {integer}
+             */
+            meaning_top: 25 | 50 | 100;
+            /** Must Match */
+            must_match?: ("meaning" | "segments" | "chain")[];
             /**
              * Passages
              * @default 12
@@ -34627,6 +34673,8 @@ export interface components {
             search_words: boolean;
             /** Sectors */
             sectors?: string[];
+            /** Small Models */
+            small_models?: boolean | null;
             /**
              * Without Code
              * @default true
@@ -36930,15 +36978,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** Found */
-        Found: {
-            /** Companies */
-            companies: components["schemas"]["CompanyHit"][];
-            /** Contacts */
-            contacts: components["schemas"]["ContactHit"][];
-            /** People */
-            people: components["schemas"]["PersonHit"][];
-        };
         /** PersonHit */
         PersonHit: {
             /** Company */
@@ -36947,6 +36986,15 @@ export interface components {
             company_uuid: string;
             /** Name */
             name: string;
+        };
+        /** Found */
+        arp__domains__stewardiq__desk__search__Found: {
+            /** Companies */
+            companies: components["schemas"]["CompanyHit"][];
+            /** Contacts */
+            contacts: components["schemas"]["ContactHit"][];
+            /** People */
+            people: components["schemas"]["PersonHit"][];
         };
         /** EngagementTargets */
         EngagementTargets: {
@@ -41790,6 +41838,53 @@ export interface components {
              */
             urls: string[];
         };
+        /**
+         * Hits
+         * @description What the list found for one company, by the ways that need no report.
+         */
+        Hits: {
+            /**
+             * Chain
+             * @default false
+             */
+            chain: boolean;
+            /**
+             * Code
+             * @default false
+             */
+            code: boolean;
+            /** Segments */
+            segments?: string[];
+        };
+        /**
+         * WideSearch
+         * @description The ways of one run, as stored in its params. The defaults are the behaviour of a run without them: the search words decide.
+         */
+        WideSearch: {
+            /** Can Find */
+            can_find?: ("words" | "code" | "meaning" | "segments" | "chain")[];
+            /** Check Anyway */
+            check_anyway?: string[];
+            /**
+             * Code Must Match
+             * @default false
+             */
+            code_must_match: boolean;
+            /** Hits */
+            hits?: {
+                [key: string]: components["schemas"]["Hits"];
+            };
+            /**
+             * Meaning Top
+             * @default 50
+             * @enum {integer}
+             */
+            meaning_top: 25 | 50 | 100;
+            /** Must Match */
+            must_match?: ("words" | "code" | "meaning" | "segments" | "chain")[];
+            /** Small Models */
+            small_models?: boolean | null;
+        };
         /** SearchSectionsRequest */
         SearchSectionsRequest: {
             /**
@@ -45415,13 +45510,18 @@ export interface components {
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
-            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_assessed") | null;
+            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_found" | "not_assessed") | null;
             exposure_estimate: components["schemas"]["ExposureEstimate"];
             /**
              * Flagged For Review
              * @default false
              */
             flagged_for_review: boolean;
+            /**
+             * Found By
+             * @description The ways that found this pair, among those a Theme Builder run had on; none outside it.
+             */
+            found_by?: string[] | null;
             /** @description Theme-funnel scores, when the funnel ran. */
             funnel?: components["schemas"]["FunnelRecord"] | null;
             /** Generated At */
@@ -62141,7 +62241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Found"];
+                    "application/json": components["schemas"]["arp__domains__stewardiq__desk__search__Found"];
                 };
             };
             /** @description Validation Error */

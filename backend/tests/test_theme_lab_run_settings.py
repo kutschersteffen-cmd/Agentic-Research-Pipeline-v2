@@ -33,6 +33,7 @@ SIX = [CompanyRef(company_id=c, name=n, country=k, sector=s) for c, n, k, s in (
     ("D", "Delta", "DE", "Industrials"), ("E", "Epsilon", "US", "Industrials"), ("F", "Zeta", "US", "Industrials"))]
 CODES = {"A": "27.11", "B": "27.90", "C": "35.11", "E": "28.11", "F": "28.29"}  # D has none
 INDEX = {"source_id": "index:H2"}
+NO_WAYS = {"can_find": [], "must_match": [], "meaning_top": 50, "small_models": None, "code_must_match": False}  # the ways of a run (theme-lab-wide-search)
 
 
 @pytest.fixture
@@ -191,7 +192,7 @@ def test_a_run_takes_the_settings_of_the_theme_and_a_retry_the_ones_of_the_newes
     assert six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"], "retry": True}, 409)["detail"] == "There is no run to repeat."
     choose(six, passages=24, search_words=False, reported_revenue=True, company_reading=False)
     first = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"]}, 201)
-    assert first["settings"] == {"search_words": False, "passages": 24, "reported_revenue": True, "company_reading": False, "link_types": True}
+    assert first["settings"] == {"search_words": False, "passages": 24, "reported_revenue": True, "company_reading": False, "link_types": True, **NO_WAYS}
     JobManager(six.runs).finish_run(first["run_id"])
     choose(six)
     again = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"], "retry": True}, 201)
@@ -201,7 +202,7 @@ def test_a_run_takes_the_settings_of_the_theme_and_a_retry_the_ones_of_the_newes
 def test_a_run_with_the_defaults_reads_the_default_number_of_passages(six):
     choose(six)
     started = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"]}, 201)
-    assert started["settings"] == {"search_words": True, "passages": 12, "reported_revenue": False, "company_reading": True, "link_types": True}
+    assert started["settings"] == {"search_words": True, "passages": 12, "reported_revenue": False, "company_reading": True, "link_types": True, **NO_WAYS}
 
 
 # --- profiles and studies ----------------------------------------------------------------------------------------

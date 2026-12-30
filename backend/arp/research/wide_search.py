@@ -1,0 +1,74 @@
+"""The ways a run finds a company by, and the rule that says whether the model reads a report (spec theme-lab-wide-search).
+
+A way is `words` (a report holds a search word), `code` (the industry code), `meaning`, `segments` (a reported segment holds a
+search word) or `chain` (a supplier or customer of a company in the theme). Each is off, "can find" or "must match". The hits of
+`code`, `segments` and `chain` are worked out when the list is built and stored with the run, so a resumed run reads the same."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Way = Literal["words", "code", "meaning", "segments", "chain"]
+WAYS: tuple[Way, ...] = ("words", "code", "meaning", "segments", "chain")
+WAY_NAMES: dict[str, str] = {
+    "words": "search words", "code": "industry code", "meaning": "similar meaning", "segments": "reported segments", "chain": "supply chain"}
+_WITHOUT_REPORT: tuple[Way, ...] = ("code", "segments", "chain")  # the ways whose hits the list knows before any report is read
+
+
+def way_names(ways: list[str] | tuple[str, ...]) -> str:
+    """The names of these ways in the order of `WAYS`."""
+    return ", ".join(WAY_NAMES[w] for w in WAYS if w in ways)
+
+
+class Hits(BaseModel):
+    """What the list found for one company, by the ways that need no report."""
+
+    code: bool = False
+    chain: bool = False
+    segments: list[str] = Field(default_factory=list)  # the ids of the activities whose search words a reported segment holds
+
+
+class WideSearch(BaseModel):
+    """The ways of one run, as stored in its params. The defaults are the behaviour of a run without them: the search words decide."""
+
+    can_find: list[Way] = Field(default_factory=list)
+    must_match: list[Way] = Field(default_factory=list)  # `meaning`, `segments`, `chain`; the words and the code have their own settings
+    meaning_top: Literal[25, 50, 100] = 50
+    small_models: bool | None = None
+    code_must_match: bool = False  # the scope has industry codes and `code` is not in `can_find`
+    check_anyway: list[str] = Field(default_factory=list)
+    hits: dict[str, Hits] = Field(default_factory=dict)  # by company id: the real hits, not the ones `check_anyway` implies
+
+    @classmethod
+    def from_params(cls, params: dict) -> WideSearch:
+        return cls.model_validate({k: params[k] for k in cls.model_fields if params.get(k) is not None})
+
+    def _real(self, company_id: str, activity_id: str) -> set[Way]:
+        hit = self.hits.get(company_id)
+        if hit is None:
+            return set()
+        return {w for w, found in (("code", hit.code), ("segments", activity_id in hit.segments), ("chain", hit.chain)) if found}  # type: ignore[misc]
+
+    def _on(self, search_words: bool) -> set[Way]:
+        """The ways that are not off."""
+        on = {*self.can_find, *self.must_match}
+        if search_words:
+            on.add("words")
+        if self.code_must_match:
+            on.add("code")
+        return on
+
+    def found_by(self, company_id: str, activity_id: str, *, search_words: bool, words_hit: bool) -> list[Way]:
+        """The ways with a hit for this pair among those that are not off; `check_anyway` adds nothing."""
+        hit = self._real(company_id, activity_id) | ({"words"} if words_hit else set())
+        return [w for w in WAYS if w in hit and w in self._on(search_words)]
+
+    def reads(self, company_id: str, activity_id: str, *, search_words: bool, words_hit: bool) -> bool:
+        """Rules 4 to 6 of the spec: whether the model reads a report that has a document and passed the search-words rule."""
+        if search_words or self.code_must_match or self.must_match or not self.can_find:
+            return True
+        hit = {"words"} if words_hit else set()
+        hit |= set(_WITHOUT_REPORT) if company_id in self.check_anyway else self._real(company_id, activity_id)
+        return bool(hit & set(self.can_find))

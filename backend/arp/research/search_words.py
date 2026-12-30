@@ -47,6 +47,13 @@ def _is_english(document: SourceDocument) -> bool:
     return (document.language or detect_language(document.full_text[:_LANGUAGE_SAMPLE])) == "en"
 
 
+def names_hold_word(names: list[str], words: list[str]) -> bool:
+    """A name (of a reported segment or product line) holds one of the search words, found as in a report: "robot" finds
+    "Industrial robots", not "Robotics"."""
+    wanted = [w for word in words if (w := _normalised(word))]
+    return any(_in(text, w) for name in names if (text := _normalised(name)) for w in wanted)
+
+
 def words_not_found(documents: list[SourceDocument], activity_words: list[str], more_words: tuple[str, ...] = ()) -> list[str]:
     """The words that were looked for when no report holds any of them; empty when the model should read the reports."""
     words = [w for w in dict.fromkeys([*activity_words, *more_words]) if _normalised(w)]
