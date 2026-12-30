@@ -15,11 +15,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 from arp.config import Settings
+from arp.core.months import month_end
 from arp.db.source_loads import LoadRecord, record_load_once
+from arp.domains.stewardiq.public import fill_observation_cache, run_month
 from arp.portfolio.climate.esg_intake import FIELD_IDS as CLIMATE_FIELD_IDS
 from arp.portfolio.climate.schemas import FIELD_CARBON_INTENSITY, FIELD_SCOPE1, FIELD_SCOPE2, build_climate_schema
 from arp.portfolio.constituent_import import import_holdings_files
-from arp.portfolio.monthly_run import month_end, run_month
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import FieldDataType
 from arp.schemas.portfolio import DataPointObservation, Portfolio
@@ -178,8 +179,6 @@ def load(store, settings: Settings, holdings_dir: Path, dataset: Path, echo: Cal
             echo(f"FAIL run {month}: {'; '.join(result.blocked_reasons)}")
             return False
         echo(f"ok run {month}: {result.alerts} alerts, {result.triggers} triggers")
-    from arp.stewardship.universe import fill_observation_cache
-
     try:  # warms the observations (the file store writes observations_latest.json); best effort
         fill_observation_cache(store)
     except Exception:  # noqa: BLE001 -- the data is loaded; without the file the next start-up reads the files itself

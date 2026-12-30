@@ -59138,6 +59138,41 @@
     "title": "VotingGuideline",
     "type": "object"
    },
+   "MonthlyRunResult": {
+    "properties": {
+     "alerts": {
+      "default": 0,
+      "title": "Alerts",
+      "type": "integer"
+     },
+     "blocked_reasons": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Blocked Reasons",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "ran",
+       "blocked"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "triggers": {
+      "default": 0,
+      "title": "Triggers",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "MonthlyRunResult",
+    "type": "object"
+   },
    "ChartRow": {
     "properties": {
      "cumulative_pct": {
@@ -71070,41 +71105,6 @@
      "company"
     ],
     "title": "ValuationFiguresResponse",
-    "type": "object"
-   },
-   "MonthlyRunResult": {
-    "properties": {
-     "alerts": {
-      "default": 0,
-      "title": "Alerts",
-      "type": "integer"
-     },
-     "blocked_reasons": {
-      "default": [],
-      "items": {
-       "type": "string"
-      },
-      "title": "Blocked Reasons",
-      "type": "array"
-     },
-     "status": {
-      "enum": [
-       "ran",
-       "blocked"
-      ],
-      "title": "Status",
-      "type": "string"
-     },
-     "triggers": {
-      "default": 0,
-      "title": "Triggers",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "status"
-    ],
-    "title": "MonthlyRunResult",
     "type": "object"
    },
    "QAAnswer": {
@@ -115001,7 +115001,7 @@
   },
   "/api/portfolio/monitoring/evaluate-now": {
    "post": {
-    "description": "Manual trigger for demo/testing -- runs the exact same entrypoints\nthe scheduler uses (see monitoring/scheduler.py), same discipline as\ndiscovery's manual-vs-scheduled split.",
+    "description": "Manual trigger for demo/testing -- runs the exact same entrypoints\nthe scheduler uses (see domains/stewardiq/monthly_schedule.py), same discipline as\ndiscovery's manual-vs-scheduled split.",
     "operationId": "evaluate_monitoring_now_api_portfolio_monitoring_evaluate_now_post",
     "responses": {
      "200": {
