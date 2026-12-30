@@ -117,6 +117,13 @@ describe("the report under the UK Stewardship Code", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     await waitFor(() => expect(uploads).toEqual(["policy 2026-05-01"]));
   });
+  it("says when an earlier report is too new to be read for this one", async () => {
+    const document = (id: string, day: string) => ({ id, name: `${id}.pdf`, kind: "last_report", day, pages: 1, uploaded_by: "ana", from: "report" });
+    documents = { documents: [document("Old", "2026-12-30"), document("New", "2026-12-31")], approved_answers: 0 };
+    open("?view=sources");
+    expect((await screen.findByRole("cell", { name: /^New.pdf/ })).textContent).toContain("Not read for 2026");
+    expect(screen.getByRole("cell", { name: /^Old.pdf/ }).textContent).not.toContain("Not read");
+  });
   it("records the signature of an approved report, for an approver only", async () => {
     report = { ...REPORT, state: "approved", open_points: [], approved_by: "ben", approved_at: "2027-03-01T10:00:00Z" };
     open();

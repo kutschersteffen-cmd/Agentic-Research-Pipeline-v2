@@ -22,11 +22,11 @@ function Upload({ file, busy, onSave, onCancel }: { file: File; busy: boolean; o
   );
 }
 
-function DocumentRow({ document: d, onRemove }: { document: ReportDocument; onRemove: (() => void) | null }) {
+function DocumentRow({ document: d, year, onRemove }: { document: ReportDocument; /** Of the report. */ year: number; onRemove: (() => void) | null }) {
   const [asking, setAsking] = useState(false);
   return (
     <tr>
-      <td>{d.name}{d.pages && <small>{plural(d.pages, "page")}</small>}</td>
+      <td>{d.name}{d.pages && <small>{plural(d.pages, "page")}</small>}{d.kind === "last_report" && d.day >= `${year}-12-31` && <small className="dk-amber">Not read for {year}: an earlier report has a date before 31 December {year}</small>}</td>
       <td>{d.kind ? DOCUMENT_KINDS[d.kind] : <a href="#/agent?mode=rfp">Kept in the RFP answers</a>}</td>
       <td className="dk-day">{dateText(d.day)}</td>
       <td className="uk-remove">{onRemove && (asking
@@ -57,14 +57,14 @@ export function Sources({ report, mayChange }: { report: Report; mayChange: bool
           <p>Earlier reports, your stewardship statement, policies and texts about activities. PDF or Word.</p>
         </div>
       )}
-      {files.slice(0, 1).map((file) => <Upload key={`${file.name}-${file.size}-${file.lastModified}`} file={file} busy={add.isPending} onCancel={() => setFiles((f) => f.slice(1))} onSave={(d) => add.mutate(d, { onSuccess: () => setFiles((f) => f.slice(1)) })} />)}
+      {files.slice(0, 1).map((file) => <Upload key={`${file.name}-${file.size}-${file.lastModified}`} file={file} busy={add.isPending} onCancel={() => { add.reset(); setFiles((f) => f.slice(1)); }} onSave={(d) => add.mutate(d, { onSuccess: () => setFiles((f) => f.slice(1)) })} />)}
       {files.length > 1 && <small>{plural(files.length - 1, "more file")} to describe</small>}
       {failed && <p className="error-text" role="alert">{detailOf(failed)}</p>}
       <div className={documents.length > 8 ? "scroll-box" : undefined}>
         <table className="co-table dk-table dk-plain">
           <thead><tr><th scope="col">Source</th><th scope="col">What it is</th><th scope="col">Date</th><th scope="col"><span className="visually-hidden">Remove</span></th></tr></thead>
           <tbody>
-            {documents.map((d) => <DocumentRow key={`${d.from}-${d.id}`} document={d} onRemove={mayChange && d.from === "report" ? () => remove.mutate(d.id) : null} />)}
+            {documents.map((d) => <DocumentRow key={`${d.from}-${d.id}`} document={d} year={report.year} onRemove={mayChange && d.from === "report" ? () => remove.mutate(d.id) : null} />)}
             {found.data && <tr><td>{plural(found.data.approved_answers, "approved answer")}</td><td><a href="#/agent?mode=rfp">Kept in the RFP answers</a></td><td className="dk-day">—</td><td /></tr>}
           </tbody>
         </table>
@@ -73,7 +73,7 @@ export function Sources({ report, mayChange }: { report: Report; mayChange: bool
         <h3>From the record of {report.year}</h3>
         {record.map((s) => <p key={s.key}>{s.text}</p>)}
       </section>
-      <p className="muted">An earlier report is shown beside the new text and gives the style. ARP takes no facts from it.</p>
+      <p className="muted">An earlier report is shown beside the new text and gives the style. ARP takes no facts from it for the parts written every year.</p>
     </div>
   );
 }

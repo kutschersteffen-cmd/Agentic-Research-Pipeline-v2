@@ -181,7 +181,7 @@ class Reports:
     def _code_from_last(self, year: int) -> StoredCode:
         stored = [StoredReport.model_validate(doc) for _, doc in self._repo.list_items(kind="uk_code", state="approved")]
         earlier = max((r for r in stored if r.year < year), key=lambda r: (r.year, r.approved_at), default=None)
-        return started_from(earlier and (earlier.title, earlier.frozen.texts, earlier.code))
+        return started_from(earlier and (earlier.title, earlier.frozen.texts, earlier.code, document.by_arp(earlier)))
 
     def change(self, report_id: str, body: ChangedReport, by: str) -> DeskReport:
         more: dict = {"due": body.due and body.due.isoformat()} if "due" in body.model_fields_set else {}
@@ -333,7 +333,7 @@ class Reports:
         if r.code is None:
             return record
         texts = code_texts(r.year, votes_of(self.dsn, r.year), record.figures, r.code.eligible_items)
-        texts["ai_use"] = ai_use(len(r.code.drafted), all_checked=not document.unchecked_parts(r))
+        texts["ai_use"] = ai_use(len(document.by_arp(r)), all_checked=not document.unchecked_parts(r))
         return record._replace(texts=record.texts | texts)
 
     def _voice(self, r: StoredReport) -> VoiceReport:

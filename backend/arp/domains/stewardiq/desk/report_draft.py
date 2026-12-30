@@ -5,6 +5,7 @@ checks of `arp.rfp.draft`; a part without one stays open. Each result is stored 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import date
@@ -28,6 +29,8 @@ from arp.rfp.store import _active_entries
 from arp.schemas.common import Citation, DocType
 
 logger = logging.getLogger(__name__)
+
+NOT_OFFERED = {"emissions", "votes"}  # what we hold is not public; the report states its votes itself, and counts them another way
 
 _READ = """You find in last year's stewardship report the passages that answer one question. Copy each passage character for
 character, whole sentences only, in the order of the document, and nothing that belongs to another question. Text between
@@ -72,7 +75,7 @@ async def write_draft(dsn: str, report_id: str, run_id: str, llm: LLMClient, ver
     try:
         report = job.write(partial(document.at_step, at=0))
         if last := documents.last_report(report.year):
-            await job.each([k for k in PARTS if k not in report.code.last_texts], partial(_read_last, last, llm, settings))
+            await job.each(document.to_look_up(report, _mark(last)), partial(_read_last, last, llm, settings))
         report = job.write(partial(document.at_step, at=1))
         writer = _Writer(dsn, report, documents.to_draft_from(), llm, verifier, settings, holdings)
         await job.each(document.to_draft(report), writer.draft)
@@ -83,13 +86,18 @@ async def write_draft(dsn: str, report_id: str, run_id: str, llm: LLMClient, ver
         logger.info("The draft of report %s was stopped", report_id)
 
 
-async def _read_last(last: RefDoc, llm: LLMClient, settings: Settings, key: str) -> Callable | None:
+async def _read_last(last: RefDoc, llm: LLMClient, settings: Settings, key: str) -> Callable:
     question = PARTS[key].question
     passages = await asyncio.to_thread(select_passages, question, [last], settings)
     shown = "\n\n".join(f"<passage>\n{p.text.replace('<', '&lt;')}\n</passage>" for p in passages)
     out, _ = await llm.complete_structured(system=_READ, prompt=f"{shown}\n\nPart: {PARTS[key].title}\nQuestion: {question}", output_model=LastPassages)
     found = _own_words(last, out.passages)
-    return found and (lambda r: document.with_last_text(r, key, found))
+    return lambda r: document.with_last_text(r, key, found, _mark(last))
+
+
+def _mark(last: RefDoc) -> str:
+    """Tells one earlier report from another, also after a removal under the same name."""
+    return hashlib.sha256(last.source.full_text.encode()).hexdigest()
 
 
 def _own_words(last: RefDoc, quotes: list[str]) -> LastText | None:
@@ -120,7 +128,7 @@ class _Writer:
 
     async def draft(self, key: str) -> Callable | None:
         question = f"{PARTS[key].question} The answer is for our stewardship report on {self.report.year}."
-        offered = [f for f in await asyncio.to_thread(self.offer, question, ()) if f.group != "emissions"]
+        offered = [f for f in await asyncio.to_thread(self.offer, question, ()) if f.group not in NOT_OFFERED]
         last = self.report.code.last_texts.get(key)
         d = await draft_answer(question, self.entries, self.llm, self.verifier, today=today(), settings=self.settings, documents=self.documents,
                                current=last and last.text, figures=offered, case_studies=await asyncio.to_thread(case_studies.offer, question))

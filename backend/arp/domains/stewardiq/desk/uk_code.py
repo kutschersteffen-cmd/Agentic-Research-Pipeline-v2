@@ -4,7 +4,7 @@ functions; `reports.py` loads and stores."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import date
 from typing import Annotated, Literal
 
@@ -54,7 +54,8 @@ class StoredCode(BaseModel):
     eligible_items: int | None = None  # the items we could have voted on: no source knows them, a person enters them
     signature: Signature | None = None
     drafted: dict[str, Drafted] = {}
-    found: list[str] = []  # last texts ARP found in a document and nobody checked yet
+    found: dict[str, str] = {}  # last texts ARP found in a document and nobody checked yet, with the mark of that document
+    last_drafted: list[str] = []  # last texts that began as a draft by ARP in the report they stood in
 
     def rhythm(self, key: str) -> Rhythm:
         return self.rhythms.get(key, PARTS[key].rhythm)
@@ -69,15 +70,22 @@ class StoredCode(BaseModel):
         """`stored`: the report has a text of its own here; else its text is the last one."""
         return (key in self.drafted and not self.drafted[key].checked) if stored else key in self.found and self.kept_text(key) is not None
 
-    def written(self, texts: dict[str, str]) -> StoredCode:
-        """A person wrote these texts, which settles them; an empty one is no draft by ARP any more."""
+    def by_arp(self, stored: Collection[str]) -> set[str]:
+        """The parts whose text began as a draft by ARP, for this report or for the one it is kept from."""
+        return {*self.drafted, *(k for k in self.last_drafted if k not in stored and self.kept_text(k))}
+
+    def written(self, texts: dict[str, str], stored: Collection[str]) -> StoredCode:
+        """A person wrote these texts, which settles them; an empty one is no draft by ARP any more, and one that takes over or
+        edits what ARP drafted for the last report still is."""
+        begun = self.by_arp(stored) | {k for k in self.last_drafted if texts.get(k) == self.last_texts[k].text}
         kept = {k: d.model_copy(update={"checked": True}) if k in texts else d for k, d in self.drafted.items() if texts.get(k, "-")}
-        return self.model_copy(update={"drafted": kept})
+        taken = {k: Drafted(sources=[], checked=True) for k, text in texts.items() if text and k in begun and k not in kept}
+        return self.model_copy(update={"drafted": kept | taken})
 
     def confirmed(self, keys: list[str], stored: set[str]) -> StoredCode:
         """A person checked the texts of these parts as they are."""
         marked = {k: d.model_copy(update={"checked": True}) if k in stored & {*keys} else d for k, d in self.drafted.items()}
-        return self.model_copy(update={"drafted": marked, "found": [k for k in self.found if k in stored or k not in keys]})
+        return self.model_copy(update={"drafted": marked, "found": {k: d for k, d in self.found.items() if k in stored or k not in keys}})
 
 
 class PartRhythm(BaseModel):
@@ -128,13 +136,13 @@ class CodeView(BaseModel):
     draft_failed: bool = False  # the last draft ended without a text
 
 
-def started_from(earlier: tuple[str, dict[str, str], StoredCode | None] | None) -> StoredCode:
-    """The code of a new report; `earlier` is the title, the texts and the code of the last approved one."""
+def started_from(earlier: tuple[str, dict[str, str], StoredCode | None, set[str]] | None) -> StoredCode:
+    """The code of a new report; `earlier` is the title, the texts and the code of the last approved one, and its parts by ARP."""
     if earlier is None:
         return StoredCode()
-    title, texts, code = earlier
+    title, texts, code, by_arp = earlier
     last = {k: LastText(text=t, source=title) for k, t in texts.items() if t and k in PARTS}
-    return StoredCode(last_texts=last, rhythms=code.rhythms if code else {})
+    return StoredCode(last_texts=last, rhythms=code.rhythms if code else {}, last_drafted=sorted(by_arp & last.keys()))
 
 
 def with_rhythms(code: StoredCode, chosen: list[PartRhythm]) -> StoredCode:

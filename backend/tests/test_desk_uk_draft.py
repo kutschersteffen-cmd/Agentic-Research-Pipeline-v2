@@ -20,9 +20,10 @@ from arp.domains.stewardiq.desk.uk_code import PARTS, own_words_pct
 from arp.ingestion import local_files
 from arp.platform.llm.base import LLMUsage
 from arp.rfp.draft import Cited, DraftOut, FactCheck
+from arp.rfp.figures import Figure
 from arp.runtime import job_handlers
 from tests.job_helpers import run_queued
-from tests.test_desk_reports import _new, _write
+from tests.test_desk_reports import _approved, _new, _write
 from tests.test_desk_today import api  # noqa: F401
 from tests.test_desk_uk_code import _last_year, _part, _text
 from tests.test_dossier_research import _pdf
@@ -243,17 +244,20 @@ def test_one_part_that_fails_does_not_stop_the_others(db, api, model):  # noqa: 
 
 
 @needs_pg
-def test_approved_answers_and_figures_are_sources_too(db, api, model):  # noqa: F811
+def test_approved_answers_and_figures_are_sources_too(db, api, monkeypatch, model):  # noqa: F811
     with transaction(db) as s:
         s.add(m.RfpLibraryEntry(question="With whom do you work?", answer="We work with two groups.", tags=[], approved_on=date(Y0, 2, 3),
                                 review_by=date(Y0 + 1, 2, 3), has_figures=False, status="active"))
         s.flush()
         entry = s.query(m.RfpLibraryEntry).one().id
+    groups = ("engagements", "emissions", "votes")
+    offered = [Figure(group=g, year=Y0, label=f"A figure on {g}", value="7", of=None, as_of=date(Y0, 1, 2), simulated=False, rows=(), placeholders=()) for g in groups]
+    monkeypatch.setattr(report_draft.figures, "offerer", lambda *_: lambda *_: offered)
     model.drafts = {"initiatives": DraftOut(use_entry=entry)}
     report = _drafted(api, db, _new(api))
     assert _part(report, "initiatives")["sources"] == [
         {"kind": "entry", "title": "With whom do you work?", "place": f"approved 3 February {Y0}", "quote": "We work with two groups.", "value": None}]
-    assert "emissions" not in json.dumps(model.prompts)
+    assert {g: f"A figure on {g}" in json.dumps(model.prompts) for g in groups} == {"engagements": True, "emissions": False, "votes": False}
 
 
 def test_own_words():  # AC-53
@@ -267,3 +271,39 @@ def test_passages_are_put_in_reading_order():
                                   text="First things come\nfirst. Second things follow. Something else stands here. The last thing."), 1)
     found = report_draft._own_words(last, ["The last thing.", "Second things follow.", "First things come first.", "Never said at all here."])
     assert found.text == "First things come first. Second things follow.\n\nThe last thing."
+
+
+def _approved_with(api, report: dict) -> dict:  # noqa: F811
+    unchecked = [p["key"] for p in report["code"]["parts"] if p["unchecked"]]
+    return _approved(api, _write(api, _write(api, report, checked=unchecked), sections=[{"key": p["section"], "text": "Ours."} for p in report["open_points"] if p["section"] not in unchecked]))
+
+
+@needs_pg
+def test_what_arp_drafted_last_year_still_counts(db, api, model):  # noqa: F811  # AC-27
+    _upload(api, "Notes.docx", _docx(NOTE))
+    model.drafts = {k: _says("We joined a group.") for k in ("people", "initiatives")}
+    _approved_with(api, _drafted(api, db, _new(api, year=Y0 - 1)))
+    report, count = _new(api), lambda r: next((int(w) for w in _text(r, "ai_use").split() if w.isdigit()), 0)
+    assert _part(report, "people")["kept"] and not _text(report, "initiatives")
+    assert (count(report), _text(report, "ai_use").endswith("A person checked every one of them.")) == (1, True)
+    report = _write(api, report, sections=[{"key": "people", "text": "We joined a big group."}])
+    assert count(report) == 1  # edited
+    report = _write(api, report, sections=[{"key": "initiatives", "text": "We joined a group."}])
+    assert count(report) == 2  # taken over
+    report = _write(api, report, sections=[{"key": "initiatives", "text": "We joined two groups."}])
+    assert count(report) == 2
+    report = _write(api, report, sections=[{"key": "initiatives", "text": ""}])
+    assert count(_write(api, report, sections=[{"key": "initiatives", "text": "All mine."}])) == 1
+
+
+@needs_pg
+def test_another_last_report_replaces_what_nobody_checked(db, api, model):  # noqa: F811  # AC-19
+    wrong = _upload(api, "Wrong.docx", _docx("We have nine people. We serve ninety clients. We meet weekly."), "last_report")
+    model.last = {"people": ["We have nine people."], "clients": ["We serve ninety clients."], "conflicts": ["We meet weekly."]}
+    report = _write(api, _drafted(api, db, _new(api)), checked=["clients"])
+    api("DELETE", f"{DOCS}/{wrong['id']}", 204)
+    _upload(api, "Right.docx", _docx("We have twelve people."), "last_report")
+    model.last = {"people": ["We have twelve people."]}
+    report = _drafted(api, db, report)
+    assert (_text(report, "people"), _question(report, "people")) == ("We have twelve people.", "This text comes from Right.docx. Check it.")
+    assert _text(report, "clients") == "We serve ninety clients." and _part(report, "conflicts")["last"] is None

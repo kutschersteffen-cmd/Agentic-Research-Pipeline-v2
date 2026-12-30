@@ -104,6 +104,11 @@ def unchecked_parts(report: StoredReport) -> list[str]:
     return [k for k in PARTS if report.code.unchecked(k, k in report.texts)] if report.code else []
 
 
+def by_arp(report: StoredReport) -> set[str]:
+    """The parts whose text began as a draft by ARP."""
+    return report.code.by_arp(report.texts) if report.code else set()
+
+
 def open_points(report: StoredReport, record: dict[str, str | None], cases: list[ReportCase], names: list[str]) -> list[OpenPoint]:
     """`names` are the companies its texts name but may not."""
     texts = texts_of(report, record)
@@ -125,7 +130,7 @@ def change(report: StoredReport, version: int, by: str, texts: dict[str, str], *
         raise DeskError(422, f"This report has no section {min(unknown)}.")
     written = {k: t for k, t in {**report.texts, **texts}.items() if t}
     if code := more.get("code", report.code):
-        more["code"] = code.written(texts)
+        more["code"] = code.written(texts, report.texts)
     return _next(report, texts=written, authors=[*report.authors, *({by} - {*report.authors})], sent_back=None, **more)
 
 
@@ -151,11 +156,21 @@ def with_draft(report: StoredReport, key: str, text: str, sources: list[TextSour
     return _next(report, texts={**report.texts, key: text}, code=report.code.model_copy(update={"drafted": drafted}))
 
 
-def with_last_text(report: StoredReport, key: str, last: LastText) -> StoredReport:
+def to_look_up(report: StoredReport, document: str) -> list[str]:
+    """The parts whose last text ARP reads in this document: those without one, and those it found in another document and nobody
+    checked."""
+    return [k for k in PARTS if k not in report.code.last_texts or report.code.found.get(k, document) != document]
+
+
+def with_last_text(report: StoredReport, key: str, last: LastText | None, document: str) -> StoredReport:
+    """`None`: this document says nothing here, so what another one said goes too."""
     code = report.code
-    if key in code.last_texts:
+    if key not in to_look_up(report, document):
         return report
-    return _next(report, code=code.model_copy(update={"last_texts": {**code.last_texts, key: last}, "found": [*code.found, key]}))
+    last_texts, found = ({k: v for k, v in held.items() if k != key} for held in (code.last_texts, code.found))
+    if last:
+        last_texts[key], found[key] = last, document
+    return _next(report, code=code.model_copy(update={"last_texts": last_texts, "found": found}))
 
 
 def at_step(report: StoredReport, at: int | None) -> StoredReport:

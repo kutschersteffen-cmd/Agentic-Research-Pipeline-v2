@@ -100,7 +100,7 @@ class ReportMachine(RuleBasedStateMachine):
             return
         run = [*self.jobs][-1 if latest else 0]
         report_id, before = self.jobs[run], self.reports._stored(self.jobs[run])
-        step = (lambda r: document.with_last_text(r, key, LastText(text=text, source="Old.pdf"))) if found else (lambda r: document.with_draft(r, key, text, [SOURCE]))
+        step = (lambda r: document.with_last_text(r, key, LastText(text=text, source="Old.pdf"), "old")) if found else (lambda r: document.with_draft(r, key, text, [SOURCE]))
         try:
             self.reports.write(report_id, run, step)
         except DraftStopped:
