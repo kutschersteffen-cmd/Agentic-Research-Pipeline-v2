@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
 import { SETUP } from "./projectSetup";
+import { holdOn } from "./hold";
 import { pickIn } from "./pick";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -164,7 +165,7 @@ describe("the editor", () => {
     fireEvent.change(formula, { target: { value: "[Renewable energy] * 2" } });
     fireEvent.click(await screen.findByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(w.draft).toEqual(body("[Renewable energy] * 2")));
-    fireEvent.click(await screen.findByRole("button", { name: "Release" }));
+    await holdOn("Release");
     await waitFor(() => expect(w.released).toEqual(body("[Renewable energy] * 2")));
     expect(w.calls.some((c) => c.startsWith("POST /c1/release"))).toBe(true);
   });
@@ -208,7 +209,7 @@ describe("the editor", () => {
     mount("c1");
     expect((await screen.findAllByText("24.0 %")).length).toBe(2);
     expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hold to release" })).toBeNull();
     expect(w.calls.some((c) => c.includes("/try"))).toBe(false);
   });
   it("shows a company's inputs in the panel, an open one with a Review link", async () => {
@@ -282,8 +283,8 @@ describe("what the review of the tab found", () => {
     stub();
     mount("c1");
     fireEvent.change(await screen.findByLabelText("Formula"), { target: { value: "[Renewable energy] * 3" } });
-    expect((screen.getByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(true);
-    await waitFor(() => expect((screen.getByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(false));
+    expect((screen.getByRole("button", { name: "Hold to release" }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect((screen.getByRole("button", { name: "Hold to release" }) as HTMLButtonElement).disabled).toBe(false));
   });
 });
 

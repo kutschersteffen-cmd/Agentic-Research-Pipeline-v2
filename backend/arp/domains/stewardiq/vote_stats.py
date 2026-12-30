@@ -310,9 +310,9 @@ def _line_query(*columns, flt: VoteFilter, sort: str, desc: bool):
     ).order_by(*_line_order(sort, desc))  # fmt: skip
 
 
-def _page(session: Session, query) -> list[dict[str, Any]]:
+def _with_decisions(session: Session, rows: Result) -> list[dict[str, Any]]:
     """The lines of one page. Their decisions are read by item: folding all decisions for 100 lines took most of the time."""
-    found = [dict(row) for row in _read(session, query).mappings()]
+    found = [dict(row) for row in rows.mappings()]
     decisions: dict[str, list[VoteDecisionModel]] = defaultdict(list)
     for decision in session.scalars(select(_D).where(_D.item_id.in_([line["item_id"] for line in found])).order_by(_D.decision_id)):
         decisions[decision.item_id].append(decision)
@@ -360,7 +360,13 @@ def lines(
     query = _line_query(flt=flt, sort=sort, desc=desc).limit(limit).offset(offset)
     if sort == "vote":
         query = query.outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id)
-    return [_with_labels(line) for line in _page(session, query)]
+    return [_with_labels(line) for line in _with_decisions(session, _read(session, query))]
+
+
+def own_lines(session: Session, year: int, item_ids: list[str]) -> list[dict[str, Any]]:
+    """Those of the items on which our own funds voted in the year."""
+    query = _line_query(flt=VoteFilter(source=[HOUSE_SOURCE], year=[year], item_ids=item_ids), sort="date", desc=True)
+    return [line for line in _with_decisions(session, session.execute(query)) if line["vote"] and line["vote"].lower() != "do_not_vote"]
 
 
 __all__ = ["ALL_SOURCES", "EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "facts", "lines", "stats"]

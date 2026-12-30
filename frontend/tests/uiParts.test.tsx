@@ -6,6 +6,7 @@ import { Modal, Question } from "../src/components/ui/Modal";
 import { Select } from "../src/components/ui/Select";
 import { Toast, type Said } from "../src/components/ui/Toast";
 import { Tooltips } from "../src/components/ui/Tooltips";
+import { HOLD_MS, HoldButton } from "../src/components/ui/HoldButton";
 
 afterEach(cleanup);
 
@@ -181,5 +182,94 @@ describe("a name that stands only in a tooltip", () => {
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.queryByRole("tooltip")).toBeNull();
     vi.useRealTimers();
+  });
+});
+
+describe("hold to act", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const show = (disabled = false) => {
+    const act_ = vi.fn();
+    render(<HoldButton onHold={act_} disabled={disabled}>Release</HoldButton>);
+    return { act_, button: screen.getByRole("button", { name: "Hold to release" }) };
+  };
+  it("acts once it was held long enough, not before", () => {
+    const { act_, button } = show();
+    fireEvent.pointerDown(button, { button: 0 });
+    act(() => void vi.advanceTimersByTime(HOLD_MS - 50));
+    fireEvent.pointerUp(button);
+    fireEvent.click(button, { detail: 1 });
+    act(() => void vi.advanceTimersByTime(HOLD_MS));
+    expect(act_).not.toHaveBeenCalled();
+    fireEvent.pointerDown(button, { button: 0 });
+    act(() => void vi.advanceTimersByTime(HOLD_MS));
+    expect(act_).toHaveBeenCalledOnce();
+  });
+  it("is held with the keyboard as well", () => {
+    const { act_, button } = show();
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyDown(button, { key: "Enter", repeat: true });
+    act(() => void vi.advanceTimersByTime(HOLD_MS));
+    expect(act_).toHaveBeenCalledOnce();
+  });
+  it("asks a press that cannot be held for a second one", () => {
+    const { act_, button } = show();
+    fireEvent.click(button);
+    expect(act_).not.toHaveBeenCalled();
+    expect(button.textContent).toContain("Press again to confirm");
+    fireEvent.click(button);
+    expect(act_).toHaveBeenCalledOnce();
+  });
+  it("stops when the finger leaves the button, which the browser does not say, and when the browser scrolls the page with it", () => {
+    const { act_, button } = show();
+    button.getBoundingClientRect = () => new DOMRect(100, 100, 150, 32);
+    fireEvent.pointerDown(button, { button: 0, pointerType: "touch", clientX: 120, clientY: 110 });
+    fireEvent.pointerMove(button, { pointerType: "touch", clientX: 140, clientY: 120 });
+    expect(button.dataset.holding).toBe("true");
+    fireEvent.pointerMove(button, { pointerType: "touch", clientX: 140, clientY: 60 });
+    expect(button.dataset.holding).toBeUndefined();
+    fireEvent.pointerDown(button, { button: 0, pointerType: "touch", clientX: 120, clientY: 110 });
+    fireEvent.pointerCancel(button);
+    act(() => void vi.advanceTimersByTime(HOLD_MS * 2));
+    expect(act_).not.toHaveBeenCalled();
+    fireEvent.click(button); // no click came from the finger, so this one, later, is a press of its own
+    expect(button.textContent).toContain("Press again to confirm");
+  });
+  it("never acts on short taps, whose click comes after the finger has left", () => {
+    const { act_, button } = show();
+    for (let tap = 0; tap < 4; tap++) {
+      fireEvent.pointerDown(button, { button: 0, pointerType: "touch" });
+      act(() => void vi.advanceTimersByTime(60));
+      fireEvent.pointerUp(button, { pointerType: "touch" });
+      fireEvent.pointerLeave(button, { pointerType: "touch" });
+      act(() => void vi.advanceTimersByTime(30));
+      fireEvent.click(button);
+      expect(button.textContent).toContain("Keep holding");
+      act(() => void vi.advanceTimersByTime(100));
+    }
+    expect(act_).not.toHaveBeenCalled();
+  });
+  it("tells a screen reader what it waits for, also one that sends a pointer before its click", () => {
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { f(0); return 0; });
+    const live = document.body.appendChild(Object.assign(document.createElement("div"), { id: "announcer" }));
+    const { act_, button } = show();
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyUp(button, { key: "Enter" });
+    expect(live.textContent).toBe("Keep holding: Hold to release");
+    act(() => void vi.advanceTimersByTime(1));
+    const tap = () => { fireEvent.pointerDown(button, { button: 0, pointerType: "mouse", width: 1, height: 1, pressure: 0 }); fireEvent.pointerUp(button); fireEvent.click(button); };
+    tap();
+    expect(live.textContent).toBe("Press again to confirm");
+    expect(act_).not.toHaveBeenCalled();
+    tap();
+    expect(act_).toHaveBeenCalledOnce();
+    live.remove();
+    vi.unstubAllGlobals();
+  });
+  it("does nothing while it is disabled", () => {
+    const { act_, button } = show(true);
+    fireEvent.pointerDown(button, { button: 0 });
+    act(() => void vi.advanceTimersByTime(HOLD_MS * 2));
+    expect(act_).not.toHaveBeenCalled();
   });
 });

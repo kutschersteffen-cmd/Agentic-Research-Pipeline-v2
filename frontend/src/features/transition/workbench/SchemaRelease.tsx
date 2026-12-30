@@ -1,3 +1,4 @@
+import { HoldButton } from "../../../components/ui/HoldButton";
 import { useState, type ReactNode } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -131,7 +132,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
       {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="toolbar">
-        {me?.role === "approver" && <button type="button" disabled={busy || waiting.reading || waiting.rules.length > 0} aria-busy={busy} onClick={() => void submit()}><Icon name="Approve" />Release</button>}
+        {me?.role === "approver" && <HoldButton disabled={busy || waiting.reading || waiting.rules.length > 0} aria-busy={busy} onHold={() => void submit()}>Release</HoldButton>}
         <button type="button" className="secondary" disabled={busy} onClick={() => back()}><Icon name="Back" />Back to the draft</button>
       </div>
     </WideSplit>

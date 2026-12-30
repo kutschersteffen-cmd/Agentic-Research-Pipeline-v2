@@ -130,11 +130,21 @@ class Chart:
 
 
 @dataclass(frozen=True)
+class Picture:
+    """A chart drawn elsewhere. Only Word and a running text show it; what it says is not checked against the data."""
+
+    png: bytes
+    width: float  # inches
+    text: str  # what it shows, for a person who cannot see it
+
+
+@dataclass(frozen=True)
 class Section:
     heading: str
     sentences: tuple[Sentence, ...] = ()
     table: Table | None = None
     chart: Chart | None = None
+    picture: Picture | None = None  # stands after the sentences
     excel_only: bool = False  # the full table that the other formats leave out
     part: bool = False  # belongs to the section before it: a smaller heading in Word and in a running text
 

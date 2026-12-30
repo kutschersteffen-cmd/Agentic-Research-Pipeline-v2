@@ -8,7 +8,7 @@ export function Drafting({ report, drafting, change, mayChange }: { report: Repo
   return (
     <div className="dk-next" role="status">
       <div>
-        <b className="uk-writing">ARP writes this draft</b>
+        <b className="uk-writing">{drafting.steps.length > 1 ? "ARP writes this draft" : "ARP checks the texts"}</b>
         <ol className="uk-steps">
           {drafting.steps.map((step, i) => <li key={step} data-now={i === drafting.at || undefined}>{i < drafting.at ? <Icon name="Done" /> : i === drafting.at ? <Icon name="Running" /> : <Icon name="Not started" />}{step}</li>)}
         </ol>

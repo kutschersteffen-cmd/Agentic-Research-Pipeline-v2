@@ -1,3 +1,4 @@
+import { HoldButton } from "../../../../components/ui/HoldButton";
 import "./proxy.css";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -10,7 +11,6 @@ import { dateText, dateTimeText, errorDetail, votesApi } from "../../../stewardi
 import { useCanEdit } from "../useCanEdit";
 import { ItemPanel } from "./ItemPanel";
 import { PROXY, because, comparedText, count, directionText, factsHref, itemName, meetingApi, meetingQuery, providerText, standOf, standText, needsPerson, useMeetingsChanged, type Line, type MeetingPage } from "./meetings";
-import { Icon } from "../../../../components/Icon";
 import { apiMessage } from "../../../../lib/apiError";
 
 const MIN_REOPEN = 20;
@@ -59,7 +59,7 @@ function NextAction({ page }: { page: MeetingPage }) {
       {stand === "unread" && <button type="button" className="primary-button" disabled={read.isPending} aria-busy={read.isPending} onClick={() => read.mutate()}>Read the filing</button>}
       {stand === "apply" && <button type="button" className="primary-button" disabled={evaluate.isPending} aria-busy={evaluate.isPending} onClick={() => evaluate.mutate()}>Apply the guidelines</button>}
       {stand === "facts" && <a className="button-link primary-button" href={factsHref(id)}>Decide {count(page.facts_missing, "fact")}</a>}
-      {stand === "ready" && <button type="button" className="primary-button" disabled={release.isPending} aria-busy={release.isPending} onClick={() => release.mutate()}><Icon name="Approve" />Release to Proxy Desk</button>}
+      {stand === "ready" && <HoldButton className="primary-button" disabled={release.isPending} aria-busy={release.isPending} onHold={() => release.mutate()}>Release to Proxy Desk</HoldButton>}
       {failed && <p className="error-text" role="alert">{errorDetail(failed)}</p>}
     </>
   );

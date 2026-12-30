@@ -3,6 +3,7 @@ import { API_BASE, downloadFile } from "../../../../api/client";
 import { typedApi, unwrap } from "../../../../api/typedClient";
 import type { S } from "../../../../types";
 import { DESK, refreshOthers } from "../api";
+import type { Picture } from "./charts";
 import type { DocumentKind, Format, Report } from "./reports";
 
 const POLL_MS = 2000; // while ARP writes
@@ -20,11 +21,14 @@ export const send = {
   create: async (body: S["NewReport"]) => unwrap(await typedApi.POST("/api/engagement/desk/reports", { body })),
   change: async ({ id, version }: Report, body: Omit<S["ChangedReport"], "version" | "sections"> & { sections?: S["SectionText"][] }) =>
     unwrap(await typedApi.PUT("/api/engagement/desk/reports/{report_id}", { ...one(id), body: { sections: [], ...body, version } })),
-  forReading: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/review", { ...one(id), body: { version } })),
+  forReading: async ({ id, version }: Report, pictures: Picture[]) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/review", { ...one(id), body: { version, pictures } })),
   approval: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/approve", { ...one(id), body: { version } })),
   signature: async ({ id, version }: Report, signature: S["Signature"]) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/sign", { ...one(id), body: { ...signature, version } })),
   draft: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/draft", { ...one(id), body: { version } })),
   stop: async ({ id }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/draft/stop", one(id))),
+  check: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/check", { ...one(id), body: { version } })),
+  decide: async ({ id, version }: Report, notes: { use?: string[]; keep?: string[] }) =>
+    unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/notes", { ...one(id), body: { use: [], keep: [], ...notes, version } })),
   back: async ({ id }: Report, reason: string) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/send-back", { ...one(id), body: { reason } })),
   newVersion: async ({ id }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/new-version", one(id))),
 };
@@ -48,13 +52,23 @@ export function useReportDelete({ id }: Report, leave: () => void) {
   });
 }
 
+const WORDS = [...DESK, "report-words"];
+export const useReportWords = () => useQuery({ queryKey: WORDS, queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/report-words")) });
+export function useWordsChange() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (words: string[]) => unwrap(await typedApi.PUT("/api/engagement/desk/report-words", { body: { words } })),
+    onSuccess: (stored) => { cache.setQueryData(WORDS, stored); void refreshOthers(cache, WORDS); }, // the notes of every draft follow the list
+  });
+}
+
 const DOCUMENTS = [...DESK, "report-documents"];
 export const useReportDocuments = () => useQuery({ queryKey: DOCUMENTS, queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/report-documents")) });
 export type NewDocument = { file: File; kind: DocumentKind; day: string };
 /** Adds or removes a reference document and reads the list again. */
 export function useDocumentChange() {
   const cache = useQueryClient();
-  const onSuccess = () => cache.invalidateQueries({ queryKey: DOCUMENTS });
+  const onSuccess = () => { void refreshOthers(cache, DOCUMENTS); return cache.invalidateQueries({ queryKey: DOCUMENTS }); }; // the notes compare with the documents
   const add = useMutation({
     mutationFn: async ({ file, ...said }: NewDocument) => {
       const form = new FormData();
@@ -67,5 +81,15 @@ export function useDocumentChange() {
   return { add, remove };
 }
 
-export const downloadReport = ({ id, title }: Report, format: Format) =>
-  downloadFile(`${API_BASE}/api/engagement/desk/reports/${encodeURIComponent(id)}/file?format=${format}`, `${title}.${format}`);
+/** The charts of a report as they were read; null while they load, nothing for a draft. */
+export function useReportPictures({ id, state, code }: Report) {
+  const sent = state !== "draft" && !!code?.charts.length;
+  const found = useQuery({ queryKey: [...keyOf(id), "pictures", state], queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/reports/{report_id}/pictures", one(id))), enabled: sent });
+  return { kept: sent ? (found.data ?? null) : undefined, failed: found.isError, retry: () => void found.refetch() };
+}
+
+/** `pictures`: the charts of a draft, which only the browser can draw. */
+export function downloadReport({ id, title }: Report, format: Format, pictures: Picture[]) {
+  const file = `${API_BASE}/api/engagement/desk/reports/${encodeURIComponent(id)}/file`;
+  return pictures.length ? downloadFile(file, `${title}.${format}`, { format, pictures }) : downloadFile(`${file}?format=${format}`, `${title}.${format}`);
+}

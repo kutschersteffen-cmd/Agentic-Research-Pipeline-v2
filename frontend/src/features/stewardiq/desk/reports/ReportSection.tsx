@@ -8,13 +8,13 @@ import type { Drafts } from "./useDrafts";
 export type Change = ReturnType<typeof useReportChange>;
 type Props = {
   report: Report; section: S["DeskReportSection"]; change: Change; drafts: Drafts; mayChange: boolean;
-  /** Inside a section of the UK Code: a smaller title, with what stands beside it and below its text; `asks` is the form an open part shows instead of the text field. */
-  part?: { beside: ReactNode; below: ReactNode; asks?: ReactNode };
+  /** Inside a section of the UK Code: a smaller title, with what stands beside it and below its text; `asks` is the form an open part shows instead of the text field, `text` the text with its marks. */
+  part?: { beside: ReactNode; below: ReactNode; asks?: ReactNode; text?: ReactNode };
 };
 
 /** One section: its text, or while it is open the question, what the record proposes, and a field to write in. */
 export function ReportSection({ report, section, change, drafts, mayChange, part }: Props) {
-  const point = report.open_points.find((p) => p.section === section.key);
+  const point = report.open_points.find((p) => p.section === section.key && !("note" in p)); // a note stands beside the text
   const draft = drafts.texts[section.key] ?? null;
   const setDraft = (text: string | null) => drafts.set(section.key, text);
   const store = (text: string) => change.mutate(() => send.change(report, { sections: [{ key: section.key, text }] }), { onSuccess: () => setDraft(null) });
@@ -34,7 +34,7 @@ export function ReportSection({ report, section, change, drafts, mayChange, part
             {!open && <button type="button" className="wg-button" onClick={() => setDraft(null)}>Cancel</button>}
           </span>
         </form>
-      ) : <p className="dk-text">{section.text}</p>}
+      ) : (part?.text ?? <p className="dk-text">{section.text}</p>)}
       {section.from_record && !writing && report.state === "draft" && <small>From the record, kept up to date until the report is sent for reading.</small>}
       {part?.below}
     </section>

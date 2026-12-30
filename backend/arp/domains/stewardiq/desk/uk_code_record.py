@@ -7,6 +7,7 @@ from arp.db.session import transaction
 from arp.db.table_versions import kept
 from arp.domains.stewardiq.desk.report_record import ReportFigures
 from arp.domains.stewardiq.desk.uk_code import PARTS
+from arp.domains.stewardiq.desk.uk_code_notes import numbers
 from arp.domains.stewardiq.vote_stats import OwnVotes, own_votes
 
 NO_AI = "No text of this report was drafted with AI."
@@ -28,6 +29,12 @@ def ai_use(drafted: int, all_checked: bool) -> str:
         return NO_AI
     text = f"ARP, the software of our stewardship team, drafted {drafted} of {len(PARTS)} texts of this report from our own records and documents."
     return f"{text} A person checked every one of them." if all_checked else text
+
+
+def known_numbers(texts: dict[str, str | None], figures: ReportFigures) -> set[str]:
+    """Every number of the record of the year."""
+    pct = figures.with_goal_and_contacts.pct
+    return numbers("\n".join([*filter(None, texts.values()), figures.model_dump_json(), f"{pct}%"]))
 
 
 def _glance(year: int, votes: OwnVotes, figures: ReportFigures) -> str:
