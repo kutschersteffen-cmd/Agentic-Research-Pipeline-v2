@@ -59998,6 +59998,12 @@
        }
       ],
       "title": "Total Rows"
+     },
+     "words": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Words",
+      "type": "string"
      }
     },
     "required": [

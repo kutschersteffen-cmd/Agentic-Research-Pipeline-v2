@@ -21,7 +21,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.drawing.image import Image as XlImage
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from arp.core.csv_safe import csv_text
@@ -94,9 +94,12 @@ def checked_png(widget: ExportWidget) -> tuple[bytes, tuple[int, int]] | None:
             if picture.format != "PNG":
                 raise ValueError("not a PNG")
             width, height = picture.size
-    except (binascii.Error, ValueError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
+            too_large = max(width, height) > MAX_PICTURE_SIDE or width * height > MAX_PICTURE_PIXELS
+            if not too_large:
+                picture.load()  # a picture that ends early has a good header
+    except (binascii.Error, ValueError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
         raise ValueError(f"Widget '{widget.title}': the chart picture is not a PNG") from exc
-    if max(width, height) > MAX_PICTURE_SIDE or width * height > MAX_PICTURE_PIXELS:
+    if too_large:
         raise ValueError(f"Widget '{widget.title}': the chart picture is larger than {MAX_PICTURE_SIDE} pixels a side")
     return data, (width, height)
 

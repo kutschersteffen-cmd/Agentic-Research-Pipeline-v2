@@ -21,6 +21,7 @@ NAMESPACE = "engagement_report_pictures"
 MAX_CHARTS = 30
 MAX_ROWS = 200
 MAX_PNG = 4 * 1024 * 1024  # characters of base64
+MAX_WORDS = 200_000  # characters
 MISSING = "The picture of a chart is missing."
 Palette = Literal["App", "Lavender Press", "Newsprint", "Night Edition", "Gazette Mono", "Swiss Poster", "Forest Ochre", "Riso Pastel"]
 _SECTIONS = {s.key for s in UK_CODE}
@@ -61,6 +62,7 @@ class ReportPicture(ExportWidget):
     chart_id: str
     rows: Annotated[list[list[Cell]], Field(max_length=MAX_ROWS)]
     png: Annotated[str, StringConstraints(max_length=MAX_PNG)] | None = None
+    words: Annotated[str, StringConstraints(max_length=MAX_WORDS)] = ""  # what the picture says, names in full
 
     @model_validator(mode="after")
     def _is_a_picture(self):
@@ -71,6 +73,11 @@ class ReportPicture(ExportWidget):
     def image(self) -> tuple[bytes, tuple[int, int]] | None:
         """The picture and its size in pixels."""
         return checked_png(self)
+
+    def says(self, as_table: bool) -> str:
+        """Every word a reader of the file sees: of the picture, or of the rows where they are shown or the picture has no words."""
+        shown = [self.words] if self.png and self.words and not as_table else [c for row in self.rows for c in row if isinstance(c, str)]
+        return "\n".join([self.title, self.subtitle or "", *self.columns, *shown])
 
 
 def first_charts() -> list[ReportChart]:

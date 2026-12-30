@@ -117,7 +117,7 @@ export function ReportPage({ report }: { report: Report }) {
   const drafting = mayChange && report.state === "draft" && !writing;
   const charts = useCharts(report, change);
   const data = useChartData(report.year, report.state === "draft" ? charts.charts : NO_CHARTS);
-  const kept = useReportPictures(report);
+  const { kept, failed, retry } = useReportPictures(report);
   const drawn = useDrawn(report.year, charts.charts);
   const [params, setParams] = useSearchParams();
   const asked = params.get("view") as View;
@@ -142,6 +142,7 @@ export function ReportPage({ report }: { report: Report }) {
       {report.code?.draft_failed && <p className="error-text" role="alert">The draft could not be written. Try again.</p>}
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       {drawn.error && <p className="error-text" role="alert">{drawn.error}</p>}
+      {failed && <p className="error-text" role="alert">The charts of this report could not be loaded. <button type="button" className="link-button" onClick={retry}>Try again</button></p>}
       {drawn.stage}
       {drafting && <Due report={report} change={change} />}
       {report.code && <Switch label="View" options={VIEWS} value={view} onChange={(v) => setParams(v === "report" ? {} : { view: v }, { replace: true })} />}

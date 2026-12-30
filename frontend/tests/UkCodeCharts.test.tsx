@@ -5,7 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import { catalogue, filtersOf, widgetOf, withFilters, withWidget, type Chart, type Picture, type VotesChart } from "../src/features/stewardiq/desk/reports/charts";
+import { catalogue, filtersOf, widgetOf, withFilters, withWidget, wordsIn, type Chart, type Picture, type VotesChart } from "../src/features/stewardiq/desk/reports/charts";
 import { ReportsPage } from "../src/features/stewardiq/desk/reports/ReportsPage";
 import type { Report } from "../src/features/stewardiq/desk/reports/reports";
 import { figuresOf } from "./engagementFigures.fixture";
@@ -104,13 +104,41 @@ describe("the charts of the report under the UK Code", () => {
     expect(pictures.every((p) => p.rows.length > 0 && p.rows.every((r) => r.length === p.columns.length))).toBe(true);
   });
   it("shows a sent report as it was read and says which chart a person may not see", async () => {
-    kept = [{ chart_id: "v1", title: "As it was", subtitle: "Read on that day.", columns: ["Region", "Share"], rows: [["Mars", 1234.5]], png: null, total_rows: null }];
+    kept = [{ chart_id: "v1", title: "As it was", subtitle: "Read on that day.", columns: ["Region", "Share"], rows: [["Mars", 1234.5]], png: null, words: "", total_rows: null }];
     report = draft([VOTES, STEPS], { state: "in_review" });
     open();
     expect(await screen.findByText("Mars")).toBeTruthy();
     expect(screen.getByText("1,234.5")).toBeTruthy();
     expect(screen.getByText("You may not see holdings.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Edit chart/ })).toBeNull();
+  });
+  it("closes the settings of a chart when the report is sent", async () => {
+    report = draft([asTable(VOTES)]);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit chart: Share against, by region" }));
+    expect(await screen.findByLabelText("Title")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Send for reading" }));
+    report = { ...report, state: "in_review" }; // what the server answers
+    await waitFor(() => expect(screen.queryByLabelText("Title")).toBeNull(), { timeout: 4000 });
+    expect(sent).toHaveLength(1);
+  });
+  it("says nothing about holdings in the key figures", async () => {
+    report = draft([{ ...offer("Key figures of the engagements"), id: "k1" }]);
+    open();
+    expect(await screen.findByText("Goals reached")).toBeTruthy();
+    expect(screen.queryByText("Financed emissions")).toBeNull();
+  });
+  it("shows a chart whose title names a company as an open point of its section", async () => {
+    report = draft([VOTES], { open_points: [{ section: "p4", question: "The chart “A” names Company X, but its case study is shown without its name.", proposal: null }] });
+    open();
+    expect(await screen.findByText(/^The chart “A” names Company X/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /4 Voting rights.*open points/ })).toBeTruthy();
+  });
+  it("reads the words of a drawn chart, a cut name in full and no name that is only in a hint", () => {
+    const drawn = document.createElement("section");
+    drawn.innerHTML = `<div class="va-file-chart"><svg><text>Acme</text><text>Holding</text><text>Globex Internat…</text><rect data-tip="Globex International, 3"></rect><rect data-tip="Hidden AG, 1"></rect></svg></div><div class="va-file-table">Initech</div>`;
+    expect(wordsIn(drawn).trim()).toBe("Acme Holding Globex Internat…\nGlobex International, 3");
+    expect(wordsIn(document.createElement("section"))).toBe("");
   });
   it("offers a viewer no file of a draft, because only the browser of its authors draws it", async () => {
     signIn("viewer");

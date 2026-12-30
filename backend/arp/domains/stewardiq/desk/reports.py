@@ -17,7 +17,7 @@ from arp.domains.stewardiq.desk import report_document as document
 from arp.domains.stewardiq.desk.desk_settings import desk_settings
 from arp.domains.stewardiq.desk.engagements import today
 from arp.domains.stewardiq.desk.lists import DeskError
-from arp.domains.stewardiq.desk.report_cases import Source, case_sources, cases_of, names_told, needs_names_check
+from arp.domains.stewardiq.desk.report_cases import Source, case_sources, cases_of, names_drawn, names_told, needs_names_check
 from arp.domains.stewardiq.desk.report_charts import (
     MAX_CHARTS,
     KeptPictures,
@@ -286,7 +286,10 @@ class Reports:
         def send(r: StoredReport) -> StoredReport:
             sent = document.send_for_reading(self._idle(r), version, shown.open_points, frozen)
             if charts:  # kept last, when nothing speaks against the sending any more
-                frozen.pictures = KeptPictures(self.dsn).keep(pictures_of(charts, drawn))
+                pictures = pictures_of(charts, drawn)
+                if names := names_drawn(r, case_sources(self.dsn, {*r.case_studies}), self._not_to_be_named(r), pictures):
+                    raise DeskError(422, names[0].said)
+                frozen.pictures = KeptPictures(self.dsn).keep(pictures)
             return sent
 
         return self._update(report_id, send)
@@ -304,7 +307,9 @@ class Reports:
         sources = case_sources(self.dsn, {*r.case_studies})
         now, sent = ([(c.released, c.content) for c in cases] for cases in (cases_of(r, sources), r.frozen.case_studies))
         unnamed_since = r.frozen.voice and r.frozen.voice.named_engagements() - named_engagements(self.dsn)
-        if unnamed_since or now != sent or names_told(r, sources, self._not_to_be_named(r)):
+        unnamed = self._not_to_be_named(r)
+        drawn = r.frozen.pictures and names_drawn(r, sources, unnamed, KeptPictures(self.dsn).get(r.frozen.pictures))
+        if unnamed_since or now != sent or names_told(r, sources, unnamed) or drawn:
             raise DeskError(409, "What may be shown of a case study changed since this report was sent. Send it back.")
 
     def _not_to_be_named(self, *reports: StoredReport) -> list[Inputs]:

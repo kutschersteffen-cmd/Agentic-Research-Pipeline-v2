@@ -62,12 +62,13 @@ export function EmissionsBands({ emissions, target, year, width, values, title, 
 
 /** The name of a band above everything else, with a line down to where the band starts. */
 function BandName({ band, x, base, width }: { band: Band; x: number; base: number; width: number }) {
-  const text = `+${percent(band.to - band.from)} ${cut(band.company.name, 180)}`;
+  const share = `+${percent(band.to - band.from)}`;
+  const text = `${share} ${cut(band.company.name, 180)}`;
   const left = x + textWidth(text) + 8 > width;
   return (
     <>
       <line className="wg-axis" x1={x} x2={x} y1={base - 10} y2={y(band.to)} />
-      <text className="wg-name" x={left ? x - 6 : x + 6} y={base} textAnchor={left ? "end" : "start"}>{text}</text>
+      <text className="wg-name" aria-label={`${share} ${band.company.name}`} x={left ? x - 6 : x + 6} y={base} textAnchor={left ? "end" : "start"}>{text}</text>
     </>
   );
 }

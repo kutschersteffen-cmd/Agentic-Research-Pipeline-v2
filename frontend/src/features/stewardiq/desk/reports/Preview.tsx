@@ -19,7 +19,7 @@ export function Preview({ report, code, charts, data, kept, record }: { report: 
         <p>{signature ? `Approved by ${signature.body} on ${dayMonth(signature.approved_on)} and signed by ${signature.name}, ${signature.role}.` : report.state === "approved" ? "Approved, not signed." : "Draft"}</p>
       </section>
       {code.sections.map((s) => {
-        const waiting = open(s.key === "p3" ? [...s.parts, "case_studies"] : s.parts);
+        const waiting = open([s.key, ...s.parts, ...(s.key === "p3" ? ["case_studies"] : [])]);
         return (
           <section key={s.key} className="uk-page" aria-label={s.title}>
             <h3>{s.title}</h3>

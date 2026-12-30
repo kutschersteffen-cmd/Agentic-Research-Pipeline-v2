@@ -89,11 +89,11 @@ export function CodeReport({ engagement, ...props }: Props) {
     shown.current = at;
   }, [at]);
   const open = (key: string) => { show(null); setParams({ section: key }, { replace: true }); };
-  const waits = (s: Code["sections"][number]) => report.open_points.some((p) => s.parts.includes(p.section) || (s.key === "p3" && p.section === "case_studies"));
+  const waits = (s: Code["sections"][number]) => report.open_points.some((p) => s.parts.includes(p.section) || (s.key === "p3" && p.section === "case_studies") || p.section === s.key);
   const part = (key: string) => code.parts.find((p) => p.key === key)!;
   const text = (key: string) => report.sections.find((s) => s.key === key)!;
   const looked = beside && part(beside.key);
-  const edited = ofCharts && "edit" in ofCharts ? charts.charts.find((c) => c.id === ofCharts.edit) : undefined;
+  const edited = mayChange && ofCharts && "edit" in ofCharts ? charts.charts.find((c) => c.id === ofCharts.edit) : undefined;
   const add = (chart: Chart) => { charts.change([...charts.charts, chart]); show(null, { edit: chart.id }); };
   const [before, after] = [code.sections[at - 1], code.sections[at + 1]];
   return (
@@ -104,6 +104,7 @@ export function CodeReport({ engagement, ...props }: Props) {
       <div className="uk-section" key={section.key}>
         <h3 ref={heading}>{section.title}</h3>
         {section.parts.map((key) => <Part key={key} {...props} part={part(key)} section={text(key)} onBeside={(what) => show({ key, what })} />)}
+        {report.open_points.filter((p) => p.section === section.key).map((p) => <p key={p.question} className="dk-amber">{p.question}</p>)}
         {mayChange
           ? <EditedCharts section={section.key} all={charts} data={data} edited={edited?.id ?? null} onEdit={(id) => show(null, id === null ? null : { edit: id })} onAdd={() => show(null, { add: true })} onClicked={(clicked) => show(null, { clicked })} />
           : <ShownCharts charts={charts.charts.filter((c) => c.section === section.key)} data={data} kept={kept} onClicked={(clicked) => show(null, { clicked })} />}
@@ -113,10 +114,10 @@ export function CodeReport({ engagement, ...props }: Props) {
           {after && <button type="button" className="wg-button" onClick={() => open(after.key)}>{after.short}</button>}
         </div>
       </div>
-      {ofCharts && "add" in ofCharts && <AddChart onAdd={(offer) => add(offer.make(section.key))} onClose={() => show(null)} />}
+      {mayChange && ofCharts && "add" in ofCharts && <AddChart onAdd={(offer) => add(offer.make(section.key))} onClose={() => show(null)} />}
       {ofCharts && "clicked" in ofCharts && <ClickedPanel clicked={ofCharts.clicked} data={data} onClose={() => show(null)} />}
       {edited && <EditChart key={edited.id} chart={edited} data={data} onClose={() => show(null)} onChange={(chart) => charts.change(charts.charts.map((c) => (c.id === chart.id ? chart : c)))} onRemove={() => { charts.change(charts.charts.filter((c) => c.id !== edited.id)); show(null); }} />}
-      {beside?.what === "votes" && <AddKeyVote report={report} code={code} change={change} onClose={() => show(null)} />}
+      {mayChange && beside?.what === "votes" && <AddKeyVote report={report} code={code} change={change} onClose={() => show(null)} />}
       {looked && beside?.what === "sources" && <SourcesPanel part={looked} onClose={() => show(null)} />}
       {looked && beside?.what === "notes" && <NotesPanel part={looked} notes={code.notes.filter((n) => n.part === looked.key)} report={report} change={change} mayChange={mayChange} onClose={() => show(null)} />}
       {looked?.last && beside?.what === "last" && <LastAnswer part={looked} last={looked.last} onClose={() => show(null)} busy={change.isPending}

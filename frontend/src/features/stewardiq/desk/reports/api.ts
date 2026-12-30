@@ -85,7 +85,7 @@ export function useDocumentChange() {
 export function useReportPictures({ id, state, code }: Report) {
   const sent = state !== "draft" && !!code?.charts.length;
   const found = useQuery({ queryKey: [...keyOf(id), "pictures", state], queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/reports/{report_id}/pictures", one(id))), enabled: sent });
-  return sent ? (found.data ?? null) : undefined;
+  return { kept: sent ? (found.data ?? null) : undefined, failed: found.isError, retry: () => void found.refetch() };
 }
 
 /** `pictures`: the charts of a draft, which only the browser can draw. */

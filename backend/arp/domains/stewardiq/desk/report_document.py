@@ -116,10 +116,15 @@ def unchecked_parts(report: StoredReport) -> list[str]:
 
 
 class ToldName(NamedTuple):
-    """A company a text names but may not."""
+    """A company a text or the title of a chart names but may not."""
 
     section: str  # where the point stands
     name: str
+    where: str = "A text"
+
+    @property
+    def said(self) -> str:
+        return f"{self.where} names {self.name}, but its case study is shown without its name."
 
 
 def by_arp(report: StoredReport) -> set[str]:
@@ -140,7 +145,7 @@ def open_points(report: StoredReport, record: dict[str, str | None], cases: list
     about_cases = [f"{asked} case studies are needed, {len(cases)} picked."] if len(cases) < asked else []
     about_cases += [f"The case study of {c.company} is not released." for c in cases if not c.released]
     points += [OpenPoint(section="case_studies", question=q) for q in about_cases]
-    points += [OpenPoint(section=n.section, question=f"A text names {n.name}, but its case study is shown without its name.") for n in names]
+    points += [OpenPoint(section=n.section, question=n.said) for n in names]
     return points + [NotePoint(section=n.part, question=f"“{n.hit}”: {n.why}", proposal=n.fix, note=n.id) for n in notes]
 
 

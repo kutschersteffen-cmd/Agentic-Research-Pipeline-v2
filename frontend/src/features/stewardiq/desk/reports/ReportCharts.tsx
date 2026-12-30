@@ -14,7 +14,7 @@ import { hasChart, widthsOf } from "../../voting/layouts";
 import { FIRST_LOOK } from "../../voting/look";
 import { DetailsContext, OpenPageContext, type Detail, type OpenPage } from "../../voting/openDetails";
 import { Content } from "../../voting/PageWidget";
-import type { Behind } from "../figures/content";
+import type { Behind, Shown } from "../figures/content";
 import { fromStored } from "../figures/useDraft";
 import { WidgetBody, isHidden } from "../figures/WidgetBody";
 import { companyOf, deskAbout, filtersOf, sentences, votesAbout, widgetOf, type Chart, type DeskChart, type Picture, type VotesChart } from "./charts";
@@ -49,10 +49,14 @@ function OfVotes({ chart, year, votes, names, comparing, onClicked }: NonNullabl
   );
 }
 
+/** The key figures say nothing about holdings in a report: people read it who may not see them. */
+const withoutHoldings = (chart: DeskChart, shown: Shown): Shown =>
+  chart.widget.kind === "key_figures" ? { ...shown, years: shown.years.map((y) => ({ ...y, emissions: null })) } : shown;
+
 function OfDesk({ chart, shown, onClicked }: { chart: DeskChart; shown: NonNullable<ChartData["shown"]>; onClicked?: (what: Clicked) => void }) {
   const onOpen = useStableCallback((behind: Behind) => onClicked?.({ behind }));
   const clickable = !!onClicked;
-  const all = useMemo(() => ({ ...shown, onOpen: clickable ? onOpen : undefined }), [shown, clickable, onOpen]);
+  const all = useMemo(() => ({ ...withoutHoldings(chart, shown), onOpen: clickable ? onOpen : undefined }), [chart, shown, clickable, onOpen]);
   const widget = useMemo(() => fromStored(chart.widget), [chart]);
   return isHidden(chart.widget.kind, shown) ? <p className="wg-note">{HIDDEN}</p> : <WidgetBody widget={widget} shown={all} values={chart.values} />;
 }

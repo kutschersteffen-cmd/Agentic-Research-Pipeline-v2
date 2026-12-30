@@ -37183,6 +37183,11 @@ export interface components {
             title: string;
             /** Total Rows */
             total_rows?: number | null;
+            /**
+             * Words
+             * @default
+             */
+            words: string;
         };
         /** VotesChart */
         VotesChart: {

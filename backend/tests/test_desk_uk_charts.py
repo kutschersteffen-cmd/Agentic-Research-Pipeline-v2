@@ -13,7 +13,7 @@ from PIL import Image
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.stewardiq.desk.report_charts import NAMESPACE as PICTURES
 from tests.test_desk_engagements import call, one  # noqa: F401
-from tests.test_desk_reports import _approved, _drawn, _filled, _name, _new, _step, _write
+from tests.test_desk_reports import APPROVER, _approved, _drawn, _filled, _name, _new, _step, _write
 from tests.test_desk_today import api  # noqa: F401
 from tests.test_desk_uk_code import _own_votes, _text, _votes
 from tests.test_engagement_list import ANALYST, MONITOR, VIEWER, Y0, desk, x, y  # noqa: F401
@@ -86,7 +86,8 @@ def test_a_report_is_sent_with_the_picture_of_every_chart(db, api, client):  # n
     send = {"version": report["version"], "pictures": drawn}
     assert api("POST", f"{path}/review", 422, json=send | {"pictures": []}) == MISSING
     assert api("POST", f"{path}/review", 422, json=send | {"pictures": drawn[:4]}) == MISSING
-    for wrong in ({"png": "no picture"}, {"png": _png("JPEG")}, {"png": "A" * (4 * 1024 * 1024 + 4)}, {"rows": [["A", 1]] * 201}):
+    cut_off = base64.b64encode(base64.b64decode(_png())[:60]).decode()
+    for wrong in ({"png": "no picture"}, {"png": cut_off}, {"png": _png("JPEG")}, {"png": "A" * (4 * 1024 * 1024 + 4)}, {"rows": [["A", 1]] * 201}):
         api("POST", f"{path}/review", 422, json=send | {"pictures": [drawn[0] | wrong, *drawn[1:]]})
     assert api("GET", f"{path}/pictures") == []
     sent = api("POST", f"{path}/review", json=send)
@@ -173,6 +174,40 @@ def test_a_key_vote_may_name_any_company(db, api, client, one):  # noqa: F811  #
     assert named == ["approach"]
     assert "At Company X we voted for the plan." in _shown(_file(client, report))[0]
     assert _text(report, "key_votes")
+
+
+@needs_pg
+def test_a_chart_names_no_company_without_its_yes(db, api, client, one):  # noqa: F811
+    _name(db, one.id, "anonymous", released="anonymous")
+    report = _new(api)
+    chart = report["code"]["charts"][3]
+    says = "The chart “{}” names Company X, but its case study is shown without its name."
+    titled = _write(api, report, charts=[chart | {"widget": chart["widget"] | {"title": "Our votes at Company X"}}])
+    named = [p for p in titled["open_points"] if "Company X" in p["question"]]
+    assert named == [{"section": "p4", "question": says.format("Our votes at Company X"), "proposal": None}]
+    report = _filled(api, _write(api, titled, charts=[chart | {"widget": chart["widget"] | {"title": "Votes"}}]))
+    good = _drawn(report)[0]
+
+    def review(status=200, **drawn):
+        return api("POST", f"/reports/{report['id']}/review", status, json={"version": report["version"], "pictures": [good | drawn]})
+
+    for wrong in ({"rows": [["Company X", 1]]}, {"subtitle": "Company X, 2026."}, {"columns": ["Group", "Company X"]}, {"png": _png(), "words": "At Company X 3"},
+                  {"png": _png(), "rows": [["Company X", 1]]}):  # a picture that does not say what is in it
+        assert review(422, **wrong)["detail"] == says.format("Votes")
+    assert JsonDocumentRepo(db, PICTURES).list_keys() == []
+    _name(db, one.id, "named", released="named")
+    sent = review(png=_png(), words="At Company X 3")
+    _name(db, one.id, "anonymous", released="anonymous")
+    assert "Send it back" in _step(api, sent, "approve", 409, user=APPROVER)["detail"]
+
+
+@needs_pg
+def test_rows_a_picture_does_not_show_are_not_read_for_names(db, api, one):  # noqa: F811
+    _name(db, one.id, "anonymous", released="anonymous")
+    report = _new(api)
+    report = _filled(api, _write(api, report, charts=report["code"]["charts"][3:4]))
+    drawn = [_drawn(report)[0] | {"png": _png(), "words": "Pay 3", "rows": [["Company X", 1]]}]
+    assert api("POST", f"/reports/{report['id']}/review", json={"version": report["version"], "pictures": drawn})["state"] == "in_review"
 
 
 @pytest.mark.parametrize("extra", [{"filters": {"year": [Y0 - 1], "region": ["Europe (ex-UK)"]}}, {"values": False}])

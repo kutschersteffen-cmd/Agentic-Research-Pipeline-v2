@@ -83,4 +83,17 @@ export function catalogue(): Offer[] {
 }
 
 /** What a drawn chart sends to the server. */
-export const pictureOf = (chart: Chart, { title, subtitle, columns, rows, png }: Sheet): Picture => ({ chart_id: chart.id, title, subtitle, columns, rows, png, total_rows: null });
+export const pictureOf = (chart: Chart, { title, subtitle, columns, rows, png }: Sheet, words: string): Picture => ({ chart_id: chart.id, title, subtitle, columns, rows, png, words, total_rows: null });
+
+const MOST_WORDS = 200_000; // the server takes no more
+/** What a drawn chart says, so that the server finds the companies it names. A label that was cut to fit is given in full, from the hint of its mark. */
+export function wordsIn(drawn: Element): string {
+  const chart = drawn.querySelector(".va-file-chart");
+  if (!chart) return "";
+  const walker = document.createTreeWalker(chart, NodeFilter.SHOW_TEXT);
+  const said: string[] = [];
+  while (walker.nextNode()) said.push(walker.currentNode.textContent!.trim());
+  const cut = said.filter((text) => text.endsWith("…")).map((text) => text.slice(0, -1).trim());
+  const hints = Array.from(chart.querySelectorAll("[data-tip], [aria-label]"), (mark) => `${mark.getAttribute("data-tip") ?? ""}\n${mark.getAttribute("aria-label") ?? ""}`);
+  return [said.join(" "), ...hints.filter((hint) => cut.some((text) => hint.includes(text)))].join("\n").slice(0, MOST_WORDS);
+}
