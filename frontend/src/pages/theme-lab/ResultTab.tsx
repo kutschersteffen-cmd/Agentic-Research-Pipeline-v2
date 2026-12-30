@@ -8,8 +8,9 @@ import { EXPOSURE, TIERS, isUnclear, notRead, ratingCounts } from "../theme-buil
 import { RatingsList } from "../theme-builder/RatingsList";
 import { ReadingPanel, whyUnclear } from "../theme-builder/ReadingView";
 import { FindList, StagePanel, StopList, Way } from "../theme-builder/StageLists";
+import { FoundBy, Preliminary } from "./FoundBy";
 import { StagesPlaceholder, StagesSection } from "../theme-builder/StagesSection";
-import { OUTCOME_NAMES, fieldsOf, toggled, type Choice } from "../theme-builder/stagesLogic";
+import { OUTCOME_NAMES, fieldsOf, toggled, usesWays, type Choice } from "../theme-builder/stagesLogic";
 import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useReading, useRunView, useStages, useThemeAction, type CompanyRating, type CompanyReading, type PlainAction, type StageCompany, type ThemeState } from "../theme-builder/themeApi";
 import { ThemeRisks } from "../../features/rd_lab/risks/ThemeRisks";
 import { Icon } from "../../components/Icon";
@@ -110,7 +111,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   useEffect(() => { latest.current = details; });
   const pickCompany = useCallback((id: string) => latest.current(id), []);
   const choose = useCallback((c: Choice, open?: boolean) => setChoice((now) => (open ? c : toggled(now, c))), []);
-  const field = choice?.kind === "stage" ? fieldsOf(entries, !!stages.data?.list_stored).find((f) => f.stage === choice.stage) : undefined;
+  const field = choice?.kind === "stage" ? fieldsOf(entries, !!stages.data?.list_stored, usesWays(run.data?.settings)).find((f) => f.stage === choice.stage) : undefined;
   const ofOutcome = choice?.kind === "outcome" ? new Set(entries.filter((c) => c.outcome === choice.outcome).map((c) => c.company_id)) : null;
   const noRatings = rows.length === 0;
   const just = rows.find((r) => r.company_id === saved && r.correction);
@@ -129,6 +130,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
       {sent_at && <a className="button-link" href="#/rdLab">All themes</a>}
     </>}>
       <Failure of={step.error ?? accept.error} />
+      <Preliminary theme={theme} />
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
       {!complete && editable && <Note tone={unclear > 0 ? "warn" : undefined} action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
@@ -207,6 +209,7 @@ function SourcePanel({ row, way, withFilters, reading, onCorrect, onClose }: { r
   return (
     <SidePanel title={row.name} onClose={onClose}>
       {way && <Way company={way} withFilters={withFilters} />}
+      <FoundBy rating={row} />
       {row.risks == null ? (
         <>
           <h3>{notRead(row) ?? `Exposure: ${EXPOSURE[row.rating]}`}</h3>

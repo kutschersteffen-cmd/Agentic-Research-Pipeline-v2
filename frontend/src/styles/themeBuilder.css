@@ -251,3 +251,4 @@
   .tb-flow { display: flex; flex-direction: column; }
   .tb-dots { height: 130px; }
 }
+.tl-review { display: flex; flex-direction: column; gap: 20px; }

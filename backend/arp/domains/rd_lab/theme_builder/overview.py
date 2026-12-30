@@ -94,6 +94,19 @@ def _next_of_draft(s: dict, record: BuilderRecord) -> tuple[Step, str]:
     return "machine", "Submit the theme"
 
 
+def _review_text(ratings: RatingsSummary) -> str | None:
+    """What a person still does in Review, or None when nothing is left."""
+    if ratings.unclear:
+        return f"Decide {_count(ratings.unclear, 'company', 'companies')}"
+    if ratings.unclear_levels:
+        return f"Choose the exposure of {_count(ratings.unclear_levels, 'company', 'companies')}"
+    if ratings.points_open:
+        return f"Decide {_count(ratings.points_open, 'point', 'points')}"
+    if ratings.clear_open:
+        return f"Approve {_count(ratings.clear_open, 'clear result', 'clear results')}"
+    return None
+
+
 def _next_of_approved(
     run: RunManifest | None, ratings: RatingsSummary, new_filings: int, has_result: bool, review: ReviewInfo, undecided: int, index_chosen: bool,
 ) -> tuple[Step, str]:
@@ -116,11 +129,8 @@ def _next_of_approved(
         return "search", f"{_count(new_filings, 'new filing', 'new filings')}: check the list again"
     if not has_result:
         return "search", "No company has a result yet: check the run"
-    editing = ratings.state in ("draft", "sent_back")
-    if editing and ratings.unclear:
-        return "review", f"Decide {_count(ratings.unclear, 'company', 'companies')}"
-    if editing and ratings.unclear_levels:
-        return "review", f"Choose the exposure of {_count(ratings.unclear_levels, 'company', 'companies')}"
+    if ratings.state in ("draft", "sent_back") and (to_do := _review_text(ratings)):
+        return "review", to_do
     if ratings.state == "sent_back":
         return "delivery", "Change what the approver asked for"
     if ratings.state == "draft":

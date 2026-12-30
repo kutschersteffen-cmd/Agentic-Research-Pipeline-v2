@@ -41,11 +41,13 @@ def test_the_clear_results_are_in_three_groups_and_the_unclear_one_is_a_point(la
     assert all(c["approved_by"] is None and c["approved_at"] is None for g in lab.call("GET", f"{at(state)}/clear") for c in g["companies"])
     ratings = lab.call("GET", at(state))["ratings"]
     assert (ratings["clear_open"], ratings["points_open"]) == (3, 1)
+    assert lab.call("GET", at(state))["next_step"] == "review"
 
 
 def test_a_list_is_submitted_only_after_every_clear_result_is_approved(lab):  # AC-86, AC-87
     state = the_run(lab)
     lab.call("POST", f"{at(state)}/companies/GHS/assignment", {"decision": "belongs"})
+    assert (lab.call("GET", at(state))["next_step"], lab.call("GET", at(state))["next_text"]) == ("review", "Approve 3 clear results")
     assert lab.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "3 clear results are not approved yet. Approve them under Review."
     approve(lab, state, "NEL", "SUN")
     assert lab.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "1 clear result is not approved yet. Approve it under Review."

@@ -5,14 +5,17 @@ import { Toast, type Said } from "../../components/ui/Toast";
 import { EXPOSURE, ReviewTag } from "../theme-builder/RatingCells";
 import { HowLinked, RatingEvidence } from "../theme-builder/RatingEvidence";
 import { Way } from "../theme-builder/StageLists";
-import { Failure, Field, ListWindow, Loading, Note, Section, SidePanel, count, usePick, useRights } from "../theme-builder/parts";
+import { PAGES, searchHref } from "../theme-builder/address";
+import { Failure, Field, ListWindow, Loading, Note, Section, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
 import { refOf, useRatings, useRunView, useStages, useThemeAction, type CompanyRating, type ThemeState } from "../theme-builder/themeApi";
 import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, hasLevel, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
 import { decide, setClear, useClear, type ClearGroup, type Verdict } from "./reviewApi";
 
+const TITLE = PAGES[2][1];
+const QUESTION = "What does a person decide?";
 const LEVELS = ["High", "Medium", "Low"] as const;
 type Level = (typeof LEVELS)[number];
-const resultHref = (t: ThemeState) => `#/rdLab/search/${t.taxonomy_id}/${t.version}/result`;
+const resultHref = (t: ThemeState) => searchHref(refOf(t), "result");
 
 /** Single letters work while nobody types: A, E and R answer the picked company, the arrows move through the list. */
 function useKeys(keys: Record<string, () => void>) {
@@ -81,9 +84,10 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
     ArrowUp: () => { const next = neighbour(shown, picked ?? undefined, -1); if (next) pick(next); },
   });
 
-  if (!ratings.data) return <>{ratings.error ? <Failure of={ratings.error} /> : <Loading />}</>;
+  if (!ratings.data) return <StepPage title={TITLE} theme={theme} question={QUESTION}>{ratings.error ? <Failure of={ratings.error} /> : <Loading />}</StepPage>;
   const heading = pointsOpen === 0 ? "Nothing left to review" : `${pointsOpen} ${pointsOpen === 1 ? "needs" : "need"} your decision`;
   return (
+    <StepPage title={TITLE} theme={theme} question={QUESTION}>
     <div className="tl-review">
       <div className="tb-actions tl-review-head">
         <h2>{heading}</h2>
@@ -162,6 +166,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
       )}
       <Toast said={said} onGone={() => setSaid(null)} />
     </div>
+    </StepPage>
   );
 }
 
