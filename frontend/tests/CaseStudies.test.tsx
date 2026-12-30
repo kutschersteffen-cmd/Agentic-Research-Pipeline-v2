@@ -1,4 +1,5 @@
 // Engagement case studies (specs engagement-case-studies, slice 3, and engagement-desk, slice 7): the list, one case study and the rules for the buttons.
+import { hold, holdOn } from "./hold";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -205,15 +206,15 @@ describe("one case study", () => {
     stub({ role: "approver", user: "p1", one: state({ authors: ["p1"], overridden: ["reason"] }) });
     show(["alpha", "iss_1"]);
     expect(await screen.findByText(/You wrote part of this case study/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Hold to r|R)elease$/ })).toBeNull();
   });
 
   it("another approver releases it and the PowerPoint is offered (AC-84)", async () => {
     const calls = stub({ role: "approver", user: "p2", one: state({ authors: ["a1"], overridden: ["reason"] }) });
     show(["alpha", "iss_1"]);
-    const buttons = await screen.findByRole("button", { name: "Release" });
+    const buttons = await screen.findByRole("button", { name: "Hold to release" });
     expect((screen.getByRole("button", { name: "PowerPoint" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(buttons);
+    hold(buttons);
     await waitFor(() => expect(calls.some((c) => c.url.includes("/release"))).toBe(true));
     expect(JSON.parse(calls.find((c) => c.url.includes("/release"))!.body!)).toEqual({ content_sha256: "abc", anonymous: false, identity_checked: false });
     await waitFor(() => expect((screen.getByRole("button", { name: "PowerPoint" }) as HTMLButtonElement).disabled).toBe(false));
@@ -227,9 +228,9 @@ describe("one case study", () => {
     expect(screen.queryByText("Alpha Steel AG has no target.")).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect((screen.getByLabelText("Reason") as HTMLTextAreaElement).value).toBe("Alpha Steel AG has no target.");
-    expect((screen.getByRole("button", { name: "Release" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Hold to release" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText(/I checked that nothing in the text points to the company/));
-    fireEvent.click(screen.getByRole("button", { name: "Release" }));
+    await holdOn("Release");
     await waitFor(() => expect(calls.some((c) => c.url.includes("/release"))).toBe(true));
     expect(JSON.parse(calls.find((c) => c.url.includes("/release"))!.body!)).toEqual({ content_sha256: "def", anonymous: true, identity_checked: true });
   });
@@ -401,7 +402,7 @@ describe("when something fails", () => {
     const calls = stub({ role: "approver", user: "p2", one: state({ authors: ["a1"] }), staleRelease: true });
     show(["alpha", "iss_1"]);
     const before = () => calls.filter((c) => c.method === "GET" && c.url.endsWith("/case-studies/alpha/iss_1")).length;
-    fireEvent.click(await screen.findByRole("button", { name: "Release" }));
+    await holdOn("Release");
     expect(await screen.findByText(/The content changed since you saw it/)).toBeTruthy();
     await waitFor(() => expect(before()).toBeGreaterThan(1));
   });

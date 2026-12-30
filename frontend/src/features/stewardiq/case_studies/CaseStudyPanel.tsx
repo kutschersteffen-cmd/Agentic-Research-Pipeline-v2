@@ -1,3 +1,4 @@
+import { HoldButton } from "../../../components/ui/HoldButton";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { dayMonth } from "../../../lib/issuer360";
@@ -60,7 +61,7 @@ function Release({ state, anonymous }: { state: CaseStudyState; anonymous: boole
       {current ? <p className="muted">The released version is the current text.</p> : block ? <p className="muted">{block}</p> : (
         <>
           {anonymous && <label className="cs-check"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />I checked that nothing in the text points to the company</label>}
-          <button type="button" className="btn-primary" disabled={release.isPending || (anonymous && !checked)} aria-busy={release.isPending} onClick={() => release.mutate()}><Icon name="Approve" />Release</button>
+          <HoldButton className="btn-primary" disabled={release.isPending || (anonymous && !checked)} aria-busy={release.isPending} onHold={() => release.mutate()}>Release</HoldButton>
         </>
       )}
       {released && me?.role === "approver" && <button type="button" className="wg-button" disabled={withdraw.isPending} aria-busy={withdraw.isPending} onClick={() => withdraw.mutate()}>Withdraw the release</button>}

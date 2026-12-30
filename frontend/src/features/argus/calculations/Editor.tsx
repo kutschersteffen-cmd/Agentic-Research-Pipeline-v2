@@ -5,6 +5,7 @@ import { FormulaText } from "../../transition/workbench/FormulaText";
 import { inFormula, listName, readable } from "../../transition/workbench/formulaForm";
 import { ProposedTag } from "../../../components/ProposedTag";
 import { LoadError } from "../../../components/LoadError";
+import { HoldButton } from "../../../components/ui/HoldButton";
 import { Select } from "../../../components/ui/Select";
 import {
   MAX_WAYS, whenStepEnds, calcApi, calcHref, calcKeys, calcListQuery, calcQuery, numberText, sameBody, unknownName, valueText, yearOf, type CalcResult, type CalculationBody,
@@ -177,7 +178,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
           <div className="scr-actions">
             {released && (unsaved || view.draft) && <button type="button" className="secondary" disabled={discard.isPending} onClick={() => discard.mutate()}>Discard changes</button>}
             <button type="button" className="secondary" disabled={!unsaved || groupIncomplete || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save draft</button>
-            <button type="button" disabled={(!unsaved && !view.draft) || broken || release.isPending} aria-busy={release.isPending} onClick={() => release.mutate()}>Release</button>
+            <HoldButton disabled={(!unsaved && !view.draft) || broken || release.isPending} aria-busy={release.isPending} onHold={() => release.mutate()}>Release</HoldButton>
           </div>
         )}
       </div>

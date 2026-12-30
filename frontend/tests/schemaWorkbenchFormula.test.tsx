@@ -354,7 +354,7 @@ describe("Schema Workbench: a formula rule", () => {
   it("keeps a version from being released until its examples fit", async () => { // AC-58, AC-59
     role = "approver";
     stored = withFormula();
-    const release = await open("release", "Release");
+    const release = await open("release", "Hold to release");
     await screen.findByText(`Rule “${SENTENCE}” needs one example that is kept and one that is broken.`);
     expect(release.disabled).toBe(true);
     click("Add examples");
@@ -368,7 +368,7 @@ describe("Schema Workbench: a formula rule", () => {
     await waitFor(() => expect(says()).toEqual(["Kept", "Broken"]));
     await waitFor(() => expect(button("Save").disabled).toBe(false));
     click("Save");
-    await waitFor(() => expect(button("Release").disabled).toBe(false));
+    await waitFor(() => expect(button("Hold to release").disabled).toBe(false));
     expect(ruleAt(B)).toMatchObject([{ rule_id: "r1", examples: [{ expect: "kept" }, { expect: "broken" }] }]);
   });
 });

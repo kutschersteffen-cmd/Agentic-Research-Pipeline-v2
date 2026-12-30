@@ -1,3 +1,4 @@
+import { HoldButton } from "../../../components/ui/HoldButton";
 import { useState } from "react";
 import { when } from "../../../lib/runs";
 import { useHubAccess } from "./access";
@@ -44,7 +45,7 @@ export function WaitingState({ state, next }: { state: HubState; next: HubState 
           {state.sent_note && <p>{`“${state.sent_note}”`}</p>}
         </div>
         <span className="wg-actions">
-          {decides && status === "waiting" && <button type="button" className="btn-primary" disabled={busy} aria-busy={release_.isPending} onClick={() => release_.mutate()}><Icon name="Approve" />Release</button>}
+          {decides && status === "waiting" && <HoldButton className="btn-primary" disabled={busy} aria-busy={release_.isPending} onHold={() => release_.mutate()}>Release</HoldButton>}
           {decides && status === "failed" && <button type="button" className="btn-primary" disabled={busy} aria-busy={again.isPending} onClick={() => again.mutate()}><Icon name="Refresh" />Try again</button>}
           {decides && <button type="button" disabled={busy} onClick={() => setReturning(true)}>Send back</button>}
           {mayPrepare && status !== "applying" && <button type="button" disabled={busy} aria-busy={back.isPending} onClick={() => back.mutate()}>Take it back</button>}

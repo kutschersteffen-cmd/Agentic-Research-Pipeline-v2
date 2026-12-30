@@ -119,7 +119,7 @@ def test_release_from_an_old_address_and_a_change_makes_the_next_version(page): 
     assert page.url.endswith(f"#/transition/workbench/{sid}")
     _press(page, "Release")
     page.get_by_role("table", name="Before the release").get_by_text("No test yet").wait_for()
-    _press(page, "Release")
+    page.get_by_role("button", name="Hold to release", exact=True).click(delay=1100)
     page.get_by_text("Released. You can now choose it in Argus View.").wait_for()
     assert _stored(page, sid)["release_flag"] is True
     page.get_by_role("cell", name="Halving target", exact=True).click()
