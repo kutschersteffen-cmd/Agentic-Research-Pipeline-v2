@@ -38,6 +38,8 @@ class ExplainCalculation(Calculations):
 class ProposeCalculation(Calculations):
     calculation: str = Field(description="The calculation's id or name, or the name of the field it fills (a field without one gets one).")
     formula: str = Field(min_length=1, max_length=2000, description="The formula, with field names in [brackets].")
+    figures: dict[str, str] | None = Field(default=None, description="For fields with one value per object: the answer to read per key, such as {\"level\": \"segment\"}.")
+    objects: dict[str, str] | None = Field(default=None, description="Object type id -> the name of the object to read, such as {\"target\": \"Scope 3 target 2030\"}.")
 
 
 class ProposeCalculationCase(Calculations):
@@ -108,7 +110,7 @@ def _run(req: Calculations, _who: Principal) -> dict:
 
 
 def _propose(req: ProposeCalculation, who: Principal) -> dict:
-    view = service.propose_formula(_project(req.project_id), req.calculation, req.formula, who.name, get_settings())
+    view = service.propose_formula(_project(req.project_id), req.calculation, req.formula, who.name, get_settings(), req.figures, req.objects)
     return {"calculation_id": view.calculation_id, "name": view.name, "suggestion": view.suggestion.model_dump() if view.suggestion else None}
 
 

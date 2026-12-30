@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
 import { SETUP } from "./projectSetup";
+import { pickIn } from "./pick";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { calcHref, gapText, whenStepEnds, numberText, printedText, stateText, unknownName, valueText, yearOf, type CalcResult } from "../src/lib/argusCalculations";
@@ -17,6 +18,7 @@ const FIELDS = [
   { field_id: "fe", name: "Renewable energy", data_type: "number", unit: "MWh" },
   { field_id: "ft", name: "Total energy use", data_type: "number", unit: "MWh" },
   { field_id: "fs", name: "Renewable share", data_type: "percentage", unit: "%" },
+  { field_id: "fo", name: "Energy total", data_type: "number", unit: "MWh", object_type: "energy", distinguish: { level: ["group", "site"], net: ["gross", "net"] } },
 ];
 const row = (company_id: string, over: Partial<CalcResult> = {}): CalcResult => ({ company_id, year: 2025, state: "calculated", value: 24, unit: "%", parts: null, reason: null, way: 1, worked: "24 ÷ 100", inputs: [], printed: null, gap: null, ...over }) as CalcResult;
 const LINE = { calculation_id: "c1", field_id: "fs", addon_id: null, name: "Renewable share", unit: "%", released_version: 1, has_draft: false, has_suggestion: false, counts: { calculated: 1, check: 0, waiting: 1, missing: 0 } };
@@ -36,7 +38,7 @@ function stub(over: Partial<World> = {}): World {
     const text = req ? await req.clone().text() : String(init?.body ?? "");
     const P = "/api/argus/projects/esg";
     if (path === "/api/me") return json({ user_id: "u1", role: w.role, name: "Alice" });
-    if (path === "/api/extraction/schemas/s") return json({ schema_id: "s", version: 3, fields: FIELDS });
+    if (path === "/api/extraction/schemas/s") return json({ schema_id: "s", version: 3, fields: FIELDS, object_types: [{ type_id: "energy", name: "Energy use" }] });
     if (path === `${P}/results`) return json({ year: 2025, sectors: [], fields: [], rows: [{ company_id: "a", name: "Alpha", values: {} }, { company_id: "b", name: "Beta", values: {} }] });
     w.calls.push(`${method} ${path.replace(`${P}/calculations`, "")} ${text}`.trim());
     if (path === `${P}/calculations` && method === "GET") return json({ year: 2025, last_run_at: "2026-12-29T10:00:00Z", running: false, calculations: w.lines });
@@ -77,6 +79,7 @@ describe("what a person reads", () => {
     expect(valueText({ value: null, unit: null, parts: [{ name: "A", share: 50 }, { name: "B", share: 30 }, { name: "C", share: 20 }] })).toBe("A 50.0 %, B 30.0 % +1");
     expect(stateText({ state: "calculated", way: 2, reason: null }, 2)).toBe("Calculated, way 2");
     expect(stateText({ state: "calculated", way: 1, reason: null }, 1)).toBe("Calculated");
+    expect(stateText({ state: "calculated", way: 1, reason: null, inputs: [{ assumed: { net: "gross" } }] as CalcResult["inputs"] }, 1)).toBe("Calculated, counted as gross");
     expect(stateText({ state: "missing", way: null, reason: "Missing: X" }, 1)).toBe("Missing: X");
     expect(unknownName("No field “Hydro power” in this schema.")).toBe("Hydro power");
     expect(unknownName("Something else")).toBeNull();
@@ -110,6 +113,13 @@ describe("the list of calculations", () => {
     expect(within(dialog).getByText("The field the calculation fills")).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "Add a field" })).toBeTruthy();
   });
+  it("keeps a field with one value per object out of New calculation", async () => {
+    stub();
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "New calculation" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByText(/Energy total/)).toBeNull();
+  });
   it("hides the write buttons from a viewer", async () => {
     stub({ role: "viewer" });
     mount();
@@ -130,6 +140,22 @@ describe("the editor", () => {
     expect(screen.getByText(/Renewable energy \(2 of 2\)/)).toBeTruthy();
     expect(screen.getAllByText("24.0 %")).toHaveLength(2);
     expect(screen.getByText("0.04")).toBeTruthy();
+  });
+  it("asks Which figures and Which object only when the formula reads a field with one value per object, and saves the choice", async () => {
+    const w = stub({ released: body("[Energy total] / 2") });
+    mount("c1");
+    expect(await screen.findByLabelText(/Which object/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Which object/), { target: { value: "Alpha SE" } });
+    await pickIn(screen.getByRole("combobox", { name: "Which figures, level" }), "site");
+    fireEvent.click(await screen.findByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(w.draft).toEqual({ ...body("[Energy total] / 2"), figures: { level: "site" }, objects: { energy: "Alpha SE" } }));
+  });
+  it("shows no object choice for a formula that reads no such field", async () => {
+    stub();
+    mount("c1");
+    await screen.findByLabelText("Formula");
+    expect(screen.queryByLabelText(/Which object/)).toBeNull();
+    expect(screen.queryByText(/Which figures/)).toBeNull();
   });
   it("saves a draft, then releases it", async () => {
     const w = stub();

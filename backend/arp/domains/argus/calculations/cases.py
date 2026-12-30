@@ -7,10 +7,10 @@ from collections.abc import Mapping
 
 from arp.core.rule_formula import FormulaError, FormulaField
 from arp.domains.argus.calculations import store
-from arp.domains.argus.calculations.compute import field_ids
+from arp.domains.argus.calculations.compute import field_ids, misused_total
 from arp.domains.argus.calculations.model import Calculation, Cell, Choice, OwnCase, read_way
 from arp.domains.argus.calculations.shares import LEAVE_OUT, NOT_ASSIGNED
-from arp.domains.argus.calculations.solve import held, shown
+from arp.domains.argus.calculations.solve import held
 from arp.domains.argus.calculations.views import CaseBody
 from arp.domains.argus.projects.store import Invalid
 
@@ -23,6 +23,8 @@ def stored_body(body: CaseBody, year: int, calculation: Calculation, parse_field
     ways = calculation.ways
     if body.formula:
         try:
+            if problem := misused_total(body.formula, parse_fields, calculation.object_fields):
+                raise problem
             tree = read_way(body.formula, calculation.result, parse_fields, calculation.group)
         except FormulaError as why:
             raise Invalid(why.message) from why
@@ -31,10 +33,15 @@ def stored_body(body: CaseBody, year: int, calculation: Calculation, parse_field
     out |= _values(body, year, set(field_ids(*ways)), names, cells, alternatives)
     if body.parts:
         out["parts"] = _parts(body.parts, calculation)
+    if body.objects:
+        known = {o.type_id for o in calculation.object_fields.values()}
+        if unknown := next((t for t in body.objects if t not in known), None):
+            raise Invalid(f"No object type {unknown} in this project's schema.")
+        out["objects"] = body.objects
     if body.accepted:
         out["accepted"] = body.accepted
-    if not any(key in out for key in ("values", "parts", "formula", "accepted")):
-        raise Invalid("A case changes something: an input, the parts, the formula or the check it accepts.")
+    if not any(key in out for key in ("values", "parts", "formula", "objects", "accepted")):
+        raise Invalid("A case changes something: an input, the parts, the object, the formula or the check it accepts.")
     return out
 
 
@@ -42,13 +49,13 @@ def _values(body: CaseBody, year: int, reads: set[str], names: Mapping[str, str]
             alternatives: Mapping[tuple[str, int], list[Cell]]) -> dict:
     if not body.values:
         return {}
-    single, saw = held(cells).single, {}
+    held_cells, saw = held(cells), {}
     for key, value in body.values.items():
         field_id, _, at = key.partition("@")
         if field_id not in reads or (at and not (at.isascii() and at.isdigit())):
             raise Invalid(f"{key} is not an input of this calculation.")
         slot = (field_id, int(at) if at else year)
-        saw[key] = shown(single.get(slot))
+        saw[key] = held_cells.shown_at(slot)
         if value.pick and not any((c.run_id, c.item_key) == (value.pick.run_id, value.pick.item_key) for c in alternatives.get(slot, ())):
             raise Invalid(f"That is not one of the values of this company for {names[field_id]} in {slot[1]}.")
     return {"values": {key: value.model_dump(exclude_none=True) for key, value in body.values.items()}, "shown": saw}
@@ -66,14 +73,15 @@ def _parts(parts: Mapping[str, str], calculation: Calculation) -> dict[str, str]
 
 def body_of(stored: dict) -> CaseBody:
     """What the API shows: the keys the case uses."""
-    return CaseBody.model_validate({key: stored[key] for key in ("values", "parts", "formula", "accepted") if stored.get(key)})
+    return CaseBody.model_validate({key: stored[key] for key in ("values", "parts", "formula", "objects", "accepted") if stored.get(key)})
 
 
 def own_case(stored: dict, case_id: str, year: int) -> OwnCase:
     saw = stored.get("shown", {})
     values = {key: Choice(pick=(v["pick"]["run_id"], v["pick"]["item_key"]) if "pick" in v else None, own=v.get("own"),
                           leave_out=bool(v.get("leave_out")), shown=saw.get(key)) for key, v in stored.get("values", {}).items()}
-    return OwnCase(case_id, year, values, stored.get("parts", {}), stored.get("tree"), stored.get("names", {}), stored.get("accepted"))
+    return OwnCase(case_id, year, values, stored.get("parts", {}), stored.get("tree"), stored.get("names", {}),
+                   (stored["accepted"],) if isinstance(stored.get("accepted"), str) else tuple(stored.get("accepted") or ()), stored.get("objects", {}))
 
 
 def approved(calculation_id: str) -> dict[tuple[str, int], OwnCase]:
