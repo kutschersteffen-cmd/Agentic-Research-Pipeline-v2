@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.argus.involvement.collect import JOB, NAMESPACE
 from arp.domains.argus.involvement.facts import published
-from arp.domains.argus.involvement.model import Block, DroppedCorrection, Evidence, Fit, Item, Level
+from arp.domains.argus.involvement.model import Block, DroppedCorrection, Evidence, Fit, Item, Level, RevenueAmount
 from arp.domains.argus.involvement.review import VerdictConfirmation, confirmations, load, newest_year
 from arp.domains.argus.involvement.rules import Activity, VerdictRules, newest_rules
 from arp.domains.argus.involvement.verdict import Verdict, VerdictName, denial, judged_fits, unexplained_pct, verdict_of
@@ -25,10 +25,21 @@ class JudgedFit(Fit):
     level: Level | None
 
 
+class SortCounts(BaseModel):
+    """How many passages the model gave each sort. A person's rejection does not change them."""
+
+    sells: int = 0
+    denied: int = 0
+    own_use: int = 0
+    mention: int = 0
+    unsorted: int = 0
+
+
 class SearchSummary(BaseModel):
     words: list[str]
     documents: int
     passages: int
+    sorts: SortCounts  # add up to `passages`
     search_complete: bool
 
 
@@ -53,6 +64,7 @@ class InvolvementOverview(BaseModel):
     evidence_version: int | None
     rules_version: int
     unexplained_pct: float | None
+    group_revenue: RevenueAmount | None
     blocks: list[Block]
     dropped_corrections: list[DroppedCorrection]
     activities: list[ActivityVerdict]
@@ -76,7 +88,10 @@ def _collection(dsn: str, company_id: UUID, evidence: Evidence | None) -> dict:
 
 def _search(evidence: Evidence, activity: str) -> SearchSummary | None:
     found = next((s for s in evidence.searches if s.activity == activity), None)
-    return found and SearchSummary(words=found.words, documents=found.documents, passages=len(found.passages), search_complete=found.search_complete)
+    if not found:
+        return None
+    sorts = SortCounts(**Counter(p.sort or "unsorted" for p in found.passages))
+    return SearchSummary(words=found.words, documents=found.documents, passages=len(found.passages), sorts=sorts, search_complete=found.search_complete)
 
 
 def _activity(evidence: Evidence | None, activity: Activity, rules: VerdictRules, confirmed: VerdictConfirmation | None) -> ActivityVerdict:
@@ -102,6 +117,7 @@ def overview(dsn: str, company_id: UUID, year: int | None) -> InvolvementOvervie
         year=year, newer_year_available=facts is not None and (year is None or facts.year > year),
         **_collection(dsn, company_id, evidence), collected_at=evidence and evidence.collected_at,
         evidence_version=version, rules_version=rules.version, unexplained_pct=evidence and unexplained_pct(evidence),
+        group_revenue=evidence and evidence.group_revenue,
         blocks=evidence.blocks if evidence else [], dropped_corrections=evidence.dropped_corrections if evidence else [],
         activities=[_activity(evidence, a, rules, confirmed.get(a.id)) for a in rules.activities])
 

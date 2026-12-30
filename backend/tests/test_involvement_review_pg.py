@@ -80,6 +80,17 @@ def test_the_demo_company_shows_four_verdicts(client):  # AC-41
     assert coal["items"][0]["share_high_pct"] == pytest.approx(0.7) and coal["items"][0]["doc_id"] == "involvement_demo_ar_2025"
 
 
+def test_the_overview_counts_the_sorts_and_has_the_group_revenue(client):  # involvement-evidence-map
+    seed()
+    s = state(client)
+    none = {"sells": 0, "denied": 0, "own_use": 0, "mention": 0, "unsorted": 0}
+    sorts = {name: a["search"]["sorts"] for name, a in s["by_id"].items()}
+    found = {"thermal_coal": "sells", "nuclear_power": "denied", "thermal_coal_trade": "mention", "tobacco": "unsorted"}
+    assert sorts == {name: {**none, **({found[name]: 1} if name in found else {})} for name in s["by_id"]}
+    assert all(sum(a["search"]["sorts"].values()) == a["search"]["passages"] for a in s["activities"])
+    assert s["group_revenue"] == {"value": 1000000000, "unit": "EUR"}
+
+
 def test_the_export_has_the_verdicts_the_evidence_and_the_rules(client):  # AC-68
     seed()
     s = state(client)
@@ -93,6 +104,7 @@ def test_the_export_has_the_verdicts_the_evidence_and_the_rules(client):  # AC-6
     by_name = {row[2]: row for row in verdict_rows[1:]}
     assert len(by_name) == 22 and by_name["Gambling"][3:8] == ["Not involved, derived", "high", None, "Not involved, derived", "Ana"]
     assert by_name["Tobacco production"][5] == "Open evidence items: 1."
+    assert (by_name["Tobacco production"][3], by_name["Nuclear power"][3]) == ("No sign confirmed, evidence incomplete", "Not involved, stated by the company")
     coal = next(row for row in evidence_rows if row[:3] == ["Thermal coal production", "Evidence item", "for"])
     assert coal[3].startswith("The sale of coal") and coal[5:8] == ["Annual report 2025", 1, 2025] and coal[10] == pytest.approx(0.7)
     assert ["Gambling", "Segment Cars", "unlikely, high"] in [row[:3] for row in evidence_rows]

@@ -1,4 +1,4 @@
-// The block "Controversial activities" of the ledger (spec non-involvement-verdict, slice 3): what the API says is visible, and each change is sent; stubbed API.
+// The block "Controversial activities" of the ledger (specs non-involvement-verdict, slice 3, and involvement-evidence-map): what the API says is visible, and each change is sent; stubbed API.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -11,13 +11,14 @@ import { useInvolvement } from "../src/features/data_hub/companies/involvement";
 const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const ITEM = { id: "i1", activity: "coal", effect: "for", kind: "published", block: null, quote: "The sale of coal brought EUR 7 million.", doc_id: "ar", doc_year: 2025, page: 4, url: null, note: null, share_low_pct: 0.7, share_high_pct: 0.7, rejected_by: null, added_by: null };
 const FIT = { block: "segment-1", answer: "unlikely", level: "high", quote: null, note: null, corrected_by: null, entailment: null };
+const SORTS = { sells: 0, denied: 0, own_use: 0, mention: 0, unsorted: 0 };
 const activity = (id: string, name: string, over = {}) => ({
   activity: id, name, verdict: "not_involved_derived", confidence: "high", reasons: [], evidence_outdated: false, fits: [{ ...FIT, activity: id }], items: [], denial_counts: false, denial_reasons: [],
-  search: { words: ["coal", "lignite"], documents: 3, passages: 0, search_complete: true }, confirmed: null, changed_since_confirmed: false, ...over,
+  search: { words: ["coal", "lignite"], documents: 3, passages: 0, sorts: SORTS, search_complete: true }, confirmed: null, changed_since_confirmed: false, ...over,
 });
 const OVERVIEW = {
-  year: 2025, newer_year_available: false, collection: "done", collection_error: null, collected_at: "2026-12-29T10:00:00Z", evidence_version: 4, rules_version: 1, unexplained_pct: 0.4,
-  blocks: [{ id: "segment-1", kind: "segment", segment: "Cars", text: "Cars develops and sells cars.", source: { doc_id: "ar", doc_year: 2025, page: 7 }, nace: [], amount: null }],
+  year: 2025, newer_year_available: false, collection: "done", collection_error: null, collected_at: "2026-12-29T10:00:00Z", evidence_version: 4, rules_version: 1, unexplained_pct: 0.4, group_revenue: { value: 1e9, unit: "EUR" },
+  blocks: [{ id: "segment-1", kind: "segment", segment: "Cars", text: "Cars develops and sells cars.", source: { doc_id: "ar", doc_year: 2025, page: 7 }, nace: [], amount: { value: 996e6, unit: "EUR" } }],
   dropped_corrections: [] as unknown[], activities: [activity("coal", "Thermal coal", { verdict: "involved", confidence: null, items: [ITEM] }), activity("gas", "Gas production")],
 };
 const RULES = {
@@ -58,11 +59,18 @@ afterEach(() => { cleanup(); setMe(null); vi.unstubAllGlobals(); });
 
 function Block() {
   const o = useInvolvement("c1").data;
-  return o ? <ControversialActivities companyId="c1" overview={o} open={null} onOpen={() => undefined} /> : null;
+  return o ? <ControversialActivities companyId="c1" company="Acme" overview={o} open={null} onOpen={() => undefined} /> : null;
 }
 const show = (node: React.ReactNode) => render(<QueryClientProvider client={createQueryClient()}>{node}</QueryClientProvider>);
 const button = (name: string) => screen.findByRole("button", { name });
-const trail = (id: string) => show(<><InvolvementTrail companyId="c1" activity={id} /><ConfirmVerdict companyId="c1" activity={id} /></>);
+const trail = (id: string) => show(<><InvolvementTrail companyId="c1" company="Acme" activity={id} /><ConfirmVerdict companyId="c1" activity={id} /></>);
+
+const stepOf = (title: string) => screen.getByRole("heading", { name: title }).closest("li")!;
+const step = (title: string) => stepOf(title).textContent;
+/** The mark of a step, by its title. */
+const markOf = async (title: string) => { await screen.findByRole("heading", { name: title }); return within(stepOf(title)).queryByRole("img", { name: /involvement|Open/ })?.getAttribute("aria-label"); };
+const table = () => screen.findByRole("table", { name: "Controversial activities" });
+const rowOf = async (name: string) => [...within(await table()).getByRole("button", { name }).closest("tr")!.children].slice(1).map((c) => c.textContent);
 
 describe("the block", () => {
   it("without segment revenue nothing can be collected, and says why", async () => {
@@ -71,6 +79,7 @@ describe("the block", () => {
     expect((await button("Collect evidence") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("No evidence collected yet.")).toBeTruthy();
     expect(screen.getByText("Extract revenue by segment first.")).toBeTruthy();
+    expect([screen.queryByRole("table"), screen.queryByText(/ruled out|not involved in/)]).toEqual([null, null]);
   });
 
   it("collects the evidence and says that it runs", async () => {
@@ -92,7 +101,7 @@ describe("the block", () => {
     expect(screen.getByText(/A corrected fit was dropped.*Gas production\./)).toBeTruthy();
     expect(screen.getByText(/Evidence is outdated.*Thermal coal\./)).toBeTruthy();
     expect(screen.getByText(/Revenue of a newer year than 2025/)).toBeTruthy();
-    expect(screen.getByText("Not known")).toBeTruthy();
+    expect(screen.getByText("The unexplained share of revenue is not known.")).toBeTruthy();
   });
 
   it("the table shows who confirmed and what changed since; the search keeps the rows that match", async () => {
@@ -100,7 +109,7 @@ describe("the block", () => {
     overview = { ...OVERVIEW, activities: [activity("coal", "Thermal coal", { verdict: "involved", confidence: null, confirmed, changed_since_confirmed: true }), activity("gas", "Gas production", { confirmed })] };
     show(<Block />);
     const rows = within(await screen.findByRole("table", { name: "Controversial activities" })).getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent));
-    expect(rows).toEqual([["Thermal coal", "Involved", "–", "Changed since confirmed"], ["Gas production", "Not involved, derived", "high", "Ana, 29 Dec 2026"]]);
+    expect(rows).toEqual([["Thermal coal", "no room for it", "Word not found", "InvolvedChanged since confirmed"], ["Gas production", "no room for it", "Word not found", "Not involved, derivedAna, 29 Dec 2026"]]);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search activities" }), { target: { value: "gas" } });
     expect(screen.queryByText("Thermal coal")).toBeNull();
   });
@@ -111,6 +120,89 @@ describe("the block", () => {
     fireEvent.click(await button("Rules"));
     expect((await screen.findByLabelText("Involved above, % of revenue") as HTMLInputElement).matches(":disabled")).toBe(true);
     expect(["Save", "Preview", "Collect again"].map((name) => screen.queryByRole("button", { name, hidden: true }))).toEqual([null, null, null]);
+  });
+});
+
+describe("the evidence map", () => {
+  const PARTS = { ...OVERVIEW.blocks[0], id: "segment-2", segment: "Parts", text: null, amount: { value: 12e6, unit: "EUR" } };
+  const passage = (over = {}) => ({ ...ITEM, id: "p1", activity: "gas", kind: "passage", effect: "open", share_low_pct: null, share_high_pct: null, ...over });
+
+  it("counts what is ruled out, and a part of the bar keeps only its rows until the next click", async () => {
+    show(<Block />);
+    expect(await screen.findByRole("heading", { name: "Acme is not involved in 1 of 2 activities" })).toBeTruthy();
+    const bar = within(screen.getByRole("group", { name: "Show only one verdict" }));
+    expect(bar.getAllByRole("button").map((b) => b.textContent)).toEqual(["1 involved", "1 derived"]);
+    const rows = async () => within(await table()).getAllByRole("rowheader").map((r) => r.textContent);
+    fireEvent.click(bar.getByRole("button", { name: "1 derived" }));
+    expect(await rows()).toEqual(["Gas production"]);
+    fireEvent.click(bar.getByRole("button", { name: "1 derived" }));
+    expect(await rows()).toEqual(["Thermal coal", "Gas production"]);
+  });
+
+  it("a segment without text: nothing ruled out, the share said, its cells not described", async () => { // AC-10
+    const limited = { verdict: "limited", confidence: null, fits: [{ ...FIT, activity: "gas" }, { ...FIT, block: "segment-2", activity: "gas", answer: "unclear", level: null }] };
+    overview = { ...OVERVIEW, unexplained_pct: 1.2, blocks: [OVERVIEW.blocks[0], PARTS], activities: [activity("gas", "Gas production", limited)] };
+    show(<Block />);
+    expect(await screen.findByRole("heading", { name: "Acme: no activity can be ruled out yet" })).toBeTruthy();
+    expect(await screen.findByText("1.2 % of revenue is not explained. The rule allows 1 %.")).toBeTruthy();
+    expect(within(await table()).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Activity", "Cars 100 %", "Parts 1.2 %", "In the report", "Proposal"]);
+    expect(await rowOf("Gas production")).toEqual(["no room for it", "not described", "Word not found", "Evidence incomplete"]);
+    cleanup();
+    trail("gas");
+    expect(await markOf("1 of 2 descriptions not judged")).toBe("Open");
+    expect(await markOf("Part of the revenue is not explained")).toBe("Open");
+  });
+
+  it("a level below the rule could contain it, and step 2 has no green tick", async () => { // AC-20
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { verdict: "limited", fits: [{ ...FIT, activity: "gas", level: "low" }] })] };
+    show(<Block />);
+    expect((await rowOf("Gas production"))[0]).toBe("?could contain it");
+    cleanup();
+    trail("gas");
+    expect(await markOf("1 of 1 descriptions could contain it")).toBe("Open");
+  });
+
+  it("a rejected passage is named in the row and in step 4, which then speaks against", async () => { // AC-21
+    const search = { words: ["gas"], documents: 1, passages: 1, sorts: { ...SORTS, unsorted: 1 }, search_complete: true };
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { items: [passage({ rejected_by: "Ana" })], search })] };
+    show(<Block />);
+    expect((await rowOf("Gas production"))[1]).toBe("1 rejected");
+    cleanup();
+    trail("gas");
+    expect(await markOf("1 passage found")).toBe("Speaks against involvement");
+    expect(step("1 passage found")).toContain("1 not sorted. 1 rejected by a person.");
+  });
+
+  it("sales in the search make step 4 red", async () => { // AC-26
+    const search = { words: ["coal"], documents: 1, passages: 1, sorts: { ...SORTS, sells: 1 }, search_complete: true };
+    overview = { ...OVERVIEW, activities: [activity("coal", "Thermal coal", { verdict: "involved", items: [ITEM], search })] };
+    trail("coal");
+    expect(await markOf("1 passage found")).toBe("Sign of involvement");
+    expect(step("1 passage found")).toContain("1 show sales");
+  });
+
+  it.each([ // AC-27 and the lines after it
+    [{ sorts: { ...SORTS, unsorted: 1 }, passages: 1 }, [], "1 not read, older report"],
+    [{ sorts: { ...SORTS, sells: 1, mention: 1 }, passages: 2 }, [], "Sales only in an older report"],
+    [{ sorts: { ...SORTS, own_use: 2 }, passages: 2 }, [], "2 read, no sale"],
+    [{}, [passage({ effect: "against", page: null }), passage({ effect: "against", page: 9 })], "Denied, p. 9"],
+    [{}, [passage({ effect: "for", page: null })], "Sells it"],
+    [{}, [passage({ kind: "fit", effect: "for" })], "Word not found"],
+    [{}, [passage(), passage()], "2 to check"],
+  ])("in the report: %o, %o", async (found, items, text) => {
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { items, search: { words: [], documents: 1, passages: 0, sorts: SORTS, search_complete: true, ...found } })] };
+    show(<Block />);
+    expect((await rowOf("Gas production"))[1]).toBe(text);
+  });
+
+  it("an activity added after the collection: not judged, and still five steps", async () => { // AC-23
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { verdict: "no_statement", confidence: null, fits: [], search: null })] };
+    show(<Block />);
+    expect(await rowOf("Gas production")).toEqual(["not judged", "Not searched", "No statement possible"]);
+    cleanup();
+    trail("gas");
+    await screen.findByText("No evidence was collected for this activity.");
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["No statement by the company", "No description to judge", "Almost all revenue is explained", "Not searched yet", "The rule's result"]);
   });
 });
 
@@ -169,13 +261,14 @@ describe("the rules", () => {
 });
 
 describe("the evidence of an activity", () => {
-  it("shows the checks, the quote with its share and a link to the page, and rejects the item", async () => {
+  it("shows the steps, the quote with its share and a link to the page, and rejects the item", async () => {
     trail("coal");
     expect(await screen.findByText(ITEM.quote)).toBeTruthy();
     expect(screen.getByText("For involvement").parentElement!.textContent).toBe("For involvement, 0.7 % of revenue");
     expect((await screen.findByRole("link", { name: "Annual report 2025, p. 4" })).getAttribute("href")).toBe("#/library/document/ar?page=4&mark=The+sale+of+coal+brought+EUR+7+million.");
-    expect(screen.getByText("3 documents, 0 passages found. Search words: coal, lignite.")).toBeTruthy();
-    expect(await screen.findByText("0.4 % unexplained, limit 1 %.")).toBeTruthy();
+    expect(step("The words do not appear")).toContain("Word search in 3 documents");
+    expect(step("The words do not appear")).toContain("coal, lignite");
+    expect(step("Almost all revenue is explained")).toContain("0.4 % of 1.00 EUR bn is not explained. The rule allows 1 %.");
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(sent).toEqual([["PUT", "/api/companies/c1/involvement/items/i1?year=2025", { rejected: true }]]));
   });
@@ -188,14 +281,15 @@ describe("the evidence of an activity", () => {
     expect(sent).toEqual([["POST", "/api/companies/c1/involvement/gas/confirm?year=2025", { verdict: "not_involved_derived", rules_version: 1, evidence_version: 4 }]]);
   });
 
-  it("a denial that the rules do not count is not met, and says why", async () => {
+  it("a denial that the rules do not count has no green mark, and says why", async () => {
     const denied = { items: [{ ...ITEM, effect: "against" }], denial_reasons: ["A denial by the company is not accepted."] };
     overview = { ...OVERVIEW, activities: [activity("coal", "Thermal coal", denied), activity("gas", "Gas production", { ...denied, denial_counts: true, denial_reasons: [] })] };
     trail("coal");
-    expect((await screen.findByText("Denied by the company")).parentElement!.textContent).toBe("Denied by the company, not metYes, but it does not count. A denial by the company is not accepted.");
+    expect(await markOf("A denial that does not count")).toBe("Open");
+    expect(step("A denial that does not count")).toContain("A denial by the company is not accepted.");
     cleanup();
     trail("gas");
-    expect((await screen.findByText("Denied by the company")).parentElement!.textContent).toBe("Denied by the company, metYes, see the evidence.");
+    expect(await markOf("The company denies it")).toBe("Speaks against involvement");
   });
 
   it("the focus stays: on the button after Confirm, on the first field of a form that opens", async () => {
@@ -214,9 +308,38 @@ describe("the evidence of an activity", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("The activity in this description is"));
   });
 
-  it("outdated evidence cannot be confirmed", async () => {
-    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { evidence_outdated: true })] };
+  it("sales below the limit of the rules are said as such", async () => { // AC-22
+    rules = { ...RULES, involved_above_pct: 5 };
+    overview = { ...OVERVIEW, activities: [activity("coal", "Thermal coal", { verdict: "limited", confidence: null, items: [ITEM] })] };
+    trail("coal");
+    expect(await screen.findByText("The report shows sales, but not above the limit of 5 %.")).toBeTruthy();
+  });
+
+  it("the profile counts only when the rules use it", async () => {
+    overview = { ...OVERVIEW, blocks: [...OVERVIEW.blocks, { ...OVERVIEW.blocks[0], id: "profile", kind: "profile", segment: null }],
+      activities: [activity("gas", "Gas production", { fits: [{ ...FIT, activity: "gas" }, { ...FIT, block: "profile", activity: "gas", answer: "possible", level: null }] })] };
     trail("gas");
+    expect(await markOf("1 of 2 descriptions could contain it")).toBe("Open");
+    cleanup();
+    rules = { ...RULES, use_profile: false };
+    trail("gas");
+    expect(await markOf("No description has room for it")).toBe("Speaks against involvement");
+    expect(step("No description has room for it")).toContain("Company profilenot used by the rules");
+  });
+
+  it("a viewer reads the trail, but changes nothing", async () => { // AC-15
+    setMe({ user_id: "u2", name: "Vic", role: "viewer" } as unknown as Parameters<typeof setMe>[0]);
+    trail("coal");
+    expect(await screen.findByText(ITEM.quote)).toBeTruthy();
+    expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("outdated evidence cannot be confirmed, and an earlier confirmation is marked as changed", async () => { // AC-24
+    const confirmed = { verdict: "limited", confirmed_by: "Ana", confirmed_at: "2026-12-29T10:00:00Z" };
+    overview = { ...OVERVIEW, activities: [activity("gas", "Gas production", { evidence_outdated: true, confirmed, changed_since_confirmed: true })] };
+    trail("gas");
+    expect(await screen.findByText(/^Evidence is outdated/)).toBeTruthy();
+    expect(screen.getByText(/^Changed since confirmed\. Confirmed “Evidence incomplete” by Ana/)).toBeTruthy();
     expect((await button("Confirm") as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -227,7 +350,7 @@ describe("the evidence of an activity", () => {
     ] };
     trail("gas");
     expect(await screen.findByText(/Ben had set “stated” for Segment Heating, which is no longer described/)).toBeTruthy();
-    expect(screen.getByText(/Ben had set “possible” \(Sells gas\)/)).toBeTruthy();
+    expect(screen.getByText(/Ben had set “possible” \(Sells gas\)/).closest("details")).toBeNull(); // AC-14
     fireEvent.click(screen.getByRole("button", { name: "Correct fit" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent).toEqual([["PUT", "/api/companies/c1/involvement/fits/segment-1/gas?year=2025", { answer: "possible", note: "Sells gas" }]]));

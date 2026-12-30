@@ -3,14 +3,16 @@ import { Icon } from "../../../components/Icon";
 import { WorkButton } from "../../../components/WorkButton";
 import { Select } from "../../../components/ui/Select";
 import { apiMessage } from "../../../lib/apiError";
+import type { IconName } from "../../../lib/icons";
 import { useMe } from "../../../lib/reviewer";
 import { dateText } from "../../../lib/runs";
 import type { S } from "../../../types";
 import { documentHref } from "../library/format";
 import { plural } from "./company360";
 import { useLedgerTab } from "./companyQueries";
-import { addItem, blockName, confirmVerdict, correctFit, pct, rejectItem, useInvolvement, useInvolvementChange, useRules, VERDICTS, type ActivityVerdict, type Block, type Dropped, type Item, type Overview } from "./involvement";
-import { webUrl } from "./ledgerFormat";
+import { cellOf, CELLS, segmentsOf, shareOf, shareText, type Cell } from "./involvementMap";
+import { addItem, blockName, confirmVerdict, correctFit, pct, rejectItem, useDocumentTitle, useInvolvement, useInvolvementChange, useRules, VERDICTS, type ActivityVerdict, type Block, type Dropped, type Item, type Overview, type Rules } from "./involvement";
+import { valueText, webUrl } from "./ledgerFormat";
 import { VerdictText } from "./VerdictText";
 import "./companyPanel.css";
 import "./involvement.css";
@@ -21,52 +23,30 @@ type Fit = ActivityVerdict["fits"][number];
 const EFFECT: Record<Item["effect"], string> = { for: "For involvement", against: "Against involvement", open: "Open", neutral: "Neutral" };
 const EFFECTS = (Object.keys(EFFECT) as Item["effect"][]).map((value) => ({ value, label: EFFECT[value] }));
 const ANSWERS = (["stated", "denied", "possible", "unlikely"] as const).map((value) => ({ value, label: value }));
-const LEVELS = ["low", "medium", "high"];
 
 /** Where a text stands: the page of the stored document or the web page, in a new tab, so the trail stays. */
 function Source({ companyId, place }: { companyId: string; place: Place }) {
-  const documents = (useLedgerTab(companyId, "sources").data?.content as Partial<S["SourcesContent"]> | undefined)?.documents;
+  const title = useDocumentTitle(companyId)(place);
   const url = webUrl(place.url);
   if (!place.doc_id) return url ? <a href={url} target="_blank" rel="noopener noreferrer">{url.replace(/^https?:\/\//, "")}</a> : <span className="muted">Source not stored</span>;
-  const title = documents?.find((d) => d.doc_id === place.doc_id)?.title ?? `Document${place.doc_year ? ` of ${place.doc_year}` : ""}`;
   return <a href={documentHref(place.doc_id, place.page, place.quote ?? undefined)} target="_blank" rel="noopener noreferrer">{title}{place.page ? `, p. ${place.page}` : ""}</a>;
 }
 
 /** The form took the place of the button that opened it, so its first field takes the focus. */
 const focusFirst = (form: HTMLFormElement | null) => form?.querySelector<HTMLElement>("button, input, textarea")?.focus();
 
-/** One check of the rules with its result. */
-function Check({ ok, title, children }: { ok: boolean; title: string; children: ReactNode }) {
-  return (
-    <li>
-      <Icon name={ok ? "Approve" : "Not started"} />
-      <div><b>{title}</b><span className="visually-hidden">{ok ? ", met" : ", not met"}</span><p className="muted">{children}</p></div>
-    </li>
-  );
-}
+type Mark = "for" | "against" | "open";
+const MARKS: Record<Mark, string> = { for: "Sign of involvement", against: "Speaks against involvement", open: "Open" };
 
-function Checks({ o, a }: { o: Overview; a: ActivityVerdict }) {
-  const rules = useRules().data;
-  const judged = a.fits.flatMap((fit) => {
-    const block = o.blocks.find((b) => b.id === fit.block);
-    return block?.text && (block.kind === "segment" || (block.kind === "profile" && rules?.use_profile)) ? [{ block, fit }] : [];
-  });
-  const fits = ({ answer, level }: Fit) => answer === "denied" || (answer === "unlikely" && LEVELS.indexOf(level ?? "high") >= LEVELS.indexOf(rules?.min_confidence ?? "low"));
-  const room = judged.filter(({ fit }) => !fits(fit));
-  const share = o.unexplained_pct;
+/** One step from the report to the verdict: its result, who made it, and the evidence. */
+function Step({ mark, title, icon, by, children }: { mark?: Mark; title: string; icon: IconName; by: string; children: ReactNode }) {
   return (
-    <ul className="inv-checks">
-      <Check ok={a.denial_counts} title="Denied by the company">
-        {a.denial_counts ? "Yes, see the evidence." : a.denial_reasons.length ? `Yes, but it does not count. ${a.denial_reasons.join(" ")}` : "No denial found."}
-      </Check>
-      <Check ok={share !== null && !!rules && share <= rules.max_unexplained_pct} title="Revenue explained">{share === null ? "The unexplained share is not known" : `${pct(share)} unexplained`}{rules && `, limit ${rules.max_unexplained_pct} %`}.</Check>
-      <Check ok={judged.length > 0 && !room.length} title="Descriptions leave no room">
-        {!judged.length ? "No text to judge." : room.length ? `${room.map(({ block, fit }) => `${blockName(block)}: ${fit.answer}${fit.level ? `, ${fit.level}` : ""}`).join("; ")}.` : `${plural(judged.length, "description")} checked.`}
-      </Check>
-      <Check ok={!!a.search?.search_complete} title="Documents searched">
-        {a.search ? <>{plural(a.search.documents, "document")}, {plural(a.search.passages, "passage")} found{a.search.search_complete ? "" : ", not complete"}. Search words: {a.search.words.join(", ")}.</> : "Not searched yet."}
-      </Check>
-    </ul>
+    <li className="inv-step">
+      {mark && <span className="inv-mark" data-mark={mark} role="img" aria-label={MARKS[mark]} />}
+      <h3>{title}</h3>
+      <p className="inv-by"><Icon name={icon} />{by}</p>
+      {children}
+    </li>
   );
 }
 
@@ -141,51 +121,176 @@ function CorrectFit({ companyId, fit, year, dropped, onClose }: { companyId: str
   );
 }
 
-function BlockFit({ companyId, block, fit, year, dropped, mayAct }: { companyId: string; block: Block; fit: Fit; year: number | null; dropped?: Dropped; mayAct: boolean }) {
+/** One description with what the model or a person says about the activity in it. */
+function Description({ companyId, block, fit, year, dropped, mayAct }: { companyId: string; block: Block; fit?: Fit; year: number | null; dropped?: Dropped; mayAct: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="inv-item">
-      <p><b>{blockName(block)}</b>: {fit.answer}{fit.level && `, ${fit.level}`}</p>
+      <p><b>{blockName(block)}</b></p>
       {block.text ? <blockquote data-box="paper">{block.text}</blockquote> : <p className="muted">The company does not describe it.</p>}
-      {fit.note && <p className="muted">{fit.corrected_by ? `Set by ${fit.corrected_by}: ` : ""}{fit.note}</p>}
-      {dropped && <p className="inv-note"><Icon name="Alert" />{dropped.corrected_by} had set “{dropped.answer}”{dropped.note && ` (${dropped.note})`}. The text changed since then: answer it again.</p>}
+      {fit?.note && <p className="muted">{fit.corrected_by ? `Set by ${fit.corrected_by}: ` : ""}{fit.note}</p>}
       <div className="inv-line">
         <Source companyId={companyId} place={{ ...block.source, quote: block.text }} />
-        {mayAct && block.text && !open && <button type="button" className="secondary" onClick={() => setOpen(true)}><Icon name="Edit" />Correct fit</button>}
+        {mayAct && block.text && fit && !open && <button type="button" className="secondary" onClick={() => setOpen(true)}><Icon name="Edit" />Correct fit</button>}
       </div>
-      {open && <CorrectFit companyId={companyId} fit={fit} year={year} dropped={dropped} onClose={() => setOpen(false)} />}
+      {open && fit && <CorrectFit companyId={companyId} fit={fit} year={year} dropped={dropped} onClose={() => setOpen(false)} />}
     </li>
   );
 }
 
-/** The evidence of one activity in the right panel: the verdict with its reasons, each check, every quote with its page, the descriptions. */
-export function InvolvementTrail({ companyId, activity }: { companyId: string; activity: string }) {
-  const o = useInvolvement(companyId).data;
-  const me = useMe();
+type StepProps = { companyId: string; company: string; o: Overview; a: ActivityVerdict; rules: Rules; mayAct: boolean };
+
+function OwnWords({ companyId, company, o, a, mayAct }: StepProps) {
   const [adding, setAdding] = useState(false);
+  const items = a.items.filter((i) => i.effect !== "neutral");
+  const counts = (effect: Item["effect"]) => items.some((i) => i.effect === effect && !i.rejected_by);
+  const [mark, title]: [Mark, string] = counts("for") ? ["for", "The report shows sales"] : a.denial_counts ? ["against", "The company denies it"]
+    : a.denial_reasons.length ? ["open", "A denial that does not count"] : counts("open") ? ["open", "Passages to check"] : ["open", "No statement by the company"];
+  return (
+    <Step mark={mark} title={title} icon="Report" by={`Published by ${company}`}>
+      {a.denial_reasons.length > 0 && <p className="muted">{a.denial_reasons.join(" ")}</p>}
+      {items.length > 0 && <ul className="inv-list">{items.map((i) => <EvidenceItem key={i.id} companyId={companyId} item={i} year={o.year} mayAct={mayAct} />)}</ul>}
+      {mayAct && (adding ? <AddEvidence companyId={companyId} activity={a.activity} year={o.year} onClose={() => setAdding(false)} />
+        : <button type="button" className="secondary" onClick={() => setAdding(true)}><Icon name="Add" />Add evidence</button>)}
+    </Step>
+  );
+}
+
+/** The title of step 2: the first that applies. */
+function roomOf(cells: Cell[], judged: boolean): [Mark, string] {
+  const some = (...kinds: Cell[]) => cells.filter((c) => kinds.includes(c)).length;
+  const of = (n: number) => `${n} of ${cells.length} descriptions`;
+  if (!judged) return ["open", "No description to judge"];
+  if (some("sold")) return ["for", `${of(some("sold"))} name it as sold`];
+  if (some("possible")) return ["open", `${of(some("possible"))} could contain it`];
+  if (some("undescribed", "unjudged")) return ["open", `${of(some("undescribed", "unjudged"))} not judged`];
+  return ["against", "No description has room for it"];
+}
+
+function Room({ companyId, o, a, rules, mayAct }: StepProps) {
+  const dropped = o.dropped_corrections.filter((d) => d.activity === a.activity);
+  const isOf = (b: Block) => (d: Dropped) => !!b.text && d.kind === b.kind && d.segment === b.segment;
+  const homeless = dropped.filter((d) => !o.blocks.some((b) => isOf(b)(d))); // any new answer takes their place
+  const rows = [...segmentsOf(o), ...o.blocks.filter((b) => b.kind === "profile")].map((block) => {
+    const fit = a.fits.find((f) => f.block === block.id);
+    return { block, fit, cell: cellOf(block, fit, rules), counts: block.kind === "segment" || rules.use_profile, dropped: dropped.filter(isOf(block)).at(-1) };
+  });
+  const counted = rows.filter((r) => r.counts);
+  const [mark, title] = roomOf(counted.map((r) => r.cell), counted.some((r) => r.block.text && r.fit));
+  return (
+    <Step mark={mark} title={title} icon="Research" by="Read by an AI model from the descriptions">
+      {homeless.map((d) => <p key={`${d.kind}-${d.segment}-${d.answer}`} className="inv-note"><Icon name="Alert" />{d.corrected_by} had set “{d.answer}” for {blockName(d)}, which is no longer described. Correct the fit of a description below to answer it again.</p>)}
+      <ul className="inv-rows">
+        {rows.map(({ block, fit, cell, counts, dropped: d }) => (
+          <li key={block.id}>
+            <span className="inv-cell" data-cell={cell} aria-hidden="true" /><span>{block.kind === "profile" ? "Company profile" : block.segment ?? "Segment without a name"}</span>
+            <span className="muted">{counts ? `${CELLS[cell]}${block.text && fit?.answer === "unlikely" && fit.level ? `, ${fit.level}` : ""}` : "not used by the rules"}</span>
+            {d && <p className="inv-note"><Icon name="Alert" />{d.corrected_by} had set “{d.answer}”{d.note && ` (${d.note})`}. The text changed since then: answer it again.</p>}
+          </li>
+        ))}
+      </ul>
+      {rows.length > 0 && (
+        <details className="inv-more">
+          <summary>Show the descriptions</summary>
+          <ul className="inv-list">{rows.map((r) => <Description key={r.block.id} companyId={companyId} block={r.block} fit={r.fit} year={o.year} dropped={r.dropped} mayAct={mayAct} />)}</ul>
+        </details>
+      )}
+    </Step>
+  );
+}
+
+/** Group revenue as one bar: a part per described segment, and hatched what no description explains. */
+function RevenueBar({ o }: { o: Overview }) {
+  const parts = segmentsOf(o).flatMap((s) => { const share = s.text ? shareOf(s, o.group_revenue) : null; return share !== null && share > 0 ? [{ name: s.segment ?? "Segment without a name", share }] : []; });
+  const rest = o.unexplained_pct ?? Math.max(0, 100 - parts.reduce((sum, p) => sum + p.share, 0));
+  const all = rest > 0 ? [...parts, { name: "not explained", share: rest }] : parts;
+  return (
+    <div className="inv-stack" role="img" aria-label={`Revenue: ${all.map((p) => `${p.name} ${shareText(p.share)}`).join(", ")}`}>
+      {all.map((p, n) => <i key={n} data-rest={n === parts.length || undefined} title={`${p.name}: ${shareText(p.share)}`} style={{ flexGrow: p.share }} />)}
+    </div>
+  );
+}
+
+function Revenue({ o, rules }: StepProps) {
+  const share = o.unexplained_pct;
+  const group = o.group_revenue;
+  const [mark, title]: [Mark, string] = share === null ? ["open", "The unexplained share is not known"] : share > rules.max_unexplained_pct ? ["open", "Part of the revenue is not explained"]
+    : ["against", share === 0 ? "All revenue is explained" : "Almost all revenue is explained"];
+  const total = group && (group.unit ? valueText(group.value / 1e6, `${group.unit} million`) : valueText(group.value, null));
+  return (
+    <Step mark={mark} title={title} icon="Calculation" by="Calculated from the segment note">
+      {group && group.value > 0 && <RevenueBar o={o} />}
+      <p className="muted">{share === null ? "An amount is missing or in another currency." : `${pct(share)} of ${total ?? "revenue"} is not explained.`} The rule allows {rules.max_unexplained_pct} %.</p>
+    </Step>
+  );
+}
+
+const SORTS = [["sells", "show sales"], ["denied", "deny it"], ["own_use", "own use"], ["mention", "only a mention"], ["unsorted", "not sorted"]] as const;
+
+function WordSearch({ companyId, o, a, mayAct }: StepProps) {
+  const { search } = a;
+  if (!search) return <Step mark="open" title="Not searched yet" icon="Source" by="Word search">{null}</Step>;
+  const passages = a.items.filter((i) => i.kind === "passage");
+  const rejected = passages.filter((i) => i.rejected_by).length;
+  const neutral = a.items.filter((i) => i.effect === "neutral");
+  const counting = (items: Item[], effect: Item["effect"]) => items.some((i) => i.effect === effect && !i.rejected_by);
+  const sales = search.sorts.sells > 0;
+  const mark: Mark = counting(passages, "for") || (sales && counting(a.items, "for")) ? "for"
+    : counting(passages, "open") || !search.search_complete || (sales && !rejected) ? "open" : "against";
+  const sorted = SORTS.filter(([sort]) => search.sorts[sort]).map(([sort, words]) => `${search.sorts[sort]} ${words}`).join(", ");
+  const text = [sorted && `${sorted}.`, !search.search_complete && "Not every passage was read.", rejected > 0 && `${rejected} rejected by a person.`].filter(Boolean).join(" ");
+  return (
+    <Step mark={mark} title={search.passages ? `${plural(search.passages, "passage")} found` : "The words do not appear"} icon="Source" by={`Word search in ${plural(search.documents, "document")}`}>
+      {text && <p className="muted">{text}</p>}
+      <details className="inv-more">
+        <summary>Search words and passages</summary>
+        <p className="muted">{search.words.join(", ")}</p>
+        {neutral.length > 0 && <ul className="inv-list">{neutral.map((i) => <EvidenceItem key={i.id} companyId={companyId} item={i} year={o.year} mayAct={mayAct} />)}</ul>}
+      </details>
+    </Step>
+  );
+}
+
+function Result({ o, a, rules }: StepProps) {
+  const definition = rules.activities.find((x) => x.id === a.activity)?.definition;
+  return (
+    <Step title="The rule's result" icon="Rule" by={`Decided by fixed rules, version ${o.rules_version}`}>
+      <p><VerdictText verdict={a.verdict} /></p>
+      {a.reasons.length > 0 && <ul className="inv-reasons">{a.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      {definition && <details className="inv-more"><summary>What counts as {a.name.toLowerCase()}?</summary><p className="muted">{definition}</p></details>}
+    </Step>
+  );
+}
+
+/** Why the verdict is what it is, in one sentence. */
+function whyOf(a: ActivityVerdict, company: string, rules: Rules): string {
+  switch (a.verdict) {
+    case "involved": return `${company} earns revenue from it, see the red steps below.`;
+    case "not_involved_stated": return `${company} says in its report that it does not do this.`;
+    case "not_involved_derived": return `${company} does not say it outright. Its revenue is explained, no description has room for it, and the search found no sale.`;
+    case "no_statement": return "No evidence was collected for this activity.";
+    case "limited": return a.items.some((i) => i.effect === "for" && !i.rejected_by) ? `The report shows sales, but not above the limit of ${rules.involved_above_pct} %.` : `Nothing proves that ${company} does this, but it cannot be ruled out yet.`;
+  }
+}
+
+/** The evidence of one activity in the right panel: the verdict, then five steps from the report to it (spec involvement-evidence-map). */
+export function InvolvementTrail({ companyId, company, activity }: { companyId: string; company: string; activity: string }) {
+  const o = useInvolvement(companyId).data;
+  const { data: rules, error } = useRules();
+  const me = useMe();
   const a = o?.activities.find((x) => x.activity === activity);
-  if (!o || !a) return <p className="muted loading" role="status">Loading…</p>;
-  const mayAct = !!me && me.role !== "viewer";
-  const dropped = o.dropped_corrections.filter((d) => d.activity === activity);
-  const droppedOf = (b: Block) => dropped.filter((d) => b.text && d.kind === b.kind && d.segment === b.segment).at(-1);
-  const homeless = dropped.filter((d) => !o.blocks.some((b) => b.text && d.kind === b.kind && d.segment === b.segment)); // any new answer takes their place
+  if (error && !rules) return <p className="error-text" role="alert">The rules could not be loaded: {apiMessage(error)}</p>;
+  if (!o || !a || !rules) return <p className="muted loading" role="status">Loading…</p>;
+  const step = { companyId, company, o, a, rules, mayAct: !!me && me.role !== "viewer" };
   return (
     <div className="inv-trail">
-      <p><VerdictText verdict={a.verdict} />{a.confidence && ` · confidence ${a.confidence}`}</p>
-      {a.reasons.length > 0 && <ul className="inv-reasons">{a.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      <div>
+        <p className="inv-verdict"><VerdictText verdict={a.verdict} /></p>
+        <p className="muted">{whyOf(a, company, rules)}{a.confidence && ` Confidence: ${a.confidence}.`}</p>
+      </div>
       {a.evidence_outdated && <p className="inv-note"><Icon name="Outdated" />Evidence is outdated: the definition or the search words changed. Collect it again.</p>}
       {a.confirmed && <p className={a.changed_since_confirmed ? "inv-note" : "muted"}>{a.changed_since_confirmed && <Icon name="Alert" />}{a.changed_since_confirmed ? "Changed since confirmed. " : ""}Confirmed “{VERDICTS[a.confirmed.verdict]}” by {a.confirmed.confirmed_by}, {dateText(a.confirmed.confirmed_at)}.</p>}
-      <h3>Checks</h3>
-      <Checks o={o} a={a} />
-      <h3>Evidence</h3>
-      {a.items.length ? <ul className="inv-list">{a.items.map((i) => <EvidenceItem key={i.id} companyId={companyId} item={i} year={o.year} mayAct={mayAct} />)}</ul> : <p className="muted">No passage names this activity.</p>}
-      {mayAct && (adding ? <AddEvidence companyId={companyId} activity={activity} year={o.year} onClose={() => setAdding(false)} />
-        : <button type="button" className="secondary" onClick={() => setAdding(true)}><Icon name="Add" />Add evidence</button>)}
-      <h3>Can it sit in a segment?</h3>
-      {homeless.map((d) => <p key={`${d.kind}-${d.segment}-${d.answer}`} className="inv-note"><Icon name="Alert" />{d.corrected_by} had set “{d.answer}” for {blockName(d)}, which is no longer described. Correct the fit of a description below to answer it again.</p>)}
-      <ul className="inv-list">
-        {a.fits.flatMap((fit) => { const block = o.blocks.find((b) => b.id === fit.block); return block ? [<BlockFit key={fit.block} companyId={companyId} block={block} fit={fit} year={o.year} dropped={droppedOf(block)} mayAct={mayAct} />] : []; })}
-      </ul>
+      <ol className="inv-steps"><OwnWords {...step} /><Room {...step} /><Revenue {...step} /><WordSearch {...step} /><Result {...step} /></ol>
     </div>
   );
 }
