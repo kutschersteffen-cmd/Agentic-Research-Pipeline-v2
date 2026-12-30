@@ -76,6 +76,16 @@ describe("Review", () => {
     expect(screen.queryByRole("row", { name: /Nel ASA/ })).toBeNull();
   });
 
+  it("shows a rejected company under All with what ARP proposed and the word Rejected", async () => {
+    answers[`GET ${T}/ratings`] = [rating("GHS", "Green Hydrogen Systems", { decision: "left_out", rating: "None", proposed: "Low" }), rating("NEL", "Nel ASA", { rating: "High", decision: "belongs", proposed: "High" })];
+    show(theme(0, 0));
+    fireEvent.click(await screen.findByRole("button", { name: /^All/ }));
+    const row = await screen.findByRole("row", { name: /Green Hydrogen Systems/ });
+    expect(within(row).getByText("In the theme, minor")).toBeTruthy();
+    expect(within(row).getByText("Rejected")).toBeTruthy();
+    expect(within(screen.getByRole("row", { name: /Nel ASA/ })).getByText("Approved")).toBeTruthy();
+  });
+
   it("keeps Next: Result off while only clear results are open", async () => {
     answers[`GET ${T}/ratings`] = [A];
     show(theme(0, 3));

@@ -52746,6 +52746,24 @@
       ],
       "title": "Opportunities"
      },
+     "proposed": {
+      "anyOf": [
+       {
+        "enum": [
+         "Unclear",
+         "High",
+         "Medium",
+         "Low",
+         "None"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposed"
+     },
      "rated_at": {
       "title": "Rated At",
       "type": "string"

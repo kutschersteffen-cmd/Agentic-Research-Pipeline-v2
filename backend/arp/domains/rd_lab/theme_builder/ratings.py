@@ -109,6 +109,7 @@ class CompanyRating(BaseModel):
     decided_by: str | None = None  # who decided an unclear company, when, and the note they gave; none without a decision (spec theme-lab-three-pages)
     decided_at: str | None = None
     note: str | None = None
+    proposed: Tier | None = None  # the level ARP found, kept for a company a person decided, since a company a person left out has the level None (spec theme-lab-three-pages)
     kept: bool = False  # a review keeps the row of the last approved list, or a company out of it (spec theme-lab-quarterly-review)
 
 
@@ -225,6 +226,7 @@ def _rating(
         company_id=best["company_id"], name=best["name"], run_id=run.run_id,
         rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
         rating=read_level or ("None" if decision == "left_out" else _tier(best)), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
+        proposed=_TIER.get(best.get("proposed_estimate"), "None") if decision else None,
         not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None, **_reading_numbers(stored), **_decided_by(matches, decision),
         links=None if proven is None else [RatingLink(type=link.type, activity=activity, source=_link_source(link)) for link, activity in proven],
         found_by=found_by, report=None if report is None else RatingReport.model_validate(report)), matches, proven, chosen)

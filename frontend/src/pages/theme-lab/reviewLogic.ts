@@ -16,9 +16,18 @@ export const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
 
 /** What ARP proposes for the company, in the words of the list: "In the theme, minor", "Unclear" or "No level yet". */
 export function proposal(r: CompanyRating): string {
-  if (r.rating === "Unclear") return "Unclear";
-  if (r.rating === "None") return "No level yet";
-  return `In the theme, ${EXPOSURE[r.rating].toLowerCase()}`;
+  const level = r.decision != null && r.proposed ? r.proposed : r.rating; // a company a person left out has the level None, but ARP proposed another
+  if (level === "Unclear") return "Unclear";
+  if (level === "None") return "No level yet";
+  return `In the theme, ${EXPOSURE[level].toLowerCase()}`;
+}
+
+/** What a person decided on a company, in the words of the table of Review. */
+export function decisionWord(r: CompanyRating): string | null {
+  if (r.decision === "left_out" || (r.correction != null && r.rating === "None")) return "Rejected";
+  if (r.correction != null) return "Overridden";
+  if (r.decision === "belongs") return "Approved";
+  return r.decision === "open" ? "Awaiting review" : null;
 }
 
 /** Approve needs a level: an unclear or missing level is chosen with Override. */

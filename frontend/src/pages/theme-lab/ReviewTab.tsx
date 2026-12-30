@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { ConfidenceBadge } from "../../components/ConfidenceBadge";
 import { Icon } from "../../components/Icon";
 import { Toast, type Said } from "../../components/ui/Toast";
-import { EXPOSURE, ReviewTag } from "../theme-builder/RatingCells";
+import { EXPOSURE } from "../theme-builder/RatingCells";
 import { HowLinked, RatingEvidence } from "../theme-builder/RatingEvidence";
 import { Way } from "../theme-builder/StageLists";
 import { PAGES, searchHref } from "../theme-builder/address";
 import { Failure, Field, ListWindow, Loading, Note, Section, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
 import { refOf, useRatings, useRunView, useStages, useThemeAction, type CompanyRating, type ThemeState } from "../theme-builder/themeApi";
-import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, canApprove, hasLevel, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
+import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, canApprove, decisionWord, hasLevel, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
 import { decide, setClear, useClear, type ClearGroup, type Verdict } from "./reviewApi";
 
 const TITLE = PAGES[2][1];
@@ -119,7 +119,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
                 <td className="tb-company"><button type="button" className="tl-pick" onClick={() => go(r.company_id)}><strong>{r.name}</strong></button></td>
                 <td data-label="ARP proposes">{proposal(r)}</td>
                 <td className="tb-w-confidence" data-label="Confidence">{r.not_read ? "–" : <ConfidenceBadge value={r.confidence} />}</td>
-                <td data-label="Decision"><ReviewTag of={r} /></td>
+                <td data-label="Decision">{decisionWord(r)}</td>
               </tr>
             ))}
           </tbody>

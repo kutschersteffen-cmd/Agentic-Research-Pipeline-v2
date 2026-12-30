@@ -35212,6 +35212,8 @@ export interface components {
             note?: string | null;
             /** Opportunities */
             opportunities?: number | null;
+            /** Proposed */
+            proposed?: ("Unclear" | "High" | "Medium" | "Low" | "None") | null;
             /** Rated At */
             rated_at: string;
             /**
