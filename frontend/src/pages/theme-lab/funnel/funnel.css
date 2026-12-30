@@ -13,16 +13,14 @@
 .tl-funnel-canvas { height: 150px; margin: 10px 0 4px; }
 .tl-funnel-canvas canvas { display: block; width: 100%; height: 100%; }
 .tl-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; min-height: 110px; }
-.tl-stages > li { min-width: 0; padding: 8px 14px 10px; border-left: 1px solid var(--arp-line); transition: opacity 0.35s; }
+.tl-stages > li { min-width: 0; padding: 8px 14px 10px; border-left: 1px solid var(--arp-line); }
 .tl-stages > li:first-child { padding-left: 0; border-left: 0; }
-.tl-stages > li[data-shown="false"] { opacity: 0.0; }
+.tl-stages > li[data-shown="false"] { opacity: 0; }
 .tl-stages h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .tl-stages li[aria-current="step"] h3 { color: var(--arp-run); }
 .tl-stages p { margin: 2px 0 0; line-height: 1.45; }
-.tl-stages .tl-num { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tl-stages .tl-num small { font-size: 13px; font-weight: 400; color: var(--arp-ink2); margin-left: 4px; }
-.tl-stages .tl-warn .tl-num { color: var(--arp-amber); }
-@media (prefers-reduced-motion: reduce) { .tl-stages > li { transition: none; } }
+.tl-stages .tl-line { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tl-stages .tl-warn .tl-line { color: var(--arp-amber); }
 @media (max-width: 720px) {
   .tl-funnel-canvas { height: 96px; }
   .tl-stages { grid-template-columns: minmax(0, 1fr); min-height: 0; }
