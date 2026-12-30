@@ -342,7 +342,9 @@ async def _transition_refresh(params: dict, settings: Settings, run_store: RunSt
 
 
 async def _barrier_derivation(params: dict, settings: Settings, run_store: RunStore) -> None:
-    await run_derivation(run_store, params["_run_id"], settings)
+    await run_derivation(
+        run_store, params["_run_id"], settings, llms=lambda: (build_llm_client(settings), build_verifier_llm_client(settings)),
+    )
 
 
 risk_theme_run = handler(_risk_theme)

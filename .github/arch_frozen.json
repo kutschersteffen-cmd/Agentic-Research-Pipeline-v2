@@ -76,8 +76,6 @@
     "arp.orchestration.plan_steps",
     "arp.orchestration.resume",
     "arp.preflight",
-    "arp.run_review.agent",
-    "arp.domains.transition.barrier.derivation",
-    "arp.domains.transition.barrier.golden"
+    "arp.run_review.agent"
   ]
 }

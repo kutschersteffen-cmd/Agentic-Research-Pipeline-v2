@@ -16,8 +16,9 @@ from arp.api.main import app
 from arp.config import Settings, get_settings
 from arp.core.errors import NotConfigured
 from arp.db.runs import RunStore
-from arp.domains.transition.barrier import clock, dataset, derivation
+from arp.domains.transition.barrier import clock, dataset
 from arp.extraction.extractor_agent import PeriodValue
+from arp.runtime import job_handlers
 from arp.schemas.common import Citation, DocType
 from arp.schemas.transition_barrier import BARRIER_RUN_TYPE as RUN_TYPE
 from arp.storage.document_store import DocumentContentStore
@@ -92,9 +93,14 @@ def answers(**price) -> dict:
     return {k: v for k, v in out.items() if v is not None}
 
 
+def use_clients(monkeypatch, build) -> None:
+    for name in ("build_llm_client", "build_verifier_llm_client"):
+        monkeypatch.setattr(job_handlers, name, build)
+
+
 def extracting(monkeypatch, found: dict, served=None) -> tuple[FactStub, list[str]]:
     stub = FactStub(found)
-    monkeypatch.setattr(derivation, "_llms", lambda settings: (stub, stub))
+    use_clients(monkeypatch, lambda settings: stub)
     return stub, fetch_stub(monkeypatch, served)
 
 
@@ -256,7 +262,7 @@ def test_no_documents_no_model_client(client, monkeypatch):  # AC-11
     def boom(settings):
         raise AssertionError("a model client was built")
 
-    monkeypatch.setattr(derivation, "_llms", boom)
+    use_clients(monkeypatch, boom)
     app.dependency_overrides[settings_dep] = lambda: SETTINGS.model_copy(update={"transition_barrier_refresh_enabled": False})
     b = as_user(client, B_APPROVER)
     for fact, v, doc, page in (("price", 72, "D1", 12), ("applies", True, "D1", 4), ("levy", True, "D2", 3)):
@@ -271,7 +277,7 @@ def test_llm_build_failure_fails_the_run(client, monkeypatch):
     def boom(settings):
         raise NotConfigured("no API key")
 
-    monkeypatch.setattr(derivation, "_llms", boom)
+    use_clients(monkeypatch, boom)
     r = as_user(client, A_ANALYST).post("/api/transition-barrier/derive", json={"cells": [{"code": "STL-R1", "region": "European Union"}]})
     assert r.status_code == 200
     run_derivations()  # the job fails, and fails the run

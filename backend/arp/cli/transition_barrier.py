@@ -24,6 +24,7 @@ from arp.domains.transition.barrier.engine import _show
 from arp.domains.transition.barrier.refresh.pipeline import RefreshDisabledError, run_refresh
 from arp.domains.transition.barrier.refresh.router import coverage_summary, route_sources
 from arp.domains.transition.barrier.staleness import build_staleness_report
+from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.schemas.transition_barrier import Pillar, Region
 from arp.transition_data.render import render_rule_book_md
 from arp.transition_data.rule_book import RuleBookError, RuleBookNotFound, load_rule_book, sign_rule_book
@@ -235,7 +236,10 @@ def transition_barrier_derive(
         run_id = create_derivation_run(run_store, [(code, region)])
     except UnknownCell as exc:
         raise _fail([str(exc)]) from None
-    execute_derivation_run(run_store, run_id, get_settings(), today=today)
+    settings = get_settings()
+    execute_derivation_run(
+        run_store, run_id, settings, llms=lambda: (build_llm_client(settings), build_verifier_llm_client(settings)), today=today,
+    )
     typer.echo(run_id)
 
 
@@ -253,7 +257,7 @@ def transition_barrier_golden(
     except ValueError:
         raise _fail(["--now must be YYYY-MM-DD."]) from None
     settings = get_settings()
-    llm, verifier = golden._llms(settings)
+    llm, verifier = build_llm_client(settings), build_verifier_llm_client(settings)
     misses: list[str] = []
     precision, coverage = asyncio.run(golden.score(
         golden.load_cases(cases), documents_dir, llm=llm, verifier_llm=verifier, settings=settings, today=today, misses=misses,

@@ -64,7 +64,8 @@ def run_golden(tmp_path, monkeypatch):
         path.write_text(json.dumps(cases))
         titles = {f"tbsrc_{i}": name for i, name in enumerate(dict.fromkeys(c["document"] for c in cases), 1)}
         stub = FactStub(answers, titles.__getitem__)
-        monkeypatch.setattr(golden, "_llms", lambda settings: (stub, stub))
+        for name in ("build_llm_client", "build_verifier_llm_client"):
+            monkeypatch.setattr(f"arp.cli.transition_barrier.{name}", lambda settings: stub)
         monkeypatch.setattr("arp.cli.transition_barrier.get_settings", lambda: Settings(hybrid_retrieval_enabled=False, postgres_dsn=os.environ.get("ARP_TEST_POSTGRES_DSN")))
         return CliRunner().invoke(
             transition_barrier_app, ["golden", "--cases", str(path), "--documents-dir", str(docs), *args]
