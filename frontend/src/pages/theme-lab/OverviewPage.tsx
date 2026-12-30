@@ -19,7 +19,7 @@ const nameIn = (themes: ThemeState[], t: ThemeState) => (themes.filter((x) => x.
 type Cell = { text: string; waits?: boolean };
 
 const machineCell = (t: ThemeState): Cell => {
-  if (t.status === "approved") return { text: `Approved, version ${t.version}` };
+  if (t.status === "approved") return { text: `Approved, version ${t.version}`, waits: t.next_step === "machine" }; // its schema waits for the approval
   if (t.build.state === "running") return { text: "ARP is building it" };
   if (t.status === "in_review") return { text: "In review", waits: true };
   if (t.status === "sent_back") return { text: "Sent back", waits: true };
@@ -28,7 +28,7 @@ const machineCell = (t: ThemeState): Cell => {
 };
 
 const companiesCell = (t: ThemeState): Cell =>
-  t.source_name ? { text: `${(t.source_count ?? 0).toLocaleString("en-US")}, ${t.source_name}` } : { text: "Not chosen yet", waits: t.status === "approved" };
+  t.source_name ? { text: `${(t.source_count ?? 0).toLocaleString("en-US")}, ${t.source_name}` } : { text: "Not chosen yet", waits: t.next_step === "companies" };
 
 const searchCell = (t: ThemeState): Cell => {
   if (t.run_status === "pending" || t.run_status === "running") return { text: "Running" };

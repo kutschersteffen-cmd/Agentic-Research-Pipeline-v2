@@ -339,10 +339,11 @@ describe("the pages of a theme", () => {
   it.each<[string, ThemeState, string[]]>([
     ["a draft", theme({ boxes: 4, boxes_open: 2 }), ["2 of 4 boxes to check *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
     ["a theme that waits for approval", theme({ boxes: 4, status: "in_review" }), ["In review *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
+    ["a schema that waits", approved({ next_step: "machine" }), ["Approved, version 1 *", "Not chosen yet", "No run yet", "Not submitted yet", "–"]],
     ["no index", approved({ next_step: "companies" }), ["Approved, version 1", "Not chosen yet *", "No run yet", "Not submitted yet", "–"]],
     ["no run", approved({ next_step: "search", source_name: "World", source_count: 1249 }), ["Approved, version 1", "1,249, World", "No run yet *", "Not submitted yet", "–"]],
-    ["a stopped run", finished({ next_step: "run", run_status: "cancelled" }), ["Approved, version 1", "Not chosen yet *", "Stopped *", "Not submitted yet", "–"]],
-    ["a failed run", finished({ next_step: "run", run_status: "failed" }), ["Approved, version 1", "Not chosen yet *", "Failed *", "Not submitted yet", "–"]],
+    ["a stopped run", finished({ next_step: "run", run_status: "cancelled" }), ["Approved, version 1", "Not chosen yet", "Stopped *", "Not submitted yet", "–"]],
+    ["a failed run", finished({ next_step: "run", run_status: "failed" }), ["Approved, version 1", "Not chosen yet", "Failed *", "Not submitted yet", "–"]],
     ["an unclear level (AC-52)", finished({ next_step: "review", source_name: "World", source_count: 2, ratings: { unclear: 0, unclear_levels: 1 } }), ["Approved, version 1", "2, World", "1 point to review *", "Not submitted yet", "–"]],
     ["ratings to submit", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Not submitted yet *", "–"]],
     ["ratings that wait for approval", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { state: "in_review", unclear: 1, unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Waits for approval *", "–"]],
@@ -621,6 +622,15 @@ describe("Theme Machine, a schema draft that waits for the approval", () => {
     expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
     await press("Approve schema");
     expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draft });
+  });
+  it("the window Schema says that the draft waits, and does not offer to build it again", async () => {
+    answers[`GET ${T}`] = approved({ next_step: "machine" }); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/machine/t1/1");
+    await press("Schema");
+    const shown = within(await screen.findByRole("dialog", { name: "Schema" }));
+    expect(await shown.findByText(/It is not approved yet, so no run can use it/)).toBeTruthy();
+    expect(shown.getByRole("link", { name: "Open in Schema Workbench" })).toBeTruthy();
+    expect(shown.queryByRole("button", { name: "Build the schema" })).toBeNull();
   });
   it("tells an analyst that an approver has to do it", async () => {
     answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
