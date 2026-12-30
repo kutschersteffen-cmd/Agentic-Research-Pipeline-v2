@@ -342,6 +342,11 @@ it("the bars show counts, filter, and take the filter back", () => {
   expect(change).toHaveBeenLastCalledWith("");
 });
 
+it("bars show the values that have rows when the usual first ones have none", () => {
+  render(<FacetBars label="Sector" value="" onChange={() => {}} rows={["A", "B", "C", "D", "E", "F", "G"].map((value) => ({ value, count: value === "G" ? 1 : 0 }))} />);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["A0", "B0", "C0", "D0", "G1", "Show all 7"]);
+});
+
 it("peeking lasts as long as the button is held", () => {
   const peek = vi.fn();
   const { rerender } = render(<PeekButton peeking={false} onPeek={peek}>Hold for 30 Jun</PeekButton>);

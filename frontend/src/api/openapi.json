@@ -47623,6 +47623,44 @@
     "title": "PortfolioChange",
     "type": "object"
    },
+   "PortfolioFigures": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "largest": {
+      "items": {
+       "$ref": "#/components/schemas/LargestHolding"
+      },
+      "title": "Largest",
+      "type": "array"
+     },
+     "positions": {
+      "title": "Positions",
+      "type": "integer"
+     },
+     "value_eur": {
+      "title": "Value Eur",
+      "type": "number"
+     }
+    },
+    "required": [
+     "as_of",
+     "value_eur",
+     "positions",
+     "largest"
+    ],
+    "title": "PortfolioFigures",
+    "type": "object"
+   },
    "PositionCounts": {
     "properties": {
      "changed": {
@@ -48130,6 +48168,16 @@
       ],
       "title": "As Of"
      },
+     "before": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PortfolioFigures"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "largest": {
       "items": {
        "$ref": "#/components/schemas/LargestHolding"
@@ -48155,12 +48203,12 @@
      }
     },
     "required": [
-     "portfolio_id",
-     "name",
      "as_of",
      "value_eur",
      "positions",
-     "largest"
+     "largest",
+     "portfolio_id",
+     "name"
     ],
     "title": "StatePortfolio",
     "type": "object"

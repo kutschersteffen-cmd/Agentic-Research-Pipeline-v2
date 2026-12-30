@@ -7,8 +7,10 @@ const FIRST = 5;
 export function FacetBars({ label, rows, value, onChange }: { label: string; rows: { value: string; count: number }[]; value: string; onChange: (value: string) => void }) {
   const [all, setAll] = useState(false);
   const most = Math.max(1, ...rows.map((r) => r.count));
+  const most5 = rows.slice(0, FIRST);
+  const first = most5.some((r) => r.count) ? most5 : [...rows.filter((r) => r.count), ...most5].slice(0, FIRST); // where the usual ones have none, those that have some
   // the chosen one stays in sight, also when it has few rows
-  const shown = all ? rows : rows.filter((r, i) => i < FIRST || r.value === value);
+  const shown = all ? rows : rows.filter((r) => first.includes(r) || r.value === value);
   return (
     <div className="ui-facet" role="group" aria-label={label}>
       <p>{label}</p>

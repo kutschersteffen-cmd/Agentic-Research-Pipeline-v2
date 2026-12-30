@@ -350,20 +350,24 @@ describe("the pages below", () => {
     expect(files.downloadFile).toHaveBeenCalledWith("/api/data-hub/states/s2/positions.csv?portfolio=P1&kind=sold", "positions.csv");
   });
 
-  it("shows the values in use while the button is held, two lines of one company as one", async () => {
+  it("shows what is in use while the button is held, also a large holding that is sold", async () => {
     const answer = typed.GET.getMockImplementation()!;
-    const held = [{ name: "Alpha", market_value_eur: 6_000_000 }, { name: "Beta", market_value_eur: 90_000_000 }, { name: "Alpha", market_value_eur: 4_000_000 }];
-    typed.GET.mockImplementation(async (path: string, options?: object) => (path === "/api/portfolio/positions" ? { data: { positions: held } } : answer(path, options)));
+    const before = { as_of: "2026-10-31", value_eur: 100_000_000, positions: 4, largest: [{ company: "Sold Co", weight_pct: 12.5, value_eur: 12_500_000 }, { company: "Alpha", weight_pct: 10, value_eur: 10_000_000 }, { company: "Cash", weight_pct: 5, value_eur: 5_000_000 }] };
+    typed.GET.mockImplementation(async (path: string, options?: object) => {
+      const { data } = await answer(path, options);
+      return { data: path.endsWith("/preview/{portfolio}") ? { ...data, before, largest: [...data.largest, { company: "Cash", weight_pct: 5, value_eur: 5_000_000 }, { company: "New Co", weight_pct: 1, value_eur: 1_000_000 }] } : data };
+    });
     open("preview/P1");
     const button = await screen.findByRole("button", { name: "Hold for 31 Oct 2026" });
-    const row = () => screen.getByText("Alpha").closest("tr")!.textContent;
-    const now = row();
-    expect(now).toContain("11.9");
+    const rows = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").slice(0, 2).map((c) => c.textContent + (c.hasAttribute("data-changed") ? "*" : "")));
+    const now = [["Alpha", "11.90%*"], ["Cash", "5.00%"], ["New Co", "1.00%*"]];
+    expect(rows()).toEqual(now);
     fireEvent.pointerDown(button);
-    expect(row()).toContain("10.0");
+    expect(rows()).toEqual([["Alpha", "10.00%*"], ["Cash", "5.00%"], ["New Co", "–*"], ["Sold Co", "12.50%*"]]);
     expect(screen.getByText("In use now, 31 Oct 2026")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy(); // the positions in use
     fireEvent.pointerUp(button);
-    expect(row()).toBe(now);
+    expect(rows()).toEqual(now);
   });
   it("previews a portfolio and says what everyone else sees (AC-76)", async () => {
     open("preview/P1");
