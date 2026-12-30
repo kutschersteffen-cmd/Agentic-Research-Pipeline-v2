@@ -25,7 +25,7 @@ export function ChangesTable({ changes, busy, onDecide, onOpen }: {
                 <td data-label="Now">{levelText(c.after)}</td>
                 <td data-label="Cause">{causeText(c)}</td>
                 <td data-label="Suggestion">{suggestionText(c)}</td>
-                <td data-do className="tl-decide">
+                <td data-do className="tl-decide"><div className="tl-btns">
                   {word && <span>{word}</span>}
                   {onDecide && !c.automatic && (word
                     ? <button type="button" className="secondary" disabled={busy} aria-label={`Undo for ${c.name}`} onClick={() => onDecide(c.company_id, null)}><Icon name="Undo" />Undo</button>
@@ -33,7 +33,7 @@ export function ChangesTable({ changes, busy, onDecide, onOpen }: {
                       <button type="button" disabled={busy} aria-label={`Accept the change of ${c.name}`} onClick={() => onDecide(c.company_id, "accept")}>Accept</button>
                       <button type="button" className="secondary" disabled={busy} aria-label={`${c.change === "joins" ? "Leave out" : "Keep as before"}: ${c.name}`} onClick={() => onDecide(c.company_id, "keep")}>{c.change === "joins" ? "Leave out" : "Keep as before"}</button>
                     </>)}
-                </td>
+                </div></td>
               </tr>
             );
           })}
