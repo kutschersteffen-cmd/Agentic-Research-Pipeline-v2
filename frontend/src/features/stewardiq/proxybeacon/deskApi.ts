@@ -1,3 +1,4 @@
+import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 
@@ -27,6 +28,8 @@ export const deskApi = {
   profile: (id: string) => typedApi.GET(`${V}/meetings/{meeting_id}/profile`, { params: meeting(id) }).then((r) => unwrap(r)),
   memo: (id: string, version: number | null) =>
     typedApi.GET(`${V}/meetings/{meeting_id}/memo`, { params: { ...meeting(id), query: version === null ? {} : { version } } }).then((r) => unwrap(r).text),
+  memoFile: (id: string, version: number | null, format: "docx" | "pdf") =>
+    downloadFile(`${API_BASE}${V}/meetings/${encodeURIComponent(id)}/memo/file?format=${format}${version === null ? "" : `&version=${version}`}`, `proxy research memo.${format}`),
   /** The loads that run or failed. */
   activeFilings: () => typedApi.GET(`${V}/filings`, { params: { query: { status: "active" } } }).then((r) => unwrap(r)),
   loadFilings: (body: { ticker?: string; meeting_id?: string }) => typedApi.POST(`${V}/filings/load`, { body }).then((r) => unwrap(r)),

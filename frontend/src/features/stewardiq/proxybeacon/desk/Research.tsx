@@ -1,7 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
-import { Icon } from "../../../../components/Icon";
 import { LoadError } from "../../../../components/LoadError";
 import { Modal } from "../../../../components/ui/Modal";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../../../lib/contextPanel";
@@ -13,12 +12,14 @@ import { policyKeys } from "../policies";
 import { factName, itemFacts, missingFacts, readBlind, reviewKeys, reviewsApi, writeBlind, type RatingIn } from "../reviews";
 import { SourceDocument } from "../SourceDocument";
 import { errorDetail, voteKeys, votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type TraceEntry } from "../votes";
-import { BallotItems, EarlierVersion, Unevaluated, type Judgement } from "./BallotItems";
-import { isAgainst } from "./format";
+import { EarlierVersion, Unevaluated } from "./Evaluate";
 import { Committees } from "./Committees";
 import { FactTable, Sources } from "./Facts";
 import { CorrectionForm, DIFFERS, newDraft, ratingOf, sentence, subjects, type Draft } from "./Rating";
-import { CompanyLine, Findings, KeyFigures, Memo, Summary } from "./ResearchTop";
+import "../../../../styles/ballot.css";
+import { BallotTable, type Judgement } from "./BallotTable";
+import { FactCharts } from "./FactCharts";
+import { CompanyLine, Findings, Memo, memoQuery } from "./ResearchTop";
 import { useViewed, useViewedJudgements } from "./viewed";
 
 /** `#/proxybeacon/research?meeting=<id>`: one meeting with the research of the filings and the ballot items with the engine's trace.
@@ -28,11 +29,14 @@ export function Research({ meetingId, itemId }: { meetingId: string | null; item
   return <Meeting key={meetingId} meetingId={meetingId} itemId={itemId} />;
 }
 
-/** The pressed button (Confirm, Undo) goes away with its press: keyboard focus stays in the same item, on its first button. */
-export const keepFocus = (itemId: string, tries = 60): number => requestAnimationFrame(() => {
-  const item = `[data-item="${CSS.escape(itemId)}"]`;
-  if (document.activeElement === document.body) document.querySelector<HTMLElement>(`${item} .dk-do button`)?.focus();
-  else if (tries > 0 && document.activeElement?.closest(item)) keepFocus(itemId, tries - 1); // the pressed button is not gone yet
+/** The pressed button (Confirm, Undo) goes away with its press: keyboard focus stays in the same item, on its first button.
+ * When a filter takes the item out of the list, it goes to the next item still there (`then`), else to the filter. */
+export const keepFocus = (itemId: string, then: string[] = [], tries = 60): number => requestAnimationFrame(() => {
+  const of = (id: string) => `[data-item="${CSS.escape(id)}"]`;
+  if (document.activeElement === document.body) {
+    const next = [itemId, ...then].map((id) => document.querySelector<HTMLElement>(`${of(id)} .dk-do button:enabled`)).find(Boolean);
+    (next ?? document.querySelector<HTMLElement>('.bt-bar [aria-pressed="true"]'))?.focus();
+  } else if (tries > 0 && document.activeElement?.closest(`${of(itemId)}, [role="dialog"]`)) keepFocus(itemId, then, tries - 1); // the pressed button is not gone yet
 });
 
 function Newest() {
@@ -63,7 +67,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   const reviews = useQuery({ queryKey: reviewKeys.reviews(meetingId), queryFn: () => reviewsApi.reviews(meetingId) });
   const profile = useQuery({ queryKey: deskKeys.profile(meetingId), queryFn: () => deskApi.profile(meetingId) });
   const viewed = useViewed();
-  const { judged, pending } = useViewedJudgements(viewed, [meetingId]);
+  const { judged, pending, error: notJudged } = useViewedJudgements(viewed, [meetingId]);
   const [blind, setBlind] = useState(readBlind);
   const [memo, setMemo] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
@@ -83,7 +87,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   const judgement = (item: MeetingItem): Judgement | null => {
     if (viewed.isHouse) return item.recommendation ? { direction: item.recommendation.policy_direction, trace: item.recommendation.trace } : null;
     const j = judged?.get(item.item_id);
-    return j ? { direction: j.direction, trace: j.trace as unknown as TraceEntry[] } : pending ? { direction: null, trace: [] } : null;
+    return j ? { direction: j.direction, trace: j.trace as unknown as TraceEntry[] } : pending ? { direction: null, trace: [], pending } : null;
   };
 
   useEffect(() => {
@@ -97,10 +101,12 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   };
   const rate = useMutation({ mutationFn: ({ item, body }: { item: string; body: RatingIn }) => reviewsApi.rate(item, body) });
   const withdraw = useMutation({ mutationFn: (item: string) => reviewsApi.withdraw(item) });
+  /** The items behind this one, then those before it. */
+  const after = (item: MeetingItem) => { const ids = (data?.items ?? []).map((i) => i.item_id); const at = ids.indexOf(item.item_id); return [...ids.slice(at + 1), ...ids.slice(0, at)]; };
   const run = async (item: MeetingItem, call: () => Promise<unknown>) => {
     setBusy(item.item_id);
     setFailed(null);
-    try { await call(); await done(); } catch (e) { setFailed(errorDetail(e)); } finally { setBusy(null); keepFocus(item.item_id); }
+    try { await call(); await done(); } catch (e) { setFailed(errorDetail(e)); } finally { setBusy(null); keepFocus(item.item_id, after(item)); }
   };
 
   const decide = (item: MeetingItem, j: Judgement, hidden: boolean) => {
@@ -160,39 +166,36 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   if (!data || !reviews.data || !profile.data) return <p className="pd-state loading">Loading the meeting…</p>;
   const p = profile.data;
   const rated = data.items.filter((i) => ratings[i.item_id]).length;
+  const memoVersion = viewed.isHouse ? null : viewed.policy?.version ?? null;
   const allVisible = !blind || rated === data.items.length;
-  const counts = data.items.map((i) => ({ i, final: ratings[i.item_id]?.direction ?? judgement(i)?.direction ?? null }));
-  const against = counts.filter((c) => isAgainst(c.final)).length;
-  const open = counts.filter((c) => c.final === "refer" || c.final === null).length;
   const openItem = (i: MeetingItem) => { setPanel({ kind: "item", itemId: i.item_id }); setFactId(null); showPanel("facts"); };
 
   return (
     <div className="dk-page dk-research">
       <CompanyLine
-        profile={p} meetingId={meetingId} canWrite={canWrite} memoAllowed={allVisible} memoOpen={memo}
-        onMemo={() => setMemo(!memo)} onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
+        profile={p} meetingId={meetingId} canWrite={canWrite} memoAllowed={allVisible}
+        onMemo={async () => { await qc.prefetchQuery(memoQuery(meetingId, memoVersion)); setMemo(true); }} // written first: the window comes in its full size
+        onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
       />
-      <KeyFigures profile={p} />
-      <Summary profile={p} meetingId={meetingId} canWrite={canWrite} />
-      {memo && allVisible && <Memo meetingId={meetingId} version={viewed.isHouse ? null : viewed.policy?.version ?? null} onClose={() => setMemo(false)} />}
+      <FactCharts profile={p} meetingId={meetingId} canWrite={canWrite} traces={allVisible ? data.items.flatMap((i) => judgement(i)?.trace ?? []) : []} />
+      {memo && allVisible && <Memo meetingId={meetingId} version={memoVersion} company={p.company} onClose={() => setMemo(false)} />}
       <Findings profile={p} names={names} />
-      <section className="dk-ballot" aria-label="Ballot items and rules engine trace">
-        <div className="dk-head">
-          <h2><Icon name="Rule" />Ballot items and rules engine trace <span className="dk-count">{data.items.length}</span></h2>
+      <section className="dk-ballot" aria-label="Ballot">
+        <div className="dk-head bt-head">
+          <h2>Ballot <span className="dk-count">{data.items.length}</span></h2>
           <span className="dk-policy-line">
             <label className="pd-blind"><input type="checkbox" checked={blind} onChange={(e) => { setBlind(e.target.checked); writeBlind(e.target.checked); }} /> Hide the recommendation until I have rated</label>
             <span className="pd-quiet">Policy: <b>{viewed.name}</b></span>
           </span>
         </div>
-        <p className="pd-quiet dk-counts">
-          {rated} of {data.items.length} rated{allVisible && <>, {against} against, {open} open</>}.
-          {!viewed.isHouse && <> Switch to the house policy to decide.</>} ARP sends no votes; a rating only improves the research and the policy.
-        </p>
+        {!viewed.isHouse && <p className="pd-quiet">Switch to the house policy to decide.</p>}
         {failed && <p className="error-text" role="alert">{sentence(failed)}</p>}
         {viewed.isHouse && viewed.policy && !data.frozen_at && <EarlierVersion items={data.items} version={viewed.policy.version} meetingId={meetingId} canWrite={canWrite} />}
-        <Unevaluated open={data.items.filter((i) => !judgement(i)).length} all={data.items.length} meetingId={meetingId} canWrite={canWrite} />
-        <BallotItems
-          ticker={p.ticker ?? ""} items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind}
+        {notJudged && <p className="error-text" role="alert">{viewed.name} could not be worked out: {sentence(errorDetail(notJudged))}</p>}
+        {!notJudged && <Unevaluated open={data.items.filter((i) => !judgement(i)).length} all={data.items.length} meetingId={meetingId} canWrite={canWrite} />}
+        <BallotTable
+          rated={`${rated} of ${data.items.length} rated. ARP sends no votes.`}
+          items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind}
           canWrite={canWrite} decidable={viewed.isHouse} busy={busy}
           onDecide={decide}
           onConfirm={(i, direction) => void run(i, () => rate.mutateAsync({ item: i.item_id, body: { direction: direction as RatingIn["direction"] } }))}
@@ -204,7 +207,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
       {deciding && (
         <Decide
           meeting={data} deciding={deciding} blind={blind} onClose={() => setDeciding(null)}
-          onSave={async (body) => { await rate.mutateAsync({ item: deciding.item.item_id, body }); await done(); setDeciding(null); }}
+          onSave={async (body) => { await rate.mutateAsync({ item: deciding.item.item_id, body }); await done(); setDeciding(null); keepFocus(deciding.item.item_id, after(deciding.item)); }}
           setDraft={(draft) => setDeciding({ item: deciding.item, draft })}
         />
       )}
