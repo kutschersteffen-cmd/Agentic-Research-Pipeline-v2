@@ -22,7 +22,7 @@ export function RunningNow({ running, ended }: { running: RunManifest[]; ended: 
   };
   return (
     <div className="wb-rail-runs" ref={box} onBlur={onBlur}>
-      <button type="button" className="wb-spot" aria-label={`${word}, background work`} aria-expanded={open} title="What ARP works on" onClick={() => setOpen(!open)}>
+      <button type="button" className="wb-spot" data-icon-name={open ? undefined : word} aria-label={`${word}, background work`} aria-expanded={open} title="What ARP works on" onClick={() => setOpen(!open)}>
         <span className={`wb-icon${icon ? "" : " loading"}`}>{icon && <Icon name={icon} />}</span>
         <span className="wb-label">{word}</span>
       </button>
