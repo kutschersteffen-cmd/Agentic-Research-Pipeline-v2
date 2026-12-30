@@ -259,9 +259,7 @@ async def _match_company(
         usages.extend(risk_usages)
     links = None
     if link_types and theme.kind == "activity" and not screening and any(m.evidence_status == "selected" for m in matches):
-        links, link_usages = await read_links(
-            theme, company.name, documents, matches, llm=llm, settings=settings.model_copy(update={"evidence_max_chunks": passages}) if passages else settings,
-            whole_report=bool(wide and wide.whole_report))
+        links, link_usages = await read_links(theme, company.name, documents, matches, llm=llm, settings=settings)
         usages.extend(link_usages)
     reading = None
     if company_reading and theme.kind == "activity" and not screening:
