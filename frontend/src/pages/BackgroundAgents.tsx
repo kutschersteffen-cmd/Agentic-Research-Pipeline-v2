@@ -214,13 +214,14 @@ function TaxonomyResearcherPanel({ onScan }: { onScan: () => void }) {
   }
 
   function toggleId(id: string) {
+    setSaved(false);
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
   const scope = (
     <Fold title="What it scans" summary={scopeAll ? "All ratified taxonomies" : `${selectedIds.length} chosen`}>
       <label className="checkbox-label">
-        <input type="checkbox" checked={scopeAll} onChange={(e) => setScopeAll(e.target.checked)} />
+        <input type="checkbox" checked={scopeAll} onChange={(e) => { setScopeAll(e.target.checked); setSaved(false); }} />
         Scan all ratified taxonomies
       </label>
       {!scopeAll && (

@@ -105,7 +105,6 @@ export function ago(iso: string, now: Date = new Date()): string {
   return `${Math.round(min / 1440)} days ago`;
 }
 
-/** A poll answered 404: the run no longer exists, so polling stops. */
 /** A running run saves itself whenever a company is done. Nothing for this long is worth saying; it does not mean that the run failed. */
 const QUIET_MINUTES = 10;
 
@@ -117,6 +116,7 @@ export function quietText(run: Pick<RunManifest, "status" | "updated_at" | "batc
   return minutes < 60 ? `No update for ${minutes} min` : `No update for ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
+/** A poll answered 404: the run no longer exists, so polling stops. */
 export const runGone = (message: string) => message.startsWith("404:");
 
 /** What a run's progress counts: an emerging-themes scan counts mentions, every other run companies. */
