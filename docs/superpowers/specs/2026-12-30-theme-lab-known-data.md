@@ -1,6 +1,6 @@
 # Theme Lab: search what ARP already knows
 
-Status: Draft, waits for the owner's approval
+Status: Approved 2026-12-30 (owner's tap "Freigeben und bauen" on PR 1413 at c722d7dc)
 Slug: `theme-lab-known-data`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency, no new kind of model call.
 Size: `M`, two slices, one PR each: 1 what ARP already stores, 2 other wordings and passages. Each PR says `Spec: theme-lab-known-data` and has a line `Rows:` with its ids from "Slices".
