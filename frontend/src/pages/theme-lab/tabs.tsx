@@ -30,7 +30,7 @@ export const TABS: TabDef[] = [
   { id: "run", label: "Run", shown: true, Content: RunTab },
   { id: "review", label: "Review", shown: false, Content: null },
   { id: "result", label: "Result", shown: true, Content: ResultTab },
-  { id: "changes", label: "Changes", shown: (t) => t.reviews !== "none" || !!t.last_approved, useBadge: useChangesBadge, Content: ChangesTab },
+  { id: "changes", label: "Changes", shown: true, useBadge: useChangesBadge, Content: ChangesTab },
   { id: "delivery", label: "Delivery", shown: hasFinishedRun, Content: DeliveryTab },
 ];
 
