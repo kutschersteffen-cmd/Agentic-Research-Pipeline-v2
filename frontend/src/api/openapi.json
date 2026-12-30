@@ -26590,7 +26590,8 @@
      "reading": {
       "enum": [
        "passages",
-       "pages"
+       "pages",
+       "checked"
       ],
       "title": "Reading",
       "type": "string"
@@ -26825,7 +26826,8 @@
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -27005,7 +27007,8 @@
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -40157,7 +40160,8 @@
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -68266,7 +68270,8 @@
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -68437,6 +68442,17 @@
        }
       ],
       "title": "Rerank Model"
+     },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
      },
      "tree_summary_model": {
       "anyOf": [

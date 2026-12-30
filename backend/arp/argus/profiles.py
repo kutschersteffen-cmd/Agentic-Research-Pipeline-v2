@@ -17,7 +17,7 @@ from arp.extraction.steps import MODES, StepSettings
 from arp.retrieval.rerank import resolve_rerank_model
 
 Parser = Literal["docling", "hybrid", "text"]
-Reading = Literal["passages", "pages"]
+Reading = Literal["passages", "pages", "checked"]
 Search = Literal["words", "words_and_meaning"]
 Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert"]
 ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]

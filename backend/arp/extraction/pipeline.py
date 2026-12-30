@@ -178,6 +178,8 @@ def input_settings(settings: Settings) -> dict:
         **({"tree_context_enabled": True} if settings.context_headers_enabled and settings.tree_context_enabled else {}),
         **({"small_to_big_enabled": True} if settings.small_to_big_enabled else {}),
         **({"evidence_gate_model": settings.evidence_gate_model} if settings.evidence_gate_enabled else {}),
+        **({"evidence_reading": "checked"} if settings.evidence_reading == "checked" else {}),
+        **({"second_model": settings.second_model} if settings.second_model is not None else {}),
         **({"evidence_reading": "pages", "evidence_max_pages": settings.evidence_max_pages} if settings.evidence_reading == "pages" else {}),
     }
 
@@ -656,7 +658,7 @@ async def _extract_company(
     to_run = await _restore_checkpoints(company.company_id, todo)
     unread_types = {f.object_type for f, _, _ in to_run}  # one field without a checkpoint: the whole type is read again
     to_run = [i for i in to_run if not i[0].object_type]
-    size = settings.extraction_group_size
+    size = 0 if settings.evidence_reading == "checked" else settings.extraction_group_size  # checked evidence is one field's own
     grouping = [size > 1 and not f.high_risk and not f.xbrl_tags for f, _, _ in to_run]
     groupable = [t for t, g in zip(to_run, grouping, strict=True) if g]
     pending = [_extract(*t) for t, g in zip(to_run, grouping, strict=True) if not g]

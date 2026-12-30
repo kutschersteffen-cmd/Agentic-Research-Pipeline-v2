@@ -2,7 +2,7 @@
 
 Everything about the topic comes from the field: what the number is called (`seed_keywords`, `name`), what it is not
 (`exclusion_keywords`, and the keywords of the schema's other number fields), its unit and its type. A number that contradicts
-the field is taken out; one whose year, unit or level is not printed beside it stays, further back, and nothing is guessed."""
+the field goes to the end of the list; one whose year, unit or level is not printed beside it stays, further back, and nothing is guessed."""
 
 from __future__ import annotations
 
@@ -120,7 +120,7 @@ def _against(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> Iterabl
     if want.excluded and want.excluded.search(beside):
         yield "excluded keyword"
     limits = want.field.check_config
-    if (limits.min_value is not None and n.value < limits.min_value) or (limits.max_value is not None and n.value > limits.max_value):
+    if want.percent and ((limits.min_value is not None and n.value < limits.min_value) or (limits.max_value is not None and n.value > limits.max_value)):  # any other number may be printed at another scale
         yield "range"
 
 
@@ -174,6 +174,16 @@ def _dimensions(text: str) -> frozenset[str]:
     return frozenset(dimensions_in(text))
 
 
+def prints(text: str, value: float) -> bool:
+    """Whether the text prints this number: its digits, whatever the separators and the scale (1,200 and 1.2 thousand)."""
+    runs = re.findall(r"\d(?:[\d.,'’\u00a0\u202f ]*\d)?", text)
+    return _digits(f"{value:.12g}") in {_digits(part) for run in runs for part in (run, *run.split())}
+
+
+def _digits(text: str) -> str:
+    return re.sub(r"\D", "", text).strip("0")
+
+
 def same_value(a: float, b: float) -> bool:
     """Equal, or equal at another scale: 10,563.9 (million) and 10.6 (billion)."""
     if not a or not b:
@@ -183,21 +193,23 @@ def same_value(a: float, b: float) -> bool:
 
 
 def rank(numbers: Iterable[PrintedNumber], want: Wanted, fiscal_year: int | None, keep: int = 60) -> list[Found]:
-    """The values that pass, best first. A value printed on several pages gains a little."""
-    checked = [c for n in numbers if want.label.search(n.around) and not (c := check(n, want, fiscal_year)).against]
+    """The values beside the field's words, best first; one that contradicts the field stands behind all that do not. A value printed on
+    several pages gains a little."""
+    checked = [check(n, want, fiscal_year) for n in numbers if want.label.search(n.around)]
     groups: list[list[Checked]] = []
-    for c in sorted(checked, key=lambda c: -c.points)[:keep]:
+    for c in sorted(checked, key=lambda c: (len(c.against), -c.points))[:keep]:
         group = next((g for g in groups if same_value(g[0].number.value, c.number.value)), None)
         if group:
             group.append(c)
         else:
             groups.append([c])
-    found = [Found(g[0].points + 0.5 * min(2, len({c.number.page for c in g}) - 1), tuple(g)) for g in groups]
-    return sorted(found, key=lambda f: -f.points)
+    found = [Found(g[0].points + 0.5 * min(2, len({c.number.page for c in g if c.against == g[0].against}) - 1), tuple(g)) for g in groups]
+    return sorted(found, key=lambda f: (len(f.places[0].against), -f.points))
 
 
 def clear(found: Sequence[Found]) -> Found | None:
     """The one value the checks alone settle: enough points, and no other value close behind."""
+    found = [f for f in found if not f.places[0].against]
     if not found or found[0].points < CLEAR_POINTS or (len(found) > 1 and found[0].points - found[1].points < CLEAR_LEAD):
         return None
     return found[0]

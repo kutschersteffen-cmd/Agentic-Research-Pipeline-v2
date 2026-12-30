@@ -39,7 +39,8 @@ class StepSettings(BaseModel):
     grounding_fuzzy_threshold: float | None = Field(default=None, ge=0.5, le=1.0)
     confidence_review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
     evidence_max_chunks: int | None = Field(default=None, ge=1, le=50)
-    evidence_reading: Literal["passages", "pages"] | None = None
+    evidence_reading: Literal["passages", "pages", "checked"] | None = None
+    second_model: bool | None = None
     evidence_max_pages: int | None = Field(default=None, ge=1, le=20)
     rerank_enabled: bool | None = None
     pdf_parser: Literal["docling", "hybrid", "text"] | None = None
@@ -85,7 +86,8 @@ SETTING_INFO: dict[str, dict] = {
     "grounding_fuzzy_threshold": {"label": "Quote match threshold", "type": "number", "min": 0.5, "max": 1.0, "step": 0.01, "help": "How closely a quote must match its source to count as grounded."},
     "confidence_review_threshold": {"label": "Review below confidence", "type": "number", "min": 0.0, "max": 1.0, "step": 0.05, "help": "Answers under this confidence go to the review queue."},
     "evidence_max_chunks": {"label": "Evidence passages", "type": "number", "min": 1, "max": 50, "step": 1, "help": "How many ranked passages each field's extractor sees."},
-    "evidence_reading": {"label": "What the model reads", "type": "choice", "help": "Best passages, or the whole pages they stand on, each as text and image."},
+    "evidence_reading": {"label": "What the model reads", "type": "choice", "help": "Best passages, or the whole pages they stand on, each as text and image, or the numbers and sentences code checked and ranked first."},
+    "second_model": {"label": "Second model", "type": "bool", "help": "A second model checks every answer. Unset: on, but off when the model reads what code checked."},
     "evidence_max_pages": {"label": "Pages per field", "type": "number", "min": 1, "max": 20, "step": 1, "help": "How many whole pages each field's extractor sees, when it reads whole pages."},
     "rerank_enabled": {"label": "Re-rank evidence", "type": "bool", "help": "A cross-encoder re-scores the top passages before the best go to the extractor."},
     "pdf_parser": {"label": "PDF reader", "type": "choice", "help": "Docling reads layout and tables; hybrid sends only table pages to Docling; text reads each page's text layer only (fastest, no tables, no OCR)."},
@@ -97,7 +99,7 @@ SETTING_INFO: dict[str, dict] = {
 }
 
 # Run modes: one choice that fills the step settings above. Every mode keeps the safety rules (grounding,
-# blind verification of high-risk fields, review routing); the extractor and verifier are always distinct
+# blind verification of high-risk fields, review routing); the extractor and the verifier, where one runs, are always distinct
 # Gemini models via google-genai so they do not share identical weights.
 MODES: dict[str, StepSettings] = {
     "cheap": StepSettings(
@@ -136,7 +138,7 @@ _REVIEW = ["grounding_fuzzy_threshold", "confidence_review_threshold"]
 PROFILES: dict[str, dict] = {
     "custom": {"item": "each field of each company", "settings": {
         "try_tagged": ["xbrl_facts_enabled"], "gather_evidence": ["hybrid_retrieval_enabled", "evidence_max_chunks", "rerank_enabled", "evidence_gate_model"],
-        "extract": ["llm_model", "extraction_group_size"], "verify": ["llm_verifier_model"], "adjudicate": ["llm_verifier_model", "adjudicator_model"],
+        "extract": ["llm_model", "extraction_group_size"], "verify": ["second_model", "llm_verifier_model"], "adjudicate": ["llm_verifier_model", "adjudicator_model"],
         "aggregate": [*_REVIEW, "vision_fallback_enabled", "vision_model"]}},
 }
 PROFILES["transition_plan"] = PROFILES["custom"]  # the preset runs the field pipeline

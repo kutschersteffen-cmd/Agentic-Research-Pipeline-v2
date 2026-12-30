@@ -1,44 +1,64 @@
-"""Rows checked by code as evidence (`evidence_reading` "checked"): every number of the report is held against the field's
-rules first (arp/extraction/number_checks.py), and the model reads the rows that remain plus the best passages of the search,
-each cut short. The text of a block is the document's own, so a quote grounds as it does from any passage."""
+"""Evidence that code has read first (`evidence_reading` "checked"). A number field: every number of the report is held against
+the field's rules (arp/extraction/number_checks.py) and the best ones are marked. Any other field: the sentences of the best
+passages, ranked again one by one. Nothing is thrown away: what does not stand in the first package waits in the second, which
+the model reads when code cannot confirm its first answer. The text of a block is the document's own, so a quote grounds as usual."""
 
 from __future__ import annotations
 
-import logging
+import functools
+import math
 import re
-from collections.abc import Sequence
+from collections import Counter
+from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from pathlib import Path
+
+import numpy as np
 
 from arp.extraction.number_checks import Checked, rank, wanted
 from arp.extraction.page_evidence import page_starts
-from arp.extraction.printed_numbers import printed_numbers
+from arp.extraction.printed_numbers import read_printed_numbers
+from arp.ingestion.outline import pages_of
+from arp.retrieval.embeddings import embed_texts
 from arp.schemas.common import DocumentChunk, SourceDocument
 from arp.schemas.datapoints import FieldDefinition
 
-logger = logging.getLogger(__name__)
-
-ROWS = 12  # values, each at its best place
+PASSAGES = 25  # how many the search brings; the sentences are taken from these
+ROWS = 20  # values in the first package, each at its best place; the others stand in the second
 PASSAGES_WITH_ROWS, PASSAGE_CHARS = 3, 1200
-PASSAGES_ALONE, PASSAGE_ALONE_CHARS = 6, 1500
+PASSAGES_AGAIN = 12  # whole passages in the second package
+SENTENCE_CHARS = 9000  # of the first package for a field that asks for no number
+_AROUND, _SHORTEST, _LONGEST = 250, 80, 600  # characters: text kept beside a sentence, and the length of one
+_RRF = 20
 _BEFORE, _AFTER = 220, 80  # characters of the page around a number: its row, and the line above
 _WORD = re.compile(r"[^\W\d_]{3,}")
+_TOKEN = re.compile(r"[^\W_]+")
+_SENTENCE = re.compile(r"[^.!?\n]+(?:[.!?]+|\n|$)")
+
+
+@dataclass(frozen=True)
+class CheckedEvidence:
+    first: list[DocumentChunk]
+    rest: list[DocumentChunk] = dataclass_field(default_factory=list)
 
 
 def checked_evidence(field: FieldDefinition, passages: list[DocumentChunk], documents: list[SourceDocument],
-                     fiscal_year: int | None, siblings: Sequence[FieldDefinition] = ()) -> list[DocumentChunk]:
-    """The checked rows of a number field, then the first passages; for any other field the first passages alone. Blocking."""
-    rows = _rows(field, documents, fiscal_year, siblings)
-    if not rows:
-        return [_cut(p, PASSAGE_ALONE_CHARS) for p in passages[:PASSAGES_ALONE]]
-    return [*rows, *(_cut(p, PASSAGE_CHARS) for p in passages[:PASSAGES_WITH_ROWS])]
+                     fiscal_year: int | None) -> CheckedEvidence:
+    """What the model reads first and what it reads when that did not do, from the `passages` of the search, best first. Blocking."""
+    rows = _rows(field, documents, fiscal_year)
+    if rows:
+        first = [*rows[:ROWS], *(_cut(p, PASSAGE_CHARS) for p in passages[:PASSAGES_WITH_ROWS])]
+    else:
+        first = _best_sentences(field, passages, {d.doc_id: d for d in documents})
+    return CheckedEvidence(first, [*rows[ROWS:], *passages[:PASSAGES_AGAIN]])
 
 
-def _rows(field: FieldDefinition, documents: list[SourceDocument], fiscal_year: int | None, siblings: Sequence[FieldDefinition]) -> list[DocumentChunk]:
-    want = wanted(field, siblings)
+def _rows(field: FieldDefinition, documents: list[SourceDocument], fiscal_year: int | None) -> list[DocumentChunk]:
+    want = wanted(field)
     if want is None:
         return []
-    found = [(f, doc) for doc in documents if _is_local_pdf(doc) for f in rank(printed_numbers(doc.local_path), want, fiscal_year)[:ROWS]]
-    best = sorted(found, key=lambda x: -x[0].points)[:ROWS]
+    found = [(f, doc) for doc in documents if _is_local_pdf(doc) for f in rank(read_printed_numbers(doc.local_path), want, fiscal_year)]
+    best = sorted(found, key=lambda x: (len(x[0].places[0].against), -x[0].points))
     return [row for f, doc in best if (row := _row(f.places[0], doc)) is not None]
 
 
@@ -60,7 +80,8 @@ def _row(checked: Checked, doc: SourceDocument) -> DocumentChunk | None:
         return None
     at = max(spots, key=lambda i: len(words & set(_WORD.findall(page[max(0, i - _BEFORE):i].lower()))))
     start, end = lo + max(0, at - _BEFORE), lo + min(len(page), at + len(n.text) + _AFTER)
-    note = " | ".join(filter(None, [f"number {n.text}", f"row {n.left[-120:]}", n.column and f"column {n.column[:80]}", n.year and f"year {n.year}"]))
+    note = " | ".join(filter(None, [f"number {n.text}", f"row {n.left[-120:]}", n.column and f"column {n.column[:80]}", n.year and f"year {n.year}",
+                                    checked.against and f"doubt: {', '.join(checked.against)}"]))
     return DocumentChunk(chunk_id=f"row:{doc.doc_id}:{lo + at}", doc_id=doc.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
                          section=" > ".join(reversed(n.headings[:2])) or None, unit_note=note, page=n.page, page_start=n.page,
                          page_end=n.page, text=doc.full_text[start:end], char_start=start, char_end=end)
@@ -71,3 +92,87 @@ def _cut(passage: DocumentChunk, chars: int) -> DocumentChunk:
     middle = (passage.char_start + passage.char_end) // 2
     start, end = max(passage.char_start, middle - chars // 2), min(passage.char_end, middle + chars // 2)
     return passage.model_copy(update={"text": passage.text[start - passage.char_start:end - passage.char_start], "char_start": start, "char_end": end})
+
+
+def _best_sentences(field: FieldDefinition, passages: list[DocumentChunk], documents: dict[str, SourceDocument]) -> list[DocumentChunk]:
+    """The sentences that fit the field best by its words, by meaning and by their passage's place, each with the text beside it."""
+    place: dict[tuple[str, int, int], int] = {}
+    for i, p in enumerate(passages):
+        for start, end in _sentences(p):
+            place.setdefault((p.doc_id, start, end), i)
+    if not place:
+        return []
+    spans = list(place)
+    texts = [documents[doc_id].full_text[start:end] for doc_id, start, end in spans]
+    order = _fused(_by_words(f"{field.name} {' '.join(field.seed_keywords)}", texts),
+                   _by_meaning([f"{field.name}. {field.description}", *field.search_queries], texts), np.array(list(place.values())) * 2)
+    windows: dict[str, list[tuple[int, int]]] = {}
+    for i in order:
+        doc_id, start, end = spans[i]
+        length = len(documents[doc_id].full_text)
+        windows[doc_id] = _joined([*windows.get(doc_id, []), (max(0, start - _AROUND), min(length, end + _AROUND))])
+        if sum(b - a for w in windows.values() for a, b in w) >= SENTENCE_CHARS:
+            break
+    return [_window(documents[doc_id], start, end) for doc_id, w in windows.items() for start, end in w]
+
+
+def _sentences(passage: DocumentChunk) -> list[tuple[int, int]]:
+    """Where the passage's sentences stand in its document; short ones go with the next."""
+    out, start = [], 0
+    for m in _SENTENCE.finditer(passage.text):
+        if m.end() - start >= _SHORTEST:
+            out.append((start, m.end()))
+            start = m.end()
+    if len(passage.text) > start:
+        out.append((start, len(passage.text)))
+    return [(passage.char_start + a, passage.char_start + min(b, a + _LONGEST)) for a, b in out]
+
+
+def _by_words(query: str, texts: list[str]) -> np.ndarray:
+    """The rank of each text by BM25, 0 for the best."""
+    counts = [Counter(_TOKEN.findall(t.lower())) for t in texts]
+    lengths = np.array([c.total() for c in counts], dtype=float)
+    penalty = 1.5 * (0.25 + 0.75 * lengths / max(lengths.mean(), 1.0))
+    scores = np.zeros(len(texts))
+    for word in _TOKEN.findall(query.lower()):
+        n = np.array([c[word] for c in counts], dtype=float)
+        holding = np.count_nonzero(n)
+        scores += math.log(1 + (len(texts) - holding + 0.5) / (holding + 0.5)) * n * 2.5 / (n + penalty)
+    return _ranks(scores)
+
+
+def _by_meaning(queries: list[str], texts: list[str]) -> np.ndarray:
+    asked, read = (np.stack([_vector(t) for t in some]) for some in (queries, texts))
+    return _ranks((read @ asked.T).max(axis=1))
+
+
+@functools.lru_cache(maxsize=50_000)
+def _vector(text: str) -> np.ndarray:
+    """Kept: the fields of a schema share most of their sentences."""
+    v = embed_texts([text])[0]
+    return v / (np.linalg.norm(v) or 1.0)
+
+
+def _ranks(scores: np.ndarray) -> np.ndarray:
+    return np.argsort(np.argsort(-scores, kind="stable"), kind="stable")
+
+
+def _fused(*ranks: np.ndarray) -> np.ndarray:
+    """Reciprocal rank fusion: the places of the texts, best first."""
+    return np.argsort(-sum(1 / (_RRF + r) for r in ranks), kind="stable")
+
+
+def _joined(windows: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    out: list[tuple[int, int]] = []
+    for start, end in sorted(windows):
+        if out and start <= out[-1][1]:
+            out[-1] = (out[-1][0], max(end, out[-1][1]))
+        else:
+            out.append((start, end))
+    return out
+
+
+def _window(doc: SourceDocument, start: int, end: int) -> DocumentChunk:
+    page, page_end = pages_of(doc, start, end)
+    return DocumentChunk(chunk_id=f"text:{doc.doc_id}:{start}", doc_id=doc.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
+                         page=page, page_start=page, page_end=page_end, text=doc.full_text[start:end], char_start=start, char_end=end)

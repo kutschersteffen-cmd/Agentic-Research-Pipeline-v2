@@ -65,7 +65,7 @@ def read_year(text: str) -> int | None:
     return int(f"20{last}") if last and int(last) == (int(first) + 1) % 100 else int(first)
 
 
-def printed_numbers(path: str) -> tuple[PrintedNumber, ...]:
+def read_printed_numbers(path: str) -> tuple[PrintedNumber, ...]:
     """All numbers of the PDF, page by page. Blocking; kept for the last documents, since every field of a schema asks for them."""
     return _printed_numbers(path, Path(path).stat().st_mtime_ns)
 

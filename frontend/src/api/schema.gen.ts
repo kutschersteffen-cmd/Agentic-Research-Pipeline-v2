@@ -25913,7 +25913,7 @@ export interface components {
              * Reading
              * @enum {string}
              */
-            reading: "passages" | "pages";
+            reading: "passages" | "pages" | "checked";
             /** Rerank Candidates */
             rerank_candidates: number;
             /**
@@ -25975,7 +25975,7 @@ export interface components {
             /** Passages Per Field */
             passages_per_field?: number | null;
             /** Reading */
-            reading?: ("passages" | "pages") | null;
+            reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -26014,7 +26014,7 @@ export interface components {
             /** Passages Per Field */
             passages_per_field: number;
             /** Reading */
-            reading?: ("passages" | "pages") | null;
+            reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -30693,7 +30693,7 @@ export interface components {
             /** Passages Per Field */
             passages_per_field?: number | null;
             /** Reading */
-            reading?: ("passages" | "pages") | null;
+            reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -40274,7 +40274,7 @@ export interface components {
             /** Evidence Profile */
             evidence_profile?: ("fulltext" | "lean" | "rerank") | null;
             /** Evidence Reading */
-            evidence_reading?: ("passages" | "pages") | null;
+            evidence_reading?: ("passages" | "pages" | "checked") | null;
             /** Evidence Rerank Top */
             evidence_rerank_top?: number | null;
             /** Extraction Group Size */
@@ -40301,6 +40301,8 @@ export interface components {
             rerank_enabled?: boolean | null;
             /** Rerank Model */
             rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            /** Second Model */
+            second_model?: boolean | null;
             /** Tree Summary Model */
             tree_summary_model?: string | null;
             /** Vision Fallback Enabled */
