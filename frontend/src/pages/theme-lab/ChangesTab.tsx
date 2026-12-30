@@ -7,7 +7,7 @@ import { refOf, useThemeAction, type ThemeState } from "../theme-builder/themeAp
 import { ChangesTable } from "./ChangesTable";
 import { ReviewNumbers } from "./ReviewNumbers";
 import { StartReviewForm } from "./StartReviewForm";
-import { tabHref } from "./links";
+import { searchHref } from "../theme-builder/address";
 import { cancelReview, changeReview, decideReview, useReview, useReviews, type Answer, type LeaveRule, type ReviewChange, type ReviewView } from "./reviewApi";
 import { CHANGE_WORDS, LEAVE_RULES, causeText, day, decisions, levelText, openChanges, suggestions, toReadText, undecided } from "./reviewWords";
 
@@ -16,7 +16,7 @@ export function ChangesTab({ theme }: { theme: ThemeState }) {
   const { open_review: open } = theme;
   if (theme.reviews === "none") return <Note>There is no approved list to compare with yet. It starts with the second delivery.</Note>;
   if (open && open.version !== theme.version) {
-    return <p>The review “{open.name}” works on version {open.version}. <a href={tabHref({ taxonomyId: theme.taxonomy_id, version: open.version }, "changes")}>Open it</a></p>;
+    return <p>The review “{open.name}” works on version {open.version}. <a href={searchHref({ taxonomyId: theme.taxonomy_id, version: open.version }, "changes")}>Open it</a></p>;
   }
   return open ? <OpenReview theme={theme} reviewId={open.review_id} /> : <Between theme={theme} />;
 }
@@ -82,11 +82,11 @@ function ReviewBody({ theme, review }: { theme: ThemeState; review: ReviewView }
         </Note>
       )}
       {live && summary.waiting > 0 && (
-        <Note tone="warn" action={<a className="button-link secondary" href={tabHref(ref, "review")}>Go to Review</a>}>{count(summary.waiting, "company needs", "companies need")} a rating first.</Note>
+        <Note tone="warn" action={<a className="button-link secondary" href={searchHref(ref, "review")}>Go to Review</a>}>{count(summary.waiting, "company needs", "companies need")} a rating first.</Note>
       )}
       <Settings theme={theme} review={review} editable={editable} />
       {summary.to_read && (
-        <p className="tl-read">{toReadText(summary.to_read)} {live && summary.to_read.new_filings + summary.to_read.new_companies + summary.to_read.again > 0 && <a className="button-link secondary" href={tabHref(ref, "search")}>Go to Search</a>}</p>
+        <p className="tl-read">{toReadText(summary.to_read)} {live && summary.to_read.new_filings + summary.to_read.new_companies + summary.to_read.again > 0 && <a className="button-link secondary" href={searchHref(ref, "search")}>Go to Search</a>}</p>
       )}
       <h3>What changes in the list</h3>
       <ReviewNumbers summary={summary} />

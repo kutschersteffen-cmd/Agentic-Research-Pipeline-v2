@@ -7,7 +7,7 @@ import { EXPOSURE, isUnclear } from "../theme-builder/RatingCells";
 import { act, approve, refOf, sendBack, useRatings, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "../theme-builder/themeApi";
 import { ExportList } from "./ExportList";
 import { Quarters } from "./Quarters";
-import { tabHref } from "./links";
+import { searchHref } from "../theme-builder/address";
 import { useChangesBadge } from "./reviewApi";
 import { openLines } from "./reviewWords";
 
@@ -74,13 +74,13 @@ export function DeliveryTab({ theme, onSendUniverse }: { theme: ThemeState; onSe
       {editable && lines.length > 0 && (
         <Note tone="warn">
           <ul className="tl-open" aria-label="What is still open">
-            {lines.map((l) => <li key={l.text}><span>{l.text}</span><a className="button-link secondary" href={tabHref(ref, l.tab)}>{l.tab === "changes" ? "Go to Changes" : "Go to Review"}</a></li>)}
+            {lines.map((l) => <li key={l.text}><span>{l.text}</span><a className="button-link secondary" href={searchHref(ref, l.tab)}>{l.tab === "changes" ? "Go to Changes" : "Go to Review"}</a></li>)}
           </ul>
         </Note>
       )}
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Overview.</Note>}
-      {editable && !complete && <Note tone="warn" action={<a className="button-link secondary" href={tabHref(ref, "run")}>Go to the run</a>}>The run is not finished, so the list is not complete.</Note>}
+      {editable && !complete && <Note tone="warn" action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>The run is not finished, so the list is not complete.</Note>}
       {sent_at && <Note tone="good" action={<a className="button-link secondary" href="#/argus/projects/themes">Open the project</a>}>Sent: {count(sent_count, "company is", "companies are")} now in the project Themes in Argus.</Note>}
       {state === "approved" ? <ExportList theme={theme} /> : <p className="muted">Preview. You can export it after the list is approved.</p>}
       <Quarters theme={theme} />

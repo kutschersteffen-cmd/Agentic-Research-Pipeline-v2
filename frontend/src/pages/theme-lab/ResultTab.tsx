@@ -1,8 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
-import { saveBlob } from "../../api/client";
 import { PAGES, searchHref } from "../theme-builder/address";
-import { Failure, Field, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
+import { Failure, Field, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
 import { HowLinked, RatingEvidence } from "../theme-builder/RatingEvidence";
 import { EXPOSURE, TIERS, isUnclear, notRead, ratingCounts } from "../theme-builder/RatingCells";
 import { RatingsList } from "../theme-builder/RatingsList";
@@ -10,21 +8,20 @@ import { ReadingPanel, whyUnclear } from "../theme-builder/ReadingView";
 import { FindList, StagePanel, StopList, Way } from "../theme-builder/StageLists";
 import { StagesPlaceholder, StagesSection } from "../theme-builder/StagesSection";
 import { OUTCOME_NAMES, fieldsOf, toggled, type Choice } from "../theme-builder/stagesLogic";
-import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useReading, useRunView, useStages, useThemeAction, type CompanyRating, type CompanyReading, type PlainAction, type StageCompany, type ThemeState } from "../theme-builder/themeApi";
+import { correctRating, refOf, useRatings, useReading, useRunView, useStages, useThemeAction, type CompanyRating, type CompanyReading, type StageCompany, type ThemeState } from "../theme-builder/themeApi";
 import { ThemeRisks } from "../../features/rd_lab/risks/ThemeRisks";
 import { Icon } from "../../components/Icon";
 import type { TabProps } from "./tabs";
-import { SendPanel, type SendUniverse } from "../../components/SendPanel";
 
 const QUESTION = "Is the result right?";
 const TITLE = PAGES[2][1];
 type Tier = CompanyRating["rating"];
-type Panel = { kind: "source" | "correct" | "stage"; id: string } | { kind: "sendBack" | "send" | "saveSend" };
+type Panel = { kind: "source" | "correct" | "stage"; id: string };
 type Correction = { id: string; rating: Tier; reason: string; non_public: boolean };
 
-/** The tab Result: the rating of every company is checked, approved by a second person, and handed to the Argus project Themes. */
-export function ResultTab({ theme, onSendUniverse }: TabProps) {
-  return <ApprovedTheme theme={theme} onSendUniverse={onSendUniverse} />;
+/** The tab Result: the rating of every company is checked and corrected. Submitting, approving and sending the list are in the tab Delivery. */
+export function ResultTab({ theme }: TabProps) {
+  return <ApprovedTheme theme={theme} />;
 }
 
 const NoRun = ({ theme }: { theme: ThemeState }) => (
@@ -33,31 +30,27 @@ const NoRun = ({ theme }: { theme: ThemeState }) => (
   </StepPage>
 );
 
-function ApprovedTheme({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse: SendUniverse }) {
+function ApprovedTheme({ theme }: { theme: ThemeState }) {
   const ratings = useRatings(refOf(theme), theme.ratings.submission);
   const stages = useStages(refOf(theme));
   if (!ratings.data) return <StepPage title={TITLE} theme={theme} question={QUESTION}><Failure of={ratings.error} />{ratings.isPending && <Loading />}</StepPage>;
   const rows = ratings.data;
   // No rating at all, but a run that is over: the graphic still says where every company stopped. The page stays mounted while the stages load or fail: a new reader of a failed query asks again, and a page that came and went would loop.
   if (rows.length === 0 && (UNDERWAY.has(theme.run_status ?? "") || stages.data === null)) return <NoRun theme={theme} />;
-  return <CheckRatings theme={theme} rows={rows} old={ratings.isPlaceholderData} onSendUniverse={onSendUniverse} />;
+  return <CheckRatings theme={theme} rows={rows} />;
 }
 
 const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
 const UNDERWAY = new Set<string>(["pending", "running"]);
 
-function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOwn: boolean, noRatings: boolean) {
+function introOf(theme: ThemeState, complete: boolean, noRatings: boolean) {
   const { state, sent_at } = theme.ratings;
-  if (sent_at) return "This theme is done. A new filing shows up on the Overview.";
-  if (state === "approved") return "The ratings are approved and the list is saved. Send it to the project Themes in Argus, which keeps the numbers up to date.";
-  if (state === "in_review") return mine ? approvesOwn ? "You submitted the ratings. Approve them, or take them back to change them." : "You submitted the ratings. A second person has to approve them." : "Another person submitted these ratings. Corrections are marked. Approve them or send them back.";
-  if (!complete && theme.ratings.unclear > 0) return "Some assignments are still open, so the list is not complete. Decide them before you submit the ratings.";
-  if (!complete) return "The run is not finished, so the list is not complete. Finish the run before you submit the ratings.";
-  if (state === "sent_back") return "The approver sent the ratings back. Change them, then submit them again.";
+  if (sent_at || state === "approved" || state === "in_review") return "The list is submitted or approved. You find it, its approval and the export in Delivery.";
+  if (!complete && theme.ratings.unclear > 0) return "Some assignments are still open, so the list is not complete. Decide them before you submit the list in Delivery.";
+  if (!complete) return "The run is not finished, so the list is not complete.";
   if (noRatings) return "Nobody has a rating yet.";
-  return "Each company has a rating for how much it does in this theme. Open the source to check it, correct it if it is wrong, then submit the ratings.";
+  return "Each company has a rating for how much it does in this theme. Open the source to check it and correct it if it is wrong. You submit the list in Delivery.";
 }
-
 type Show = "all" | "needs" | "exposed" | "excluded";
 const inList = (r: CompanyRating) => r.decision !== "left_out";
 /** A person decided that it belongs, but the run gave no rating: it needs a correction. */
@@ -66,14 +59,9 @@ const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
   ["all", "All", inList], ["needs", "Needs me", (r) => r.decision === "open" || noRating(r) || isUnclear(r)], ["exposed", "Exposed", (r) => inList(r) && r.rating !== "None"], ["excluded", "Excluded", (r) => r.rating === "None" && !noRating(r)],
 ];
 
-/** The companies the panel Save or send offers, by their exposure: not those rated None, still waiting for a decision, or left out by a person. */
-const SEND_TIERS: [Tier, string][] = (["High", "Medium", "Low"] as const).map((t) => [t, `${t} exposure (${EXPOSURE[t]})`]);
-const sendable = (r: CompanyRating) => r.decision !== "open" && r.decision !== "left_out" && r.rating !== "None" && !isUnclear(r);
-
-/** `old`: the rows are of the submit before, the new ones are on their way. */
-function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState; rows: CompanyRating[]; old: boolean; onSendUniverse: SendUniverse }) {
+function CheckRatings({ theme, rows }: { theme: ThemeState; rows: CompanyRating[] }) {
   const ref = refOf(theme);
-  const { canEdit, mayApprove, approvesOwn, submitted } = useRights();
+  const { canEdit } = useRights();
   const { picked, pick, close } = usePick<Panel>();
   const run = useRunView(ref);
   const unclearRows = rows.filter((r) => inList(r) && isUnclear(r));
@@ -82,19 +70,13 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const [find, setFind] = useState("");
   const [show, setShow] = useState<Show>("all");
   const [saved, setSaved] = useState<string | null>(null);
-  const step = useThemeAction((action: PlainAction) => act(ref, action), close);
-  const submission = theme.ratings.submission ?? "";
-  const accept = useThemeAction(() => approve(ref, "ratings-approve", submission), close);
-  const back = useThemeAction((reason: string) => sendBack(ref, "ratings-send-back", submission, reason), close);
   const correct = useThemeAction(({ id, ...body }: Correction) => correctRating(ref, id, body), (_, c) => { setSaved(c.reason === UNDONE ? null : c.id); close(); });
 
-  const { state, submitted_by, reason, unclear, sent_at, sent_count } = theme.ratings;
+  const { state, unclear } = theme.ratings;
   const listed = rows.filter(inList);
   const shown = rows.filter(SHOWS.find(([id]) => id === show)![2]);
   const unrated = listed.filter(noRating);
-  const waiting = rows.filter((r) => r.decision === "open").length;
   const complete = !RUN_OPEN.has(theme.run_status ?? "") && unclear === 0;
-  const mine = submitted(submitted_by);
   const editable = canEdit && (state === "draft" || state === "sent_back");
   const row = picked && "id" in picked ? rows.find((r) => r.company_id === picked.id) : undefined;
   const entries = stages.data?.companies ?? [];
@@ -116,21 +98,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
   const just = rows.find((r) => r.company_id === saved && r.correction);
   const reading = useReading(ref, row);
   return (
-    <StepPage title={TITLE} theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, mine, approvesOwn, noRatings)} actions={<>
-      {editable && <a className="button-link secondary" href={searchHref(ref, "search")}><Icon name="Back" />Back</a>}
-      {editable && !noRatings && <button type="button" disabled={!complete || unrated.length > 0 || unclearRows.length > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
-      {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
-      {state === "in_review" && mayApprove(submitted_by) && <>
-        {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
-        <button type="button" disabled={accept.isPending || old} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}><Icon name="Approve" />Approve ratings</button>
-      </>}
-      {canEdit && !RUN_OPEN.has(theme.run_status ?? "") && rows.some(sendable) && <button type="button" className={editable || sent_at || state === "approved" || (state === "in_review" && mayApprove(submitted_by)) ? "secondary" : undefined} onClick={() => pick({ kind: "saveSend" })}><Icon name="Save" />Save or send</button>}
-      {state === "approved" && !sent_at && canEdit && <button type="button" onClick={() => pick({ kind: "send" })}><Icon name="Send" />Send to project Themes</button>}
-      {sent_at && <a className="button-link" href="#/rdLab">All themes</a>}
-    </>}>
-      <Failure of={step.error ?? accept.error} />
-      {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
-      {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
+    <StepPage title={TITLE} theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, noRatings)} actions={editable && <a className="button-link secondary" href={searchHref(ref, "search")}><Icon name="Back" />Back</a>}>
       {!complete && editable && <Note tone={unclear > 0 ? "warn" : undefined} action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {unclearRows.length > 0 && (
         <Note tone="warn" action={editable && <button type="button" onClick={() => pick({ kind: "correct", id: unclearRows[0].company_id })}>Choose</button>}>
@@ -143,8 +111,7 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
           Saved: {just.name} is now {EXPOSURE[just.rating]}, before it was {EXPOSURE[just.correction.before]}. The reason is kept.
         </Note>
       )}
-      {sent_at && <Note tone="good" action={<a className="button-link secondary" href="#/argus/projects/themes">Open the project</a>}>Sent: {count(sent_count, "company is", "companies are")} now in the project Themes in Argus.</Note>}
-      {state === "approved" && <Export theme={theme} />}
+      {theme.open_review && <p className="muted"><span>Part of the review "{theme.open_review.name}".</span> <a href={searchHref(ref, "changes")}>See the changes</a></p>}
       {!noRatings && <p className="muted">{ratingCounts(rows)}</p>}
       {showStages && (stages.data
         ? <StagesSection theme={theme} stages={stages.data} run={run.data} choice={choice} picked={picked && "id" in picked ? picked.id : undefined} onChoose={choose} onPick={pickCompany} />
@@ -165,29 +132,6 @@ function CheckRatings({ theme, rows, old, onSendUniverse }: { theme: ThemeState;
       {entry && <StagePanel company={entry} withFilters={withFilters} onClose={close} />}
       {row && picked?.kind === "source" && <SourcePanel row={row} way={entries.find((c) => c.company_id === row.company_id)} withFilters={withFilters} reading={reading} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
       {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} reading={reading.data} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
-      {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}
-      {picked?.kind === "saveSend" && (
-        <SendPanel
-          title="Save or send" start="universe" name={`${theme.name}, version ${theme.version}`} onSendUniverse={onSendUniverse} onClose={close}
-          groups={SEND_TIERS.map(([tier, label]) => ({ label, ids: rows.filter((r) => sendable(r) && r.rating === tier).map((r) => r.company_id) }))}
-          names={Object.fromEntries(rows.map((r) => [r.company_id, r.name]))}
-          notes={[...(unclearRows.length > 0 ? [`${count(unclearRows.length, "company has", "companies have")} an unclear exposure and ${unclearRows.length === 1 ? "is" : "are"} left out.`] : []), ...(waiting > 0 ? [`${count(waiting, "company still waits", "companies still wait")} for a decision and ${waiting === 1 ? "is" : "are"} left out.`] : []), ...(state === "approved" ? [] : ["These ratings are not approved yet."])]}
-        />
-      )}
-      {picked?.kind === "send" && (
-        <SidePanel title="Send to project Themes" onClose={close}>
-          <p>The project gets the companies and the schema of this theme. It then keeps revenue shares and evidence up to date. The ratings and their sources stay here.</p>
-          <dl className="tb-facts">
-            <dt>Companies</dt><dd>{theme.ratings.rated} approved {theme.ratings.rated === 1 ? "company" : "companies"}</dd>
-            <dt>Schema</dt><dd>{theme.name}, version {theme.version}</dd>
-          </dl>
-          <Failure of={step.error} />
-          <div className="tb-actions">
-            <button type="button" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("send")}><Icon name="Send" />Send</button>
-            <button type="button" className="secondary" onClick={close}>Cancel</button>
-          </div>
-        </SidePanel>
-      )}
     </StepPage>
   );
 }
@@ -243,25 +187,5 @@ function CorrectPanel({ row, reading, busy, error, onSave, onClose }: { row: Com
       </div>
       {unclear && reading && <><h3>The calculation</h3><p>{reading.calculation}</p><h3>What the check says</h3><p>{reading.share_note}</p></>}
     </SidePanel>
-  );
-}
-
-function Export({ theme }: { theme: ThemeState }) {
-  const [audience, setAudience] = useState<"public" | "internal">("public");
-  const save = useMutation({
-    mutationFn: () => exportRatings(refOf(theme), audience),
-    onSuccess: (file) => saveBlob(new Blob([file.csv], { type: "text/csv;charset=utf-8" }), `${theme.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-v${theme.version}-${audience}.csv`),
-  });
-  return (
-    <>
-      <div className="tb-fields">
-        <Field label="Export for"><select value={audience} onChange={(e) => { setAudience(e.target.value as "public" | "internal"); save.reset(); }}><option value="public">Clients (public)</option><option value="internal">Internal use</option></select></Field>
-        <button type="button" className="secondary" disabled={save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}><Icon name="Download" />Export CSV</button>
-      </div>
-      <Failure of={save.error} />
-      {save.data
-        ? <Note tone="good">Exported: {count(save.data.rows.length, "company", "companies")}, {count(save.data.redacted_count, "rating", "ratings")} left out. The file is in your downloads.</Note>
-        : <p className="muted">Ratings that rest on non-public information are left out of the public export.</p>}
-    </>
   );
 }

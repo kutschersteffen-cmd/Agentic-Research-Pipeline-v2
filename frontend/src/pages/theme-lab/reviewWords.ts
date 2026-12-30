@@ -2,7 +2,7 @@ import type { Answer, LeaveRule, ReviewChange, ReviewMember, ReviewView } from "
 import { EXPOSURE } from "../theme-builder/RatingCells";
 import { count } from "../theme-builder/parts";
 import type { ThemeState } from "../theme-builder/themeApi";
-import type { TabId } from "./links";
+import type { TabId } from "../theme-builder/address";
 
 const CAUSES: Record<ReviewChange["causes"][number], string> = {
   left_index: "Left the index", new_in_index: "New in the index", person: "A person changed it", filters: "Your filters", theme: "New version of the theme", new_report: "New report",
