@@ -257,6 +257,10 @@ class FieldDefinition(BaseModel):
     object_type: str | None = Field(
         default=None, description="The object type (`type_id`) of the schema this field describes; it then has one value per object."
     )
+    group: str | None = Field(
+        default=None, min_length=1, max_length=60,
+        description="Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+    )
     distinguish: dict[str, list[str]] = Field(
         default_factory=dict, description="What separates two values of the field for one object, with the allowed answers."
     )
@@ -283,6 +287,8 @@ class FieldDefinition(BaseModel):
             out.pop("source_field_id", None)
         if self.object_type is None:
             out.pop("object_type", None)
+        if self.group is None:
+            out.pop("group", None)
         if not self.distinguish:
             out.pop("distinguish", None)
         if not self.during_extraction:

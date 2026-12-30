@@ -1,4 +1,4 @@
-"""Reads one field until code can confirm the answer (`evidence_reading` "checked"): the quote must stand in the evidence, hold the
+"""Reads one field, or many in one call, until code can confirm the answer (`evidence_reading` "checked"): the quote must stand in the evidence, hold the
 value, and keep the field's rules, and nothing around the number on its page may speak against it. An answer that fails goes back to the model with the reason and more evidence, twice at most."""
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 READINGS = 3  # the first and at most two more
 Read = Callable[[FieldDefinition, list[DocumentChunk]], Awaitable[tuple[ExtractionDraft, LLMUsage]]]
+ReadGroup = Callable[[list[tuple[FieldDefinition, list[DocumentChunk]]]], Awaitable[tuple[dict[str, ExtractionDraft], LLMUsage]]]
 
 
 @dataclass(frozen=True)
@@ -35,27 +36,79 @@ class Confirmed:
     doubts: list[str]  # why code could not confirm the last answer; empty when it did
 
 
+@dataclass(frozen=True)
+class Question:
+    field: FieldDefinition
+    first: list[DocumentChunk]  # what the first reading gets
+    rest: list[DocumentChunk]  # what a second one gets on top
+
+
 async def read_until_confirmed(field: FieldDefinition, first: list[DocumentChunk], rest: list[DocumentChunk],
                                documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float, read: Read) -> Confirmed:
     """A first answer that does not fit the field type raises its ValidationError; a later one leaves the answer before it standing."""
-    evidence = first
-    draft, usage = await read(field, evidence)
-    usages = [usage]
-    for reading in range(1, READINGS + 1):
-        doubts = await asyncio.to_thread(lambda d=draft, e=evidence: list(dict.fromkeys(_doubts(field, d, e, documents_by_id, fuzzy_threshold))))
-        nothing_found = not draft.values
-        # "not disclosed" is confirmed once the model has read the second package too
-        if reading == READINGS or not (doubts or (nothing_found and reading == 1 and rest)):
-            break
-        if reading == 1:
-            evidence = [*first, *rest]
+    reading = _Reading(Question(field, first, rest))
+    reading.take(*await read(field, first))
+    while await reading.is_open(documents_by_id, fuzzy_threshold):
         try:
-            draft, usage = await read(_asked_again(field, draft, doubts), evidence)
+            reading.take(*await read(*reading.next_question()))
         except ValidationError:
             logger.warning("another reading of %s did not fit the field type", field.field_id)
             break
-        usages.append(usage)
-    return Confirmed(draft, evidence, usages, doubts)
+    return reading.done()
+
+
+async def read_group_until_confirmed(questions: list[Question], documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float,
+                                     read: ReadGroup) -> dict[str, Confirmed]:
+    """The same for many fields at once: one call asks them all, code confirms each answer on its own, and the next call asks only for
+    those still open. A field without an answer in the first call is missing in the result; one that a later call leaves out, or
+    whose call fails, keeps the answer before it with its doubts. A first call that fails raises."""
+    drafts, usage = await read([(q.field, q.first) for q in questions])
+    readings = [_Reading(q) for q in questions if q.field.field_id in drafts]
+    for r in readings:
+        r.take(drafts[r.field_id], usage)
+    still = readings
+    while still := [r for r, is_open in zip(still, await asyncio.gather(
+            *(r.is_open(documents_by_id, fuzzy_threshold) for r in still)), strict=True) if is_open]:
+        try:
+            drafts, usage = await read([r.next_question() for r in still])
+        except Exception as exc:  # noqa: BLE001 -- the answers so far stand
+            logger.warning("another reading of %d fields failed: %s", len(still), exc)
+            break
+        still = [r for r in still if r.field_id in drafts]
+        for r in still:
+            r.take(drafts[r.field_id], usage)
+    return {r.field_id: r.done() for r in readings}
+
+
+class _Reading:
+    """Where the reading of one field stands."""
+
+    def __init__(self, question: Question) -> None:
+        self._question, self._evidence = question, question.first
+        self.field_id = question.field.field_id
+        self._draft = ExtractionDraft(confidence=0.0)
+        self._usages: list[LLMUsage] = []
+        self._doubts: list[str] = []
+
+    def take(self, draft: ExtractionDraft, usage: LLMUsage) -> None:
+        self._draft = draft
+        self._usages.append(usage)
+
+    async def is_open(self, documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float) -> bool:
+        """Whether the model has to read again, once code has looked at the last answer."""
+        found = await asyncio.to_thread(
+            lambda: list(_doubts(self._question.field, self._draft, self._evidence, documents_by_id, fuzzy_threshold)))
+        self._doubts = list(dict.fromkeys(found))
+        # "not disclosed" is confirmed once the model has read the second package too
+        unread = not self._draft.values and len(self._usages) == 1 and self._question.rest
+        return len(self._usages) < READINGS and bool(self._doubts or unread)
+
+    def next_question(self) -> tuple[FieldDefinition, list[DocumentChunk]]:
+        self._evidence = [*self._question.first, *self._question.rest]
+        return _asked_again(self._question.field, self._draft, self._doubts), self._evidence
+
+    def done(self) -> Confirmed:
+        return Confirmed(self._draft, self._evidence, self._usages, self._doubts)
 
 
 def _doubts(field: FieldDefinition, draft: ExtractionDraft, evidence: list[DocumentChunk], documents_by_id: dict[str, SourceDocument],

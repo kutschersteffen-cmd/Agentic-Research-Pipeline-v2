@@ -25900,6 +25900,8 @@ export interface components {
         AppSettings: {
             /** Adjudicator Model */
             adjudicator_model: string;
+            /** Fields Per Call */
+            fields_per_call: number;
             /** Model */
             model: string;
             /** Pages Per Field */
@@ -25909,6 +25911,11 @@ export interface components {
              * @enum {string}
              */
             parser: "docling" | "hybrid" | "text";
+            /**
+             * Read Together
+             * @enum {string}
+             */
+            read_together: "groups" | "all" | "single";
             /**
              * Reading
              * @enum {string}
@@ -25962,6 +25969,8 @@ export interface components {
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Fields Per Call */
+            fields_per_call?: number | null;
             /** Mode */
             mode?: ("cheap" | "normal" | "max") | null;
             /** Model */
@@ -25974,6 +25983,8 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Read Together */
+            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
@@ -25995,6 +26006,8 @@ export interface components {
             batch_size: number;
             /** Cost Limit Usd */
             cost_limit_usd: number;
+            /** Fields Per Call */
+            fields_per_call?: number | null;
             /**
              * Mode
              * @enum {string}
@@ -26013,6 +26026,8 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field: number;
+            /** Read Together */
+            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
@@ -30680,6 +30695,8 @@ export interface components {
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Fields Per Call */
+            fields_per_call?: number | null;
             /** Mode */
             mode?: ("cheap" | "normal" | "max") | null;
             /** Model */
@@ -30692,6 +30709,8 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Read Together */
+            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
@@ -40162,6 +40181,11 @@ export interface components {
              */
             graph_keywords?: string[];
             /**
+             * Group
+             * @description Fields with the same group belong together and can be read in one call (`checked_read_together`).
+             */
+            group?: string | null;
+            /**
              * High Risk
              * @default false
              */
@@ -40263,6 +40287,10 @@ export interface components {
         StepSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
+            /** Checked Fields Per Call */
+            checked_fields_per_call?: number | null;
+            /** Checked Read Together */
+            checked_read_together?: ("groups" | "all" | "single") | null;
             /** Confidence Review Threshold */
             confidence_review_threshold?: number | null;
             /** Evidence Gate Model */
@@ -44078,6 +44106,11 @@ export interface components {
              * @description The seed keywords that came from the theme graph (each is also in seed_keywords).
              */
             graph_keywords?: string[];
+            /**
+             * Group
+             * @description Fields with the same group belong together and can be read in one call (`checked_read_together`).
+             */
+            group?: string | null;
             /**
              * High Risk
              * @default false

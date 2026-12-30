@@ -26570,6 +26570,10 @@
       "title": "Adjudicator Model",
       "type": "string"
      },
+     "fields_per_call": {
+      "title": "Fields Per Call",
+      "type": "integer"
+     },
      "model": {
       "title": "Model",
       "type": "string"
@@ -26585,6 +26589,15 @@
        "text"
       ],
       "title": "Parser",
+      "type": "string"
+     },
+     "read_together": {
+      "enum": [
+       "groups",
+       "all",
+       "single"
+      ],
+      "title": "Read Together",
       "type": "string"
      },
      "reading": {
@@ -26632,7 +26645,9 @@
      "verifier_model",
      "adjudicator_model",
      "reading",
-     "pages_per_field"
+     "pages_per_field",
+     "read_together",
+     "fields_per_call"
     ],
     "title": "AppSettings",
     "type": "object"
@@ -26736,6 +26751,19 @@
       ],
       "title": "Cost Limit Usd"
      },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
+     },
      "mode": {
       "anyOf": [
        {
@@ -26820,6 +26848,22 @@
        }
       ],
       "title": "Passages Per Field"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
      },
      "reading": {
       "anyOf": [
@@ -26938,6 +26982,19 @@
       "title": "Cost Limit Usd",
       "type": "number"
      },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
+     },
      "mode": {
       "enum": [
        "cheap",
@@ -27001,6 +27058,22 @@
       "minimum": 1.0,
       "title": "Passages Per Field",
       "type": "integer"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
      },
      "reading": {
       "anyOf": [
@@ -40070,6 +40143,19 @@
       ],
       "title": "Cost Limit Usd"
      },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
+     },
      "mode": {
       "anyOf": [
        {
@@ -40154,6 +40240,22 @@
        }
       ],
       "title": "Passages Per Field"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
      },
      "reading": {
       "anyOf": [
@@ -67946,6 +68048,20 @@
       "title": "Graph Keywords",
       "type": "array"
      },
+     "group": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+      "title": "Group"
+     },
      "high_risk": {
       "default": false,
       "title": "High Risk",
@@ -68197,6 +68313,35 @@
        }
       ],
       "title": "Adjudicator Model"
+     },
+     "checked_fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked Fields Per Call"
+     },
+     "checked_read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked Read Together"
      },
      "confidence_review_threshold": {
       "anyOf": [
@@ -78492,6 +78637,20 @@
       },
       "title": "Graph Keywords",
       "type": "array"
+     },
+     "group": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+      "title": "Group"
      },
      "high_risk": {
       "default": false,

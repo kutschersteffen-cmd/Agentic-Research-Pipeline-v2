@@ -1,7 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
-import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
+import { MODES, OCR, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES } from "./argusProfiles";
 import type {
   ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, FinalCheck, FindingsBook, Gain, HeldBond, Measured, Project, ProjectMatrix,
   ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview, Try,
@@ -206,6 +206,8 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "passages_per_field", label: "Evidence passages", kind: "number", min: 1, max: 50, step: 1 },
   { key: "pages_per_field", label: "Pages per field", kind: "number", min: 1, max: 20, step: 1 },
   { key: "batch_size", label: "Fields per call", kind: "number", min: 0, max: 20, step: 1 },
+  { key: "read_together", label: "Checked fields read together", kind: "choice", choices: READ_TOGETHER },
+  { key: "fields_per_call", label: "Checked fields per call, at most", kind: "number", min: 2, max: 40, step: 1 },
   { key: "verifier_model", label: "Verifier model", kind: "text" },
   { key: "adjudicator_model", label: "Adjudicator model", kind: "text" },
   { key: "send_below_score", label: "Send to review below score", kind: "number", min: 0, max: 1, step: 0.05 },

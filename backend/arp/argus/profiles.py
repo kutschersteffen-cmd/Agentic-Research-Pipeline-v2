@@ -18,6 +18,7 @@ from arp.retrieval.rerank import resolve_rerank_model
 
 Parser = Literal["docling", "hybrid", "text"]
 Reading = Literal["passages", "pages", "checked"]
+ReadTogether = Literal["groups", "all", "single"]
 Search = Literal["words", "words_and_meaning"]
 Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert"]
 ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
@@ -44,6 +45,8 @@ class ProfileSettings(BaseModel):
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
     verifier_model: ModelName | None = None
     adjudicator_model: ModelName | None = None
+    read_together: ReadTogether | None = None
+    fields_per_call: int | None = Field(default=None, ge=2, le=40)
 
     @model_validator(mode="after")
     def _consistent(self) -> ProfileSettings:
@@ -70,6 +73,8 @@ class ProfileOverrides(BaseModel):
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
     verifier_model: ModelName | None = None
     adjudicator_model: ModelName | None = None
+    read_together: ReadTogether | None = None
+    fields_per_call: int | None = Field(default=None, ge=2, le=40)
 
 
 class ProjectParams(BaseModel):
@@ -137,6 +142,8 @@ class AppSettings(BaseModel):
     adjudicator_model: str
     reading: Reading
     pages_per_field: int
+    read_together: ReadTogether
+    fields_per_call: int
 
 
 class ProfileList(BaseModel):
@@ -151,7 +158,8 @@ def app_settings(settings: Settings, mode: str) -> AppSettings:
         parser=s.pdf_parser, search="words" if s.evidence_profile == "fulltext" else "words_and_meaning",
         reranker=resolve_rerank_model(s.rerank_model) if reranks else "off", rerank_candidates=s.evidence_rerank_top,
         model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
-        reading=s.evidence_reading, pages_per_field=s.evidence_max_pages)
+        reading=s.evidence_reading, pages_per_field=s.evidence_max_pages,
+        read_together=s.checked_read_together, fields_per_call=s.checked_fields_per_call)
 
 
 class ProfileTemplate(BaseModel):
@@ -312,6 +320,7 @@ def _key_overrides(s: ProfileSettings) -> dict:
     """The step settings the optional keys set; a key left None sets nothing."""
     body: dict = {"pdf_parser": s.parser, "evidence_rerank_top": s.rerank_candidates,
                   "evidence_reading": s.reading, "evidence_max_pages": s.pages_per_field,
+                  "checked_read_together": s.read_together, "checked_fields_per_call": s.fields_per_call,
                   "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model}
     if s.reranker not in (None, "off"):
         body |= {"evidence_profile": "rerank", "rerank_model": s.reranker}

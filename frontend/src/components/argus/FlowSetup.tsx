@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
-import { NO_OVERRIDES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
+import { NO_OVERRIDES, OCR, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
 import { useAppSettings } from "../../lib/appSettings";
 import { useConfirm } from "../../lib/useConfirm";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
@@ -13,6 +13,7 @@ const PASSAGES = [1, 3, 5, 8, 10, 15, 20, 30, 50];
 const PAGES = [1, 3, 6, 8, 10, 15, 20];
 const CANDIDATES = [10, 20, 30, 50, 100, 200];
 const FIELDS_PER_CALL = [0, 3, 5, 10, 15, 20];
+const CHECKED_FIELDS_PER_CALL = [10, 20, 30, 40];
 const SCORES = [0.5, 0.6, 0.7, 0.8, 0.9];
 const COSTS = [1, 5, 10, 25, 50, 100, 250, 1000];
 
@@ -214,11 +215,29 @@ export function FlowSetup({ flow, busy, act }: { flow: Flow; busy: boolean; act:
               {withCurrent(PASSAGES, now.passages_per_field).map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </Row>
-          <Row id="fs-group" label="Fields per call">
-            <select id="fs-group" value={now.batch_size} disabled={busy} onChange={(e) => change({ batch_size: Number(e.target.value) })}>
-              {withCurrent(FIELDS_PER_CALL, now.batch_size).map((n) => <option key={n} value={n}>{n || "One call per field"}</option>)}
-            </select>
-          </Row>
+          {(now.reading ?? appSettings.reading) === "checked" ? (
+            <>
+              <Row id="fs-together" label="Fields read together">
+                <select id="fs-together" value={now.read_together ?? ""} disabled={busy} onChange={(e) => change({ read_together: (e.target.value || null) as typeof now.read_together })}>
+                  <ChoiceOptions list={READ_TOGETHER} appSetting={app("read_together")} app={appSettings.read_together} value={now.read_together} />
+                </select>
+              </Row>
+              {(now.read_together ?? appSettings.read_together) !== "single" && (
+                <Row id="fs-percall" label="Fields per call, at most">
+                  <select id="fs-percall" value={now.fields_per_call ?? ""} disabled={busy} onChange={(e) => change({ fields_per_call: number(e.target.value) })}>
+                    {app("fields_per_call") && <option value="">{appSettings.fields_per_call ? `${appSettings.fields_per_call} (default)` : "Default"}</option>}
+                    {withCurrent(CHECKED_FIELDS_PER_CALL, now.fields_per_call).filter((n) => !app("fields_per_call") || n !== appSettings.fields_per_call || n === now.fields_per_call).map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </Row>
+              )}
+            </>
+          ) : (
+            <Row id="fs-group" label="Fields per call">
+              <select id="fs-group" value={now.batch_size} disabled={busy} onChange={(e) => change({ batch_size: Number(e.target.value) })}>
+                {withCurrent(FIELDS_PER_CALL, now.batch_size).map((n) => <option key={n} value={n}>{n || "One call per field"}</option>)}
+              </select>
+            </Row>
+          )}
           <Row id="fs-batch" label="Speed">
             <select id="fs-batch" value={flow.settings.batch ? "batch" : "live"} disabled={busy} onChange={(e) => act(() => api.patchArgusFlow(id, { settings: { ...flow.settings, batch: e.target.value === "batch" } }))}>
               <option value="live">Live</option>
