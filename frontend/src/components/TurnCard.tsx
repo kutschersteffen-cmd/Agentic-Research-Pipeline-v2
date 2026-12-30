@@ -3,6 +3,7 @@ import { scanTurnDisclosure } from "../lib/disclosureGuard";
 import { calculationFile, companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, readCalculation, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
+import { proposalNote } from "../lib/agent";
 import { Icon } from "./Icon";
 import { reportOf, type Report } from "../lib/report";
 import { ReportFigure, ReportVotes } from "./ReportFigure";
@@ -374,7 +375,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   }
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
-  if (t.route === "act") return <><p>{`${t.proposal?.title} for ${t.proposal?.subject}. ${t.proposal?.state ? "It was sent for approval." : "Nothing is changed yet."}`}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Review the change</a></>;
+  if (t.route === "act") return <><p>{`${t.proposal?.title} for ${t.proposal?.subject}. ${proposalNote(t.proposal)}`}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Review the change</a></>;
   if (t.route === "assignment") return <><p>{t.assignment ? `The company analysis of ${t.assignment.company} is written.` : "ARP is writing the company analysis."}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Open the analysis</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;
   return null;

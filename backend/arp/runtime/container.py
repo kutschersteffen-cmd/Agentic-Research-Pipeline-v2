@@ -18,6 +18,7 @@ from arp.platform.hooks import (
     register_portfolio_emissions_provider,
     register_preset_provider,
     register_query_terms_provider,
+    register_read_context,
     register_rfp_case_studies,
     register_rfp_figures,
     register_theme_tracker,
@@ -72,6 +73,7 @@ def wire() -> None:
     register_theme_tracker(rd_lab.track_after_scan)
     register_exposure_sync(rd_lab.sync_after_finish)
     register_calculation_trigger(argus.queue_calculations)
+    register_read_context(argus.calculation_read_args)
     register_query_terms_provider(rd_lab.tracked_query_groups)
     register_portfolio_emissions_provider(data_hub.portfolio_summary.portfolio_emissions)
     register_semantic_adapters(

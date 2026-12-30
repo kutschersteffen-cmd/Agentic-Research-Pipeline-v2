@@ -48,7 +48,7 @@ class ProposeCalculationCase(Calculations):
     reason: str = Field(min_length=1, max_length=500)
 
 
-def _stores() -> tuple[RunStore, FlowStore]:
+def stores() -> tuple[RunStore, FlowStore]:
     settings = get_settings()
     return RunStore(require_dsn(settings), settings.runs_dir), FlowStore(require_dsn(settings), settings.runs_dir / "_flows")
 
@@ -57,7 +57,7 @@ def _project(project_id: str) -> Project:
     return projects.get_project(project_id)
 
 
-def _company(project: Project, reference: str) -> str:
+def company_of(project: Project, reference: str) -> str:
     names, wanted = project_results.company_names(project), reference.strip().casefold()
     found = [rid for rid, name in names.items() if wanted in (rid, name.casefold())]
     if len(found) != 1:
@@ -84,7 +84,7 @@ def _analyst(write: Callable[[BaseModel, Principal], dict]) -> Callable[[BaseMod
 
 
 def _list(req: Calculations) -> dict:
-    run_store, flows = _stores()
+    run_store, flows = stores()
     project = _project(req.project_id)
     listed = service.listing(project, run_store, flows).model_dump(mode="json")
     written = service.formulas(project)
@@ -93,8 +93,8 @@ def _list(req: Calculations) -> dict:
 
 def _explain(req: ExplainCalculation) -> dict:
     project = _project(req.project_id)
-    row, company = service.find(project, req.calculation), _company(project, req.company)
-    run_store, flows = _stores()
+    row, company = service.find(project, req.calculation), company_of(project, req.company)
+    run_store, flows = stores()
     rows = service.results(project, row.calculation_id, req.year, run_store, flows, company).rows
     names = {"calculation": row.name, "company": project_results.company_names(project)[company]}
     if rows:
@@ -114,8 +114,8 @@ def _propose(req: ProposeCalculation, who: Principal) -> dict:
 
 def _propose_case(req: ProposeCalculationCase, who: Principal) -> dict:
     project = _project(req.project_id)
-    row, run_store, flows = service.find(project, req.calculation), *_stores()
-    new = NewCase(company_id=_company(project, req.company), year=req.year, body=req.body, reason=req.reason)
+    row, run_store, flows = service.find(project, req.calculation), *stores()
+    new = NewCase(company_id=company_of(project, req.company), year=req.year, body=req.body, reason=req.reason)
     case = service.save_case(project, row.calculation_id, new, who, run_store, flows, "suggested")
     return case.model_dump(mode="json", exclude_unset=True)
 

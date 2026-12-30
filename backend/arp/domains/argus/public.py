@@ -8,6 +8,7 @@ from arp.checks.numeric import candidates as number_candidates
 from arp.checks.numeric import parse_number
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.calculations import chat as _calculation_chat
 from arp.domains.argus.calculations.agent import CALCULATION_CAPABILITIES
 from arp.domains.argus.calculations.step import after_run_or_decision as queue_calculations
 from arp.domains.argus.projects.datasets import all_datasets
@@ -31,6 +32,12 @@ from arp.review.decide import bulk_accept, decide
 from arp.walkthrough.view import build_walkthrough
 
 DOMAIN_NAME = "argus"
+
+# Ask ARP prepares changes of calculations and takes the arguments of their reads from the page (spec calculation-workbench, "In the chat")
+is_calculation_change = _calculation_chat.is_change
+prepare_calculation_change = _calculation_chat.prepare
+apply_calculation_change = _calculation_chat.apply
+calculation_read_args = _calculation_chat.read_args
 
 
 def create_extraction_run(*args, **kwargs):

@@ -971,7 +971,7 @@
     "type": "object"
    },
    "ChangeProposal": {
-    "description": "A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval.",
+    "description": "A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval; the `state` of a\nsuggestion or a run is what its button did (spec calculation-workbench, \"In the chat\").",
     "properties": {
      "action_id": {
       "anyOf": [
@@ -991,6 +991,18 @@
       "title": "Changes",
       "type": "array"
      },
+     "command": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Command"
+     },
      "decided_by": {
       "anyOf": [
        {
@@ -1001,6 +1013,27 @@
        }
       ],
       "title": "Decided By"
+     },
+     "kind": {
+      "default": "approval",
+      "enum": [
+       "approval",
+       "suggestion",
+       "run"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Link"
      },
      "note": {
       "anyOf": [
@@ -1013,8 +1046,26 @@
       ],
       "title": "Note"
      },
+     "pressed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pressed By"
+     },
      "request": {
-      "$ref": "#/components/schemas/ActionProposal"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ActionProposal"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "state": {
       "anyOf": [
@@ -1024,7 +1075,10 @@
          "APPROVED",
          "REJECTED",
          "EXECUTED",
-         "FAILED"
+         "FAILED",
+         "SAVED",
+         "STARTED",
+         "ALREADY_WAITING"
         ],
         "type": "string"
        },
@@ -1046,8 +1100,7 @@
     "required": [
      "title",
      "subject",
-     "changes",
-     "request"
+     "changes"
     ],
     "title": "ChangeProposal",
     "type": "object"
@@ -2973,6 +3026,17 @@
     "additionalProperties": false,
     "description": "What the person is looking at; ids are passed on as given, in the id space the screen uses.",
     "properties": {
+     "calculation_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculation Id"
+     },
      "company_id": {
       "anyOf": [
        {
@@ -2993,6 +3057,17 @@
         "type": "null"
        }
       ]
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
      },
      "run_id": {
       "anyOf": [
@@ -3027,6 +3102,17 @@
       ],
       "title": "Workspace",
       "type": "string"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
      }
     },
     "required": [

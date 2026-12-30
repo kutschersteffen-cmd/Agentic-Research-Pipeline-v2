@@ -5,7 +5,7 @@ import { typedApi, unwrap } from "../../api/typedClient";
 import { ReadResult, ReadSection, RichText } from "../../components/TurnCard";
 import { reportOf, type Report } from "../../lib/report";
 import { askErrorText } from "../../lib/askError";
-import { canAccept } from "../../lib/agent";
+import { PRESSED, canAccept } from "../../lib/agent";
 import { calculationFile } from "../../lib/turnExport";
 import { queryKeys } from "../../lib/queryClient";
 import { useFocusAfter } from "../../lib/useFocusAfter";
@@ -219,6 +219,11 @@ const DECIDED: Record<string, (by: string) => string> = {
   FAILED: (by) => `Approved by ${by}, but not carried out. Nothing was changed.`,
 };
 
+const OWN_WORDS: Record<string, { question: string; nothing: string; button: string }> = {
+  suggestion: { question: "Save this suggestion?", nothing: "Nothing is saved yet. It changes no result until a person takes it in the tab Calculations.", button: "Save suggestion" },
+  run: { question: "Run them now?", nothing: "Nothing has started yet.", button: "Run calculations" },
+};
+
 /** A change ARP prepared: what would be different, before and after. It goes to the Inbox for approval only when the person sends it. */
 function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActions) {
   const [busy, setBusy] = useState(false);
@@ -241,15 +246,23 @@ function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActi
     }
   }
   const replaces = p.changes.some((c) => c.before);
+  const own = OWN_WORDS[p.kind] ?? null; // a suggestion or a run of calculations has words of its own and never goes to the Inbox
   return (
     <>
       <p><b>{p.title}</b><br />{p.subject}</p>
       <table className="ag-table ag-change-table">
         <thead><tr><th scope="col">Field</th>{replaces && <th scope="col">Now</th>}<th scope="col">New</th></tr></thead>
-        <tbody>{p.changes.map((c) => <tr key={c.label}><td>{c.label}</td>{replaces && <td>{c.before ? longDate(c.before) : "None"}</td>}<td>{longDate(c.after)}</td></tr>)}</tbody>
+        <tbody>{p.changes.map((c) => <tr key={c.label}><td>{c.label}</td>{replaces && <td className="ag-change-text">{c.before ? longDate(c.before) : "None"}</td>}<td className="ag-change-text">{longDate(c.after)}</td></tr>)}</tbody>
       </table>
       {error && <p className="error-text" role="alert">{error}</p>}
-      {p.state === null ? (
+      {own && p.state !== null ? (
+        <p id={outcome} tabIndex={-1}>{PRESSED[p.state]}{p.link && <> <a href={p.link}>Open in Calculations</a></>}</p>
+      ) : own ? (
+        <div className="ag-dec" data-box="decision">
+          <p id={outcome} tabIndex={-1}><b>{own.question}</b><br />{own.nothing}</p>
+          {canAsk && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => void send()}>{own.button}</button>}
+        </div>
+      ) : p.state === null ? (
         <div className="ag-dec" data-box="decision">
           <p id={outcome} tabIndex={-1}><b>Send this change for approval?</b><br />Nothing is changed yet. An approver decides in the Inbox.</p>
           {canAsk && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => void send()}>Send for approval</button>}

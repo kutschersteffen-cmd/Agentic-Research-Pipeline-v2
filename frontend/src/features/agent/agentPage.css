@@ -54,6 +54,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-change-table { margin: 0 0 12px; }
 .ag-table.ag-change-table :is(th, td) { padding: 7px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .ag-table.ag-change-table td:first-child { width: 110px; color: var(--arp-ink2); }
+.ag-table.ag-change-table td.ag-change-text { white-space: pre-line; }
 
 /* Example questions. */
 .ag-start { margin: 0; padding: 0; border-bottom: 1px solid var(--arp-line); list-style: none; }
