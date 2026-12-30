@@ -810,6 +810,28 @@ describe("step 4, Companies", () => {
       expect(europe.hasAttribute("disabled")).toBe(false);
       expect(document.activeElement).toBe(europe);
     });
+    it("keeps a choice made while another is saved, and sends it after it", async () => {
+      answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
+      let release: () => void = () => undefined;
+      answers[`PUT ${T}/companies`] = (body: { passages: number }) => body.passages === 6 ? new Promise((done) => { release = () => done(answers[`GET ${T}/companies`] = six({ scope: { ...SCOPE, ...body } })); }) : (answers[`GET ${T}/companies`] = six({ scope: { ...SCOPE, ...body } }));
+      open("#/rdLab/companies/t1/1");
+      const passages = await screen.findByRole("group", { name: "Passages per activity" });
+      fireEvent.click(within(passages).getByRole("button", { name: "6" }));
+      await sent(`PUT ${T}/companies`);
+      fireEvent.click(within(screen.getByRole("group", { name: "Search words" })).getByRole("button", { name: "Off" }));
+      release();
+      await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/companies`).map((c) => c.body)).toEqual([{ ...SCOPE, passages: 6 }, { ...SCOPE, passages: 6, search_words: false }]));
+    });
+    it("asks for the name beside the buttons, which stay, and saves with Save", async () => {
+      answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
+      answers[`POST ${T}/save-profile`] = {};
+      open("#/rdLab/companies/t1/1");
+      await press("Save profile");
+      fireEvent.change(screen.getByLabelText("Name of the profile"), { target: { value: "Narrow" } });
+      expect(await button("Save study")).toBeTruthy();
+      await press("Save");
+      expect(await sent(`POST ${T}/save-profile`)).toEqual({ name: "Narrow", replace: false });
+    });
     it("saves a study under a name and asks before it replaces one", async () => {
       answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
       answers["GET /api/theme-builder/studies"] = [{ name: "Q1", taxonomy_id: "t1", theme_name: "T", version: 1, source_id: "p1", settings: SETTINGS, check_anyway: [], profile: null, saved_at: "", saved_by: "ana" }];

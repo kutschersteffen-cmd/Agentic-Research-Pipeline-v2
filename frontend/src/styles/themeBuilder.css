@@ -183,7 +183,7 @@
 .tb-settings td > * + * { margin-top: 8px; }
 .tb-settings .chips { margin: 0; }
 .tb-settings td > .seg + .chips { margin-top: 8px; }
-:root:root:root .tb-settings .chips > button { height: auto; min-height: 28px; max-width: 100%; white-space: normal; text-align: left; }
+:root:root:root .tb-settings .chips > button { height: auto; min-height: 28px; max-width: 100%; padding-block: 5px; white-space: normal; text-align: left; }
 .tb-settings .chips > button[aria-pressed="false"] .icon { visibility: hidden; }
 .tb-settings select { max-width: 100%; }
 .tb-settings input[role="switch"] { margin: 0; }

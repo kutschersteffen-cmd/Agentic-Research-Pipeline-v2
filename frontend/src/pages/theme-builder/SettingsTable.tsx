@@ -53,7 +53,7 @@ export function SettingsTable({ list, scope, sources, disabled, noSearchWord, on
       <tbody>
         {group("1. Who can be checked")}
         {row("Index or portfolio", (
-          <select aria-label="Index or portfolio" value={scope.source_id ?? ""} disabled={disabled} onChange={(e) => onChange({ source_id: e.target.value || null, regions: [], sectors: [], industry_codes: [], without_code: true, check_anyway: [] })}>
+          <select aria-label="Index or portfolio" value={scope.source_id ?? ""} disabled={disabled} onChange={(e) => { setMatching(false); onChange({ source_id: e.target.value || null, regions: [], sectors: [], industry_codes: [], without_code: true, check_anyway: [] }); }}>
             <option value="">Choose one</option>
             {sources.map((s) => <option key={s.source_id} value={s.source_id}>{s.name}{s.company_count != null ? ` (${count(s.company_count, "company", "companies")})` : ""}</option>)}
           </select>

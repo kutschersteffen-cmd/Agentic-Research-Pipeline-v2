@@ -43,35 +43,34 @@ export function SavedSelects({ theme, scope, disabled, busy, onLoaded }: { theme
   );
 }
 
-/** Like the start bar of Argus: what the settings are saved as, and the two buttons that save them under a name. */
+/** Like the start bar of Argus: what the settings are saved as on the left, and the two buttons that save them under a name.
+ * A click on a button asks for the name in place of the text; the buttons stay. */
 export function SaveBar({ theme, scope, disabled }: { theme: ThemeState; scope: FullScope; disabled: boolean }) {
   const ref = refOf(theme);
   const profiles = useProfiles();
   const studies = useStudies();
   const [asking, setAsking] = useState<"profile" | "study" | null>(null);
   const [name, setName] = useState("");
-  const taken = ((asking === "study" ? studies.data : profiles.data) ?? []).some((x) => x.name === name.trim() && !("built_in" in x && x.built_in));
-  const save = useThemeAction(() => saveSettings(ref, asking!, name.trim(), taken), () => setAsking(null));
+  const clean = name.trim();
+  const taken = ((asking === "study" ? studies.data : profiles.data) ?? []).some((x) => x.name === clean && !("built_in" in x && x.built_in));
+  const save = useThemeAction(() => saveSettings(ref, asking!, clean, taken), () => setAsking(null));
   const profileName = scope.profile ?? STANDARD;
   const changed = profileChanged(scope, profiles.data?.find((p) => p.name === profileName));
   const ask = (what: "profile" | "study") => { setName(""); save.reset(); setAsking(what); };
   return (
     <div className="tb-savebar">
       {asking ? (
-        <form className="tb-actions" onSubmit={(e) => { e.preventDefault(); if (name.trim()) save.mutate(); }}>
-          <input aria-label={asking === "study" ? "Name of the study" : "Name of the profile"} value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
-          <button type="submit" disabled={!name.trim() || save.isPending} aria-busy={save.isPending}>{taken ? "Replace" : asking === "study" ? "Save study" : "Save profile"}</button>
+        <form className="tb-actions" aria-label={asking === "study" ? "Save study" : "Save profile"} onSubmit={(e) => { e.preventDefault(); if (clean && !save.isPending) save.mutate(); }} onKeyDown={(e) => e.key === "Escape" && setAsking(null)}>
+          <label>{asking === "study" ? "Name of the study" : "Name of the profile"}<input autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <button type="submit" disabled={!clean || save.isPending} aria-busy={save.isPending}>{taken ? "Replace" : "Save"}</button>
           <button type="button" className="secondary" onClick={() => setAsking(null)}>Cancel</button>
+          {taken && <span className="muted">{asking === "study" ? "A study" : "A profile"} has this name.</span>}
         </form>
-      ) : (
-        <>
-          <span className="muted">{changed ? `Changed since the profile "${profileName}".` : `Uses the profile "${profileName}" as saved.`}</span>
-          <div className="tb-actions">
-            <button type="button" className="secondary" disabled={disabled || !scope.source_id} onClick={() => ask("study")}><Icon name="Save" />Save study</button>
-            <button type="button" className="secondary" disabled={disabled} onClick={() => ask("profile")}><Icon name="Save" />Save profile</button>
-          </div>
-        </>
-      )}
+      ) : <span className="muted">{changed ? `Changed since the profile "${profileName}".` : `Uses the profile "${profileName}" as saved.`}</span>}
+      <div className="tb-actions">
+        <button type="button" className="secondary" disabled={disabled || !scope.source_id || save.isPending} aria-expanded={asking === "study"} onClick={() => ask("study")}><Icon name="Save" />Save study</button>
+        <button type="button" className="secondary" disabled={disabled || save.isPending} aria-expanded={asking === "profile"} onClick={() => ask("profile")}><Icon name="Save" />Save profile</button>
+      </div>
       <Failure of={save.error} />
     </div>
   );
