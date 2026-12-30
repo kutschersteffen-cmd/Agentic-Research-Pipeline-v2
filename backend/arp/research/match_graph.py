@@ -209,7 +209,7 @@ async def _gather_evidence(state: MatchState) -> dict:
     if (state["search_words"] or wide and "words" in wide.can_find) and not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
         plan = state["funnel_query"]
         missing = await asyncio.to_thread(
-            words_not_found, state["documents"], state["activity"].seed_keywords, plan.extra_keywords if plan else ())
+            words_not_found, state["documents"], state["activity"].seed_keywords, plan.extra_keywords if plan else (), bool(wide and wide.near_words))
         words_hit = not missing
         stored = bool(wide and missing and wide.stored_hit(*ids, search_words=state["search_words"]))  # what ARP stores counts as a hit of the words
         if missing and state["search_words"] and not stored:

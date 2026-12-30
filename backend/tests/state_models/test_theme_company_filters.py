@@ -24,7 +24,7 @@ FILTERS = [
     {"can_find": ["code"], "industry_codes": ["27"]}, {"must_match": ["segments"]}, {"must_match": ["chain", "meaning"], "meaning_top": 25},
     {"can_find": ["meaning"], "meaning_top": 100, "small_models": True},
     # the places of stored data of spec theme-lab-known-data
-    {"find_in": []}, {"find_in": ["pages", "earlier"], "must_match": ["segments"]},
+    {"find_in": []}, {"find_in": ["pages", "earlier"], "must_match": ["segments"]}, {"near_words": False}, {"near_words": False, "passages": 20},
 ]
 TIERS = ["High", "Medium", "Low", "None"]
 

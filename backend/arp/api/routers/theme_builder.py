@@ -50,6 +50,7 @@ from arp.domains.rd_lab.theme_builder.reviews import Layer, ReviewRow, Reviews, 
 from arp.domains.rd_lab.theme_builder.saved_settings import SavedProfiles, SavedStudies, ThemeProfile, ThemeStudy
 from arp.domains.rd_lab.theme_builder.stages import Stages, theme_stages
 from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope
+from arp.domains.rd_lab.theme_graph_models import GraphNode
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research import meaning_search
@@ -108,6 +109,10 @@ class SendBackIn(ReasonIn, ApproveIn):
 class BoxDecisionIn(_Body):
     decision: approval.BoxDecision
     reason: str = ""
+
+
+class WordsIn(_Body):
+    words: list[str] = Field(max_length=500, description="The search words of the activity; empty ones and repeats are dropped, at most 60 stay.")
 
 
 class RunIn(_Body):
@@ -325,6 +330,12 @@ def decide_box(node_id: str, body: BoxDecisionIn, t: ThemeBench = Depends(theme_
     return t.b.state(t.taxonomy)
 
 
+@router.put("/themes/{taxonomy_id}/{version}/boxes/{node_id}/words", response_model=GraphNode)
+def set_box_words(node_id: str, body: WordsIn, t: ThemeBench = Depends(theme_bench)) -> GraphNode:
+    """Replaces the search words of an activity box of a draft; the box keeps its status."""
+    return approval.set_words(t.b.taxonomies, t.b.builder, t.taxonomy, node_id, body.words)
+
+
 @router.post("/themes/{taxonomy_id}/{version}/submit", response_model=ThemeState)
 def submit(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     approval.submit_theme(t.taxonomy, t.b.builder, t.b.user.user_id)
@@ -537,7 +548,7 @@ def _wide_search(t: ThemeBench, scope: CompanyScope, companies: list[CompanyRef]
     return WideSearch(
         can_find=scope.can_find, must_match=scope.must_match, meaning_top=scope.meaning_top, small_models=scope.small_models,
         code_must_match=bool(scope.industry_codes) and "code" not in scope.can_find, check_anyway=scope.check_anyway,
-        find_in=scope.find_in,
+        find_in=scope.find_in, near_words=scope.near_words,
         hits={company: _chosen_places(found, scope.find_in) for company, found in hits.items() if _chosen_places(found, scope.find_in) != Hits()})  # a company without a hit has no entry: the params stay small
 
 
