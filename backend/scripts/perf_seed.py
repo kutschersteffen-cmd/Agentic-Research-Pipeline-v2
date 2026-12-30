@@ -9,6 +9,7 @@ Spec: docs/superpowers/specs/2026-12-13-perf-harness.md. Used by `perf_budget.py
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import random
 import sys
@@ -35,7 +36,7 @@ RUNS = 10
 ITEMS_PER_RUN = 50
 FINAL_ITEMS = 10  # items k001..k010 carry an approve decision
 TABLES = (
-    "companies", "securities", "company_identifiers", "portfolios", "holdings", "portfolio_observations",
+    "companies", "company_logos", "securities", "company_identifiers", "portfolios", "holdings", "portfolio_observations",
     "vote_meetings", "vote_items", "vote_decisions", "runs",
 )
 
@@ -72,11 +73,23 @@ def _observations(i: int, cid: str) -> list[tuple]:
     return rows
 
 
+def _logo(i: int) -> bytes:
+    """A drawn 56 x 56 picture in the company's own colour."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (56, 56), "white")
+    ImageDraw.Draw(image).ellipse((6, 6, 50, 50), fill=(i * 37 % 256, i * 59 % 256, i * 83 % 256))
+    out = io.BytesIO()
+    image.save(out, "WEBP")
+    return out.getvalue()
+
+
 def _company_rows(i: int) -> dict[str, list[tuple]]:
     cid, name, sec = f"perf-{i:05d}", f"Perf Company {i:05d}", f"perf-sec-{i:05d}"
     uid, isin = str(company_uuid(i)), f"XS{i:010d}"
     out: dict[str, list[tuple]] = {
         "companies": [(uid, name)],
+        "company_logos": [(uid, _logo(i), False, "drawn", DATES[0])],
         "securities": [(sec, isin, name, "equity", "EUR", uid, uid)],
         "company_identifiers": [(uid, "ISIN", isin), (uid, "LEI", f"PERF{i:016d}"), (uid, "UNIVERSE", cid.upper())],
         "holdings": [
@@ -94,6 +107,7 @@ def _company_rows(i: int) -> dict[str, list[tuple]]:
 
 COPY_COLUMNS = {
     "companies": "id, name",
+    "company_logos": "company_id, image, wide, source_url, fetched_on",
     "securities": "security_id, isin, name, asset_class, currency, company_id, company_uuid",
     "company_identifiers": "company_id, scheme, value",
     "holdings": "kind, portfolio_id, security_id, as_of_date, isin, currency, market_value, fx_rate_to_eur, market_value_eur, company_id",

@@ -73,6 +73,15 @@
 /* Initials, attachments, progress */
 .ui-avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: 32px; height: 32px; border: 1px solid var(--arp-line); border-radius: 50%; background: var(--arp-hover); color: var(--arp-ink2); font: 500 var(--text-2xs)/1 var(--font-sans); }
 td .ui-avatar { width: 24px; height: 24px; }
+.ui-logo { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden; width: 20px; height: 20px; border: 1px solid var(--arp-line); border-radius: 4px; background: var(--arp-hover); color: var(--arp-ink2); font: 500 9px/1 var(--font-sans); letter-spacing: 0; }
+.ui-logo[data-size="page"] { width: 28px; height: 28px; border-radius: 6px; font-size: 11px; }
+.ui-logo[data-logo] { background: #fff; } /* in both themes: logos are drawn for white paper */
+.ui-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* A company's name behind its logo: a long name wraps beside the tile. */
+.ui-company { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ui-company > :not(.ui-logo) { min-width: 0; }
+.ui-company > .ui-logo { margin-block: -2px; } /* a row stays as high as without the tile */
+.ui-company > .ui-no-logo { flex: none; width: 20px; }
 .ui-attachments { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .ui-attachment { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-width: 0; max-width: 100%; padding: 6px 6px 6px 8px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); }
 .ui-attachment > .icon { flex: none; margin: 0; color: var(--arp-ink2); }

@@ -510,7 +510,8 @@ They come from `components/ui`; a new screen never builds its own.
 - **Scrollbar:** 10px wide with a round 6px thumb, stated once in `styles/scroll.css`.
 
 ### People and attachments
-- **Avatar** (`Avatar`): the initials in a round 32px mark, 24px in a table, 12px text, in front of the written name of a person or company; never alone.
+- **Avatar** (`Avatar`): the initials in a round 32px mark, 24px in a table, 12px text, in front of the written name of a person; never alone.
+- **Company logo** (`CompanyLogo`): a company has a square tile, a person a round one. 20px with a 4px corner in a row, 28px with a 6px corner before a heading, `--arp-line` edge, white under a logo in Marine and in Schneeweiß. Without a logo, and for a wide one in a row, it shows the initials on `--arp-hover`. It has its size from the start, is empty while the logo is on its way, and stands only before the written name: the name cell of a table of companies and the heading of a page about one.
 - **Attachment** (`Attachment`): a small card with an icon, the name, its kind in 12px (`Table`, `Image`, `Completed run`) and an X that takes it out.
 
 ### Failed reads

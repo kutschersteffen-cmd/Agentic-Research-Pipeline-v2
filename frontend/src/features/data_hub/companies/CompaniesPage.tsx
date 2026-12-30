@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { Icon } from "../../../components/Icon";
 import { PageBar } from "../../../components/PageBar";
+import { CompanyLogo } from "../../../components/ui/CompanyLogo";
 import { SortHead, sortedAs } from "../../../components/ui/SortHead";
 import { FilterButton } from "../../../components/workbench/FilterButton";
 import { companyListPage, heldIssuers } from "./api";
@@ -128,7 +129,7 @@ export function CompaniesPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) window.location.hash = ledgerHref(r.id).slice(1); }}>
-                  <td><a href={ledgerHref(r.id)}>{r.name}</a></td>
+                  <td><span className="ui-company"><CompanyLogo company={r.id} name={r.name} /><a href={ledgerHref(r.id)}>{r.name}</a></span></td>
                   <td>{r.sector ?? "—"}</td>
                   <td>{r.country ?? "—"}</td>
                   {has.has("ticker") && <td className="mono">{r.ticker ?? "—"}</td>}
