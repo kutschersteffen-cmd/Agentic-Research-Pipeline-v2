@@ -948,7 +948,9 @@
     "page": 87
    }
   ],
-  "types": []
+  "types": [
+   "uses"
+  ]
  },
  {
   "company": "GALP ENERGIA SGPS SA CLASS B",
@@ -3111,7 +3113,8 @@
   ],
   "types": [
    "uses",
-   "holds"
+   "holds",
+   "develops"
   ]
  },
  {
@@ -3715,6 +3718,7 @@
   ],
   "types": [
    "holds",
+   "uses",
    "develops"
   ]
  },
