@@ -49,6 +49,7 @@ describe("Theme Lab's left pane", () => {
     ["boxes are to be checked", theme({ boxes: 9, boxes_open: 3 }), ["1. Theme Machine 3 · waiting", "(2. Companies)", "(3. Search & Results)"]],
     ["the theme is to be approved", theme({ boxes: 9 }), ["1. Theme Machine · waiting", "(2. Companies)", "(3. Search & Results)"]],
     ["the theme is approved", approved(), ["1. Theme Machine", "2. Companies", "3. Search & Results"]],
+    ["the schema waits for its approval", approved({ next_step: "machine" }), ["1. Theme Machine · waiting", "2. Companies", "3. Search & Results"]],
     ["the companies are to be chosen", approved({ next_step: "companies" }), ["1. Theme Machine", "2. Companies · waiting", "3. Search & Results"]],
     ["a run goes", approved({ run_id: "r1", run_status: "running", unclear: 2 }), ["1. Theme Machine", "2. Companies", "3. Search & Results · running"]],
     ["a run failed", approved({ run_id: "r1", run_status: "failed" }), ["1. Theme Machine", "2. Companies", "3. Search & Results · waiting"]],
