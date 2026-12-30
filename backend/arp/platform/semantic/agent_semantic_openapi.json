@@ -2887,7 +2887,14 @@
      "ProductTechnology",
      "InputMaterial",
      "Application",
-     "Driver"
+     "Driver",
+     "Field",
+     "Person",
+     "GroupEntity",
+     "BillOfMaterials",
+     "ImpactPool",
+     "VotingFund",
+     "Calculation"
     ],
     "title": "EntityKind"
    },
@@ -2895,6 +2902,10 @@
     "properties": {
      "kind": {
       "$ref": "#/components/schemas/EntityKind"
+     },
+     "definition": {
+      "type": "string",
+      "title": "Definition"
      },
      "key": {
       "type": "string",
@@ -2915,6 +2926,7 @@
     "type": "object",
     "required": [
      "kind",
+     "definition",
      "key",
      "store",
      "workspaces"
@@ -6146,6 +6158,15 @@
      "HAS_RESEARCH_NOTE",
      "HAS_ENGAGEMENT",
      "HAS_VOTE_MEETING",
+     "MEASURES",
+     "HAS_ROLE_AT",
+     "HAS_GROUP_ENTITY",
+     "HAS_BILL_OF_MATERIALS",
+     "HAS_COMPONENT",
+     "HAS_IMPACT_POOL",
+     "FINANCED_BY",
+     "VOTES_AT",
+     "COMPUTES",
      "HAS_SUBTHEME",
      "INCLUDES_ACTIVITY",
      "PRODUCES",
@@ -6204,6 +6225,10 @@
      "kind": {
       "$ref": "#/components/schemas/RelationKind"
      },
+     "definition": {
+      "type": "string",
+      "title": "Definition"
+     },
      "from_kind": {
       "$ref": "#/components/schemas/EntityKind"
      },
@@ -6255,6 +6280,7 @@
     "type": "object",
     "required": [
      "kind",
+     "definition",
      "from_kind",
      "to_kind",
      "attributes",
