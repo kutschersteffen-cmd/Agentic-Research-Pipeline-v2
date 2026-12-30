@@ -1,8 +1,8 @@
 # One schema for every extraction
 
-Status: Approved 2026-12-31 by the project's coordinator, on the owner's order of 2026-12-30 23:09 and his standing word that recommended options may be taken ("bei decision cards folge ich der empfehlung"), not by a tap of the owner; the owner can still change it. Three spec-critic passes (25, 20 and 12 findings) are worked in.
+Status: Changed on 2026-12-31 after the independent review of PR 1440 (blocker B1: a schema that only mirrors a list nobody reads from it is not what the owner ordered). The earlier text was approved by the project's coordinator, on the owner's order of 2026-12-30 23:09 and his standing word that recommended options may be taken ("bei decision cards folge ich der empfehlung"); that approval was the coordinator's choice, not a tap of the owner, and it stands for this text once the reviewer confirms B1 is gone. Three spec-critic passes (25, 20 and 12 findings) were worked in before the change; the new parts (Decisions 2, 3, 10, 11, the section "Reading from the schema", AC-41 to AC-48) have had none yet.
 Slug: `schema-per-extraction`
-Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency, no model call. Stored values and stored runs are not touched.
+Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency, no model call in any test or in this work. Stored values and stored runs are not touched. **One cost the owner must know (Decision 10): the next run of Argus re-reads about 970 of the 1,000 fields of the 17 shipped schemas for every company, plus the fields of the code-built schemas, because their field versions go up and a field is reused only at the same version. That is paid model work in his corporate environment.**
 Size: `L`, five slices, one PR each. Each PR says `Spec: schema-per-extraction` and has a line `Rows:` with its ids from "Slices".
 Order: after PR 1434 (the template keys, `arp/schemas/schema_template.py`, `open_entries(field)`, `TEMPLATE`) is on `main`. Slice 4 after the release check of the template is on `main`.
 
@@ -12,8 +12,7 @@ For everyone who relies on a value ARP extracted. Today 17 schemas ship with ARP
 exactly a number means, or which checks run on it.
 
 After this change every kind of extraction has one schema in the shared template: the fields say whose number it is (company or a part of it), whether it is an actual, a base year, a target or a
-change, what it is measured against, what does not count, and the three check levels. The schema is built from the lists the modules use, and a test keeps the two equal. A list of all kinds shows
-which schema each one uses.
+change, what it is measured against, what does not count, and the three check levels. The code that reads a value takes what the value means from the schema (the question lines of the fields reach the model) and runs the check levels 1 to 3 of the schema on the answer, for every reading in this list, the ones that sit in code included. Where a module keeps a list of its own, the schema is built from that list and a test keeps the two equal. A list of all kinds shows which schema each one uses.
 
 ## Basis
 
@@ -42,8 +41,8 @@ Fields made from others (`derived_rule`, `computed_from`) need none of it. A sch
 
 1. **The border with Theme Lab.** The values per activity of a theme (`arp/research/taxonomy_schema.py`, `VALUES`, `SCHEMA_ORDER`, `generated_field`: 32 values in four groups, the electrolyser theme included) are specified by `theme-lab-draft-schema` and `theme-lab-schema-rules` (on `main`) and built by the Theme Lab thread. The Workbench thread offers them as "Ready-made values" in a new schema through the same code. This spec writes no second copy. It lists them as the kind `theme_activity_values`.
    The company reading and the type of link are Theme Lab readings in code and are part of this spec; the owner thread of Theme Lab checks the two schemas before the PR is opened. Risks and opportunities are read only in the company reading, not as values of an activity.
-2. **The schema says what is meant; the code that asks keeps its prompt.** For a reading that sits in code, the schema holds the question, its meaning, its unit, its words and its limits. The prompt text, the draft models, the ranking, retrieval, grounding and the models stay in code and are not changed.
-3. **One source, pinned by a test.** Where a module keeps a list (`standard_rules.json`, `vote_dossier_questions.json`, `LINK_TYPES`, `ACTIVITIES`, `ACTION_FIELDS`), the schema is built from that list, and a test says the two agree. The module keeps reading its own list: involvement runs keep using `newest_rules`, which can be a version a person saved; the schema shows the bundled version 1.
+2. **The schema is the source; the code reads it.** For every reading in this spec the question and its meaning (what the field is, whose number, actual, base year, target or change, measured against, what does not count) come from the schema's fields into the prompt through one function, and the three check levels are calculated on the answer from the schema's fields through one function (section "Reading from the schema"). A schema nobody reads does not meet the owner's order. What stays in code: the task and answer-format sentences of each prompt, the draft models, the ranking, retrieval, grounding and the choice of models.
+3. **Lists stay the source of the schema's field set; the schema is the source of meaning and rules.** Where a module keeps a list (`standard_rules.json`, `vote_dossier_questions.json`, `LINK_TYPES`, `ACTIVITIES`, `ACTION_FIELDS`), the schema's field ids are built from that list and a test says the two agree. The meaning keys and the limits are the schema's: a reader gets the schema as a parameter (default: the one its module builds), and the composition root passes the latest released version in the register, so a version a person releases in the Workbench is the one read from the next run on. Involvement runs keep using `newest_rules` for which activities to search and with which words (a version a person saved can differ from the bundled version 1); the meaning and the limits of an activity's fields come from the schema.
 4. **Answers, ids and screens do not change.** Field ids that stored results use stay. Stored results of earlier runs stay readable. The hidden rows of `theme-company-reading`, `theme-lab-link-types`, `non-involvement-verdict` and `voting-rules-engine` must pass as before.
 5. **New check limits apply to new readings only.** A field that gets its first minimum or maximum may send a new value to review. Nothing stored is re-checked.
 6. **Written by Claude, unchecked by a person.** The texts of `does_not_count`, the parts and the limits are Claude's. Each schema this spec changes or adds ends its `description` with "Template keys drafted by ARP, not yet checked by a person.", and the owner's team corrects them in the Workbench like any field.
@@ -51,6 +50,8 @@ Fields made from others (`derived_rule`, `computed_from`) need none of it. A sch
    **Not left out, slice 5 (the owner's word that transition and news count):** what the three transition drafting agents read from approved sources (`domains/transition/research.py`), the mention tags of `emerging_themes`, the article classification of `portfolio/news/classifier.py` and the relevance judgement of `rd_exposure/news_scoring.py`. These read values from documents and news, so each becomes a kind in slice 5.
 8. **`PRESETS` stays as it is (17).** The builders of B and C live in their own domains and cannot be imported by `presets/registry.py` without a cycle or a cross-domain import. The list of kinds is in the composition root, `arp/runtime/extraction_kinds.py`, which may import every layer, and `arp extract presets install-builtins` installs `PRESETS`, the rule-book mirror (as today) and the twelve builders of the kinds of B, C and E, so 30 schemas are installed by that command. With `theme_activity_values` the list has 31 kinds. Because `PRESETS` is unchanged, the metric list built from presets (`metric_source.py`) is unchanged.
 9. **Level 3 only on numbers that are read each year.** A number with `value_kind` actual keeps `prior_change_max` 0.5; a `base_year`, `target` or `change` number has it empty.
+10. **Filling the schemas makes the next run read again; it cannot be avoided, and the number is said.** A field is reused from an earlier run only when its version is unchanged (`input_hash` holds `field.version`; `_schedule_field_slots` also compares `provenance.field_version`). A released field version cannot change, so each field that gets a key gets a version one higher, and the keys `whose`, `value_kind`, `measured_against` and `does_not_count` change what the model is asked. So the first run after Slice 2 reads again about 970 of the 1,000 fields of the 17 presets for each company it covers (a field that gains no key, such as a derived one, keeps its version), and the first run after Slice 3 reads again the fields of the code-built schemas that gain keys. This spec does not change the reuse rule, because that would reuse answers read under a different question. The first PR of Slice 2 states the exact counts from the code, and the final report to the owner states them again.
+11. **What "reads the schema" means, so it can be tested.** (a) The prompt of the reading contains, for each field of the kind, the field's `model_instructions`, its `whose`/`part`, `value_kind`, `measured_against` and `does_not_count` where set. (b) After the model answers, the answers go through `check_answers`; a broken level 1 or level 2 rule goes back to the model once with the rule's sentence, and if it is still broken the field is marked for review; a broken level 3 rule is a note only. (c) The limits are the schema's: the same answer passes or fails by the schema it is given, not by a number in the reader. Fields that hold no number (yes/no, text, choice) have level 1 only (the type and `allowed_values`) and the schema says no more, because there is nothing more to calculate.
 
 ## Inventory: what is extracted today and where it goes
 
@@ -122,16 +123,47 @@ It also holds `READERS`, a dict from the path of every module that reads a compa
 
 `arp extract kinds` prints a header line `KIND  SCHEMA  VERSION  FIELDS  OPEN` and one line per kind, 32 lines in all; a null prints as `-`.
 
+Slice 1 also holds the shared reading code described in "Reading from the schema" (`question_lines`, `check_answers`, `read_checked`, `rule_level`), with its tests; no reader uses it yet.
+
+## Reading from the schema
+
+One piece of code in `arp/checks/`, used by every reader of this spec, so there is one division into the levels and one calculator:
+
+- `rule_level(key, field)` in `arp/checks/field_rules.py`, next to `schema_rules`: 1 for `range`, `non_negative`, the data type and `allowed_values`; 2 for `le_of`, `sum_of`, `part_of`, `ratio_of`, `sum_target` and a typed rule whose `if_broken` is not "note"; 3 for `prior_change_max`, `cross_source_tolerance` and a typed rule whose `if_broken` is "note". The specs `schema-template` and `argus-checked-reading` name this function for the levels.
+- `question_lines(schema, field_ids=None) -> str` in `arp/checks/schema_answers.py`: for each field a block with the field id, name and `model_instructions`, the words for `whose` (and `part`), `value_kind`, `measured_against`, and the `does_not_count` text. A key that is not set adds no words.
+- `check_answers(schema, answers, previous=None) -> list[Finding]`: `answers` maps a field id to its value; `previous` maps a field id to the value of the last run for the same company, or is None. It returns only broken rules as `Finding(field_id, rule, level, sentence)`. Level 1 and 2 rules run through `rule_outcome` in `field_rules.py` on a plain `ExtractedField`; the sentence is the one `schema_rules` gives. Level 3: `prior_change_max` compares with `previous` (a relative change above the limit is a finding; no `previous` means not run); `cross_source_tolerance` is not run, because these readings have one source each, and it is listed as such in the PR.
+- `read_checked(schema, ask, previous=None) -> Checked`: `ask(sentences)` is an async function the reader gives; the first call has no sentences. If a level 1 or 2 finding exists, it calls `ask` once more with the sentences of the broken rules; the checked answers are those of the last call. `Checked` has `answers`, `findings` (level 1 to 3, after the last call), `asked_again` (bool) and `review` (the field ids still broken at level 1 or 2). Level 3 never causes a second call.
+
+The readers and what each one changes:
+
+| Reader | Kind | Numbers (levels 1 to 3 all live) | Without numbers (level 1 only) |
+|---|---|---|---|
+| Involvement verdict and share (`domains/argus/involvement`) | `involvement_activities` | `inv_<id>_share_pct` | `inv_<id>` |
+| Company reading (`research/company_reading.py`) | `company_reading` | the shares and `cr_fossil_power_pct` | the rest |
+| Type of link (`research/company_links.py`) | `company_link_type` | none | `cl_link_type` |
+| Ballot questions (`stewardship/vote_dossier`) | `ballot_questions` | the questions answered with a number, if any | the rest |
+| Transition drafting agents (`domains/transition/research.py`) | `transition_research` | the numeric fields of `FIELDS` | the rest |
+| Mention tags (`emerging_themes/extraction.py`) | `news_topic_tags` | none | all six |
+| Article classification (`portfolio/news/classifier.py`) | `news_controversy` | none | all four |
+| News relevance (`rd_exposure/news_scoring.py`) | `news_relevance` | none | both |
+| Segment revenue (`extraction/segment_extraction.py`) | `segment_revenue` | the amounts and shares | none |
+| Transition plan actions (`extraction/plan_extraction.py`) | `transition_plan_actions` | the amounts, years and shares | the rest |
+
+The last two already run their rows through `check_record` in `pipeline.py`, so levels 1 to 3 are calculated for them today; they get the question lines (their fixed questions stay as the task text) and nothing else changes. Each reader's result gets an optional `checks` list (default empty) that holds the findings, where its result is stored today (JSON documents or the existing result columns' JSON; no new column), so a stored result without it loads unchanged. A reader whose `review` is not empty marks those fields in the way its screen already shows an answer that needs a person (each reader's PR names where).
+
 ## Slice 2: fill the 17 shipped schemas
 
 Each preset gets the template keys in the module that builds it, field by field, and the check levels: level 1 for every number, level 2 where fields of the schema depend on each other, level 3 as decision 9 says. Existing rules stay. New level-2 rules are made only for a pair the schema's own definitions already imply: a part is not larger than its whole (`le_of`), a share is the ratio of two fields (`ratio_of`), the parts add up to a total (`sum_of`). Schemas from 10 fields on get a `group` per field (at most 60 characters). Each changed field's `version` goes up by one so that installing over a released schema works. A field that several presets share (`tp_h_scope1_emissions`, `tp_h_scope2_emissions`, `tp_h_scope3_emissions`, `tc_alt_fuel_share_pct`, `tc_fleet_lc_share_pct`, `tc_saf_share_pct`, `tc_ship_lc_fuel_share_pct`) has identical content and version in every preset, `group` included, because a released field version is immutable across schemas. `sch_transition_delivery_kpis` has 9 fields and needs no `group`. The same bump holds for the three already released code-built schemas of B. The schema's `description` gets the sentence of decision 6.
 
 `arp extract presets install-builtins` installs the new versions as before. This spec's PRs do not run it.
 
+The segment revenue and transition plan action readers take the question lines of their fields in this slice (see "Reading from the schema"); the PR also states the exact number of fields whose version went up (Decision 10).
+
 ## Slice 3: the schemas that sit in code
 
 For the five of B and the four new of C the schema is built by a function next to the module that owns the list: `domains/argus/involvement/schema.py`, `domains/stewardiq/` (ballot questions, next to `vote_analysis.py`), `domains/rd_lab/` (company reading and link type, next to `theme_builder/reading.py`; they read `arp/research/company_reading.py` and `company_links.py` only through their public names), and the existing builders of B. Each is filled as in slice 2 and installed by `install-builtins` through `EXTRACTION_KINDS`. `arp.argus`, `arp.research` and `arp.domains` import rules stay as they are; `python3 .github/scripts/arch_guard.py --strict` passes.
 
+- Each reader of the table in "Reading from the schema" takes the question lines from its schema and runs `read_checked` on its answers; the schema is a parameter of the reader (default: the one the module builds) and the entrypoint or job handler passes the latest released version of the register. The `ask` function of each reader is its existing model call; on the second call the broken rules' sentences are added to its user text. Prompts keep their task and answer-format sentences.
 - Involvement, ballot questions and the risk themes are built from their data files; a test pins one field per entry.
 - The type of link: a test pins the allowed values of `cl_link_type` to `LINK_TYPES`.
 - The company reading and the type of link go to the owner thread of Theme Lab as drafts before the PR is opened.
@@ -142,17 +174,18 @@ After the template's release check is on `main`: a test installs every shipped s
 
 ## Slice 5: transition drafting and news
 
-The four schemas of E are built next to their modules, filled as in slice 2, and installed through `EXTRACTION_KINDS`. Prompts, drafts and models stay. A test pins each schema's ids to the model it mirrors (the `FIELDS` and `_TYPES` of the transition agents, the fields of `_TagDraft`, `_ClassificationOutput` and `_ResultAssessment`, the enums to the enum classes).
+The four schemas of E are built next to their modules, filled as in slice 2, and installed through `EXTRACTION_KINDS`. Their four readers take the question lines and run `read_checked` as in slice 3. Draft models and models stay. A test pins each schema's ids to the model it mirrors (the `FIELDS` and `_TYPES` of the transition agents, the fields of `_TagDraft`, `_ClassificationOutput` and `_ResultAssessment`, the enums to the enum classes).
 
 ## Tests that change
 
 - `backend/tests/test_builtin_schemas.py`: `install-builtins` prints the 17 presets, then the rule-book mirror, then the twelve schemas of B, C and E in the order of `EXTRACTION_KINDS`; the assertions that compare the output with `IDS` and expect the mirror on the last line change to this order. No row is weakened.
+- Existing tests that pin a prompt's text exactly (segment, plan, company reading, link type, involvement, news) change where the schema now supplies the question lines; each change is listed in the PR and the sentences they pinned stay pinned (AC-34).
 - `schema-workbench` rows that pin the output of that command or the mirror's description exactly (AC-27, AC-29, AC-34) are superseded in part: the mirror's `description` keeps its text (AC-27 of this spec exempts it) and only the list of installed schemas grows. The slice 1 PR names each assertion it changes.
 - Tests that pin a preset's whole field list (`_shape` in `test_presets_transition_capex.py`, and the preset tests of sector KPIs, fact vocabulary and ESG) change where a field gets new keys; each change is listed in the PR.
 
 ## Non-goals
 
-- Changing a prompt, a model, a retrieval step or what a screen shows.
+- Changing a model, a retrieval step, the task and answer-format sentences of a prompt, or what a screen shows (a result that needs review shows as an answer needing a person already does).
 - Reading anything again, re-checking or deleting stored values.
 - The values per activity of a theme (Theme Lab thread) and the template itself and its release check (Workbench thread).
 - The criteria table, the theme building agents, the indirect-exposure mapper and the agent's own questions (decision 7).
@@ -161,11 +194,11 @@ The four schemas of E are built next to their modules, filled as in slice 2, and
 
 | Slice | Content | Rows |
 |---|---|---|
-| 1 | `extraction_kinds.py`, API, CLI, `READERS`; the 17 of A and the 4 of B that exist | AC-2, AC-3, AC-4 |
-| 2 | the 17 presets | AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18 |
-| 3 | the five code-built and four new schemas | AC-1, AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28, AC-29, AC-30 |
+| 1 | `extraction_kinds.py`, API, CLI, `READERS`; the shared reading code (`rule_level`, `question_lines`, `check_answers`, `read_checked`) | AC-2, AC-3, AC-4, AC-41, AC-42, AC-43 |
+| 2 | the 17 presets, the segment and plan readers | AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18, AC-44 and AC-45 for these two readers |
+| 3 | the five code-built and four new schemas and their readers (may be two PRs: B and the new schemas of C with their readers) | AC-1, AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28, AC-29, AC-30, AC-44 to AC-48 for these readers |
 | 4 | release check over all | AC-31 |
-| 5 | the four of E | AC-37, AC-38, AC-39, AC-40 |
+| 5 | the four of E and their readers | AC-37, AC-38, AC-39, AC-40, AC-44 to AC-48 for these readers |
 
 The rows AC-32 to AC-36 hold in every slice; each PR runs the ones its change can touch.
 
@@ -212,12 +245,21 @@ The rows AC-32 to AC-36 hold in every slice; each PR runs the ones its change ca
 | AC-39 | Installed | `GET …/sch_news_controversy` and `…/sch_news_relevance` | the first has `nc_relevant`, `nc_category` (allowed `["climate_controversy","regulatory","litigation","other"]`), `nc_severity` (`["low","medium","high"]`), `nc_rationale`; the second has `nr_relevant` and `nr_rationale` | holdout |
 | AC-40 | Installed | `GET /api/extraction/kinds` | the four of E have `open_entries` 0, `template_complete` true, and a `description` ending with "Template keys drafted by ARP, not yet checked by a person." in `GET …` | holdout |
 
+| AC-41 | a test schema with one field whose `model_instructions` is "Y1", `whose` part, `part` "one segment", `value_kind` target, `measured_against` "total revenue", `does_not_count` "X1" | `question_lines(schema)` | the text contains the field id, "Y1", "one segment", "target", "total revenue" and "X1"; for a field with none of those keys set it contains the field id and its `model_instructions` and no other key's words | unit |
+| AC-42 | a test schema: `a` (number, `max_value` 100, `non_negative` true), `b` (number, `le_of` `["a"]`), `c` (number, `prior_change_max` 0.5, a typed rule with `if_broken` "note"), `d` (choice with `allowed_values` ["x","y"]) | `check_answers` with answers `a`=120, `b`=130, `c` breaking its typed rule and 3.0 against a previous 1.0, `d`="z" | the findings are exactly: `a` range level 1, `b` le_of level 2, `c` rule level 3, `c` prior_change level 3, `d` allowed_values level 1; each `sentence` equals the one `schema_rules` gives for that key; `rule_level` of each key is the level shown | unit |
+| AC-43 | a stand-in `ask` that returns the answer `a`=120 first (schema of AC-42, `max_value` 100) | `read_checked` | `ask` is called twice; the second call receives the sentence of the broken rule; with `a`=80 on the second call the result has `asked_again` true, `review` empty and no level 1 finding; with `a`=120 again it has `review` `["a"]`; with only a level 3 finding it calls `ask` once, `asked_again` false, `review` empty | unit |
+| AC-44 | each of the ten readers of the table, its schema a test copy whose first field has `does_not_count` "ZZ-TEST-TEXT" | the reader runs with a stand-in model | the system text the stand-in receives contains "ZZ-TEST-TEXT"; with the copy's text changed to "YY-TEST-TEXT" it contains that instead (the meaning comes from the schema given) | unit |
+| AC-45 | each reader of the table that has numbers, a stand-in model answering a value above the schema's `max_value` | the reader runs; then again with a test copy whose `max_value` is raised above that value | the first run calls the stand-in twice and lists the field in `checks` and for review; the second run calls it once and lists nothing (the limit is the schema's) | unit |
+| AC-46 | each reader of the table that has only level 1 (link type, ballot questions without numbers, the three news readers), a stand-in model answering a value outside `allowed_values` | the reader runs | the stand-in is called twice; the field is listed for review with the rule `allowed_values` | unit |
+| AC-47 | a stored result of each reader without a `checks` key (fixtures copied from the existing tests) | it is loaded | it loads without error and `checks` is an empty list | unit |
+| AC-48 | the stand-in model of AC-45 for the readers of Segment revenue and Transition plan actions | the pipeline reads a test company | the rows carry the `checks` the schema gives and a value above `max_value` is flagged as before this spec (no row about segments or plan that passed before fails now, no row that failed passes) | unit |
+
 Must not change:
 
 | ID | Given | When | Then | Checked by |
 |---|---|---|---|---|
 | AC-32 | the existing test suites of `theme-company-reading`, `theme-lab-link-types`, `non-involvement-verdict`, `voting-rules-engine` | they run in CI | they pass unchanged | unit |
 | AC-33 | the stored company reading and link rows in `backend/tests/fixtures/theme_reading_stored.json` (the slice 3 PR copies them from the existing tests) | read by `arp/domains/rd_lab/theme_builder/reading.py` | the output equals `theme_reading_expected.json`, made on `main` before the change | unit |
-| AC-34 | the prompts of segment, plan, company reading and link extraction | the system text sent to a stand-in model | byte-equal to the text on `main` at ca522b5f | unit |
+| AC-34 | the readers of the table in "Reading from the schema" | each is run with a stand-in model | every sentence listed for that reader in `backend/tests/fixtures/reader_prompts_ca522b5f.json` (its task and answer-format sentences, taken from `main` at ca522b5f by the slice that first changes the reader) appears in the system text the stand-in model receives | unit |
 | AC-35 | `PRESETS` | its keys | the 17 ids of A, no other | unit |
 | AC-36 | a saved involvement rule version | an involvement run starts | it uses `newest_rules`, not the schema | unit |
