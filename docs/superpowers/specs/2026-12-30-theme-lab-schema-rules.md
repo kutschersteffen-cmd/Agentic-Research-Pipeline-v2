@@ -1,6 +1,6 @@
 # Theme Lab: its schemas follow the template, with check rules in three levels
 
-Status: Approved on 2026-12-31 by the project's coordinator, on the owner's order of 00:09 and the owner's standing word that recommended options may be taken; the owner can still change it
+Status: Approved on 2026-12-31 by the project's coordinator, on the owner's order of 00:09 and the owner's standing word that recommended options may be taken; the owner can still change it. The five values of 00:18 were added after that
 Slug: `theme-lab-schema-rules`
 Risk: `risk:normal`. No table, no Alembic revision, no new dependency. No change under `arp/extraction`, `arp/llm`, `arp/checks`, `arp/golden_set` or in `arp/config.py`.
 Size: `M`, three slices, one PR each: 1 the values filled to the template (backend, small, first), 2 rules between values, checking again and warnings (backend), 3 what Theme Lab adds to the shared schema screen. Each PR says `Spec: theme-lab-schema-rules` and has a line `Rows:` with its ids from "Slices".
@@ -42,13 +42,23 @@ After this change every value of a theme's schema says whose number it is and wh
 | `seed_keywords` | at least three; the words of the activity and of the value, as today; `revenue_pct`, `capex_pct` and `opex_pct` get two more words each |
 | `unit` | "%" for percentages; `unit_as_printed` for `capacity`, `capacity_planned`, `volume` and `margin_change`, whose instruction names percentage points |
 | `group` | the name of the activity, cut at 60 characters, so its values are read together |
-| `value_kind` | `target` for `capacity_planned`; `change` for `revenue_change_pct`, `capacity_change_pct`, `volume_change_pct`, `margin_change`; `actual` for every other number, amount and percentage |
-| `measured_against` | "total revenue" for `revenue_pct` and `rd_pct`, "total capital expenditure" for `capex_pct`, "total operating expenditure" for `opex_pct`, "the year before" for the four changes |
-| limits | `non_negative` for `revenue_amount`, `rd_amount`, `backlog`, `order_intake`, `capacity`, `capacity_planned`, `volume` and `capex_amount`; 0 to 100 for the shares; from -100 for the three changes in per cent, as today; -100 to 100 for `margin_change` |
+| `value_kind` | `target` for `revenue_target`, `capacity_planned` and `capex_planned`; `change` for `margin_change` and the five values that end in `_change_pct`; `actual` for every other number, amount and percentage |
+| `measured_against` | "total revenue" for `revenue_pct` and `rd_pct`, "total capital expenditure" for `capex_pct`, "total operating expenditure" for `opex_pct`, "the year before" for the changes |
+| limits | `non_negative` for `revenue_amount`, `rd_amount`, `backlog`, `order_intake`, `capacity`, `capacity_planned`, `volume`, `capex_amount`, `capex_planned` and `revenue_target`; 0 to 100 for the shares; from -100 for the five changes in per cent, three of them as today; -100 to 100 for `margin_change` |
 | `prior_change_max` | 0.5 for every `actual` number, amount and share, null for the others |
 
 - `open_entries` of the template is empty for every generated field.
-- New is the value `capacity_planned`, group `growth`, after `capacity`, in "Recommended": "Planned capacity", "The capacity that is planned or under construction, with its unit and the year it starts." `capacity` becomes "Installed capacity" and asks only for what is installed. So "Recommended" has 24 values for M and 22 for P, the classification of `theme-lab-values` uses it (slice 2): "Investing now" also fits with a `capacity_planned` above 0, and the column "Capacity change" shows it as "500 MW planned". The rule that looks for "planned" in the text of the capacity stays.
+- **The list of values** is also a template that can be picked for any activity in the Schema Workbench ("How a company is involved in an activity", thread "Create schemas for every extraction"). It calls `generated_field`, so there is one list. The owner on 2026-12-31, 00:18: "revenue, revenue change, capex, capex changes, programs, order book, etc...davon spreche ich". Missing for that are five values, all in "Recommended":
+
+| Group, after | Key | Name | Type, kind | ARP is told |
+|---|---|---|---|---|
+| business, `revenue_amount` | `revenue_target` | Revenue target | amount, `target` | The revenue the company aims at with this activity, with currency and target year. |
+| early, `rd_programme` | `programmes` | Named programmes and initiatives | text | Name and purpose of each strategy, investment or growth programme tied to this activity, without R&D programmes. |
+| growth, `backlog` | `backlog_change_pct` | Change of order book | percentage, `change` | The stated change of the order book for this activity against the year before, negative when it fell. |
+| growth, `capex_amount` | `capex_change_pct` | Change of CapEx | percentage, `change` | The stated change of the capital expenditure for this activity against the year before, negative when it fell. |
+| growth, `capex_change_pct` | `capex_planned` | Planned CapEx | amount, `target` | The investment that is announced or approved but not spent yet for this activity, with currency and years. |
+
+- Also new is the value `capacity_planned`, group `growth`, after `capacity`, in "Recommended": "Planned capacity", "The capacity that is planned or under construction, with its unit and the year it starts." `capacity` becomes "Installed capacity" and asks only for what is installed. So "Recommended" has 29 values for M and 27 for P, 32 are there in all, the classification of `theme-lab-values` uses it (slice 2): "Investing now" also fits with a `capacity_planned` above 0, and the column "Capacity change" shows it as "500 MW planned". The rule that looks for "planned" in the text of the capacity stays.
 - `capex_amount` counts what was spent, not what is planned; `rd_pct` counts R&D for this activity only, no company-wide figure. Their instructions say so.
 - "As today" keeps its 16 values, with these instructions.
 
@@ -96,7 +106,7 @@ The view "Rules" of the window is the shared screen for rules, with its three le
 ## Tests that change
 
 - AC-4 of `theme-lab-draft-schema` ("As today" is version 1 field by field) changes to: the same 16 ids and names in the same order, apart from "Installed capacity".
-- Rows of `theme-lab-draft-schema` and `theme-lab-values` that count the values of "Recommended" change from 23, 21, 44 and 26 to 24, 22, 46 and 27.
+- Rows of `theme-lab-draft-schema` and `theme-lab-values` that count the values of "Recommended" change from 23, 21, 44 and 26 to 29, 27, 56 and 33 (four calls for 29 values and one check for each). AC-18 of `theme-lab-values` has 29 fields, at most 4 reading calls and 29 checks.
 - Tests of slice 1 of `theme-lab-draft-schema` that compare whole fields of a fresh schema, or its number of rules, get the standard rules. The unit row of `theme-lab-values` about a rule that names `revenue_amount` changes to: it is not read again, and the rule is checked with the stored value. AC-55 and AC-56 of that spec stay as they are, except that the list has the standard rules too.
 
 ## Slices
@@ -114,8 +124,8 @@ Fixture "Fresh" as in `theme-lab-draft-schema`: a theme with the activities M ("
 | ID | Given | When | Then | Checked by |
 |---|---|---|---|---|
 | AC-1 | Fresh | `GET …/schema-draft` | `open_entries` is empty for every value; each has `whose` `part` and its activity as `group`, every number a `value_kind` and a limit; `template_missing` is empty | holdout |
-| AC-2 | Fresh | `GET …/schema-draft` | M has 24 values, one of them `capacity_planned` with `value_kind` `target`; `capacity` is `actual` | holdout |
-| AC-3 | Fresh | `GET …/schema-draft` | `revenue_amount`, `backlog`, `order_intake`, `capacity`, `capacity_planned`, `volume` and `capex_amount` of M and P have `non_negative`; `revenue_pct` has 0 to 100 | holdout |
+| AC-2 | Fresh | `GET …/schema-draft` | M has 29 values and P 27; `capacity_planned`, `capex_planned` and `revenue_target` have the `value_kind` `target`, `capex_change_pct` and `backlog_change_pct` `change`, `capacity` `actual` | holdout |
+| AC-3 | Fresh | `GET …/schema-draft` | `revenue_amount`, `backlog`, `order_intake`, `capacity`, `capacity_planned`, `volume`, `capex_amount`, `capex_planned` and `revenue_target` of M and P have `non_negative`; `revenue_pct` has 0 to 100 | holdout |
 | AC-4 | An activity whose only search word is its name | its schema is made by `ensure_schema` | `open_entries` is empty for every value; the schema can be released | unit |
 | AC-5 | Fresh, released; the model says 2.5 percentage points for `margin_change` | the values are read | the row is `clear` | unit |
 | AC-6 | A schema released before this change | it is loaded and used by a run | its fields and content hash are as before | unit |
@@ -142,7 +152,7 @@ Fixture "Fresh" as in `theme-lab-draft-schema`: a theme with the activities M ("
 | AC-27 | A row with a warning and a broken rule of level 2 | `GET …/values` | it is `doubtful`, with the reason and the warning | unit |
 | AC-28 | A schema copied from another one | `POST …/schema-draft/standard-rules` | 409 "The values come from another schema. It has its own rules." | unit |
 | AC-29 | A user with the role viewer | `POST …/schema-draft/standard-rules` | 403 | unit |
-| AC-30 | Fresh | the view "Rules" is opened | three sections "Each value", "Values against each other" and "Plausibility" with the numbers 13, 5 and 8 | holdout |
+| AC-30 | Fresh | the view "Rules" is opened | three sections "Each value", "Values against each other" and "Plausibility" with the numbers 17, 5 and 8 | holdout |
 | AC-31 | The view "Rules", "All activities" | the highest value of "Revenue share" is set to 90 | both activities have `max_value` 90; after a reload it stands there | holdout |
 | AC-32 | The view "Rules", M is shown | the lowest value of "Capacity" is set to 5 | only M has it; with "All activities" the row says that activities differ | holdout |
 | AC-33 | The view "Rules" | "New rule", Formula, "All activities", "CapEx / investment amount is not larger than Revenue amount" is written as a formula with two examples and saved | the rule is in M and in P, each with the values of its own activity | holdout |
