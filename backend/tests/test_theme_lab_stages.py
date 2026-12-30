@@ -212,10 +212,11 @@ def test_the_rating_of_a_read_company_that_nobody_judged_or_found_nothing_in(sto
     assert {c.company_id: (c.stopped_at, c.reason) for c in answer.companies} == {"a": ("theme", "not_judged"), "b": ("words", "no_matching_chunks"), "c": ("words", "no_search_word")}
 
 
-def test_the_name_comes_from_the_newest_run_that_knows_the_company_and_not_from_the_list(store):
+def test_the_name_comes_from_the_newest_run_that_knows_the_company_and_not_from_the_list(store, monkeypatch):
+    _same_company(monkeypatch, "X", "Y")  # the run knows it as X, the list as Y
     run = seed.seed_theme_run(store, "tax", [], failed=[{"company_id": "X", "name": "Run name", "error": "x"}])
-    answer = lab.theme_stages(store, [store.load_manifest(run["run_id"])], [], _applied(AppliedCompany(company_id="X", name="List name", has_report=True, left_out_by=None)))
-    assert [c.name for c in answer.companies] == ["Run name"]
+    answer = lab.theme_stages(store, [store.load_manifest(run["run_id"])], [], _applied(AppliedCompany(company_id="Y", name="List name", has_report=True, left_out_by=None)))
+    assert [(c.company_id, c.name) for c in answer.companies] == [("X", "Run name")]
 
 
 def test_two_ratings_of_one_company_show_the_better_one(store, monkeypatch):
