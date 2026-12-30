@@ -55,7 +55,7 @@ def figures_of(picture: Picture, points: Points) -> Figures:
         portfolios=[_portfolio_change(before.get(holder_id), snapshot) for holder_id, snapshot in now.items()],
         position_counts=views.PositionCounts(**{kind: sum(p.kind == kind for p in positions) for kind in ("new", "sold", "changed")}),
         checks=_checks(points))  # fmt: skip
-    return Figures(comparison=comparison, positions=positions, portfolios=[_preview(s, names) for s in now.values()])
+    return Figures(comparison=comparison, positions=positions, portfolios=[_preview(before.get(holder_id), s, names) for holder_id, s in now.items()])
 
 
 def _portfolios(snapshots: list[Snapshot]) -> dict[str, Snapshot]:
@@ -89,17 +89,27 @@ def _changed_positions(before: Snapshot | None, now: Snapshot, names: dict[str, 
         yield views.ChangedPosition(company=names[key], portfolio=now.name, before_pct=was, now_pct=is_now, kind=kind)  # type: ignore[arg-type]
 
 
-def _preview(snapshot: Snapshot, names: dict[str, str]) -> views.StatePortfolio:
+def _by_company(snapshot: Snapshot, names: dict[str, str]) -> list[views.LargestHolding]:
+    """Every company of the snapshot, the largest first."""
     values: dict[str, float] = defaultdict(float)
     weights: dict[str, float] = defaultdict(float)
     by_security = snapshot.weights()
     for line in snapshot.lines:
         values[names[line.security_id]] += line.value_eur
         weights[names[line.security_id]] += by_security[line.security_id]
-    largest = sorted(values, key=lambda company: (-values[company], -weights[company], company))[:MOST_LARGEST]
-    return views.StatePortfolio(
-        portfolio_id=snapshot.holder_id, name=snapshot.name, as_of=snapshot.as_of, value_eur=snapshot.value_eur, positions=len(snapshot.lines),
-        largest=[views.LargestHolding(company=c, weight_pct=weights[c], value_eur=values[c]) for c in largest])
+    return [views.LargestHolding(company=c, weight_pct=weights[c], value_eur=values[c])
+            for c in sorted(values, key=lambda company: (-values[company], -weights[company], company))]  # fmt: skip
+
+
+def _preview(before: Snapshot | None, now: Snapshot, names: dict[str, str]) -> views.StatePortfolio:
+    largest, replaced = _by_company(now, names)[:MOST_LARGEST], None
+    if before and before is not now:
+        held = _by_company(before, names)
+        shown = {h.company for h in (*largest, *held[:MOST_LARGEST])}
+        replaced = views.PortfolioFigures(as_of=before.as_of, value_eur=before.value_eur, positions=len(before.lines),
+                                          largest=[h for h in held if h.company in shown])  # fmt: skip
+    return views.StatePortfolio(portfolio_id=now.holder_id, name=now.name, as_of=now.as_of, value_eur=now.value_eur, positions=len(now.lines),
+                                largest=largest, before=replaced)  # fmt: skip
 
 
 _CHECKS: dict[views.PointKind, str] = {

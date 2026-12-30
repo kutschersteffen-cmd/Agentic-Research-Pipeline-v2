@@ -115,6 +115,10 @@ class Context:
     default_passages: int
 
 
+# What a run did before these settings existed: a list approved then does not name them.
+_LATER_SETTINGS = {"find_in": [], "near_words": False, "models": "normal", "whole_report": False}
+
+
 class Layer:
     """An open review on the list of its version: its cut-off, and its answers put on top of the draft."""
 
@@ -149,8 +153,8 @@ class Layer:
         base, runs = self.ctx.base, self.ctx.runs
         if base.settings is None or not runs or runs[0].created_at <= base.approved_at:
             return False
-        used = run_settings(runs[0], self.ctx.default_passages).model_dump(mode="json")
-        return used != base.settings.get("run") or (applied.scope.links if applied else None) != base.settings.get("links")
+        used, approved = run_settings(runs[0], self.ctx.default_passages).model_dump(mode="json"), base.settings.get("run")
+        return used != (approved and {**_LATER_SETTINGS, **approved}) or (applied.scope.links if applied else None) != base.settings.get("links")
 
     def overlay(self, draft: list[CompanyRating]) -> list[CompanyRating]:
         """The draft with the answers: a company that is not in the index is left out, a `keep` brings the row of the base back."""

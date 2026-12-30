@@ -3,11 +3,13 @@ theme-run gate that requires it to be released."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Literal
 
 from arp.core.errors import ClientInputError
 from arp.db.fields import SchemaRegistry
-from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.db.schema_choice import SchemaChoice
+from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.schemas.thematic import ActivityDefinition
 from arp.storage.taxonomy_store import TaxonomyStore
@@ -132,6 +134,173 @@ def _evidence_field(taxonomy_id: str, version: int, activity: ActivityDefinition
     )
 
 
+# --- the values an analyst can switch (spec theme-lab-draft-schema) ----------------------------------------------------------
+
+GROUPS: tuple[tuple[str, str, str], ...] = (
+    ("business", "Business activity", "How big is this business today?"),
+    ("early", "Early signals", "What is coming before it shows in revenue?"),
+    ("growth", "Growth and orders", "Is the business growing or shrinking, and who invests?"),
+    ("technology", "Technology and materials", "What does it make itself, and what does it depend on?"),
+)
+_NOT_RECOMMENDED = {"opex_pct", "rd_pct", "rd_amount"}
+
+
+@dataclass(frozen=True)
+class Value:
+    key: str
+    group: str
+    name: str
+    meaning: str
+
+    @property
+    def recommended(self) -> bool:
+        return self.key not in _NOT_RECOMMENDED
+
+    @property
+    def today(self) -> bool:
+        return self.key in TODAY_KEYS
+
+
+_AMOUNT_MEANING = "The stated amount for this activity, with currency and year."
+_V = Value
+# In the order the window shows them: by group.
+VALUES: tuple[Value, ...] = (
+    _V("revenue_pct", "business", "Revenue share", "A stated share of revenue from this activity. Never estimated."),
+    _V("revenue_amount", "business", "Revenue amount", "The stated amount for this activity, with currency and year. Company totals do not count."),
+    _V("stage_commercial", "business", "On the market", "Does the company sell it? Yes only if a quote shows ongoing sales or series production."),
+    _V("milestone", "early", "Most advanced milestone", "Lab, pilot, demonstration, first commercial or series production."),
+    _V("stage_ideation", "early", "Research stage", "Is the company still researching this? Yes only if a quote shows research, a prototype or lab work."),
+    _V("stage_innovation", "early", "Pilot stage", "Is the company trying it out? Yes only if a quote shows a pilot, a demonstrator or a first order."),
+    _V("rd_programme", "early", "Named R&D programme", "Name and purpose of an R&D programme tied to this activity."),
+    _V("rd_pct", "early", "R&D intensity", "Stated R&D spend as a share of revenue, only with R&D for this activity."),
+    _V("rd_amount", "early", "R&D spend amount", "The stated amount for this activity, with currency and year. Company totals do not count."),
+    _V("partnerships", "early", "Partnerships, grants, offtake agreements", "Each stated partnership, grant or offtake agreement for this activity."),
+    _V("news_momentum", "early", "Recent events", "Launches, investments, expansions and orders, with their date."),
+    _V("backlog", "growth", "Orders / backlog", _AMOUNT_MEANING),
+    _V("order_intake", "growth", "Order intake", "Orders won in the year for this activity, with currency and year."),
+    _V("revenue_change_pct", "growth", "Change of revenue", "How much the revenue of this activity grew or fell in the year."),
+    _V("capacity", "growth", "Installed or planned capacity", "The capacity with its unit, and whether it is installed or planned."),
+    _V("capacity_change_pct", "growth", "Change of capacity", "How much the capacity for this activity grew or shrank in the year."),
+    _V("volume", "growth", "Volume produced or sold", "The stated volume for this activity, with unit and year."),
+    _V("volume_change_pct", "growth", "Change of volume", "How much more or less of it the company sold in the year."),
+    _V("margin_change", "growth", "Change of margin", "Change of the margin of this activity in percentage points."),
+    _V("capex_amount", "growth", "CapEx / investment amount", "The stated amount for this activity, with currency and year. Company totals do not count."),
+    _V("capex_pct", "growth", "CapEx share", "A stated share of capital expenditure for this activity. Never estimated."),
+    _V("opex_pct", "growth", "OpEx share", "A stated share of operating expenditure for this activity. Never estimated."),
+    _V("process", "technology", "Which process or technology", "Which process the company uses, in the words of the report."),
+    _V("main_inputs", "technology", "Main inputs it names", "Which materials, parts or energy the report names as needed."),
+    _V("parts", "technology", "Parts it makes itself", "Which of the parts in the graph the company makes itself."),
+    _V("materials", "technology", "Materials it names", "Which of the materials in the graph the report names."),
+)
+VALUE_OF = {v.key: v for v in VALUES}
+TODAY_KEYS: tuple[str, ...] = (*(f"{m}_pct" for m in METRICS), *_EVIDENCE)
+NEW_KEYS: tuple[str, ...] = (
+    "order_intake", "revenue_change_pct", "capacity_change_pct", "volume", "volume_change_pct", "margin_change",
+    "process", "main_inputs", "parts", "materials")
+SCHEMA_ORDER: tuple[str, ...] = (*TODAY_KEYS, *NEW_KEYS)  # the order of the fields of an activity
+ONLY_WITH_GRAPH = ("parts", "materials")  # an activity has them only when the graph names parts or materials for it
+
+
+@dataclass(frozen=True)
+class ActivityFacts:
+    """What the approved graph says about one activity; `arp.research` may not read the graph, so the caller passes it in."""
+
+    parts: tuple[str, ...] = ()
+    materials: tuple[str, ...] = ()
+    technologies: tuple[str, ...] = ()
+
+
+def applies(key: str, facts: ActivityFacts | None) -> bool:
+    if key == "parts":
+        return bool(facts and facts.parts)
+    if key == "materials":
+        return bool(facts and facts.materials)
+    return True
+
+
+def preset_keys(preset: str) -> set[str]:
+    return {"recommended": {v.key for v in VALUES if v.recommended}, "today": set(TODAY_KEYS), "all": set(SCHEMA_ORDER), "none": set()}[preset]
+
+
+_NEW: dict[str, tuple[str, FieldDataType, str, list[str]]] = {
+    "order_intake": ("order intake", FieldDataType.CURRENCY_AMOUNT,
+                     "Orders won in the fiscal year for this activity, with currency and fiscal year in raw_value_text; "
+                     "company-wide totals do not count.", ["order intake", "orders received", "new orders"]),
+    "revenue_change_pct": ("change of revenue", FieldDataType.PERCENTAGE,
+                           "The stated change of the revenue of this activity against the year before, negative when it fell.",
+                           ["revenue growth", "sales growth", "revenue decreased"]),
+    "capacity_change_pct": ("change of capacity", FieldDataType.PERCENTAGE,
+                            "The stated change of the capacity for this activity against the year before, negative when it fell.",
+                            ["capacity increase", "capacity expansion", "capacity reduced"]),
+    "volume": ("volume produced or sold", FieldDataType.NUMBER,
+               "The stated volume for this activity, with its unit and fiscal year in raw_value_text.",
+               ["volume", "units sold", "units produced", "shipments"]),
+    "volume_change_pct": ("change of volume", FieldDataType.PERCENTAGE,
+                          "The stated change of the volume against the year before, negative when it fell.",
+                          ["volume growth", "units sold", "shipments"]),
+    "margin_change": ("change of margin, percentage points", FieldDataType.NUMBER,
+                      "The stated change of the margin of this activity, or of the segment that is mainly this activity, in percentage points.",
+                      ["margin", "operating margin", "EBIT margin"]),
+    "process": ("process or technology used", FieldDataType.STRING,
+                "Which process or technology the company uses for this activity, in the words of the report, separated by \"; \".",
+                ["process", "technology", "production method"]),
+    "main_inputs": ("main inputs it names", FieldDataType.STRING,
+                    "Which materials, parts or energy the report names as needed for this activity, separated by \"; \".",
+                    ["raw materials", "inputs", "supply", "energy"]),
+    "parts": ("parts it makes itself", FieldDataType.STRING,
+              "Which of these the company makes itself: {names}. Separated by \"; \".", ["in-house", "manufactures", "components"]),
+    "materials": ("materials it names", FieldDataType.STRING,
+                  "Which of these the report names for this activity: {names}. Separated by \"; \".", ["raw materials", "materials", "supply"]),
+}
+_CHANGE_LIMITS = {"revenue_change_pct", "capacity_change_pct", "volume_change_pct"}  # a fall of up to 100 % and a rise above 100 %
+
+
+def _new_field(taxonomy_id: str, version: int, activity: ActivityDefinition, key: str, facts: ActivityFacts | None) -> FieldDefinition:
+    suffix, data_type, guidance, keywords = _NEW[key]
+    names = {"parts": facts.parts if facts else (), "materials": facts.materials if facts else ()}.get(key, ())
+    guidance = guidance.format(names="; ".join(names)) if "{names}" in guidance else guidance
+    if key == "process" and facts and facts.technologies:
+        guidance = f"{guidance} For example: {'; '.join(facts.technologies)}."
+    return FieldDefinition(
+        field_id=f"{taxonomy_id}_{activity.activity_id}_{key}",
+        name=f"{activity.name}: {suffix}",
+        description=f"{suffix} for: {activity.name} ({activity.in_scope_description})",
+        data_type=data_type,
+        unit="%" if data_type == FieldDataType.PERCENTAGE else None,
+        extraction_instructions=f"{_EVIDENCE_PREFIX} {guidance}",
+        required=False,
+        seed_keywords=[*activity.seed_keywords, *keywords],
+        check_config=CheckConfig(min_value=-100.0, max_value=100000.0) if key in _CHANGE_LIMITS else CheckConfig(),
+        version=version,
+    )
+
+
+def generated_field(
+    activity: ActivityDefinition, taxonomy_id: str, version: int, key: str, facts: ActivityFacts | None = None,
+) -> FieldDefinition:
+    """The field the code generates for one value of one activity."""
+    if key.endswith("_pct") and key[:-4] in METRICS:
+        return _field(taxonomy_id, version, activity, key[:-4])
+    if key in _EVIDENCE:
+        return _evidence_field(taxonomy_id, version, activity, key)
+    return _new_field(taxonomy_id, version, activity, key, facts)
+
+
+def all_fields_of(activity: ActivityDefinition, taxonomy_id: str, version: int, facts: ActivityFacts | None = None) -> list[FieldDefinition]:
+    """Every value the code can generate for the activity (parts and materials only with facts), in schema order."""
+    return [generated_field(activity, taxonomy_id, version, k, facts) for k in SCHEMA_ORDER if facts is None or applies(k, facts)]
+
+
+def generated_fields(
+    activity: ActivityDefinition, taxonomy_id: str, version: int, graph_words: list[str] | None, facts: ActivityFacts | None, keys: set[str],
+) -> list[FieldDefinition]:
+    """The fields of the keys that are on, in schema order. The graph's words widen the seed keywords as in `_activity_fields`."""
+    extra = _graph_extras(activity, graph_words or [])
+    widened = activity.model_copy(update={"seed_keywords": [*activity.seed_keywords, *extra]}) if extra else activity
+    fields = [generated_field(widened, taxonomy_id, version, k, facts) for k in SCHEMA_ORDER if k in keys and applies(k, facts)]
+    return [f.model_copy(update={"graph_keywords": extra}) for f in fields] if extra else fields
+
+
 def activity_fields(activity: ActivityDefinition, taxonomy_id: str, version: int) -> list[FieldDefinition]:
     """The schema fields generated for one activity. The theme funnel reads their names and keywords too, so a
     field added here reaches it with no funnel change."""
@@ -168,19 +337,34 @@ def _activity_fields(activity: ActivityDefinition, taxonomy: Taxonomy, graph_wor
     return [f.model_copy(update={"graph_keywords": extra}) for f in activity_field_set(widened, taxonomy.taxonomy_id, taxonomy.version)]
 
 
-def build_taxonomy_schema(taxonomy: Taxonomy, graph_words: dict[str, list[str]] | None = None) -> DataPointSchema:
+def build_taxonomy_schema(
+    taxonomy: Taxonomy, graph_words: dict[str, list[str]] | None = None, choice: SchemaChoice | None = None,
+    facts: dict[str, ActivityFacts] | None = None,
+) -> DataPointSchema:
     """Per activity, in activity order: four percentage fields, then the stage evidence fields. Pure: same version, same schema.
-    `graph_words` (activity id -> theme-graph words) widens each activity's seed keywords; the added words are `graph_keywords`."""
+    `graph_words` (activity id -> theme-graph words) widens each activity's seed keywords; the added words are `graph_keywords`.
+    With a `choice` (and the graph's `facts`), only the values that are on are built, with the new ones after the 16 of today."""
     if taxonomy.status != TaxonomyStatus.RATIFIED:
         raise ValueError(f"Taxonomy {taxonomy.taxonomy_id} v{taxonomy.version} is a draft; ratify it first.")
+    if choice is None:
+        activity_fields_ = [f for a in taxonomy.theme.activities for f in _activity_fields(a, taxonomy, graph_words)]
+    else:
+        activity_fields_ = [
+            f for a in taxonomy.theme.activities for f in generated_fields(
+                a, taxonomy.taxonomy_id, taxonomy.version, (graph_words or {}).get(a.activity_id), (facts or {}).get(a.activity_id),
+                keys_on(choice, a.activity_id))]
     return DataPointSchema(
         schema_id=schema_id_for(taxonomy.taxonomy_id, taxonomy.version),
         name=f"{taxonomy.name} v{taxonomy.version}",
         description=f"Generated from taxonomy {taxonomy.taxonomy_id} v{taxonomy.version}.",
-        fields=[
-            f for a in taxonomy.theme.activities for f in _activity_fields(a, taxonomy, graph_words)
-        ] + [k.model_copy(update={"version": taxonomy.version}) for k in taxonomy.theme.kpis],
+        fields=activity_fields_ + [k.model_copy(update={"version": taxonomy.version}) for k in taxonomy.theme.kpis],
     )
+
+
+def keys_on(choice: SchemaChoice, activity_id: str) -> set[str]:
+    """The value keys of the activity that are on: what it has for itself, else what is on for all."""
+    own = choice.activities.get(activity_id, {})
+    return {k for k in SCHEMA_ORDER if own.get(k, choice.all.get(k, False))}
 
 
 _LIFECYCLE = {"status", "version", "effective_from"}

@@ -32,6 +32,17 @@ def test_a_new_state_is_compared_with_what_is_in_use(hub):
     assert hub.client.get(f"/api/data-hub{path}/preview/P9").status_code == 404
 
 
+def test_a_preview_carries_what_it_replaces(hub):
+    hub.load(holdings_file(P1=[(SIEMENS, "Siemens", 60), (FUND, "Money fund", 40)]))
+    path = f"/states/{hub.state()['new']['state_id']}/preview"
+    shown = hub.get(f"{path}/P1")
+    assert [h["company"] for h in shown["largest"]] == ["Siemens", "Money fund"]
+    assert (shown["before"]["as_of"], shown["before"]["value_eur"], shown["before"]["positions"]) == (OLD, 100_000, 2)
+    # the sold company is there; the names and weights are those of the preview
+    assert [(h["company"], h["weight_pct"]) for h in shown["before"]["largest"]] == [("Siemens", 60), ("SAP", 40)]
+    assert hub.get(f"{path}/P2")["before"] is None  # stays as it is
+
+
 def test_a_security_stored_under_an_older_id_is_the_same_position(hub):
     """A seeded installation names securities and companies by ids of its own."""
     with transaction(hub.dsn) as s:

@@ -8,7 +8,7 @@ import asyncio
 from datetime import date
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, text
 
 import arp.research.pipeline as research_pipeline
 from arp.config import Settings, get_settings
@@ -27,7 +27,7 @@ from arp.research.company_links import MAX_PASSAGES
 from arp.research.pipeline import CompanyMatchesResult, create_theme_run, execute_theme_run
 from arp.research.wide_search import WideSearch
 from arp.schemas.common import CompanyRef, DocType, JobStatus, SourceDocument
-from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
+from arp.schemas.thematic import ActivityDefinition, FunnelRecord, ThemeDefinition
 from tests.taxonomy_schema_helpers import registered_schema
 from tests.test_company_reading import calls, standins  # noqa: F401  (fixture)
 from tests.test_theme_builder_api import ANA, at, env  # noqa: F401  (the fixture)
@@ -107,6 +107,8 @@ def test_a_run_on_max_uses_the_two_models_of_that_mode_and_nothing_else_of_it(si
     assert (max_run.model, max_run.verifier_model) == (MODES["max"].llm_model, MODES["max"].llm_verifier_model)
     assert (normal_run.params["llm_model"], normal_run.params["llm_verifier_model"]) == (get_settings().llm_model, get_settings().llm_verifier_model)
     assert {k: max_run.params[k] for k in ("passages", "search_words")} == {k: normal_run.params[k] for k in ("passages", "search_words")}
+    changed = {k for k in {*max_run.params, *normal_run.params} if max_run.params.get(k) != normal_run.params.get(k)}
+    assert changed <= {"model_choice", "llm_model", "llm_verifier_model"}  # nothing else of the mode was applied
     assert (top["settings"]["models"], usual["settings"]["models"]) == ("max", "normal")
 
 
@@ -179,6 +181,25 @@ def test_the_cost_of_a_company_is_the_average_of_the_last_finished_runs_that_rea
     assert plan(six)["cost_per_company_usd"] == pytest.approx(0.3)
 
 
+def test_only_the_last_five_finished_runs_set_the_cost_and_a_stopped_run_does_not(six):  # AC-19
+    def run(cost: float, done: int, status: JobStatus = JobStatus.COMPLETED) -> None:
+        made = JobManager(six.runs).create_run("theme", {"model_choice": "normal", "whole_report": False, "search": "narrow"}, done)
+        made.estimated_cost_usd, made.completed_count, made.status = cost, done, status
+        six.runs.save_manifest(made)
+
+    run(100.0, 1)  # the sixth finished run counts back: too old
+    for _ in range(5):
+        run(1.0, 1)
+    run(50.0, 1, JobStatus.CANCELLED)  # stopped: its companies are not all there
+    assert plan(six)["cost_per_company_usd"] == pytest.approx(1.0)
+
+
+def test_the_dialog_offers_the_limit_of_the_newest_run_also_when_that_run_had_none(six):
+    choose(six)
+    start(six, ["A"])
+    assert plan(six)["cost_limit_usd"] is None  # not the default of 25
+
+
 # --- stopping for cost and going on ----------------------------------------------------------------------------------------------------------
 
 
@@ -231,6 +252,18 @@ def test_a_finished_run_cannot_be_continued(six):  # AC-26
     assert six.call("POST", f"{at(six.state)}/run/continue", {"cost_limit_usd": 25}, 409)["detail"] == "There is no stopped run to continue."
 
 
+def test_a_failed_run_goes_on_and_its_new_job_resumes_the_run_it_does_not_start_it_again(six):
+    choose(six)
+    run_id = start(six, ["A", "B"])["run_id"]
+    cancel_queued(six.dsn, run_id)
+    JobManager(six.runs).finish_run(run_id, error="The model did not answer.")
+    assert six.call("GET", f"{at(six.state)}/run")["state"] == "failed"
+    assert six.call("POST", f"{at(six.state)}/run/continue", None, 200)["state"] == "running"
+    with get_engine(six.dsn).begin() as conn:
+        modes = conn.execute(text("SELECT params->>'mode' FROM jobs WHERE run_id = :run_id AND status = 'queued'"), {"run_id": run_id}).scalars().all()
+    assert modes == ["resume"]
+
+
 THEME = ThemeDefinition(name="Electrolysers", description="", activities=[ActivityDefinition(
     activity_id="a1", name="Electrolyser makers", in_scope_description="Builds electrolysers.", out_of_scope_description="Sells shoes.",
     seed_keywords=["electrolyser"])])
@@ -265,6 +298,18 @@ async def test_a_run_whose_finished_companies_cost_its_limit_reads_no_more_and_a
     assert (costly.read, done.status, "stop_reason" in done.params) == (["c1", "c2", "c3"], JobStatus.COMPLETED, False)  # c1 was not read again
 
 
+@pytest.mark.parametrize(("limit", "read", "status"), [(3.5, ["c1", "c2", "c3"], JobStatus.COMPLETED), (2.4, ["c1", "c2"], JobStatus.CANCELLED)])
+async def test_each_finished_company_counts_once_and_the_company_that_reaches_the_limit_is_the_last_one_read(pg, tmp_path, monkeypatch, limit, read, status):  # AC-23
+    costly = _Costly()
+    monkeypatch.setattr(research_pipeline, "_match_company", costly)
+    settings = Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache", max_concurrent_llm_calls=1)
+    store = RunStore(pg, settings.runs_dir)
+    run_id = create_theme_run(THEME, THREE, settings, store, extraction_schema=registered_schema(*THEME.activities), cost_limit_usd=limit)
+    llm = object()
+    await resume_run(run_id, llm=llm, verifier_llm=llm, registry=None, settings=settings, run_store=store)
+    assert (costly.read, store.load_manifest(run_id).status) == (read, status)
+
+
 # --- the list of runs --------------------------------------------------------------------------------------------------------------------
 
 
@@ -275,8 +320,8 @@ def test_the_list_of_runs_is_newest_first_with_what_each_cost_and_read(six):  # 
             "adjudicator_rationale": "r", "flagged_for_review": False, "evidence_status": status}]})
 
     choose(six, search_words=False)
-    older = start(six, ["A", "B", "C"], cost_limit_usd=4)["run_id"]
-    for company, status in (("A", "selected"), ("B", "no_search_word"), ("C", "no_search_word")):
+    older = start(six, ["A", "B", "C", "D", "E"], cost_limit_usd=4)["run_id"]
+    for company, status in (("A", "selected"), ("B", "no_search_word"), ("C", "screened_out"), ("D", "known_only"), ("E", "no_matching_chunks")):  # only "selected" was read
         result(older, company, status)
     end(six, older)
     choose(six)
@@ -286,7 +331,7 @@ def test_the_list_of_runs_is_newest_first_with_what_each_cost_and_read(six):  # 
     end(six, newer)
     rows = six.call("GET", f"{at(six.state)}/runs")
     assert [(r["run_id"], r["search"], r["models"], r["state"], r["companies"], r["read"], r["cost_limit_usd"]) for r in rows] == [
-        (newer, "narrow", "normal", "finished", 5, 3, None), (older, "every", "normal", "finished", 3, 1, 4)]
+        (newer, "narrow", "normal", "finished", 5, 3, None), (older, "every", "normal", "finished", 5, 1, 4)]
     assert {r["started_by"] for r in rows} == {ANA.name} and all(r["schema_version"] == 1 and r["cost_usd"] == 0 for r in rows)
 
 
@@ -465,8 +510,6 @@ def test_the_newest_report_of_a_company_is_the_whole_report(standins, run_store)
 
 
 async def test_a_repeated_run_scores_only_the_pairs_the_small_models_have_not_scored(pg, tmp_path, monkeypatch):  # AC-28
-    from arp.schemas.thematic import FunnelRecord
-
     seen: list[tuple[str, bool]] = []
 
     async def match(company, theme, *, wide, **_kwargs):
@@ -486,3 +529,42 @@ async def test_a_repeated_run_scores_only_the_pairs_the_small_models_have_not_sc
     llm = object()
     await resume_run(again, llm=llm, verifier_llm=llm, registry=None, settings=settings, run_store=store)
     assert sorted(seen) == [("c1", True), ("c2", False)]  # c1 keeps its score; c2 had none, so the small models score it
+
+
+def mixed_report() -> str:
+    """Two passages name the activity by its one plain word; many others hold the words of the longer search words more often."""
+    def part(i: int) -> str:
+        if i in (120, 250):
+            return f"Part {i:03d}. Our subsidiary sold one electrolyser {i} to a utility. " + "Notes on the year and other matters. " * 40
+        if i % 3 == 0:
+            return f"Part {i:03d}. Hydrogen production plant with membrane coating line at site {i}. " + "The hydrogen plant uses a membrane line for production and coating. " * 12
+        return f"Part {i:03d}. " + "Filler about the board and the audit of the accounts. " * 15
+
+    return "\n\n".join(part(i) for i in range(300))
+
+
+def test_the_type_of_link_gets_the_same_passages_with_the_whole_report_as_without(standins, run_store, monkeypatch):  # AC-15
+    standins[1]("CompanyLinksDraft", {"links": []})
+    words = THEME.activities[0].model_copy(update={"seed_keywords": ["electrolyser", "hydrogen production plant", "membrane coating line"]})
+    monkeypatch.setitem(globals(), "THEME", THEME.model_copy(update={"activities": [words]}))
+    for whole in (False, True):
+        run_theme(standins, run_store, _Report(mixed_report()), whole=whole, link_types=True)
+    today, with_whole = (c["prompt"].split("Passages:")[1] for c in calls(standins[2], "CompanyLinksDraft"))
+    assert "Part 120." in today and with_whole == today
+
+
+def test_the_small_models_score_the_selected_passages_of_a_whole_report_too(standins, run_store, monkeypatch):
+    scored: list[int] = []
+
+    def score(passages, *_args):
+        scored.append(len(passages))
+        return FunnelRecord(passed=False, rerank_max=0.1, entail_positive=0.1, best_passage="p", best_doc_id="d", passages_scored=len(passages), thresholds={})
+
+    monkeypatch.setattr(match_graph, "score_passages", score)
+    company = [CompanyRef(company_id="x", name="X Co")]
+    run_id = create_theme_run(THEME, company, standins[0], run_store, wide=WideSearch(whole_report=True, small_models=True))
+    llm = build_llm_client(standins[0])
+    asyncio.run(execute_theme_run(run_id, THEME, company, llm=llm, verifier_llm=llm, registry=_Report(paragraphs(100)), settings=standins[0], run_store=run_store))
+    [match] = run_store.read_results(run_id)[0]["company_matches"]
+    assert scored == [standins[0].evidence_max_chunks]
+    assert (match["evidence_status"], match["evidence"]) == ("screened_out", [])

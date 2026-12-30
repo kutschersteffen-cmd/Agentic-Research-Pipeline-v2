@@ -24690,6 +24690,20 @@
     "title": "SavedNameIn",
     "type": "object"
    },
+   "SchemaDraftDiscard": {
+    "additionalProperties": false,
+    "properties": {
+     "choice_version": {
+      "title": "Choice Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "choice_version"
+    ],
+    "title": "SchemaDraftDiscard",
+    "type": "object"
+   },
    "SendBackIn": {
     "additionalProperties": false,
     "properties": {
@@ -31663,6 +31677,29 @@
     ],
     "title": "SourceKind",
     "type": "string"
+   },
+   "CopiedFrom": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "schema_id",
+     "version",
+     "name"
+    ],
+    "title": "CopiedFrom",
+    "type": "object"
    },
    "Body": {
     "additionalProperties": false,
@@ -47716,6 +47753,44 @@
     "title": "PortfolioChange",
     "type": "object"
    },
+   "PortfolioFigures": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "largest": {
+      "items": {
+       "$ref": "#/components/schemas/LargestHolding"
+      },
+      "title": "Largest",
+      "type": "array"
+     },
+     "positions": {
+      "title": "Positions",
+      "type": "integer"
+     },
+     "value_eur": {
+      "title": "Value Eur",
+      "type": "number"
+     }
+    },
+    "required": [
+     "as_of",
+     "value_eur",
+     "positions",
+     "largest"
+    ],
+    "title": "PortfolioFigures",
+    "type": "object"
+   },
    "PositionCounts": {
     "properties": {
      "changed": {
@@ -48223,6 +48298,16 @@
       ],
       "title": "As Of"
      },
+     "before": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PortfolioFigures"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "largest": {
       "items": {
        "$ref": "#/components/schemas/LargestHolding"
@@ -48248,12 +48333,12 @@
      }
     },
     "required": [
-     "portfolio_id",
-     "name",
      "as_of",
      "value_eur",
      "positions",
-     "largest"
+     "largest",
+     "portfolio_id",
+     "name"
     ],
     "title": "StatePortfolio",
     "type": "object"
@@ -52299,6 +52384,9 @@
        }
       ]
      },
+     "schema": {
+      "$ref": "#/components/schemas/SchemaSummary"
+     },
      "signal_id": {
       "anyOf": [
        {
@@ -53808,6 +53896,497 @@
      "saved_by"
     ],
     "title": "ThemeStudy",
+    "type": "object"
+   },
+   "DraftActivity": {
+    "properties": {
+     "activity_id": {
+      "title": "Activity Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/DraftValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "activity_id",
+     "name",
+     "values"
+    ],
+    "title": "DraftActivity",
+    "type": "object"
+   },
+   "DraftApproved": {
+    "properties": {
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "released_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released By"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "released_by",
+     "released_at"
+    ],
+    "title": "DraftApproved",
+    "type": "object"
+   },
+   "DraftForAll": {
+    "properties": {
+     "differs": {
+      "title": "Differs",
+      "type": "integer"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "on",
+     "differs"
+    ],
+    "title": "DraftForAll",
+    "type": "object"
+   },
+   "DraftGroup": {
+    "properties": {
+     "activities": {
+      "items": {
+       "$ref": "#/components/schemas/DraftActivity"
+      },
+      "title": "Activities",
+      "type": "array"
+     },
+     "for_all": {
+      "items": {
+       "$ref": "#/components/schemas/DraftForAll"
+      },
+      "title": "For All",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "values": {
+      "description": "Group `copied` only: the values of the schema they are taken from.",
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "question",
+     "for_all",
+     "activities"
+    ],
+    "title": "DraftGroup",
+    "type": "object"
+   },
+   "DraftOwn": {
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     },
+     "rules": {
+      "title": "Rules",
+      "type": "integer"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "type",
+     "on",
+     "rules"
+    ],
+    "title": "DraftOwn",
+    "type": "object"
+   },
+   "DraftValue": {
+    "properties": {
+     "changed_here": {
+      "title": "Changed Here",
+      "type": "boolean"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "meaning": {
+      "title": "Meaning",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     },
+     "only_here": {
+      "title": "Only Here",
+      "type": "boolean"
+     },
+     "rules": {
+      "title": "Rules",
+      "type": "integer"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "field_id",
+     "key",
+     "name",
+     "type",
+     "meaning",
+     "on",
+     "changed_here",
+     "only_here",
+     "rules"
+    ],
+    "title": "DraftValue",
+    "type": "object"
+   },
+   "SchemaDraftChange": {
+    "additionalProperties": false,
+    "properties": {
+     "activity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activity"
+     },
+     "all": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "boolean"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "All"
+     },
+     "base": {
+      "$ref": "#/components/schemas/DataPointSchema"
+     },
+     "choice_version": {
+      "title": "Choice Version",
+      "type": "integer"
+     },
+     "preset": {
+      "anyOf": [
+       {
+        "enum": [
+         "recommended",
+         "today",
+         "all",
+         "none"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preset"
+     },
+     "reset": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reset"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "enum": [
+         "graph",
+         "schema"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "values": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "boolean"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Values"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "base",
+     "choice_version"
+    ],
+    "title": "SchemaDraftChange",
+    "type": "object"
+   },
+   "SchemaDraftView": {
+    "properties": {
+     "approved": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftApproved"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "choice_version": {
+      "title": "Choice Version",
+      "type": "integer"
+     },
+     "copied_from": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CopiedFrom"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/DraftGroup"
+      },
+      "title": "Groups",
+      "type": "array"
+     },
+     "other": {
+      "items": {
+       "$ref": "#/components/schemas/DraftOwn"
+      },
+      "title": "Other",
+      "type": "array"
+     },
+     "own": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/DraftOwn"
+       },
+       "type": "array"
+      },
+      "title": "Own",
+      "type": "object"
+     },
+     "preset": {
+      "anyOf": [
+       {
+        "enum": [
+         "recommended",
+         "today",
+         "all",
+         "none"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preset"
+     },
+     "schema": {
+      "$ref": "#/components/schemas/DataPointSchema"
+     },
+     "source": {
+      "enum": [
+       "graph",
+       "schema"
+      ],
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "schema",
+     "choice_version",
+     "approved",
+     "source",
+     "copied_from",
+     "preset",
+     "groups",
+     "own",
+     "other"
+    ],
+    "title": "SchemaDraftView",
+    "type": "object"
+   },
+   "SchemaSummary": {
+    "description": "Where the schema of a theme stands, on `ThemeState`.",
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "approved_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved Version"
+     },
+     "draft_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Draft Version"
+     }
+    },
+    "title": "SchemaSummary",
     "type": "object"
    },
    "StageCompany": {
@@ -137203,7 +137782,7 @@
   },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/approve": {
    "post": {
-    "description": "Approves the theme, then generates and releases its schema.",
+    "description": "Approves the theme, then saves its schema as a draft; an approver releases it on the Theme Machine.",
     "operationId": "approve_api_theme_builder_themes__taxonomy_id___version__approve_post",
     "parameters": [
      {
@@ -139072,6 +139651,180 @@
      }
     },
     "summary": "Build Schema",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft": {
+   "get": {
+    "description": "The newest schema of the theme in four groups of values, with what is on for all activities and for each one.",
+    "operationId": "get_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SchemaDraftView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Schema Draft",
+    "tags": [
+     "theme-builder"
+    ]
+   },
+   "put": {
+    "description": "One change to the draft, saved at once: a preset, values for all activities, values or a reset for one, or the source.",
+    "operationId": "change_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SchemaDraftChange"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SchemaDraftView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Schema Draft",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/discard": {
+   "post": {
+    "description": "Goes back to the newest approved version of the schema.",
+    "operationId": "discard_schema_draft_api_theme_builder_themes__taxonomy_id___version__schema_draft_discard_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SchemaDraftDiscard"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SchemaDraftView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discard Schema Draft",
     "tags": [
      "theme-builder"
     ]

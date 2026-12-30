@@ -12,6 +12,7 @@ from arp.config import Settings
 from arp.db.company_universe import with_registry_ids
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
+from arp.db.schema_choice import choice_of_schema
 from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.base import filed_by_day
@@ -259,9 +260,7 @@ async def _match_company(
         usages.extend(risk_usages)
     links = None
     if link_types and theme.kind == "activity" and not screening and any(m.evidence_status == "selected" for m in matches):
-        links, link_usages = await read_links(
-            theme, company.name, documents, matches, llm=llm, settings=settings.model_copy(update={"evidence_max_chunks": passages}) if passages else settings,
-            whole_report=bool(wide and wide.whole_report))
+        links, link_usages = await read_links(theme, company.name, documents, matches, llm=llm, settings=settings)
         usages.extend(link_usages)
     reading = None
     if company_reading and theme.kind == "activity" and not screening:
@@ -533,7 +532,8 @@ async def execute_theme_run(
         schema = SchemaRegistry(settings.postgres_dsn).get(params["extraction_schema_id"], params["extraction_schema_version"])
 
     # Build once per activity, not once per issuer and screening phase.
-    search_plans = {a.activity_id: funnel_query(theme, a, schema) for a in theme.activities} if schema else None
+    choice = choice_of_schema(settings.postgres_dsn, schema.schema_id, schema.version) if schema else None  # what the theme's schema was built with
+    search_plans = {a.activity_id: funnel_query(theme, a, schema, choice) for a in theme.activities} if schema else None
 
     wide = WideSearch.from_params(params) if "can_find" in params else None
     if wide is not None and "meaning" in (*wide.can_find, *wide.must_match):  # before the first company: the ranks need all of them

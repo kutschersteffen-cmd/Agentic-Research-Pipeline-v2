@@ -13,6 +13,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.discovery.site_finder import build_web_search_client
 from arp.domains.rd_lab import public as rd_lab
+from arp.domains.rd_lab.theme_builder import schema_draft
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.activity_generator import build_theme, build_theme_industry_anchored
@@ -234,6 +235,8 @@ def generate_taxonomy_schema(
     With `graph_terms`, each activity's search words also get the approved theme graph's words."""
     taxonomy = _ratified_version(store, taxonomy_id, version)
     registry = SchemaRegistry(settings.postgres_dsn)
+    if (rebuilt := schema_draft.rebuild(schema_draft.Theme(taxonomy), registry)) is not None:  # a theme whose values were chosen in Theme Lab
+        return rebuilt
     if not graph_terms:
         return registry.save(build_taxonomy_schema(taxonomy))
     built = build_taxonomy_schema(taxonomy, rd_lab.graph_words(taxonomy))

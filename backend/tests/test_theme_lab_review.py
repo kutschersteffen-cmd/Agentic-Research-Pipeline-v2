@@ -531,3 +531,17 @@ def test_the_cancel_of_a_second_review_puts_back_the_list_the_first_one_approved
     review.review = start(review, name="Q2 2027")
     review.call("POST", f"{at(review.state)}/reviews/{review.review['review_id']}/cancel")
     assert levels(review) == approved and approved["B"] == ("Medium", False)
+
+
+def test_a_setting_that_came_later_is_no_change_of_the_settings(review):
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    approve_list(review)
+
+    def without_the_later_ones(doc) -> None:
+        run = doc.approved[-1].settings["run"]
+        doc.approved[-1].settings = {**doc.approved[-1].settings, "run": {k: v for k, v in run.items() if k not in ("find_in", "near_words", "models", "whole_report")}}
+
+    ReviewStore(review.dsn).change(review.state["taxonomy_id"], without_the_later_ones)
+    review.review = start(review, name="Q2 2027")
+    new_run(review, {"B": "High"})
+    assert shown(review)["B"]["causes"] == ["same_report"]
