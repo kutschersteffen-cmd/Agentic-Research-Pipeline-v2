@@ -105,11 +105,11 @@ it("AC-45: a row without a company keeps the space of the tile", () => {
 });
 
 it("AC-51: an answer by company shows the logo of each company, or its initials", async () => {
-  const row = (company_id: string | null, company_name: string) => ({ company_id, company_name, upload_id: null, status: "no_company" }) as unknown as DeskRow;
-  const { container } = show(<AnswerTable rows={[row("c1", "Alpha Energy AG"), row("none", "Gamma plc"), row(null, "Beta Corp")]} sources={[]} picked={null} onPick={vi.fn()} onRetry={vi.fn()} onReport={vi.fn()} />);
+  const row = (company_id: string | null, company_name: string, upload_id: number | null = null) => ({ company_id, company_name, upload_id, status: "no_company" }) as unknown as DeskRow;
+  const { container } = show(<AnswerTable rows={[row("c1", "Alpha Energy AG"), row("none", "Gamma plc"), row(null, "Beta Corp", 1), row(null, "3 companies")]} sources={[]} picked={null} onPick={vi.fn()} onRetry={vi.fn()} onReport={vi.fn()} />);
   await scroll(true);
   expect(tiles().map((t) => [t.textContent, !!t.querySelector("img")])).toEqual([["", true], ["G", false], ["B", false]]);
-  expect([...container.querySelectorAll("tbody .desk-name")].map((n) => n.textContent)).toEqual(["Alpha Energy AG", "Gamma plc", "Beta Corp"]);
+  expect([...container.querySelectorAll("tbody .desk-name")].map((n) => n.textContent)).toEqual(["Alpha Energy AG", "Gamma plc", "Beta Corp", "3 companies"]);
 });
 
 /** Each tile with the name beside it: does it show a logo? */

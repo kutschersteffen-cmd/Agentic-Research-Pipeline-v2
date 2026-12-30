@@ -16,11 +16,13 @@ export function AnswerTable({ rows, sources, picked, onPick, onRetry, onReport }
       <tbody>
         {rows.map((r, i) => {
           const opens = CAN_OPEN.has(r.status) && r.sentences !== undefined;
+          const name = opens
+            ? <button type="button" className="desk-name" onClick={(e) => { e.stopPropagation(); onPick(i); }}>{r.company_name}</button>
+            : <span className="desk-name">{r.company_name}</span>;
           return (
             <tr key={`${r.company_id}-${r.upload_id}`} aria-selected={i === picked} data-opens={opens || undefined} onClick={opens ? () => onPick(i) : undefined}>
-              <td><CompanyCell company={r.company_id} name={r.company_name}>{opens
-                ? <button type="button" className="desk-name" onClick={(e) => { e.stopPropagation(); onPick(i); }}>{r.company_name}</button>
-                : <span className="desk-name">{r.company_name}</span>}</CompanyCell></td>
+              {/* An answer from before the Desk answered per company can stand for several: "3 companies" has no logo. */}
+              <td>{r.company_id || r.upload_id ? <CompanyCell company={r.company_id} name={r.company_name}>{name}</CompanyCell> : name}</td>
               <td data-status={r.status}>
                 {r.status === "answered" ? <span className="desk-two" title={r.answer ?? undefined}>{r.answer}</span> : <span>{ROW_TEXT[r.status]}</span>}
                 {(r.status === "failed" || r.status === "unreadable") && <button type="button" className="secondary" onClick={onRetry}><Icon name="Refresh" />Try again</button>}

@@ -137,6 +137,13 @@
   }
 }
 
+/* Short facts stay on one line; the company's name takes the lines it needs. */
+@media (min-width: 601px) and (max-width: 1200px) {
+  .ag-pd-main .aprj table.plain-table.ath-table:not(.ath-changes) :is(td:not(.aprj-cell), thead th) {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 600px) {
   .ag-pd-main .aprj table.plain-table.ath-table :is(th, th[scope="row"], td) {
     padding-inline: 0 10px;
