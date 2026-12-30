@@ -22,7 +22,8 @@ CHEAPER = 0.8  # as good, at no more than this share of the cost
 LABELS = {"parser": "PDF reader", "search": "search", "reranker": "reranker", "model": "extractor model", "verifier_model": "verifier model",
           "adjudicator_model": "adjudicator model", "reading": "reading", "pages_per_field": "pages per field", "mode": "quality",
           "passages_per_field": "passages per field", "rerank_candidates": "passages to rerank", "ocr": "text recognition",
-          "batch_size": "fields per call", "read_together": "fields read together", "fields_per_call": "most fields per call"}
+          "batch_size": "fields per call", "read_together": "fields read together", "fields_per_call": "most fields per call",
+          "second_model": "second model", "quote_match": "quote match", "tagged_first": "tagged values first", "vision_model": "page image model"}
 
 
 class Tried(BaseModel):

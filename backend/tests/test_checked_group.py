@@ -130,3 +130,25 @@ def test_an_extraction_profile_sets_both():
     assert (unset.checked_read_together, unset.checked_fields_per_call) == (None, None)
     chosen = step_overrides(standard_settings().model_copy(update={"reading": "checked", "read_together": "all", "fields_per_call": 10}))
     assert (chosen.evidence_reading, chosen.checked_read_together, chosen.checked_fields_per_call) == ("checked", "all", 10)
+
+
+def test_a_profile_holds_every_extraction_setting_that_is_not_in_the_schema():
+    from arp.argus.profiles import standard_settings, step_overrides
+    from arp.run_review.facts import recorded_settings
+
+    chosen = {"second_model": False, "quote_match": 0.8, "tagged_first": False, "vision_model": "gemini-4-neon"}
+    profile = standard_settings().model_copy(update=chosen)
+    steps = step_overrides(profile)
+    assert (steps.second_model, steps.grounding_fuzzy_threshold, steps.xbrl_facts_enabled, steps.vision_model) == (False, 0.8, False, "gemini-4-neon")
+    read_back = recorded_settings({"settings": steps.model_dump(exclude_none=True)}, standard_settings())
+    assert {k: getattr(read_back, k) for k in chosen} == chosen
+
+
+def test_without_a_second_model_the_extractor_may_be_the_verifier_model():
+    from arp.argus.profiles import ProfileSettings, standard_settings
+
+    same = {**standard_settings().model_dump(), "model": "gemini-helium"}
+    with pytest.raises(ValidationError, match="must differ"):
+        ProfileSettings(**same)
+    ProfileSettings(**{**same, "second_model": False})
+    ProfileSettings(**{**same, "reading": "checked"})

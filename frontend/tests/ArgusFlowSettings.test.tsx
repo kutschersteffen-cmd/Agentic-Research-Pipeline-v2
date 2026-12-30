@@ -11,7 +11,7 @@ HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { t
 
 const base: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25,
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null,
-  read_together: null, fields_per_call: null };
+  read_together: null, fields_per_call: null, second_model: null, quote_match: null, tagged_first: null, vision_model: null };
 const PROFILES: ArgusProfile[] = [
   { name: "Standard", default: true, settings: base },
   { name: "Quick", default: false, settings: { ...base, mode: "cheap", passages_per_field: 3 } },
@@ -35,7 +35,7 @@ describe("Settings of an extraction", () => {
     settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, ...overrides }, ...settings },
   }) as unknown as ArgusFlow;
   const FAST = { name: "Fast (CPU)", settings: { ...base, parser: "hybrid" as const } };
-  const APP = { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30, reading: "passages", pages_per_field: 6, read_together: "groups", fields_per_call: 30 };
+  const APP = { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30, reading: "passages", pages_per_field: 6, read_together: "groups", fields_per_call: 30, second_model: null, quote_match: 0.92, tagged_first: true, vision_model: "gemini-helium" };
   function setup(f: ArgusFlow, profiles = PROFILES, role = "analyst") {
     vi.spyOn(api, "listArgusProfiles").mockResolvedValue(profiles);
     vi.spyOn(api, "listArgusProfileTemplates").mockResolvedValue([FAST]);
@@ -100,6 +100,19 @@ describe("Settings of an extraction", () => {
     fireEvent.change(screen.getByLabelText("Fields per call, at most"), { target: { value: "20" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ reading: "checked", fields_per_call: 20 }) }) });
+  });
+
+  it("a second model is off once the model reads what code checked, and its models are then no choice", async () => {
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
+    const act = setup(flow({}, { reading: "checked" }));
+    const second = (await screen.findByLabelText("Second model checks")) as HTMLSelectElement;
+    await waitFor(() => expect([...second.options].map((o) => o.text)).toEqual(["Off (default)", "On"]));
+    expect(screen.queryByLabelText("Verifier model")).toBeNull();
+    fireEvent.change(second, { target: { value: "on" } });
+    fireEvent.change(screen.getByLabelText("Tagged SEC values first"), { target: { value: "off" } });
+    for (const [save] of act.mock.calls) await save();
+    expect(patch).toHaveBeenNthCalledWith(1, "f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ second_model: true }) }) });
+    expect(patch).toHaveBeenNthCalledWith(2, "f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ tagged_first: false }) }) });
   });
 
   it("one field per call needs no number of fields", async () => {

@@ -26098,6 +26098,8 @@ export interface components {
              * @enum {string}
              */
             parser: "docling" | "hybrid" | "text";
+            /** Quote Match */
+            quote_match: number;
             /**
              * Read Together
              * @enum {string}
@@ -26120,8 +26122,14 @@ export interface components {
              * @enum {string}
              */
             search: "words" | "words_and_meaning";
+            /** Second Model */
+            second_model: boolean | null;
+            /** Tagged First */
+            tagged_first: boolean;
             /** Verifier Model */
             verifier_model: string;
+            /** Vision Model */
+            vision_model: string;
         };
         /** Profile */
         Profile: {
@@ -26170,6 +26178,8 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Quote Match */
+            quote_match?: number | null;
             /** Read Together */
             read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
@@ -26180,10 +26190,16 @@ export interface components {
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
+            /** Second Model */
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
+            /** Tagged First */
+            tagged_first?: boolean | null;
             /** Verifier Model */
             verifier_model?: string | null;
+            /** Vision Model */
+            vision_model?: string | null;
         };
         /** ProfileSettings */
         ProfileSettings: {
@@ -26213,6 +26229,8 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field: number;
+            /** Quote Match */
+            quote_match?: number | null;
             /** Read Together */
             read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
@@ -26223,10 +26241,16 @@ export interface components {
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
+            /** Second Model */
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score: number;
+            /** Tagged First */
+            tagged_first?: boolean | null;
             /** Verifier Model */
             verifier_model?: string | null;
+            /** Vision Model */
+            vision_model?: string | null;
         };
         /** ProfileTemplate */
         ProfileTemplate: {
@@ -30905,6 +30929,8 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Quote Match */
+            quote_match?: number | null;
             /** Read Together */
             read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
@@ -30915,10 +30941,16 @@ export interface components {
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
+            /** Second Model */
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
+            /** Tagged First */
+            tagged_first?: boolean | null;
             /** Verifier Model */
             verifier_model?: string | null;
+            /** Vision Model */
+            vision_model?: string | null;
         };
         /** ProjectSetup */
         ProjectSetup: {

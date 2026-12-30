@@ -47,6 +47,10 @@ class ProfileSettings(BaseModel):
     adjudicator_model: ModelName | None = None
     read_together: ReadTogether | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
+    second_model: bool | None = None
+    quote_match: float | None = Field(default=None, ge=0.5, le=1)
+    tagged_first: bool | None = None
+    vision_model: ModelName | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> ProfileSettings:
@@ -75,6 +79,10 @@ class ProfileOverrides(BaseModel):
     adjudicator_model: ModelName | None = None
     read_together: ReadTogether | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
+    second_model: bool | None = None
+    quote_match: float | None = Field(default=None, ge=0.5, le=1)
+    tagged_first: bool | None = None
+    vision_model: ModelName | None = None
 
 
 class ProjectParams(BaseModel):
@@ -113,7 +121,7 @@ class Profile(BaseModel):
 
 def check_models(s: ProfileSettings | ProfileOverrides) -> ProfileSettings | ProfileOverrides:
     """Every model the settings name is a fixed version."""
-    refuse_latest((s.model, s.verifier_model, s.adjudicator_model))
+    refuse_latest((s.model, s.verifier_model, s.adjudicator_model, s.vision_model))
     return s
 
 
@@ -144,6 +152,10 @@ class AppSettings(BaseModel):
     pages_per_field: int
     read_together: ReadTogether
     fields_per_call: int
+    second_model: bool | None  # null: on, but off when the model reads what code checked
+    quote_match: float
+    tagged_first: bool
+    vision_model: str
 
 
 class ProfileList(BaseModel):
@@ -159,7 +171,9 @@ def app_settings(settings: Settings, mode: str) -> AppSettings:
         reranker=resolve_rerank_model(s.rerank_model) if reranks else "off", rerank_candidates=s.evidence_rerank_top,
         model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
         reading=s.evidence_reading, pages_per_field=s.evidence_max_pages,
-        read_together=s.checked_read_together, fields_per_call=s.checked_fields_per_call)
+        read_together=s.checked_read_together, fields_per_call=s.checked_fields_per_call,
+        second_model=s.second_model, quote_match=s.grounding_fuzzy_threshold, tagged_first=s.xbrl_facts_enabled,
+        vision_model=s.vision_model or s.llm_verifier_model)
 
 
 class ProfileTemplate(BaseModel):
@@ -179,7 +193,10 @@ def _answering(model: str) -> str:
 
 
 def check_extractor(s: ProfileSettings) -> None:
-    """The extractor and the verifier must be different models, so they do not share blind spots (see MODES)."""
+    """The extractor and the verifier must be different models, so they do not share blind spots (see MODES).
+    Nothing to compare where the profile runs no second model."""
+    if not (s.reading != "checked" if s.second_model is None else s.second_model):
+        return
     verifier = MODES[s.mode].llm_verifier_model
     if s.verifier_model:
         if _answering(s.model or MODES[s.mode].llm_model) == _answering(s.verifier_model):
@@ -321,7 +338,9 @@ def _key_overrides(s: ProfileSettings) -> dict:
     body: dict = {"pdf_parser": s.parser, "evidence_rerank_top": s.rerank_candidates,
                   "evidence_reading": s.reading, "evidence_max_pages": s.pages_per_field,
                   "checked_read_together": s.read_together, "checked_fields_per_call": s.fields_per_call,
-                  "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model}
+                  "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model,
+                  "second_model": s.second_model, "grounding_fuzzy_threshold": s.quote_match, "xbrl_facts_enabled": s.tagged_first,
+                  "vision_model": s.vision_model}
     if s.reranker not in (None, "off"):
         body |= {"evidence_profile": "rerank", "rerank_model": s.reranker}
     elif s.reranker == "off":

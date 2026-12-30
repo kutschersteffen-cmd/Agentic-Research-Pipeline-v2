@@ -198,6 +198,8 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "cost_limit_usd", label: "Cost limit", kind: "number", min: 0.01, max: 100000, step: 1 },
   { key: "parser", label: "PDF reader", kind: "choice", choices: PARSERS },
   { key: "ocr", label: "Read scanned pages (OCR)", kind: "choice", choices: OCR },
+  { key: "vision_model", label: "Page image model", kind: "text" },
+  { key: "tagged_first", label: "Tagged SEC values first", kind: "flag" },
   { key: "model", label: "Extractor model", kind: "text" },
   { key: "search", label: "Search", kind: "choice", choices: SEARCHES },
   { key: "reranker", label: "Reranker", kind: "choice", choices: RERANKERS },
@@ -208,8 +210,10 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "batch_size", label: "Fields per call", kind: "number", min: 0, max: 20, step: 1 },
   { key: "read_together", label: "Checked fields read together", kind: "choice", choices: READ_TOGETHER },
   { key: "fields_per_call", label: "Checked fields per call, at most", kind: "number", min: 2, max: 40, step: 1 },
+  { key: "second_model", label: "Second model checks", kind: "flag" },
   { key: "verifier_model", label: "Verifier model", kind: "text" },
   { key: "adjudicator_model", label: "Adjudicator model", kind: "text" },
+  { key: "quote_match", label: "Quote match, at least", kind: "number", min: 0.5, max: 1, step: 0.01 },
   { key: "send_below_score", label: "Send to review below score", kind: "number", min: 0, max: 1, step: 0.05 },
 ];
 

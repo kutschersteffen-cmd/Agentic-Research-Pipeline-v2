@@ -26698,6 +26698,10 @@
       "title": "Parser",
       "type": "string"
      },
+     "quote_match": {
+      "title": "Quote Match",
+      "type": "number"
+     },
      "read_together": {
       "enum": [
        "groups",
@@ -26738,8 +26742,27 @@
       "title": "Search",
       "type": "string"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
+     "tagged_first": {
+      "title": "Tagged First",
+      "type": "boolean"
+     },
      "verifier_model": {
       "title": "Verifier Model",
+      "type": "string"
+     },
+     "vision_model": {
+      "title": "Vision Model",
       "type": "string"
      }
     },
@@ -26754,7 +26777,11 @@
      "reading",
      "pages_per_field",
      "read_together",
-     "fields_per_call"
+     "fields_per_call",
+     "second_model",
+     "quote_match",
+     "tagged_first",
+     "vision_model"
     ],
     "title": "AppSettings",
     "type": "object"
@@ -26956,6 +26983,19 @@
       ],
       "title": "Passages Per Field"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
      "read_together": {
       "anyOf": [
        {
@@ -27033,6 +27073,17 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "anyOf": [
        {
@@ -27046,6 +27097,17 @@
       ],
       "title": "Send Below Score"
      },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
+     },
      "verifier_model": {
       "anyOf": [
        {
@@ -27058,6 +27120,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "title": "ProfileOverrides",
@@ -27166,6 +27241,19 @@
       "title": "Passages Per Field",
       "type": "integer"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
      "read_together": {
       "anyOf": [
        {
@@ -27243,11 +27331,33 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "maximum": 1.0,
       "minimum": 0.0,
       "title": "Send Below Score",
       "type": "number"
+     },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
      },
      "verifier_model": {
       "anyOf": [
@@ -27261,6 +27371,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "required": [
@@ -40371,6 +40494,19 @@
       ],
       "title": "Passages Per Field"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
      "read_together": {
       "anyOf": [
        {
@@ -40448,6 +40584,17 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "anyOf": [
        {
@@ -40461,6 +40608,17 @@
       ],
       "title": "Send Below Score"
      },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
+     },
      "verifier_model": {
       "anyOf": [
        {
@@ -40473,6 +40631,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "title": "ProjectSettings",
