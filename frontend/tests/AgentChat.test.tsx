@@ -22,6 +22,9 @@ const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.str
 let stored: AgentTurn[];
 let calls: string[];
 let engagements: unknown[];
+let handOver: () => Promise<Response>;
+/** How the engagements are answered once set. */
+let readAgain: (() => Promise<Response>) | null;
 let sent: AgentTurn;
 /** The stream of the next question: its events so far, closed by the test. */
 let stream: { push: (chunk: string) => void; end: () => void };
@@ -30,6 +33,8 @@ beforeEach(() => {
   stored = [];
   calls = [];
   engagements = [];
+  readAgain = null;
+  handOver = async () => json({ detail: "Ben Cho cannot lead this." }, 409);
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   window.HTMLElement.prototype.scrollTo = vi.fn();
@@ -48,8 +53,8 @@ beforeEach(() => {
       return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
     }
     if (key === "POST /api/agent/turns/u1/propose") return json(sent);
-    if (key === "GET /api/engagement/desk/engagements") return json({ engagements });
-    if (key === "POST /api/engagement/desk/engagements/e1/hand-over") return json({ detail: "Ben Cho cannot lead this." }, 409);
+    if (key === "GET /api/engagement/desk/engagements") return readAgain ? readAgain() : json({ engagements });
+    if (key === "POST /api/engagement/desk/engagements/e1/hand-over") return handOver();
     if (key === "GET /api/companies") return json([{ id: "c1", name: "Allianz SE" }, { id: "c2", name: "Alstom SA" }]);
     if (key === "GET /api/agent/turn-threads/t1") return json(stored);
     if (key === "GET /api/agent/turn-threads") return json(stored.length ? [{ thread_id: "t1", title: Q, workspace: "home", updated_at: "2026-12-22T10:00:00Z", turns: stored.length, status: "done", exploration_ids: [], plan_ids: [] }] : []);
@@ -260,12 +265,61 @@ describe("the ideas of December 2026", () => {
     expect(bars()).toEqual(["RWE", "Siemens", "SAP"]);
     fireEvent.click(screen.getByRole("button", { name: "Leave out SAP" }));
     expect(bars()).toEqual(["RWE", "Siemens"]);
+    expect(screen.getByText("1 row left out here. The answer and the export keep it.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Leave out Siemens" })); // the row that is last now
     fireEvent.click(screen.getByRole("button", { name: "Table" }));
     expect(screen.getAllByRole("row").slice(1).map((r) => r.textContent)).toEqual(["RWE3.10 %", "Siemens11.26 %"]);
     fireEvent.click(screen.getByRole("button", { name: "Take SAP back in" }));
     fireEvent.click(screen.getByRole("button", { name: "Smallest first" })); // pressed again: as ARP gave it, largest first
     fireEvent.click(screen.getByRole("button", { name: "Chart" }));
     expect(bars()).toEqual(["SAP", "Siemens", "RWE"]);
+  });
+
+  it("tells of a refused lead also when its box was closed meanwhile", async () => {
+    let answer!: (r: Response) => void;
+    handOver = () => new Promise<Response>((done) => { answer = done; });
+    const open = { goal: "Publish a target.", purpose: "change", step: "Contacted", next_step: null, no_reply_days: null, escalation: [] };
+    engagements = [{ ...open, engagement_id: "e1", company: "SAP SE", lead: "Ana Ber" }, { ...open, engagement_id: "e2", company: "Alstom SA", lead: "Ben Cho" }];
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "SAP, open engagement" }));
+    await pickIn(await screen.findByRole("combobox", { name: "Lead of SAP SE" }), "Ben Cho");
+    await waitFor(() => expect(answer).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "SAP, open engagement" }));
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Lead of SAP SE" })).toBeNull());
+    await act(async () => answer(json({ detail: "Ben Cho cannot lead this." }, 409)));
+    expect(await screen.findByText("The lead of SAP SE was not changed: Ben Cho cannot lead this.")).toBeTruthy();
+  });
+
+  it("keeps the new lead while the engagements are read again", async () => {
+    handOver = async () => json({ engagement_id: "e1", company: "SAP SE", lead: "Ben Cho" });
+    const open = { goal: "Publish a target.", purpose: "change", step: "Contacted", next_step: null, no_reply_days: null, escalation: [] };
+    engagements = [{ ...open, engagement_id: "e1", company: "SAP SE", lead: "Ana Ber" }, { ...open, engagement_id: "e2", company: "Alstom SA", lead: "Ben Cho" }];
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "SAP, open engagement" }));
+    const lead = await screen.findByRole<HTMLButtonElement>("combobox", { name: "Lead of SAP SE" });
+    readAgain = () => new Promise<Response>(() => {}); // the list never comes
+    await pickIn(lead, "Ben Cho");
+    await waitFor(() => expect(lead.disabled).toBe(false));
+    expect(lead.textContent).toBe("Ben Cho");
+  });
+
+  it("never takes a name of an older search, and closes the list when the person goes elsewhere", async () => {
+    render(<AgentScreen />);
+    const field = within(await screen.findByRole("form", { name: "Chat box" })).getByRole<HTMLTextAreaElement>("textbox");
+    const type = (value: string) => fireEvent.change(field, { target: { value, selectionStart: value.length } });
+    type("What about @al");
+    await screen.findByRole("listbox", { name: "Companies" });
+    fireEvent.blur(field);
+    expect(screen.queryByRole("listbox", { name: "Companies" })).toBeNull();
+    fireEvent.focus(field);
+    expect(screen.getByRole("listbox", { name: "Companies" })).toBeTruthy();
+    fireEvent.keyDown(field, { key: "Enter", shiftKey: true }); // a new line, no name
+    type("What about @alstom in the DAX");
+    expect(screen.queryByRole("listbox", { name: "Companies" })).toBeNull();
+    fireEvent.keyDown(field, { key: "Tab" });
+    expect(field.value).toBe("What about @alstom in the DAX");
   });
 
   it("offers the companies ARP knows after an @, and puts the picked name into the question", async () => {

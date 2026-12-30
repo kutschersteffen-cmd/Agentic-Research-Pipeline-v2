@@ -36,6 +36,7 @@ export function Composer({ copy, compact, mode, onMode, options, text, onText, m
         {mention.list}
         <textarea
           {...(mention.list ? mention.field : {})}
+          {...mention.focus}
           onSelect={(e) => mention.onCursor(e.currentTarget)}
           id="agent-brief"
           ref={input}

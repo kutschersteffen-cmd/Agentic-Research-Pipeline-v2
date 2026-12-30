@@ -3,7 +3,9 @@
 :root:root:root .live-co-name { display: inline; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 2px; background: none; color: inherit; font: inherit; font-weight: 500; text-decoration: underline; text-decoration-color: var(--arp-segEdge); text-underline-offset: 4px; text-align: left; white-space: normal; }
 :root:root #main .live-co-name { min-height: 0; } /* it stands in a line of text: 44px on a phone would tear the lines apart */
 :root:root:root .live-co-name:hover { text-decoration-color: currentColor; }
-.live-co-now { display: inline-flex; align-items: center; gap: 6px; margin: 0 2px 0 6px; vertical-align: 1px; }
+.live-co-now { margin: 0 2px 0 6px; white-space: nowrap; user-select: none; } /* not part of the answer, so not of a copy of it; as a box of its own it would leave a line break there */
+.live-co-now > * { vertical-align: middle; }
+.live-co-now > * + * { margin-left: 6px; }
 .live-co-now .dk-stage { font-size: 0; gap: 0; }
 .live-co-now .dk-stage > span, .live-co-box .dk-stage > span { display: inline-flex; gap: 3px; }
 .live-co-now .dk-stage i, .live-co-box .dk-stage i { box-sizing: border-box; width: 6px; height: 6px; border: 1px solid var(--arp-ink3); border-radius: 50%; }

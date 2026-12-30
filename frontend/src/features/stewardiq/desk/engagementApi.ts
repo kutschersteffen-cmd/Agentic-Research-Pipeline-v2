@@ -3,7 +3,7 @@ import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "./api";
-import { AlreadyOpen, type OnePage, type State } from "./engagements";
+import { AlreadyOpen, type OnePage, type Row, type State } from "./engagements";
 
 const pageKey = (id: string) => [...DESK, "engagement", id];
 const votesKey = (id: string) => [...pageKey(id), "votes"];
@@ -43,13 +43,17 @@ function useRefresh() {
   };
 }
 
-/** Runs one of `actions` and shows its answer. */
+/** Runs one of `actions` and shows its answer; in the lists the new lead stands at once, not only when they are read again. */
 export function useEngagementChange(id: string) {
   const cache = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: (send: () => Promise<OnePage>) => send(),
-    onSuccess: (page) => { cache.setQueryData(pageKey(id), page); refresh(pageKey(id)); },
+    onSuccess: (page) => {
+      cache.setQueryData(pageKey(id), page);
+      cache.setQueriesData<Row[]>({ queryKey: [...DESK, "engagements"] }, (rows) => rows?.map((r) => (r.engagement_id === id ? { ...r, lead: page.lead } : r)));
+      refresh(pageKey(id));
+    },
   });
 }
 
