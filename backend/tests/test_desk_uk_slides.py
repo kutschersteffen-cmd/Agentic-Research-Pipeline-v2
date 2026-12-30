@@ -6,7 +6,9 @@ import io
 
 from pptx import Presentation
 
-from arp.domains.stewardiq.desk.report_slides import MOST_CHARACTERS, MOST_LINES, _first, _short
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.domains.stewardiq.desk.report_slides import BESIDE_A_CHART, MOST_CHARACTERS, MOST_LINES, _first, _short
+from arp.domains.stewardiq.desk.reports import NAMESPACE
 from tests.test_desk_engagements import call, one  # noqa: F401
 from tests.test_desk_reports import APPROVER, _approved, _drawn, _filled, _name, _new, _write
 from tests.test_desk_today import api  # noqa: F401
@@ -65,8 +67,11 @@ def test_the_slides_say_what_the_report_says(db, api, client, one, x):  # noqa: 
     assert next(s for s in clients if s["title"] == "How we voted")["charts"] == [charts["region"]]
     as_table = _pptx(client, report, "clients", pictures=[p | {"columns": ["Region", "Share"], "rows": [[f"R{n}", 1234] for n in range(30)]} for p in _drawn(report)])
     voted = next(s for s in as_table if "How we voted" in _said(s))
-    assert "R10\n1,234" in _said(voted)
-    assert "+19 more rows" in _said(voted)
+    assert "R8\n1,234" in _said(voted)
+    assert "+20 more rows" in _said(voted)  # one row less, for the text above
+    about = next(s for s in voted if s.name == "slot:about")
+    assert "We voted against management on 2 items" in about.text_frame.text
+    assert about.top + about.height <= next(s for s in voted if s.has_table).top
 
 
 @needs_pg
@@ -92,6 +97,40 @@ def test_no_file_for_clients_names_a_company_without_its_yes(db, api, client, on
     _pptx(client, report, "clients", pictures=_drawn(report))
     report = _write(api, report, sections=[{"key": "approach", "text": "We met Company X."}])
     assert _pptx(client, report, "clients", 422, pictures=_drawn(report))["detail"] == "A text names Company X, but its case study is shown without its name."
+
+
+@needs_pg
+def test_clients_get_no_file_when_a_name_is_taken_back_during_the_reading(db, api, client, one):  # noqa: F811
+    _name(db, one.id, "named", released="named")
+    report = _filled(api, _write(api, _new(api), charts=[], case_studies=[{"engagement_id": one.id}]))
+    report = api("POST", f"/reports/{report['id']}/review", json={"version": report["version"], "pictures": []})
+    assert any("Case study: Company X" in _said(s) for s in _pptx(client, report, "clients"))
+    _name(db, one.id, "anonymous", released="anonymous")
+    assert _pptx(client, report, "clients", 409)["detail"].endswith("Send it back.")
+    _pptx(client, report, "board")
+
+
+@needs_pg
+def test_a_point_at_a_section_keeps_it_open(db, api, one):  # noqa: F811
+    _name(db, one.id, "anonymous", released="anonymous")
+    report = _filled(api, _new(api))
+    charts = report["code"]["charts"]
+    charts[3]["widget"]["title"] = "Our votes at Company X"
+    report = _write(api, report, charts=charts)
+    assert [p["section"] for p in report["open_points"]] == ["p4"]
+    state = _slides(api, report, "board")[2]
+    assert state["title"] == "1 section of the report has open points"
+    assert [f["value"] for f in state["figures"] if f["name"].startswith("Principle 4")] == ["1 point open"]
+
+
+@needs_pg
+def test_a_report_sent_before_there_were_slides_says_so(db, api, client):  # noqa: F811
+    report = _approved(api, _write(api, _new(api), charts=[]))
+    repo = JsonDocumentRepo(db, NAMESPACE)
+    stored = repo.get(report["id"])
+    del stored["frozen"]["for_slides"]
+    repo.put(report["id"], stored)
+    assert "before there were slides" in _pptx(client, report, "board", 422)["detail"]
 
 
 @needs_pg
@@ -127,3 +166,6 @@ def test_a_long_text_becomes_its_first_sentences():
     assert _short(whole.replace(" L", "\nL")) == _short(whole)
     cut = _first(["word " * 400, "Never shown."])
     assert len(cut) == 2 and len(cut[0]) <= MOST_CHARACTERS + 1 and cut[0].endswith("word…")
+    beside = _short(whole.replace("Line 1.", "Long " * 100 + "."), BESIDE_A_CHART)
+    assert sum(map(len, beside[:-1])) <= BESIDE_A_CHART + 1
+    assert _short("We met Mr. Smith of the U.S. Department. " + "x" * MOST_CHARACTERS)[0].startswith("We met Mr. Smith of the U.S. Department.")

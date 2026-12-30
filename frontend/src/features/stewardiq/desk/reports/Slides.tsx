@@ -30,7 +30,7 @@ export function Slides({ report, audience, onAudience, charts, data, kept, mayDo
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       {drawn.stage}
-      {found.isError ? <p className="error-text" role="alert">The slides could not be loaded. <button type="button" className="link-button" onClick={() => void found.refetch()}>Try again</button></p>
+      {found.isError ? <p className="error-text" role="alert">{detailOf(found.error)} <button type="button" className="link-button" onClick={() => void found.refetch()}>Try again</button></p>
         : !found.data && <p className="wg-note loading" role="status">Loading the slides…</p>}
       <ol style={{ ...lightTokens(), colorScheme: "light" }}>
         {slides.map((s, i) => <OneSlide key={`${audience}${i}`} slide={s} number={i + 1} draft={!report.code?.signature} charts={shown.filter((c) => s.charts.includes(c.id))} data={data} kept={kept} />)}

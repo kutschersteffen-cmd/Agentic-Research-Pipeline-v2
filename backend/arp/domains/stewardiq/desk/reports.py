@@ -276,6 +276,8 @@ class Reports:
         r = self._stored(report_id)
         if r.kind != "uk_code" or (r.frozen and r.frozen.code is None):
             raise DeskError(422, "Only the UK Stewardship Code report has slides.")
+        if r.frozen and r.frozen.for_slides is None:
+            raise DeskError(422, "This report was sent before there were slides. A new version has them.")
         shown = self._shown(report_id, r)
         return shown, slides_of(shown, r.frozen.for_slides if r.frozen else self._for_slides(r), audience)
 
@@ -285,8 +287,10 @@ class Reports:
         on_slides = {i for s in slides for i in s.charts}
         sent = drawn if shown.state == "draft" else self.pictures(report_id)
         pictures = pictures_of([c for c in shown.code.charts if c.id in on_slides], sent)
-        if audience == "clients" and shown.state == "draft":  # a report is sent only without such names
-            r = self._stored(report_id)
+        r = self._stored(report_id)
+        if audience == "clients":
+            self._refuse_withdrawn(r)
+        if audience == "clients" and r.state == "draft":  # a report is sent only without such names
             who = r, case_sources(self.dsn, {*r.case_studies}), self._not_to_be_named(r)
             if names := [*names_told(*who), *names_drawn(*who, pictures)]:
                 raise DeskError(422, names[0].said)
@@ -305,7 +309,7 @@ class Reports:
         """Freezes what the reader sees."""
         shown = self.get(report_id)
         charts = self._charts_to_show(shown)
-        for_slides = self._for_slides(self._stored(report_id)) if shown.code else SlideRecord()
+        for_slides = self._for_slides(self._stored(report_id)) if shown.code else None
         frozen = Frozen(for_slides=for_slides, texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies, voice=shown.voice, code=shown.code)
 
         def send(r: StoredReport) -> StoredReport:

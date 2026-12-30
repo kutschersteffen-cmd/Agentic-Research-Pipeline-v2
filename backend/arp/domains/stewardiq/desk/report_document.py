@@ -51,7 +51,7 @@ class Frozen(BaseModel):
     voice: VoiceReport | None = None
     code: CodeView | None = None  # null in a report sent before the UK Code had parts
     pictures: str | None = None  # of its charts, by their key in `KeptPictures`
-    for_slides: SlideRecord = SlideRecord()
+    for_slides: SlideRecord | None = None  # null in a report sent before there were slides
 
 
 class Job(BaseModel):

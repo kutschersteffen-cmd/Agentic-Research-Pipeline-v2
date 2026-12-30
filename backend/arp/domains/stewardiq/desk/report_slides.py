@@ -17,7 +17,8 @@ Audience = Literal["board", "clients"]
 NOTHING = "Nothing recorded."
 MOST_LINES = 5
 MOST_CHARACTERS = 900  # of the lines of a slide together
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+BESIDE_A_CHART = 450
+_SENTENCE_END = re.compile(r"(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b[MD]r\.)(?<!\bMs\.)(?<!\bMrs\.)(?<!\be\.g\.)\s+(?=[A-Z])")
 _RESULTS = {"passed": "Passed.", "not_passed": "Not passed.", "withdrawn": "Withdrawn."}
 
 
@@ -66,7 +67,7 @@ def _for_board(report, record: SlideRecord) -> list[ReportSlide]:
         _state(report),
         ReportSlide(title="How far engagements with a goal got", charts=steps,
                     figures=[] if steps or not figures.engagements else [SlideFigure(name=step, value=f"{n:,}") for step, n in figures.steps.items()]),
-        ReportSlide(title=f"Votes against management{against}", lines=_short(_text(report, "principle_4")) if votes.voted else [],
+        ReportSlide(title=f"Votes against management{against}", lines=_short(_text(report, "principle_4"), BESIDE_A_CHART) if votes.voted else [],
                     charts=_chart(report, lambda c: c.source == "votes" and c.widget.measure == "against_pct") if votes.voted else []),
         ReportSlide(title="What did not succeed", lines=_short(record.not_succeeded or "")),
         _kept_and_new(report),
@@ -80,10 +81,10 @@ def _for_clients(report, record: SlideRecord) -> list[ReportSlide]:
     return [
         ReportSlide(title=f"Stewardship in {report.year}", lines=["What we did as an investor on behalf of our clients"]),
         ReportSlide(title="Our approach", lines=_short(_text(report, "approach"))),
-        ReportSlide(title="Our engagements by theme", lines=_short(_text(report, "principle_3")) if figures.engagements else [],
+        ReportSlide(title="Our engagements by theme", lines=_short(_text(report, "principle_3"), BESIDE_A_CHART) if figures.engagements else [],
                     charts=_chart(report, lambda c: c.source == "desk" and c.widget.kind == "by_theme") if figures.engagements else []),
         *(ReportSlide(title=f"Case study: {_cut(c.company, 70)}", lines=_case(c.content)) for c in released),
-        ReportSlide(title="How we voted", lines=_short(_text(report, "principle_4")) if voted else [],
+        ReportSlide(title="How we voted", lines=_short(_text(report, "principle_4"), BESIDE_A_CHART) if voted else [],
                     charts=_chart(report, lambda c: c.source == "votes", last=True) if voted else []),
         ReportSlide(title="Votes that mattered", lines=_first([_key_vote(v) for v in report.code.key_votes]) or _short(_text(report, "key_votes"))),
         ReportSlide(title="Work on market-wide risks", lines=_short("\n".join(filter(None, (_text(report, "principle_2"), _text(report, "initiatives")))))),
@@ -104,7 +105,7 @@ def _year(report, votes: OwnVotes) -> list[SlideFigure]:
 
 def _state(report) -> ReportSlide:
     def points(group) -> int:
-        return sum(p.section in group.parts or (p.section == "case_studies" and group.key == "p3") for p in report.open_points)
+        return sum(p.section in (group.key, *group.parts) or (p.section == "case_studies" and group.key == "p3") for p in report.open_points)
 
     open_by_section = [(g.title, points(g)) for g in report.code.sections]
     waiting = sum(n > 0 for _, n in open_by_section)
@@ -149,17 +150,17 @@ def _text(report, key: str) -> str:
     return next(s.text for s in report.sections if s.key == key)
 
 
-def _short(text: str) -> list[str]:
+def _short(text: str, room: int = MOST_CHARACTERS) -> list[str]:
     """A text as the lines of a slide: its paragraphs if they fit, else its first sentences."""
     paragraphs = [_one_line(p) for p in text.splitlines() if p.strip()]
-    if len(paragraphs) <= MOST_LINES and sum(map(len, paragraphs)) <= MOST_CHARACTERS:
+    if len(paragraphs) <= MOST_LINES and sum(map(len, paragraphs)) <= room:
         return paragraphs
-    return _first([s for p in paragraphs for s in _SENTENCE_END.split(p)])
+    return _first([s for p in paragraphs for s in _SENTENCE_END.split(p)], room)
 
 
-def _first(lines: Iterable[str]) -> list[str]:
+def _first(lines: Iterable[str], room: int = MOST_CHARACTERS) -> list[str]:
     """As many lines as a slide holds, the last of which says that there are more."""
-    lines, shown, room = list(lines), [], MOST_CHARACTERS
+    lines, shown = list(lines), []
     if len(lines) <= MOST_LINES and sum(map(len, lines)) <= room:
         return lines
     for line in lines[: MOST_LINES - 1]:
