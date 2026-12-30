@@ -173,6 +173,14 @@ export const decideBox = async (t: ThemeRef, nodeId: string, decision: "approve"
 export const buildSchema = async (t: ThemeRef) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema", { params: at(t) }));
 
+/** Releases the draft of the theme's schema, the version the page shows (the server refuses when it was changed since). */
+export const approveSchema = async (t: ThemeRef) => {
+  const { schema } = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft", { params: at(t) }));
+  return unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/release", {
+    params: { path: { schema_id: schema.schema_id!, version: schema.version! } }, body: { expected: schema },
+  }));
+};
+
 export const chooseCompanies = async (t: ThemeRef, body: CompanyScope) =>
   unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body }));
 

@@ -15,7 +15,7 @@ from arp.domains.rd_lab.theme_graph_models import (
     SchemaPreview,
 )
 from arp.domains.rd_lab.theme_graph_query import select_items
-from arp.research.taxonomy_schema import activity_field_set
+from arp.research.taxonomy_schema import ActivityFacts, activity_field_set
 from arp.schemas.taxonomy import Taxonomy
 from arp.schemas.thematic import ActivityDefinition
 
@@ -74,3 +74,26 @@ def activity_words(graph: Graph, taxonomy_id: str, version: int, today: date) ->
 def graph_words(taxonomy: Taxonomy) -> dict[str, list[str]]:
     """`activity_words` of the version's graph as of today; none when the version has no graph."""
     return activity_words(read_graph_or_empty(taxonomy), taxonomy.taxonomy_id, taxonomy.version, datetime.now(UTC).date())
+
+
+def activity_facts(graph: Graph, today: date) -> dict[str, ActivityFacts]:
+    """What the approved graph says about each activity (keyed as `activity_words`): the parts and the materials that lead to
+    its products, and the technologies it uses. A product is a box the activity leads to with PRODUCES, PROVIDES_SERVICE or USES_TECHNOLOGY."""
+    approved = select_items(graph, include_proposed=False, as_of=today)
+    nodes = {n.node_id: n for n in approved.nodes}
+    facts: dict[str, ActivityFacts] = {}
+    for activity in _by_name([n for n in approved.nodes if n.kind == "BusinessActivity"]):
+        products = {e.to_node_id for e in approved.edges if e.relation in _OWN and e.from_node_id == activity.node_id}
+        feeding = [(e.relation, nodes[e.from_node_id]) for e in approved.edges if e.to_node_id in products and e.from_node_id in nodes]
+        parts = _by_name([n for r, n in feeding if r == "COMPONENT_OF" and n.kind == "ProductTechnology" and n.node_id not in products])
+        materials = _by_name([n for r, n in feeding if r in _FEEDS and n.kind == "InputMaterial"])
+        technologies = _by_name([nodes[e.to_node_id] for e in approved.edges if e.relation == "USES_TECHNOLOGY" and e.from_node_id == activity.node_id])
+        facts.setdefault(activity.activity_id or activity.node_id, ActivityFacts(
+            parts=tuple(dict.fromkeys(n.name for n in parts)), materials=tuple(dict.fromkeys(n.name for n in materials)),
+            technologies=tuple(dict.fromkeys(n.name for n in technologies))))
+    return facts
+
+
+def graph_facts(taxonomy: Taxonomy) -> dict[str, ActivityFacts]:
+    """`activity_facts` of the version's graph as of today; none when the version has no graph."""
+    return activity_facts(read_graph_or_empty(taxonomy), datetime.now(UTC).date())

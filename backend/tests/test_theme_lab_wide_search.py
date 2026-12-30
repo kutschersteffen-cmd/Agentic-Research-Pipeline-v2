@@ -413,8 +413,9 @@ def test_the_words_a_schema_adds_count_as_search_words_of_the_list(robots, monke
     from types import SimpleNamespace as Schema
 
     router = api.router
-    monkeypatch.setattr(router, "_released_schema", lambda _t: Schema())
-    monkeypatch.setattr(router, "funnel_query", lambda _theme, _activity, _schema: Schema(extra_keywords=["Water splitting"]))
+    monkeypatch.setattr(router, "_released_schema", lambda _t: Schema(schema_id="sch_x", version=1))
+    monkeypatch.setattr(router, "choice_of_schema", lambda _dsn, _schema_id, _version: None)  # no stored choice of values
+    monkeypatch.setattr(router, "funnel_query", lambda _theme, _activity, _schema, _choice: Schema(extra_keywords=["Water splitting"]))
     monkeypatch.setattr(hits_module, "segment_names", lambda _session, wanted: {u: ["Water splitting plants"] for u in wanted})
     assert choose(robots, search_words=False, must_match=["segments"])["found"]["segments"] == 6
 

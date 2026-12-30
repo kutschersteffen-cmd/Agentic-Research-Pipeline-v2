@@ -34,7 +34,7 @@ const searchCell = (t: ThemeState): Cell => {
   if (t.run_status === "pending" || t.run_status === "running") return { text: "Running" };
   if (t.run_status === "cancelled") return { text: "Stopped", waits: true };
   if (t.run_status === "failed") return { text: "Failed", waits: true };
-  if (!t.run_id) return { text: "No run yet" };
+  if (!t.run_id) return { text: "No run yet", waits: t.next_step === "search" };
   const points = t.ratings.state === "draft" || t.ratings.state === "sent_back" ? t.ratings.unclear + t.ratings.unclear_levels : 0;
   return points > 0 ? { text: count(points, "point", "points") + " to review", waits: true } : { text: "Reviewed" };
 };
@@ -45,11 +45,11 @@ const deliveryCell = (t: ThemeState): Cell => {
   if (state === "approved") return { text: t.last_approved ? `Approved ${dayText(t.last_approved.approved_at)}` : "Approved" };
   if (state === "in_review") return { text: "Waits for approval", waits: true };
   if (state === "sent_back") return { text: "Sent back", waits: true };
-  return { text: "Not submitted yet" };
+  return { text: "Not submitted yet", waits: t.next_step === "delivery" };
 };
 
 const cellOf = (c: Cell, to: string, label: string): ReactNode => (
-  <td data-l={label}><a className={c.waits ? "tb-warn" : undefined} href={to}>{c.text}</a></td>
+  <td data-label={label}><a className={c.waits ? "tb-warn" : undefined} href={to}>{c.text}</a></td>
 );
 
 /** The page of all lists: every theme with where it stands on its three pages, and the signals a new theme can start from. */
@@ -78,7 +78,7 @@ export function OverviewPage() {
                       {cellOf(companiesCell(t), companiesHref(ref), "2. Companies")}
                       {cellOf(searchCell(t), searchHref(ref, t.run_id ? undefined : "search"), "3. Search & Results")}
                       {cellOf(deliveryCell(t), searchHref(ref, resolveTab("delivery", t)), "Delivery")}
-                      <td data-l="Next review">{t.open_review?.name ?? "–"}</td>
+                      <td data-label="Next review">{t.open_review?.name ?? "–"}</td>
                     </tr>
                   );
                 })}

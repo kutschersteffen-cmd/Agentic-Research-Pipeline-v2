@@ -27,6 +27,9 @@ export const ALL_HOLDINGS: Holdings = {
 };
 export const PLACES = [{ id: "sector", label: "Sector" }, { id: "region", label: "Region" }, { id: "country", label: "Country" }] as const;
 
+/** The filters that show their counts as bars. */
+export const FACETS = [{ id: "sector", label: "Sector" }, { id: "country", label: "Country" }] as const;
+
 const weightIn = (row: WidgetRow, side: number) => row.sides[side].weight ?? 0;
 
 /** What the rows can be sorted by; the first is the usual one. */
@@ -69,4 +72,13 @@ export function overlap(rows: WidgetRow[]) {
     first: count((row) => !holds(row, 1)),
     second: count((row) => !holds(row, 0)),
   };
+}
+
+/** The values of one filter with the number of companies the other filters leave, the most in the whole portfolio first, so that a choice moves no line. */
+export function facetRows(rows: WidgetRow[], holdings: Holdings, names: string[], id: (typeof FACETS)[number]["id"]): { value: string; count: number }[] {
+  const count = (of: WidgetRow[]) => of.reduce((all, row) => all.set(row.positions[0][id], (all.get(row.positions[0][id]) ?? 0) + 1), new Map<string, number>());
+  const left = count(listed(rows, { ...holdings, [id]: "" }, names));
+  const whole = count(rows);
+  if (holdings[id] && !whole.has(holdings[id])) whole.set(holdings[id], 0); // chosen on another portfolio: it stays, also when this one has nothing there
+  return [...whole].sort(([a, n], [b, m]) => m - n || a.localeCompare(b)).map(([value]) => ({ value, count: left.get(value) ?? 0 }));
 }
