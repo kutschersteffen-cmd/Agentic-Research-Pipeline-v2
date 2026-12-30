@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from arp.core.errors import ClientInputError
+from arp.core.regions import country_code
 from arp.domains.rd_lab.universe_sources import CascadeCompany
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, HoldingKind
@@ -75,14 +76,9 @@ _EUROPE = (
 )
 _NORTH_AMERICA = "US CA BM"
 _APAC_DEVELOPED = "JP AU NZ HK SG KR TW"
-_NAMES = {
-    "UNITED STATES": "US", "USA": "US", "UNITED STATES OF AMERICA": "US", "CANADA": "CA", "BERMUDA": "BM",
-    "UNITED KINGDOM": "GB", "GREAT BRITAIN": "GB", "ENGLAND": "GB", "GERMANY": "DE", "FRANCE": "FR", "NORWAY": "NO",
-    "SWEDEN": "SE", "DENMARK": "DK", "FINLAND": "FI", "NETHERLANDS": "NL", "BELGIUM": "BE", "SPAIN": "ES", "ITALY": "IT",
-    "PORTUGAL": "PT", "SWITZERLAND": "CH", "AUSTRIA": "AT", "IRELAND": "IE", "LUXEMBOURG": "LU", "POLAND": "PL",
-    "GREECE": "GR", "CZECH REPUBLIC": "CZ", "CZECHIA": "CZ", "HUNGARY": "HU", "ICELAND": "IS", "ROMANIA": "RO",
-    "JAPAN": "JP", "AUSTRALIA": "AU", "NEW ZEALAND": "NZ", "HONG KONG": "HK", "SINGAPORE": "SG",
-    "SOUTH KOREA": "KR", "KOREA": "KR", "TAIWAN": "TW",
+# Other spellings than the names of arp.core.regions.
+_ALIASES = {
+    "USA": "US", "UNITED STATES OF AMERICA": "US", "GREAT BRITAIN": "GB", "ENGLAND": "GB", "CZECHIA": "CZ", "KOREA": "KR",
 }
 _BUCKETS = {
     **dict.fromkeys(_EUROPE.split(), "Europe"),
@@ -96,7 +92,7 @@ def country_region(country: str | None) -> str | None:
     key = (country or "").strip().upper()
     if not key:
         return None
-    return _BUCKETS.get(_NAMES.get(key, key), "EM / RoW")
+    return _BUCKETS.get(_ALIASES.get(key) or country_code(key), "EM / RoW")
 
 
 def universe_source_companies(store: PostgresPortfolioStore, universes_dir: Path, source_id: str) -> list[CascadeCompany]:
