@@ -1,6 +1,6 @@
 # Calculation workbench
 
-Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Slice 6 (values per object) added the same day, its direction and text approved by the coordinator under the same rule. On 2026-12-30 the coordinator chose, under the same rule, that a case can accept several checks (slice 6, AC-121 to AC-131). Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
+Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Slice 6 (values per object) added the same day, its direction and text approved by the coordinator under the same rule. On 2026-12-30 the coordinator chose, under the same rule, that a case can accept several checks (slice 6, AC-121 to AC-131), and that the agent's proposals and runs are connected to the chat (slice 7, AC-132 to AC-160); Steffen tapped neither. Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
 
 Builds on `2026-12-23-rule-formulas.md` ("the formula spec") and `2026-12-21-argus-projects.md`, both on `main`.
 
@@ -215,6 +215,72 @@ The same service functions, registered in the capability catalog as domain `argu
 A suggestion never touches a person's draft and never counts. The tab shows it in a blue `Proposed` box with `Use it` and `Discard`: a formula becomes the draft at once (the button reads `Replace my draft` when there is one), a case becomes `proposed` with that person as its author.
 `Write the formula` turns a sentence into a formula with the model step of `extraction/formula_draft.py`, extended by the new parts; its refusals keep their texts.
 
+### In the chat
+
+Slice 7. Until slice 5 nothing in the app calls the two proposals and the run: Ask ARP and MCP take only reads. Slice 7 connects them to Ask ARP, on the route `act` that prepares a change today (spec `agent-layer-parity`, "Changes in the chat"). As there, ARP only prepares: nothing is stored or started before the person presses the button. MCP stays read-only.
+
+**Which project.** `TurnContext` gets the optional keys `project_id`, `calculation_id` and `year`. The Ask tab sends them on the pages of a project: `project_id` on each of them (not on the list of projects and `New project`), `calculation_id`, `company_id` and `year` as far as the address of the tab `Calculations` holds them. The label is the project's title once it is loaded, before that `Argus`; the kind is `Project`; its two suggestions are `Which calculations are still open?` and `Run the calculations`. ARP calculates within the project of the page: `list_calculations` and `explain_calculation` get `project_id` from the context, whatever the model wrote; `calculation`, `company` and `year` come from it when the model left them out. Without a project in the context the three changes and the two reads fail with `Open the project in Argus and ask there. ARP calculates within one project.`
+
+**What the router model fills in** for `route` `act`, besides `commitment` and `next_step`:
+
+| `capability` | `args` |
+|---|---|
+| `propose_calculation` | `calculation` (its name or the name of the field it fills), `text` (the formula as typed, or what to calculate in the person's words) |
+| `propose_calculation_case` | `calculation`, `company`, `year`, `values` (list of `{field, year, number, unit, source, leave_out}`; `number` a JSON number, `unit` as typed with its scale word, such as `million MWh`; `year` only for another year), `formula`, `reason` |
+| `run_calculations` | none |
+
+The names are those of the capabilities, and the change runs through the same service functions. The prompt tells the model to take reason, source and numbers only from the person's words and to leave out what the person did not say.
+
+- **Formula.** A `text` with a `[` is a formula; exactly this text stands on the card and is stored. Any other `text` goes to `Write the formula`, the same model step as in the editor. An error in the formula or a refusal of that step ends the turn with its message.
+- **Case.** It starts from the company's approved case of that year, as the panel does, and adds what was asked; an input the approved case changes and a new formula no longer reads is dropped. In the chat a case can take an own value, leave an input out, or use a formula for this company only (typed with field names in brackets). Another stored value, the parts and accepting a check stay in the panel.
+- An own value is converted into the field's unit with the units the formulas know; without a unit it is in the field's unit. `number` has to equal a number in the question, read in English or in German notation (`12,000` or `12.000`), else ARP would store a number the person never gave.
+- What is missing is asked for, one thing at a time, in this order; the turn ends `failed` with the text, and the person asks again:
+
+| Missing or wrong | Text |
+|---|---|
+| the calculation | `Say which calculation you mean.` |
+| `calculation` names no calculation and no field; no such company; a case without a released formula | the texts of the capabilities |
+| the company | `Say which company you mean.` |
+| the year | the default year of the tab is taken and shown |
+| neither a value nor a formula | `Say what is different for <company>: a value of its own, an input to leave out, or a formula.` |
+| a `field` in `values` that is unknown or that the case's formula (its own, else the released one) does not read | `<calculation> does not read “<field as given>”.` |
+| neither a `number` nor `leave_out`, or the number is not in the question | `Write the value of <F> as a number, for example 12,000.` |
+| the unit does not fit | `<unit> does not fit <F>, which is in <field's unit>.` |
+| the source of an own value | `Say where the value of <F> comes from, for example the report and its page.` |
+| the reason | `Say why <company> is different.` |
+| run: no calculation has a released formula | `This project has no released formula to run yet.` |
+| anything else asked for, such as releasing or approving, with a project in the context | `ARP can suggest a formula or a case and run the calculations. Release and approve in the tab Calculations.` |
+
+A viewer gets the text of today: `Your role can read but not change records.`
+
+**The card** is that of a prepared change (`proposal` of the turn), with `kind` `approval` for today's changes and `suggestion` or `run` for these:
+
+| | Formula | Case | Run |
+|---|---|---|---|
+| Title | `Suggest a formula` | `Suggest a case` | `Run the calculations` |
+| Subject | `<project>: <calculation>` | `<project>: <calculation>, <company>, <year>` | `<project>` |
+| Rows (`changes`) | `Formula`: now the released ways, one per line, or none; new the formula | one row per thing the case holds, named by the field (with ` <year>` for another year) or `Formula for <company>`: now the cell's value or the released ways; new the own value, `Left out`, or for a picked value that value; a row `Source of <field>` after each own value; one row per part the approved case assigns, with its choice; a row `Accepted check` with the text of a check it accepts; then `Result`: now the company's stored current result, or `No result yet`, new the one with the case; then `Reason` | `Released calculations`: their number |
+| Question | `Save this suggestion?` and `Nothing is saved yet. It changes no result until a person takes it in the tab Calculations.` | the same | `Run them now?` and `Nothing has started yet.` |
+| Button | `Save suggestion` | `Save suggestion` | `Run calculations` |
+| Afterwards | `Saved as a suggestion.` with the link `Open in Calculations` to the calculation | the same, to the company's page and year | `The calculations are running.`, or `A run is already waiting.` when none was queued, both with the link to the list |
+
+Values stand as in the table of the tab; a result that is not `calculated` shows its state's reason in place of the value.
+
+- The button calls `POST /api/agent/turns/{turn_id}/propose`, as today. It checks the role again and works once per turn: a second call answers the same turn and stores or starts nothing. `state` is then `SAVED` for a suggestion, `STARTED` for a run that was queued and `ALREADY_WAITING` for one that was not, and `link` holds the address of the link; before that both are null. When the project has changed so that the suggestion no longer fits, the call answers with the error of the calculation's API, and the card keeps its button.
+- The Steps of the turn read `Prepared a suggestion` or `Prepared a run`, with `Nothing is saved yet` or `Nothing has started yet`, and after the button the text of the row "Afterwards".
+- A formula for a field without a calculation creates the calculation only with the button.
+- A new suggestion replaces the calculation's stored one, as the capability does today.
+- The Ask tab of the panel shows the short form of today with `Review the change`; it reads `Nothing is changed yet.` before, and the text of the row "Afterwards" after.
+- A chat with such a card waits for its asker (`waiting` in the list of chats) until the button was pressed. Such a change never appears in the Inbox: a formula is taken in the tab, a case is taken there and then approved as before.
+- The audit trail of such a turn lists the rows of the card. In place of today's sentence and state (`not sent for approval`) it says one of these; the name of the person who pressed is stored with the proposal:
+
+| | English | German |
+|---|---|---|
+| before | `ARP prepared this. Nothing was stored or started.` | `ARP hat das vorbereitet. Es wurde nichts gespeichert oder gestartet.` |
+| `SAVED` | `ARP prepared this. It was stored as a suggestion when <name> pressed the button.` | `ARP hat das vorbereitet. Es wurde als Vorschlag gespeichert, als <name> den Knopf drückte.` |
+| `STARTED` | `ARP prepared this. The run was started when <name> pressed the button.` | `ARP hat das vorbereitet. Der Lauf wurde gestartet, als <name> den Knopf drückte.` |
+| `ALREADY_WAITING` | `ARP prepared this. A run was already waiting when <name> pressed the button.` | `ARP hat das vorbereitet. Ein Lauf wartete schon, als <name> den Knopf drückte.` |
+
 ## The tab
 
 `Calculations` stands between `Review` and `Results`. Addresses: `#/argus/projects/<id>/calculations[/<calculation id>[/<company id>]][?year=<y>]`. Look and texts follow the prototype and `DESIGN.md`.
@@ -260,6 +326,7 @@ Under `/api/argus/projects/{project_id}`. Errors as in the projects API: 404, 40
 - `arp/domains/argus/calculations/`: `model.py`, `store.py`, `solve.py` (cells and cases to results; pure), `step.py` (the job), `cases.py`, `agent.py`. Router `arp/api/routers/argus_calculations.py`.
 - The job is started through a hook in `arp/platform/hooks.py`, registered in `wire()`, so extraction and review do not import the domain.
 - Migration `0054_calculations.py` (or the next free number), idempotent, with `arp_count_changes` for each new table and the index on `jobs`: `calculations` (`rev`, `draft`, `suggestion`, `released_version`, `removed_at`; one per project and field while not removed), `calculation_versions` (insert-only), `calculation_cases` (partial unique indexes for one `proposed` and one `approved`), `calculation_results` (inputs as JSON; partial unique index for the current row per calculation, company and year).
+- Slice 7: reading the model's `args`, the card and the button's action live in `arp/domains/argus/calculations/` behind `arp.domains.argus.public`; the router `arp/api/routers/agent.py` calls them, so `arp.agent` does not import the domain.
 - Settings: none.
 
 ## Slices
@@ -272,8 +339,9 @@ Under `/api/argus/projects/{project_id}`. Errors as in the projects API: 404, 40
 | 4 | Cases: API and panel, `parts` | normal |
 | 5 | Agent capabilities and suggestions | normal |
 | 6 | Values per object: `figures`, `objects`, in the engine, API, editor, case panel and capabilities; several accepted checks in a case | normal |
+| 7 | The agent's proposals and runs in Ask ARP, see "In the chat" | normal |
 
-One PR per slice, in this order. After slice 4 an analyst can do everything. Slice 2 creates all four tables, so slices 4 to 6 need no migration.
+One PR per slice, in the order 1 to 5, 7, 6: the chat is small and needs nothing of slice 6. What slice 6 adds to a case (`figures`, `objects`, several checks) is set in the tab, not in the chat; a case suggested in the chat keeps it from the approved case. After slice 4 an analyst can do everything. Slice 2 creates all four tables, so slices 4 to 7 need no migration.
 
 ## Differences from the prototype and the plan
 
@@ -435,6 +503,32 @@ Fields with one value per company: `Green share`, `Target change`, `Aligned shar
 | AC-129 | 6 | AC-44's result | approve a new case with the same own value whose `accepted` holds that text; then another approved Total energy use in a newer run; after the step | 201; then `check` with that text | holdout |
 | AC-130 | 6 | an object field that lacks an answer for `level` and `s2` | a case accepts `<F>: the report does not say level.` | `check`, `<F>: the report does not say s2.` | unit |
 | AC-131 | 6 | as AC-121 | save a case with 21 different texts in `accepted` | 422 | holdout |
+| AC-132 | 7 | `W1` released; the tab `Calculations` of P open, Ask tab | ask; the router model answers `act`, `propose_calculation`, `calculation` `Renewable share`, `text` `[Renewable energy] / [Total energy use] * 50`; open the chat | the card `Suggest a formula`, `P: Renewable share`, now `[Renewable energy] / [Total energy use] * 100`, new with `* 50`, `Save suggestion`; `has_suggestion` is false | holdout |
+| AC-133 | 7 | AC-132's card | `Save suggestion`, then `Open in Calculations` | `Saved as a suggestion.`; the calculation opens with the blue `Proposed` box and the new formula; `released_version` is still 1 | holdout |
+| AC-134 | 7 | AC-132's turn | `POST …/propose` twice, with `Discard` of the suggestion in between | both answer 200 with `state` `SAVED` and the same `link`; after the second `has_suggestion` is false | holdout |
+| AC-135 | 7 | context with `project_id` P | the model answers `propose_calculation` with `calculation` `Renewable share` and `text` `[Hydro power] * 2` | `failed`, `No field “Hydro power” in this schema.`, no `proposal` | holdout |
+| AC-136 | 7 | as AC-135 | the same with `text` `the renewable part of all energy`, and the model step of `Write the formula` answers `W1` | the card's new formula is `W1`; the step was called once; for AC-132's `text` it is not called | unit |
+| AC-137 | 7 | `W1` released, after the step; question `For Gamma use 100 MWh renewable and 400 MWh total energy use for 2025, both from the annual report, page 12, because the table was not read` | the model answers `propose_calculation_case` with both values, sources and the reason | the card `Suggest a case`, `P: Renewable share, Gamma, 2025`; `Renewable energy` new `100.0 MWh`, `Total energy use` new `400.0 MWh`, each with its source; `Result` now `Missing: Renewable energy, Total energy use`, new `25.0 %`; the reason; `GET …/cases` is empty | holdout |
+| AC-138 | 7 | AC-137's card | `Save suggestion`; `Open in Calculations`; `Use it`; `Approve`; the step runs | after the save the case is `suggested` and Gamma's result `missing`; after the step `calculated`, 25 | holdout |
+| AC-139 | 7 | as AC-137, but the question names no number for total energy use while the model gives `number` 400 | ask | `failed`, `Write the value of Total energy use as a number, for example 12,000.` | holdout |
+| AC-140 | 7 | as AC-137 | the question says `0,4 GWh` and the model gives `number` 0.4, `unit` `GWh`; then `unit` `EUR` | first the card shows `400.0 MWh`; then `failed`, `EUR does not fit Total energy use, which is in MWh.` | holdout |
+| AC-141 | 7 | as AC-137 | the model leaves out the source of total energy use; then the reason; then the company, with none in the context | `failed` with `Say where the value of Total energy use comes from, for example the report and its page.`; `Say why Gamma is different.`; `Say which company you mean.` | holdout |
+| AC-142 | 7 | Beta has an approved case that leaves out Renewable energy in 2025 | the model proposes 6,000,000 MWh for Total energy use, typed in the question | the card has a row for both inputs; the saved case holds both | unit |
+| AC-143 | 7 | `W1` released, a changed input, no step waiting | the model answers `run_calculations`; then the button | first the card `Run the calculations` with `Released calculations` 1 and an unchanged `last_run_at`; then `state` `STARTED`, and after the step a newer `last_run_at` | holdout |
+| AC-144 | 7 | P without a released formula; context without a project | the model answers `run_calculations` in both | `This project has no released formula to run yet.`; `Open the project in Argus and ask there. ARP calculates within one project.` | holdout |
+| AC-145 | 7 | a second project Q; context `project_id` P | the model answers `read`, `list_calculations` with `project_id` Q | the result holds P's calculations | holdout |
+| AC-146 | 7 | the addresses of P's Overview, of the tab with a calculation, a company and `?year=2024`, of the list of projects | the Ask tab sends a question | the context holds `project_id`; `project_id`, `calculation_id`, `company_id`, `year` 2024; no `project_id` | unit |
+| AC-147 | 7 | role viewer; then AC-132's turn of an analyst who has become viewer | ask as in AC-132; `POST …/propose` | `failed`, `Your role can read but not change records.`; 403, nothing stored | unit |
+| AC-148 | 7 | AC-132's turn, before and after its button | the list of chats, the Inbox, the audit trail | `waiting`, then `done`; no entry in the Inbox; `ARP prepared this. Nothing was stored or started.`, then `ARP prepared this. It was stored as a suggestion when <name> pressed the button.` | unit |
+| AC-152 | 7 | each case of the table of missing or wrong things that no other row names; `W1` released, Beta, context with `project_id` P | ask | `failed` with exactly its text, no `proposal`; nothing stored | unit |
+| AC-153 | 7 | as AC-137, the model leaves out `year`, no year in the context | ask | the card names the tab's default year, 2025 | unit |
+| AC-154 | 7 | a card for a formula that reads `Fossil energy`; then the field is removed from the schema | the button | 422 with `No field “Fossil energy” in this schema.`; nothing stored; the card shows the text and keeps its button | unit |
+| AC-155 | 7 | `Emissions change` has no calculation | the model proposes `E` for it; then the button | after the card `GET …/calculations` does not list it; after the button it does, with `has_suggestion` true and no released version | holdout |
+| AC-156 | 7 | AC-143's card; a run of the project waits | the button; reload the chat | `state` `ALREADY_WAITING`; `A run is already waiting.`, also after the reload; no second job waits | unit |
+| AC-157 | 7 | the Steps of AC-132's and AC-143's turns | before and after the button | the texts of "In the chat"; no empty step | unit |
+| AC-158 | 7 | Beta's approved case has a picked value and accepts a check | propose an own value for the other input | the card has a row for the picked value and `Accepted check`; `Result` now is Beta's stored result with that case | unit |
+| AC-160 | 7 | Beta's approved case leaves out Renewable energy | propose the formula `[Total energy use] / [Total energy use] * 100` for Beta, with a reason | no row for Renewable energy on the card; the saved case holds only the formula | unit |
+| AC-149 | 7 | the three cards before and after the button, a formula of three lines, a company name of 50 characters, in the chat and in the Ask tab, dark and light | look at them at 1440 × 960 | as AC-55 | evaluator |
 
 State rules, in the new model `backend/tests/state_models/test_calculations.py`:
 
@@ -448,6 +542,7 @@ State rules, in the new model `backend/tests/state_models/test_calculations.py`:
 | AC-75 | 4 | any | any sequence | `C6: a company, year and calculation has at most one proposed and one approved case` | unit |
 | AC-76 | 4 | any | any sequence | `C7: a rejected, withdrawn or ended case never changes its state again` | unit |
 | AC-77 | 4 | sign-in on | any sequence | `C8: nobody approves a case of their own` | unit |
+| AC-159 | 7 | the model `backend/tests/state_models/test_agent_turns.py`, with asking and pressing the button as new actions | any sequence | `T3: a prepared suggestion or run is stored or started at most once, and never before its button` | unit |
 
 Must not change:
 
@@ -459,3 +554,5 @@ Must not change:
 | AC-83 | 2 | a schema with a `ComputedFrom` field | an extraction run, then a corrected input | the value is computed in the run; after the correction Results shows the old value with status `unreviewed`, and a new data set leaves it out, as today | holdout |
 | AC-84 | 2 | the hook raises an error | a run ends; a review decision is saved | both succeed | unit |
 | AC-85 | 3 | the other tabs of a project | open each | their order and addresses are unchanged apart from the new tab | holdout |
+| AC-150 | 7 | an open engagement with a company | a commitment and a next step asked for in the chat, sent and approved | card, Inbox and audit trail as before slice 7 | unit |
+| AC-151 | 7 | the MCP tools | list them | the calculations' two reads, neither proposal nor the run | unit |
