@@ -45,6 +45,7 @@ from arp.review.items import get_item
 from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
+from arp.schemas.schema_template import TEMPLATE, TemplateEntry
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.transition_data.presets.capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
@@ -60,6 +61,12 @@ RULEBOOK_READ_ONLY = "The rule book schema is read-only; change rule_book.json a
 def refuse_rulebook_body(schema: DataPointSchema | None) -> None:
     if schema is not None and schema.schema_id == RULEBOOK_SCHEMA_ID:
         raise HTTPException(409, RULEBOOK_READ_ONLY)
+
+
+@router.get("/schema-template", response_model=list[TemplateEntry])
+def schema_template() -> tuple[TemplateEntry, ...]:
+    """The one template every schema is filled by, in the order of its entries."""
+    return TEMPLATE
 
 
 class DraftSchemaRequest(BaseModel):
