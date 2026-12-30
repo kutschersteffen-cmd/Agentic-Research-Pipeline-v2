@@ -849,6 +849,14 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/theme-builder/profiles": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/theme-builder/studies": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/theme-builder/themes": {
     "flat": true,
     "max_sql": 4

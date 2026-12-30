@@ -145,7 +145,8 @@ def all_themes(
     taxonomies: TaxonomyStore, builder: BuilderStore, workspaces: ThemeWorkspaceStore, run_store: RunStore, applied: AppliedStore,
 ) -> list[ThemeState]:
     """Every theme, the ones with work first: drafts someone started and approved themes, then by name."""
-    records, boxes, runs, lists = builder.all(), box_counts(), run_store.list_runs("theme"), applied.all()
+    records, boxes, runs = builder.all(), box_counts(), run_store.list_runs("theme")
+    lists = applied.all() if any(m.params.get("taxonomy_id") for m in runs) else {}  # only a theme with a run has a list
     states = []
     for taxonomy in shown_versions(taxonomies):
         key = builder_key(taxonomy.taxonomy_id, taxonomy.version)
