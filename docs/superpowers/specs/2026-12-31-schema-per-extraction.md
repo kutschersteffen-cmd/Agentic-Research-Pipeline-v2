@@ -1,14 +1,14 @@
 # One schema for every extraction
 
-Status: Draft, waits for spec-critic and approval
+Status: Approved 2026-12-31 by the project's coordinator, on the owner's order of 2026-12-30 23:09 and his standing word that recommended options may be taken ("bei decision cards folge ich der empfehlung"), not by a tap of the owner; the owner can still change it. Three spec-critic passes (25, 20 and 12 findings) are worked in.
 Slug: `schema-per-extraction`
 Risk: `risk:normal`. No new table or column, no Alembic revision, no new dependency, no model call. Stored values and stored runs are not touched.
-Size: `L`, four slices, one PR each. Each PR says `Spec: schema-per-extraction` and has a line `Rows:` with its ids from "Slices".
+Size: `L`, five slices, one PR each. Each PR says `Spec: schema-per-extraction` and has a line `Rows:` with its ids from "Slices".
 Order: after PR 1434 (the template keys, `arp/schemas/schema_template.py`, `open_entries(field)`, `TEMPLATE`) is on `main`. Slice 4 after the release check of the template is on `main`.
 
 ## Summary
 
-For everyone who relies on a value ARP extracted. Today 17 schemas ship with ARP and five more are built in code beside them. Some of what ARP reads from a report sits only in fixed questions inside Python modules (involvement activities, company reading, type of link, ballot questions), and for segments and transition plan actions the schema is thin and the meaning sits in the prompt. Nobody can see in one place what ARP extracts, what
+For everyone who relies on a value ARP extracted. Today 17 schemas ship with ARP and five more are built in code beside them. Nothing describes what the transition drafting agents and the news readings extract. Some of what ARP reads from a report sits only in fixed questions inside Python modules (involvement activities, company reading, type of link, ballot questions), and for segments and transition plan actions the schema is thin and the meaning sits in the prompt. Nobody can see in one place what ARP extracts, what
 exactly a number means, or which checks run on it.
 
 After this change every kind of extraction has one schema in the shared template: the fields say whose number it is (company or a part of it), whether it is an actual, a base year, a target or a
@@ -47,8 +47,9 @@ Fields made from others (`derived_rule`, `computed_from`) need none of it. A sch
 4. **Answers, ids and screens do not change.** Field ids that stored results use stay. Stored results of earlier runs stay readable. The hidden rows of `theme-company-reading`, `theme-lab-link-types`, `non-involvement-verdict` and `voting-rules-engine` must pass as before.
 5. **New check limits apply to new readings only.** A field that gets its first minimum or maximum may send a new value to review. Nothing stored is re-checked.
 6. **Written by Claude, unchecked by a person.** The texts of `does_not_count`, the parts and the limits are Claude's. Each schema this spec changes or adds ends its `description` with "Template keys drafted by ARP, not yet checked by a person.", and the owner's team corrects them in the Workbench like any field.
-7. **Not an extraction from a company document, so not in this spec:** the 35 criteria of the transition barrier assessment and the agents that draft them (`domains/transition/research.py`), the theme building agents (`activity_generator`, authority taxonomy), news and mention tagging (`emerging_themes`, `portfolio/news`, `rd_exposure/news_scoring`), the indirect-exposure mapper (`research/indirect_exposure`) and the agent's own questions. Fields a user adds to the voting catalogue (`own` in `voting_schema`) are not shipped and need no template keys until a person releases them. They read sources an analyst approved or news items, not a company's report. The owner can ask for them later.
-8. **`PRESETS` stays as it is (17).** The builders of B and C live in their own domains and cannot be imported by `presets/registry.py` without a cycle or a cross-domain import. The list of kinds is in the composition root, `arp/runtime/extraction_kinds.py`, which may import every layer, and `arp extract presets install-builtins` installs `PRESETS`, the rule-book mirror (as today) and the eight builders of the kinds, so 26 schemas are installed by that command. With `theme_activity_values` the list has 27 kinds. Because `PRESETS` is unchanged, the metric list built from presets (`metric_source.py`) is unchanged.
+7. **What is left out, and why.** Left out because it reads no value about a company or a market: the 35 criteria of the transition barrier assessment (`transition_data/data/barrier/criteria_schema.json`: a fixed table of criteria and source addresses, it is the framework, not a reading), the theme building agents (`activity_generator`, authority taxonomy: they make the structure of a theme), the indirect-exposure mapper (`research/indirect_exposure`: it maps sectors to companies), and the agent's own questions. Fields a user adds to the voting catalogue (`own` in `voting_schema`) are not shipped and need no template keys until a person releases them.
+   **Not left out, slice 5 (the owner's word that transition and news count):** what the three transition drafting agents read from approved sources (`domains/transition/research.py`), the mention tags of `emerging_themes`, the article classification of `portfolio/news/classifier.py` and the relevance judgement of `rd_exposure/news_scoring.py`. These read values from documents and news, so each becomes a kind in slice 5.
+8. **`PRESETS` stays as it is (17).** The builders of B and C live in their own domains and cannot be imported by `presets/registry.py` without a cycle or a cross-domain import. The list of kinds is in the composition root, `arp/runtime/extraction_kinds.py`, which may import every layer, and `arp extract presets install-builtins` installs `PRESETS`, the rule-book mirror (as today) and the twelve builders of the kinds of B, C and E, so 30 schemas are installed by that command. With `theme_activity_values` the list has 31 kinds. Because `PRESETS` is unchanged, the metric list built from presets (`metric_source.py`) is unchanged.
 9. **Level 3 only on numbers that are read each year.** A number with `value_kind` actual keeps `prior_change_max` 0.5; a `base_year`, `target` or `change` number has it empty.
 
 ## Inventory: what is extracted today and where it goes
@@ -100,17 +101,26 @@ Not kinds of this spec, because each is made per theme, per document, per person
 | Type of link to a theme | `sch_company_link_type` | `research/company_links.py`, `LINK_TYPES` | `cl_link_type`, an enum with `makes`, `supplies`, `uses`, `holds`, `develops` in this order and their names in `description` |
 | Ballot questions | `sch_ballot_questions` | `stewardship/data/vote_dossier_questions.json`: 9 kinds, 40 questions | one yes/no field per question, field id = the question's `id`, `description` = the question; `seed_keywords` = the words of the id, the name of the kind and "proxy statement" |
 
-**D. The list.** `arp/runtime/extraction_kinds.py` names the 27 kinds. The API shows them.
+**E. Slice 5: transition drafting, news (4 new schemas).** Last in the order of work.
+
+| Kind | New schema id | Where it sits now | What the schema holds |
+|---|---|---|---|
+| Transition research drafts | `sch_transition_research` | `domains/transition/research.py`: `FIELDS` of the agents barrier, benchmark and indicator | 4 barrier fields (`tr_barrier_rating` enum H, M, L; `tr_barrier_confidence` enum high, medium, low; `tr_barrier_evidence`, `tr_barrier_rationale` string), `tr_benchmark_low_carbon_capex_pct` (percentage, `whose` company) and the four list fields of the benchmark agent as string fields (`tr_benchmark_rd_tests`, `_redlines`, `_delivery_kpis`, `_scenario_prices`), the six fields of the indicator agent (`tr_indicator_category` enum, `_classification` enum walk, talk, `_data_type` enum, `_question`, `_guideline`, `_rules`); built from `FIELDS` and the types in `_TYPES`, a test pins the ids |
+| Mention tags | `sch_news_topic_tags` | `emerging_themes/extraction.py`, `_TagDraft` | `nt_label`, `nt_claim`, `nt_entity_names` (string), `nt_action_type` (enum of `ActionType`), `nt_materiality` (enum of `MaterialityCategory`), `nt_contradiction` (enum of `ContradictionType`); `whose` is part ("one topic of the item") |
+| Article classification | `sch_news_controversy` | `portfolio/news/classifier.py`, `_ClassificationOutput` | `nc_relevant` (boolean), `nc_category` (enum climate_controversy, regulatory, litigation, other), `nc_severity` (enum low, medium, high), `nc_rationale` (string) |
+| News relevance for an activity | `sch_news_relevance` | `research/rd_exposure/news_scoring.py`, `_ResultAssessment` | `nr_relevant` (boolean), `nr_rationale` (string) |
+
+**D. The list.** `arp/runtime/extraction_kinds.py` names the 31 kinds. The API shows them.
 
 ## Slice 1: the list of kinds
 
-`arp/runtime/extraction_kinds.py` holds `EXTRACTION_KINDS`, a tuple of 27 `{kind, schema_id, owner, build}` in the order of the tables above: the 17 of A (their `build` is the entry of `PRESETS`), the five of B, the four new of C, and last `theme_activity_values` with `schema_id` and `build` null and `owner` "theme-lab" (the others "arp"). `kind` is the schema id without a leading `sch_`, except `transition_plan_indicators`, `simulated_esg` and `theme_activity_values`, which keep their id.
+`arp/runtime/extraction_kinds.py` holds `EXTRACTION_KINDS`, a tuple of 31 `{kind, schema_id, owner, build}` in the order of the tables above: the 17 of A (their `build` is the entry of `PRESETS`), the five of B, the four new of C, the four of E, and last `theme_activity_values` with `schema_id` and `build` null and `owner` "theme-lab" (the others "arp"). `kind` is the schema id without a leading `sch_`, except `transition_plan_indicators`, `simulated_esg` and `theme_activity_values`, which keep their id.
 
 It also holds `READERS`, a dict from the path of every module that reads a company document or a report with a structured model to `(kind, reason)`: a kind name and an empty reason, or `None` and the reason it is not a kind of this spec (decision 7). A module "reads with a structured model" if it calls `complete_structured(` and lies under `arp/` outside `arp/llm/`, `arp/platform/` and `arp/api/routers/`; a test finds them by that text search. The slice 1 PR lists every module found with its entry.
 
-`GET /api/extraction/kinds` (same access as `GET /api/extraction/schemas/overview`) returns the 27 entries with `kind`, `schema_id`, `schema_name`, `owner`, `version` (the latest released version, null if none), `fields` (their number in that version), `open_entries` (the sum of `len(open_entries(field))` over those fields) and `template_complete` (`open_entries` is 0). A kind with no released version has `version`, `fields`, `open_entries`, `template_complete` and `schema_name` all null. `theme_activity_values` always has them null.
+`GET /api/extraction/kinds` (same access as `GET /api/extraction/schemas/overview`) returns the 31 entries with `kind`, `schema_id`, `schema_name`, `owner`, `version` (the latest released version, null if none), `fields` (their number in that version), `open_entries` (the sum of `len(open_entries(field))` over those fields) and `template_complete` (`open_entries` is 0). A kind with no released version has `version`, `fields`, `open_entries`, `template_complete` and `schema_name` all null. `theme_activity_values` always has them null.
 
-`arp extract kinds` prints a header line `KIND  SCHEMA  VERSION  FIELDS  OPEN` and one line per kind, 28 lines in all; a null prints as `-`.
+`arp extract kinds` prints a header line `KIND  SCHEMA  VERSION  FIELDS  OPEN` and one line per kind, 32 lines in all; a null prints as `-`.
 
 ## Slice 2: fill the 17 shipped schemas
 
@@ -130,9 +140,13 @@ For the five of B and the four new of C the schema is built by a function next t
 
 After the template's release check is on `main`: a test installs every shipped schema, releases it and expects no refusal.
 
+## Slice 5: transition drafting and news
+
+The four schemas of E are built next to their modules, filled as in slice 2, and installed through `EXTRACTION_KINDS`. Prompts, drafts and models stay. A test pins each schema's ids to the model it mirrors (the `FIELDS` and `_TYPES` of the transition agents, the fields of `_TagDraft`, `_ClassificationOutput` and `_ResultAssessment`, the enums to the enum classes).
+
 ## Tests that change
 
-- `backend/tests/test_builtin_schemas.py`: `install-builtins` prints the 17 presets, then the rule-book mirror, then the eight schemas of B and C in the order of `EXTRACTION_KINDS`; the assertions that compare the output with `IDS` and expect the mirror on the last line change to this order. No row is weakened.
+- `backend/tests/test_builtin_schemas.py`: `install-builtins` prints the 17 presets, then the rule-book mirror, then the twelve schemas of B, C and E in the order of `EXTRACTION_KINDS`; the assertions that compare the output with `IDS` and expect the mirror on the last line change to this order. No row is weakened.
 - `schema-workbench` rows that pin the output of that command or the mirror's description exactly (AC-27, AC-29, AC-34) are superseded in part: the mirror's `description` keeps its text (AC-27 of this spec exempts it) and only the list of installed schemas grows. The slice 1 PR names each assertion it changes.
 - Tests that pin a preset's whole field list (`_shape` in `test_presets_transition_capex.py`, and the preset tests of sector KPIs, fact vocabulary and ESG) change where a field gets new keys; each change is listed in the PR.
 
@@ -141,7 +155,7 @@ After the template's release check is on `main`: a test installs every shipped s
 - Changing a prompt, a model, a retrieval step or what a screen shows.
 - Reading anything again, re-checking or deleting stored values.
 - The values per activity of a theme (Theme Lab thread) and the template itself and its release check (Workbench thread).
-- The agents, criteria and tagging listed in decision 7.
+- The criteria table, the theme building agents, the indirect-exposure mapper and the agent's own questions (decision 7).
 
 ## Slices
 
@@ -151,19 +165,20 @@ After the template's release check is on `main`: a test installs every shipped s
 | 2 | the 17 presets | AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18 |
 | 3 | the five code-built and four new schemas | AC-1, AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28, AC-29, AC-30 |
 | 4 | release check over all | AC-31 |
+| 5 | the four of E | AC-37, AC-38, AC-39, AC-40 |
 
 The rows AC-32 to AC-36 hold in every slice; each PR runs the ones its change can touch.
 
 
 ## Acceptance
 
-"Installed" means a fresh stack on which `arp extract presets install-builtins` has run. Template keys are read from `GET /api/extraction/schemas/{schema_id}` (the latest released version); `open_entries` per kind from `GET /api/extraction/kinds`. "The 26" are the schemas that command installs.
+"Installed" means a fresh stack on which `arp extract presets install-builtins` has run. Template keys are read from `GET /api/extraction/schemas/{schema_id}` (the latest released version); `open_entries` per kind from `GET /api/extraction/kinds`. "The 30" are the schemas that command installs.
 
 | ID | Given | When | Then (observable, exact) | Checked by |
 |---|---|---|---|---|
-| AC-1 | Installed, after slice 3 | `GET /api/extraction/kinds` | status 200; 27 entries in the order of the spec; the last is `{"kind":"theme_activity_values","schema_id":null,"schema_name":null,"owner":"theme-lab","version":null,"fields":null,"open_entries":null,"template_complete":null}`; the other 26 have a non-null `version`, `fields` and `schema_name` | holdout |
-| AC-2 | the kinds route called with an empty register (test database, no install) | `GET /api/extraction/kinds` | status 200; 27 entries; every `version`, `fields`, `open_entries`, `template_complete` and `schema_name` is null | unit |
-| AC-3 | the kinds list | `arp extract kinds` | exit code 0; the first line is `KIND  SCHEMA  VERSION  FIELDS  OPEN`; then 27 lines in the order of the API; `theme_activity_values` prints `-` in the last four columns | unit |
+| AC-1 | Installed, after slice 3 | `GET /api/extraction/kinds` | status 200; 31 entries in the order of the spec; the last is `{"kind":"theme_activity_values","schema_id":null,"schema_name":null,"owner":"theme-lab","version":null,"fields":null,"open_entries":null,"template_complete":null}`; the other 30 have a non-null `version`, `fields` and `schema_name` | holdout |
+| AC-2 | the kinds route called with an empty register (test database, no install) | `GET /api/extraction/kinds` | status 200; 31 entries; every `version`, `fields`, `open_entries`, `template_complete` and `schema_name` is null | unit |
+| AC-3 | the kinds list | `arp extract kinds` | exit code 0; the first line is `KIND  SCHEMA  VERSION  FIELDS  OPEN`; then 31 lines in the order of the API; `theme_activity_values` prints `-` in the last four columns | unit |
 | AC-4 | the modules under `arp/` found by the text search of slice 1 | the test runs | every module is a key of `READERS`; each value is `(kind, "")` with a kind of `EXTRACTION_KINDS`, or `(None, reason)` with a non-empty reason; a module without an entry fails the test | unit |
 | AC-5 | Installed | `GET /api/extraction/kinds` | the 17 entries of A each have `open_entries` 0 and `template_complete` true | holdout |
 | AC-6 | Installed | `GET …/sch_transition_capex`, field `tc_lowcarbon_capex_share_pct` | `whose` company, `value_kind` actual, `measured_against` "total capex", `check_config.min_value` 0, `max_value` 100 | holdout |
@@ -174,7 +189,7 @@ The rows AC-32 to AC-36 hold in every slice; each PR runs the ones its change ca
 | AC-11 | Installed | `GET …/sch_segment_revenue`, fields `act_revenue_low` and `act_revenue_high` | `whose` part, `part` "one critical activity", and `part_words` exactly `["thermal coal mining","coal power","oil gas production","unconventional oil gas","nuclear power","tobacco","controversial weapons","conventional weapons","palm oil","gambling"]` (the ids of `ACTIVITIES` with `_` replaced by a space, in their order) | holdout |
 | AC-12 | the 17 presets built from the code at this PR | their field ids, per schema | equal to the lists in `backend/tests/fixtures/schema_field_ids_ca522b5f.json`, which the slice 2 PR creates from `main` at ca522b5f before it changes a preset; no field added or removed | unit |
 | AC-13 | Installed; the schemas of A with 10 fields or more | `GET …` of each | every field has a non-empty `group` of at most 60 characters | holdout |
-| AC-14 | Installed; the 17 of A (the other nine are in AC-19 and AC-27) | `GET …` of each, every field that is not `derived_rule` or `computed_from` and has number, amount or percentage as type | `check_config` has `min_value` or `max_value` or `non_negative` true | holdout |
+| AC-14 | Installed; the 17 of A (the other thirteen are in AC-19, AC-27 and AC-37 to AC-40) | `GET …` of each, every field that is not `derived_rule` or `computed_from` and has number, amount or percentage as type | `check_config` has `min_value` or `max_value` or `non_negative` true | holdout |
 | AC-15 | Installed; the 17 of A | every number, amount or percentage field that is not derived | `prior_change_max` is 0.5 where `value_kind` is actual and null where it is `base_year`, `target` or `change` | holdout |
 | AC-16 | Installed | `GET …/sch_transition_capex` and `…/sch_eu_taxonomy`, every field with a `rules` entry or a `sum_of`, `le_of`, `ratio_of` or `sum_target` | the field ids that carry a level-2 entry equal the lists in `backend/tests/fixtures/level2_ca522b5f_plus.json`, which the slice 2 PR writes: the entries `main` has, plus the new ones named in the PR description | unit |
 | AC-17 | Installed | `GET …` of each of the 17 of A | the `description` ends with "Template keys drafted by ARP, not yet checked by a person." | holdout |
@@ -191,7 +206,11 @@ The rows AC-32 to AC-36 hold in every slice; each PR runs the ones its change ca
 | AC-28 | `voting_schema('DEF 14A')` and `voting_schema('10-K')` | `open_entries` over every field of each | empty for both | unit |
 | AC-29 | Installed | `GET …/sch_proxy_governance_facts` | 232 fields, each with a `group` | holdout |
 | AC-30 | a stored value of 120 for a percentage field of `sch_eu_taxonomy` that has no limit today (test fixture) | the row is read through the extraction store after the change | its state is the one it had before | unit |
-| AC-31 | the release check of the template is on `main`; a draft copy of each of the 25 installed schemas except the rule-book mirror | `POST /api/extraction/schemas/{id}/versions/{version}/release` as `approver` | status 200 for each of the 25 | unit |
+| AC-31 | the release check of the template is on `main`; a draft copy of each of the 29 installed schemas except the rule-book mirror | `POST /api/extraction/schemas/{id}/versions/{version}/release` as `approver` | status 200 for each of the 29 | unit |
+| AC-37 | Installed | `GET …/sch_transition_research` | the field ids equal `FIELDS` of the three agents with the prefixes `tr_barrier_`, `tr_benchmark_` and `tr_indicator_`; `tr_barrier_rating` has `allowed_values` `["H","M","L"]` | holdout |
+| AC-38 | Installed | `GET …/sch_news_topic_tags` | six fields `nt_label`, `nt_claim`, `nt_entity_names`, `nt_action_type`, `nt_materiality`, `nt_contradiction`; the three enum fields have the values of `ActionType`, `MaterialityCategory`, `ContradictionType` in their order | holdout |
+| AC-39 | Installed | `GET …/sch_news_controversy` and `…/sch_news_relevance` | the first has `nc_relevant`, `nc_category` (allowed `["climate_controversy","regulatory","litigation","other"]`), `nc_severity` (`["low","medium","high"]`), `nc_rationale`; the second has `nr_relevant` and `nr_rationale` | holdout |
+| AC-40 | Installed | `GET /api/extraction/kinds` | the four of E have `open_entries` 0, `template_complete` true, and a `description` ending with "Template keys drafted by ARP, not yet checked by a person." in `GET …` | holdout |
 
 Must not change:
 
