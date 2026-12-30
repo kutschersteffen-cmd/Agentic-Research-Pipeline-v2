@@ -72,7 +72,8 @@ class MatchState(TypedDict):
     indirect: IndirectExposureResult | None
     revenue_exposure: RevenueExposureResult | None
     rd_exposure: RDExposureResult | None
-    evidence: list[DocumentChunk]
+    evidence: list[DocumentChunk]  # what the model reads
+    selection: list[DocumentChunk]  # the best passages: what the small models score and the type of link gets; without "the whole report" the same as `evidence`
     evidence_explain: dict
     report_cut: bool  # the whole report was longer than `WHOLE_REPORT_TOKENS`: its end is not in the evidence
     words_not_found: list[str]  # the search words, when no report holds any of them: the model does not read this pair
@@ -224,16 +225,15 @@ async def _gather_evidence(state: MatchState) -> dict:
             return {"evidence": [], "not_read": "no_similar_meaning", "words_hit": words_hit}
         if not wide.reads(*ids, search_words=state["search_words"], words_hit=words_in):
             return {"evidence": [], "not_read": "not_found", "words_hit": words_hit}
-    evidence, explain = await asyncio.to_thread(_select_evidence, state)
-    return {"evidence": evidence, "evidence_explain": explain, "words_hit": words_hit, "report_cut": explain.get("report_cut", False)}
+    selection, explain = await asyncio.to_thread(_select_evidence, state)
+    evidence, cut = selection, False
+    if wide and wide.whole_report and not state["phrase_hits"]:
+        evidence, cut = await asyncio.to_thread(whole_report_evidence, state["documents"], state["settings"], WHOLE_REPORT_TOKENS)
+    return {"evidence": evidence, "selection": selection, "evidence_explain": explain, "words_hit": words_hit, "report_cut": cut}
 
 
 def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     activity = state["activity"]
-    wide = state.get("wide")
-    if wide and wide.whole_report and not state["phrase_hits"]:  # the search words and the ways decided that the model reads; what it reads is the report
-        chunks, cut = whole_report_evidence(state["documents"], state["settings"], WHOLE_REPORT_TOKENS)
-        return chunks, {"report_cut": cut}
     # With the funnel on, its wider keyword list (schema fields, stage words) chooses the evidence (spec amendment B).
     plan = state["funnel_query"]
     keywords = list(activity.seed_keywords)
@@ -261,7 +261,8 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     return chunks, explain
 
 
-def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
+def _evidence_refs(state: MatchState, chunks: list[DocumentChunk] | None = None) -> list[EvidenceRef]:
+    """The passages the model read, or `chunks`, as a stored match names them."""
     scores = state["evidence_explain"].get("scores", {})
     ranks = state["evidence_explain"].get("ranks", {})
     return [
@@ -270,7 +271,7 @@ def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
             page=c.page or _page_for_offset(state["documents_by_id"][c.doc_id].page_breaks, c.char_start),
             ranks=ranks.get(c.chunk_id, {}),
         )
-        for i, c in enumerate(state["evidence"], start=1)
+        for i, c in enumerate(state["evidence"] if chunks is None else chunks, start=1)
     ]
 
 
@@ -294,7 +295,7 @@ def _funnel_content_store(settings: Settings):
 async def _funnel(state: MatchState) -> dict:
     if state["funnel"] is not None:  # scored in the screening phase
         return {}
-    company, activity, evidence = state["company"], state["activity"], state["evidence"]
+    company, activity, evidence = state["company"], state["activity"], state["selection"] or state["evidence"]
     try:
         record = standin_record(state["settings"], company.company_id, activity.activity_id, evidence, state["funnel_thresholds"])
         if record is None:
@@ -401,7 +402,7 @@ async def _finalize_screened_out(state: MatchState) -> dict:
         verdict=MatchVerdict.EXCLUDE, exposure_estimate=ExposureEstimate.NONE, confidence=0.0,
         adjudicator_rationale="Not read by the large model: the two small models found no passage that states this business.",
         indirect_exposure=state["indirect"], revenue_exposure=state["revenue_exposure"], rd_exposure=state["rd_exposure"],
-        funnel=state["funnel"], evidence_status="screened_out", evidence=_evidence_refs(state), flagged_for_review=False)
+        funnel=state["funnel"], evidence_status="screened_out", evidence=_cited_only(_evidence_refs(state), state, []), flagged_for_review=False)
     return {"match": match}
 
 
@@ -485,6 +486,7 @@ async def _run_adjudicator_node(state: MatchState) -> dict:
         evidence=_cited_only(_evidence_refs(state), state, [*grounded_citations, *advocate.citations, *opposing.citations]),
         report_cut=state["report_cut"],
     )
+    match.set_selection(_evidence_refs(state, state["selection"]))
     return {"match": match, "usages": state["usages"] + [usage]}
 
 
@@ -601,6 +603,7 @@ async def match_company_activity(
         "revenue_exposure": screened.revenue_exposure if screened else None,
         "rd_exposure": screened.rd_exposure if screened else None,
         "evidence": [],
+        "selection": [],
         "evidence_explain": {},
         "report_cut": False,
         "words_not_found": [],

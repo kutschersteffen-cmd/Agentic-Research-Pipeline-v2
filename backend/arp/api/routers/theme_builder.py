@@ -51,6 +51,7 @@ from arp.domains.rd_lab.theme_builder.overview import ThemeState
 from arp.domains.rd_lab.theme_builder.review_store import Answer, LeaveRule
 from arp.domains.rd_lab.theme_builder.reviews import Layer, ReviewRow, Reviews, ReviewView
 from arp.domains.rd_lab.theme_builder.run_plan import (
+    NOT_READ,
     ThemeRunPlan,
     ThemeRunSummary,
     calls_per_company,
@@ -527,7 +528,9 @@ def run(t: ThemeBench = Depends(theme_bench)) -> RunView | None:
 @router.get("/themes/{taxonomy_id}/{version}/runs", response_model=list[ThemeRunSummary])
 def runs(t: ThemeBench = Depends(theme_bench)) -> list[ThemeRunSummary]:
     """Every run of the version, newest first."""
-    return [run_summary(t.b.runs, r) for r in t.b.runs_of(t.taxonomy)]
+    found = t.b.runs_of(t.taxonomy)
+    read = t.b.runs.count_matches_with([r.run_id for r in found], NOT_READ)
+    return [run_summary(r, read.get(r.run_id, 0)) for r in found]
 
 
 @router.get("/themes/{taxonomy_id}/{version}/run-plan", response_model=ThemeRunPlan)
@@ -536,8 +539,9 @@ def plan_of_run(t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfo
     listed, rated = _listing(t, portfolios)
     scope, all_runs = listed.scope, t.b.runs.list_runs("theme")
     runs_here = t.b.runs_of(t.taxonomy)
+    newest = run_view(t.b.runs, runs_here[0], rated.ratings, t.b.settings.evidence_max_chunks, t.b.left_out(t.taxonomy)) if runs_here else None
     return ThemeRunPlan(
-        scopes=scopes_of(listed.rows, scope, rated, t.b.newest_run(t.taxonomy)), calls_per_company=calls_per_company(listed.activities, scope),
+        scopes=scopes_of(listed.rows, scope, rated, newest), calls_per_company=calls_per_company(listed.activities, scope),
         cost_per_company_usd=cost_per_company(all_runs, scope, listed.search), cost_limit_usd=cost_limit(runs_here[0] if runs_here else None),
         schema_version=approval.released_schema_version(t.taxonomy, SchemaRegistry(t.b.dsn)))
 

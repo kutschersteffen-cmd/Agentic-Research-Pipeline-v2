@@ -6,7 +6,6 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from arp.db.runs import RunStore
 from arp.domains.rd_lab.theme_builder.companies import CompanyRow, Rated, RunView, run_facts, run_state
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.schemas.common import RunManifest
@@ -75,9 +74,8 @@ def scopes_of(rows: list[CompanyRow], scope: CompanyScope, rated: Rated, view: R
     }
 
 
-def run_summary(run_store: RunStore, run: RunManifest) -> ThemeRunSummary:
+def run_summary(run: RunManifest, read: int) -> ThemeRunSummary:
     state = run_state(run)
-    read = sum(any(m.get("evidence_status") not in NOT_READ for m in row.get("company_matches") or []) for row in run_store.read_results(run.run_id))
     facts = run_facts(run, state)
     return ThemeRunSummary(run_id=run.run_id, models=run.params.get("model_choice", "normal"), state=state, companies=run.company_count, read=read,
                       **{k: facts[k] for k in ("search", "schema_version", "started_at", "started_by", "cost_usd", "cost_limit_usd")})
