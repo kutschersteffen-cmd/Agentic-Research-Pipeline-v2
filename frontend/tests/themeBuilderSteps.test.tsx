@@ -603,6 +603,9 @@ describe("Theme Machine, a schema draft that waits for the approval", () => {
     expect(isOff(await button("Next: Companies"))).toBe(true);
     expect(screen.getByText("Approve the schema first.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Approve schema" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Draft Schema" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit Schema" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Next: Companies" })).toBeNull();
   });
   it("lets an approver approve the draft in the window Draft Schema, with the Workbench beside it", async () => {
     asApprover();
