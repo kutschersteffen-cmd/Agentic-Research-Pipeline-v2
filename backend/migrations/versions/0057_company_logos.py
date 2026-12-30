@@ -1,5 +1,8 @@
 """Company logos: the table `company_logos`, one small picture per company, filled by `arp db logos load`.
 
+The change journal leaves the table out: `arp db logos load` fills it again at any time, a load must not stop the undo of a
+merge, and the journal travels in a demo package, which is public and holds no logos.
+
 No stored row changes. Idempotent. Imports nothing from `arp`. The downgrade drops the table.
 
 Revision ID: 0057_company_logos
@@ -30,7 +33,6 @@ def upgrade() -> None:
         sa.Column("fetched_on", sa.Date, nullable=False),
         if_not_exists=True,
     )
-    op.execute("SELECT arp_journal_table('company_logos')")
     op.execute("SELECT arp_count_changes('company_logos')")
 
 

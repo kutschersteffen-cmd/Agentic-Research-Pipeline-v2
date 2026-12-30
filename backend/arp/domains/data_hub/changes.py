@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import delete, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from arp.db.change_journal import RELEASE, recording, undo
 from arp.db.companies import merge
 from arp.db.company_merge import ENGAGEMENT_LISTS, refuse_unless_mergeable
 from arp.db.models import Company, DataChange
+from arp.db.postgres_models import CompanyLogoModel
 from arp.domains.data_hub.master import to_match
 from arp.domains.data_hub.master.companies import country_of, identifiers_of
 from arp.domains.data_hub.states.store import refuse_while_writing
@@ -100,6 +101,8 @@ def _undo_merge(session: Session, change: DataChange, by: Principal) -> DataChan
     undone = undo(session, change.change_id, by, keep_inserted=("stw_companies",), mend=lambda *row: _mend(keep, drop, *row))
     _send_followers_back(session, keep, drop, change.payload["apart"])
     _drop_unused_stewardship_company(session, change.change_id)
+    # The logo may be the other company's, and the journal does not hold logos. Both show initials until the next load.
+    session.execute(delete(CompanyLogoModel).where(CompanyLogoModel.company_id.in_([UUID(keep), UUID(drop)])))
     return undone
 
 

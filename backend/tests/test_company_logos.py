@@ -21,6 +21,7 @@ from arp.cli import app as cli
 from arp.db.companies import merge
 from arp.db.models import Company, CompanyIdentifier
 from arp.db.session import transaction
+from arp.domains.data_hub.changes import merge_companies, undo_change
 from arp.domains.data_hub.logos import COLUMNS
 
 ISIN_A, CIK_B, ISIN_C = "DE0007236101", "0000320193", "US5949181045"
@@ -189,6 +190,22 @@ def test_a_merge_keeps_the_logo_of_the_one_that_stays_or_takes_the_others(compan
     with transaction(companies) as s:
         merge(s, A, C)
     assert picture_of(A) == picture_of(C) == webp(colour)
+
+
+@pytest.mark.parametrize("after", [None, [], [row(isin=ISIN_A), row("c.webp", isin=ISIN_C)]])
+def test_a_merge_can_be_undone_whatever_was_loaded_since(companies, tmp_path, after):
+    pictures = {"a.webp": webp("red"), "c.webp": webp("black")}
+    last_line(write(tmp_path, [row("c.webp", isin=ISIN_C)], pictures))
+    ana = Principal(user_id="ana", name="Ana", role="analyst")
+    with transaction(companies) as s:
+        change_id = merge_companies(s, A, C, ana).change_id
+    if after is not None:
+        last_line(write(tmp_path, after, pictures))
+    with transaction(companies) as s:
+        undo_change(s, change_id, ana)
+    assert ask(A, C) == {}  # initials, never the logo of the other company
+    last_line(write(tmp_path, [row(isin=ISIN_A), row("c.webp", isin=ISIN_C)], pictures))
+    assert (picture_of(A), picture_of(C)) == (webp("red"), webp("black"))
 
 
 def test_1_and_100_refs_take_the_same_number_of_statements(companies):  # AC-43

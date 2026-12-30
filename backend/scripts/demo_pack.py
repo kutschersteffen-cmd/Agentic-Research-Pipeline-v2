@@ -116,7 +116,8 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
         if pyodide is not None:
             (pack / "pyodide").mkdir()
             shutil.copy2(pyodide, pack / "pyodide" / pyodide.name)
-        dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", "--exclude-table=schema_migrations", _libpq(dsn)],
+        dump = subprocess.run(["pg_dump", "--no-owner", "--no-privileges", "--format=plain", "--exclude-table=schema_migrations",
+                               "--exclude-table-data=company_logos", _libpq(dsn)],  # logos are trademarks, and a package is public
                               capture_output=True, text=True)
         if dump.returncode:
             print(f"FAIL pg_dump: {dump.stderr.strip()}")
