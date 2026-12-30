@@ -84,11 +84,14 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-list li a { display: flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); color: var(--arp-ink2); text-decoration: none; }
 .wb-list li a:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .wb-list li a[aria-current] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
-.wb-list ul.wb-list-views { margin-left: 16px; }
-/* The level under a page or a group: words without icons, held together by a thin line under the parent's icon. */
-.wb-sub { position: relative; }
-.wb-list .wb-sub li a { padding-left: 32px; }
-.wb-sub::before { content: ""; position: absolute; top: 0; bottom: 0; left: 15.5px; border-left: 1px solid var(--arp-segLine); }
+/* What hangs under a parent (the level under a page, the figures of a page, the conditions of a group), app-wide: a line runs
+   down beside the items and bends to each name; at the last one it ends in the bend. `--bend` is how far down a name stands,
+   `--branch-gap` the space between two items. */
+.branch > li { --bend: 50%; --branch-gap: 0px; position: relative; margin-left: 28px; }
+.branch > li::before, .branch > li::after { content: ""; position: absolute; left: -12.5px; box-sizing: border-box; border: 0 solid var(--arp-segLine); pointer-events: none; }
+.branch > li::before { top: 0; bottom: calc(-1 * var(--branch-gap)); border-left-width: 1px; }
+.branch > li:last-child::before { bottom: calc(100% - var(--bend) + 9px); }
+.branch > li::after { top: calc(var(--bend) - 9px); width: 11px; height: 10px; border-width: 0 0 1px 1px; border-bottom-left-radius: 10px; }
 .wb-back { display: none; }
 /* A list-pane row with a trailing chip or note (a thread and its status), and a plain note under a group. */
 .wb-list .wb-note { margin: 4px 8px; font-size: 13px; }
@@ -404,7 +407,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 /* Left pane: SEC filings */
 .wb-filings { margin-top: 10px; }
 .wb-filings h3 { margin: 0 0 4px 16px; color: var(--arp-ink3); font: 500 13px var(--font-sans); }
-.wb-filings ul.wb-list-views { max-height: 280px; }
+.wb-filings ul { max-height: 280px; }
 .wb-filings a { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .wb-filings a > span:nth-child(2), .wb-filings a > span:first-child:last-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-ticker { flex: none; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--arp-ink2); }

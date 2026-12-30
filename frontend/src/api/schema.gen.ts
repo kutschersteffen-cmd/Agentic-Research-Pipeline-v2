@@ -17181,7 +17181,7 @@ export interface components {
              * @default approval
              * @enum {string}
              */
-            kind: "approval" | "suggestion" | "run";
+            kind: "approval" | "suggestion" | "run" | "new_field";
             /** Link */
             link?: string | null;
             /** Note */

@@ -1019,7 +1019,8 @@
       "enum": [
        "approval",
        "suggestion",
-       "run"
+       "run",
+       "new_field"
       ],
       "title": "Kind",
       "type": "string"

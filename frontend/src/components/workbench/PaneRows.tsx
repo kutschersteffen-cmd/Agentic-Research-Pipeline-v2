@@ -10,7 +10,7 @@ export function PaneGroup({ title, add, sub = false, children }: { title: string
         <h3>{title}</h3>
         {add && <a href={add.href} aria-label={add.label} aria-current={add.current ? "page" : undefined}>New</a>}
       </div>
-      <ul className={sub ? "wb-sub" : undefined}>{children}</ul>
+      <ul className={sub ? "branch" : undefined}>{children}</ul>
     </div>
   );
 }

@@ -435,6 +435,8 @@ def test_the_call_prompt_names_the_activities_the_types_and_the_passages(stand):
     [call] = calls(root, "CompanyLinksDraft")
     assert stored_links.links == [] and len(usage) == 1
     assert "- a0: Electrolysers. Makes electrolysers." in call["system"] and "develops (Develops it)" in call["system"] and "Company: X" in call["prompt"]
+    for rule in ("is `uses`, not `develops`", "abandoned, divested or written off is no link", "stays `develops`", "keeps `makes`, also after a write-down", "name neither `develops` nor `holds`", "is no partnership"):  # the rules added after run 1 of the labelled set
+        assert rule in call["system"]
     assert CompanyLinksDraft.model_validate({"links": []}).links == []
 
 

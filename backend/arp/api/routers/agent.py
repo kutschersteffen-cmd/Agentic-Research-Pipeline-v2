@@ -574,7 +574,9 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
             raise HTTPException(502, "router model failed") from exc
     if _runs_as_job(routing, skill):
         return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
-    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm, steps=log_of_steps)
+    asked = await _earlier_questions(req, routing, context, turns, principal)
+    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm, steps=log_of_steps,
+                                     earlier=asked)
     turn = _new_turn(req, routing, skill, outcome)
     await run_in_threadpool(_store_answered, turns, turn, log_of_steps, req, context, principal, effective_settings)
     return turn
@@ -699,10 +701,17 @@ def _extract_stream_text(outcome: dict[str, Any]) -> str:
     return ""
 
 
+async def _earlier_questions(req: AgentTurnRequest, routing: TurnRouting, context: dict[str, Any], turns: TurnStore, principal: Principal) -> list[str]:
+    """What the person asked before in this chat, for a change of calculations: its words must stand in the chat."""
+    if req.thread_id is None or routing.route != "act" or not argus.is_calculation_change(routing.capability, context):
+        return []
+    return await run_in_threadpool(turns.questions, req.thread_id, principal.user_id)
+
+
 async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
                            settings: Settings, principal: Principal, reports: ReportingStore, run_store: RunStore,
                            llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None, *,
-                           steps: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                           steps: list[dict[str, Any]] | None = None, earlier: list[str] | None = None) -> dict[str, Any]:
     """The routes that answer in the request: reads (the loop, which writes what it did into `steps`), the Research Desk and
     an edit, or a skill's refusal."""
     if routing.route in ("read", "answer"):
@@ -715,7 +724,8 @@ async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequ
         return failed(refusal)
     if routing.route == "act":
         if argus.is_calculation_change(routing.capability, context):
-            return await argus.prepare_calculation_change(routing.capability, routing.args, req.question, context, principal, llm)
+            return await argus.prepare_calculation_change(routing.capability, routing.args, req.question, context, principal, llm,
+                                                          [*(earlier or []), req.question])
         return await run_in_threadpool(proposals.prepare, routing.capability, routing.args, req.question, context, principal)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
@@ -783,8 +793,9 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                 turn = settled or {**turn, **failed("the turn is gone")}
         else:
             reads: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+            asked = await _earlier_questions(req, routing, context, turns, principal)
             work = asyncio.create_task(_dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal,
-                                                        reports, run_store, llm, on_read=reads.put_nowait, steps=log_of_steps))
+                                                        reports, run_store, llm, on_read=reads.put_nowait, steps=log_of_steps, earlier=asked))
             work.add_done_callback(lambda _: reads.put_nowait(None))
             try:
                 while (read := await reads.get()) is not None:
