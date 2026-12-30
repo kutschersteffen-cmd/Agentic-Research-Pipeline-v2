@@ -302,7 +302,8 @@ def test_a_list_approved_before_the_reviews_has_no_companies_or_settings(six):  
     approved_base(six)
     ReviewStore(six.dsn).change(six.state["taxonomy_id"], lambda doc: doc.approved.clear())  # the list is only in the workspace, as before
     review = start(six)
-    stored = ReviewStore(six.dsn).get(six.state["taxonomy_id"]).reviews[-1].base
+    doc = ReviewStore(six.dsn).get(six.state["taxonomy_id"])
+    [stored] = [a for a in doc.approved if doc.reviews[-1].base.names(a)]  # the list is kept in the document once, with the review pointing to it
     assert (stored.companies, stored.settings) == (None, None) and stored.version == 1
     assert review["state"] == "open" and review["base"]["count"] == 4
 
@@ -477,3 +478,56 @@ def test_a_run_from_before_the_review_counts_even_with_a_report_after_the_cut_of
                         created_at="2026-12-15T09:00:00+00:00", applied=applied("A", "B", "C", "D", "F"))
     six.review = start(six, cut_off="2027-02-26")
     assert (shown(six)["A"]["change"], shown(six)["A"]["after"]) == ("leaves", "None")
+
+
+def test_a_change_to_a_review_that_ended_meanwhile_answers_409(review, monkeypatch):  # AC-32
+    from arp.domains.rd_lab.theme_builder.reviews import Reviews
+
+    base = f"{at(review.state)}/reviews/{review.review['review_id']}"
+    review.call("POST", f"{base}/cancel")
+    monkeypatch.setattr(Reviews, "ensure_changeable", lambda *_a, **_k: None)  # the check before the lock passed, then the review was cancelled
+    assert review.call("PUT", base, {"leave_rule": "first"}, 409)["detail"] == "This review can no longer be changed."
+    assert review.call("GET", base)["leave_rule"] == "second"
+
+
+def test_a_review_keeps_only_a_reference_to_its_approved_list(review):  # AC-12
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    approve_list(review)
+    review.review = start(review, name="Q2 2027")
+    doc = ReviewStore(review.dsn).get(review.state["taxonomy_id"])
+    assert [r.base.model_dump() for r in doc.reviews] == [{"version": 1, "approved_at": a.approved_at} for r, a in zip(doc.reviews, doc.approved, strict=True)]
+    assert len(doc.approved) == 2 and doc.reviews[1].base.names(doc.approved[1])  # the second review compares with the list the first one made
+    assert review.call("GET", f"{at(review.state)}/reviews/{review.review['review_id']}")["base"]["count"] == 5
+
+
+def test_a_run_started_in_a_review_gets_its_cut_off(six):  # AC-27
+    approved_base(six)
+    six.review = start(six, cut_off="2027-02-26")
+    six.call("PUT", f"{at(six.state)}/companies", INDEX)
+    six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"]}, 201)
+    [run] = [r for r in six.runs.list_runs("theme") if r.params.get("cut_off")]
+    assert run.params["cut_off"] == "2027-02-26"
+
+
+def test_a_cancel_that_meets_an_approval_leaves_the_approved_list_alone(review, monkeypatch):  # AC-32
+    from arp.domains.rd_lab.theme_builder.reviews import Reviews
+
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    cancel = Reviews.cancel
+
+    def approved_meanwhile(self, *args, **kwargs):  # the cancel was checked and is being worked out; the list is approved now
+        approve_list(review)
+        return cancel(self, *args, **kwargs)
+
+    monkeypatch.setattr(Reviews, "cancel", approved_meanwhile)
+    review.call("POST", f"{at(review.state)}/reviews/{review.review['review_id']}/cancel", status=409)
+    assert levels(review)["B"] == ("Medium", False) and review.call("GET", at(review.state))["ratings"]["state"] == "approved"
+
+
+def test_the_cancel_of_a_second_review_puts_back_the_list_the_first_one_approved(review):  # AC-17, AC-66
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    approve_list(review)
+    approved = levels(review)
+    review.review = start(review, name="Q2 2027")
+    review.call("POST", f"{at(review.state)}/reviews/{review.review['review_id']}/cancel")
+    assert levels(review) == approved and approved["B"] == ("Medium", False)

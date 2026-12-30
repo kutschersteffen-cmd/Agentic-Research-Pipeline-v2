@@ -749,9 +749,9 @@ def _to_read(t: ThemeBench, portfolios: PostgresPortfolioStore) -> review_change
 def _review_view(t: ThemeBench, portfolios: PostgresPortfolioStore, review_id: str) -> ReviewView:
     review = t.b.reviews.get(t.taxonomy, review_id)
     if review.changes is not None or review.state != "open":
-        return t.b.reviews.view(review, None)
+        return t.b.reviews.view(t.taxonomy, review, None)
     layer, _ = t.b.primed(t.taxonomy)
-    return t.b.reviews.view(review, layer.view(_to_read(t, portfolios)))
+    return t.b.reviews.view(t.taxonomy, review, layer.view(_to_read(t, portfolios)))
 
 
 @router.get("/themes/{taxonomy_id}/{version}/reviews", response_model=list[ReviewRow])

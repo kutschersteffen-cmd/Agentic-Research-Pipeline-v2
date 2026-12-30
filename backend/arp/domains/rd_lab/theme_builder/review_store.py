@@ -28,6 +28,20 @@ class ApprovedList(BaseModel):
     review_id: str | None = None  # the review that made it, if one did
 
 
+class BaseRef(BaseModel):
+    """The approved list a review compares with, by what names it in `ReviewDoc.approved`: the lists are kept once, not once per review."""
+
+    version: int
+    approved_at: str
+
+    @classmethod
+    def of(cls, base: ApprovedList) -> BaseRef:
+        return cls(version=base.version, approved_at=base.approved_at)
+
+    def names(self, approved: ApprovedList) -> bool:
+        return approved.version == self.version and approved.approved_at == self.approved_at
+
+
 class Decision(BaseModel):
     answer: Answer
     change: Literal["joins", "leaves", "level"]
@@ -45,7 +59,7 @@ class Review(BaseModel):
     cut_off: str | None = None
     due: str | None = None
     leave_rule: LeaveRule = "second"
-    base: ApprovedList
+    base: BaseRef
     base_kept: list[str] = Field(default_factory=list)  # the members of the base that were kept with a `leaves` in the review that made it
     decisions: dict[str, Decision] = Field(default_factory=dict)  # by company id
     changes: list[dict[str, Any]] | None = None  # null while open; frozen from the submit on, and at a cancel
