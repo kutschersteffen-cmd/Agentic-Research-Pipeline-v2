@@ -193,7 +193,7 @@ def test_risk_run_row(standins, run_store):
     asyncio.run(execute_theme_run(run_id, theme, [x], llm=llm, verifier_llm=llm, registry=_Registry(),
                                   settings=settings, run_store=run_store))
     [row] = run_store.read_results(run_id)
-    assert set(row) - {"_key"} == {"company_matches", "risk"}
+    assert set(row) - {"_key"} == {"company_matches", "risk", "report"}  # the newest report the matching used (theme-lab-quarterly-review)
     assert len(row["company_matches"]) == 3
     assert row["risk"]["label"] == "exposed_disclosed"
     assert row["risk"]["channels"] == ["Operations", "Supply chain", "Regulation"]
@@ -209,7 +209,7 @@ def test_activity_run_row_unchanged(standins, run_store):
     asyncio.run(execute_theme_run(run_id, theme, [x], llm=llm, verifier_llm=llm, registry=_Registry(),
                                   settings=settings, run_store=run_store))
     [row] = run_store.read_results(run_id)
-    assert set(row) - {"_key"} == {"company_matches"}
+    assert set(row) - {"_key"} == {"company_matches", "report"}  # the newest report the matching used (theme-lab-quarterly-review)
     assert calls(root, "MitigationQuotes") == []
 
 

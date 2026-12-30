@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
 from arp.core.nace import nace_title, normalise_nace
@@ -123,9 +123,11 @@ class RunView(BaseModel):
 _MODEL_REFUSAL = re.compile(r"[45]\d\d [\w ]+\. \{")
 
 
-def latest_filings(company_ids: list[str]) -> dict[str, Filing]:
+def latest_filings(company_ids: list[str], cut_off: str | None = None) -> dict[str, Filing]:
     """The newest stored report of each company that has one, by the company id its files are kept under: its annual report
-    before any other document. `added_at` is when its last report came in. Proxy statements say nothing about a theme."""
+    before any other document. `added_at` is when its last report came in. Proxy statements say nothing about a theme.
+    `cut_off`: a report published after that day is not one (a report without a date is)."""
+    later = () if cut_off is None else (or_(Document.published_at.is_(None), Document.published_at <= date.fromisoformat(cut_off)),)
     wanted = {normalise_identifier(IdScheme.UNIVERSE, c): c for c in company_ids}
     value, seen = CompanyIdentifier.value, Document.first_seen_at
     with transaction() as session:
@@ -133,7 +135,7 @@ def latest_filings(company_ids: list[str]) -> dict[str, Filing]:
             select(value, Document.title, func.max(seen).over(partition_by=value))
             .join(Document, Document.company_id == CompanyIdentifier.company_id)
             .where(CompanyIdentifier.scheme == str(IdScheme.UNIVERSE), CompanyIdentifier.valid_to.is_(None),
-                   value.in_(list(wanted)), Document.doc_type != str(DocType.PROXY_DEF14A))
+                   value.in_(list(wanted)), Document.doc_type != str(DocType.PROXY_DEF14A), *later)
             .ext(distinct_on(value)).order_by(value, Document.doc_type.in_(ANNUAL_DOC_TYPES).desc(), Document.published_at.desc().nulls_last(), seen.desc()))
         return {wanted[key]: Filing(title=title, added_at=added) for key, title, added in rows}
 
@@ -151,11 +153,12 @@ def _newer_upload(documents_dir: Path, company_id: str, stored: Filing) -> Filin
     return Filing(title=newest.name) if newest.name != stored.title and newest.stat().st_mtime > stored.added_at.timestamp() else None
 
 
-def _online(ref: CompanyRef, esef: bool) -> Filing | None:
-    """A company the run finds a filing for by itself: the SEC by CIK, the European filing index by LEI."""
+def _online(ref: CompanyRef, esef: bool, cut_off: str | None = None) -> Filing | None:
+    """A company the run finds a filing for by itself: the SEC by CIK, the European filing index by LEI. Before a cut-off only the SEC can
+    look for an earlier report."""
     if ref.cik:
         return Filing(title="Annual report from the SEC")
-    return Filing(title="Annual report from the European filing index") if esef and ref.lei else None
+    return Filing(title="Annual report from the European filing index") if esef and ref.lei and cut_off is None else None
 
 
 def _is_new(filing: Filing, rating: CompanyRating) -> bool:
@@ -241,17 +244,17 @@ def _filters_changed(refs: list[CompanyRef], by: dict[str, LeftOutBy | None], ra
 
 def company_list(
     refs: list[CompanyRef], scope: CompanyScope, rated: Rated, applied: AppliedList | None, *,
-    documents_dir: Path, esef: bool, activities: int, reported_revenue_default: bool, words: dict[str, list[str]],
+    documents_dir: Path, esef: bool, activities: int, reported_revenue_default: bool, words: dict[str, list[str]], cut_off: str | None = None,
 ) -> ThemeCompanies:
     """The companies of the index: the ones that pass the analyst's filters as rows, the others as `left_out`. `words` are the search words
-    of each activity of the theme, by activity id."""
+    of each activity of the theme, by activity id. `cut_off`: a review's day; a later filing is no filing here (spec theme-lab-quarterly-review)."""
     hits, division_of = hits_of(refs, rated, scope, words)
     by = {c.company_id: _left_out_by(c, scope, division_of[c.company_id], hits[c.company_id]) for c in refs}
     chosen = [c for c in refs if by[c.company_id] is None]
-    stored = latest_filings([c.company_id for c in chosen])
+    stored = latest_filings([c.company_id for c in chosen], cut_off)
     rows = []
     for ref in chosen:
-        filing = stored.get(ref.company_id) or _on_disk(documents_dir, ref.company_id) or _online(ref, esef)
+        filing = stored.get(ref.company_id) or _on_disk(documents_dir, ref.company_id) or _online(ref, esef, cut_off)
         rating = rated.of(ref.company_id)
         new = bool(filing and rating and _is_new(filing, rating))
         again = scope.read_again and filing is not None

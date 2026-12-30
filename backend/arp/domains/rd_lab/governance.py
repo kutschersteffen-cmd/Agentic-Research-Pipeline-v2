@@ -269,6 +269,17 @@ def fork_draft(
     )
 
 
+def restore_ratified(
+    store: ThemeWorkspaceStore, ws: ThemeWorkspace, *, ratings: list[dict[str, Any]], submitted_by: str, ratified_by: str, ratified_at: datetime, actor: str,
+) -> ThemeWorkspace:
+    """A draft is the ratified list again, as it was approved (a cancelled review): no new snapshot, the earlier one stays."""
+    return store.save(
+        ws.taxonomy_id,
+        _update_from(ws, ws.version, lifecycle_state="ratified", submitted_by=submitted_by, ratified_by=ratified_by, ratified_at=ratified_at, submitted_ratings=ratings),
+        updated_by=actor,
+    )
+
+
 def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> RedactedExportResult:
     """Build versioned CSV/JSON export with automatic MNPI redaction on `public` exports (AC-23, AC-24)."""
     out_rows: list[ExportRow] = []

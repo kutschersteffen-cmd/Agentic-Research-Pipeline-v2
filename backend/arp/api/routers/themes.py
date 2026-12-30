@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -110,6 +111,8 @@ class RunRequest(BaseModel):
     )
     wide_search: WideSearch | None = Field(
         default=None, description="The ways that find a company (spec theme-lab-wide-search); the Theme Builder sets it. Empty: the search words decide.")
+    cut_off: date | None = Field(
+        default=None, description="Documents published after this day are not used (spec theme-lab-quarterly-review); the Theme Builder sets it from a review.")
     meaning_list: list[CompanyRef] | None = Field(
         default=None, description="The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.")
 
@@ -218,6 +221,7 @@ async def start_theme_run(
             theme_revenue_share=reported_revenue,
             wide=req.wide_search,
             meaning_refs=req.meaning_list,
+            cut_off=req.cut_off.isoformat() if req.cut_off else None,
         )
 
     run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store)

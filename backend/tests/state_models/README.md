@@ -20,6 +20,7 @@ break: it is not a proof.
 | `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
 | `test_theme_ratings.py` | Theme Lab ratings with a company reading: corrections (also back to Unclear), submit, take back, send back, approve, a new run and a run that reads anew, in any order | TW8 |
 | `test_theme_lab_links.py` | Theme Lab choice of link types: saved and applied, corrections (also taken back), submit, take back, approve, in any order | TW11, TW12 |
+| `test_theme_lab_review.py` | Theme Lab quarterly review: starts, runs, corrections, filters, decisions, submits, take-backs, send-backs, approvals and cancels in any order | TW13, TW14 |
 | `test_argus_flow.py` | Argus draft flow: companies, keep or remove, schema, Start that dispatches or dies, delete | AF1..AF6 |
 | `test_policy_versions.py` | house policy versions: save (with or without rules), activate with a second person | PV1..PV5 |
 | `test_backtests.py` | backtests of policy versions: queued, running, done or failed, retries and late workers; comparisons of policies move the same way | BT1, BT2, C1 |

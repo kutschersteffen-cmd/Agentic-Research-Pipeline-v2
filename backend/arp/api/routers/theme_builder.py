@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -30,7 +30,7 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.argus import public as argus
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.rd_lab.governance import snapshot_repo_for
-from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings, reading
+from arp.domains.rd_lab.theme_builder import approval, describe, overview, proposals, ratings, reading, review_changes
 from arp.domains.rd_lab.theme_builder.applied import AppliedStore, LeftOutBy
 from arp.domains.rd_lab.theme_builder.companies import (
     Rated,
@@ -44,6 +44,8 @@ from arp.domains.rd_lab.theme_builder.companies import (
 )
 from arp.domains.rd_lab.theme_builder.describe import Description
 from arp.domains.rd_lab.theme_builder.overview import ThemeState
+from arp.domains.rd_lab.theme_builder.review_store import Answer, LeaveRule
+from arp.domains.rd_lab.theme_builder.reviews import Layer, ReviewRow, Reviews, ReviewView
 from arp.domains.rd_lab.theme_builder.saved_settings import SavedProfiles, SavedStudies, ThemeProfile, ThemeStudy
 from arp.domains.rd_lab.theme_builder.stages import Stages, theme_stages
 from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope
@@ -153,6 +155,7 @@ class Bench:
     runs: RunStore
     user: Principal
     applied: AppliedStore
+    reviews: Reviews
 
     def theme(self, taxonomy_id: str, version: int) -> Taxonomy:
         return rd_lab.load_taxonomy(self.taxonomies, taxonomy_id, version)
@@ -175,20 +178,39 @@ class Bench:
         rows = ratings.ratings_before_filter(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy), self.links(taxonomy))
         return run_view(self.runs, runs[0], rows, self.settings.evidence_max_chunks, self.left_out(taxonomy)) if runs else None
 
-    def ratings(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
-        """The ratings of the list: without the companies an applied filter left out."""
+    def layer(self, taxonomy: Taxonomy, runs: list[RunManifest] | None = None) -> Layer | None:
+        """The open review of the version, to put on its list."""
+        runs = self.runs_of(taxonomy) if runs is None else runs
+        return self.reviews.layer(taxonomy, self.applied.get(taxonomy.taxonomy_id, taxonomy.version), runs, self.settings.evidence_max_chunks)
+
+    def ratings(self, taxonomy: Taxonomy, layer: Layer | None = None) -> list[ratings.CompanyRating]:
+        """The ratings of the list: without the companies an applied filter left out, and with the answers of an open review."""
         return ratings.ratings_now(
-            self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.left_out(taxonomy), self.links(taxonomy))
+            self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.left_out(taxonomy), self.links(taxonomy),
+            layer or self.layer(taxonomy))
+
+    def primed(self, taxonomy: Taxonomy) -> tuple[Layer, list[ratings.CompanyRating]]:
+        """The open review with its changes worked out, and the draft they come from. 404 without an open review."""
+        layer = self.layer(taxonomy)
+        if layer is None:
+            raise HTTPException(404, "Review not found")
+        draft = ratings.draft_ratings(
+            self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.left_out(taxonomy), self.links(taxonomy), layer.cut_off)
+        layer.overlay(draft)
+        return layer, draft
 
     def ratings_before_filter(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
-        return ratings.ratings_before_filter(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.links(taxonomy))
+        layer = self.layer(taxonomy)
+        return ratings.ratings_before_filter(
+            self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.links(taxonomy), layer.cut_off if layer else None)
 
     def state(self, taxonomy: Taxonomy) -> ThemeState:
         runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
         key = (taxonomy.taxonomy_id, taxonomy.version)
         return overview.theme_state(
             taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
-            ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy)), workspace)
+            ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy), self.layer(taxonomy, runs)), workspace,
+            self.reviews.info(taxonomy.taxonomy_id))
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -201,7 +223,8 @@ def bench(
     user: Principal = Depends(current_user),
 ) -> Bench:
     dsn = require_dsn(settings)
-    return Bench(settings, dsn, taxonomies, BuilderStore(dsn), workspaces, runs, user, AppliedStore(dsn))
+    builder = BuilderStore(dsn)
+    return Bench(settings, dsn, taxonomies, builder, workspaces, runs, user, AppliedStore(dsn), Reviews(dsn, taxonomies, workspaces, builder, runs))
 
 
 @dataclass
@@ -233,7 +256,7 @@ def _check_files(sources: list[BuilderSource], settings: Settings) -> None:
 
 @router.get("/themes", response_model=list[ThemeState])
 def themes(b: Bench = Depends(bench)) -> list[ThemeState]:
-    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied)
+    return overview.all_themes(b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks)
 
 
 @router.post("/themes", status_code=201, response_model=ThemeState)
@@ -352,10 +375,11 @@ def _listing(t: ThemeBench, portfolios: PostgresPortfolioStore, *, required: boo
     scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
     refs = _scope_companies(t, portfolios, required=required)
     rated = Rated(t.b.ratings_before_filter(t.taxonomy), [c.company_id for c in refs])
+    opened = t.b.reviews.open_of(t.taxonomy)
     listed = company_list(
         refs, scope, rated, t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version), documents_dir=t.b.settings.documents_dir,
         esef=t.b.settings.esef_enabled, activities=len(t.taxonomy.theme.activities), reported_revenue_default=t.b.settings.theme_revenue_share_enabled,
-        words=_search_words(t))
+        words=_search_words(t), cut_off=opened.cut_off if opened else None)
     return listed, rated
 
 
@@ -383,6 +407,7 @@ def _keep_applied(t: ThemeBench, listed: ThemeCompanies, rated: Rated) -> None:
 @router.post("/themes/{taxonomy_id}/{version}/companies/apply", response_model=ThemeCompanies)
 def apply_filters(t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ThemeCompanies:
     """Keeps the list the saved filters give, without a run: from now on Results shows the companies that pass."""
+    t.b.reviews.guard(t.taxonomy)
     taxonomy = _idle_theme(t)
     _scope_companies(t, portfolios, required=True)
     ratings.open_for_run(t.b.workspaces, t.b.builder, taxonomy, t.b.user.user_id)
@@ -443,7 +468,8 @@ def use_study(body: SavedNameIn, b: Bench = Depends(bench)) -> StudyOpened:
 @router.get("/themes/{taxonomy_id}/{version}/stages", response_model=Stages | None)
 def stages(t: ThemeBench = Depends(theme_bench)) -> Stages | None:
     """How the list came about: for each company of the version's runs where it stopped and why, or its outcome. Null before the first run."""
-    return theme_stages(t.b.runs, t.b.runs_of(t.taxonomy), t.b.ratings(t.taxonomy), t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version))
+    return theme_stages(t.b.runs, t.b.runs_of(t.taxonomy), t.b.ratings(t.taxonomy), t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version),
+                        only_index=t.b.reviews.reviewed(t.taxonomy))
 
 
 @router.get("/themes/{taxonomy_id}/{version}/run", response_model=RunView | None)
@@ -497,8 +523,18 @@ def _meaning_companies(t: ThemeBench, portfolios: PostgresPortfolioStore, wide: 
     return [known[row.company_id] for row in _listing(t, portfolios)[0].rows if row.filing and row.company_id in known]
 
 
+def _cut_off(t: ThemeBench, retry: bool) -> date | None:
+    """The cut-off of the open review; a repeated run keeps the one of the run it repeats."""
+    if retry:
+        stored = t.b.runs_of(t.taxonomy)[0].params.get("cut_off")
+        return date.fromisoformat(stored) if stored else None
+    opened = t.b.reviews.open_of(t.taxonomy)
+    return date.fromisoformat(opened.cut_off) if opened and opened.cut_off else None
+
+
 def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn) -> RunRequest:
     """Checks the choice, builds a missing schema and opens approved ratings again."""
+    t.b.reviews.guard(t.taxonomy)
     taxonomy = _idle_theme(t)
     runs = t.b.runs_of(t.taxonomy)
     scope = _scope_for_run(t, body)
@@ -518,7 +554,7 @@ def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn)
     return RunRequest(taxonomy_id=taxonomy.taxonomy_id, taxonomy_version=taxonomy.version, schema_version=schema.version,
                       companies=chosen, company_reading=scope.company_reading, link_types=scope.link_types,
                       search_words=scope.search_words, passages=scope.passages, reported_revenue=scope.reported_revenue,
-                      wide_search=wide, meaning_list=refs or None)
+                      wide_search=wide, meaning_list=refs or None, cut_off=_cut_off(t, body.retry))
 
 
 @router.post("/themes/{taxonomy_id}/{version}/run", status_code=201, response_model=RunView)
@@ -581,25 +617,36 @@ def company_reading(company_id: str, t: ThemeBench = Depends(theme_bench)) -> re
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings/{company_id}/correction", response_model=ThemeState)
 def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(theme_bench)) -> ThemeState:
-    ratings.correct(t.b.workspaces, t.taxonomy, _rating_of(t, company_id), body.rating, body.reason, body.non_public, t.b.user.user_id)
+    row = _rating_of(t, company_id)
+    if row.kept:  # a row the review keeps: the level of the draft takes the keep back
+        layer, draft = t.b.primed(t.taxonomy)
+        t.b.reviews.correct_kept(t.taxonomy, row, body.rating, body.reason, body.non_public, layer, draft, t.b.user.user_id)
+    else:
+        ratings.correct(t.b.workspaces, t.taxonomy, row, body.rating, body.reason, body.non_public, t.b.user.user_id)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-submit", response_model=ThemeState)
 def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
-    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy))
+    t.b.reviews.guard(t.taxonomy)
+    layer = t.b.layer(t.taxonomy)
+    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy), layer)
+    if layer is not None:  # the changes are fixed from here on
+        t.b.reviews.freeze(t.taxonomy, layer.view(None))
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-take-back", response_model=ThemeState)
 def take_back_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.user.user_id)
+    t.b.reviews.freeze(t.taxonomy, None)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-send-back", response_model=ThemeState)
 def send_back_ratings(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
     ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, user.user_id, body.submission, body.reason)
+    t.b.reviews.freeze(t.taxonomy, None)
     return t.b.state(t.taxonomy)
 
 
@@ -608,13 +655,16 @@ def approve_ratings(
     body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver")), snapshots=Depends(get_snapshot_repo),
 ) -> ThemeState:
     ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, user.user_id, body.submission, user.approves_own)
+    t.b.reviews.record_approval(t.taxonomy, t.b.applied.get(t.taxonomy.taxonomy_id, t.taxonomy.version), t.b.runs_of(t.taxonomy), t.b.settings.evidence_max_chunks)
     return t.b.state(t.taxonomy)
 
 
 def _rated_refs(t: ThemeBench) -> dict[str, CompanyRef]:
     """The companies of the list that have a rating, as the runs knew them."""
-    listed = {r.company_id for r in t.b.ratings(t.taxonomy) if r.rating != "None"}
-    return {c.company_id: c for run_ in t.b.runs_of(t.taxonomy) for c in t.b.runs.load_companies(run_.run_id) or [] if c.company_id in listed}
+    rows = [r for r in t.b.ratings(t.taxonomy) if r.rating != "None"]
+    listed = {r.company_id for r in rows}
+    run_ids = [*(run_.run_id for run_ in t.b.runs_of(t.taxonomy)), *dict.fromkeys(r.run_id for r in rows)]  # a kept row names a run of the last list, maybe of another version
+    return {c.company_id: c for run_id in dict.fromkeys(run_ids) for c in t.b.runs.load_companies(run_id) or [] if c.company_id in listed}
 
 
 def _theme_source(t: ThemeBench, ids: dict[str, UUID], schema: DataPointSchema) -> argus.ProjectSource:
@@ -659,3 +709,88 @@ def send_to_project(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
 
     t.b.builder.change(taxonomy.taxonomy_id, taxonomy.version, sent)
     return t.b.state(taxonomy)
+
+
+# --- the quarterly review ----------------------------------------------------------------------------------------
+
+
+class ReviewIn(_Body):
+    name: str = Field(min_length=1, max_length=60)
+    cut_off: date | None = Field(default=None, description="Reports published after this day are not used.")
+    due: date | None = Field(default=None, description="The delivery date; only shown.")
+    leave_rule: LeaveRule = "second"
+
+
+class ReviewChangeIn(_Body):
+    """Only the fields that are sent change; `null` clears a date."""
+
+    cut_off: date | None = None
+    due: date | None = None
+    leave_rule: LeaveRule | None = None
+
+
+class DecideIn(_Body):
+    answers: dict[str, Answer | None] = Field(description="Company id to `accept` or `keep`; null takes a decision back.")
+
+
+def _to_read(t: ThemeBench, portfolios: PostgresPortfolioStore) -> review_changes.ToRead:
+    """What the company list says is left to read, for the page of the review."""
+    listed, rated = _listing(t, portfolios)
+    reading_rows = [r for r in listed.rows if r.action == "read"]
+    new_filings = sum(r.new_filing for r in reading_rows)
+    new_companies = sum(rated.of(r.company_id) is None for r in reading_rows)
+    return review_changes.ToRead(new_filings=new_filings, new_companies=new_companies, again=len(reading_rows) - new_filings - new_companies, all=len(listed.rows))
+
+
+def _review_view(t: ThemeBench, portfolios: PostgresPortfolioStore, review_id: str) -> ReviewView:
+    review = t.b.reviews.get(t.taxonomy, review_id)
+    if review.changes is not None or review.state != "open":
+        return t.b.reviews.view(review, None)
+    layer, _ = t.b.primed(t.taxonomy)
+    return t.b.reviews.view(review, layer.view(_to_read(t, portfolios)))
+
+
+@router.get("/themes/{taxonomy_id}/{version}/reviews", response_model=list[ReviewRow])
+def list_reviews(t: ThemeBench = Depends(theme_bench)) -> list[ReviewRow]:
+    """The reviews of the theme, of all versions, newest first."""
+    return t.b.reviews.rows(t.taxonomy.taxonomy_id)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/reviews", status_code=201, response_model=ReviewView)
+def start_review(body: ReviewIn, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ReviewView:
+    """Starts a review on this version: it compares the new ratings with the last approved list, and the analyst decides every change."""
+    review = t.b.reviews.start(t.taxonomy, t.b.user.user_id, name=body.name, cut_off=body.cut_off, due=body.due, leave_rule=body.leave_rule)
+    return _review_view(t, portfolios, review.review_id)
+
+
+@router.get("/themes/{taxonomy_id}/{version}/reviews/{review_id}", response_model=ReviewView)
+def get_review(review_id: str, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ReviewView:
+    return _review_view(t, portfolios, review_id)
+
+
+@router.put("/themes/{taxonomy_id}/{version}/reviews/{review_id}", response_model=ReviewView)
+def change_review(
+    review_id: str, body: ReviewChangeIn, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store),
+) -> ReviewView:
+    fields = {k: getattr(body, k) for k in body.model_fields_set if k != "leave_rule" or body.leave_rule is not None}
+    t.b.reviews.update(t.taxonomy, review_id, fields)
+    return _review_view(t, portfolios, review_id)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/reviews/{review_id}/decide", response_model=ReviewView)
+def decide_review(
+    review_id: str, body: DecideIn, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store),
+) -> ReviewView:
+    t.b.reviews.ensure_changeable(t.b.reviews.get(t.taxonomy, review_id), t.taxonomy)
+    layer, _ = t.b.primed(t.taxonomy)
+    t.b.reviews.decide(t.taxonomy, review_id, body.answers, layer, t.b.user.user_id)
+    return _review_view(t, portfolios, review_id)
+
+
+@router.post("/themes/{taxonomy_id}/{version}/reviews/{review_id}/cancel", response_model=ReviewView)
+def cancel_review(review_id: str, t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ReviewView:
+    """Ends the review: if its last approved list is of this version, that list is the approved one again."""
+    t.b.reviews.ensure_changeable(t.b.reviews.get(t.taxonomy, review_id), t.taxonomy)
+    layer, _ = t.b.primed(t.taxonomy)
+    t.b.reviews.cancel(t.taxonomy, review_id, t.b.user.user_id, layer.view(None))
+    return _review_view(t, portfolios, review_id)

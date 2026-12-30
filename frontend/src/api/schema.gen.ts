@@ -15553,6 +15553,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reviews
+         * @description The reviews of the theme, of all versions, newest first.
+         */
+        get: operations["list_reviews_api_theme_builder_themes__taxonomy_id___version__reviews_get"];
+        put?: never;
+        /**
+         * Start Review
+         * @description Starts a review on this version: it compares the new ratings with the last approved list, and the analyst decides every change.
+         */
+        post: operations["start_review_api_theme_builder_themes__taxonomy_id___version__reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Review */
+        get: operations["get_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__get"];
+        /** Change Review */
+        put: operations["change_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Review
+         * @description Ends the review: if its last approved list is of this version, that list is the approved one again.
+         */
+        post: operations["cancel_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Review */
+        post: operations["decide_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/run": {
         parameters: {
             query?: never;
@@ -17388,38 +17467,6 @@ export interface components {
              */
             verb: "approve" | "change" | "reject" | "send_back" | "retry" | "dismiss" | "got_it";
         };
-        /** Change */
-        Change: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "choice" | "text";
-            /** Label */
-            label: string;
-            /**
-             * Options
-             * @default []
-             */
-            options: string[];
-            /**
-             * Quote
-             * @default false
-             */
-            quote: boolean;
-            /**
-             * Share
-             * @default false
-             */
-            share: boolean;
-            /** Unit */
-            unit?: string | null;
-            /**
-             * Value
-             * @default
-             */
-            value: string;
-        };
         /** Decided */
         Decided: {
             /** At */
@@ -17508,7 +17555,7 @@ export interface components {
              * @default []
              */
             buttons: components["schemas"]["Button"][];
-            change?: components["schemas"]["Change"] | null;
+            change?: components["schemas"]["arp__api__inbox__model__Change"] | null;
             decided?: components["schemas"]["Decided"] | null;
             /**
              * Etag
@@ -17651,6 +17698,38 @@ export interface components {
         TaskRef: {
             /** Task */
             task: string;
+        };
+        /** Change */
+        arp__api__inbox__model__Change: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "choice" | "text";
+            /** Label */
+            label: string;
+            /**
+             * Options
+             * @default []
+             */
+            options: string[];
+            /**
+             * Quote
+             * @default false
+             */
+            quote: boolean;
+            /**
+             * Share
+             * @default false
+             */
+            share: boolean;
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Value
+             * @default
+             */
+            value: string;
         };
         /** DecisionOut */
         arp__api__inbox__model__DecisionOut: {
@@ -22860,15 +22939,6 @@ export interface components {
             /** Record Date */
             record_date?: string | null;
         };
-        /** DecideIn */
-        DecideIn: {
-            /** Class */
-            class: string;
-            /** Reason */
-            reason: string;
-            /** Source */
-            source: string;
-        };
         /** Disagreement */
         Disagreement: {
             /** Class */
@@ -23556,6 +23626,15 @@ export interface components {
             needs: string[];
             /** Rule Id */
             rule_id: string;
+        };
+        /** DecideIn */
+        arp__api__routers__stewardship_voting__DecideIn: {
+            /** Class */
+            class: string;
+            /** Reason */
+            reason: string;
+            /** Source */
+            source: string;
         };
         /** GapDocument */
         arp__api__routers__stewardship_voting__GapDocument: {
@@ -24965,6 +25044,18 @@ export interface components {
             /** Instruction */
             instruction: string;
         };
+        /**
+         * ReviewChangeIn
+         * @description Only the fields that are sent change; `null` clears a date.
+         */
+        ReviewChangeIn: {
+            /** Cut Off */
+            cut_off?: string | null;
+            /** Due */
+            due?: string | null;
+            /** Leave Rule */
+            leave_rule?: ("second" | "first" | "ask") | null;
+        };
         /** RunIn */
         RunIn: {
             /** Company Ids */
@@ -25009,6 +25100,37 @@ export interface components {
             taxonomy_id: string;
             /** Version */
             version: number;
+        };
+        /** DecideIn */
+        arp__api__routers__theme_builder__DecideIn: {
+            /**
+             * Answers
+             * @description Company id to `accept` or `keep`; null takes a decision back.
+             */
+            answers: {
+                [key: string]: ("accept" | "keep") | null;
+            };
+        };
+        /** ReviewIn */
+        arp__api__routers__theme_builder__ReviewIn: {
+            /**
+             * Cut Off
+             * @description Reports published after this day are not used.
+             */
+            cut_off?: string | null;
+            /**
+             * Due
+             * @description The delivery date; only shown.
+             */
+            due?: string | null;
+            /**
+             * Leave Rule
+             * @default second
+             * @enum {string}
+             */
+            leave_rule: "second" | "first" | "ask";
+            /** Name */
+            name: string;
         };
         /** ActivityTrend */
         ActivityTrend: {
@@ -25151,6 +25273,11 @@ export interface components {
              * @default false
              */
             company_reading: boolean;
+            /**
+             * Cut Off
+             * @description Documents published after this day are not used (spec theme-lab-quarterly-review); the Theme Builder sets it from a review.
+             */
+            cut_off?: string | null;
             /**
              * Deep Check Budget
              * @description How many company x activity pairs get the full debate. Every pair is screened first (documents, revenue, evidence, funnel score); the best-scored pairs still undecided go on, the rest are stored `uncertain` with `evidence_status` `not_assessed`. Empty: every pair goes on.
@@ -34520,6 +34647,7 @@ export interface components {
             build: components["schemas"]["BuildState"];
             /** Description */
             description: string;
+            last_approved: components["schemas"]["BaseInfo"] | null;
             /** Name */
             name: string;
             /**
@@ -34536,9 +34664,15 @@ export interface components {
             next_text: string;
             /** Not In Theme */
             not_in_theme: string[];
+            open_review: components["schemas"]["OpenReview"] | null;
             ratings: components["schemas"]["RatingsSummary"];
             /** Reason */
             reason?: string | null;
+            /**
+             * Reviews
+             * @enum {string}
+             */
+            reviews: "none" | "can_start" | "open";
             /** Run Id */
             run_id?: string | null;
             run_status?: components["schemas"]["JobStatus"] | null;
@@ -34576,6 +34710,11 @@ export interface components {
             /** Found By */
             found_by?: string[] | null;
             /**
+             * Kept
+             * @default false
+             */
+            kept: boolean;
+            /**
              * Left Out By Link
              * @default false
              */
@@ -34597,6 +34736,7 @@ export interface components {
             rating: "Unclear" | "High" | "Medium" | "Low" | "None";
             /** Rationale */
             rationale: string;
+            report?: components["schemas"]["RatingReport"] | null;
             /** Risks */
             risks?: number | null;
             /** Run Id */
@@ -34633,6 +34773,18 @@ export interface components {
             source: components["schemas"]["RatingSource"];
             /** Type */
             type: string;
+        };
+        /**
+         * RatingReport
+         * @description The newest document the matching used (spec theme-lab-quarterly-review).
+         */
+        RatingReport: {
+            /** Doc Id */
+            doc_id: string;
+            /** Published At */
+            published_at?: string | null;
+            /** Title */
+            title: string;
         };
         /** RatingSource */
         RatingSource: {
@@ -34717,6 +34869,166 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /** Count */
+        Count: {
+            /** Accepted */
+            accepted: number;
+            /** Open */
+            open: number;
+        };
+        /** Member */
+        Member: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Rating
+             * @enum {string}
+             */
+            rating: "High" | "Medium" | "Low" | "None" | "not_in_index";
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "stays" | "joins" | "level" | "leaves" | "kept";
+        };
+        /** Summary */
+        Summary: {
+            /** After */
+            after: number;
+            /** Before */
+            before: number;
+            joins: components["schemas"]["Count"];
+            leaves: components["schemas"]["Count"];
+            levels: components["schemas"]["Count"];
+            to_read: components["schemas"]["ToRead"] | null;
+            /** Unchanged */
+            unchanged: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** ToRead */
+        ToRead: {
+            /** Again */
+            again: number;
+            /** All */
+            all: number;
+            /** New Companies */
+            new_companies: number;
+            /** New Filings */
+            new_filings: number;
+        };
+        /** Change */
+        arp__domains__rd_lab__theme_builder__review_changes__Change: {
+            /**
+             * After
+             * @enum {string}
+             */
+            after: "High" | "Medium" | "Low" | "None" | "not_in_index";
+            /** Answer */
+            answer: ("accept" | "keep") | null;
+            /** Automatic */
+            automatic: boolean;
+            /**
+             * Before
+             * @enum {string}
+             */
+            before: "High" | "Medium" | "Low" | "None" | "not_in_index";
+            /** Causes */
+            causes: ("left_index" | "new_in_index" | "person" | "filters" | "theme" | "new_report" | "settings" | "not_read" | "same_report" | "unknown")[];
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "joins" | "leaves" | "level";
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            source: components["schemas"]["RatingSource"] | null;
+            /** Suggestion */
+            suggestion: ("accept" | "keep") | null;
+        };
+        /** BaseInfo */
+        BaseInfo: {
+            /** Approved At */
+            approved_at: string;
+            /** Count */
+            count: number;
+            /** Version */
+            version: number;
+        };
+        /** OpenReview */
+        OpenReview: {
+            /** Name */
+            name: string;
+            /** Review Id */
+            review_id: string;
+            /** Version */
+            version: number;
+        };
+        /** ReviewRow */
+        ReviewRow: {
+            /** Approved At */
+            approved_at: string | null;
+            /** Cut Off */
+            cut_off: string | null;
+            /** Due */
+            due: string | null;
+            /** Name */
+            name: string;
+            /** Review Id */
+            review_id: string;
+            /** Started At */
+            started_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "approved" | "cancelled";
+            /** Version */
+            version: number;
+        };
+        /** ReviewView */
+        ReviewView: {
+            /** Approved At */
+            approved_at: string | null;
+            base: components["schemas"]["BaseInfo"];
+            /** Changes */
+            changes: components["schemas"]["arp__domains__rd_lab__theme_builder__review_changes__Change"][];
+            /** Cut Off */
+            cut_off: string | null;
+            /** Due */
+            due: string | null;
+            /**
+             * Leave Rule
+             * @enum {string}
+             */
+            leave_rule: "second" | "first" | "ask";
+            /** Members */
+            members: components["schemas"]["Member"][];
+            /** Name */
+            name: string;
+            /** Review Id */
+            review_id: string;
+            /** Started At */
+            started_at: string;
+            /** Started By */
+            started_by: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "approved" | "cancelled";
+            summary: components["schemas"]["Summary"];
+            /** Version */
+            version: number;
+        };
         /** ThemeProfile */
         ThemeProfile: {
             /**
@@ -34765,7 +35077,7 @@ export interface components {
             /** Outcome */
             outcome: ("High" | "Medium" | "Low" | "needs_person") | null;
             /** Reason */
-            reason: ("region" | "sector" | "industry_code" | "segments" | "chain" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out" | "not_in_theme" | "not_judged" | "left_out" | "link") | null;
+            reason: ("region" | "sector" | "industry_code" | "segments" | "chain" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out" | "not_in_theme" | "not_judged" | "left_out" | "link" | "kept_out") | null;
             /** Stopped At */
             stopped_at: ("filters" | "report" | "words" | "models" | "theme") | null;
         };
@@ -35266,18 +35578,6 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** ReviewIn */
-        ReviewIn: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approve" | "reject";
-            /** Item Id */
-            item_id: string;
-            /** Reason */
-            reason: string;
-        };
         /**
          * ThemeGraphNode
          * @description A node as an agent reads it: `distance` is the least weight to the theme node, `path_to_theme` its edge ids.
@@ -35421,6 +35721,18 @@ export interface components {
             taxonomy_status: string;
             /** Version */
             version: number;
+        };
+        /** ReviewIn */
+        arp__domains__rd_lab__theme_graph_models__ReviewIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /** Item Id */
+            item_id: string;
+            /** Reason */
+            reason: string;
         };
         /** Source */
         arp__domains__rd_lab__theme_graph_models__Source: {
@@ -54612,7 +54924,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviewIn"];
+                "application/json": components["schemas"]["arp__domains__rd_lab__theme_graph_models__ReviewIn"];
             };
         };
         responses: {
@@ -74357,7 +74669,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecideIn"];
+                "application/json": components["schemas"]["arp__api__routers__stewardship_voting__DecideIn"];
             };
         };
         responses: {
@@ -77772,6 +78084,214 @@ export interface operations {
             };
         };
     };
+    list_reviews_api_theme_builder_themes__taxonomy_id___version__reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_review_api_theme_builder_themes__taxonomy_id___version__reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__theme_builder__ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_review_api_theme_builder_themes__taxonomy_id___version__reviews__review_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__theme_builder__DecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     run_api_theme_builder_themes__taxonomy_id___version__run_get: {
         parameters: {
             query?: never;
@@ -78468,7 +78988,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReviewIn"];
+                "application/json": components["schemas"]["arp__domains__rd_lab__theme_graph_models__ReviewIn"];
             };
         };
         responses: {
