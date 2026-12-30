@@ -17,6 +17,7 @@ from arp.config import Settings
 from arp.db.session import transaction
 from arp.domains.stewardiq.desk import report_document as document
 from arp.domains.stewardiq.desk.engagements import today
+from arp.domains.stewardiq.desk.report_check import Checker
 from arp.domains.stewardiq.desk.report_documents import Documents
 from arp.domains.stewardiq.desk.reports import DraftStopped, Reports
 from arp.domains.stewardiq.desk.uk_code import PARTS, LastText, TextSource
@@ -67,20 +68,31 @@ class _Job:
         if refused := next((e for e in done if isinstance(e, BaseException)), None):
             raise refused
 
+    def raise_if_all_failed(self) -> None:
+        """Of the questions asked since the last call."""
+        asked, errors, self.asked, self.errors = self.asked, self.errors, 0, []
+        if asked and len(errors) == asked:
+            raise errors[0]
+
 
 async def write_draft(dsn: str, report_id: str, run_id: str, llm: LLMClient, verifier: LLMClient, settings: Settings, *, holdings: bool) -> None:
-    """The job of a draft. It ends without an error when it was stopped, and with one when no question could be asked."""
-    job = _Job(Reports(dsn, sees_holdings=True), report_id, run_id, settings)
+    """The job of a draft, or of the search for contradictions alone. It ends without an error when it was stopped, and with one when no question could be asked."""
+    reports = Reports(dsn, sees_holdings=True)
+    job = _Job(reports, report_id, run_id, settings)
     documents = Documents(dsn)
     try:
         report = job.write(partial(document.at_step, at=0))
-        if last := documents.last_report(report.year):
-            await job.each(document.to_look_up(report, _mark(last)), partial(_read_last, last, llm, settings))
-        report = job.write(partial(document.at_step, at=1))
-        writer = _Writer(dsn, report, documents.to_draft_from(), llm, verifier, settings, holdings)
-        await job.each(document.to_draft(report), writer.draft)
-        if job.asked and len(job.errors) == job.asked:
-            raise job.errors[0]
+        if not report.job.only_check:
+            if last := documents.last_report(report.year):
+                await job.each(document.to_look_up(report, _mark(last)), partial(_read_last, last, llm, settings))
+            report = job.write(partial(document.at_step, at=1))
+            writer = _Writer(dsn, report, documents.to_draft_from(), llm, verifier, settings, holdings)
+            await job.each(document.to_draft(report), writer.draft)
+            job.raise_if_all_failed()
+            report = job.write(partial(document.at_step, at=2))
+        checker = Checker(report, reports.record_texts(report), documents.to_draft_from(), verifier, settings)
+        await job.each(checker.parts, checker.check)
+        job.raise_if_all_failed()
         job.write(partial(document.at_step, at=None))
     except DraftStopped:
         logger.info("The draft of report %s was stopped", report_id)

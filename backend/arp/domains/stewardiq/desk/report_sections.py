@@ -71,6 +71,20 @@ UK_CODE = (
         SectionKind("provider_quality", "How their quality was checked", "How was the quality of the providers checked in the year, and what was found?"))),
 )
 
+# What the Financial Reporting Council expects of a report under the Code, and the parts that answer it.
+UK_CODE_ASKS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Purpose, beliefs, clients and assets are described", ("approach", "clients", "assets")),
+    ("Governance and resources are described", ("responsible", "people")),
+    ("Policies and their review are described", ("policies",)),
+    ("Conflicts are explained with an example", ("conflicts", "conflict_case")),
+    ("Clients' views and what followed are shown", ("client_information", "client_views")),
+    ("Stewardship and investment decisions are linked by an example", ("principle_1", "investment_decision")),
+    ("Market-wide risks and joint work are covered", ("principle_2", "initiatives")),
+    ("Engagement shows results and what follows after no success", ("principle_3", "escalation")),
+    ("Votes are given with their share of all possible votes and the results of key votes", ("principle_4", "eligible", "key_votes")),
+    ("The use of AI and the quality of providers are explained", ("ai_use", "provider_quality")),
+)
+
 SECTIONS: dict[Kind, tuple[SectionKind, ...]] = {
     "client": (_SUMMARY, _FOCUS, _NOT_SUCCEEDED, _NEXT),
     "annual": (_SUMMARY, _FOCUS, _NOT_SUCCEEDED, _NEXT),

@@ -21,26 +21,32 @@ from arp.domains.stewardiq.desk.report_cases import Source, case_sources, cases_
 from arp.domains.stewardiq.desk.report_document import (
     TITLES,
     Frozen,
+    NotePoint,
     OpenPoint,
     ReportCase,
     State,
     StoredReport,
     Text,
 )
+from arp.domains.stewardiq.desk.report_documents import our_words
 from arp.domains.stewardiq.desk.report_record import ReportFigures, ReportRecord, held_in, named_engagements, report_record
 from arp.domains.stewardiq.desk.report_sections import BEFORE_PARTS, SECTIONS, Kind
+from arp.domains.stewardiq.desk.report_words import report_words
 from arp.domains.stewardiq.desk.uk_code import (
+    PARTS,
     CodeView,
     Drafting,
     PartRhythm,
     Signature,
     StoredCode,
     known,
+    requirements,
     started_from,
     view,
     with_rhythms,
 )
-from arp.domains.stewardiq.desk.uk_code_record import ai_use, code_texts, votes_of
+from arp.domains.stewardiq.desk.uk_code_notes import Note, findings, noted
+from arp.domains.stewardiq.desk.uk_code_record import ai_use, code_texts, known_numbers, votes_of
 from arp.domains.stewardiq.voice.report import VoiceReport, voice_report
 from arp.domains.stewardiq.war_room import _rows
 from arp.job_runtime.jobs import job_alive
@@ -50,7 +56,8 @@ AUDIENCES: dict[Kind, str] = {"uk_code": "Financial Reporting Council", "icswg":
 NO_HOLDINGS = "You may not see holdings."
 WRITING = "ARP is writing this draft."
 STOP_FIRST = f"{WRITING} Stop it first."
-DRAFT_STEPS = ["Read the last report", "Write the texts that change every year"]
+CHECK_STEPS = ["Look for contradictions"]
+DRAFT_STEPS = ["Read the last report", "Write the texts that change every year", *CHECK_STEPS]
 
 
 class DraftStopped(Exception):
@@ -95,6 +102,14 @@ class ChangedReport(BaseModel):
         return bool(self.rhythms) or bool(self.checked) or "eligible_items" in self.model_fields_set
 
 
+class DecidedNotes(BaseModel):
+    """Notes by their id: `use` takes the suggestion, `keep` keeps the wording."""
+
+    version: int
+    use: list[str] = []
+    keep: list[str] = []
+
+
 class ReportSignatureIn(Signature):
     version: int  # the one the caller saw
 
@@ -128,7 +143,7 @@ class DeskReport(BaseModel):
     audience: str
     due: str | None
     state: State
-    open_points: list[OpenPoint]
+    open_points: list[NotePoint | OpenPoint]
     sections: list[DeskReportSection]
     figures: ReportFigures
     case_studies: list[ReportCase]
@@ -157,9 +172,12 @@ class Reports:
         return sorted(lines, key=lambda line: (-line.year, line.due or "9999", line.title.lower(), line.id))
 
     def _line(self, report_id: str, r: StoredReport, sources: dict[str, Source], unnamed: list[Inputs]) -> ReportLine:
-        # A section that follows the record is never open, so the record itself is not needed here.
-        filled = {s.key: "filled" for s in SECTIONS[r.kind] if s.follows_record and not (s.key == "eligible" and r.code.eligible_items is None)}
-        points = document.open_points(r, filled, cases_of(r, sources), names_told(r, sources, unnamed)) if r.state == "draft" else []
+        points = []
+        if r.state == "draft":
+            # A section that follows the record is never open, so only the notes of the UK Code need the record itself.
+            record = self._record(r) if r.code else None
+            texts = record.texts if record else {s.key: "filled" for s in SECTIONS[r.kind] if s.follows_record}
+            points = document.open_points(r, texts, cases_of(r, sources), names_told(r, sources, unnamed), self._notes(r, record))
         return ReportLine(
             id=report_id, open_points=len(points), signed=r.code and r.code.signature is not None,
             **r.model_dump(include=ReportLine.model_fields.keys() - {"id", "open_points", "signed"}))
@@ -257,9 +275,18 @@ class Reports:
         if not self._repo.delete_if(report_id, lambda doc: self._idle(StoredReport.model_validate(doc)).state == "draft"):
             raise DeskError(409, "Only a draft can be deleted.")
 
-    def draft(self, report_id: str, version: int, by: str, start: Callable[[], str]) -> DeskReport:
+    def draft(self, report_id: str, version: int, by: str, start: Callable[[], str], only_check: bool = False) -> DeskReport:
         """`start` queues the job and names its run. The job's first step waits for the lock this holds."""
-        return self._update(report_id, lambda r: document.begin_draft(self._idle(r, WRITING), version, by, start))
+        return self._update(report_id, lambda r: document.begin_draft(self._idle(r, WRITING), version, by, start, only_check))
+
+    def decide(self, report_id: str, body: DecidedNotes, by: str) -> DeskReport:
+        """What the caller decided on the notes of the version they saw."""
+        r = self._stored(report_id)
+        if r.code is None:
+            raise DeskError(422, "Only the UK Stewardship Code report has notes.")
+        record = self._record(r)
+        notes, texts = {n.id: n for n in self._notes(r, record)}, document.texts_of(r, record.texts)
+        return self._update(report_id, lambda r: document.decide(self._idle(r), body.version, by, texts, notes, body.use, body.keep))
 
     def stop(self, report_id: str, cancel: Callable[[str], object]) -> DeskReport:
         """What is written stays; `write` refuses what the job still brings."""
@@ -316,17 +343,36 @@ class Reports:
             sources = case_sources(self.dsn, {*r.case_studies})
             cases = cases_of(r, sources)
             texts, figures = document.texts_of(r, record.texts), record.figures
-            points = document.open_points(r, record.texts, cases, names_told(r, sources, self._not_to_be_named(r)))
+            notes = self._notes(r, record)
+            points = document.open_points(r, record.texts, cases, names_told(r, sources, self._not_to_be_named(r)), notes)
             voice = self._voice(r) if r.kind == "voice" else None
-            code = self._code(r, texts) if r.code else None
+            code = self._code(r, texts, notes, points) if r.code else None
         shown = {"open_points": points, "sections": _sections(r, texts, code), "figures": figures, "case_studies": cases, "voice": voice, "code": code}
         return DeskReport(id=report_id, **shown, **r.model_dump(include=DeskReport.model_fields.keys() - {"id", *shown}))
 
-    def _code(self, r: StoredReport, texts: dict[str, str]) -> CodeView:
+    def _notes(self, r: StoredReport, record: ReportRecord | None) -> list[Note]:
+        """On every text that is not the record's own."""
+        if r.code is None or r.state != "draft":
+            return []
+        own, ours, said = report_words(self.dsn).words, our_words(self.dsn), known_numbers(record.texts, record.figures)
+        texts, notes = document.told_by_people(r), []
+        for key in (k for k in PARTS if k in texts):
+            found = findings(texts[key], own, ours, said | r.code.numbers_of(key), r.code.conflicts.get(key, []))
+            notes += noted(key, found, r.code.kept_words)
+        return notes
+
+    def _code(self, r: StoredReport, texts: dict[str, str], notes: list[Note], points: list[OpenPoint]) -> CodeView:
         shown = view(r.code, texts, document.unchecked_parts(r))
         writing = self._writing(r)
+        checking = r.job is not None and (r.job.only_check or r.job.at == DRAFT_STEPS.index(CHECK_STEPS[0]))
+        failed = r.job is not None and not writing
         return shown.model_copy(update={
-            "drafting": Drafting(steps=DRAFT_STEPS, at=r.job.at) if writing else None, "draft_failed": r.job is not None and not writing})
+            "drafting": Drafting(steps=CHECK_STEPS if r.job.only_check else DRAFT_STEPS, at=r.job.at) if writing else None,
+            "draft_failed": failed and not checking, "check_failed": failed and checking,
+            "notes": notes, "requirements": requirements({p.section for p in points})})
+
+    def record_texts(self, r: StoredReport) -> dict[str, str | None]:
+        return self._record(r).texts
 
     def _record(self, r: StoredReport) -> ReportRecord:
         record = report_record(self.dsn, r.year, r.portfolio_ids, only_allowed_names=r.kind in document.PUBLIC)

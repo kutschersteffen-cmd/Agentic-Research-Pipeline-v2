@@ -4,6 +4,7 @@ import { Icon } from "../../../../components/Icon";
 import type { S } from "../../../../types";
 import { send } from "./api";
 import { LastAnswer } from "./LastAnswer";
+import { Marked, NotesPanel } from "./Notes";
 import { SourcesPanel } from "./SourcesPanel";
 import { ReportSection, type Change } from "./ReportSection";
 import { plural } from "../figures/content.ts";
@@ -12,6 +13,7 @@ import type { Drafts } from "./useDrafts";
 
 type Props = { report: Report; code: Code; change: Change; drafts: Drafts; mayChange: boolean; engagement: ReactNode };
 type Section = S["DeskReportSection"];
+type Beside = "last" | "sources" | "notes"; // what the right panel shows of a part
 
 function Rhythm({ part, report, change, mayChange }: { part: CodePart; report: Report; change: Change; mayChange: boolean }) {
   if (!mayChange) return <small className="uk-rhythm">{RHYTHMS[part.rhythm]}</small>;
@@ -34,32 +36,34 @@ function EligibleItems({ report, code, change }: { report: Report; code: Code; c
   );
 }
 
-function Part({ part, section, onBeside, ...rest }: Omit<Props, "engagement"> & { part: CodePart; section: Section; onBeside: (what: "last" | "sources") => void }) {
+function Part({ part, section, onBeside, ...rest }: Omit<Props, "engagement"> & { part: CodePart; section: Section; onBeside: (what: Beside) => void }) {
   const { report, code, change, drafts, mayChange } = rest;
   const state = partState(part, section.text, section.from_record);
   const beside = !part.follows_record && <Rhythm part={part} report={report} change={change} mayChange={mayChange} />;
   const number = part.key === "eligible" && mayChange ? <EligibleItems report={report} code={code} change={change} /> : undefined;
+  const notes = code.notes.filter((n) => n.part === part.key);
   const below = (
     <>
       {section.text && number}
-      {(state || part.last) && (
+      {(state || part.last || notes.length > 0) && (
         <p className="uk-state">
           {state && <span className={part.unchecked ? "dk-amber" : undefined}>{state}</span>}
           {part.unchecked && mayChange && <button type="button" className="wg-button" disabled={change.isPending} aria-label={`Use this text: ${part.title}`} onClick={() => change.mutate(() => send.change(report, { checked: [part.key] }))}><Icon name="Done" />Use this text</button>}
+          {notes.length > 0 && <button type="button" className="link-button uk-waiting" onClick={() => onBeside("notes")} aria-label={`Notes: ${part.title}`}>{plural(notes.length, "note")}</button>}
           {part.last && <button type="button" className="link-button" onClick={() => onBeside("last")} aria-label={`${lastName(part.last.source)}: ${part.title}`}>{lastName(part.last.source)}</button>}
           {part.sources.length > 0 && <button type="button" className="link-button" onClick={() => onBeside("sources")} aria-label={`Sources: ${part.title}`}>{plural(part.sources.length, "source")}</button>}
         </p>
       )}
     </>
   );
-  return <ReportSection report={report} section={section} change={change} drafts={drafts} mayChange={mayChange} part={{ beside, below, asks: number }} />;
+  return <ReportSection report={report} section={section} change={change} drafts={drafts} mayChange={mayChange} part={{ beside, below, asks: number, text: notes.length > 0 && <Marked text={section.text} notes={notes} /> || undefined }} />;
 }
 
 /** The report under the UK Stewardship Code: its sections at the left, one of them open (spec uk-stewardship-report). */
 export function CodeReport({ engagement, ...props }: Props) {
   const { report, code, change, drafts, mayChange } = props;
   const [params, setParams] = useSearchParams();
-  const [beside, setBeside] = useState<{ key: string; what: "last" | "sources" } | null>(null);
+  const [beside, setBeside] = useState<{ key: string; what: Beside } | null>(null);
   const at = Math.max(code.sections.findIndex((s) => s.key === params.get("section")), 0);
   const section = code.sections[at];
   const nav = useRef<HTMLElement>(null);
@@ -94,6 +98,7 @@ export function CodeReport({ engagement, ...props }: Props) {
         </div>
       </div>
       {looked && beside?.what === "sources" && <SourcesPanel part={looked} onClose={() => setBeside(null)} />}
+      {looked && beside?.what === "notes" && <NotesPanel part={looked} notes={code.notes.filter((n) => n.part === looked.key)} report={report} change={change} mayChange={mayChange} onClose={() => setBeside(null)} />}
       {looked?.last && beside?.what === "last" && <LastAnswer part={looked} last={looked.last} onClose={() => setBeside(null)} busy={change.isPending}
         onTake={mayChange && !looked.kept ? (words) => change.mutate(() => send.change(report, { sections: [{ key: looked.key, text: words }] }), { onSuccess: () => drafts.set(looked.key, null) }) : null} />}
     </div>

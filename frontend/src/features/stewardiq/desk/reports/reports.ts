@@ -83,3 +83,15 @@ export const sourceName = (s: CodePart["sources"][number]): string => [SOURCE_KI
 
 /** `2025 answer` for a report that has its year in the title. */
 export const lastName = (source: string): string => `${/\b20\d\d\b/.exec(source)?.[0] ?? "Last"} answer`;
+
+export type Note = S["Note"];
+export type NoteKind = Note["kind"];
+export const NOTE_KINDS: Record<NoteKind, string> = {
+  conflict: "Contradiction", forbidden: "Word to avoid", emco: "EmCo", number: "Number without a source", term: "Another word than in your documents", style: "Sounds like a machine",
+};
+/** `text` cut at every place of `hits`: the odd pieces are the hits, as they are written there. */
+export function splitAtHits(text: string, hits: string[]): string[] {
+  if (!hits.length) return [text];
+  const words = [...hits].sort((a, b) => b.length - a.length).map((h) => h.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
+  return text.split(new RegExp(`(?<![\\p{L}\\p{N}_])(${words.join("|")})(?![\\p{L}\\p{N}_])`, "iu"));
+}
