@@ -27,7 +27,7 @@
 .run-island-list ul + h2 { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--arp-line); }
 .run-island-list li a { display: grid; gap: 2px; padding: 8px; border-radius: var(--r-sm); color: var(--arp-ink2); font-size: 13px; font-weight: 400; line-height: 18px; text-decoration: none; }
 .run-island-list li a:hover { background: var(--arp-hover); }
-@media (max-width: 1100px) { :root:has(.toasts > .toast) .run-island { margin-bottom: 88px; } } /* a page has a message of its own: both can be read */
+@media (max-width: 1499px) { :root:has(.toasts > .toast) .run-island { margin-bottom: 88px; } } /* a page has a message of its own: both can be read */
 @media (max-width: 759px) {
   .run-island, .run-island[data-high] { bottom: 68px; left: 50%; } /* above the bar at the bottom */
   .run-island[data-high] { display: none; } /* between the chat box and the title there is room for the answer only */
