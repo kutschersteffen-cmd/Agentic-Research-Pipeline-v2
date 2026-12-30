@@ -323,11 +323,11 @@ class Reviews:
         self.ensure_changeable(self.get(taxonomy, review_id), taxonomy)
         return self._edit(taxonomy, review_id, lambda r: [setattr(r, k, v.isoformat() if isinstance(v, date) else v) for k, v in fields.items()])
 
-    def _edit(self, taxonomy: Taxonomy, review_id: str, change, *, open_only: bool = True) -> Review:
-        """`change` is applied under the lock of the document; an open-only change to a review that was ended meanwhile answers 409."""
+    def _edit(self, taxonomy: Taxonomy, review_id: str, change) -> Review:
+        """`change` is applied under the lock of the document; a change to a review that was ended meanwhile answers 409."""
         def edit(doc: ReviewDoc) -> None:
             review = next(r for r in doc.reviews if r.review_id == review_id and r.version == taxonomy.version)
-            if open_only and review.state != "open":
+            if review.state != "open":
                 raise GovernanceError(CHANGED, 409)
             change(review)
 
@@ -395,18 +395,19 @@ class Reviews:
         """The review is over. If its base is of this version, that list is the approved one again; else this version stays a draft."""
         review = self.get(taxonomy, review_id)
         self.ensure_changeable(review, taxonomy)
-        base, workspace = self.base_of(taxonomy, review), workspace_of(self.workspaces, taxonomy)
-        if base.version == taxonomy.version:
-            restore_ratified(self.workspaces, workspace, ratings=base.ratings, submitted_by=base.submitted_by, ratified_by=base.approved_by,
-                             ratified_at=datetime.fromisoformat(base.approved_at), actor=user)
-            self.builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "sent_at", review.sent_at_before))
         changes, summary, members = frozen
 
         def apply(r: Review) -> None:
             r.state, r.changes, r.members = "cancelled", [c.model_dump(mode="json") for c in changes], [m.model_dump(mode="json") for m in members]
             r.summary = summary.model_copy(update={"to_read": None}).model_dump(mode="json")
 
-        return self._edit(taxonomy, review_id, apply)
+        ended = self._edit(taxonomy, review_id, apply)  # first: a review that was approved meanwhile is refused here, before its list is replaced
+        base, workspace = self.base_of(taxonomy, review), workspace_of(self.workspaces, taxonomy)
+        if base.version == taxonomy.version:
+            restore_ratified(self.workspaces, workspace, ratings=base.ratings, submitted_by=base.submitted_by, ratified_by=base.approved_by,
+                             ratified_at=datetime.fromisoformat(base.approved_at), actor=user)
+            self.builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "sent_at", review.sent_at_before))
+        return ended
 
     # --- the stages -----------------------------------------------------------------------------------------------
 

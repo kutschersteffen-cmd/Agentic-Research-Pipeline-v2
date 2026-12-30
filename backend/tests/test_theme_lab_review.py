@@ -507,3 +507,27 @@ def test_a_run_started_in_a_review_gets_its_cut_off(six):  # AC-27
     six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"]}, 201)
     [run] = [r for r in six.runs.list_runs("theme") if r.params.get("cut_off")]
     assert run.params["cut_off"] == "2027-02-26"
+
+
+def test_a_cancel_that_meets_an_approval_leaves_the_approved_list_alone(review, monkeypatch):  # AC-32
+    from arp.domains.rd_lab.theme_builder.reviews import Reviews
+
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    cancel = Reviews.cancel
+
+    def approved_meanwhile(self, *args, **kwargs):  # the cancel was checked and is being worked out; the list is approved now
+        approve_list(review)
+        return cancel(self, *args, **kwargs)
+
+    monkeypatch.setattr(Reviews, "cancel", approved_meanwhile)
+    review.call("POST", f"{at(review.state)}/reviews/{review.review['review_id']}/cancel", status=409)
+    assert levels(review)["B"] == ("Medium", False) and review.call("GET", at(review.state))["ratings"]["state"] == "approved"
+
+
+def test_the_cancel_of_a_second_review_puts_back_the_list_the_first_one_approved(review):  # AC-17, AC-66
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    approve_list(review)
+    approved = levels(review)
+    review.review = start(review, name="Q2 2027")
+    review.call("POST", f"{at(review.state)}/reviews/{review.review['review_id']}/cancel")
+    assert levels(review) == approved and approved["B"] == ("Medium", False)
