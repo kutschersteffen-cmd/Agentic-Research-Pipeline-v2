@@ -1,0 +1,30 @@
+{
+ "field": {"field_id": "capex_share", "name": "Low-carbon capex share", "description": "Low-carbon capex in percent of total capex.", "data_type": "percentage", "unit": "%", "extraction_instructions": "Take the Taxonomy-aligned share.", "seed_keywords": ["low-carbon capex", "green capex", "CapEx KPI"], "whose": "company", "value_kind": "actual", "measured_against": "Total capex", "does_not_count": "Spending that is only Taxonomy-eligible", "check_config": {"min_value": 0, "max_value": 100}},
+ "cases": [
+  {"change": {}, "missing": []},
+  {"change": {"name": " "}, "missing": ["Field name"]},
+  {"change": {"description": " "}, "missing": ["What it asks"]},
+  {"change": {"extraction_instructions": ""}, "missing": ["What counts"]},
+  {"change": {"whose": null}, "missing": ["Whose value"]},
+  {"change": {"whose": "part"}, "missing": ["Which part", "Words for the part"]},
+  {"change": {"whose": "part", "part": "Cement", "part_words": ["cement"]}, "missing": []},
+  {"change": {"value_kind": null}, "missing": ["Which value"]},
+  {"change": {"measured_against": null}, "missing": ["Measured against"]},
+  {"change": {"data_type": "number", "unit": null, "measured_against": null}, "missing": ["Unit"]},
+  {"change": {"data_type": "number", "unit": null, "unit_as_printed": true, "measured_against": null}, "missing": []},
+  {"change": {"data_type": "number", "unit": "tCO2e/t", "measured_against": null}, "missing": ["Measured against"]},
+  {"change": {"data_type": "number", "unit": "t per year", "measured_against": null}, "missing": ["Measured against"]},
+  {"change": {"data_type": "number", "unit": "persons", "measured_against": null}, "missing": []},
+  {"change": {"data_type": "number", "unit": "t", "value_kind": "change", "measured_against": null}, "missing": ["Measured against"]},
+  {"change": {"data_type": "currency_amount", "unit": null, "measured_against": null}, "missing": []},
+  {"change": {"does_not_count": null}, "missing": ["What does not count"]},
+  {"change": {"unit": null, "value_kind": null, "measured_against": null, "does_not_count": null, "check_config": null, "data_type": "boolean"}, "missing": ["What does not count"]},
+  {"change": {"unit": null, "value_kind": null, "measured_against": null, "does_not_count": null, "check_config": null, "data_type": "string"}, "missing": []},
+  {"change": {"seed_keywords": ["a", "b"]}, "missing": ["Words for the value"]},
+  {"change": {"check_config": null}, "missing": ["Limits of the value"]},
+  {"change": {"check_config": {"non_negative": true}}, "missing": []},
+  {"change": {"whose": null, "object_type": "bond"}, "missing": []},
+  {"change": {"unit": null, "value_kind": null, "measured_against": null, "does_not_count": null, "check_config": null, "data_type": "number", "name": "Sum", "description": "", "extraction_instructions": "", "seed_keywords": [], "whose": null, "computed_from": {"formula": "sum", "inputs": ["a", "b"]}}, "missing": []},
+  {"change": {"data_type": "boolean", "description": "", "derived_rule": {"any_of": ["a", "b"]}, "whose": null}, "missing": []}
+ ]
+}

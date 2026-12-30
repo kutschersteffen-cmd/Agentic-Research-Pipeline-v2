@@ -14,6 +14,7 @@ import { countOf } from "./tables";
 import { brokenCount, type Answers } from "./testTexts";
 import type { Arrival } from "./useArrival";
 import { useMayEdit } from "./useSchemaWork";
+import { incompleteFields } from "../../../lib/schemaTemplate";
 import { WideSplit } from "./WideSplit";
 import { Icon } from "../../../components/Icon";
 
@@ -100,11 +101,13 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
     }
   }
 
+  const incomplete = incompleteFields(schema.fields);
   const reference = report.data?.reference;
   const read = (query: { isError: boolean; error: unknown; isPending: boolean }, text: () => string): ReactNode =>
     query.isError ? <span className="error-text">{apiMessage(query.error)}</span> : query.isPending ? <span className="loading">Loading…</span> : text();
   const rows: [string, ReactNode][] = [
     ["Fields", schema.fields.length],
+    ["Filled as the template asks", incomplete.length ? <span data-tone="ready">{schema.fields.length - incomplete.length} of {schema.fields.length}</span> : `All ${schema.fields.length}`],
     ["Rules", read(answers, () => rulesText(schema, test))],
     ["Last test", read(answers, () => testText(test))],
     ["Not found in any report", read(answers, () => neverFound(test))],
@@ -117,6 +120,19 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
     <WideSplit label="Release" next="Argus View offers the schema for new runs. Older versions stay available.">
       <h2>Release {schema.name} v{version}?</h2>
       <p className="swb-line">After the release, Argus runs can use this version. A released version never changes.</p>
+      {incomplete.length > 0 && (
+        <>
+          <p className="swb-line" data-tone="ready">{countOf(incomplete.length, "field")} {incomplete.length === 1 ? "misses" : "miss"} something the template asks for.</p>
+          <div className="wb-scroll swb-fields swb-gaps">
+            <table className="plain-table" aria-label="What is missing">
+              <thead><tr><th scope="col">Field</th><th scope="col">Missing</th><th scope="col"><span className="visually-hidden">Action</span></th></tr></thead>
+              <tbody>{incomplete.map(({ field, gaps }) => (
+                <tr key={field.field_id}><td>{field.name}</td><td>{gaps.join(", ")}</td><td>{mayEdit && <button type="button" className="link-button" aria-label={`Fill in ${field.name}`} onClick={() => back({ fieldId: field.field_id, edit: true, forRelease: true })}>Fill in</button>}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </>
+      )}
       <div className="swb-steps swb-checks">
         <table className="plain-table" aria-label="Before the release">
           <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>

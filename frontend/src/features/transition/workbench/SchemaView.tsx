@@ -8,7 +8,8 @@ import { PreviewHitsButton } from "../../data_hub/definitions/PreviewHitsButton"
 import { fieldTags, schemaChanges } from "../../data_hub/definitions/schemaEdit";
 import { FieldDetails } from "./FieldDetails";
 import { FieldEditor } from "./FieldEditor";
-import { deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField, type FieldForm } from "./fieldForm";
+import { applyForm, deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField, type FieldForm } from "./fieldForm";
+import { incompleteFields, openEntries } from "../../../lib/schemaTemplate";
 import { settingsProblem, typeBlocked, type Problem } from "./fieldSettings";
 import { FieldTable } from "./FieldTable";
 import { FieldWindow } from "./FieldWindow";
@@ -104,6 +105,12 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
     arrived.current = false;
   }, [side, work, left]);
 
+  const itemOf = (typeId: string) => shown.object_types?.find((t) => t.type_id === typeId)?.name.split(",")[0] ?? "item";
+  const itemName = field?.object_type && side !== "new" ? itemOf(field.object_type) : null;
+  const incomplete = useMemo(() => incompleteFields(shown.fields).map(({ field: f }) => f), [shown]);
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const listed = onlyOpen && incomplete.length ? incomplete : shown.fields;
+
   const edited = side === "edit" && field ? field : null;
   /** Takes over the open form's content, unless an input is still empty or wrong. */
   const submit = async () => {
@@ -116,6 +123,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
     if (label || wrong || blocked) return;
     const fields = withField(shown, edited, form);
     if (!(await keep(fields))) return;
+    if (arrival.forRelease && edited?.field_id === arrival.fieldId) return void navigate(`${schemaPath(latest.schema_id)}/release`);
     if (side === "new") setFieldId(fields[fields.length - 1].field_id);
     show(null);
   };
@@ -157,7 +165,16 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
           )}
         </SchemaHead>
         {error && !side && <p className="error-text" role="alert">{error}</p>}
-        <FieldTable fields={shown.fields} chosen={field?.field_id} tags={tags} asks onChoose={open} />
+        {incomplete.length > 0 && (
+          <div className="swb-incomplete">
+            <span data-tone="ready">{incomplete.length} of {countOf(shown.fields.length, "field")} {incomplete.length === 1 ? "misses" : "miss"} something the template asks for.</span>
+            <div className="seg" role="group" aria-label="Fields shown">
+              <button type="button" aria-pressed={!onlyOpen} onClick={() => setOnlyOpen(false)}>All {shown.fields.length}</button>
+              <button type="button" aria-pressed={onlyOpen} onClick={() => setOnlyOpen(true)}>Incomplete {incomplete.length}</button>
+            </div>
+          </div>
+        )}
+        <FieldTable fields={listed} chosen={field?.field_id} tags={tags} asks itemOf={itemOf} onChoose={open} />
       </section>
       {side === "delete" && field && (
         <Question title="Delete this field?" onNo={() => { if (!busy) show("edit", form); }} foot={(
@@ -180,13 +197,14 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
         >
           {side === "read" && field && (
             <>
-              <FieldDetails field={field} fields={shown.fields} />
+              <FieldDetails field={field} fields={shown.fields} item={itemName} />
               {mayEdit && <div className="toolbar"><button type="button" className="secondary" onClick={() => editField(field)}><Icon name="Edit" />Edit field</button></div>}
             </>
           )}
           {formOpen && (
             <FieldEditor
-              key={side === "new" ? "new" : field?.field_id} field={edited} fields={shown.fields}
+              key={side === "new" ? "new" : field?.field_id} field={edited} fields={shown.fields} item={itemName}
+              gaps={edited ? openEntries(applyForm(edited, form)) : []}
               form={form} onForm={(next) => { setForm(next); setMissing(null); setProblem(null); }} missing={missing} problem={problem} busy={busy} onSubmit={() => void submit()}
               preview={<PreviewHitsButton schemaId={latest.schema_id} version={latest.version ?? 1} keywords={form.seed_keywords} exclude={form.exclusion_keywords} docTypes={form.doc_types} />}
             >

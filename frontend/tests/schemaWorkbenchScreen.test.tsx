@@ -157,7 +157,7 @@ describe("Schema Workbench: read", () => {
     role = "viewer";
     await open();
     await screen.findByText("v1 · draft · 2 fields");
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Rules", "Versions and use"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Rules", "Versions and use", "All 2", "Incomplete 2"]);
     pick("Green capex");
     expect(screen.queryByRole("button", { name: "Edit field" })).toBeNull();
   });
@@ -185,7 +185,7 @@ describe("Schema Workbench: edit a draft", () => {
     await screen.findByText("v1 · draft · 2 fields");
     pick("Green capex");
     click("Edit field");
-    type("Extraction instructions", "Use table 4.");
+    type("What counts", "Use table 4.");
     click("Save");
     expect(await screen.findByText("Saved.")).toBeTruthy();
     expect(puts[0].base).toEqual(schema(1));
@@ -204,10 +204,10 @@ describe("Schema Workbench: edit a draft", () => {
     type("Field name", "Plan end year");
     type("Type", "number");
     type("What it asks", "When");
-    type("Extraction instructions", "How");
-    click("Add to Seed keywords");
-    type("New entry in Seed keywords", "end year, horizon");
-    fireEvent.keyDown(screen.getByLabelText("New entry in Seed keywords"), { key: "Enter" });
+    type("What counts", "How");
+    click("Add to Words for the value");
+    type("New entry in Words for the value", "end year, horizon");
+    fireEvent.keyDown(screen.getByLabelText("New entry in Words for the value"), { key: "Enter" });
     click("Remove horizon");
     fireEvent.click(screen.getByLabelText("Annual report"));
     click("Add field");
@@ -235,19 +235,19 @@ describe("Schema Workbench: edit a draft", () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
     edit("Total capex");
-    type("Extraction instructions", "Mine");
+    type("What counts", "Mine");
     click("Delete field");
     fireEvent.keyDown(screen.getByRole("button", { name: "Keep it" }), { key: "Escape" });
-    expect((screen.getByLabelText("Extraction instructions") as HTMLTextAreaElement).value).toBe("Mine");
+    expect((screen.getByLabelText("What counts") as HTMLTextAreaElement).value).toBe("Mine");
   });
 
   it("takes no input while it saves, then closes the window and puts the focus on the field's row", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
     edit("Total capex");
-    type("Extraction instructions", "Mine");
+    type("What counts", "Mine");
     click("Save");
-    expect(screen.getByLabelText("Extraction instructions").matches(":disabled")).toBe(true);
+    expect(screen.getByLabelText("What counts").matches(":disabled")).toBe(true);
     click("Close"); // the save decides, so neither of these asks or leaves
     click("Next field");
     expect(screen.getAllByRole("dialog").map((d) => d.getAttribute("aria-label"))).toEqual(["Total capex"]);
@@ -314,9 +314,9 @@ describe("Schema Workbench: edit a draft", () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
     edit("Total capex");
-    click("Add to Seed keywords");
-    fireEvent.keyDown(screen.getByLabelText("New entry in Seed keywords"), { key: "Escape" });
-    expect(screen.queryByLabelText("New entry in Seed keywords")).toBeNull();
+    click("Add to Words for the value");
+    fireEvent.keyDown(screen.getByLabelText("New entry in Words for the value"), { key: "Escape" });
+    expect(screen.queryByLabelText("New entry in Words for the value")).toBeNull();
     expect(screen.getByRole("dialog", { name: "Total capex" })).toBeTruthy();
   });
 
@@ -325,10 +325,10 @@ describe("Schema Workbench: edit a draft", () => {
     await screen.findByText("v1 · draft · 2 fields");
     refuse = "Capex plan was changed since you opened it. Reload before saving.";
     edit("Total capex");
-    type("Extraction instructions", "Mine");
+    type("What counts", "Mine");
     click("Save");
     expect((await screen.findByRole("alert")).textContent).toBe(refuse);
-    expect((screen.getByLabelText("Extraction instructions") as HTMLTextAreaElement).value).toBe("Mine");
+    expect((screen.getByLabelText("What counts") as HTMLTextAreaElement).value).toBe("Mine");
     expect(screen.getByRole("region", { name: "Field" }).contains(document.activeElement)).toBe(true); // the keyboard stays in the window
   });
 });

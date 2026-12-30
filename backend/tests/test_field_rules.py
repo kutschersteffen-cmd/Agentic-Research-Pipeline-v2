@@ -20,7 +20,7 @@ FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "field_rules.json").r
 
 
 def _listed(schema: DataPointSchema) -> list[dict]:
-    return [{"key": r.key, "field_id": r.field_id, "sentence": r.sentence, "reads": list(r.reads), "during": r.during} for r in schema_rules(schema)]
+    return [{"key": r.key, "field_id": r.field_id, "sentence": r.sentence, "reads": list(r.reads), "during": r.during, "level": r.level} for r in schema_rules(schema)]
 
 
 def test_the_list_is_the_one_the_browser_shows():  # AC-56
