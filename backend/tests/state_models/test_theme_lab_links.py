@@ -105,6 +105,11 @@ class LinksMachine(RuleBasedStateMachine):
 
     @rule()
     def submit(self):
+        if self.decision == "open":  # a person decides the fifth company and gives an unclear one a level, so that the list can be submitted
+            self.decide("belongs")
+        for company, rating in self.ratings():
+            if rating == "Unclear" and company in BASE:
+                self.set_level(company, "Low")
         before = self.ratings()  # read before the submit, so a submit that changes a rating shows
         if self.post(ANA, "/ratings-submit").status_code == 200:
             self.snapshot = before
