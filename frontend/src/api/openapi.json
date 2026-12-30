@@ -51909,6 +51909,130 @@
     "title": "ThemeStudy",
     "type": "object"
    },
+   "StageCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "enum": [
+         "High",
+         "Medium",
+         "Low",
+         "needs_person"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Outcome"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "region",
+         "sector",
+         "industry_code",
+         "no_report",
+         "no_usable_report",
+         "failed",
+         "not_read_yet",
+         "no_search_word",
+         "no_matching_chunks",
+         "not_in_theme",
+         "not_judged",
+         "left_out"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "stopped_at": {
+      "anyOf": [
+       {
+        "enum": [
+         "filters",
+         "report",
+         "words",
+         "theme"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stopped At"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "stopped_at",
+     "reason",
+     "outcome",
+     "detail"
+    ],
+    "title": "StageCompany",
+    "type": "object"
+   },
+   "Stages": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/StageCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "list_stored": {
+      "title": "List Stored",
+      "type": "boolean"
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CompanyScope"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "list_stored",
+     "scope",
+     "companies"
+    ],
+    "title": "Stages",
+    "type": "object"
+   },
    "BuildState": {
     "description": "The background step that proposes boxes for the graph.",
     "properties": {
@@ -133547,6 +133671,66 @@
      }
     },
     "summary": "Send Back",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/stages": {
+   "get": {
+    "description": "How the list came about: for each company of the version's runs where it stopped and why, or its outcome. Null before the first run.",
+    "operationId": "stages_api_theme_builder_themes__taxonomy_id___version__stages_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Stages"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Stages Api Theme Builder Themes  Taxonomy Id   Version  Stages Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stages",
     "tags": [
      "theme-builder"
     ]

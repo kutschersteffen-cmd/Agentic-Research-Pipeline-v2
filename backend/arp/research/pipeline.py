@@ -14,7 +14,7 @@ from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
-from arp.ingestion.edgar import without_stale_filings
+from arp.ingestion.edgar import newest_stale_filing, without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch, until_stopped
 from arp.job_runtime.job_manager import JobManager
@@ -50,7 +50,7 @@ class CompanyMatchesResult:
     def __init__(
         self, matches: list[CompanyMatch], usage: LLMUsage, cost_usd: float,
         isic_code: str | None = None, isic_from_model: bool = False, risk: RiskAssessment | None = None,
-        reading: StoredReading | None = None,
+        reading: StoredReading | None = None, older_report: str | None = None,
     ) -> None:
         self.matches = matches
         self.usage = usage
@@ -59,6 +59,7 @@ class CompanyMatchesResult:
         self.isic_from_model = isic_from_model
         self.risk = risk
         self.reading = reading
+        self.older_report = older_report  # the title of the newest filing that was too old to read, when that left no document
 
 
 class Screening(BaseModel):
@@ -166,7 +167,9 @@ async def _match_company(
     if screen is not None and theme.kind != "risk" and not any(
             (company.company_id, a.activity_id) in deep for a in theme.activities):  # no debate left to run
         return _from_screen(screen, budget)
-    documents = without_stale_filings(await registry.fetch_all(company))
+    fetched = await registry.fetch_all(company)
+    documents = without_stale_filings(fetched)
+    older = None if documents or screen is not None or (stale := newest_stale_filing(fetched)) is None else stale.title  # a budgeted run does not store it
     documents_by_id = {d.doc_id: d for d in documents}
     usages: list[LLMUsage] = []
     matches: list[CompanyMatch] = []
@@ -243,7 +246,7 @@ async def _match_company(
     isic_from_model = company_sector is not None
     result = CompanyMatchesResult(
         matches, combine_usage(*usages) if usages else LLMUsage(), cost, isic_code=company_sector, isic_from_model=isic_from_model,
-        risk=risk, reading=reading,
+        risk=risk, reading=reading, older_report=older,
     )
     return _with_screen_cost(result, screen)
 
@@ -518,6 +521,7 @@ async def execute_theme_run(
                 "company_matches": [m.model_dump(mode="json") for m in r.matches],
                 **({"risk": r.risk.model_dump(mode="json")} if theme.kind == "risk" else {}),
                 **({"company_reading": r.reading.model_dump(mode="json")} if r.reading else {}),
+                **({"older_report": r.older_report} if r.older_report else {}),
             },
             review_items=theme_review_items,
             cost_usd=lambda r: r.cost_usd,

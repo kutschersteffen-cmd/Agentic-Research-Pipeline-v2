@@ -1,6 +1,6 @@
 # Calculation workbench
 
-Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Slice 6 (values per object) added the same day, its direction chosen by the coordinator under the same rule. Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
+Status: approved by Steffen on 2026-12-29 (decision card); five details of slice 1 added after its review (AC-11e to AC-11h), chosen by the coordinator under Steffen's standing rule for decision cards. Slice 6 (values per object) added the same day, its direction and text approved by the coordinator under the same rule. On 2026-12-30 the coordinator chose, under the same rule, that a case can accept several checks (slice 6, AC-121 to AC-131). Steffen chose the direction on 2026-12-29 (three decision cards): formulas only, Argus projects first, write this spec.
 
 Builds on `2026-12-23-rule-formulas.md` ("the formula spec") and `2026-12-21-argus-projects.md`, both on `main`.
 
@@ -142,7 +142,7 @@ A case holds, for one calculation, company and year:
 - `values`: per input read (`<field id>`, or `<field id>@<year>` for another year) one of: another stored value (`{pick: {run_id, item_key}}`, one of the company's values for that field and year), an own value (`{own: number, source: text}` in the field's unit; `source`, 1 to 300 characters, says where it comes from), or `{leave_out: true}`, which makes the input missing;
 - `parts`: part name -> a choice of the group list, `Not assigned`, or `Leave out`;
 - `formula`: a formula for this company only, in place of all ways;
-- `accepted`: the text of the check the analyst accepts (`Use it with this note`); a check with another text needs a look again;
+- `accepted`: the text of the check the analyst accepts (`Use it with this note`); a check with another text needs a look again. From slice 6 on it is a list, see "Several checks";
 - `reason`: 1 to 500 characters, always required.
 
 Own, picked and left-out inputs count as settled. Each `values` entry also stores what the cell showed when the case was saved. When that cell changes later, the result needs a look: `<F> changed after the case was approved.`
@@ -184,6 +184,19 @@ The checks have this order: changed input, scope, unanswered key, sum of the par
 - Editor: under the scope `Which figures`, one choice per key the read fields distinguish, and `Which object`, a text field per object type with the names found in the project as suggestions. Both stand there only when the formula reads an object field.
 - Case panel: an input shows object and answers in small text (`Alpha SE, group`), and an assumption as `Counted as gross: the report does not say.` In the company table the state then reads `Calculated, counted as gross`; the state itself and `reason` do not change. `Which object` lists the options of `objects`; the choice belongs to the case and needs a reason and an approval like every other.
 - The agent's capabilities take and show the new keys.
+
+### Several checks
+
+Also slice 6, for every calculation, with or without object fields. A result can have several checks at once; until slice 5 a case accepts one, so a result with two stays in `check`.
+
+- `accepted` is a list of up to 20 texts of up to 500 characters; more or longer: 422. Equal texts are merged, an empty list counts as nothing accepted. A request may still send a single text, which counts as a list of one; a stored case with a single text is read the same way, and the API always answers with the list.
+- A result shows its first check that is not accepted, in the order above. When all are accepted, the next state counts: `waiting`, else `calculated`.
+- So that no check hides behind another one, `Check scope` and `the report does not say <key>` give more than one check: the latter one per input and key, inputs in formula order, keys in the order of `DISTINGUISH`; the former one per input: with a scope, one for each input whose basis differs from it; without one, one for each input whose basis differs from that of the first input with a basis, `Check scope: <first> is <basis>, <F> is <basis>.` The texts and the first check shown stay as they are. A case approved before slice 6 that hid a further check goes to `check` at the next step, so its value leaves Results until someone accepts that check.
+- `<F> changed after the case was approved.` is settled by saving the case again, since saving stores what the cells show then; it cannot be accepted: such a text in `accepted` is stored and answered, but never settles the check. The panel shows no `Use it with this note` for it; `Save for <company> only` is then enabled with the case unchanged, once a reason is given.
+- Panel: `Use it with this note` accepts the check shown; the next one then stands there with its own button. Once something is changed, the check shown is that of the preview, and while the preview loads there is no button. Who can edit sees each accepted check as `Accepted: <text>` with an `Undo` of its own.
+- The notice of a case keeps `The check “<text>” is accepted.`, one line per text, for proposed and approved cases.
+
+### What stays
 
 Extraction, rules, Review, Results and the storage of rows do not change. One object is the same thing here and in the check rules of the ESG preset (spec `esg-general-facts`): same type and slug. The two differ on purpose in an answer the report does not state: a check rule only looks for contradictions, so it compares such a row with every answer and has no defaults; a calculation gives a value, so it has to settle on one reading and shows it (`assumed`, or the state `check`).
 
@@ -258,7 +271,7 @@ Under `/api/argus/projects/{project_id}`. Errors as in the projects API: 404, 40
 | 3 | Tab: list, editor, table, `Write the formula`, `Add a field` | normal |
 | 4 | Cases: API and panel, `parts` | normal |
 | 5 | Agent capabilities and suggestions | normal |
-| 6 | Values per object: `figures`, `objects`, in the engine, API, editor, case panel and capabilities | normal |
+| 6 | Values per object: `figures`, `objects`, in the engine, API, editor, case panel and capabilities; several accepted checks in a case | normal |
 
 One PR per slice, in this order. After slice 4 an analyst can do everything. Slice 2 creates all four tables, so slices 4 to 6 need no migration.
 
@@ -410,6 +423,18 @@ Fields with one value per company: `Green share`, `Target change`, `Aligned shar
 | AC-118 | 6 | `Q` | try with `objects` `{"planet": "X"}` | 422 | holdout |
 | AC-119 | 6 | `Q`, a draft `G`; then the draft with `figures` `{"level": "segment"}`; Gamma has one group row of Energy total | `GET /calculations/{id}` | `companies_with_value` of Energy total is 2, then 1 | holdout |
 | AC-120 | 6 | `T` with AC-98's `objects` as a case | the agent calls `propose_calculation_case`; `explain_calculation` after a person took and approved it | the case is `suggested` with `objects`; the explanation names the object of both inputs | unit |
+| AC-121 | 6 | AC-14's inputs, all four parts assigned, the calculation's scope `statutory`, Total revenue with the basis `proportionate` | the approved case accepts `Check scope: Total revenue is proportionate, not statutory.`; the step runs | `check`, `The parts add up to 115.5 % of Total revenue.` | holdout |
+| AC-122 | 6 | as AC-121 | a new approved case with Trading as `Energy trading`, the other three as `Power generation` accepts both texts as a list; the step runs | `calculated`, `Power generation 89.1 %, Energy trading 10.9 %`; `body.accepted` in `GET …/cases` is the list of both | holdout |
+| AC-123 | 6 | as AC-121 | save a case with `accepted` as a single text, not a list | 201; `body.accepted` is a list of that text | holdout |
+| AC-124 | 6 | a case approved before slice 6, stored with a single text; its result has only that check | the step runs with slice 6 | its result is `calculated` as before, and no row in `calculation_results` is written | unit |
+| AC-124b | 6 | a case approved before slice 6 that accepts the first text of AC-125, with AC-125's formula and inputs | the step runs with slice 6 | `check` with the second text of AC-125 | unit |
+| AC-125 | 6 | Beta: Renewable energy with the basis `location-based`, Total energy use `market-based`, Total revenue `gross` | try `[Renewable energy] / [Total energy use] * 100 + 0 * [Total revenue] / [Total revenue]` with a case that accepts `Check scope: Renewable energy is location-based, Total energy use is market-based.` | `check`, `Check scope: Renewable energy is location-based, Total revenue is gross.` | holdout |
+| AC-126 | 6 | AC-14's values, scope and basis as in AC-121, released, no case, the page of Beta | assign the four parts as in AC-122, `Use it with this note` twice, a reason, save, `Approve`; after the step reload | after the first click the panel shows the sum's check; after the reload the panel has both `Accepted: …` lines, `Own case, approved` and no amber note | holdout |
+| AC-127 | 6 | AC-126 after its two clicks, before saving | `Undo` at the scope's check | the scope's check stands there again with its button; the other `Accepted: …` line stays | holdout |
+| AC-128 | 6 | AC-44's result, the page of Beta | the panel; a reason, save, `Approve`; after the step reload | first `Total energy use changed after the case was approved.` without `Use it with this note`; then `Own case, approved` and no amber note | holdout |
+| AC-129 | 6 | AC-44's result | approve a new case with the same own value whose `accepted` holds that text; then another approved Total energy use in a newer run; after the step | 201; then `check` with that text | holdout |
+| AC-130 | 6 | an object field that lacks an answer for `level` and `s2` | a case accepts `<F>: the report does not say level.` | `check`, `<F>: the report does not say s2.` | unit |
+| AC-131 | 6 | as AC-121 | save a case with 21 different texts in `accepted` | 422 | holdout |
 
 State rules, in the new model `backend/tests/state_models/test_calculations.py`:
 

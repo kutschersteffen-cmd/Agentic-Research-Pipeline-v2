@@ -42,10 +42,10 @@ class AppliedStore:
     def all(self) -> dict[str, AppliedList]:
         return {key: AppliedList.model_validate(doc) for key, doc in self._repo.list_items()}
 
-    def put(self, taxonomy_id: str, version: int, scope: CompanyScope, companies: list[AppliedCompany]) -> None:
+    def put(self, taxonomy_id: str, version: int, scope: CompanyScope, companies: list[AppliedCompany], *, applied_at: str | None = None) -> None:
         """Keeps the entries of the previous list that a filter left out and that are not in this list's index."""
         previous = self.get(taxonomy_id, version)
         here = {c.company_id for c in companies}
         kept = [c for c in previous.companies if c.left_out_by and c.company_id not in here] if previous else []
-        doc = AppliedList(applied_at=datetime.now(UTC).isoformat(), scope=scope, companies=[*companies, *kept])
+        doc = AppliedList(applied_at=applied_at or datetime.now(UTC).isoformat(), scope=scope, companies=[*companies, *kept])
         self._repo.put(builder_key(taxonomy_id, version), doc.model_dump(mode="json"))
