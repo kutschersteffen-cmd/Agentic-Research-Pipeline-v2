@@ -1,3 +1,4 @@
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -107,7 +108,7 @@ export function LibraryPage() {
           The Data Library could not be read. Nothing in it changed. <button type="button" className="secondary" onClick={() => void (kind && one.isFetchNextPageError ? one.fetchNextPage() : read.refetch())}><Icon name="Refresh" />Try again</button>
         </p>
       )}
-      {read.isPending && !read.isError && <p className="muted loading" role="status">Loading…</p>}
+      {read.isPending && !read.isError && <RowsLoading rows={10} what="Loading…" compact />}
       {none && (asked || status ? <NothingFound q={asked} status={status} onClear={() => { setTyped(""); change({ q: null, status: null }); }} /> : (
         <section className="lib-none">
           <h2>Nothing here yet</h2>

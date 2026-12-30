@@ -1,3 +1,4 @@
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/reviewQueue.css";
@@ -108,7 +109,7 @@ export function StewardReviewQueue() {
     <section className="page scr scr-page rq st-meridian">
       <ArgusScreenHead title="Review Queue" />
       {q.isError && <LoadError what="The review queue" error={q.error} />}
-      {q.isPending && <p className="muted loading" role="status">Loading…</p>}
+      {q.isPending && <RowsLoading rows={8} what="Loading…" compact />}
       {q.data && (
         <>
           <div className="rq-first">

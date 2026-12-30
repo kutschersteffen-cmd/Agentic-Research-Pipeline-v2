@@ -14,7 +14,7 @@ const STEWARDSHIP = /^#\/companies\/[^/]+\/stewardship(\/|$)/;
 
 function Groups({ hash }: { hash: string }) {
   const groups = useCompanyGroups();
-  const coverage = useGroupRows(groups.coverage);
+  const coverage = useGroupRows(groups.coverage).rows;
   const members = groups.coverage?.members?.length ?? 0;
   return (
     <>
