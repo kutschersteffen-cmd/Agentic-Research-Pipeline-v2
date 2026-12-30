@@ -1,14 +1,11 @@
 import "../../../styles/voting.css";
-import { useDeferredValue, useMemo, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { votingApi, votingKeys } from "./api";
-import { votesOf } from "./cube";
 import { withFilters, type Filters } from "./filters";
 import type { Page } from "./layouts";
-import { namesOf } from "./names";
 import type { OpenPage } from "./openDetails";
 import { useChartStyle } from "./useChartStyle";
+import { useVotes } from "./useVotes";
 import { WidgetPage } from "./WidgetPage";
 
 const PAGES: { id: Page; label: string }[] = [
@@ -40,20 +37,14 @@ export function VotingAnalytics() {
   );
 }
 
-/** Loads all votes once; after that a change of filter needs no request. */
 function Loaded({ page, onOpenPage }: { page: Page; onOpenPage: OpenPage }) {
-  const cube = useQuery({ queryKey: votingKeys.cube, queryFn: votingApi.cube, staleTime: 5 * 60_000 });
-  const guidelines = useQuery({ queryKey: votingKeys.guidelines, queryFn: votingApi.guidelines, staleTime: Infinity });
-  // Deferred: the widgets are drawn in slices, so the app answers clicks while the votes are counted for the first time.
-  const loaded = useDeferredValue(cube.data);
-  const votes = useMemo(() => loaded && votesOf(loaded), [loaded]);
-  const names = useMemo(() => votes && guidelines.data && namesOf(votes, guidelines.data), [votes, guidelines.data]);
+  const { votes, names, error, retry } = useVotes();
   const [style, setStyle] = useChartStyle();
-  if (cube.isError || guidelines.isError) {
+  if (error) {
     return (
       <div className="va-wait" role="alert">
         <p>The votes could not be loaded.</p>
-        <button type="button" className="va-button" onClick={() => { void cube.refetch(); void guidelines.refetch(); }}>Try again</button>
+        <button type="button" className="va-button" onClick={retry}>Try again</button>
       </div>
     );
   }

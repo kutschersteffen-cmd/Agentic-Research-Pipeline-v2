@@ -84,7 +84,7 @@ def _scope_line(body: ExportBody) -> str:
     return " · ".join(x for x in (body.scope_text, datetime.now(UTC).date().isoformat()) if x)
 
 
-def _png(widget: ExportWidget) -> tuple[bytes, tuple[int, int]] | None:
+def checked_png(widget: ExportWidget) -> tuple[bytes, tuple[int, int]] | None:
     """The decoded chart picture and its size in pixels."""
     if not widget.png:
         return None
@@ -179,7 +179,7 @@ def _typed(value: Cell) -> tuple[Any, str]:
 
 def _add_picture(sheet: Any, widget: ExportWidget, row: int, width: int | None = None) -> None:
     """The chart to the right of the table, one column apart. The browser draws at twice the size it is shown in."""
-    if picture := _png(widget):
+    if picture := checked_png(widget):
         data, (w, h) = picture
         image = XlImage(io.BytesIO(data))
         image.width = width or w // 2
@@ -305,7 +305,7 @@ def _slides_of(widget: ExportWidget) -> list[tuple[bytes | None, float, list[flo
     """Per slide the picture and its width, the widths of the table's columns, and the lines a cell may take. The table stands beside the
     chart, or on a slide of its own when it is too wide to be read there."""
     table_alone = (None, 0.0, _column_widths(_needed_widths(widget, longest=60), _SLIDE_WIDTH), 3)
-    picture = _png(widget)
+    picture = checked_png(widget)
     if not picture:
         return [table_alone]
     data, (w, h) = picture
@@ -439,7 +439,7 @@ def to_docx(body: ExportBody, *, title_heading: bool = True) -> bytes:
         if widget.subtitle:
             above.append(doc.add_paragraph(widget.subtitle))
             above[-1].runs[0].font.size = Pt(10)
-        if picture := _png(widget):
+        if picture := checked_png(widget):
             data, (w, h) = picture
             doc.add_picture(io.BytesIO(data), width=Inches(min(6.2, 7.8 * w / h)))  # a tall chart fits one page with its heading
         for paragraph in above:
@@ -477,7 +477,7 @@ def to_pdf_html(body: ExportBody, *, title_heading: bool = True) -> str:
         parts.append(f"<section><{tag}>{e(widget.title)}</{tag}>")
         if widget.subtitle:
             parts.append(f"<p class=\"meta\">{e(widget.subtitle)}</p>")
-        if picture := _png(widget):
+        if picture := checked_png(widget):
             _, (w, h) = picture
             tall = ' class="tall"' if h > w else ""
             parts.append(f"<img{tall} alt=\"{e(widget.title)}\" src=\"data:image/png;base64,{widget.png}\">")

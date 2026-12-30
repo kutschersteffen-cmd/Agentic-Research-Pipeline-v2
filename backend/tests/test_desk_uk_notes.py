@@ -205,9 +205,14 @@ def test_a_suggestion_leaves_an_open_contradiction(db, api, checker):  # noqa: F
     assert _text(terms, "people") == "We met nine portfolio companies. An investee company answered. The investee companies vote."
     assert _notes(terms, "kind") == [("conflict",)]
     kept = _decide(api, terms, keep=["nine portfolio companies"])
-    assert _notes(kept) == []
+    checker.contradictions = {}
+    assert _notes(kept) == _notes(_check(api, db, kept)) == []  # the term inside the kept words is kept with them
+    checker.contradictions = {"nine": Contradictions(found=[_against(hit="nine portfolio companies", quote="We met eleven investee companies.", fix="eleven investee companies")])}
     everything = _decide(api, _check(api, db, _texts(api, people=_text(report, "people"))), use=["portfolio companies", "portfolio company", "nine portfolio companies"])
     assert _text(everything, "people") == "We met eleven investee companies. An investee company answered. The investee companies vote."
+    term_kept = _decide(api, _check(api, db, _texts(api, people=_text(report, "people"))), keep=["portfolio companies"])
+    fixed = _decide(api, term_kept, use=["nine portfolio companies"])
+    assert _text(fixed, "people").startswith("We met eleven investee companies. ")  # a kept word inside the hit does not hold it back
 
 
 @needs_pg

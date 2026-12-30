@@ -19,7 +19,7 @@ const REPORT = {
   code: {
     sections: [{ key: "a", title: "A: Organisation, beliefs and approach", short: "A Organisation", parts: ["approach", "clients"] }, { key: "p4", title: "Principle 4: Rights and responsibilities", short: "4 Voting rights", parts: ["eligible"] }],
     parts: [part("approach", "Approach and beliefs", { last: LAST, same_pct: 67, segments: [{ text: "Our", change: "kept" }, { text: "new", change: "added" }, { text: "approach.", change: "kept" }] }), part("clients", "Clients"), part("eligible", "Share of all possible votes", { rhythm: "yearly", follows_record: true })],
-    eligible_items: null, signature: null, drafting: null, draft_failed: false, check_failed: false, notes: [], requirements: [],
+    eligible_items: null, signature: null, drafting: null, draft_failed: false, charts: [], key_votes: [], check_failed: false, notes: [], requirements: [],
   },
 } as unknown as Report;
 

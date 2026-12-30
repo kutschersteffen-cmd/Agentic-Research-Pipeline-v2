@@ -3,6 +3,7 @@ import { API_BASE, downloadFile } from "../../../../api/client";
 import { typedApi, unwrap } from "../../../../api/typedClient";
 import type { S } from "../../../../types";
 import { DESK, refreshOthers } from "../api";
+import type { Picture } from "./charts";
 import type { DocumentKind, Format, Report } from "./reports";
 
 const POLL_MS = 2000; // while ARP writes
@@ -20,7 +21,7 @@ export const send = {
   create: async (body: S["NewReport"]) => unwrap(await typedApi.POST("/api/engagement/desk/reports", { body })),
   change: async ({ id, version }: Report, body: Omit<S["ChangedReport"], "version" | "sections"> & { sections?: S["SectionText"][] }) =>
     unwrap(await typedApi.PUT("/api/engagement/desk/reports/{report_id}", { ...one(id), body: { sections: [], ...body, version } })),
-  forReading: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/review", { ...one(id), body: { version } })),
+  forReading: async ({ id, version }: Report, pictures: Picture[]) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/review", { ...one(id), body: { version, pictures } })),
   approval: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/approve", { ...one(id), body: { version } })),
   signature: async ({ id, version }: Report, signature: S["Signature"]) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/sign", { ...one(id), body: { ...signature, version } })),
   draft: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/draft", { ...one(id), body: { version } })),
@@ -80,5 +81,15 @@ export function useDocumentChange() {
   return { add, remove };
 }
 
-export const downloadReport = ({ id, title }: Report, format: Format) =>
-  downloadFile(`${API_BASE}/api/engagement/desk/reports/${encodeURIComponent(id)}/file?format=${format}`, `${title}.${format}`);
+/** The charts of a report as they were read; null while they load, nothing for a draft. */
+export function useReportPictures({ id, state, code }: Report) {
+  const sent = state !== "draft" && !!code?.charts.length;
+  const found = useQuery({ queryKey: [...keyOf(id), "pictures", state], queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/reports/{report_id}/pictures", one(id))), enabled: sent });
+  return sent ? (found.data ?? null) : undefined;
+}
+
+/** `pictures`: the charts of a draft, which only the browser can draw. */
+export function downloadReport({ id, title }: Report, format: Format, pictures: Picture[]) {
+  const file = `${API_BASE}/api/engagement/desk/reports/${encodeURIComponent(id)}/file`;
+  return pictures.length ? downloadFile(file, `${title}.${format}`, { format, pictures }) : downloadFile(`${file}?format=${format}`, `${title}.${format}`);
+}

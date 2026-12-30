@@ -11,6 +11,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, StringConstraints
 
 from arp.domains.stewardiq.desk.lists import DeskError
+from arp.domains.stewardiq.desk.report_charts import ReportChart, first_charts
+from arp.domains.stewardiq.desk.report_key_votes import KeyVote, KeyVoteLine
 from arp.domains.stewardiq.desk.report_sections import SECTIONS, UK_CODE, UK_CODE_ASKS, Rhythm
 from arp.domains.stewardiq.desk.uk_code_notes import Finding, Kept, Note, numbers
 from arp.rfp.compare import compare
@@ -60,6 +62,8 @@ class StoredCode(BaseModel):
     last_drafted: list[str] = []  # last texts that began as a draft by ARP in the report they stood in
     conflicts: dict[str, list[Finding]] = {}  # by part, as the last check found them
     kept_words: list[Kept] = []
+    charts: list[ReportChart] = []
+    key_votes: list[KeyVote] = []
 
     def rhythm(self, key: str) -> Rhythm:
         return self.rhythms.get(key, PARTS[key].rhythm)
@@ -154,15 +158,17 @@ class CodeView(BaseModel):
     check_failed: bool = False  # the last search for contradictions ended without an answer
     notes: list[Note] = []  # of a draft only
     requirements: list[Requirement] = []
+    charts: list[ReportChart] = []
+    key_votes: list[KeyVoteLine] = []
 
 
 def started_from(earlier: tuple[str, dict[str, str], StoredCode | None, set[str]] | None) -> StoredCode:
     """The code of a new report; `earlier` is the title, the texts and the code of the last approved one, and its parts by ARP."""
     if earlier is None:
-        return StoredCode()
+        return StoredCode(charts=first_charts())
     title, texts, code, by_arp = earlier
     last = {k: LastText(text=t, source=title) for k, t in texts.items() if t and k in PARTS}
-    return StoredCode(last_texts=last, rhythms=code.rhythms if code else {}, last_drafted=sorted(by_arp & last.keys()))
+    return StoredCode(last_texts=last, rhythms=code.rhythms if code else {}, charts=(code and code.charts) or first_charts(), last_drafted=sorted(by_arp & last.keys()))
 
 
 def with_rhythms(code: StoredCode, chosen: list[PartRhythm]) -> StoredCode:
@@ -180,7 +186,7 @@ def known(keys: Iterable[str]) -> None:
 def view(code: StoredCode, texts: dict[str, str], unchecked: list[str]) -> CodeView:
     groups = [CodeGroup(key=s.key, title=s.title, short=s.short, parts=[p.key for p in s.parts]) for s in UK_CODE]
     parts = [_part(code, key, texts[key], key in unchecked) for key in PARTS]
-    return CodeView(sections=groups, parts=parts, eligible_items=code.eligible_items, signature=code.signature)
+    return CodeView(sections=groups, parts=parts, eligible_items=code.eligible_items, signature=code.signature, charts=code.charts)
 
 
 def _part(code: StoredCode, key: str, text: str, unchecked: bool) -> CodePart:

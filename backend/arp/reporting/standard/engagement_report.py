@@ -4,34 +4,67 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
+from types import MappingProxyType
 
 from arp.reporting.standard.company_stewardship import _lines
-from arp.reporting.standard.content import Cell, Label, Num, Quoted, ReportContent, Section, Table, said
+from arp.reporting.standard.content import Cell, Label, Num, Picture, Quoted, ReportContent, Section, Table, said
 
 DRAFT = "Draft"
 MISSING = Label("Not recorded")
 SOURCE = "engagement record"
+_NOT_WRITTEN = said("Not written yet.")
+_PROPONENTS = {"issuer": "the management", "shareholder": "shareholders"}
+_RESULTS = {"passed": "Passed", "not_passed": "Not passed", "withdrawn": "Withdrawn"}
+_WIDEST, _TALLEST = 6.0, 7.5  # inches a chart takes on a page
+_PIXELS = 192  # to an inch: the browser draws at twice the size
 _PILLARS = {"E": "Environment", "S": "Social", "G": "Governance", "none": "Without a pillar"}
 
 
-def engagement_report(report, today: date) -> ReportContent:
-    """`report` is the `DeskReport` of the desk; reporting does not import the domain."""
-    texts = {s.key: Section(s.title, tuple(line for text in s.text.splitlines() for line in _lines(text)) or (said("Not written yet."),)) for s in report.sections}
-    sections = _in_parts(report.code.sections, texts) if report.code else texts.values()
+def engagement_report(report, today: date, pictures=MappingProxyType({})) -> ReportContent:
+    """`report` is the `DeskReport` of the desk and `pictures` those of its charts by id; reporting does not import the domain."""
+    texts = {s.key: Section(s.title, tuple(line for text in s.text.splitlines() for line in _lines(text)) or (_NOT_WRITTEN,)) for s in report.sections}
+    sections = _in_parts(report.code, texts, pictures) if report.code else texts.values()
     figures = Section("Figures", table=Table(("Figure", "Value"), tuple(_figures(report.figures)), (4.5, 1.5)))
     return ReportContent(report.title, *subtitle_and_day(report, today), (*sections, figures, *(_case(c) for c in report.case_studies), *_signed(report.code)), running_text=True)
 
 
-def _in_parts(groups, texts: dict[str, Section]):
-    for group in groups:
+def _in_parts(code, texts: dict[str, Section], pictures):
+    if code.key_votes:
+        texts["key_votes"] = replace(texts["key_votes"], sentences=tuple(s for s in texts["key_votes"].sentences if s != _NOT_WRITTEN), table=_key_votes(code.key_votes))
+    for group in code.sections:
         yield Section(group.title)
         yield from (replace(texts[key], part=True) for key in group.parts)
+        yield from (_chart(chart, pictures[chart.id]) for chart in code.charts if chart.section == group.key)
+
+
+def _key_votes(votes) -> Table:
+    rows = tuple((Quoted(", ".join(filter(None, (v.company, v.day and _day(v.day)))), SOURCE),
+                  Quoted(f"{v.item}. Proposed by {_PROPONENTS.get(v.proponent, 'others')}", SOURCE),
+                  Quoted(". ".join(filter(None, (v.vote.replace("_", " ").capitalize(), v.against_management and "Management recommended otherwise", v.reason))), SOURCE),
+                  Label(_RESULTS.get(v.result, "Not recorded"))) for v in votes)
+    return Table(("Company", "Item", "Our vote and reason", "Result"), rows, (1.3, 1.9, 2.0, 0.8))
+
+
+def _chart(chart, drawn) -> Section:
+    about = (said(Label(drawn.subtitle)),) if drawn.subtitle else ()
+    if drawn.png and not chart.widget.table:
+        data, (width, height) = drawn.image
+        return Section(drawn.title, about, picture=Picture(data, round(min(_WIDEST, width / _PIXELS, _TALLEST * width / height), 2), drawn.title), part=True)
+    rows = tuple(tuple(None if v in (None, "") else Label(_cell(v)) for v in row) for row in drawn.rows)
+    return Section(drawn.title, about, Table(tuple(drawn.columns), rows), part=True)
+
+
+def _cell(value: str | int | float) -> str:
+    return value if isinstance(value, str) else f"{value:,}"
+
+
+def _day(day: date) -> str:
+    return f"{day.day} {day:%B %Y}"
 
 
 def _signed(code):
     if code and (s := code.signature):
-        day = f"{s.approved_on.day} {s.approved_on:%B %Y}"
-        yield Section("Approval", (said(Label(f"Approved by {s.body} on {day} and signed by {s.name}, {s.role}.")),))
+        yield Section("Approval", (said(Label(f"Approved by {s.body} on {_day(s.approved_on)} and signed by {s.name}, {s.role}.")),))
 
 
 def subtitle_and_day(report, today: date) -> tuple[str, date]:

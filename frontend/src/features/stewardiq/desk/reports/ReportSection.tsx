@@ -14,7 +14,7 @@ type Props = {
 
 /** One section: its text, or while it is open the question, what the record proposes, and a field to write in. */
 export function ReportSection({ report, section, change, drafts, mayChange, part }: Props) {
-  const point = report.open_points.find((p) => p.section === section.key && !("note" in p)) // a note stands beside the text;
+  const point = report.open_points.find((p) => p.section === section.key && !("note" in p)); // a note stands beside the text
   const draft = drafts.texts[section.key] ?? null;
   const setDraft = (text: string | null) => drafts.set(section.key, text);
   const store = (text: string) => change.mutate(() => send.change(report, { sections: [{ key: section.key, text }] }), { onSuccess: () => setDraft(null) });
