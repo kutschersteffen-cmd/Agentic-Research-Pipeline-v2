@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import typer
 
 from arp.domains.data_hub import public as data_hub
@@ -38,3 +40,15 @@ def check(examples: int = typer.Option(5, "--examples", min=0, help="How many ex
     typer.echo(f"\n{totals['violation']} violations, {totals['warning']} warnings")
     if totals["violation"]:
         raise typer.Exit(1)
+
+
+@ontology_app.command("export")
+def export(directory: Path = typer.Argument(..., metavar="DIR", help="Where to write the three files.")) -> None:
+    """Write ontology.ttl (OWL), mapping.ttl (R2RML) and rules.ttl (SHACL). Needs the rdf extra, no database."""
+    try:
+        paths = data_hub.export_ontology(directory)
+    except data_hub.MissingRdfExtra as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    for path in paths:
+        typer.echo(f"wrote {path}")
