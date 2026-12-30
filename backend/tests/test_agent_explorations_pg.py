@@ -15,8 +15,10 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
 from arp.api.routers import agent
 from arp.config import Settings
+from arp.llm import gemini_client
 
 REAL_CLIENT = httpx.AsyncClient
+assert gemini_client  # loaded here: its Google library subclasses httpx.AsyncClient, which `sandbox_service` replaces
 
 
 @pytest.fixture
