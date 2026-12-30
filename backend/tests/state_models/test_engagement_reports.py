@@ -19,7 +19,7 @@ from tests.test_stewardiq_war_room import db, needs_pg  # noqa: F401
 
 KNOWN_BROKEN: dict[str, str] = {}
 COVERS = ("arp/domains/stewardiq/desk/report_document.py", "arp/domains/stewardiq/desk/reports.py", "arp/domains/stewardiq/desk/uk_code.py")
-SYNC = "e4fdd008"
+SYNC = "659f24c84ddd927b986306dc0fe61aab1c8b64db"
 
 ROLES = {"A": "approver", "B": "approver", "C": "analyst"}
 PEOPLE = st.sampled_from(sorted(ROLES))
