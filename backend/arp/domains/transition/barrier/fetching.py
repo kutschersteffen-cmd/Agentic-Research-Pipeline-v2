@@ -12,10 +12,10 @@ import httpx
 from pypdf import PdfReader
 
 from arp import net_safety
+from arp.domains.transition.barrier import store
+from arp.domains.transition.barrier.facts import pdf_pages
 from arp.ingestion.html_text import extract_html_text
 from arp.schemas.transition_barrier import PrimarySource
-from arp.transition_barrier import store
-from arp.transition_barrier.facts import pdf_pages
 
 logger = logging.getLogger(__name__)
 

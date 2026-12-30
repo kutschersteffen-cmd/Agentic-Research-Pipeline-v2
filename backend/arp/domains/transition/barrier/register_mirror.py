@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import re
 
+from arp.domains.transition.barrier.extraction import field_for
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
-from arp.transition_barrier.extraction import field_for
 from arp.transition_data.data_files import check_rule_book, data_dir
 from arp.transition_data.rule_book import FactDef, RuleBook, load_rule_book
 

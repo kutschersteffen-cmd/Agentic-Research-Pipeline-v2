@@ -8,6 +8,7 @@ useDefault = true
 description = "transition barrier source registry identifiers, not secrets"
 targetRules = ["generic-api-key"]
 paths = [
-  '''backend/arp/transition_barrier/data/criteria_schema\.json''',
+  '''backend/arp/transition_barrier/data/criteria_schema\.json''',  # in older commits
+  '''backend/arp/transition_data/data/barrier/criteria_schema\.json''',
   '''backend/tests/fixtures/transition_barrier_main/criterion_STL-R1\.json''',
 ]

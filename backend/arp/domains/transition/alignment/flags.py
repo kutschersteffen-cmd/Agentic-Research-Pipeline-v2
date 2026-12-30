@@ -7,10 +7,10 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from arp.presets.transition_plan_actions import OPERATES_FIELDS
+from arp.domains.transition.alignment.actions import REGIONS, _first
+from arp.domains.transition.alignment.capex import Fact
 from arp.schemas.transition_alignment import ActionOut, CoverageOut, FlagOut, PhaseoutOut, RedlineOut, TargetOut
-from arp.transition_alignment.actions import REGIONS, _first
-from arp.transition_alignment.capex import Fact
+from arp.transition_data.presets.plan_actions import OPERATES_FIELDS
 from arp.transition_data.render import fmt_number
 
 _FLAGS = {  # id: (title, cite), in response order

@@ -5,11 +5,9 @@ figure shown. Spec: docs/superpowers/specs/2026-10-24-ask-arp-panel-design.md.
 
 from __future__ import annotations
 
-import json
 import logging
 import unicodedata
 from functools import lru_cache
-from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -20,6 +18,7 @@ from arp.portfolio.qa_agent import QAAnswer
 from arp.review.items import list_open_items
 from arp.schemas.common import JobStatus, RunManifest
 from arp.smart_search import SearchAnswer
+from arp.transition_data.indicators import load_indicators
 
 logger = logging.getLogger(__name__)
 
@@ -109,13 +108,11 @@ def _names(run_store: RunStore, run_id: str) -> set[str]:
 
 
 _TRANSITION_PLAN_SCHEMA_ID = "transition_plan_indicators"
-_INDICATORS_PATH = Path(__file__).parent / "transition_plan" / "data" / "indicators.json"
 
 
 @lru_cache
 def _tp_indicators() -> list[tuple[str, str]]:
-    rows = json.loads(_INDICATORS_PATH.read_text(encoding="utf-8"))
-    return [(r["identifier"], r["walk_or_talk"]) for r in rows]
+    return [(i.identifier, i.walk_or_talk) for i in load_indicators()]
 
 
 def is_transition_plan_preset_run(manifest: RunManifest) -> bool:

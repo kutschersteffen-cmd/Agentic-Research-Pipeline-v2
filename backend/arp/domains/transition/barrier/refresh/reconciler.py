@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from arp.domains.transition.barrier.refresh.eli import EliRef
 from arp.schemas.transition_barrier import (
     BarrierRefreshFinding,
     BarrierScore,
     Rating,
     RefreshOutcome,
 )
-from arp.transition_barrier.refresh.eli import EliRef
 
 
 @dataclass(frozen=True)

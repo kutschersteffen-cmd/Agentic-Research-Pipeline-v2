@@ -130,13 +130,13 @@ from arp.db.session import require_cutover, require_postgres
 from arp.domains.argus.projects.store import ProjectError
 from arp.domains.data_hub.public import UnknownPortfolio
 from arp.domains.rd_lab.public import GovernanceError, ThemeGraphError, WorkspaceConflictError
+from arp.domains.transition.barrier.dataset import check_rule_book
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.llm.base import ModelTimeout
 from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
 from arp.stewardship.universe import wait_for_fill
-from arp.transition_barrier.dataset import check_rule_book
 from arp.transition_data.benchmarks import check_benchmarks
 
 wire_runtime()

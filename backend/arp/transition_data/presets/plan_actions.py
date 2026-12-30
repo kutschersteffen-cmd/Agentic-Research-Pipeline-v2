@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from arp.presets.transition_capex import bundled_prefixes
 from arp.schemas.datapoints import (
     ApplicabilityRules,
     CheckConfig,
@@ -18,6 +17,7 @@ from arp.schemas.datapoints import (
 from arp.schemas.datapoints import (
     FieldDataType as T,
 )
+from arp.transition_data.presets.capex import bundled_prefixes
 
 SCHEMA_ID = "sch_transition_plan_actions"
 ACTION_FIELDS = (
@@ -41,7 +41,7 @@ _CAPEX = (
 
 def bundled_action_ids() -> list[str]:
     """Every action id in the bundled rule book (not the env-selected one: a field definition must not vary)."""
-    path = Path(__file__).parents[1] / "transition_barrier" / "data" / "rule_book.json"
+    path = Path(__file__).parents[1] / "data" / "barrier" / "rule_book.json"
     actions = json.loads(path.read_text(encoding="utf8"))["actions"]
     return [a["id"] for sector in actions.values() for a in sector]
 

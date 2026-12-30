@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
 
+from arp.domains.transition.alignment.actions import REGIONS, _first, converted_assumption
+from arp.domains.transition.alignment.capex import Fact
 from arp.schemas.transition_alignment import (
     ActionOut,
     AssumptionOut,
@@ -18,8 +20,6 @@ from arp.schemas.transition_alignment import (
     TargetOut,
     TargetProgressOut,
 )
-from arp.transition_alignment.actions import REGIONS, _first, converted_assumption
-from arp.transition_alignment.capex import Fact
 from arp.transition_data.benchmarks import REGION_GROUP, ScenarioGroup
 from arp.transition_data.render import fmt_number
 

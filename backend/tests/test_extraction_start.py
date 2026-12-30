@@ -166,7 +166,7 @@ def _tp_start(api, **body):
 
 def _release_preset(pg, preset=None):
     from arp.db.fields import SchemaRegistry
-    from arp.presets.transition_plan import build_transition_plan_schema
+    from arp.transition_data.presets.plan import build_transition_plan_schema
 
     reg = SchemaRegistry(pg)
     saved = reg.save(preset or build_transition_plan_schema())
@@ -190,7 +190,7 @@ def _main_preset():
     from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 
     fields = json.loads((Path(__file__).parent / "fixtures" / "transition_plan_preset_main.json").read_text())
-    from arp.presets.transition_plan import build_transition_plan_schema
+    from arp.transition_data.presets.plan import build_transition_plan_schema
 
     built = build_transition_plan_schema()
     return DataPointSchema(schema_id=built.schema_id, name=built.name, fields=[FieldDefinition.model_validate(f) for f in fields])

@@ -9,12 +9,12 @@ from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Conflict, Invalid, update_project
-from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
-from arp.presets.transition_plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldStatus, SchemaRef
 from arp.schemas.rules import with_new_ids
+from arp.transition_data.presets.plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
+from arp.transition_data.presets.plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
 
-RULEBOOK_SCHEMA_ID = "sch_transition_rulebook"  # arp.transition_barrier.register_mirror; not imported: that would make argus and transition a cycle
+RULEBOOK_SCHEMA_ID = "sch_transition_rulebook"  # arp.domains.transition.barrier.register_mirror; not imported: that would make argus and transition a cycle
 
 # Code binds these by id (the plan preset, the transition plan schema, the rule book): a copy under another id would not be used.
 BOUND_SCHEMA_IDS = frozenset({TRANSITION_PLAN_SCHEMA_ID, TRANSITION_PLAN_ACTIONS_SCHEMA_ID, RULEBOOK_SCHEMA_ID})

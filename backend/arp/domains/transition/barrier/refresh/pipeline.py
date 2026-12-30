@@ -5,13 +5,13 @@ import logging
 from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.db.runs import RunStore
+from arp.domains.transition.barrier.dataset import current_scores
+from arp.domains.transition.barrier.refresh.eurlex import build_client, fetch_version
+from arp.domains.transition.barrier.refresh.reconciler import is_auto_applicable, reconcile
+from arp.domains.transition.barrier.refresh.router import RoutedSource, automatable_sources, coverage_summary
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.review_queue import queue_for_review
 from arp.schemas.transition_barrier import BarrierRefreshFinding
-from arp.transition_barrier.dataset import current_scores
-from arp.transition_barrier.refresh.eurlex import build_client, fetch_version
-from arp.transition_barrier.refresh.reconciler import is_auto_applicable, reconcile
-from arp.transition_barrier.refresh.router import RoutedSource, automatable_sources, coverage_summary
 
 logger = logging.getLogger(__name__)
 

@@ -14,8 +14,8 @@ from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.review_queue import queue_for_review
 from arp.review.context import _state
 from arp.schemas.common import RunManifest
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE as RUN_TYPE
 from arp.storage.document_store import DocumentContentStore
-from arp.transition_barrier import RUN_TYPE
 from tests.postgres_helpers import pg_dsn
 from tests.transition_barrier_helpers import A_ANALYST, A_APPROVER, B_ANALYST, B_APPROVER
 

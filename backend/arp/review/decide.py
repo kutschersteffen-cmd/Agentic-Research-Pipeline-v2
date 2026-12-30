@@ -20,7 +20,7 @@ from arp.discovery.review import apply_decision
 from arp.grounding import ground_citations
 from arp.job_runtime.history import PriorValue, last_decided_before
 from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, effective_decisions, same_value
-from arp.platform.hooks import request_calculations
+from arp.platform.hooks import barrier_rating, request_calculations
 from arp.review.context import _state, _text, build_context, write_snapshot
 from arp.review.items import get_item
 from arp.review.quality import drop_confirmed_correction, record_confirmed_correction
@@ -34,9 +34,8 @@ from arp.schemas.review import (
     ReviewDecision,
     input_item_key,
 )
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE
 from arp.storage.document_store import DocumentContentStore
-from arp.transition_barrier import RUN_TYPE as BARRIER_RUN_TYPE
-from arp.transition_barrier.ratings import current_cell
 
 if TYPE_CHECKING:
     from arp.core.auth import Principal
@@ -204,7 +203,7 @@ def _barrier_refused(run_store: RunStore, payload: dict, state: str, decision: s
     if decision != "approve" or payload["kind"] not in ("changed", "unchanged"):
         return None
     # shortcut: a full Ratings pass per approve (twice per bulk item); share one per bulk call if bulk accept gets slow
-    current = current_cell(payload["code"], payload["region"], run_store).rating.value
+    current = barrier_rating(payload["code"], payload["region"], run_store)
     return STALE_RESULT if payload["current"] != current else None
 
 

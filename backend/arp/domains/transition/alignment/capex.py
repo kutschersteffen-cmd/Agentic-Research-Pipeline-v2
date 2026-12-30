@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from arp.presets.transition_capex import AMOUNT_FIELDS
 from arp.schemas.transition_alignment import (
     AmountOut,
     BenchmarkOut,
@@ -19,6 +18,7 @@ from arp.schemas.transition_alignment import (
     ShareOut,
 )
 from arp.transition_data.benchmarks import RndTest, SectorEntry, citation
+from arp.transition_data.presets.capex import AMOUNT_FIELDS
 from arp.transition_data.render import fmt_number
 
 NO_CAPEX_SHARE = "No reporting-year low-carbon capex share"

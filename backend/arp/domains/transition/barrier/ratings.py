@@ -7,11 +7,11 @@ from datetime import UTC, datetime
 from functools import cached_property
 
 from arp.db.runs import RunStore
+from arp.domains.transition.barrier import store
+from arp.domains.transition.barrier.engine import Result, cell_evidence, cell_source
 from arp.job_runtime.review_queue import FINAL_STATES, item_states
 from arp.schemas.common import JobStatus
-from arp.schemas.transition_barrier import BarrierHistoryEntry, BarrierScore
-from arp.transition_barrier import RUN_TYPE, store
-from arp.transition_barrier.engine import Result, cell_evidence, cell_source
+from arp.schemas.transition_barrier import BARRIER_RUN_TYPE, BarrierHistoryEntry, BarrierScore
 from arp.transition_data.data_files import data_dir, load_criteria, load_scores
 from arp.transition_data.rule_book import CriterionRules, load_rule_book
 
@@ -52,7 +52,7 @@ class Ratings:
         self._latest: dict[str, dict] = {}  # key -> the newest finished derivation's result row
         self._ratified: dict[str, list[tuple[str, dict, Result]]] = defaultdict(list)  # (decided_at, decision, result)
         self._decisions: dict[str, list[tuple[str, dict]]] = defaultdict(list)  # (run_id, decision row)
-        for m in run_store.list_runs(RUN_TYPE):  # newest first
+        for m in run_store.list_runs(BARRIER_RUN_TYPE):  # newest first
             results = {r["_key"]: r for r in run_store.read_results(m.run_id)}
             if m.status in _FINISHED:
                 for key, row in results.items():

@@ -9,9 +9,9 @@ from pathlib import Path
 from arp.extraction.extractor_agent import extract_group
 from arp.extraction.plan_extraction import extract_plan
 from arp.platform.llm.base import LLMUsage
-from arp.presets.transition_plan_actions import build_transition_plan_actions_schema
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
+from arp.transition_data.presets.plan_actions import build_transition_plan_actions_schema
 
 _SNAP = Path(__file__).parent / "fixtures" / "quick_wins"
 _DOC = SourceDocument(doc_id="doc_fixed", company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="Report", full_text="Text.")

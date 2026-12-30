@@ -27,7 +27,7 @@ def current_scores() -> list[BarrierScore]:
     settings = get_settings()
     if not settings.postgres_dsn:
         return load_scores()
-    from arp.transition_barrier.ratings import Ratings  # ratings imports this module
+    from arp.domains.transition.barrier.ratings import Ratings  # ratings imports this module
 
     book = Ratings(RunStore(require_dsn(settings), settings.runs_dir))
     return [

@@ -77,7 +77,7 @@ corporate climate transition
 disclosures"](https://iopscience.iop.org/article/10.1088/2515-7620/ad9e88)**
 (Environmental Research Communications, 2024; working paper:
 [SSRN 4826207](https://ssrn.com/abstract=4826207)). The assessment is the
-preset `transition_plan_indicators` (`backend/arp/presets/transition_plan.py`),
+preset `transition_plan_indicators` (`backend/arp/transition_data/presets/plan.py`),
 run through the generic field pipeline (`POST /api/extraction/start` with
 profile `transition_plan`; run type `extraction`). Runs stored by the earlier
 dedicated pipeline (run type `transition_plan`) stay readable -- results,
@@ -98,7 +98,7 @@ implementation) -- i.e., companies talk more than they walk.
 
 The 64 indicators (identifier, exact question text, expert-centric
 guideline, walk/talk classification) are bundled verbatim in
-`backend/arp/transition_plan/data/indicators.json`, sourced from the
+`backend/arp/transition_data/data/indicators.json`, sourced from the
 paper's own reference implementation
 ([github.com/tobischimanski/transition_NLP](https://github.com/tobischimanski/transition_NLP))
 rather than retyped from the PDF, so wording exactly matches what the
@@ -143,7 +143,7 @@ view; Decision Studio gets the walk/talk disclosed counts and the
 ### The sector-level counterpart
 
 This assessment scores a *company's* credibility. The companion **Transition
-Barrier Assessment** (`backend/arp/transition_barrier/`) scores whether the
+Barrier Assessment** (`backend/arp/domains/transition/barrier/`) scores whether the
 transition is feasible in that company's sector and region at all -- a 105-cell
 matrix of 35 criteria x EU/US/China, rated H/M/L against explicit rubrics and
 backed by 86 verified sources. Read together they separate ambition from

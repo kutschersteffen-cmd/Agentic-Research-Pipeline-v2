@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 import pytest
 
 from arp.api.auth import Principal
+from arp.domains.transition.barrier.fetching import fetch_sources as _REAL_FETCH_SOURCES  # before any test patches it
 from arp.runtime.container import wire
-from arp.transition_barrier.fetching import fetch_sources as _REAL_FETCH_SOURCES  # before any test patches it
 
 wire()  # the capability catalog is empty until wire() ran
 
@@ -258,7 +258,7 @@ def _barrier_sources_offline(monkeypatch):
     `transition_barrier_helpers.fetch_stub`, the fetch sends no request and returns no note; a fetch with the
     flag off fails the run (AC-115). The flag is read where the derivation reads it: the API override, else
     `get_settings()`."""
-    from arp.transition_barrier import fetching
+    from arp.domains.transition.barrier import fetching
 
     async def offline(sources, today):
         from arp.api.deps import settings_dep

@@ -14,11 +14,11 @@ from reportlab.pdfgen import canvas
 from arp.core.pdf_text import page_text, pymupdf_page_text
 from arp.core.whole_numbers import spaced_thousands
 from arp.discovery.doc_check import check_document
+from arp.domains.transition.barrier.facts import FactRefused, UploadMeta, check_fact, pdf_pages
 from arp.ingestion.local_files import _pypdf_pages
 from arp.research.taxonomy_sources.fetch import extract_pdf_pages
 from arp.schemas.common import CompanyRef
 from arp.themes.research import _pdf_document
-from arp.transition_barrier.facts import FactRefused, UploadMeta, check_fact, pdf_pages
 from arp.transition_data.rule_book import FactDef
 
 TESTS = Path(__file__).parent
