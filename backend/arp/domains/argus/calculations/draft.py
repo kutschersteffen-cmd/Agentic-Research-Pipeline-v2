@@ -7,10 +7,11 @@ from arp.domains.argus.calculations.model import read_way
 from arp.extraction.formula_draft import MAX_SENTENCE, FormulaDraft, FormulaDraftRefused
 from arp.platform.llm.base import LLMClient
 
-_PROMPT = """\
+_INTRO = """\
 You write one calculation for values that were read from company reports. The user says in their own words what to calculate. \
-Answer with a formula in the language below; its last line gives the number.
+Answer with a formula in the language below; its last line gives the number."""
 
+FORMULA_LANGUAGE = """\
 Field names stand in square brackets, exactly as in the list of fields: [Scope 1]. Use only fields from that list.
 
 + - * / ^ ( )                     arithmetic; both sides of ^ must have no unit
@@ -23,9 +24,9 @@ abs(a)                            a without its sign
 12.5                              numbers; the decimal sign is a point, there is no thousands sign
 
 The last line has no name and gives the result. Percent fields hold 0 to 100, so write * 100 for a share. Comparisons, yes/no values, \
-and, or, not, about, falls, rises, found, answer and shares are not allowed (shares needs a group list that a person writes). Units must fit: EUR is never added to tCO2e.
+and, or, not, about, falls, rises, found, answer and shares are not allowed (shares needs a group list that a person writes). Units must fit: EUR is never added to tCO2e."""
 
-formula: the lines, separated by line breaks."""
+_PROMPT = f"{_INTRO}\n\n{FORMULA_LANGUAGE}\n\nformula: the lines, separated by line breaks."
 
 
 def _field_line(f: FormulaField, fields: list[FormulaField]) -> str:
