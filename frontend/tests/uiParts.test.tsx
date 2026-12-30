@@ -232,8 +232,22 @@ describe("hold to act", () => {
     fireEvent.pointerCancel(button);
     act(() => void vi.advanceTimersByTime(HOLD_MS * 2));
     expect(act_).not.toHaveBeenCalled();
-    fireEvent.click(button); // no click came from the finger, so this one is a press of its own
+    fireEvent.click(button); // no click came from the finger, so this one, later, is a press of its own
     expect(button.textContent).toContain("Press again to confirm");
+  });
+  it("never acts on short taps, whose click comes after the finger has left", () => {
+    const { act_, button } = show();
+    for (let tap = 0; tap < 4; tap++) {
+      fireEvent.pointerDown(button, { button: 0, pointerType: "touch" });
+      act(() => void vi.advanceTimersByTime(60));
+      fireEvent.pointerUp(button, { pointerType: "touch" });
+      fireEvent.pointerLeave(button, { pointerType: "touch" });
+      act(() => void vi.advanceTimersByTime(30));
+      fireEvent.click(button);
+      expect(button.textContent).toContain("Keep holding");
+      act(() => void vi.advanceTimersByTime(100));
+    }
+    expect(act_).not.toHaveBeenCalled();
   });
   it("tells a screen reader what it waits for, also one that sends a pointer before its click", () => {
     vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { f(0); return 0; });

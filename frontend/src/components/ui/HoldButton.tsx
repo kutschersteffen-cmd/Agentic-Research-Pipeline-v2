@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ComponentProps, type KeyboardEvent, t
 import { say } from "../../lib/announce";
 
 export const HOLD_MS = 900;
+/** So long after a hand let go, a click still belongs to that press: on a touch screen it comes up to 30 ms after the finger is gone. */
+const CLICK_MS = 400;
 
 /** TalkBack sends a pointer without size or pressure before its click: that is a press of a screen reader, no hand on the button. */
 const isVirtual = (e: PointerEvent) => e.pointerType === "mouse" && e.width <= 1 && e.height <= 1 && e.pressure === 0;
@@ -19,7 +21,8 @@ export function HoldButton({ onHold, children, disabled, className = "", ...rest
   const [again, setAgain] = useState(false);
   const [short, setShort] = useState(false);
   const timer = useRef(0);
-  const byHand = useRef(false); // the click that follows a pointer or a key is no press of its own
+  const byHand = useRef(false); // a pointer or a key is down
+  const letGo = useRef(-CLICK_MS); // when it was let go: the click that follows is no press of its own
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const act = () => { window.clearTimeout(timer.current); setHolding(false); setAgain(false); setShort(false); onHold(); };
   const what = `Hold to ${children.charAt(0).toLowerCase()}${children.slice(1)}`;
@@ -37,17 +40,20 @@ export function HoldButton({ onHold, children, disabled, className = "", ...rest
     setShort(true);
     say(`Keep holding: ${what}`);
   };
-  const up = () => { stop(); window.setTimeout(() => { byHand.current = false; }); }; // after the click that follows at once
-  const leave = () => { stop(); byHand.current = false; };
+  const end = () => {
+    stop();
+    if (byHand.current) letGo.current = performance.now();
+    byHand.current = false;
+  };
   const isPress = (e: KeyboardEvent) => e.key === " " || e.key === "Enter";
   const word = again ? "Press again to confirm" : short ? "Keep holding" : what;
   return (
     <button {...rest} type="button" className={`ui-hold ${className}`.trim()} disabled={disabled} data-holding={holding || undefined}
-      onPointerDown={(e) => { if (e.button === 0 && !isVirtual(e)) start(); }} onPointerMove={(e) => { if (holding && isOff(e)) leave(); }} onPointerUp={up} onPointerLeave={leave} onPointerCancel={leave} onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => { if (!isPress(e)) return; e.preventDefault(); if (!e.repeat) start(); }} onKeyUp={(e) => { if (isPress(e)) up(); }}
-      onBlur={() => { stop(); setAgain(false); }}
+      onPointerDown={(e) => { if (isVirtual(e)) letGo.current = -CLICK_MS; else if (e.button === 0) start(); }} onPointerMove={(e) => { if (holding && isOff(e)) end(); }} onPointerUp={end} onPointerLeave={end} onPointerCancel={end} onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => { if (!isPress(e)) return; e.preventDefault(); if (!e.repeat) start(); }} onKeyUp={(e) => { if (isPress(e)) end(); }}
+      onBlur={() => { end(); setAgain(false); }}
       onClick={() => {
-        if (byHand.current) { byHand.current = false; return; }
+        if (byHand.current || performance.now() - letGo.current < CLICK_MS) return;
         if (again) act(); else { setAgain(true); say("Press again to confirm"); }
       }}>
       {word}<span aria-hidden="true">{word}</span>
