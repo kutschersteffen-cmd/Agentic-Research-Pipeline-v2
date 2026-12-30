@@ -12,8 +12,9 @@ A match: `company_id`, `name` (default: the id), `activity_id` (default `a1`), `
 (a share from 0 to 1; leave it out for a match that discloses none), `flagged_for_review` (default false), `verdict`
 (`include|exclude|uncertain`; default: `exclude` for the estimate `none`, else `include`), `evidence_status` and `quote` (a
 citation the rating shows as its source), `isin` and `lei` (kept with the run's companies, so export and "Send to project
-Themes" work), and `company_reading`: a stored reading (`StoredReading` in `arp/research/company_reading.py`), written into
-the company's result row beside `company_matches`.
+Themes" work), `company_reading`: a stored reading (`StoredReading` in `arp/research/company_reading.py`), and `company_links`: the
+stored links (`StoredLinks` in `arp/research/company_links.py`, spec theme-lab-link-types), each written into the company's result row
+beside `company_matches`.
 The object form takes three more optional keys for the stages of a run (spec theme-lab-stages): `applied` (`companies`: each with
 `company_id`, `name`, `has_report` and `left_out_by`, missing ones with their default, and optionally `scope`, the fields of a
 `CompanyScope`), stored as the applied list of version 1 with the run's `created_at` as `applied_at`; `older_reports` (company id to
@@ -94,10 +95,12 @@ def seed_theme_run(
     for f in failed:
         store.append_error(manifest.run_id, {"key": f["company_id"], "error": f.get("error", "The filing could not be read.")})
     readings = {m["company_id"]: m["company_reading"] for m in matches if m.get("company_reading")}
+    links = {m["company_id"]: m["company_links"] for m in matches if m.get("company_links") is not None}
     for company_id in dict.fromkeys(m.company_id for m in built):
         rows = [m.model_dump(mode="json") for m in built if m.company_id == company_id]
         store.append_result(manifest.run_id, {
             "_key": company_id, "company_matches": rows, **({"company_reading": readings[company_id]} if company_id in readings else {}),
+            **({"company_links": links[company_id]} if company_id in links else {}),
             **({"older_report": older_reports[company_id]} if company_id in (older_reports or {}) else {})})
     if applied is not None:
         companies = [AppliedCompany(company_id=c["company_id"], name=c.get("name", c["company_id"]), left_out_by=c.get("left_out_by"),

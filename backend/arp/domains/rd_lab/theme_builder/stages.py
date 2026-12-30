@@ -13,14 +13,14 @@ from pydantic import BaseModel
 from arp.db.runs import RunStore
 from arp.domains.rd_lab.theme_builder.applied import AppliedList, LeftOutBy
 from arp.domains.rd_lab.theme_builder.companies import _plain_error, _registry_ids
-from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, without_report
+from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, link_names, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.schemas.common import CompanyRef, RunManifest
 
 Stage = Literal["filters", "report", "words", "theme"]
 Reason = Literal[
     "region", "sector", "industry_code", "no_report", "no_usable_report", "failed", "not_read_yet", "no_search_word", "no_matching_chunks",
-    "not_in_theme", "not_judged", "left_out"]
+    "not_in_theme", "not_judged", "left_out", "link"]
 Outcome = Literal["High", "Medium", "Low", "needs_person"]
 
 _FILTER_DETAIL: dict[LeftOutBy, str] = {
@@ -63,6 +63,9 @@ def _rated(r: CompanyRating) -> StageCompany:
         return _stopped(r.company_id, r.name, "theme", "left_out", r.correction.reason)
     if r.not_read:
         return _stopped(r.company_id, r.name, "words", r.not_read, r.rationale)
+    if r.left_out_by_link:
+        proven = link_names(link.type for link in r.links or [])
+        return _stopped(r.company_id, r.name, "theme", "link", f"{proven}. You did not choose this type of link." if proven else "No type of link was proven.")
     return _stopped(r.company_id, r.name, "theme", "not_judged" if r.verdict == "uncertain" else "not_in_theme", r.rationale)
 
 

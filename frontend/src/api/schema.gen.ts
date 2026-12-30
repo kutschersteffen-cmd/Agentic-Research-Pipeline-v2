@@ -24917,6 +24917,12 @@ export interface components {
              */
             field_request_budget: number;
             /**
+             * Link Types
+             * @description Also name how each company is linked to the theme (makes it, supplies parts, runs it, holds a stake, develops it), with a quote: one more model call per company. Not with a deep-check or field-request budget.
+             * @default false
+             */
+            link_types: boolean;
+            /**
              * Passages
              * @description Passages the model gets per activity. Empty: the setting `evidence_max_chunks`.
              */
@@ -33628,6 +33634,11 @@ export interface components {
              */
             lei: string;
             /**
+             * Links
+             * @default
+             */
+            links: string;
+            /**
              * Mnpi
              * @default false
              */
@@ -33991,6 +34002,8 @@ export interface components {
         RunSettingsUsed: {
             /** Company Reading */
             company_reading: boolean;
+            /** Link Types */
+            link_types: boolean;
             /** Passages */
             passages: number;
             /** Reported Revenue */
@@ -34162,6 +34175,13 @@ export interface components {
             correction?: components["schemas"]["Correction"] | null;
             /** Decision */
             decision?: ("open" | "belongs" | "left_out") | null;
+            /**
+             * Left Out By Link
+             * @default false
+             */
+            left_out_by_link: boolean;
+            /** Links */
+            links?: components["schemas"]["RatingLink"][] | null;
             /** Name */
             name: string;
             /** Not Read */
@@ -34202,6 +34222,17 @@ export interface components {
             non_public: boolean;
             /** Reason */
             reason: string;
+        };
+        /**
+         * RatingLink
+         * @description A link of the company to the theme that its quote proves.
+         */
+        RatingLink: {
+            /** Activity */
+            activity: string;
+            source: components["schemas"]["RatingSource"];
+            /** Type */
+            type: string;
         };
         /** RatingSource */
         RatingSource: {
@@ -34334,7 +34365,7 @@ export interface components {
             /** Outcome */
             outcome: ("High" | "Medium" | "Low" | "needs_person") | null;
             /** Reason */
-            reason: ("region" | "sector" | "industry_code" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_in_theme" | "not_judged" | "left_out") | null;
+            reason: ("region" | "sector" | "industry_code" | "no_report" | "no_usable_report" | "failed" | "not_read_yet" | "no_search_word" | "no_matching_chunks" | "not_in_theme" | "not_judged" | "left_out" | "link") | null;
             /** Stopped At */
             stopped_at: ("filters" | "report" | "words" | "theme") | null;
         };
@@ -34399,6 +34430,13 @@ export interface components {
             /** Industry Codes */
             industry_codes?: string[];
             /**
+             * Link Types
+             * @default true
+             */
+            link_types: boolean;
+            /** Links */
+            links?: ("makes" | "supplies" | "uses" | "holds" | "develops")[] | null;
+            /**
              * Passages
              * @default 12
              * @enum {integer}
@@ -34444,6 +34482,13 @@ export interface components {
             company_reading: boolean;
             /** Industry Codes */
             industry_codes?: string[];
+            /**
+             * Link Types
+             * @default true
+             */
+            link_types: boolean;
+            /** Links */
+            links?: ("makes" | "supplies" | "uses" | "holds" | "develops")[] | null;
             /**
              * Passages
              * @default 12

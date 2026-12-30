@@ -36,6 +36,7 @@ from arp.storage.xbrl_store import XbrlStore
 
 router = APIRouter(prefix="/api/themes", tags=["themes"])
 READING_WITH_BUDGET = "The company reading does not work with a deep-check or field-request budget."
+LINKS_WITH_BUDGET = "The type of link does not work with a deep-check or field-request budget."
 
 
 class RunRequest(BaseModel):
@@ -99,6 +100,23 @@ class RunRequest(BaseModel):
             "field-request budget."
         ),
     )
+    link_types: bool = Field(
+        default=False,
+        description=(
+            "Also name how each company is linked to the theme (makes it, supplies parts, runs it, holds a stake, develops it), "
+            "with a quote: one more model call per company. Not with a deep-check or field-request budget."
+        ),
+    )
+
+
+def _refuse_budget_with_reading(req: RunRequest) -> None:
+    """The company reading and the types of link read a whole report, which a budgeted run does not."""
+    if req.deep_check_budget is None and req.field_request_budget == 0:
+        return
+    if req.company_reading:
+        raise HTTPException(400, READING_WITH_BUDGET)
+    if req.link_types:
+        raise HTTPException(400, LINKS_WITH_BUDGET)
 
 
 @router.post("/runs")
@@ -109,8 +127,7 @@ async def start_theme_run(
     registry: DocumentSourceRegistry = Depends(get_registry),
     taxonomy_store: TaxonomyStore = Depends(get_taxonomy_store),
 ) -> dict:
-    if req.company_reading and (req.deep_check_budget is not None or req.field_request_budget > 0):
-        raise HTTPException(400, READING_WITH_BUDGET)
+    _refuse_budget_with_reading(req)
     settings = batch_settings(settings, req.batch)
     reported_revenue = settings.theme_revenue_share_enabled if req.reported_revenue is None else req.reported_revenue
     if req.theme is not None:
@@ -190,6 +207,7 @@ async def start_theme_run(
             deep_check_budget=req.deep_check_budget,
             field_request_budget=req.field_request_budget,
             company_reading=req.company_reading,
+            link_types=req.link_types,
             search_words=req.search_words,
             passages=req.passages,
             theme_revenue_share=reported_revenue,

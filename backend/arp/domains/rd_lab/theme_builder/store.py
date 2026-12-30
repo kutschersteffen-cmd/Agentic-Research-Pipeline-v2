@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.research.company_links import LINK_TYPES, LinkType
 
 NAMESPACE = "theme_builder"
 
@@ -53,6 +54,18 @@ class RunSettings(BaseModel):
     passages: Literal[6, 12, 24] = 12  # passages the model gets per activity
     reported_revenue: bool | None = None  # null: the setting `theme_revenue_share_enabled`
     company_reading: bool = True  # also read revenue share, risks and opportunities
+    link_types: bool = True  # also name how each company is linked to the theme: one more model call per company
+    links: list[LinkType] | None = None  # the types of link that count; none: as the theme says
+
+    @field_validator("links")
+    @classmethod
+    def _some_links(cls, chosen: list[LinkType] | None) -> list[LinkType] | None:
+        """One of each, in the order of the table of types; a choice cannot be empty."""
+        if chosen is None:
+            return None
+        if not chosen:
+            raise ValueError("Choose at least one type of link, or none to go by the theme.")
+        return [t for t in LINK_TYPES if t in chosen]
 
 
 class CompanyScope(RunSettings):
