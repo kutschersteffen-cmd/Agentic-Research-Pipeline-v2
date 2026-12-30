@@ -20,11 +20,13 @@ import { FactTable, Sources } from "./Facts";
 import { CorrectionForm, DIFFERS, newDraft, ratingOf, sentence, subjects, type Draft } from "./Rating";
 import "../../../../styles/ballot.css";
 import { BallotTable } from "./BallotTable";
+import { FactCharts } from "./FactCharts";
 import { FactSheet } from "./FactSheet";
 import { CompanyLine, Findings, KeyFigures, Memo, Summary } from "./ResearchTop";
 import { useViewed, useViewedJudgements } from "./viewed";
 
 const NEXT = (window as unknown as { __next?: boolean }).__next === true; // prototype switch: today or without boxes
+const CHARTS = (window as unknown as { __charts?: boolean }).__charts === true; // the figures as charts instead of lists
 
 /** `#/proxybeacon/research?meeting=<id>`: one meeting with the research of the filings and the ballot items with the engine's trace.
  * Without a meeting, the newest researched one opens. */
@@ -177,7 +179,8 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
         profile={p} meetingId={meetingId} canWrite={canWrite} memoAllowed={allVisible} memoOpen={memo}
         onMemo={() => setMemo(!memo)} onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
       />
-      {NEXT ? <FactSheet profile={p} meetingId={meetingId} canWrite={canWrite} /> : <><KeyFigures profile={p} /><Summary profile={p} meetingId={meetingId} canWrite={canWrite} /></>}
+      {CHARTS ? <FactCharts key={p.company} profile={p} meetingId={meetingId} canWrite={canWrite} traces={allVisible ? data.items.flatMap((i) => judgement(i)?.trace ?? []) : []} />
+        : NEXT ? <FactSheet profile={p} meetingId={meetingId} canWrite={canWrite} /> : <><KeyFigures profile={p} /><Summary profile={p} meetingId={meetingId} canWrite={canWrite} /></>}
       {memo && allVisible && <Memo meetingId={meetingId} version={viewed.isHouse ? null : viewed.policy?.version ?? null} onClose={() => setMemo(false)} />}
       <Findings profile={p} names={names} />
       <section className="dk-ballot" aria-label="Ballot items and rules engine trace">

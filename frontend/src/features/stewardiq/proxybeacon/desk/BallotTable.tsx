@@ -22,7 +22,7 @@ const WORD: Record<string, string> = { ...DIRECTION, refer: "Open" };
 const word = (d: string | null | undefined) => (d ? WORD[d] ?? d : "–");
 
 /** What a check found and what the policy asks for, from the engine's reason (`mandates 2 is above the limit 1`). */
-function measured(t: TraceEntry): { found: string; asked: string } {
+export function measured(t: TraceEntry): { found: string; asked: string } {
   if (t.outcome === "missing") return { found: checkReason(t).replace(/^Missing: (.*)$/, "$1 not found").replace(", this company included", ""), asked: "" };
   const m = t.reason.match(/^(\S+) ([\d.]+) is (within|above|at or above|below) the limit ([\d.]+)$/);
   if (!m) { const r = checkReason(t); return { found: r.charAt(0).toUpperCase() + r.slice(1), asked: "" }; }

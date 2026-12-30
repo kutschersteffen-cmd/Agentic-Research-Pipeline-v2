@@ -57,7 +57,7 @@ export function FactSheet({ profile, meetingId, canWrite }: { profile: MeetingPr
   );
 }
 
-function Filings({ profile, meetingId, canWrite }: { profile: MeetingProfile; meetingId: string; canWrite: boolean }) {
+export function Filings({ profile, meetingId, canWrite }: { profile: MeetingProfile; meetingId: string; canWrite: boolean }) {
   const qc = useQueryClient();
   const look = useMutation({ mutationFn: () => deskApi.laterFilings(meetingId), onSuccess: () => qc.invalidateQueries({ queryKey: deskKeys.profile(meetingId) }) });
   const quarter = profile.figures?.quarter;

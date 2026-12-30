@@ -89,3 +89,27 @@
   .bt-checks td[data-none] { display: none; }
   .bt-checks .bt-quote { display: block; }
 }
+
+/* The figures as charts (FactCharts.tsx): key figures, three free-standing charts, the filings in one line. */
+.fc { display: grid; gap: 24px; }
+.fc-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
+.fc .va-figures dd[data-missing] { color: var(--arp-ink3); font-weight: 400; font-size: 18px; line-height: 30px; }
+.wg-chart .fc-limit { fill: var(--arp-ink3); font-size: 13px; }
+.fc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+:is(#main) .fc-table th { padding: 0 12px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink2); font-size: 14px; font-weight: 400; text-align: left; white-space: nowrap; }
+.fc-table td { padding: 7px 12px 7px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; font-variant-numeric: tabular-nums; }
+:is(#main) .fc-table :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+:is(#main) .fc-table :is(th, td):last-child { padding-right: 0; }
+:root:root:root .fc-edit .wg-types button { height: auto; }
+.fc-filings > section { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; padding-top: 12px; border-top: 1px solid var(--arp-line); }
+.scr-page.st-meridian .pd-page .fc-filings h3 { font-size: 14px; }
+.fc-filings ul { display: contents; list-style: none; }
+.fc-filings .fs-row { gap: 8px; }
+.fc-filings .fs-row > :last-child:not(.fs-value) { color: var(--arp-ink2); font-weight: 400; }
+.scr-page.st-meridian .pd-page .fc-filings .fs-look { margin: 0; font-size: 14px; }
+@container desk (max-width: 980px) { .fc-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container desk (max-width: 700px) {
+  .fc-charts { grid-template-columns: minmax(0, 1fr); }
+  .fc-filings > section { display: block; }
+  .fc-filings ul { display: block; margin: 0; padding: 4px 0; }
+}
