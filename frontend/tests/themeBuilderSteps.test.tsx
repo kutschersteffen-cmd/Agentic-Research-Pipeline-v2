@@ -1027,6 +1027,14 @@ describe("step 5, Results", () => {
     await press("Save correction");
     expect(await sent(`POST ${T}/ratings/a/correction`)).toEqual({ rating: "High", reason: "Report states 60 percent", non_public: false });
   });
+  it("tells why a company with no company reading needs a level: the reason of the run, not a missing share (AC-49)", async () => {
+    answers[`GET ${T}/ratings`] = [{ ...FOUR[1], rating: "Unclear" as const, verdict: "uncertain" as const, decision: "open" as const, rationale: "It counts because of its type of link: Supplies parts." }];
+    open("#/rdLab/results/t1/1");
+    await press("Source for Beta");
+    await press("Correct rating");
+    expect(await screen.findByText("It counts because of its type of link: Supplies parts.")).toBeTruthy();
+    expect(screen.queryByText("The report states no share for this theme.")).toBeNull();
+  });
   it("saves the exposed companies as a universe: three boxes with counts, None and undecided left out, locked with nothing ticked (AC-76, AC-77, AC-80)", async () => {
     answers[`GET ${T}/ratings`] = [...rows.slice(0, 2), { ...RATING, company_id: "m", name: "Mu", rating: "Medium" as const }, { ...RATING, company_id: "n", name: "Nu", rating: "None" as const }, { ...RATING, company_id: "o", name: "Omicron", decision: "open" as const }];
     answers["POST /api/design-studio/universe"] = { path: "runs/_universes/x.json", company_count: 2, skipped: [] };

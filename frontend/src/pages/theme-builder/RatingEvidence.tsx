@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { FileLink } from "../../components/FileLink";
 import { API_BASE } from "../../api/client";
 import { linkName } from "./linkTypes";
@@ -35,7 +36,7 @@ export function HowLinked({ rating }: { rating: CompanyRating }) {
   return (
     <>
       <h3>How it is linked</h3>
-      {links.length === 0 ? <p>Read, but no link to the theme was proven.</p> : links.map((l, i) => <div key={`${l.type}-${i}`}><h4>{linkName(l.type)}</h4><SourceQuote source={l.source} /></div>)}
+      {links.length === 0 ? <p>Read, but no link to the theme was proven.</p> : links.map((l, i) => <Fragment key={`${l.type}-${i}`}><h4>{linkName(l.type)}</h4><SourceQuote source={l.source} /></Fragment>)}
     </>
   );
 }

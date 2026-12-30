@@ -156,8 +156,8 @@
 .tb-w-exposure { width: 150px; }
 .tb-w-share { width: 130px; }
 .tb-w-risks { width: 80px; }
-/* The ratings list has two more columns than the other tables. Beside an open panel it has no room for Confidence, and what is
-   left scrolls sideways while the buttons stay in view. */
+/* The ratings list has two more columns than the other tables. With too little room the columns go one by one (below), so the
+   list does not scroll sideways from 861 px up; a wider panel may still make it scroll, and the buttons stay in view. */
 .tb-ratings .tb-w-review { width: 96px; }
 .tb-ratings .tb-w-verdict { width: 92px; }
 .tb-ratings .tb-w-exposure { width: 104px; }
@@ -172,7 +172,7 @@
   @container (max-width: 955px) { .tb-ratings .tb-w-risks { display: none; } }
   @container (max-width: 860px) { .tb-ratings .tb-w-share { display: none; } }
   @container (max-width: 745px) { .tb-ratings .tb-w-confidence { display: none; } }
-  @container (max-width: 650px) { .tb-ratings .tb-btn-word { display: none; } .tb-ratings .tb-w-actions { width: 110px; } }
+  @container (max-width: 650px) { .tb-ratings .tb-btn-word { display: none; } .tb-ratings button:has(> .tb-btn-word) { width: 28px; min-width: 0; padding: 0; justify-content: center; } .tb-ratings button > .icon { margin: 0; } .tb-ratings .tb-w-actions { width: 84px; } }
 }
 @media (min-width: 760px) {
   .tb-ratings :is(th, td):last-child { position: sticky; right: 0; z-index: 1; background: var(--arp-ground); }
@@ -182,6 +182,11 @@
 .tb-w-confidence { width: 104px; }
 .tb-ratings .tb-company { min-width: 130px; overflow-wrap: anywhere; } /* a name breaks inside a word only when one word alone is wider than the column */
 @media (min-width: 760px) { @container (max-width: 650px) { .tb-ratings .tb-company { min-width: 110px; } } }
+/* Beside the open panel in windows of about 1100 to 1150 px the list is under 475 px wide. */
+@media (min-width: 760px) { @container (max-width: 475px) {
+  table.tb-ratings :is(th, td):not(:last-child) { padding-right: 4px; }
+  table.tb-ratings .tb-company { min-width: 70px; }
+} }
 .tb-w-review { width: 150px; }
 .tb-table .proposed-tag { margin: 0; vertical-align: middle; }
 .tb-table-wrap > .muted { margin: 12px 0 0; }
