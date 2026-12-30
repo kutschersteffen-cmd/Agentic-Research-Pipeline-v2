@@ -41,6 +41,7 @@ from arp.domains.stewardiq.desk.report_documents import our_words
 from arp.domains.stewardiq.desk.report_key_votes import MAX_KEY_VOTES, KeyVote, KeyVoteLine, changed_key_votes, key_vote_lines
 from arp.domains.stewardiq.desk.report_record import ReportFigures, ReportRecord, held_in, named_engagements, report_record
 from arp.domains.stewardiq.desk.report_sections import BEFORE_PARTS, SECTIONS, Kind
+from arp.domains.stewardiq.desk.report_slides import Audience, ReportSlide, SlideRecord, slides_of
 from arp.domains.stewardiq.desk.report_words import report_words
 from arp.domains.stewardiq.desk.uk_code import (
     PARTS,
@@ -271,6 +272,33 @@ class Reports:
         sent = drawn if shown.state == "draft" else self.pictures(report_id)
         return shown, {p.chart_id: p for p in pictures_of(charts, sent)}
 
+    def slides(self, report_id: str, audience: Audience) -> tuple[DeskReport, list[ReportSlide]]:
+        r = self._stored(report_id)
+        if r.kind != "uk_code" or (r.frozen and r.frozen.code is None):
+            raise DeskError(422, "Only the UK Stewardship Code report has slides.")
+        if r.frozen and r.frozen.for_slides is None:
+            raise DeskError(422, "This report was sent before there were slides. A new version has them.")
+        shown = self._shown(report_id, r)
+        return shown, slides_of(shown, r.frozen.for_slides if r.frozen else self._for_slides(r), audience)
+
+    def for_slides(self, report_id: str, audience: Audience, drawn: list[ReportPicture]) -> tuple[DeskReport, list[ReportSlide], dict[str, ReportPicture]]:
+        """The slides with the pictures of the charts on them: the kept ones once the report was sent, `drawn` while it is a draft."""
+        shown, slides = self.slides(report_id, audience)
+        on_slides = {i for s in slides for i in s.charts}
+        sent = drawn if shown.state == "draft" else self.pictures(report_id)
+        pictures = pictures_of([c for c in shown.code.charts if c.id in on_slides], sent)
+        r = self._stored(report_id)
+        if audience == "clients":
+            self._refuse_withdrawn(r)
+        if audience == "clients" and r.state == "draft":  # a report is sent only without such names
+            who = r, case_sources(self.dsn, {*r.case_studies}), self._not_to_be_named(r)
+            if names := [*names_told(*who), *names_drawn(*who, pictures)]:
+                raise DeskError(422, names[0].said)
+        return shown, slides, {p.chart_id: p for p in pictures}
+
+    def _for_slides(self, r: StoredReport) -> SlideRecord:
+        return SlideRecord(votes=votes_of(self.dsn, r.year), not_succeeded=self._record(r).texts["not_succeeded"])
+
     def _charts_to_show(self, shown: DeskReport) -> list[ReportChart]:
         charts = shown.code.charts if shown.code else []
         if not self.sees_holdings and any(map(shows_holdings, charts)):
@@ -281,7 +309,8 @@ class Reports:
         """Freezes what the reader sees."""
         shown = self.get(report_id)
         charts = self._charts_to_show(shown)
-        frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies, voice=shown.voice, code=shown.code)
+        for_slides = self._for_slides(self._stored(report_id)) if shown.code else None
+        frozen = Frozen(for_slides=for_slides, texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies, voice=shown.voice, code=shown.code)
 
         def send(r: StoredReport) -> StoredReport:
             sent = document.send_for_reading(self._idle(r), version, shown.open_points, frozen)

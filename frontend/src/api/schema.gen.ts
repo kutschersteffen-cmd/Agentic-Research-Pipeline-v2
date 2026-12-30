@@ -7629,6 +7629,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/reports/{report_id}/slides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report Slides
+         * @description What each slide says: for the governing body that approves the report, or for clients.
+         */
+        get: operations["get_report_slides_api_engagement_desk_reports__report_id__slides_get"];
+        put?: never;
+        /**
+         * Post Report Slides
+         * @description The slides as PowerPoint. The browser draws the charts of a draft.
+         */
+        post: operations["post_report_slides_api_engagement_desk_reports__report_id__slides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/search": {
         parameters: {
             query?: never;
@@ -20406,6 +20430,14 @@ export interface components {
              * @enum {string}
              */
             format: "docx" | "pdf" | "pptx" | "xlsx";
+            /**
+             * Pictures
+             * @default []
+             */
+            pictures: components["schemas"]["ReportPicture"][];
+        };
+        /** DrawnSlides */
+        DrawnSlides: {
             /**
              * Pictures
              * @default []
@@ -37371,6 +37403,38 @@ export interface components {
             of: number;
             /** Pct */
             pct: number | null;
+        };
+        /** ReportSlide */
+        ReportSlide: {
+            /**
+             * Charts
+             * @default []
+             */
+            charts: string[];
+            /**
+             * Figures
+             * @default []
+             */
+            figures: components["schemas"]["SlideFigure"][];
+            /**
+             * Lines
+             * @default []
+             */
+            lines: string[];
+            /** Title */
+            title: string;
+        };
+        /** ReportSlides */
+        ReportSlides: {
+            /** Slides */
+            slides: components["schemas"]["ReportSlide"][];
+        };
+        /** SlideFigure */
+        SlideFigure: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
         };
         /** ReportWords */
         ReportWords: {
@@ -63446,6 +63510,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_slides_api_engagement_desk_reports__report_id__slides_get: {
+        parameters: {
+            query?: {
+                for?: "board" | "clients";
+            };
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSlides"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_report_slides_api_engagement_desk_reports__report_id__slides_post: {
+        parameters: {
+            query?: {
+                for?: "board" | "clients";
+            };
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrawnSlides"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation": unknown;
                 };
             };
             /** @description Validation Error */

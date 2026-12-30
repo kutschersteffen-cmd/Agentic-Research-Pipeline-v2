@@ -133,8 +133,8 @@ Each note is an open point. `POST /{id}/notes {version, use: [ids], keep: [ids]}
 
 `GET /{id}/slides?for=board|clients` gives the slides as data (`{slides: [{title, lines, figures, charts}]}`), `POST` with `{pictures}` the PowerPoint, and the view `Slides` shows the same slides with a switch and `PowerPoint`. Texts, figures and charts come from the report; nothing is typed.
 - *Governing body*: title; the year in figures; state of the report by section; engagement steps; votes against management; what did not succeed (the engagements of the year that ended without success, by theme, from the record); what is kept and what is new; decision needed (approve, who signs, submit by the due day).
-- *Clients*: title; approach; engagement by theme; the report's released case studies, one slide each; voting; key votes; work on market-wide risks; what comes next. A case study that is not released is left out; a slide without content is left out here; the governing body always gets its 8 slides, with `Nothing recorded.` where nothing is.
-Slides of a report that is not signed say `Draft` in the footer.
+- *Clients*: title; approach; engagement by theme; the report's released case studies, one slide each; voting; key votes; work on market-wide risks; what comes next. A draft that names a company whose case study is shown without its name gives no file for clients: 422 with the words of the open point or of the chart. A case study that is not released is left out; a slide without content is left out here; the governing body always gets its 8 slides, with `Nothing recorded.` where nothing is.
+Slides of a report that is not signed say `Draft` in the footer. While a report is being read, a name or a release that was taken back gives no file for clients: 409 with the words of the approval. A report sent before there were slides answers 422.
 
 ## Non-goals
 

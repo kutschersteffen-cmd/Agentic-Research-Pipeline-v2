@@ -30,7 +30,7 @@
 .dk-voice > .co-table tbody tr { cursor: default; }
 
 /* The report under the UK Stewardship Code (spec uk-stewardship-report): sections at the left, one of them open. */
-.dk-report:has(.uk-report, .uk-sources, .uk-pages) { max-width: 1040px; }
+.dk-report:has(.uk-report, .uk-sources, .uk-pages, .uk-slides) { max-width: 1040px; }
 .uk-report { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
 .uk-sections { position: sticky; top: 60px; display: grid; }
 .page.pf-page.dk-page .uk-sections button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 30px; min-height: 0; margin: 0; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); font: 400 14px var(--font-sans); text-align: left; white-space: nowrap; }
@@ -112,4 +112,21 @@
 .uk-page h3 { margin: 0; font-size: 18px; }
 .uk-page h4 { margin: 0 0 6px; font: 600 14px/1.4 var(--font-sans); }
 @media (max-width: 700px) { .uk-page { padding: 24px 18px; } .uk-title { min-height: 180px; } }
+.uk-slides { display: grid; gap: 16px; }
+.uk-slides-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.uk-slides > ol { display: grid; gap: 20px; margin: 0; padding: 0; color: var(--arp-ink); list-style: none; }
+.uk-slide { display: grid; grid-template-rows: auto 1fr auto; gap: 28px; min-width: 0; aspect-ratio: 16 / 9; padding: 44px 56px 20px; border: 1px solid var(--arp-line); background: #fff; }
+.uk-slide > * { min-width: 0; }
+.page.pf-page.dk-page .uk-slide h3 { margin: 0; font-size: 26px; line-height: 1.2; text-wrap: balance; }
+.uk-slide > div { display: grid; align-content: start; gap: 24px; font-size: 16px; line-height: 1.5; }
+.uk-slide p, .uk-slide ul { max-width: 75ch; margin: 0; font-size: inherit; overflow-wrap: anywhere; }
+.uk-slide ul { display: grid; gap: 10px; padding-left: 20px; list-style: disc; }
+.uk-slide dl { display: grid; margin: 0; }
+.uk-slide dl > div { display: flex; justify-content: space-between; gap: 24px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.uk-slide dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.uk-slide .wg-cell { grid-column: 1 / -1; }
+.uk-slide footer { display: flex; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 12px; }
+.uk-cover { align-content: center; grid-template-rows: 1fr 1fr auto; }
+.page.pf-page.dk-page .uk-cover h3 { align-self: end; font-size: 34px; }
+@media (max-width: 700px) { .uk-slide { gap: 18px; padding: 24px 18px 14px; } .page.pf-page.dk-page .uk-slide h3 { font-size: 20px; } }
 .page.pf-page.dk-page .link-button.uk-waiting { color: var(--arp-amber); }
