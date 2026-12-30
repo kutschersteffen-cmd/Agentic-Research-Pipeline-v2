@@ -59,11 +59,9 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
     setStatus(null);
     const marks = marksOf(c);
     setPending((p) => ({ ...p, ...marks }));
-    change.mutate(c, {
-      onSuccess: () => setStatus({ kind: "saved", text: "Draft saved." }),
-      onError: fail,
-      onSettled: () => setPending((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !(k in marks)))),
-    });
+    // mutateAsync: the callbacks of `mutate` run for the latest call only, so an earlier switch would stay where it was put.
+    change.mutateAsync(c).then(() => setStatus({ kind: "saved", text: "Draft saved." }), fail)
+      .finally(() => setPending((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !(k in marks)))));
   };
   const shown = (key: string, on: boolean, activity?: string) => pending[`${activity ?? "*"}:${key}`] ?? on;
 
@@ -101,7 +99,7 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
     approve.mutateAsync().then(() => {
       const fresh = qc.getQueryData<Draft>(draftKey(ref));
       const v = fresh?.approved;
-      const result: Done = { version: v?.version ?? fresh?.schema.version ?? 1, by: v?.released_by ?? null, at: v?.released_at ?? null, activities: fresh?.groups[0]?.activities.length ?? 0, values: fresh?.schema.fields?.length ?? 0 };
+      const result: Done = { version: v?.version ?? fresh?.schema.version ?? 1, by: v?.released_by && v.released_by === me?.user_id ? me.name : (v?.released_by ?? null), at: v?.released_at ?? null, activities: fresh?.groups[0]?.activities.length ?? 0, values: fresh?.schema.fields?.length ?? 0 };
       setDone(result);
       onApproved(`Schema version ${result.version} is approved`);
     }, fail);

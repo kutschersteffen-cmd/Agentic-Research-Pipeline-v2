@@ -51,7 +51,7 @@ beforeEach(() => {
     "GET /api/rd-lab/universe-sources": { sources: [] }, [`GET ${DRAFT_URL}`]: view(),
     "GET /api/extraction/schemas": [{ schema_id: "sch_key", version: 1, name: "Key financials", release_flag: true, saved_at: "2026-12-01T00:00:00Z", field_count: 7 }],
   };
-  setMe({ user_id: "bo", display_name: "Bo", role: "approver" } as never);
+  setMe({ user_id: "bo", name: "Bo Berg", display_name: "Bo", role: "approver" } as never);
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : new Request(new URL(String(input), "http://localhost:8000"), init);
     const what = `${request.method} ${new URL(request.url).pathname}`;
@@ -146,6 +146,8 @@ describe("the window Draft Schema", () => {
     expect(await sent(`PUT ${DRAFT_URL}`)).toMatchObject({ activity: "a1", reset: true });
     fireEvent.click(win.getByRole("button", { name: /Mines platinum/ }));
     expect(win.queryByText("Your own values")).toBeNull();
+    expect(win.queryByText("Changed here")).toBeNull();
+    expect(win.queryByRole("button", { name: "Back to the settings for all" })).toBeNull();
   });
   it("adds an own value for one activity through the draft of the schema", async () => {
     answers["PUT /api/extraction/schemas/sch_t1_v1/draft"] = view().schema;
@@ -210,6 +212,18 @@ describe("the window, when it goes wrong or a person may not act", () => {
     fireEvent.click(win.getByRole("button", { name: "Try again" }));
     expect(await win.findByText("Draft saved.")).toBeTruthy();
   });
+  it("puts a switch back where it was when the save fails, also when a second change followed at once", async () => {
+    answers[`PUT ${DRAFT_URL}`] = new Refused(500, "The server is busy.");
+    open();
+    const win = await window_();
+    const orders = (await win.findAllByRole("switch", { name: "Orders" }))[0];
+    expect(orders.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(orders);
+    fireEvent.click(win.getAllByRole("switch", { name: "Revenue share" })[0]);
+    await win.findByText(/The server is busy\./);
+    await waitFor(() => expect(win.getAllByRole("switch", { name: "Orders" })[0].getAttribute("aria-checked")).toBe("false"));
+    expect(win.getAllByRole("switch", { name: "Revenue share" })[0].getAttribute("aria-checked")).toBe("true");
+  });
   it("tells that someone else changed the schema, and loads it again", async () => {
     answers[`PUT ${DRAFT_URL}`] = new Refused(409, "Draft was changed since you opened it. Reload before saving.");
     open();
@@ -255,16 +269,19 @@ describe("the window, when it goes wrong or a person may not act", () => {
 describe("approving the schema", () => {
   it("lets an approver approve it: the check shows who and when, Next: Companies follows", async () => {
     const draft = view().schema;
-    answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = draft;
+    answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = () => {
+      answers[`GET ${DRAFT_URL}`] = view({ schema: { ...draft, release_flag: true }, approved: { version: 1, released_by: "bo", released_at: "2026-12-30T10:00:00Z" } });
+      answers[`GET ${T}`] = released();
+      return draft;
+    };
     open();
     const win = await window_();
     const hold = await win.findByRole("button", { name: "Hold to approve schema" });
     fireEvent.click(hold);
     fireEvent.click(await win.findByRole("button", { name: "Press again to confirm" }));
     expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toMatchObject({ expected: draft });
-    answers[`GET ${DRAFT_URL}`] = view({ schema: { ...draft, release_flag: true }, approved: { version: 1, released_by: "bo", released_at: "2026-12-30T10:00:00Z" } });
-    answers[`GET ${T}`] = released();
     expect(await win.findByText("Schema version 1 is approved")).toBeTruthy();
+    expect(win.getByText(/^By Bo Berg,/)).toBeTruthy();
     expect(win.getByRole("link", { name: "Next: Companies" }).getAttribute("href")).toBe("#/rdLab/companies/t1/1");
     fireEvent.click(win.getAllByRole("button", { name: "Close" }).at(-1)!);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
