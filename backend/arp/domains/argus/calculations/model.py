@@ -72,7 +72,7 @@ class OwnCase:
     parts: Mapping[str, str] = field(default_factory=dict)
     formula: Tree | None = None
     names: Mapping[str, str] = field(default_factory=dict)  # field id -> name, for what `formula` reads
-    accepted: str | None = None
+    accepted: tuple[str, ...] = ()  # the texts of the checks the analyst accepts
 
 
 @dataclass(frozen=True)

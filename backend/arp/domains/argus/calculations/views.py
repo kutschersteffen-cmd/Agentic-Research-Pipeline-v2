@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from arp.domains.argus.calculations.model import Origin
 from arp.domains.argus.calculations.shares import LEAVE_OUT, NO_SEGMENT, NOT_ASSIGNED
 
+MAX_ACCEPTED = 20
 STATES = ("refused", "missing", "check", "waiting", "calculated")
 
 
@@ -204,7 +205,18 @@ class CaseBody(BaseModel):
     values: dict[str, CaseInput] | None = None
     parts: dict[str, str] | None = Field(default=None, description="Part name -> a choice of the group list, `Not assigned` or `Leave out`.")
     formula: str | None = Field(default=None, description="A formula for this company only, in place of all ways.")
-    accepted: str | None = Field(default=None, max_length=500, description="The text of the check the analyst accepts.")
+    accepted: list[Annotated[str, StringConstraints(max_length=500)]] | None = Field(
+        default=None, max_length=MAX_ACCEPTED, description="The texts of the checks the analyst accepts: up to 20 of up to 500 characters. A single text counts as a list of one.")
+
+    @field_validator("accepted", mode="before")
+    @classmethod
+    def _as_list(cls, accepted: object) -> object:
+        """One text is a list of one, equal texts are one, and nothing accepted is not there."""
+        if isinstance(accepted, str):
+            accepted = [accepted]
+        if isinstance(accepted, list):
+            accepted = list(dict.fromkeys(a.strip() if isinstance(a, str) else a for a in accepted)) or None
+        return accepted
 
 
 class NewCase(BaseModel):

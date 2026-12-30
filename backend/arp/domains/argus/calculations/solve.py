@@ -6,7 +6,6 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
-from itertools import combinations
 
 from arp.checks.segments import segment_of
 from arp.core.rule_formula import (
@@ -173,8 +172,10 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
             result = _with_number(calculation.result, made.number, made.worked, result, printed)
     except Refused as why:
         return replace(result, state="refused", reason=str(why))
-    notes = [*([f"{changed[0]} changed after the case was approved."] if changed else []), *filter(None, [_scope_note(result.inputs, calculation.scope)]), *share_notes]
-    still = [n for n in notes if not case or n != case.accepted]  # the analyst accepted the check of this text, and no other
+    gone = f"{changed[0]} changed after the case was approved." if changed else None  # settled by saving the case again, never by accepting it
+    notes = [*([gone] if gone else []), *_scope_notes(result.inputs, calculation.scope), *share_notes]
+    accepted = set(case.accepted) if case else set()
+    still = [n for n in notes if n == gone or n not in accepted]  # the analyst accepted the checks of these texts, and no other
     state, reason = _state(still[0] if still else None, result.inputs)
     return replace(result, state=state, reason=reason, way=way)
 
@@ -222,22 +223,13 @@ def _with_number(f: FormulaField, number: Fact, worked: str, result: Result, pri
     return replace(result, value=value, unit=unit, worked=f"{worked} = {end}", gap=gap)
 
 
-def _scope_note(inputs: tuple[Input, ...], scope: str | None) -> str | None:
-    """The first input of another scope than the calculation's, or without one the first two that differ."""
+def _scope_notes(inputs: tuple[Input, ...], scope: str | None) -> list[str]:
+    """One check for each input of another scope than the calculation's, or without a scope for each input of another basis than the first
+    input with one."""
     stated = [(i.name, i.cell.basis) for i in inputs if i.cell and i.cell.basis and i.part is None and i.cell.value is not None]
     if scope:
-        return next(
-            (f"Check scope: {name} is {basis}, not {scope}." for name, basis in stated if basis.casefold() != scope.casefold()),
-            None,
-        )
-    return next(
-        (
-            f"Check scope: {a} is {a_basis}, {b} is {b_basis}."
-            for (a, a_basis), (b, b_basis) in combinations(stated, 2)
-            if a_basis.casefold() != b_basis.casefold()
-        ),
-        None,
-    )
+        return [f"Check scope: {name} is {basis}, not {scope}." for name, basis in stated if basis.casefold() != scope.casefold()]
+    return [f"Check scope: {stated[0][0]} is {stated[0][1]}, {name} is {basis}." for name, basis in stated[1:] if basis.casefold() != stated[0][1].casefold()]
 
 
 def _state(note: str | None, inputs: tuple[Input, ...]) -> tuple[State, str | None]:

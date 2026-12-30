@@ -385,8 +385,7 @@ def _case_card(project: Project, row: store.Row, new: NewCase, company: str, pre
         if x.own is not None:
             changes.append(_row(f"Source of {label}", None, x.source or ""))
     changes += [_row(part, None, choice) for part, choice in (body.parts or {}).items()]
-    if body.accepted:
-        changes.append(_row("Accepted check", None, body.accepted))
+    changes += [_row("Accepted check", None, text) for text in body.accepted or ()]
     now = next((r for r in stored if (r.company_id, r.year) == (new.company_id, year)), None)
     changes += [_row("Result", _result_text(now), _result_text(preview.result)), _row("Reason", None, new.reason)]
     command = {"do": "case", "project_id": project.project_id, "calculation_id": row.calculation_id, "company_id": new.company_id, "year": year,

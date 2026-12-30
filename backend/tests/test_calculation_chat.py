@@ -240,7 +240,7 @@ def test_the_case_starts_from_the_approved_one_and_drops_what_the_new_formula_no
     assert "Renewable energy" not in rows(only["proposal"]) and "Formula for Beta" in rows(only["proposal"])
     press(client, only)
     (newest,) = (c for c in p.client.get(f"{CALC}/{w1['calculation_id']}/cases").json()["cases"] if c["state"] == "suggested")
-    assert newest["body"] == {"formula": "[Total energy use] / [Total energy use] * 100", "accepted": "A check."}
+    assert newest["body"] == {"formula": "[Total energy use] / [Total energy use] * 100", "accepted": ["A check."]}
 
 
 def _nothing_waits() -> None:

@@ -73,7 +73,8 @@ def own_case(stored: dict, case_id: str, year: int) -> OwnCase:
     saw = stored.get("shown", {})
     values = {key: Choice(pick=(v["pick"]["run_id"], v["pick"]["item_key"]) if "pick" in v else None, own=v.get("own"),
                           leave_out=bool(v.get("leave_out")), shown=saw.get(key)) for key, v in stored.get("values", {}).items()}
-    return OwnCase(case_id, year, values, stored.get("parts", {}), stored.get("tree"), stored.get("names", {}), stored.get("accepted"))
+    return OwnCase(case_id, year, values, stored.get("parts", {}), stored.get("tree"), stored.get("names", {}),
+                   (stored["accepted"],) if isinstance(stored.get("accepted"), str) else tuple(stored.get("accepted") or ()))
 
 
 def approved(calculation_id: str) -> dict[tuple[str, int], OwnCase]:

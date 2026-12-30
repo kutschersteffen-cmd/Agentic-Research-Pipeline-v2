@@ -27071,9 +27071,9 @@ export interface components {
         CaseBody: {
             /**
              * Accepted
-             * @description The text of the check the analyst accepts.
+             * @description The texts of the checks the analyst accepts: up to 20 of up to 500 characters. A single text counts as a list of one.
              */
-            accepted?: string | null;
+            accepted?: string[] | null;
             /**
              * Formula
              * @description A formula for this company only, in place of all ways.

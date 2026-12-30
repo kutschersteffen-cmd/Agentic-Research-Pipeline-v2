@@ -12,6 +12,7 @@ import { bodyOf, formOf, keyOf, partsFor, usable, type Change, type Form } from 
 import { useProjectFields } from "./useProjectFields";
 
 const NOT_ASSIGNED = "Not assigned";
+const CHANGED_AFTER = " changed after the case was approved.";
 const LEAVE_OUT = "Leave out";
 const without = <T,>(o: Record<string, T>, key: string) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== key));
 const worth = (r: Pick<CalcResult, "value" | "unit" | "parts">) => valueText(r) || "no value";
@@ -52,7 +53,13 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
     mutationFn: () => calcApi.saveCase(id, calculationId, companyId, year, bodyOf(form), reason.trim()),
     onSuccess: async () => { setTouched(null); setReason(""); setOpen(null); await queryClient.invalidateQueries({ queryKey: calcKeys.all(id) }); },
   });
-  const accept = canEdit && result.state === "check" && result.reason && !form.accepted ? result.reason : null;
+  // The check shown is the first one the case does not accept; once something is changed it is the preview's, and while that loads there is none.
+  const shown = touched !== null && ready ? own : result;
+  const check = shown?.state === "check" && shown.reason && !form.accepted.includes(shown.reason) ? shown.reason : null;
+  const changedAfter = !!check && check.endsWith(CHANGED_AFTER); // settled by saving the case again, never accepted
+  const accept = canEdit && check && !changedAfter ? check : null;
+  const resave = canEdit && !!released && !touched && changedAfter && usable(form); // the case is unchanged, saving it with a reason settles the check
+  const mayHave = ready || resave;
   const before = (own ?? result).released_value;
 
   return (
@@ -62,8 +69,10 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
       {result.worked && <p className="calc-work mono">{result.worked}</p>}
       <p><State r={result} ways={ways} /></p>
       {result.state !== "calculated" && result.reason && stateText(result, ways) !== result.reason && <p className="muted">{result.reason}</p>}
-      {accept && <div><button type="button" className="secondary" onClick={() => change({ accepted: accept })}>Use it with this note</button></div>}
-      {form.accepted && canEdit && <p className="muted">The note is accepted. <button type="button" className="link-button" onClick={() => change({ accepted: null })}>Undo</button></p>}
+      {accept && <div><button type="button" className="secondary" onClick={() => change({ accepted: [...form.accepted, accept] })}>Use it with this note</button></div>}
+      {canEdit && form.accepted.map((text) => (
+        <p key={text} className="muted">Accepted: {text} <button type="button" className="link-button" onClick={() => change({ accepted: form.accepted.filter((t) => t !== text) })}>Undo</button></p>
+      ))}
       {suggested && <CaseNotice projectId={id} calculationId={calculationId} c={suggested} canEdit={canEdit} />}
       {proposed && <CaseNotice projectId={id} calculationId={calculationId} c={proposed} canEdit={canEdit} />}
       {approved && <CaseNotice projectId={id} calculationId={calculationId} c={approved} canEdit={canEdit} />}
@@ -119,7 +128,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
             <textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why this company is different" />
           </label>
           <div className="calc-row">
-            <button type="button" disabled={!ready || !reason.trim() || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save for {name} only</button>
+            <button type="button" disabled={!mayHave || !reason.trim() || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save for {name} only</button>
             {touched !== null && <button type="button" className="secondary" onClick={() => { setTouched(null); setOpen(null); }}>Discard</button>}
           </div>
           {save.isError && <p className="error-text" role="alert">{errorDetail(save.error)}</p>}

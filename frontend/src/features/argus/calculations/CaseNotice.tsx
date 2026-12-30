@@ -17,7 +17,7 @@ function Changes({ c }: { c: CalcCase }) {
   });
   const parts = Object.entries(c.body.parts ?? {});
   if (c.body.formula) lines.push(`Its own formula: ${c.body.formula}`);
-  if (c.body.accepted) lines.push(`The check “${c.body.accepted}” is accepted.`);
+  for (const text of c.body.accepted ?? []) lines.push(`The check “${text}” is accepted.`);
   if (c.result?.state === "check" && c.result.reason) lines.push(`Check: ${c.result.reason}`);
   if (!lines.length && !parts.length) return null;
   return (

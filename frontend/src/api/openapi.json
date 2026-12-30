@@ -31682,14 +31682,18 @@
      "accepted": {
       "anyOf": [
        {
-        "maxLength": 500,
-        "type": "string"
+        "items": {
+         "maxLength": 500,
+         "type": "string"
+        },
+        "maxItems": 20,
+        "type": "array"
        },
        {
         "type": "null"
        }
       ],
-      "description": "The text of the check the analyst accepts.",
+      "description": "The texts of the checks the analyst accepts: up to 20 of up to 500 characters. A single text counts as a list of one.",
       "title": "Accepted"
      },
      "formula": {
