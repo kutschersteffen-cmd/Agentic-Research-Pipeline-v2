@@ -8,8 +8,8 @@ import { act, approve, refOf, sendBack, useRatings, useThemeAction, type Company
 import { ExportList } from "./ExportList";
 import { Quarters } from "./Quarters";
 import { tabHref } from "./links";
-import { openChanges, openLines } from "./reviewWords";
-import { useReview } from "./reviewApi";
+import { useChangesBadge } from "./reviewApi";
+import { openLines } from "./reviewWords";
 
 type Tier = CompanyRating["rating"];
 type Panel = { kind: "sendBack" | "send" | "saveSend" };
@@ -37,7 +37,6 @@ function stateLine(theme: ThemeState, mine: boolean, approvesOwn: boolean) {
 export function DeliveryTab({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse: SendUniverse }) {
   const ref = refOf(theme);
   const ratings = useRatings(ref, theme.ratings.submission);
-  const review = useReview({ taxonomyId: theme.taxonomy_id, version: theme.open_review?.version ?? theme.version }, theme.open_review?.review_id);
   const { canEdit, mayApprove, approvesOwn, submitted } = useRights();
   const { picked, pick, close } = usePick<Panel>();
   const step = useThemeAction((action: PlainAction) => act(ref, action), close);
@@ -48,7 +47,8 @@ export function DeliveryTab({ theme, onSendUniverse }: { theme: ThemeState; onSe
   const rows = ratings.data ?? [];
   const mine = submitted(submitted_by);
   const editable = canEdit && (state === "draft" || state === "sent_back");
-  const lines = openLines(theme, openChanges(review.data));
+  const toDecide = useChangesBadge(theme);
+  const lines = openLines(theme, toDecide);
   const unrated = rows.filter((r) => inList(r) && noRating(r));
   const waiting = rows.filter((r) => r.decision === "open").length;
   const unclearRows = rows.filter((r) => inList(r) && isUnclear(r));

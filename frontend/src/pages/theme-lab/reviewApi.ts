@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
 import type { ThemeRef } from "../theme-builder/address";
+import type { ThemeState } from "../theme-builder/themeApi";
+import { openChanges } from "./reviewWords";
 
 type Schemas = components["schemas"];
 export type ReviewView = Schemas["ReviewView"];
@@ -28,6 +30,12 @@ export const useReview = (t: ThemeRef, reviewId: string | undefined) =>
     enabled: reviewId !== undefined,
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}", { params: atReview(t, reviewId!) })),
   });
+
+/** How many changes of the open review still wait for a decision: the number on the tab Changes, and a reason the list cannot be submitted. */
+export function useChangesBadge(theme: ThemeState): number {
+  const open = theme.open_review;
+  return openChanges(useReview({ taxonomyId: theme.taxonomy_id, version: open?.version ?? theme.version }, open?.review_id).data);
+}
 
 export const startReview = async (t: ThemeRef, body: StartReview) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews", { params: at(t), body }));
