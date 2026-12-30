@@ -591,6 +591,53 @@ describe("Theme Machine, the Schema window", () => {  // the window of an approv
 
 describe("Theme Machine, a schema draft that waits for the approval", () => {
   const waiting = () => approved({ schema: { approved_version: null, approved_by: null, approved_at: null, draft_version: 1 }, next_step: "machine", next_text: "The schema is not approved yet." });
+  const draftView = (over = {}) => ({
+    schema: { schema_id: "sch_t1_v1", version: 1, name: "Draft", description: "D.", release_flag: false, fields: [{ field_id: "t1_a1_rev", name: "Revenue share", data_type: "percentage", description: "D.", extraction_instructions: "Find it.", seed_keywords: [] }] },
+    choice_version: 1, approved: null, source: "graph", copied_from: null, preset: "recommended", own: {}, other: [],
+    groups: [{ id: "business", name: "Business activity", question: "How big?", for_all: [{ key: "rev", name: "Revenue share", on: true, differs: 0 }], activities: [{ activity_id: "a1", name: "Makes electrolysers", values: [{ field_id: "t1_a1_rev", key: "rev", name: "Revenue share", type: "percentage", meaning: "Stated share.", on: true, changed_here: false, only_here: false, rules: 0 }] }] }],
+    ...over,
+  });
+  it("keeps Next: Companies off while only a draft waits, and says why (replaces AC-42)", async () => {
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/machine/t1/1");
+    expect(isOff(await button("Next: Companies"))).toBe(true);
+    expect(screen.getByText("Approve the schema first.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve schema" })).toBeNull();
+  });
+  it("lets an approver approve the draft in the window Draft Schema, with the Workbench beside it", async () => {
+    asApprover();
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    answers[`GET ${T}/schema-draft`] = draftView();
+    answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = draftView().schema;
+    open("#/rdLab/machine/t1/1");
+    await press("Draft Schema");
+    const win = within(await screen.findByRole("dialog"));
+    expect((await win.findByRole("link", { name: "Open in Schema Workbench" })).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
+    fireEvent.click(await win.findByRole("button", { name: "Hold to approve schema" }));
+    fireEvent.click(await win.findByRole("button", { name: "Press again to confirm" }));
+    expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draftView().schema });
+  });
+  it("tells an analyst in the window that an approver has to approve it", async () => {
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    answers[`GET ${T}/schema-draft`] = draftView();
+    open("#/rdLab/machine/t1/1");
+    await press("Draft Schema");
+    const win = within(await screen.findByRole("dialog"));
+    expect(await win.findByText("An approver has to approve this schema.")).toBeTruthy();
+    expect(win.queryByRole("button", { name: /approve schema/i })).toBeNull();
+    expect(win.getByText("1 activities, 1 values", { exact: false })).toBeTruthy();
+  });
+  it("reads the generated values of an approved theme in the window", async () => {
+    answers[`GET ${T}`] = approved({ schema: { approved_version: 1, approved_by: "boss", approved_at: "2026-12-30T10:00:00Z", draft_version: null } });
+    answers[`GET ${T}/schema-draft`] = draftView({ schema: { ...draftView().schema, release_flag: true }, approved: { version: 1, released_by: "boss", released_at: "2026-12-30T10:00:00Z" } });
+    open("#/rdLab/machine/t1/1");
+    expect(await screen.findByRole("link", { name: "Next: Companies" })).toBeTruthy();
+    await press("Edit Schema");
+    const win = within(await screen.findByRole("dialog"));
+    expect(await win.findByText("Schema, version 1", { selector: "h3" })).toBeTruthy();
+    expect(win.getByText("Revenue share")).toBeTruthy();
+    expect(win.getByRole("link", { name: "Open in Schema Workbench" })).toBeTruthy();
+  });
   it("opens the Theme Machine from the Overview and from the old address while the schema waits", async () => {
     answers["GET /api/theme-builder/themes"] = [waiting()];
     open("#/rdLab");
