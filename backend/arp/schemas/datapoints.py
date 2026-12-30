@@ -182,7 +182,7 @@ class DerivedRule(BaseModel):
 
 WHOSE_WORDS = {
     "company": "the whole company, never one segment, country or site",
-    "either": "the whole company or a part of it; say which one in the answer",
+    "either": "the whole company or a part of it; copy the words that say which one into basis_text",
 }
 VALUE_KIND_WORDS = {
     "actual": "the actual value the company reached or spent, never a target or a plan",
@@ -297,9 +297,9 @@ class FieldDefinition(BaseModel):
     def _meaning(self) -> list[str]:
         """What the template says the value is, one line per entry that is filled."""
         whose = WHOSE_WORDS.get(self.whose or "")
-        if self.whose == "part" and self.part:
+        if self.whose == "part":
             named = f" (named as: {'; '.join(self.part_words)})" if self.part_words else ""
-            whose = f"only {self.part}{named}, never the total of the company"
+            whose = f"only {self.part or 'a part of the company'}{named}, never the total of the company"
         return [f"{label}: {text.rstrip('.')}." for label, text in (
             ("Whose value", whose), ("Which value", VALUE_KIND_WORDS.get(self.value_kind or "")),
             ("Measured against", self.measured_against), ("Does not count", self.does_not_count)) if text]

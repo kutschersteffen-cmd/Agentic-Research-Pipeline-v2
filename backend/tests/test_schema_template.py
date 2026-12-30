@@ -68,6 +68,11 @@ def test_every_entry_names_real_keys_and_every_gap_is_an_entry():
     assert {e.level for e in TEMPLATE} == {None, 1, 2, 3}
 
 
+def test_the_model_is_told_whose_value_it_is_even_before_the_part_has_a_name():
+    assert "Whose value: only a part of the company, never the total of the company." in field(whose="part").model_instructions
+    assert "copy the words that say which one into basis_text." in field(whose="either").model_instructions
+
+
 def test_unset_keys_stay_out_of_the_dump():
     plain = FieldDefinition(name="A", description="a", data_type="string", extraction_instructions="a").model_dump()
     assert not {"group", "whose", "part", "part_words", "value_kind", "measured_against", "does_not_count", "unit_as_printed"} & plain.keys()
