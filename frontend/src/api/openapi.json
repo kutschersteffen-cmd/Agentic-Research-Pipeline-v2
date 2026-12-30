@@ -37281,6 +37281,16 @@
       ],
       "title": "Evidence Version"
      },
+     "group_revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RevenueAmount"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "newer_year_available": {
       "title": "Newer Year Available",
       "type": "boolean"
@@ -37319,6 +37329,7 @@
      "evidence_version",
      "rules_version",
      "unexplained_pct",
+     "group_revenue",
      "blocks",
      "dropped_corrections",
      "activities"
@@ -37475,6 +37486,13 @@
       "title": "Search Complete",
       "type": "boolean"
      },
+     "sorts": {
+      "$ref": "#/components/schemas/SortCounts"
+     },
+     "uncleared": {
+      "title": "Uncleared",
+      "type": "integer"
+     },
      "words": {
       "items": {
        "type": "string"
@@ -37487,9 +37505,43 @@
      "words",
      "documents",
      "passages",
+     "sorts",
+     "uncleared",
      "search_complete"
     ],
     "title": "SearchSummary",
+    "type": "object"
+   },
+   "SortCounts": {
+    "description": "How many passages the model gave each sort. A person's rejection does not change them.",
+    "properties": {
+     "denied": {
+      "default": 0,
+      "title": "Denied",
+      "type": "integer"
+     },
+     "mention": {
+      "default": 0,
+      "title": "Mention",
+      "type": "integer"
+     },
+     "own_use": {
+      "default": 0,
+      "title": "Own Use",
+      "type": "integer"
+     },
+     "sells": {
+      "default": 0,
+      "title": "Sells",
+      "type": "integer"
+     },
+     "unsorted": {
+      "default": 0,
+      "title": "Unsorted",
+      "type": "integer"
+     }
+    },
+    "title": "SortCounts",
     "type": "object"
    },
    "FitCorrection": {

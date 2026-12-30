@@ -22,6 +22,8 @@ from arp.db.session import transaction
 from arp.domains.argus.involvement import collect as involvement
 from arp.domains.argus.involvement import reading, review
 from arp.domains.argus.involvement.collect import NAMESPACE
+from arp.domains.argus.involvement.model import Evidence, Item, Passage, SearchRecord, TextSource
+from arp.domains.argus.involvement.overview import _search
 from arp.domains.argus.involvement.rules import RulesChanged, newest_rules, save_rules, standard_rules
 from tests.test_involvement_collect_pg import A_TEXT, B_TEXT, REPORT, world  # noqa: F401
 from tests.test_segment_revenue_api import _facts
@@ -80,6 +82,35 @@ def test_the_demo_company_shows_four_verdicts(client):  # AC-41
     assert coal["items"][0]["share_high_pct"] == pytest.approx(0.7) and coal["items"][0]["doc_id"] == "involvement_demo_ar_2025"
 
 
+def test_the_overview_counts_the_sorts_and_has_the_group_revenue(client):  # involvement-evidence-map
+    seed()
+    s = state(client)
+    none = {"sells": 0, "denied": 0, "own_use": 0, "mention": 0, "unsorted": 0}
+    sorts = {name: a["search"]["sorts"] for name, a in s["by_id"].items()}
+    found = {"thermal_coal": "sells", "nuclear_power": "denied", "thermal_coal_trade": "mention", "tobacco": "unsorted"}
+    assert sorts == {name: {**none, **({found[name]: 1} if name in found else {})} for name in s["by_id"]}
+    assert all(sum(a["search"]["sorts"].values()) == a["search"]["passages"] for a in s["activities"])
+    assert {name for name, a in s["by_id"].items() if a["search"]["uncleared"]} == {"thermal_coal", "tobacco"}
+    assert s["group_revenue"] == {"value": 1000000000, "unit": "EUR"}
+
+
+def test_a_rejected_passage_clears_itself_and_no_other():  # involvement-evidence-map AC-29, AC-35
+    def passage(quote, sort="sells"):
+        return Passage(chunk_id=quote, text=quote, source=TextSource(doc_id="ar", doc_year=2024), sort=sort, quote=quote)
+
+    def uncleared(passages, *rejected):
+        items = [Item(activity="oil", effect="for", kind="passage", quote=q, doc_id="ar", rejected_by="Ana") for q in rejected]
+        search = SearchRecord(activity="oil", words=["oil"], documents=1, passages=passages, search_complete=True)
+        evidence = Evidence(company_id="c", year=2025, collected_at="", group_revenue=None, consolidation=None, blocks=[], fits=[], searches=[search], items=items, activity_hashes={})
+        return _search(evidence, "oil").uncleared
+
+    both = [passage("We sell oil."), passage("Oil sales grew.")]
+    assert (uncleared(both), uncleared(both, "We sell oil."), uncleared(both, "We sell oil.", "Oil sales grew.")) == (2, 1, 0)
+    assert uncleared([passage("Oil sales grew.")], "We sold oil in 2020.") == 1  # its passage is gone
+    assert uncleared([passage("We sell oil."), passage("We sell oil.")], "We sell oil.") == 1
+    assert uncleared([passage("Oil heats our plant.", "own_use"), passage("Oil.", None)]) == 1
+
+
 def test_the_export_has_the_verdicts_the_evidence_and_the_rules(client):  # AC-68
     seed()
     s = state(client)
@@ -93,6 +124,7 @@ def test_the_export_has_the_verdicts_the_evidence_and_the_rules(client):  # AC-6
     by_name = {row[2]: row for row in verdict_rows[1:]}
     assert len(by_name) == 22 and by_name["Gambling"][3:8] == ["Not involved, derived", "high", None, "Not involved, derived", "Ana"]
     assert by_name["Tobacco production"][5] == "Open evidence items: 1."
+    assert (by_name["Tobacco production"][3], by_name["Nuclear power"][3]) == ("No sign confirmed, evidence incomplete", "Not involved, stated by the company")
     coal = next(row for row in evidence_rows if row[:3] == ["Thermal coal production", "Evidence item", "for"])
     assert coal[3].startswith("The sale of coal") and coal[5:8] == ["Annual report 2025", 1, 2025] and coal[10] == pytest.approx(0.7)
     assert ["Gambling", "Segment Cars", "unlikely, high"] in [row[:3] for row in evidence_rows]

@@ -63,7 +63,7 @@ function involvement({ head, involvement: o }: LedgerData, onOpen: (a: ActivityV
   return {
     id: "involvement", title: "Controversial activities", count: o && hasEvidence(o) ? `FY${o.year}` : undefined,
     summary: o && (hasEvidence(o) ? `Not involved in ${notInvolved(o)} of ${o.activities.length} activities` : "No evidence yet"),
-    body: o ? <ControversialActivities companyId={head.id} overview={o} open={open} onOpen={onOpen} /> : null,
+    body: o ? <ControversialActivities companyId={head.id} company={head.name} overview={o} open={open} onOpen={onOpen} /> : null,
   };
 }
 

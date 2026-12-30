@@ -29205,6 +29205,7 @@ export interface components {
             dropped_corrections: components["schemas"]["DroppedCorrection"][];
             /** Evidence Version */
             evidence_version: number | null;
+            group_revenue: components["schemas"]["RevenueAmount"] | null;
             /** Newer Year Available */
             newer_year_available: boolean;
             /** Rules Version */
@@ -29261,8 +29262,42 @@ export interface components {
             passages: number;
             /** Search Complete */
             search_complete: boolean;
+            sorts: components["schemas"]["SortCounts"];
+            /** Uncleared */
+            uncleared: number;
             /** Words */
             words: string[];
+        };
+        /**
+         * SortCounts
+         * @description How many passages the model gave each sort. A person's rejection does not change them.
+         */
+        SortCounts: {
+            /**
+             * Denied
+             * @default 0
+             */
+            denied: number;
+            /**
+             * Mention
+             * @default 0
+             */
+            mention: number;
+            /**
+             * Own Use
+             * @default 0
+             */
+            own_use: number;
+            /**
+             * Sells
+             * @default 0
+             */
+            sells: number;
+            /**
+             * Unsorted
+             * @default 0
+             */
+            unsorted: number;
         };
         /** FitCorrection */
         FitCorrection: {

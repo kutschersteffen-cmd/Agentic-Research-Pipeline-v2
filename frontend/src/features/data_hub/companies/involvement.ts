@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S, Served } from "../../../types";
+import { useLedgerTab } from "./companyQueries";
 
 // Controversial activities (spec non-involvement-verdict, slice 3): what a company does not do, with the evidence behind it.
 
@@ -14,14 +15,20 @@ export type Rules = Served<S["RulesVersion"]>;
 export type RulesDraft = S["VerdictRules"];
 
 export const VERDICTS: Record<ActivityVerdict["verdict"], string> = {
-  no_statement: "No statement possible", involved: "Involved", limited: "No sign confirmed, evidence incomplete",
-  not_involved_stated: "Not involved, stated by the company", not_involved_derived: "Not involved, derived",
+  no_statement: "No statement possible", involved: "Involved", limited: "Evidence incomplete",
+  not_involved_stated: "Not involved, stated", not_involved_derived: "Not involved, derived",
 };
 export const blockName = (b: Pick<Block, "kind" | "segment">): string => (b.kind === "profile" ? "Company profile" : `Segment ${b.segment ?? "without a name"}`);
-export const pct = (n: number): string => `${n.toFixed(1)} %`;
+export const pct = (n: number): string => (n > 0 && n < 0.05 ? "<0.1 %" : `${n.toFixed(1)} %`);
 
 export const hasEvidence = (o: Overview): boolean => o.evidence_version !== null;
 export const notInvolved = (o: Overview): number => o.activities.filter((a) => a.verdict.startsWith("not_involved")).length;
+
+/** The title of the document a text stands in; null when no document is stored for it. */
+export function useDocumentTitle(ref: string): (place: Pick<Item, "doc_id" | "doc_year">) => string | null {
+  const documents = (useLedgerTab(ref, "sources").data?.content as Partial<S["SourcesContent"]> | undefined)?.documents;
+  return ({ doc_id, doc_year }) => (doc_id ? documents?.find((d) => d.doc_id === doc_id)?.title ?? `Document${doc_year ? ` of ${doc_year}` : ""}` : null);
+}
 
 const COLLECTING_MS = 3000;
 const overviewKey = (ref: string) => ["involvement", ref];
