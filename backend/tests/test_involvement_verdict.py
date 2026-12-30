@@ -79,7 +79,8 @@ def test_a_denial_must_be_young_enough_and_have_a_year():  # AC-27
 def test_the_derivation_needs_every_block():  # AC-28, AC-29, AC-30
     assert say(evidence()) == ("not_involved_derived", "high")
     one_medium = evidence(fits=(HIGH, MEDIUM, HIGH))
-    assert say(one_medium) == ("not_involved_derived", "medium") and say(one_medium, min_confidence="high") == ("limited", None)
+    assert say(one_medium, nli_threshold=0.8) == ("not_involved_derived", "medium")
+    assert say(one_medium, nli_threshold=0.8, min_confidence="high") == ("limited", None)
 
 
 def test_unexplained_revenue_has_a_limit():  # AC-31, AC-32, AC-33

@@ -11077,10 +11077,17 @@
       "type": "string"
      },
      "nli_threshold": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Nli Threshold",
-      "type": "number"
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nli Threshold"
      },
      "open_wording": {
       "items": {
@@ -37798,10 +37805,17 @@
       "type": "string"
      },
      "nli_threshold": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Nli Threshold",
-      "type": "number"
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nli Threshold"
      },
      "open_wording": {
       "items": {
@@ -37904,10 +37918,17 @@
       "type": "string"
      },
      "nli_threshold": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Nli Threshold",
-      "type": "number"
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nli Threshold"
      },
      "open_wording": {
       "items": {
