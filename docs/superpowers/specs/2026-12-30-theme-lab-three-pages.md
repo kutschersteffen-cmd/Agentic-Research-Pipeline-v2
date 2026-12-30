@@ -26,13 +26,16 @@ Prototype: https://claude.ai/artifact/Lncio6vxx9xMWo4STTXgsX. It fixes the layou
 4. **The cost limit starts at 25 USD**, as in Argus, and can be changed or emptied for each run.
 5. **Clear results are approved as groups, and nothing can be submitted before.** This holds for the API too. An approval counts for the result the person saw: after a new result the company is open again.
 6. **The Theme Machine keeps today's approval of the theme** on one page: description, sources and graph. The schema opens in a window from the head and does not stand on the page (the owner's words of 2026-12-30, 19:03). What the window "Draft Schema" of the prototype can change and the theme text come with the two specs that follow.
+7. **The three choices of a way are Off, Include and Require** (chosen by the owner on 2026-12-30, 19:19). Include: a hit brings the company in, and one hit is enough. Require: without a hit the company drops out. With a required way, the included ones have no effect. Only the words on the pages change, also in the settings line and in Result: `can_find` and `must_match` keep their names and rules, and the pages never send a request that the API refuses with its old words.
+8. **The funnel is made of dots, one dot per company** (the owner's words of 2026-12-30, 19:15), on Search and on Run. The companies that go on lie in the middle in colour, the others outside and faded. With more than 2,000 companies a dot stands for several, and a line says so: "One dot is 5 companies."
+9. **Industries have names.** "27" and "28" alone said nothing to the owner (19:17). The row is called "Industry", its choices "Electrical equipment", "Machinery" with their number of companies; the chosen ones have a tick, no choice is crossed out.
 
 ## Non-goals
 
 - The window "Draft Schema", values that a run reads, "Classification" and "Values" (next spec). Their tabs are not shown before.
 - The theme text with source numbers, the reading of whole source documents and the way into a new theme in five steps, "Ask ARP" in the graph (the spec after that). Until then a new theme starts with today's form.
 - The 20 themes that come with ARP as a table on the overview, unless they are in the database: the overview shows what is stored.
-- Off / Can find / Must match for Company Pages and earlier results. The approved backend knows them as switches under Search words, and so does the page.
+- Off / Include / Require for Company Pages and earlier results. The approved backend knows them as switches under Search words, and so does the page.
 - Weights, sending the list by itself, reminders.
 
 ## Slice 1: what a run needs in the backend
@@ -50,7 +53,7 @@ Prototype: https://claude.ai/artifact/Lncio6vxx9xMWo4STTXgsX. It fixes the layou
 *Whole report.* "Newest usable" is the first by annual report before other documents, then by `published_at`, among the documents the matching uses. Its chunks go to the model in the order of the text. If they are longer than 400,000 tokens by the chunks' `token_count`, the rest from the first chunk that no longer fits is left out, and the result row gets `report_cut` true.
 Search words, ways and small models work as without it: they decide whether the model reads, not what it reads. `evidence` of a stored match then holds only the passages a citation names. The company reading keeps its own passages. The type of link gets the passages the selection of today would give with `passages`, not the stored `evidence`.
 
-`GET …/companies` gets `search`, worked out from the scope: `every` if search words are off, no way is chosen and no industry code filters; `narrow` if anything is on "Must match" (search words, industry code, or a way in `must_match`); else `wide`. It gets `models`: for each of the three modes `reads` (the model of the three calls about an activity) and `checks` (the model that checks the company reading), and `small_models_tuned`, as slice 3 of `theme-lab-wide-search` defines it.
+`GET …/companies` gets `search`, worked out from the scope: `every` if search words are off, no way is chosen and no industry code filters; `narrow` if anything is on "Require" (search words, industry code, or a way in `must_match`); else `wide`. It gets `models`: for each of the three modes `reads` (the model of the three calls about an activity) and `checks` (the model that checks the company reading), and `small_models_tuned`, as slice 3 of `theme-lab-wide-search` defines it.
 
 **The plan of a run.** `GET …/run-plan` answers
 
@@ -118,19 +121,19 @@ Only a cell that waits for a person is amber. Below stands "Emerging radar signa
 
 ## Slice 3: Search and Run
 
-**Search** starts with "Choose one of three searches" and three columns side by side, on a phone one below the other: "Narrow search", "Wide search" with "Recommended", "Search every company". Each says what it does, "Use it when" and "The catch" (texts of the prototype), then the five stages from top to bottom, with a shape that gets narrower with the number of companies: 1 Companies, 2 Reports and Company Ledger, 3 Preselection, 4 The model reads, 5 You decide. The chosen one has a full border and "Chosen"; the others the button "Choose this search".
+**Search** starts with "Choose one of three searches" and three columns side by side, on a phone one below the other: "Narrow search", "Wide search" with "Recommended", "Search every company". Each says what it does, "Use it when" and "The catch" (texts of the prototype), then the five stages from top to bottom, with a funnel of dots between them (decision 8), as wide as the share of the companies that are left: 1 Companies, 2 Reports and Company Ledger, 3 Preselection, 4 The model reads, 5 You decide. The chosen one has a full border and "Chosen"; the others the button "Choose this search".
 
 "Choose this search" saves the settings of stage 3 and leaves all others as they are:
 
 | | Search words | `find_in` | Industry code | Similar meaning | Reported segments | Supply chain |
 |---|---|---|---|---|---|---|
-| Narrow | Must match | all three | Off | Off | Off | Off |
-| Wide | Can find | all three | Off | Can find, 50 | Can find | Can find |
+| Narrow | Require | all three | Off | Off | Off | Off |
+| Wide | Include | all three | Off | Include, 50 | Include | Include |
 | Every company | Off | all three | Off | Off | Off | Off |
 
 `near_words` is on in all three. Every scope change of the page saves at once, sets `search_chosen`, and moves the mark to the column of the answer's `search`, with the line "These settings are now a narrow search." if it moved by a single setting.
 
-*Stage 1*: "1,249 companies", without the ones the filters leave out. *Stage 2*, from the coverage and only for the companies of stage 1: "751 have a report", "152 only in the Company Ledger", "346 have neither", and below it "ARP looks for the report of 40 of them" if companies with neither are `fetchable`. *Stage 3* in the chosen column holds the rows Search words, Similar meaning, Industry code, Reported segments and Supply chain with Off / Can find / Must match; the texts, "Finds 41", the closest companies 25 / 50 / 100, the codes, and the line for the choice below are those of slice 3 of `theme-lab-wide-search`. Under Search words stand the switches "Also look in: Reported segments, Company Pages, Earlier theme results" with the number each finds (`found`), "Words may stand a little apart" (`near_words`), and "Search words by activity", a window with the words of each activity. On a draft they can be changed there; on an approved version it says "The words belong to the approved theme. Start a new version to change them."
+*Stage 1*: "1,249 companies", without the ones the filters leave out. *Stage 2*, from the coverage and only for the companies of stage 1: "751 have a report", "152 only in the Company Ledger", "346 have neither", and below it "ARP looks for the report of 40 of them" if companies with neither are `fetchable`. *Stage 3* in the chosen column holds the rows Search words, Similar meaning, Industry, Reported segments and Supply chain with Off / Include / Require; the texts, "Finds 41", the closest companies 25 / 50 / 100, the industries (decision 9; below them "From the company's official industry number (NACE)."), and the line for the choice below are those of slice 3 of `theme-lab-wide-search`, with "Include" for its "Can find" and "Require" for its "Must match" (decision 7). Under Search words stand the switches "Also look in: Reported segments, Company Pages, Earlier theme results" with the number each finds (`found`), "Words may stand a little apart" (`near_words`), and "Search words by activity", a window with the words of each activity. On a draft they can be changed there; on an approved version it says "The words belong to the approved theme. Start a new version to change them."
 *Stage 4* holds Read per report "6 / 10 / 12 / 20 / 24 passages / The whole report", Models "Low cost / Standard / Highest quality" with the line "gemini-3.8-flash reads", and "gemini-helium checks revenue share, risks and opportunities" if these are read, "Small models sort out first" with its warning, and "Reported revenue decides". Its end says "Up to 2,253 model calls", `calls_per_company` times the companies `to_read`, and, if the newest run had this `search`, "Last run: the model read 106 reports." With whole report on: "A whole report can cost many times more than 12 passages."
 *Stage 5*: "Doubtful companies come to you, under Review."
 
@@ -138,7 +141,7 @@ Below the columns, "The same for all three searches": Study and Profile (`SavedS
 
 **Starting.** "Start run" opens a dialog: "Reports to read" with "New and changed" (`to_read`), "All companies" (`all`) and "Failed last time" (`failed`), each with its number, the first with companies chosen; then Search, Read per report, Models, Schema version, "Up to 318 model calls", Expected cost ("about 4.20 USD" from `cost_per_company_usd` times the companies, or "Not known yet. No run like this one has finished."), "Cost limit in USD" (filled with `cost_limit_usd`), "Cancel" and "Start". Start is off with 0 companies and with a limit that is not above 0; an empty limit means none and says "No limit". Nothing is sent before Start. All three start with the settings the dialog shows (`retry` false); the ids of the choice go into `company_ids`. If only filters changed and nothing is to read, the page has the button "Apply filters" as today. The blocks of `theme-lab-quarterly-review`, "Between reviews", and of ratings that wait for approval show their sentence beside the button, which is off.
 
-**Run** shows the newest run: a funnel from left to right with the five stages and their numbers, the running stage in the colour of a run. The numbers are those of the companies of this run (`rows` of `RunView`) and always add up: companies of this run; have a report; go to the model (no `not_read`; while the run goes, those already known); read; need you / fit. A company that only stored data names counts as "no report" and as one that needs you. If the list has more companies than the run, a line says "1,239 companies are not part of this run. They keep their result or wait for a report." Above: "41 of 106 done", "You can leave this page, ARP goes on.", "2.10 of 25 USD". The table "Result by company" with Company, Status ("In progress", "Done", "Not read", "Failed", "Stopped", "No report") and Result, with a choice by status and its numbers; "Model calls" lists the calls of the run (`GET /api/runs/{run_id}/calls`) with company, stage, model, tokens and time, a click opens the call as in Argus.
+**Run** shows the newest run: a funnel of dots from left to right with the five stages and their numbers, the running stage in the colour of a run. The numbers are those of the companies of this run (`rows` of `RunView`) and always add up: companies of this run; have a report; go to the model (no `not_read`; while the run goes, those already known); read; need you / fit. A company that only stored data names counts as "no report" and as one that needs you. If the list has more companies than the run, a line says "1,239 companies are not part of this run. They keep their result or wait for a report." Above: "41 of 106 done", "You can leave this page, ARP goes on.", "2.10 of 25 USD". The table "Result by company" with Company, Status ("In progress", "Done", "Not read", "Failed", "Stopped", "No report") and Result, with a choice by status and its numbers; "Model calls" lists the calls of the run (`GET /api/runs/{run_id}/calls`) with company, stage, model, tokens and time, a click opens the call as in Argus.
 "Stop run" while it goes; "Continue run" after a stop or failure. After a stop for cost: "The run reached its limit of 25 USD. 60 of 106 companies are done.", and "Continue run" asks for a higher limit. "Read failed companies again" (`retry` true, with the limit of the newest run) and "Upload report" as today. "All runs of this list" below: Run, Schema, Status, Started, Cost. At the end "Next: Review". The page asks for news at most every 3 seconds and only while a run goes. Sentences for `phase` and `small_models_failed` are those of `theme-lab-wide-search`.
 
 ## Slice 4: Review and Result
@@ -189,7 +192,7 @@ Below stands "Clear results. You approve these too, a whole group at a time.": "
 - Hidden and unit tests of earlier Theme Lab specs that open `graph`, `activities`, `schema`, `companies`, `results` or `overview` keep their Given, When and Then; the test-writer adapts how they find the page and the control, slice by slice, and lists each in the holdout PR. The same for the title "Themes & Radar", now "Overview".
 - Tests that submit ratings approve the clear results first (slice 4).
 - Retired, because the thing is gone: tests that a theme has five steps, that its overview page shows a table of the steps, and that `next_step` has the five old values.
-- Not built and replaced here: `theme-lab-wide-search` AC-33 to AC-46 and AC-63 to AC-68 (by the rows of slice 3 and AC-103 to AC-105); `theme-lab-quarterly-review` AC-35 to AC-48, AC-67 to AC-74 and AC-80 to AC-83 (by the rows of slice 5). `theme-lab-wide-search` AC-61 stays as it is.
+- Not built and replaced here: `theme-lab-wide-search` AC-33 to AC-46 and AC-63 to AC-68 (by the rows of slice 3 and AC-104 to AC-106); `theme-lab-quarterly-review` AC-35 to AC-48, AC-67 to AC-74 and AC-80 to AC-83 (by the rows of slice 5). `theme-lab-wide-search` AC-61 stays as it is.
 
 ## Not proven
 
@@ -200,9 +203,9 @@ Below stands "Clear results. You approve these too, a whole group at a time.": "
 
 - Slice 1: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-17, AC-18, AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28, AC-29, AC-30, AC-31, AC-32, AC-33, AC-34
 - Slice 2: AC-35, AC-36, AC-37, AC-38, AC-39, AC-40, AC-41, AC-42, AC-43, AC-44, AC-45, AC-46, AC-47, AC-48, AC-49, AC-50, AC-51, AC-52
-- Slice 3: AC-53, AC-54, AC-55, AC-56, AC-57, AC-58, AC-59, AC-60, AC-61, AC-62, AC-63, AC-64, AC-65, AC-66, AC-67, AC-68, AC-69, AC-70, AC-71, AC-72, AC-73, AC-74, AC-75, AC-76, AC-77, AC-78, AC-79
-- Slice 4: AC-80, AC-81, AC-82, AC-83, AC-84, AC-85, AC-86, AC-87, AC-88, AC-89, AC-90, AC-91, AC-92, AC-93, AC-94, AC-95, AC-96, AC-97, AC-98, AC-99, AC-100, AC-101, AC-102, AC-103, AC-104, AC-105, AC-106, AC-107
-- Slice 5: AC-108, AC-109, AC-110, AC-111, AC-112, AC-113, AC-114, AC-115, AC-116, AC-117, AC-118, AC-119, AC-120, AC-121, AC-122, AC-123, AC-124, AC-125, AC-126, AC-127
+- Slice 3: AC-53, AC-54, AC-55, AC-56, AC-57, AC-58, AC-59, AC-60, AC-61, AC-62, AC-63, AC-64, AC-65, AC-66, AC-67, AC-68, AC-69, AC-70, AC-71, AC-72, AC-73, AC-74, AC-75, AC-76, AC-77, AC-78, AC-79, AC-80
+- Slice 4: AC-81, AC-82, AC-83, AC-84, AC-85, AC-86, AC-87, AC-88, AC-89, AC-90, AC-91, AC-92, AC-93, AC-94, AC-95, AC-96, AC-97, AC-98, AC-99, AC-100, AC-101, AC-102, AC-103, AC-104, AC-105, AC-106, AC-107, AC-108
+- Slice 5: AC-109, AC-110, AC-111, AC-112, AC-113, AC-114, AC-115, AC-116, AC-117, AC-118, AC-119, AC-120, AC-121, AC-122, AC-123, AC-124, AC-125, AC-126, AC-127, AC-128
 
 ## Acceptance
 
@@ -269,12 +272,12 @@ The examples in the rows:
 | AC-52 | A list with `unclear` 0 and `unclear_levels` 1, before slice 4 | Overview is open and the row is opened | the cell reads "1 point to review"; the tab Result opens | unit |
 | AC-53 | The six, no run, no search chosen | the tab Search is open | three columns "Narrow search", "Wide search" with "Recommended", "Search every company"; none reads "Chosen"; "Start run" is off | holdout |
 | AC-54 | As AC-53 | "Choose this search" of Wide search is clicked, the page reloaded | Wide search reads "Chosen"; `GET …/companies` has `can_find` `words`, `meaning`, `segments`, `chain`, `search_words` false and `search` `wide` | holdout |
-| AC-55 | Wide search is chosen, passages are 24, models "Low cost" | "Choose this search" of Narrow search is clicked | search words are on "Must match", every way "Off"; passages are still 24 and models "Low cost" | holdout |
-| AC-56 | Wide search is chosen | Search words are set to "Must match" | Narrow search reads "Chosen", with "These settings are now a narrow search." | holdout |
+| AC-55 | Wide search is chosen, passages are 24, models "Low cost" | "Choose this search" of Narrow search is clicked | search words are on "Require", every way "Off"; passages are still 24 and models "Low cost" | holdout |
+| AC-56 | Wide search is chosen | Search words are set to "Require" | Narrow search reads "Chosen", with "These settings are now a narrow search." | holdout |
 | AC-57 | Wide search is chosen | the two other columns are read | they have no control but "Choose this search" | holdout |
 | AC-58 | Narrow search is chosen | the tab is read | "A company needs: search words." is there | holdout |
-| AC-59 | Narrow search is chosen | "Can find" is set for Reported segments | "A company needs: search words. “Can find” has no effect beside “Must match”." | holdout |
-| AC-60 | Wide search is chosen; the index has codes 27 and 28 | "Can find" is set for Industry code, the page reloaded | both codes are on, and the row shows "Finds" with its number | holdout |
+| AC-59 | Narrow search is chosen | "Include" is chosen for Reported segments | "A company needs: search words. “Include” has no effect beside “Require”." | holdout |
+| AC-60 | Wide search is chosen; the index has codes 27 and 28 | "Include" is chosen for Industry, the page reloaded | both industries are on with their names and without a crossed-out one, and the row shows "Finds" with its number | holdout |
 | AC-61 | Wide search is chosen | "100" is chosen for Similar meaning, the page reloaded | "Finds 100 per activity" | holdout |
 | AC-62 | Narrow search is chosen | "Small models sort out first" is switched on | "Not tested for this theme yet. It can leave out companies that fit."; switched off again, `small_models` is false | holdout |
 | AC-63 | Narrow search is chosen; two companies have a segment with a search word | the tab is read | the switch "Reported segments" under Search words is on and shows 2; switched off and reloaded, `find_in` is `pages`, `earlier` | holdout |
@@ -282,65 +285,66 @@ The examples in the rows:
 | AC-65 | "The whole report" is chosen | the page is reloaded | `whole_report` is true, and the note on the cost of a whole report is there | holdout |
 | AC-66 | Narrow search is chosen | "Highest quality" is chosen | the line names `llm_model` of `MODES["max"]` as the one that reads; with revenue share, risks and opportunities on also the one that checks | holdout |
 | AC-67 | Narrow search is chosen, no run | "Start run" is clicked | the dialog reads "New and changed 5", "All companies 5", "Failed last time 0", "Up to 15 model calls", "Not known yet. No run like this one has finished.", and the limit 25; no run has started | holdout |
-| AC-68 | The six; Region is set so that F is left out | the tab Search is open | stage 1 reads "5 companies", stage 2 "4 have a report" and "1 has neither" | holdout |
-| AC-69 | The run | "Start run" is clicked, "All companies" chosen, "Start" clicked | the new run has the five companies A, B, C, E, F | holdout |
-| AC-70 | The run, in which E failed | "Start run" is clicked, "Failed last time" chosen, "Start" clicked | the new run has only E | holdout |
-| AC-71 | The dialog is open | 0 is typed as the limit, then the field is emptied | "Start" is off, then on with "No limit" | holdout |
-| AC-72 | Journey: the six; opened from the overview by its row | Narrow search is chosen, "Start run" and "Start" are clicked, the run finishes, the page is reloaded | the tab Run shows 5 companies of this run, 5 have a report, 3 go to the model, 3 read, 1 needs you; the button to the next tab is there | holdout |
-| AC-73 | The run is going, 1 of 5 done | the tab Run is open | "1 of 5 done", a stage in the colour of a run, "Stop run"; the page updates without a reload | holdout |
-| AC-74 | A run stopped for cost at the limit 1 USD | the tab Run is open | "The run reached its limit of 1 USD. 1 of 5 companies is done."; "Continue run" asks for a limit and starts only with one above the cost | holdout |
-| AC-75 | The run | "Model calls" is chosen | one row per stored call with company, stage, model, tokens and time; a click shows prompt and answer | holdout |
-| AC-76 | Two runs | the tab Run is open | "All runs of this list" has two rows, the newer first | holdout |
-| AC-77 | Any run, also one that failed for one company or was stopped | the numbers of the funnel are added up | every company of the run is in exactly one of: no report, not found, being read or waiting, read, failed, stopped | unit |
-| AC-78 | `small_models_failed` is 3; another run has `phase` `meaning` | the tab Run is open | "Reranker and NLI did not run for 3 companies. The large model read them."; "Comparing the reports with the theme by meaning." | unit |
-| AC-79 | Search, the dialog and Run | they are open at 390, 1024 and 1440 px, in dark and light | the three searches can be compared without scrolling sideways at 1440 px; Off, Can find and Must match can be told apart without colour; the dialog is used with the keyboard alone | evaluator |
-| AC-80 | The run | `GET …/clear` | `in_theme` holds A, `no_link` E, `not_found` C and F; none is approved; `ThemeState.ratings` has `clear_open` 4 and `points_open` 1 | holdout |
-| AC-81 | The run; B was decided | `ratings-submit` | 409 "4 clear results are not approved yet. Approve them under Review." | holdout |
-| AC-82 | As AC-81; all four were approved with `PUT …/clear` | `ratings-submit` | the ratings wait for approval; `clear_open` and `points_open` are 0 | holdout |
-| AC-83 | A list approved before this change | `GET /api/theme-builder/themes` and the tab Result are read | `clear_open` and `points_open` are 0, `next_step` is `delivery`, and there is no line "Preliminary" | holdout |
-| AC-84 | A, C, E and F are approved | a new run reads A again with another report | A is open again, C, E and F are still approved | holdout |
-| AC-85 | The run | `PUT …/clear` with A and B | 422 "The results have changed. Look at them again."; A is not approved | holdout |
-| AC-86 | A is not approved | A is corrected to High | A is in no group; `clear_open` is 3. The correction undone, A is in `in_theme` and open | holdout |
-| AC-87 | The ratings wait for approval | `PUT …/clear` with A | 409 "The ratings wait for approval. Take them back before you change one." | holdout |
-| AC-88 | A person with the role viewer | `PUT …/clear` with A | 403 | holdout |
-| AC-89 | CL1, after any order of run, approve, undo, correct, decide, submit, take back | `clear_open` is 0 or not | a list is submitted only if every company in it has a decision, a correction, a decided change or an approval of its present result | unit |
-| AC-90 | The run | `…/companies/B/assignment` with `belongs` and the note "Pilot plant only" | the rating of B has `decided_by`, `decided_at` and `note` "Pilot plant only" | holdout |
-| AC-91 | The run; B is open | B is corrected to High with a reason | B has the decision `belongs` and the level High. The correction undone, B is open again | holdout |
-| AC-92 | The run; B is open | B is corrected to None | 422 "Reject the company instead."; B is still open | holdout |
-| AC-93 | The run | the tab Review is open | "1 needs your decision"; the row of B reads "In the theme, minor", "50%"; the panel has its quote, Approve, Override and Reject; "Next: Result" is off | holdout |
-| AC-94 | The run; the keys are not in a text field | A is pressed | B is approved; a toast names B with "Undo"; undone, B is open again | holdout |
-| AC-95 | The run; the level of B is None and it is open | the tab Review is open | Approve is off, with "ARP has no level for it. Choose one with Override." | holdout |
-| AC-96 | The run; A, C, E and F are approved | R is pressed on B, the page reloaded | B stands under "All" as rejected; the table reads Rejected 1; its decision can be changed there | holdout |
-| AC-97 | The run; A, C, E and F are approved | E is pressed on B, Significant chosen, a reason given and saved, the page reloaded | the table reads Overridden 1; without a reason it could not be saved | holdout |
-| AC-98 | A company with the level Unclear and no `decision` | it is rejected without a note | it is corrected to None with the reason "Rejected in Review"; it is no point any more | holdout |
-| AC-99 | Three open companies, one without a level | all are selected and approved | two are approved; "1 has no level and stays open." | holdout |
-| AC-100 | The run | "Approve all 2" of "Not found by the search" is clicked, the page reloaded | the group reads "Approved by" with the name, and has "Undo" | holdout |
-| AC-101 | Journey: the run; Review is opened from the overview | B is approved, each group is approved, the page reloaded, "Next: Result" is clicked | Review shows Approved 1, Overridden 0, Rejected 0; Result shows A and B in the list, without "Preliminary" | holdout |
-| AC-102 | The run | the tab Result is open | "Preliminary. 1 point and 4 clear results are open." with a link to Review | holdout |
-| AC-103 | A run in which only the industry code found B | the panel of B is opened on Result | "Found by: industry code." | holdout |
-| AC-104 | A run with search words and industry code on "Can find"; three companies are found by neither | the tab Result is open | the graphic has the field "Search" with "3 dropped out" and "Not found by any way"; the line of the settings contains "found by any of: search words, industry code" | holdout |
-| AC-105 | A run in which the small models left out one company; another with the default settings | Result is open for each | the first has the field "Reranker and NLI" with "1 dropped out", the second has no such field | holdout |
-| AC-106 | The six; `without_report` `leave_out`, then a run | the tab Result is open | D stands under the filters with "No report" | holdout |
-| AC-107 | Review and Result with the demo pack | they are open at 390, 1024 and 1440 px, in dark and light | the whole review of the open points can be done with the keyboard; approving a group is told apart from deciding a company; no page scrolls sideways | evaluator |
-| AC-108 | The run | the tab Result is open | there is no button that submits, exports or sends | holdout |
-| AC-109 | A theme that never had an approved list | the tab Changes is open | "There is no approved list to compare with yet. It starts with the second delivery." | holdout |
-| AC-110 | A list with 4 members approved on 12 October 2026, no review | the tab Changes is open | the form "Start a review" and "It compares with the list approved on 12 Oct 2026 (4 companies)." | holdout |
-| AC-111 | The last list was approved on 12 October 2026, today is 30 December 2026 | the form is open | the name reads "Q1 2027" | unit |
-| AC-112 | The review | the tab Changes is open | its label shows 4; "4 changes need your decision before you can submit the list."; the row of its company A reads "Leaves", "Minor", "None", "New report", "Keep for now"; the four numbers are "4", "+2 join", "−2 leave", "4" | holdout |
-| AC-113 | The review | "Accept suggestions" is clicked, then "Undo" of A | A read "Kept as before", B, D and E "Accepted"; after "Undo" "1 change needs your decision before you can submit the list." | holdout |
-| AC-114 | The review, after "Accept suggestions" | `GET …/clear` | B, D and E, whose changes are accepted, and A, which is kept, are in no group | holdout |
-| AC-115 | The review with the rule "Only when I say so" | "Accept suggestions" is clicked | A is still undecided | holdout |
-| AC-116 | The review | "Leave out" of D is clicked, the page reloaded | D reads "Left out" | holdout |
-| AC-117 | The review; one company has a new filing, one no result | the tab Changes is open | "2 of 5 companies are read again: 1 with a new report, 1 without a result." and "Go to Search" | holdout |
-| AC-118 | The review | "Cancel review" is clicked and confirmed, the page reloaded | the form "Start a review" is there; Result shows the approved list | holdout |
-| AC-119 | An approved review | it is chosen in "Review" | its changes are there without any button "Accept" | holdout |
-| AC-120 | An approved review and none open | the tab Search is open | "Start run" is off, with "This list is kept in reviews. Start the next review first." and a link to Changes | holdout |
-| AC-121 | The run; nothing was approved or decided | the tab Delivery is open | "Submit list" is off; "1 point to review" and "4 clear results to approve" are there, each with a link to Review; "Preview. You can export it after the list is approved." | holdout |
-| AC-122 | Journey: the run, all of Review done; a second person signs in for the approval | "Submit list" is clicked, "Hold to approve list" is held, the page reloaded, "Public" exported, "Send to project Themes" clicked | the overview reads "Sent" with the day; the export holds A and B | holdout |
-| AC-123 | Journey: a theme with an approved list; the page is opened from the overview | a review is started, the run of The review is seeded, "Accept suggestions" clicked, Review done, "Submit list" clicked, the list approved by a second person, the page reloaded | Delivery has the row "Q1 2027" with "Approved"; Changes has "Start next review" | holdout |
-| AC-124 | As AC-113, before its "Undo" | "See list" of the review is clicked on Delivery | A "Stays, kept", B "Stays, new level", C "Stays", D and E "Joins", F "Leaves" | holdout |
-| AC-125 | The review, A kept | the tab Result is open | the row of A reads "Kept from the last list", and "Part of the review "Q1 2027"." stands above | holdout |
-| AC-126 | A person who submitted the list and may not approve their own | the tab Delivery is open | "Take back" is there, "Hold to approve list" is not; today's sentence on the second person is there | holdout |
-| AC-127 | Changes and Delivery with The review | they are open at 390, 1024 and 1440 px, in dark and light | rows are blocks at 390 px; amber is only what waits for a person; "Accept" and "Keep as before" are in view in every row at 1024 px | evaluator |
+| AC-68 | Stages with 1,249, 751 and 106 companies; one with 5,000 | the funnel is drawn | each stage has as many dots as companies come in, and as many coloured ones as go on; with 5,000 no more than 2,000 dots, and the line says how many companies a dot is | unit |
+| AC-69 | The six; Region is set so that F is left out | the tab Search is open | stage 1 reads "5 companies", stage 2 "4 have a report" and "1 has neither" | holdout |
+| AC-70 | The run | "Start run" is clicked, "All companies" chosen, "Start" clicked | the new run has the five companies A, B, C, E, F | holdout |
+| AC-71 | The run, in which E failed | "Start run" is clicked, "Failed last time" chosen, "Start" clicked | the new run has only E | holdout |
+| AC-72 | The dialog is open | 0 is typed as the limit, then the field is emptied | "Start" is off, then on with "No limit" | holdout |
+| AC-73 | Journey: the six; opened from the overview by its row | Narrow search is chosen, "Start run" and "Start" are clicked, the run finishes, the page is reloaded | the tab Run shows 5 companies of this run, 5 have a report, 3 go to the model, 3 read, 1 needs you; the button to the next tab is there | holdout |
+| AC-74 | The run is going, 1 of 5 done | the tab Run is open | "1 of 5 done", a stage in the colour of a run, "Stop run"; the page updates without a reload | holdout |
+| AC-75 | A run stopped for cost at the limit 1 USD | the tab Run is open | "The run reached its limit of 1 USD. 1 of 5 companies is done."; "Continue run" asks for a limit and starts only with one above the cost | holdout |
+| AC-76 | The run | "Model calls" is chosen | one row per stored call with company, stage, model, tokens and time; a click shows prompt and answer | holdout |
+| AC-77 | Two runs | the tab Run is open | "All runs of this list" has two rows, the newer first | holdout |
+| AC-78 | Any run, also one that failed for one company or was stopped | the numbers of the funnel are added up | every company of the run is in exactly one of: no report, not found, being read or waiting, read, failed, stopped | unit |
+| AC-79 | `small_models_failed` is 3; another run has `phase` `meaning` | the tab Run is open | "Reranker and NLI did not run for 3 companies. The large model read them."; "Comparing the reports with the theme by meaning." | unit |
+| AC-80 | Search, the dialog and Run | they are open at 390, 1024 and 1440 px, in dark and light | the three searches can be compared without scrolling sideways at 1440 px; Off, Include and Require can be told apart without colour; the dialog is used with the keyboard alone | evaluator |
+| AC-81 | The run | `GET …/clear` | `in_theme` holds A, `no_link` E, `not_found` C and F; none is approved; `ThemeState.ratings` has `clear_open` 4 and `points_open` 1 | holdout |
+| AC-82 | The run; B was decided | `ratings-submit` | 409 "4 clear results are not approved yet. Approve them under Review." | holdout |
+| AC-83 | As AC-82; all four were approved with `PUT …/clear` | `ratings-submit` | the ratings wait for approval; `clear_open` and `points_open` are 0 | holdout |
+| AC-84 | A list approved before this change | `GET /api/theme-builder/themes` and the tab Result are read | `clear_open` and `points_open` are 0, `next_step` is `delivery`, and there is no line "Preliminary" | holdout |
+| AC-85 | A, C, E and F are approved | a new run reads A again with another report | A is open again, C, E and F are still approved | holdout |
+| AC-86 | The run | `PUT …/clear` with A and B | 422 "The results have changed. Look at them again."; A is not approved | holdout |
+| AC-87 | A is not approved | A is corrected to High | A is in no group; `clear_open` is 3. The correction undone, A is in `in_theme` and open | holdout |
+| AC-88 | The ratings wait for approval | `PUT …/clear` with A | 409 "The ratings wait for approval. Take them back before you change one." | holdout |
+| AC-89 | A person with the role viewer | `PUT …/clear` with A | 403 | holdout |
+| AC-90 | CL1, after any order of run, approve, undo, correct, decide, submit, take back | `clear_open` is 0 or not | a list is submitted only if every company in it has a decision, a correction, a decided change or an approval of its present result | unit |
+| AC-91 | The run | `…/companies/B/assignment` with `belongs` and the note "Pilot plant only" | the rating of B has `decided_by`, `decided_at` and `note` "Pilot plant only" | holdout |
+| AC-92 | The run; B is open | B is corrected to High with a reason | B has the decision `belongs` and the level High. The correction undone, B is open again | holdout |
+| AC-93 | The run; B is open | B is corrected to None | 422 "Reject the company instead."; B is still open | holdout |
+| AC-94 | The run | the tab Review is open | "1 needs your decision"; the row of B reads "In the theme, minor", "50%"; the panel has its quote, Approve, Override and Reject; "Next: Result" is off | holdout |
+| AC-95 | The run; the keys are not in a text field | A is pressed | B is approved; a toast names B with "Undo"; undone, B is open again | holdout |
+| AC-96 | The run; the level of B is None and it is open | the tab Review is open | Approve is off, with "ARP has no level for it. Choose one with Override." | holdout |
+| AC-97 | The run; A, C, E and F are approved | R is pressed on B, the page reloaded | B stands under "All" as rejected; the table reads Rejected 1; its decision can be changed there | holdout |
+| AC-98 | The run; A, C, E and F are approved | E is pressed on B, Significant chosen, a reason given and saved, the page reloaded | the table reads Overridden 1; without a reason it could not be saved | holdout |
+| AC-99 | A company with the level Unclear and no `decision` | it is rejected without a note | it is corrected to None with the reason "Rejected in Review"; it is no point any more | holdout |
+| AC-100 | Three open companies, one without a level | all are selected and approved | two are approved; "1 has no level and stays open." | holdout |
+| AC-101 | The run | "Approve all 2" of "Not found by the search" is clicked, the page reloaded | the group reads "Approved by" with the name, and has "Undo" | holdout |
+| AC-102 | Journey: the run; Review is opened from the overview | B is approved, each group is approved, the page reloaded, "Next: Result" is clicked | Review shows Approved 1, Overridden 0, Rejected 0; Result shows A and B in the list, without "Preliminary" | holdout |
+| AC-103 | The run | the tab Result is open | "Preliminary. 1 point and 4 clear results are open." with a link to Review | holdout |
+| AC-104 | A run in which only the industry code found B | the panel of B is opened on Result | "Found by: industry." | holdout |
+| AC-105 | A run with search words and industry code on "Include"; three companies are found by neither | the tab Result is open | the graphic has the field "Search" with "3 dropped out" and "Not found by any way"; the line of the settings contains "found by any of: search words, industry" | holdout |
+| AC-106 | A run in which the small models left out one company; another with the default settings | Result is open for each | the first has the field "Reranker and NLI" with "1 dropped out", the second has no such field | holdout |
+| AC-107 | The six; `without_report` `leave_out`, then a run | the tab Result is open | D stands under the filters with "No report" | holdout |
+| AC-108 | Review and Result with the demo pack | they are open at 390, 1024 and 1440 px, in dark and light | the whole review of the open points can be done with the keyboard; approving a group is told apart from deciding a company; no page scrolls sideways | evaluator |
+| AC-109 | The run | the tab Result is open | there is no button that submits, exports or sends | holdout |
+| AC-110 | A theme that never had an approved list | the tab Changes is open | "There is no approved list to compare with yet. It starts with the second delivery." | holdout |
+| AC-111 | A list with 4 members approved on 12 October 2026, no review | the tab Changes is open | the form "Start a review" and "It compares with the list approved on 12 Oct 2026 (4 companies)." | holdout |
+| AC-112 | The last list was approved on 12 October 2026, today is 30 December 2026 | the form is open | the name reads "Q1 2027" | unit |
+| AC-113 | The review | the tab Changes is open | its label shows 4; "4 changes need your decision before you can submit the list."; the row of its company A reads "Leaves", "Minor", "None", "New report", "Keep for now"; the four numbers are "4", "+2 join", "−2 leave", "4" | holdout |
+| AC-114 | The review | "Accept suggestions" is clicked, then "Undo" of A | A read "Kept as before", B, D and E "Accepted"; after "Undo" "1 change needs your decision before you can submit the list." | holdout |
+| AC-115 | The review, after "Accept suggestions" | `GET …/clear` | B, D and E, whose changes are accepted, and A, which is kept, are in no group | holdout |
+| AC-116 | The review with the rule "Only when I say so" | "Accept suggestions" is clicked | A is still undecided | holdout |
+| AC-117 | The review | "Leave out" of D is clicked, the page reloaded | D reads "Left out" | holdout |
+| AC-118 | The review; one company has a new filing, one no result | the tab Changes is open | "2 of 5 companies are read again: 1 with a new report, 1 without a result." and "Go to Search" | holdout |
+| AC-119 | The review | "Cancel review" is clicked and confirmed, the page reloaded | the form "Start a review" is there; Result shows the approved list | holdout |
+| AC-120 | An approved review | it is chosen in "Review" | its changes are there without any button "Accept" | holdout |
+| AC-121 | An approved review and none open | the tab Search is open | "Start run" is off, with "This list is kept in reviews. Start the next review first." and a link to Changes | holdout |
+| AC-122 | The run; nothing was approved or decided | the tab Delivery is open | "Submit list" is off; "1 point to review" and "4 clear results to approve" are there, each with a link to Review; "Preview. You can export it after the list is approved." | holdout |
+| AC-123 | Journey: the run, all of Review done; a second person signs in for the approval | "Submit list" is clicked, "Hold to approve list" is held, the page reloaded, "Public" exported, "Send to project Themes" clicked | the overview reads "Sent" with the day; the export holds A and B | holdout |
+| AC-124 | Journey: a theme with an approved list; the page is opened from the overview | a review is started, the run of The review is seeded, "Accept suggestions" clicked, Review done, "Submit list" clicked, the list approved by a second person, the page reloaded | Delivery has the row "Q1 2027" with "Approved"; Changes has "Start next review" | holdout |
+| AC-125 | As AC-114, before its "Undo" | "See list" of the review is clicked on Delivery | A "Stays, kept", B "Stays, new level", C "Stays", D and E "Joins", F "Leaves" | holdout |
+| AC-126 | The review, A kept | the tab Result is open | the row of A reads "Kept from the last list", and "Part of the review "Q1 2027"." stands above | holdout |
+| AC-127 | A person who submitted the list and may not approve their own | the tab Delivery is open | "Take back" is there, "Hold to approve list" is not; today's sentence on the second person is there | holdout |
+| AC-128 | Changes and Delivery with The review | they are open at 390, 1024 and 1440 px, in dark and light | rows are blocks at 390 px; amber is only what waits for a person; "Accept" and "Keep as before" are in view in every row at 1024 px | evaluator |
 
 Must not change: a run with stored settings of before asks the same models with the same passages (AC-10); every function of the list "What must stay" (AC-50).
