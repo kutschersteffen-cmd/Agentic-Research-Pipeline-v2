@@ -390,7 +390,8 @@ def test_release_asks_first(page, tmp_path):
             "company_id": c["company_id"], "doc_type": "10-K", "file": {"name": f"r{i}.pdf", "mimeType": "application/pdf", "buffer": pdf}}))["files"]
     assert [(f["check"], f["state"]) for f in files] == [(f"✓ {n}, 2025", "kept") for n in names]  # the dialog counts companies with a kept file
     s = f"Release {TAG}"
-    _schema(api, "rel", s, _fields("r", 2))
+    entries = {"unit": "t", "whose": "company", "value_kind": "actual", "does_not_count": "Estimates", "seed_keywords": ["one", "two", "three"], "check_config": {"non_negative": True}}
+    _schema(api, "rel", s, [{**f, **entries} for f in _fields("r", 2)])  # only a filled schema can be released
     page.goto(f"{URL}/#/argus/{fid}/3")
     _choose(page, s)
     page.get_by_role("button", name="Continue to check").click()  # the Check step names what the Start will do

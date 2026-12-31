@@ -395,7 +395,9 @@ class SchemaRegistry:
             schema = DataPointSchema.model_validate(self._row(s, schema_id, version).body)
             if expected is not None and _content(expected) != _content(schema):
                 raise SchemaVersionConflict(f"{schema.name} was changed since you opened it. Reload before releasing.")
-            if problem := schema.release_problem() or (filled and template_problem(schema)):
+            if problem := schema.release_problem():
+                raise ReleaseRefused(problem)
+            if filled and (problem := template_problem(schema)):
                 raise ReleaseRefused(problem)
             today = date.today()
             since = {key: row.effective_from for key, row in _released_rows(s, schema).items()}  # another schema released the field first

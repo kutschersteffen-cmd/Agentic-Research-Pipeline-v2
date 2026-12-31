@@ -11,6 +11,7 @@ import {
 } from "../src/features/transition/workbench/formulaForm";
 import { READY_RULES } from "../src/features/transition/workbench/readyRules";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
+import { FILLED } from "./filledField";
 import type { DataPointSchema, FieldDefinition, FormulaRule, FormulaTree } from "../src/types";
 
 let role = "analyst";
@@ -352,6 +353,7 @@ describe("Schema Workbench: a formula rule", () => {
   it("keeps a version from being released until its examples fit", async () => { // AC-58, AC-59
     role = "approver";
     stored = withFormula();
+    stored = { ...stored, fields: stored.fields.map((f) => ({ ...f, ...FILLED, unit: f.unit ?? "year", measured_against: "The total", check_config: { ...f.check_config, max_value: 1e12 } }) as FieldDefinition) };
     const release = await open("release", "Hold to release");
     await screen.findByText(`Rule “${SENTENCE}” needs one example that is kept and one that is broken.`);
     expect(release.disabled).toBe(true);

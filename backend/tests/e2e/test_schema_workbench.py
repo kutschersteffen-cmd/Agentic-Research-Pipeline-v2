@@ -8,7 +8,9 @@ import pytest
 
 from arp.config import Settings
 from tests.rules_fixtures import R1, R2, schema_f
+from tests.schema_filled import filled
 
+F = filled(schema_f())  # only a filled schema can be released
 URL = os.environ.get("ARP_E2E_URL")
 API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
 pytestmark = [
@@ -37,7 +39,7 @@ def _ok(r):
 def _open(page, *drop, address="transition/workbench/{}"):
     """Stores schema F without the fields `drop` as a draft of its own and opens it; returns its id."""
     tag = uuid4().hex[:8]
-    schema = schema_f().model_dump(mode="json")
+    schema = F.model_dump(mode="json")
     fields = [f for f in schema["fields"] if f["field_id"] not in drop]
     sid = f"sch_wb_{tag}"
     _ok(page.request.post(f"{API}/api/extraction/schemas", data={"schema_id": sid, "name": f"Targets {tag}", "fields": fields}))
@@ -60,7 +62,7 @@ def _field(schema, fid):
 
 def test_a_suggested_rule_and_its_helper_field_reach_the_run(page):  # AC-71, and AC-46: a dropped one adds nothing
     sid = _open(page, "pct", "nz")
-    helpers = [f for f in schema_f().model_dump(mode="json")["fields"] if f["field_id"] in ("pct", "nz")]
+    helpers = [f for f in F.model_dump(mode="json")["fields"] if f["field_id"] in ("pct", "nz")]
     rules = [{"field_id": fid, "rule": r.model_dump(mode="json")} for fid, r in (("ambition", R1()), ("nz2050", R2()))]
     page.route("**/api/extraction/schemas/suggest-rules", lambda route: route.fulfill(json={"rules": rules, "helper_fields": helpers}))
     _press(page, "Rules")
@@ -109,10 +111,10 @@ def test_a_rule_typed_in_is_stored_and_a_deleted_one_is_not(page):  # AC-56
     _press(page, "Edit rule")
     _press(page, "Delete rule")
     _press(page, "Delete rule")
-    page.get_by_role("heading", name="No rules yet").wait_for()
+    page.get_by_role("table", name="Rules", exact=True).get_by_text("Green capex is not larger than Total capex").wait_for(state="detached")
     stored = _stored(page, sid)
     assert not _field(stored, "green")["check_config"]["le_of"]
-    assert [f["field_id"] for f in stored["fields"]] == [f.field_id for f in schema_f().fields]
+    assert [f["field_id"] for f in stored["fields"]] == [f.field_id for f in F.fields]
 
 
 def test_ready_made_values_become_a_schema_and_a_gap_is_filled(page):  # schema-template
