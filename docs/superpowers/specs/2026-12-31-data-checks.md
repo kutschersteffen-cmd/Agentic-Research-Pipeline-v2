@@ -1,6 +1,6 @@
 # Data Checks: a Data Hub screen for the rules of the ontology
 
-Status: Draft. The project coordinator chose on 2026-12-31 to go ahead with this text, including decision 6; tests and build may start. The owner has approved the prototype ("Ja, so bauen"), not yet this text: PR 1469 merges on the owner's own tap.
+Status: Approved 2026-12-31 by the owner ("Freigeben", decision card on PR 1469 at 970b81be).
 Slug: `data-checks`
 Risk: `risk:normal`. No table, no Alembic revision, no new dependency. ARP changes stored data only when a person saves.
 Size: `M`, two slices, one PR each, in this order. Each PR says `Spec: data-checks` and has a `Rows:` line with single ids.
