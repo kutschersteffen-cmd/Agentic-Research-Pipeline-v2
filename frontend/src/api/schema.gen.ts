@@ -26091,7 +26091,7 @@ export interface components {
             again?: boolean | null;
             /**
              * Cost Limit Usd
-             * @description The run stops when the companies it has finished cost this much. Empty: no limit.
+             * @description The run stops when the companies it has finished cost this much. Empty: no limit, and with `again` that of the profile.
              */
             cost_limit_usd?: number | null;
         };

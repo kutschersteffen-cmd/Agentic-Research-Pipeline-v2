@@ -1,7 +1,7 @@
 import { ProfileFields, TemplateActions } from "../../../components/argus/FlowSetup";
 import { MarkedRows } from "../../../components/argus/markedRows";
 import { Modal } from "../../../components/ui/Modal";
-import { NO_OVERRIDES, nextOverrides, pickedProfile, sameOverrides } from "../../../lib/argusProfiles";
+import { NO_OVERRIDES, effectiveSettings, nextOverrides, pickedProfile, sameOverrides } from "../../../lib/argusProfiles";
 import { useMe } from "../../../lib/reviewer";
 import { errorDetail } from "../../../lib/themeLayers";
 import type { ArgusProfileOverrides, ArgusProfileSettings } from "../../../types";
@@ -19,6 +19,9 @@ const ROW_OF: Record<string, string> = {
   rerank_candidates: "fs-candidates",
 };
 
+/** Before the button that has the focus goes away. */
+const focusOnProfile = () => document.getElementById("fs-profile")?.focus();
+
 /** The window "Extraction Profile" on the Theme Machine: which profile of Argus reads the values of the theme, and what is changed for this theme.
  * It has the frame of the Draft Schema window; every change is saved at once. A viewer sees every setting and changes none. */
 export function ProfileWindow({ theme, onClose, onSchema }: { theme: ThemeState; onClose: () => void; onSchema?: () => void }) {
@@ -32,10 +35,13 @@ export function ProfileWindow({ theme, onClose, onSchema }: { theme: ThemeState;
   const data = shown.data;
   const list = profiles.data;
   const picked = data && list ? pickedProfile(list, data.profile) : undefined;
-  const overrides = (data?.overrides ?? {}) as ArgusProfileOverrides;
+  // A choice counts from the click on, not from the answer: the fields stay usable while it is saved, so the keyboard keeps its place.
+  const saving = choose.isPending ? choose.variables : undefined;
+  const overrides = (saving?.overrides ?? data?.overrides ?? {}) as ArgusProfileOverrides;
   const marked = new Set(Object.keys(overrides).filter((k) => overrides[k as keyof ArgusProfileOverrides] != null).map((k) => ROW_OF[k]).filter(Boolean));
   const base = data?.base as unknown as ArgusProfileSettings | undefined;
-  const now = data?.settings as unknown as ArgusProfileSettings | undefined;
+  const now = base && effectiveSettings(base, overrides);
+  const otherProfile = !!saving && saving.profile !== data?.profile; // what it sets is known with the answer
   const save = (profile: string, next: ArgusProfileOverrides) => choose.mutate({ profile, overrides: next });
   const change = (patch: Partial<ArgusProfileSettings>) => {
     if (!data || !base) return;
@@ -61,26 +67,26 @@ export function ProfileWindow({ theme, onClose, onSchema }: { theme: ThemeState;
           {data.problem && <p className="muted" role="status">{data.problem}</p>}
           <div className="flow-set-row">
             <label htmlFor="fs-profile">Profile</label>
-            <select id="fs-profile" value={picked.name} disabled={!canEdit || choose.isPending} onChange={(e) => save(e.target.value, NO_OVERRIDES)}>
+            <select id="fs-profile" value={saving?.profile ?? picked.name} disabled={!canEdit} onChange={(e) => save(e.target.value, NO_OVERRIDES)}>
               {list.map((p) => <option key={p.name} value={p.name}>{p.default ? `${p.name} (default)` : p.name}</option>)}
             </select>
           </div>
           {marked.size > 0 && (
             <div className="pw-changed">
               <p>Changed for this theme: {marked.size === 1 ? "one setting differs" : `${marked.size} settings differ`} from the profile.</p>
-              <button type="button" className="secondary" disabled={!canEdit || choose.isPending} onClick={() => save(data.profile, NO_OVERRIDES)}>Back to the profile</button>
+              <button type="button" className="secondary" disabled={!canEdit} onClick={() => { focusOnProfile(); save(data.profile, NO_OVERRIDES); }}>Back to the profile</button>
             </div>
           )}
           <MarkedRows.Provider value={{ ids: marked, text: "Changed for this theme" }}>
             <ProfileFields
-              now={now} own={(key) => picked.settings[key] != null} modes={modes.data ?? null} busy={!canEdit || choose.isPending} change={change}
+              now={now} own={(key) => picked.settings[key] != null} modes={modes.data ?? null} busy={!canEdit || otherProfile} change={change}
               costNote="At most what is left of the limit of the run." />
           </MarkedRows.Provider>
           {canEdit && (
             <TemplateActions
               key={picked.name} picked={picked} taken={list.map((p) => p.name)} settings={now} busy={choose.isPending} saveOnly
               replaceNote="This changes it for Argus and all themes."
-              onChanged={async (use) => { await profiles.refetch(); if (use) save(use, NO_OVERRIDES); }} />
+              onChanged={async (use) => { await profiles.refetch(); focusOnProfile(); if (use) save(use, NO_OVERRIDES); }} />
           )}
         </div>
       )}

@@ -25518,7 +25518,7 @@
         "type": "null"
        }
       ],
-      "description": "The run stops when the companies it has finished cost this much. Empty: no limit.",
+      "description": "The run stops when the companies it has finished cost this much. Empty: no limit, and with `again` that of the profile.",
       "title": "Cost Limit Usd"
      }
     },

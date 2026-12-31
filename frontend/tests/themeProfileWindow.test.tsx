@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
+import { profileLine } from "../src/pages/theme-lab/profile-window/profileApi";
 import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
 import type { ThemeState } from "../src/pages/theme-builder/themeApi";
 import { PanelHost } from "./PanelHost";
@@ -146,6 +147,91 @@ describe("the window Extraction Profile", () => {
     fireEvent.click(await win.findByRole("button", { name: /Save as template/ }));
     fireEvent.change(win.getByLabelText("Name of the template"), { target: { value: "Quick" } });
     expect(await win.findByText("This changes it for Argus and all themes.")).toBeTruthy();
+    answers["GET /api/argus/profiles"] = { profiles: [...PROFILES, { name: "Mine", default: false, settings: STANDARD }] };
+    fireEvent.change(win.getByLabelText("Name of the template"), { target: { value: "Mine" } });
+    fireEvent.click(win.getByRole("button", { name: "Save" }));
+    expect(await sent(`PUT ${PROFILE_URL}`)).toMatchObject({ profile: "Mine" });
+    await waitFor(() => expect(win.queryByLabelText("Name of the template")).toBeNull());
+    expect(document.activeElement).toBe(win.getByLabelText("Profile")); // the form had the focus and is gone
+  });
+});
+
+describe("the window while it is used", () => {
+  const pick = (win: Awaited<ReturnType<typeof profileWindow>>, label: RegExp | string, value: string) => fireEvent.change(win.getByLabelText(label), { target: { value } });
+
+  it("keeps the fields usable while a setting is saved, and the next change stands on top of the one that is not stored yet", async () => {
+    const store = answers[`PUT ${PROFILE_URL}`] as (body: never) => unknown;
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    answers[`PUT ${PROFILE_URL}`] = async (body: never) => { await held; return store(body); };
+    open();
+    const win = await profileWindow();
+    const cost = await win.findByLabelText(/Cost limit/) as HTMLSelectElement;
+    cost.focus();
+    pick(win, /Cost limit/, "50");
+    await sent(`PUT ${PROFILE_URL}`);
+    expect([cost.disabled, cost.value]).toEqual([false, "50"]);
+    expect(document.activeElement).toBe(cost);
+    pick(win, /Send to review below score/, "0.7");
+    release();
+    expect((await sent(`PUT ${PROFILE_URL}`, 1)).overrides).toMatchObject({ cost_limit_usd: 50, send_below_score: 0.7 });
+    expect(await win.findByText("Changed for this theme: 2 settings differ from the profile.")).toBeTruthy();
+  });
+  it("waits with the fields while another profile is saved: what it sets comes with the answer", async () => {
+    const store = answers[`PUT ${PROFILE_URL}`] as (body: never) => unknown;
+    let release = () => {};
+    const held = new Promise<void>((done) => { release = done; });
+    answers[`PUT ${PROFILE_URL}`] = async (body: never) => { await held; return store(body); };
+    open();
+    const win = await profileWindow();
+    await win.findByLabelText("Mode");
+    pick(win, "Profile", "Quick");
+    await sent(`PUT ${PROFILE_URL}`);
+    const field = (label: RegExp | string) => win.getByLabelText(label) as HTMLSelectElement;
+    expect([field("Profile").value, field("Profile").disabled, field("Mode").disabled]).toEqual(["Quick", false, true]);
+    release();
+    await waitFor(() => expect([field("Mode").value, field("Mode").disabled]).toEqual(["cheap", false]));
+  });
+  it("shows the stored setting again when the server refuses a change", async () => {
+    answers[`PUT ${PROFILE_URL}`] = undefined;
+    open();
+    const win = await profileWindow();
+    await win.findByLabelText("Mode");
+    pick(win, /Cost limit/, "50");
+    expect(await win.findByText(/^no answer for PUT/)).toBeTruthy();
+    expect((win.getByLabelText(/Cost limit/) as HTMLSelectElement).value).toBe("25");
+  });
+  it("reads eight values to a call also after another quality was chosen and taken back", async () => {
+    const mode = (extraction_group_size: number) => ({ evidence_max_chunks: 12, extraction_group_size, confidence_review_threshold: 0.6 });
+    answers["GET /api/extraction/pipeline"] = { modes: { cheap: mode(10), normal: mode(0), max: mode(0) } };
+    open();
+    const win = await profileWindow();
+    await win.findByLabelText("Mode");
+    pick(win, "Mode", "cheap");
+    expect((await sent(`PUT ${PROFILE_URL}`)).overrides).toMatchObject({ mode: "cheap", batch_size: 10 });
+    pick(win, /^Mode/, "normal");
+    expect((await sent(`PUT ${PROFILE_URL}`, 1)).overrides).toEqual(NONE);
+  });
+  it("marks every setting that can differ, and Back to the profile leaves the keyboard on the profile", async () => {
+    const other = { mode: "cheap", passages_per_field: 3, batch_size: 5, send_below_score: 0.5, model: "m", ocr: "off", cost_limit_usd: 50, parser: "text", search: "words", reranker: "off", rerank_candidates: 10, verifier_model: "v", adjudicator_model: "a", reading: "pages", pages_per_field: 3, read_together: "all", fields_per_call: 10, second_model: true, quote_match: 0.8, tagged_first: false, vision_model: "i" };
+    expect(Object.keys(other).sort()).toEqual(Object.keys(NONE).sort());
+    stored = shown("Standard", THEME_BASE, other);
+    open();
+    const win = await profileWindow();
+    expect(await win.findByText("Changed for this theme: 21 settings differ from the profile.")).toBeTruthy();
+    fireEvent.click(win.getByRole("button", { name: "Back to the profile" }));
+    await waitFor(() => expect(win.queryByText("Changed for this theme")).toBeNull());
+    expect(document.activeElement).toBe(win.getByLabelText("Profile"));
+  });
+  it("says how the values share a call also for the reading that has its own numbers", () => {
+    const line = (over: object, app: object = {}) => profileLine({ label: "P", settings: { ...THEME_BASE, ...over }, app } as never).match(/quality, (.*?),/)?.[1];
+    expect(line({})).toBe("up to 8 values per call");
+    expect(line({ batch_size: 0 })).toBe("one value per call");
+    const app = { read_together: "groups", fields_per_call: 30 };
+    expect(line({ reading: "checked", batch_size: 0 }, app)).toBe("up to 30 values per call");
+    expect(line({ reading: "checked", fields_per_call: 10 }, app)).toBe("up to 10 values per call");
+    expect(line({ reading: "checked", read_together: "single" }, app)).toBe("one value per call");
+    expect(line({}, { ...app, reading: "checked" })).toBe("up to 30 values per call"); // the reading the app uses
   });
 });
 
@@ -175,5 +261,30 @@ describe("from the approved schema into the profile and back (AC-20)", () => {
     expect(await screen.findByRole("dialog", { name: "Extraction Profile" })).toBeTruthy();
     fireEvent.click(within(screen.getByRole("dialog", { name: "Extraction Profile" })).getByRole("button", { name: "Back to schema" }));
     expect((await within(await screen.findByRole("dialog", { name: /Schema, version 1/ })).findByRole("link", { name: "Next: Companies" })).getAttribute("href")).toBe("#/rdLab/companies/t1/1");
+  });
+  const approved = () => { answers[`GET ${T}/schema-draft`] = draftView({ schema: { ...draft, release_flag: true }, approved: { version: 1, released_by: "bo", released_at: "2026-12-30T10:00:00Z" } }); };
+  it("gives the focus back to the button of the page after a walk through both windows", async () => {
+    approved();
+    open();
+    const button = await screen.findByRole("button", { name: "Extraction Profile" });
+    button.focus();
+    fireEvent.click(button);
+    const go = async (name: string) => { const b = await screen.findByRole("button", { name }); b.focus(); fireEvent.click(b); };
+    await go("Back to schema");
+    await go("Next: Extraction Profile");
+    await screen.findByRole("button", { name: "Back to schema" });
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(button);
+  });
+  it("leads a viewer on from the schema too", async () => {
+    setMe({ user_id: "vi", display_name: "Vi", role: "viewer" } as never);
+    answers["GET /api/me"] = { user_id: "vi", display_name: "Vi", role: "viewer" };
+    approved();
+    open();
+    const win = await profileWindow();
+    fireEvent.click(win.getByRole("button", { name: "Back to schema" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Extraction Profile" }));
+    expect(await screen.findByRole("dialog", { name: "Extraction Profile" })).toBeTruthy();
   });
 });

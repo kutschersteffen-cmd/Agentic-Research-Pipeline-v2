@@ -534,5 +534,10 @@ describe("what a click saves", () => {
     fireEvent.click(win.getAllByRole("button", { name: "Close" }).at(-1)!);
     expect(await screen.findByText("Extraction Profile: Quick")).toBeTruthy();
     expect(window.location.hash).toBe("#/rdLab/search/t1/1/search");
+    answers[`GET ${T}/schema-draft`] = { schema: { schema_id: "s", version: 1, name: "S", description: "", release_flag: true, fields: [] }, choice_version: 1, approved: { version: 1, released_by: "bo", released_at: "2026-12-30T10:00:00Z" }, source: "graph", copied_from: null, preset: "recommended", groups: [], own: {}, other: [] };
+    fireEvent.click(screen.getByRole("button", { name: "Change the Extraction Profile" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back to schema" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next: Extraction Profile" })); // the way forward is there on Search too
+    expect(await screen.findByRole("dialog", { name: "Extraction Profile" })).toBeTruthy();
   });
 });

@@ -92,7 +92,7 @@ export function SearchTab({ theme }: TabProps) {
           values={values.data} profile={profile.data} onChange={save} onStart={(ids, limit) => start.mutate({ ids, limit })} onApply={() => apply.mutate()} onClose={() => setDialog(null)} />
       )}
       {dialog === "words" && <WordsWindow theme={theme} onClose={() => setDialog(null)} />}
-      {dialog === "schema" && <SchemaWindow theme={theme} onClose={() => setDialog(null)} onApproved={() => setDialog(null)} />}
+      {dialog === "schema" && <SchemaWindow theme={theme} onClose={() => setDialog(null)} onApproved={() => setDialog(null)} onProfile={() => setDialog("profile")} />}
       {dialog === "profile" && <ProfileWindow theme={theme} onClose={() => setDialog(null)} onSchema={() => setDialog("schema")} />}
     </StepPage>
   );

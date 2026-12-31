@@ -123,13 +123,14 @@ export function DraftWindow({ theme, onClose, onApproved, onProfile }: { theme: 
   const head = data?.schema.release_flag ? `Schema, version ${data.schema.version}` : "Draft Schema";
   const workbench = data && <a className="button-link secondary" href={schemaHref(data.schema.schema_id!)}>Open in Schema Workbench</a>;
   const released = data?.schema.release_flag === true;
+  const wayOn = onProfile && released; // also for a viewer, who changes nothing
   const activities = data?.groups[0]?.activities.length ?? 0;
   const values = data?.schema.fields?.length ?? 0;
   const fromSchema = data?.source === "schema";
 
   return (
-    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || !canEdit || (released && !status && !onProfile) ? undefined : <Foot
-      next={onProfile && released ? { onProfile, companies: companiesHref(ref) } : undefined} status={status} released={released} approver={me?.role === "approver"} busy={approve.isPending} back={data.approved && !released ? data.approved.version : null}
+    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || (!wayOn && (!canEdit || (released && !status))) ? undefined : <Foot
+      next={wayOn ? { onProfile, companies: companiesHref(ref) } : undefined} status={status} released={released} approver={me?.role === "approver"} busy={approve.isPending} back={data.approved && !released ? data.approved.version : null}
       onApprove={approveNow} onBack={() => setAsking(true)} onAgain={() => { setStatus(null); void qc.invalidateQueries({ queryKey: draftKey(ref) }); }} />}>
       {draft.isPending && <Loading />}
       {draft.error && <p className="tb-failure" role="alert">{errorDetail(draft.error)}</p>}

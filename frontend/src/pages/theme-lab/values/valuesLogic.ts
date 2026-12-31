@@ -55,10 +55,11 @@ export function readWith(view: Pick<ThemeValues, "profiles" | "read_at">): strin
 }
 
 /** The question before everything is read again: it says how many companies, what the last reading cost and what is lost. */
-export function againText(view: Pick<ThemeValues, "rows" | "cost_usd">): string {
+export function againText(view: Pick<ThemeValues, "rows" | "cost_usd" | "done">): string {
   const companies = new Set(view.rows.map((r) => r.company_id)).size;
   const decisions = view.rows.filter((r) => r.decision != null).length;
-  const cost = view.cost_usd != null ? ` That costs about as much as the last reading: ${view.cost_usd.toFixed(2)} USD.` : "";
+  const some = !!view.done && view.done < companies; // the last reading read only what was missing then
+  const cost = view.cost_usd == null ? "" : some ? ` That costs about ${((view.cost_usd / view.done!) * companies).toFixed(2)} USD, going by the last reading of ${view.done}.` : ` That costs about as much as the last reading: ${view.cost_usd.toFixed(2)} USD.`;
   const lost = decisions > 0 ? ` ${decisions.toLocaleString("en-US")} ${decisions === 1 ? "decision" : "decisions"} on values ${decisions === 1 ? "is" : "are"} lost and ${decisions === 1 ? "has" : "have"} to be made again.` : "";
   return `The values of ${companies.toLocaleString("en-US")} ${companies === 1 ? "company is" : "companies are"} read again.${cost}${lost}`;
 }

@@ -102,6 +102,18 @@ def test_every_value_is_read_again_on_request_and_a_stopped_reading_leaves_the_o
     assert sorted(c for c, _ in reader.asked) == list("ABCDEF") and base.view(six)["old_rows"] == 0
 
 
+def test_reading_everything_again_stops_at_the_limit_of_the_profile_unless_one_is_named(six, reader):
+    base.reported(six, base.theme_run(six), "doc-")
+    base.execute(six, (base.start(six), base.values_run(six))[1])
+    assert base.view(six)["cost_limit_usd"] is None  # only the missing values, started without a limit
+    put(six, "Standard", cost_limit_usd=7)
+    base.start(six, again=True)
+    assert base.view(six)["cost_limit_usd"] == 7
+    base.execute(six, base.values_run(six))
+    base.start(six, again=True, cost_limit_usd=3)
+    assert base.view(six)["cost_limit_usd"] == 3
+
+
 def test_a_profile_that_was_deleted_or_no_longer_fits_gives_the_default_with_the_reason(six):  # AC-9, AC-14
     quick(six)
     put(six, "Quick")

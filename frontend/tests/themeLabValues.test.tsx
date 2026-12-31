@@ -460,6 +460,34 @@ describe("the Extraction Profile on Search and Run (spec theme-lab-extraction-pr
     fireEvent.click(question.getByRole("button", { name: "Read all again" }));
     expect(await sent(`POST ${T}/values/run`)).toEqual({ cost_limit_usd: null, again: true });
   });
+  const changed = (over: object = {}) => view([row("A", "A", "f_cap"), row("B", "B", "f_cap")], { profiles: ["Standard"], profile_changed: true, read_at: "2026-12-31T08:00:00Z", ...over } as never);
+  const finished = { state: "finished", done: 2, total: 2, cost_usd: 1.2 } as never;
+  it("names the limit of the profile in the question, and says why the server does not read again", async () => {
+    answers[`GET ${T}/extraction-profile`] = { ...(profile as object), settings: { cost_limit_usd: 25 } };
+    answers[`GET ${T}/values`] = changed();
+    answers[`POST ${T}/values/run`] = undefined;
+    shell(<ValuesRun theme={ref} line={finished} editable />);
+    fireEvent.click(await screen.findByRole("button", { name: "Read all again" }));
+    const question = within(await screen.findByRole("alertdialog", { name: "Read all again?" }));
+    expect(await question.findByText("It stops at 25 USD, the limit of the profile.")).toBeTruthy();
+    fireEvent.click(question.getByRole("button", { name: "Read all again" }));
+    expect(await screen.findByText(/^no answer for POST/)).toBeTruthy();
+  });
+  it("works the cost out per company when the last reading read only some of them", () => {
+    expect(againText(changed({ done: 1, cost_usd: 1.2 }))).toBe("The values of 2 companies are read again. That costs about 2.40 USD, going by the last reading of 1.");
+  });
+  it("starts the cost limit of a reading by hand with the one of the profile, and an emptied field means none", async () => {
+    answers[`GET ${T}/extraction-profile`] = { ...(profile as object), settings: { cost_limit_usd: 25 } };
+    answers[`GET ${T}/values`] = view([], { state: "not_started", missing: 2, done: null, total: null });
+    shell(<ValuesRun theme={ref} line={{ state: "not_started", done: null, total: null, cost_usd: null } as never} editable />);
+    fireEvent.click(await screen.findByRole("button", { name: "Read the values" }));
+    await waitFor(() => expect((screen.getByLabelText("Cost limit in USD") as HTMLInputElement).value).toBe("25"));
+    fireEvent.change(screen.getByLabelText("Cost limit in USD"), { target: { value: "" } });
+    expect(screen.getByText("No limit.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Cost limit in USD"), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "Read the values" }));
+    expect(await sent(`POST ${T}/values/run`)).toEqual({ cost_limit_usd: 7 });
+  });
   it("says how many companies still have the values from before after a stop, and offers nothing while it is read", async () => {
     answers[`GET ${T}/values`] = view([row("A", "A", "f_cap"), row("B", "B", "f_cap")], { state: "stopped", old_rows: 1, profile_changed: true } as never);
     shell(<ValuesRun theme={ref} line={{ state: "stopped", done: 1, total: 2, cost_usd: 0.3 } as never} editable />);
