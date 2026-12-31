@@ -111,7 +111,7 @@
 .wg-edit .wg-field textarea { margin: 0; padding: 8px 10px; font: 400 var(--text-control)/1.4 var(--font-sans); resize: vertical; }
 /* A table in the right panel: names wrap, so that every column is in sight. */
 .wg-edit .pf-scroll { overflow: auto; max-height: 296px; }
-.wg-edit .pf-scroll thead th { position: sticky; top: 0; background: var(--arp-rail); }
+.wg-edit .pf-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-rail); }
 .wg-edit .pf-figures { font-size: 13px; }
 .wg-edit .pf-figures :is(th, td) { padding: 6px; }
 .wg-edit .pf-figures :is(th, td:first-child) { min-width: 0; white-space: normal; }

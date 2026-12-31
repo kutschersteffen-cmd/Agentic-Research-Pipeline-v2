@@ -1,5 +1,5 @@
 /* Things to press are at least 24px high on a laptop (spec ten-small-ux-findings, slice 4): a link or text button that stands alone in a cell, a row or a
-   line, and the picks that open a row. Text size and place stay; the row is 40px, so it does not grow. A link inside a sentence is not meant, so only a link alone in a table cell is widened.
+   line, and the picks that open a row. Text size and place stay; the row is 40px, so it does not grow.
    `#main#main` outranks the pages' own `height: auto; min-height: 0` for these picks. */
 @media (min-width: 700px) {
   #main#main :is(td, th) > :is(a, .link-button):only-child:not(.button-link, .btn-ghost, .wg-button, .st-ghost),
@@ -9,6 +9,17 @@
   /* The 24px link would make the row 7px taller, so its cell gives up that much padding. */
   #main#main :is(td, th):has(> :is(a, .link-button):only-child:not(.button-link, .btn-ghost, .wg-button, .st-ghost)) { padding-block: 5px; }
   #main#main summary { min-height: 24px; }
+
+  /* Every other text link (spec recheck-findings, slice 2): the padding makes the area higher and the equal negative margin gives the room back, so no text
+     moves. A text of 17px gets 24. Links that look like a button or a tab have a class or stand in .tabs or a nav; a link button counts where its page or
+     its container takes the padding away. */
+  :is(#main#main, .ctx-panel.ctx-panel.ctx-panel) :is(
+    :is(:not(nav, .tabs), .pxu-lists) > a:not([class]), .ti-company, .tb-condition, .ibx-foot > .ibx-open, .tb-history > summary,
+    :is(.wb-page, .tb-page, .swb-note, .swb-line, .swb-gaps, .swb-ready-head, .ibx-undo, .ibx-collect, .error-text, .citation-list) .link-button,
+    :is(p, td, dt, dd, h2, .row-actions) > .link-button
+  ):not(:is(td, th) > :only-child, .fs-look > *, .run-cell, .dk-fact-card > a) { position: relative; padding-block: 3.5px; margin-block: -3.5px; }
+  /* This line cuts a long text, and would cut the area of its link as well. */
+  #main .page-what:has(> a) { overflow: clip; overflow-clip-margin: 4px; }
 }
 
 /* A scroll area reached with Tab: the ring lies inside, so no side of it is cut off by the box around it. */

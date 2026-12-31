@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { CompanyCell } from "../components/ui/CompanyLogo";
 import { api } from "../api/client";
 import { MoreMenu } from "../components/argus/MoreMenu";
+import { RunGone } from "../components/argus/RunGone";
 import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { QuietRun } from "../components/QuietRun";
@@ -16,6 +17,7 @@ import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useStopRun } from "../lib/useStopRun";
+import { isRunGone } from "../lib/apiError";
 import { reviewHref } from "../lib/argusFlow";
 import { distinctionText, needsReview, objectRows, objectTypes, shownValue } from "../lib/objectFacts";
 import { fieldItemKey } from "../lib/reviewKeys";
@@ -264,7 +266,9 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       }, log] : [log],
     };
   }, [runId, live, pickedField, pickedDated, pickedRecord, fullRecord, progress.data, fields]);
-  useContextSelection(selection);
+  const gone = isRunGone(progress.error); // the list of results answers 200 for an unknown run
+  useContextSelection(gone ? null : selection);
+  if (gone) return <section className="scr run-page"><ScreenHead title="Results" /><RunGone /></section>;
 
   const allFields = (
     <>
