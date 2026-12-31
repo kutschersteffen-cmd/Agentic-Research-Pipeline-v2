@@ -184,7 +184,7 @@ Below stands "Clear results. You approve these too, a whole group at a time.": "
 
 **Changes since last quarter** is the page of slice 2 of `theme-lab-quarterly-review` as a tab, with its words, its form, its rows and rules, without the head's four buttons of the approval and without its switch to "Delivery". Its button "Go to Companies" is "Go to Search". It has a number for the undecided changes. Without any approved list of the theme it says "There is no approved list to compare with yet. It starts with the second delivery."
 
-**Delivery** says "You submit the list, a second person approves it, then you export it. After that the list, its reasons and the settings are frozen." It holds, with today's rules and texts: "Submit list" (`ratings-submit`), "Take back", "Send back", "Hold to approve list", the export "Public" / "Internal", "Save or send", "Send to project Themes". "Submit list" is off while something is open, with one line for each: "7 points to review", "745 clear results to approve", "3 changes to decide", each with its link. The table of quarters has Quarter, Delivery, Status, Companies: one row per review, newest first; without a review one row "This list". "See list" opens the theme list of that row: Company, Status (only for a review), Exposure, Link, Reason. A list before its approval says "Preview. You can export it after the list is approved."
+**Delivery** says "You submit the list, a second person approves it, then you export it. After that the list, its reasons and the settings are frozen." It holds, with today's rules and texts: "Submit list" (`ratings-submit`), "Take back", "Send back", "Hold to approve list", the export "Public" / "Internal", "Save or send", "Send to project Themes". "Submit list" is off while something is open, with one line for each: "7 points to review", "745 clear results to approve", "3 changes to decide", each with its link. The table of quarters has Quarter, Delivery, Status, Companies: one row per review, newest first; without a review one row "This list". The list approved before the first review stays as the last row: "First list", Delivery "–", "Approved" with its date, its number of companies, and "See list" with its members. "See list" opens the theme list of that row: Company, Status (only for a review), Exposure, Link, Reason. A list before its approval says "Preview. You can export it after the list is approved."
 
 `theme-lab-quarterly-review` says "Results" and "Companies" for places that are now Result and Search. After an approved review "Start run" and "Apply filters" are off as it says, with a link to the tab Changes.
 
@@ -208,7 +208,7 @@ Below stands "Clear results. You approve these too, a whole group at a time.": "
 - Slice 2: AC-35, AC-36, AC-37, AC-38, AC-39, AC-40, AC-41, AC-42, AC-43, AC-44, AC-45, AC-46, AC-47, AC-48, AC-49, AC-50, AC-51, AC-52
 - Slice 3: AC-53, AC-54, AC-55, AC-56, AC-57, AC-58, AC-59, AC-60, AC-61, AC-62, AC-63, AC-64, AC-65, AC-66, AC-67, AC-68, AC-69, AC-70, AC-71, AC-72, AC-73, AC-74, AC-75, AC-76, AC-77, AC-78, AC-79, AC-80, AC-81, AC-82, AC-83, AC-84, AC-133, AC-134, AC-135, AC-136
 - Slice 4: AC-85, AC-86, AC-87, AC-88, AC-89, AC-90, AC-91, AC-92, AC-93, AC-94, AC-95, AC-96, AC-97, AC-98, AC-99, AC-100, AC-101, AC-102, AC-103, AC-104, AC-105, AC-106, AC-107, AC-108, AC-109, AC-110, AC-111, AC-112
-- Slice 5: AC-113, AC-114, AC-115, AC-116, AC-117, AC-118, AC-119, AC-120, AC-121, AC-122, AC-123, AC-124, AC-125, AC-126, AC-127, AC-128, AC-129, AC-130, AC-131, AC-132
+- Slice 5: AC-113, AC-114, AC-115, AC-116, AC-117, AC-118, AC-119, AC-120, AC-121, AC-122, AC-123, AC-124, AC-125, AC-126, AC-127, AC-128, AC-129, AC-130, AC-131, AC-132, AC-137
 
 ## Acceptance
 
@@ -357,5 +357,6 @@ The examples in the rows:
 | AC-134 | A finished run and reduced motion set in the system | the tab Run is open | all five stages with their numbers are there at once, "Show it again" is not there | holdout |
 | AC-135 | A finished run, no reduced motion | the tab Run is open and the movement has ended, then "Show it again" is clicked | the five stages end with the same numbers as before the click | holdout |
 | AC-136 | A run of the demo data, started from the tab Search | the tab Run is watched at 390 and 1440 px, in dark and light | the dots move from left to right stage by stage, those that drop out stay grey in their stage, the page does not jump and the table below stays usable while the dots move | evaluator |
+| AC-137 | A list with 4 members approved on 12 October 2026, then the review "Q1 2027" was started | the tab Delivery is open, "See list" of the last row is clicked | the table has the rows "Q1 2027" and "First list"; the second reads "Approved 12 Oct 2026" and 4; its list has the 4 members | holdout |
 
 Must not change: a run with stored settings of before asks the same models with the same passages (AC-10); every function of the list "What must stay" (AC-50).

@@ -50,7 +50,7 @@ def segment_names(session: Session, ids: Collection[UUID]) -> dict[UUID, list[st
     """Per registry company the names of its reported segments and product lines, as the ledger's `segment_axes` shows them
     without the axis `geography`: its own segments stand in for the provider's segments, the provider's other axes stay."""
     names = _own_segments(session, ids)
-    for company, points in strata_points(session, list(ids)).items():
+    for company, points in strata_points(session, list(ids), ("revenue",)).items():
         parts: list[Point] = revenue_parts(points)
         newest = max((p.period_end for p in parts), default=None)
         for p in parts:
