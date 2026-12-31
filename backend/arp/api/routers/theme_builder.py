@@ -1146,10 +1146,11 @@ def approve_clear_results(body: ClearIn, t: ThemeBench = Depends(theme_bench)) -
 
 
 def _approve_values(t: ThemeBench, pairs: list[tuple[str, str]], approved: bool, key: str, guard: Callable[[], None]) -> None:
-    """Approves clear values for the row they were read as; a value that needs a decision or was read again since is 422."""
+    """Approves clear values for the row they were read as, as a decision like any other; taking it back removes it. 422 for a value that was read again since."""
     view, _ = t.b.live_values(t.taxonomy)
-    clear_rows = {(r.company_id, r.field_id) for r in view.rows if r.status == "clear" and r.decision is None}
-    if any(p not in clear_rows for p in pairs):
+    waiting = {(r.company_id, r.field_id) for r in view.rows if r.status == "clear" and r.decision is None}
+    approved_now = {(r.company_id, r.field_id) for r in view.rows if r.approved_by is not None}
+    if any(p not in (waiting if approved else approved_now) for p in pairs):
         raise GovernanceError("The results have changed. Look at them again.", 422)
     stored = values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id))
     at, by = now_iso(), t.b.user.name
@@ -1157,8 +1158,9 @@ def _approve_values(t: ThemeBench, pairs: list[tuple[str, str]], approved: bool,
     def edit(doc: ValueDoc) -> None:
         for company_id, field_id in pairs:
             if approved:
-                doc.approvals[values_decisions.pair(company_id, field_id)] = values_decisions.ValueApproval(read_at=stored.rows[(company_id, field_id)].read_at, by=by, at=at)
+                doc.decisions[values_decisions.pair(company_id, field_id)] = values_decisions.StoredDecision(
+                    state="approved", by=by, at=at, read_at=stored.rows[(company_id, field_id)].read_at)
             else:
-                doc.approvals.pop(values_decisions.pair(company_id, field_id), None)
+                doc.decisions.pop(values_decisions.pair(company_id, field_id), None)
 
     ValueStore(t.b.dsn).change(key, edit, guard)

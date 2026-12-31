@@ -29,15 +29,8 @@ class StoredDecision(BaseModel):
     read_at: str  # the row the person saw
 
 
-class ValueApproval(BaseModel):
-    read_at: str
-    by: str
-    at: str
-
-
 class ValueDoc(BaseModel):
     decisions: dict[str, StoredDecision] = Field(default_factory=dict)  # by `pair`
-    approvals: dict[str, ValueApproval] = Field(default_factory=dict)  # of clear values, by `pair`
 
 
 def pair(company_id: str, field_id: str) -> str:
@@ -46,11 +39,6 @@ def pair(company_id: str, field_id: str) -> str:
 
 def decision_for(doc: ValueDoc, company_id: str, field_id: str, read_at: str) -> StoredDecision | None:
     found = doc.decisions.get(pair(company_id, field_id))
-    return found if found is not None and found.read_at == read_at else None
-
-
-def approval_for(doc: ValueDoc, company_id: str, field_id: str, read_at: str) -> ValueApproval | None:
-    found = doc.approvals.get(pair(company_id, field_id))
     return found if found is not None and found.read_at == read_at else None
 
 

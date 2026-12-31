@@ -69,12 +69,12 @@ def company_open(rows: Iterable[CompanyRating], approvals: clear.ClearDoc, decid
 
 
 def clear_values(view: ThemeValuesView) -> clear.ClearValuesGroup:
-    """Every clear value nobody decided, with its approval if it has one."""
+    """Every clear value nobody decided or approved, with its approval if it has one."""
     names = {f.field_id: f.name for f in view.fields}
     return clear.ClearValuesGroup(items=[
         clear.ClearValue(company_id=r.company_id, name=r.name, field_id=r.field_id, field=names.get(r.field_id, r.field_id), value=r.value, unit=r.unit,
                          approved_by=r.approved_by, approved_at=r.approved_at)
-        for r in view.rows if r.status == "clear" and r.decision is None])
+        for r in view.rows if r.status == "clear" and (r.decision is None or r.approved_by is not None)])
 
 
 def values_csv(view: ThemeValuesView) -> str:

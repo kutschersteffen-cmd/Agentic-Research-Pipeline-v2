@@ -140,9 +140,13 @@ def test_the_clear_values_are_a_group_of_their_own_and_an_approval_counts_for_th
     after = {g["group"]: g for g in read.call("PUT", f"{at(read.state)}/clear", {"values": [one], "approved": True})}
     assert next(i for i in after["values"]["items"] if [i["company_id"], i["field_id"]] == one)["approved_by"] == "Ana"
     assert read.call("PUT", f"{at(read.state)}/clear", {"values": [["A", field_of(read, "capacity")]], "approved": True}, 422)["detail"] == "The results have changed. Look at them again."
-    approval = values_decisions.ValueApproval(read_at="before", by="Ana", at="now")
-    doc = values_decisions.ValueDoc(approvals={values_decisions.pair("A", "f"): approval})
-    assert values_decisions.approval_for(doc, "A", "f", "before") is approval and values_decisions.approval_for(doc, "A", "f", "after") is None
+    shown = next(r for r in view(read)["rows"] if [r["company_id"], r["field_id"]] == one)
+    assert (shown["decision"]["state"], shown["decision"]["by"], shown["approved_by"]) == ("approved", "Ana", "Ana") and shown["decision"]["at"]  # the group is a decision like the others
+    undone = {g["group"]: g for g in read.call("PUT", f"{at(read.state)}/clear", {"values": [one], "approved": False})}
+    assert next(i for i in undone["values"]["items"] if [i["company_id"], i["field_id"]] == one)["approved_by"] is None
+    assert next(r for r in view(read)["rows"] if [r["company_id"], r["field_id"]] == one)["decision"] is None
+    doc = values_decisions.ValueDoc(decisions={values_decisions.pair("A", "f"): values_decisions.StoredDecision(state="approved", by="Ana", at="now", read_at="before")})
+    assert values_decisions.decision_for(doc, "A", "f", "before") is not None and values_decisions.decision_for(doc, "A", "f", "after") is None
 
 
 def test_the_list_is_submitted_only_when_every_value_is_decided_and_every_clear_value_approved(read):  # AC-38, AC-40

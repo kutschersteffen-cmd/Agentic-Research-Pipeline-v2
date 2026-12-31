@@ -231,8 +231,8 @@ def counting_rows(view: ThemeValuesView) -> dict[tuple[str, str | None], dict[st
 
 
 def value_open(row: ThemeValueRow) -> bool:
-    """A doubtful value nobody decided, or a clear one nobody decided or approved."""
-    return row.decision is None and (row.status == "doubtful" or (row.status == "clear" and row.approved_by is None))
+    """A doubtful or clear value nobody decided (approving a clear one is a decision)."""
+    return row.decision is None and row.status in ("doubtful", "clear")
 
 
 def classify(

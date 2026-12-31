@@ -21,7 +21,7 @@ from arp.domains.rd_lab.theme_builder.values import (
     owner_of,
     values_runs,
 )
-from arp.domains.rd_lab.theme_builder.values_decisions import ValueDoc, approval_for, decision_for
+from arp.domains.rd_lab.theme_builder.values_decisions import ValueDoc, decision_for
 from arp.job_runtime.job_manager import COST_STOP
 from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema, ValueState
@@ -126,7 +126,7 @@ def _row(rating: CompanyRating, value: StoredValue, judged: tuple[Status, list[s
         status, reasons, shown, text = "clear", [], decided.value, str(decided.value)
     elif status in ("not_stated", "error"):
         shown = None
-    approval = approval_for(doc, company_id, value.field_id, value.read_at) if status == "clear" and decided is None else None
+    approval = decided if status == "clear" and decided is not None and decided.state == "approved" else None  # the group "Approve all" is a decision like the others
     blank = status in ("not_stated", "error")
     return ThemeValueRow(
         company_id=company_id, name=rating.name, field_id=value.field_id, status=status, value=None if blank else shown, text=None if blank else text,
