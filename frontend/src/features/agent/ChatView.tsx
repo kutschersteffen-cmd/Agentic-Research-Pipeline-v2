@@ -359,7 +359,7 @@ export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /*
               })}
             </>
           ) : (
-            <Unanswered text={error!.stopped ? error!.text : `${sentence(error!.text)} Nothing was saved. Try again to send your question once more.`} stopped={error!.stopped === true} onRetry={actions.canAsk ? () => actions.onRetry(error!.question) : undefined} />
+            <Unanswered text={error!.stopped ? error!.text : `${sentence(error!.text)} Nothing was saved.${/try again/i.test(error!.text) ? "" : " Try again to send your question once more."}`} stopped={error!.stopped === true} onRetry={actions.canAsk ? () => actions.onRetry(error!.question) : undefined} />
           )}
         </article>
       )}

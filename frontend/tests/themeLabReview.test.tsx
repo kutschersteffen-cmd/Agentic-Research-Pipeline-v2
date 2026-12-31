@@ -208,7 +208,9 @@ describe("Review", () => {
     show(theme(1, 1));
     expect(await screen.findByText("Clear results")).toBeTruthy();
     expect(screen.queryByText(/Read, no link to the theme/)).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Approve all 1" }));
+    const approveAll = await screen.findByRole("button", { name: "Approve all 1" });
+    expect(approveAll.classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32: only Next: Result is blue
+    fireEvent.click(approveAll);
     expect(await sent(`PUT ${T}/clear`)).toEqual({ company_ids: ["NEL"], approved: true });
     expect(screen.getByText(/Approved by ana at/)).toBeTruthy();
     expect(screen.getByText("2 companies have no report. They are not part of the list.")).toBeTruthy();
@@ -219,6 +221,7 @@ describe("Review", () => {
     show(theme(2, 0));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Select Green Hydrogen Systems" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Sungrow" }));
+    expect(screen.getByRole("button", { name: "Approve 2" }).classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32
     fireEvent.click(screen.getByRole("button", { name: "Approve 2" }));
     await sent(`POST ${T}/companies/GHS/assignment`);
     expect(await screen.findByText("1 has no level and stays open.")).toBeTruthy();
@@ -243,6 +246,7 @@ describe("Review", () => {
     show(theme(0, 0));
     expect(await screen.findByRole("heading", { name: "Nothing left to review" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Next: Result" }).getAttribute("href")).toBe("#/rdLab/search/t1/1/result");
+    expect(screen.getByRole("link", { name: "Next: Result" }).classList.contains("secondary")).toBe(false);
     const table = screen.getByRole("table", { name: "What you decided" });
     expect(within(table).getAllByRole("cell").map((c) => c.textContent)).toEqual(["1", "0", "0"]);
   });

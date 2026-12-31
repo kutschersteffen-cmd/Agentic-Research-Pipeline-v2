@@ -101,6 +101,14 @@ it("brings a card from behind to the front, with the focus and its card in the c
   expect(box.scrollTop).toBe(700 + 180 + 16 - 300);
 });
 
+it("keeps the technical id on the front card of the holder, not on the cards of the crate (ten-small-ux-findings AC-77)", async () => {
+  await open();
+  expect(front().textContent).toContain("sch_a");
+  expect(crate().map((c) => c.textContent).some((t) => t!.includes("sch_"))).toBe(false);
+  find("sch_c");
+  expect(crate().map((c) => c.querySelector("strong")!.textContent)).toEqual(["Gamma"]); // the search still finds it by its id
+});
+
 it("searches names and technical ids; the numbers on the chips stay", async () => { // AC-13, AC-14, AC-15
   await open();
   const chips = () => within(screen.getByRole("group", { name: "Group" })).getAllByRole("button").map((b) => b.textContent);

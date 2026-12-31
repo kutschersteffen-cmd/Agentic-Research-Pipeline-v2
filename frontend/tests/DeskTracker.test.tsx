@@ -83,6 +83,9 @@ describe("Outlook & Tracker", () => {
     expect(await screen.findByText("No meetings yet")).toBeTruthy();
     expect(screen.getAllByText("Not connected").length).toBe(2);
     expect(within(screen.getByRole("region", { name: "Reminders" })).getByText("Off")).toBeTruthy();
+    // ten-small-ux-findings AC-32: Log a contact is the blue one
+    expect(screen.getByRole("link", { name: "Turn on in Settings" }).classList.contains("secondary")).toBe(true);
+    expect(screen.getByRole("link", { name: "Log a contact" }).classList.contains("secondary")).toBe(false);
     const fold = screen.getByText("For the administrator").closest("details")!;
     expect(fold.open).toBe(false);
     fireEvent.click(fold.querySelector("summary")!);

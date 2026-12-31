@@ -150,7 +150,7 @@ export function identifierList(r: FlowRow): string[] {
 export function continueFilesLabel(files: Pick<FlowFile, "company_id" | "state">[]): { text: string; disabled: boolean } {
   const kept = files.filter((f) => f.state === "kept");
   const m = new Set(kept.map((f) => f.company_id)).size;
-  return { text: `Continue with ${kept.length} ${kept.length === 1 ? "file" : "files"} for ${m} ${m === 1 ? "company" : "companies"}`, disabled: kept.length === 0 };
+  return { text: kept.length === 0 ? "No file kept yet" : `Continue with ${kept.length} ${kept.length === 1 ? "file" : "files"} for ${m} ${m === 1 ? "company" : "companies"}`, disabled: kept.length === 0 };
 }
 
 export const previousYear = (today: Date) => today.getFullYear() - 1;

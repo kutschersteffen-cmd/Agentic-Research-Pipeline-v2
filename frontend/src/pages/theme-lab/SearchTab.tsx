@@ -84,7 +84,7 @@ export function SearchTab({ theme }: TabProps) {
                 list={choose.isPending && picking ? { ...list.data, search: picking } : list.data} scope={scope} numbers={numbersOf(list.data, coverage.data)} coverage={coverage.data} counted={!!coverage.data} plan={plan.data} lastRun={runs.data?.[0]} disabled={disabled} noSearchWord={noSearchWord}
                 movedTo={movedFrom !== null && movedFrom !== list.data.search ? list.data.search : null} values={values.data}
                 onChoose={choosePreset} onChange={settle} onWords={() => setDialog("words")} onSchema={() => setDialog("schema")} profile={profile.data} onProfile={() => setDialog("profile")} />
-            : <Note action={<a className="button-link" href={companiesHref(ref)}>Go to Companies</a>}>Choose an index or portfolio to see its companies.</Note>}
+            : <Note action={<a className="button-link secondary" href={companiesHref(ref)}>Go to Companies</a>}>Choose an index or portfolio to see its companies.</Note>}
         </>
       )}
       {list.isPending && <Loading />}

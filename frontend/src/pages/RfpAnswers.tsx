@@ -176,7 +176,7 @@ function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => voi
           <input ref={input} type="file" accept=".docx,.xlsx" hidden aria-label="Investor's questionnaire" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           {file === null ? (
             <>
-              <button type="button" className="ag-btn" onClick={() => input.current?.click()}><Icon name="Upload" />Upload a questionnaire</button>
+              <button type="button" className="ag-btn secondary" onClick={() => input.current?.click()}><Icon name="Upload" />Upload a questionnaire</button>
               <p>Excel or Word. ARP finds the questions and drafts the answers.</p>
             </>
           ) : (

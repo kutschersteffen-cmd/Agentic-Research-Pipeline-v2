@@ -401,6 +401,14 @@ describe("the Holdings", () => {
     expect(typed.POST.mock.calls[0][1].body.company_ids).toContain("u1");
   });
 
+  it("has no button with a zero when the filters leave no company (ten-small-ux-findings AC-40)", async () => {
+    positions.P1 = { data: { ...P1, positions: P1.positions.filter((p: { key: string }) => p.key === "cash") } };
+    await holdings();
+    const send = screen.getByRole("button", { name: "Send companies to …" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Send 0/ })).toBeNull();
+  });
+
   it("send the companies that the filters show (AC-54)", async () => {
     await holdings();
     expect(screen.getByRole("button", { name: "Send 2 companies to …" })).toBeTruthy(); // cash is no company

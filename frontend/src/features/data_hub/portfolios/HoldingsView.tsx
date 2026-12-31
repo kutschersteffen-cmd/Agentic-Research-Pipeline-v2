@@ -99,7 +99,7 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
           <button type="button" onClick={() => onChange({ ...holdings, shown: holdings.shown + MORE_ROWS })}>{`Show ${Math.min(MORE_ROWS, left)} more`}</button>
         )}
         <button type="button" onClick={onColumns}>Columns and views</button>
-        <button type="button" disabled={sendable(rows).length === 0} onClick={onSend}>{`Send ${formatCount(sendable(rows).length)} ${sendable(rows).length === 1 ? "company" : "companies"} to …`}</button>
+        <button type="button" disabled={sendable(rows).length === 0} onClick={onSend}>{sendable(rows).length === 0 ? "Send companies to …" : `Send ${formatCount(sendable(rows).length)} ${sendable(rows).length === 1 ? "company" : "companies"} to …`}</button>
       </div>
       {editing && (
         <SidePanel title="Edit widget" tab="Widget" onClose={() => onEdit(false)}>

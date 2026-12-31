@@ -459,6 +459,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Group:** the commands at the right of a page's bar, in the head of a widget and of a voting rule stand together: no gap, one line between two, corners only at the ends. On a phone, where they wrap, the page bar's keep their gaps.
 - **Focus:** the 3px ring (see Signal and status).
 - **In tables:** per-row actions are compact outlined buttons (28px, the same text), never a column of solid primaries.
+- **One blue button per view:** in the `main` of a view only the button for the step that goes on has the `--arp-btn` fill; the others stay in place with their text and are outlined (`secondary`). A window and the right panel count for themselves. A button that would read "Add 0 companies" reads "Add companies" and is disabled.
 - **Disabled:** the control in its own colours at 50% opacity, for buttons and fields alike.
 
 ### Chips and Badges

@@ -495,7 +495,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                 <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: false }))}>Change companies</button>
               ) : (
                 <button
-                  type="button"
+                  type="button" className="secondary"
                   disabled={working || n === 0 || editing !== null} aria-busy={working}
                   onClick={async () => {
                     if (await act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: true }))) documentsHead.current?.focus();

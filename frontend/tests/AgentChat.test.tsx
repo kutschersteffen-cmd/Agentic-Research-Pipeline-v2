@@ -172,6 +172,16 @@ describe("asking on Agent ARP", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
+  // Spec ten-small-ux-findings, slice 3 (AC-48)
+  it("says Try again once when the model service has reached its limit", async () => {
+    render(<AgentScreen />);
+    await ask();
+    await act(async () => { stream.push(sse("error", { detail: "The model service has reached its limit. Try again later." })); stream.end(); });
+    const chat = await screen.findByText("The model service has reached its limit. Try again later. Nothing was saved.");
+    expect(chat.closest("article")?.textContent).not.toContain("once more");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
   it("has no Technical detail without a text of the error", async () => {
     render(<AgentScreen />);
     await ask();

@@ -199,7 +199,7 @@ export function SectorWorkbench({ sector }: { sector: string }) {
           <div className="card ti-card">
             <h2>Benchmark detail</h2>
             <h3>Redlines</h3>
-            {p.redlines.length ? <ul>{p.redlines.map((r) => <li key={r.id}>{r.label} <span className="mono muted">{r.fact}</span></li>)}</ul> : <p className="muted">None.</p>}
+            {p.redlines.length ? <ul>{p.redlines.map((r) => <li key={r.id}>{r.label}</li>)}</ul> : <p className="muted">None.</p>}
             <h3>R&amp;D tests</h3>
             {p.rd_tests.length ? <ul>{p.rd_tests.map((t) => <li key={t.id}>{t.label} <span className="mono">{t.value}%</span></li>)}</ul> : <p className="muted">None.</p>}
             <h3>Delivery KPIs</h3>
