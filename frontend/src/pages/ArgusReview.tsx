@@ -33,6 +33,8 @@ import { alsoWaiting } from "../lib/workspaceCard";
 import type { FlowAssist, Project, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { NO_ANSWER } from "../lib/saveError";
+import { isUnanswered } from "../lib/storing";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 /** The unit a correction is typed in; a yes/no answer or a text has none, whatever the extractor left there. */
@@ -60,8 +62,6 @@ const lastLine = (last: Last | null, undoing: boolean, onUndo: () => void) => la
 interface Takeback { key: string; runId: string; itemKey: string; at: string }
 /** The line above the table: what was decided last; `undo` is what the button takes back, `failed` marks a text that says something went wrong. */
 interface Last { text: string; undo: Takeback[] | null; failed?: boolean }
-/** The server answered, so the decision was refused; any other error got no answer. */
-const answered = (err: unknown) => err instanceof Error && /^\d{3}\b/.test(err.message);
 
 function rowOf(i: ReviewItem, me: Me | null): ReviewRow {
   const row = { ...reviewRow(i), ...(waitsForSecond(i, me) && { reason: WAITING }) };
@@ -110,7 +110,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [progress, setProgress] = useState<[number, number] | null>(null); // which of how many ticked values `Approve n selected` is on
   const approving = progress !== null;
-  const [refused, setRefused] = useState<string | null>(null);
+  const [refused, setRefused] = useState<string[]>([]); // one line for the values ARP refused, one for the value that got no answer
   const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
   const [done, setDone] = useState<Map<string, DecidedAs | null>>(new Map());
@@ -196,11 +196,12 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const picks = rows.filter((r) => ticked.has(r.key) && canTick(r));
   function tick(key: string, on: boolean) {
     setTicked((t) => { const next = new Set(t); if (on) next.add(key); else next.delete(key); return next; });
-    setRefused(null);
+    setRefused([]);
   }
   async function approveSelected() {
-    setRefused(null);
+    setRefused([]);
     const reasons: string[] = [];
+    let unanswered: string | null = null;
     const approved: DecidedAs[] = [];
     const taken: Takeback[] = [];
     const okRows: ReviewRow[] = [];
@@ -214,11 +215,13 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
         setDone((d) => new Map(d).set(r.key, as));
         tick(r.key, false);
       } catch (err) {
-        reasons.push(apiMessage(err)); // it stays in the list, ticked
+        // It stays in the list, ticked; without an answer the next ones are not sent and stay ticked too.
+        if (isUnanswered(err)) { unanswered = err.message; break; }
+        reasons.push(apiMessage(err));
       }
     }
     setProgress(null);
-    if (reasons.length) setRefused(`${reasons.length} of ${picks.length} could not be approved: ${[...new Set(reasons)].join(" ")}`);
+    setRefused([...(reasons.length ? [`${reasons.length} of ${picks.length} could not be approved: ${[...new Set(reasons)].join(" ")}`] : []), ...(unanswered ? [unanswered] : [])]);
     if (approved.length) {
       setLast({ text: approved.length === 1 ? decidedLine("approve", okRows[0].company, okRows[0].field, approved[0].state) : approvedLine(approved), undo: taken.length ? taken : null });
     }
@@ -234,27 +237,29 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     showPanel();
   }
 
-  /** Takes back everything of the last action, one value after the other; what the server refuses stays decided. While it runs nothing else is decided. */
+  /** Takes back everything of the last action, one value after the other; what the server refuses stays decided. The first value without an answer ends it:
+   * that one and the values not sent yet keep their Undo. While it runs nothing else is decided. */
   async function undo() {
     const items = last?.undo;
     if (!items || undoing) return;
     setUndoing(true);
     const back: string[] = [];
-    const stuck: Takeback[] = [];
+    let stuck: Takeback[] = [];
     const reasons: string[] = [];
-    for (const u of items) {
+    for (const [at, u] of items.entries()) {
       try {
         await reopenPart(`values:${u.runId}`, u.itemKey, u.at);
         back.push(u.key);
       } catch (err) {
-        if (!answered(err)) stuck.push(u); // no answer: it may still be taken back
-        reasons.push(answered(err) ? apiMessage(err) : "ARP did not answer.");
+        if (isUnanswered(err)) { stuck = items.slice(at); reasons.push(NO_ANSWER); break; }
+        reasons.push(apiMessage(err));
       }
     }
     if (back.length) {
       setDone((d) => { const next = new Map(d); back.forEach((k) => next.delete(k)); return next; });
       // The value is read again before anything can be decided on it: its etag changed with the decision that was taken back.
-      await Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems }), queryClient.invalidateQueries({ queryKey: ["review", "context"] })]);
+      const read = Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems }), queryClient.invalidateQueries({ queryKey: ["review", "context"] })]);
+      if (!stuck.length) await read; // when ARP does not answer, nobody waits for these reads too
       setPicked(back[0]);
       setOverriding(false);
       setError(null);
@@ -389,7 +394,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
               {runId && <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a>}
             </div>}
           </div>
-          {refused && <p className="rv-error rv-refused" role="alert">{refused}</p>}
+          {refused.map((line) => <p key={line} className="rv-error rv-refused" role="alert">{line}</p>)}
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>

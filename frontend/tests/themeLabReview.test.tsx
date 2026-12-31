@@ -12,6 +12,7 @@ import { nextOpen, proposal, tally } from "../src/pages/theme-lab/reviewLogic";
 import { fieldsOf, searchClause, settingsLine } from "../src/pages/theme-builder/stagesLogic";
 import type { CompanyRating, StageCompany, ThemeState } from "../src/pages/theme-builder/themeApi";
 import { PanelHost } from "./PanelHost";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const rating = (company_id: string, name: string, over: Partial<CompanyRating> = {}): CompanyRating => ({
   company_id, name, run_id: "r1", rated_at: "2026-12-30T10:00:00Z", activity_id: "a1", activity: "Makes electrolysers", rating: "Low", verdict: "include", confidence: 0.5,
@@ -318,4 +319,13 @@ describe("Result", () => {
     expect(settingsLine(scope, null, true)).toContain("search words must match");
     expect(settingsLine(scope, null, true, { search_words: true, can_find: [], must_match: [], code_must_match: false } as never)).toContain("search words must match");
   });
+});
+
+it("says after 30 s that a decision on a company got no answer (spec recheck-findings, AC-13)", async () => {
+  answers[`GET ${T}/values`] = null;
+  show(theme(1, 3));
+  fireEvent.click(await screen.findByRole("button", { name: "Green Hydrogen Systems" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "Approve A" }) as HTMLButtonElement).disabled).toBe(false));
+  answerWrites(/assignment$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Approve A" }));
 });

@@ -1,5 +1,6 @@
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S, Served } from "../../../types";
+import { storing } from "../../../lib/storing";
 
 // What the Data Checks pages read and send (spec data-checks, slice 2). Every key starts with "data-hub", "checks".
 
@@ -32,13 +33,13 @@ export const ruleQuery = (rule_id: string) => ({
   queryFn: () => typedApi.GET("/api/data-hub/checks/{rule_id}", { params: { path: { rule_id } } }).then((r) => unwrap(r) as unknown as RuleView),
 });
 
-export const startCheck = () => typedApi.POST("/api/data-hub/checks").then((r) => unwrap(r));
+export const startCheck = () => storing(() => typedApi.POST("/api/data-hub/checks").then((r) => unwrap(r)));
 export const acceptGap = (rule_id: string, key: string, reason: string) =>
-  typedApi.POST("/api/data-hub/checks/{rule_id}/accept", { params: { path: { rule_id } }, body: { key, reason } }).then((r) => unwrap(r));
+  storing(() => typedApi.POST("/api/data-hub/checks/{rule_id}/accept", { params: { path: { rule_id } }, body: { key, reason } }).then((r) => unwrap(r)));
 export const reopenGap = (rule_id: string, key: string) =>
-  typedApi.POST("/api/data-hub/checks/{rule_id}/reopen", { params: { path: { rule_id } }, body: { key } }).then((r) => unwrap(r));
+  storing(() => typedApi.POST("/api/data-hub/checks/{rule_id}/reopen", { params: { path: { rule_id } }, body: { key } }).then((r) => unwrap(r)));
 export const setSector = (company_id: string, sector: string) =>
-  typedApi.POST("/api/data-hub/master/companies/{company_id}/sector", { params: { path: { company_id } }, body: { sector } }).then((r) => unwrap(r));
+  storing(() => typedApi.POST("/api/data-hub/master/companies/{company_id}/sector", { params: { path: { company_id } }, body: { sector } }).then((r) => unwrap(r)));
 
 export const MODEL_FILES = [
   { file: "ontology.ttl", name: "What things are", text: "The kinds and links, with definitions (OWL)" },

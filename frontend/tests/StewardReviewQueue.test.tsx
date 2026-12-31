@@ -9,6 +9,7 @@ import { votesApi } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
 import { StewardReviewQueue } from "../src/features/stewardiq/review/StewardReviewQueue";
 import { beaconWaiting, kindLine, mayPress, needsLine, stagedLine, type ReviewItem, type ReviewQueue } from "../src/features/stewardiq/review/review";
+import { never, pressUnanswered } from "./noAnswer";
 
 const item = (over: Partial<ReviewItem>): ReviewItem => ({
   kind: "outreach_draft", ref: "drf_1", engagement_id: "iss_1", title: "letter on climate", company: "Test Corp", staged_by: "analyst1", staged_at: "2026-12-12T09:00:00Z",
@@ -176,5 +177,15 @@ describe("Review Queue page", () => {
     fireEvent.click(open("letter on climate").getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(screen.queryByText("1 needs your decision")).toBeTruthy());
     expect(within(screen.getByRole("table")).getByText(OVERRIDE.title)).toBeTruthy(); // the table shows what is left, not an empty list
+  });
+});
+
+describe("a decision without an answer (spec recheck-findings, AC-13)", () => {
+  it.each([["Voting guidelines version 1", "Activate"], [EXCEPTION.title, "Decline"]])("%s: %s says so after 30 s", async (title, verb) => {
+    vi.spyOn(typedApi, "POST").mockImplementation(never);
+    mount(as("approver2", "approver"));
+    await screen.findByText("5 need your decision");
+    const panel = open(title);
+    await pressUnanswered(() => panel.getByRole("button", { name: verb }));
   });
 });

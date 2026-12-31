@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S, Served } from "../../../types";
+import { storing } from "../../../lib/storing";
 
 export type Change = Served<S["DataChangeOut"]>;
 export type Unmatched = Served<S["UnmatchedSecurity"]>;
@@ -54,26 +55,26 @@ export const mergePreviewQuery = (keep: string, drops: string[]) => ({
   },
 });
 
-export const matchSecurity = (body: S["MatchIn"]) => typedApi.POST("/api/data-hub/master/match", { body }).then((r) => unwrap(r) as Change);
-export const setAside = (security_ids: string[]) => typedApi.POST("/api/data-hub/master/set-aside", { body: { security_ids } }).then((r) => unwrap(r) as Change);
+export const matchSecurity = (body: S["MatchIn"]) => storing(() => typedApi.POST("/api/data-hub/master/match", { body }).then((r) => unwrap(r) as Change));
+export const setAside = (security_ids: string[]) => storing(() => typedApi.POST("/api/data-hub/master/set-aside", { body: { security_ids } }).then((r) => unwrap(r) as Change));
 export const keepApart = (names: Record<string, string>) =>
-  typedApi.POST("/api/data-hub/master/keep-apart", { body: { company_ids: Object.keys(names), names } }).then((r) => unwrap(r) as Change);
-export const followAdvice = () => typedApi.POST("/api/data-hub/master/twice/follow").then((r) => unwrap(r));
-export const createCompany = (body: S["NewCompany"]) => typedApi.POST("/api/data-hub/master/companies", { body }).then((r) => unwrap(r) as Change);
+  storing(() => typedApi.POST("/api/data-hub/master/keep-apart", { body: { company_ids: Object.keys(names), names } }).then((r) => unwrap(r) as Change));
+export const followAdvice = () => storing(() => typedApi.POST("/api/data-hub/master/twice/follow").then((r) => unwrap(r)));
+export const createCompany = (body: S["NewCompany"]) => storing(() => typedApi.POST("/api/data-hub/master/companies", { body }).then((r) => unwrap(r) as Change));
 export const addIdentifier = (company_id: string, body: S["NewIdentifier"]) =>
-  typedApi.POST("/api/data-hub/master/companies/{company_id}/identifiers", { params: { path: { company_id } }, body }).then((r) => unwrap(r) as Change);
+  storing(() => typedApi.POST("/api/data-hub/master/companies/{company_id}/identifiers", { params: { path: { company_id } }, body }).then((r) => unwrap(r) as Change));
 export const correctIdentifier = (company_id: string, identifier_id: number, body: S["IdentifierCorrection"]) =>
-  typedApi.POST("/api/data-hub/master/companies/{company_id}/identifiers/{identifier_id}/correct", { params: { path: { company_id, identifier_id } }, body }).then((r) => unwrap(r) as Change);
+  storing(() => typedApi.POST("/api/data-hub/master/companies/{company_id}/identifiers/{identifier_id}/correct", { params: { path: { company_id, identifier_id } }, body }).then((r) => unwrap(r) as Change));
 /** Each entry is a change of its own; `merged` hears of every one, also when a later one fails. */
 export async function mergeInto(keep: string, drops: string[], merged: (change: Change) => void) {
-  for (const drop of drops) merged(unwrap(await typedApi.POST("/api/data-hub/companies/merge", { body: { keep, drop } })) as Change);
+  for (const drop of drops) merged(await storing(async () => unwrap(await typedApi.POST("/api/data-hub/companies/merge", { body: { keep, drop } }))) as Change);
 }
-export async function undoChange(change_id: string): Promise<Change> {
+export const undoChange = (change_id: string): Promise<Change> => storing(async () => {
   const answer = await typedApi.POST("/api/data-hub/changes/{change_id}/undo", { params: { path: { change_id } } });
   const detail = (answer.error as { detail?: { blocked_by?: { title: string }[] } } | undefined)?.detail;
   if (detail?.blocked_by) throw new Error(`Later changes are in the way. Undo them first: ${detail.blocked_by.map((b) => b.title).join("; ")}.`);
   return unwrap(answer) as Change;
-}
+});
 
 /** Who is who counts on every page, so whatever is on screen is read again. */
 export const readAgain = (queryClient: QueryClient) => queryClient.invalidateQueries();

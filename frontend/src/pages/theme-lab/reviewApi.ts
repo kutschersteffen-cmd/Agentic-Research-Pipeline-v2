@@ -4,6 +4,7 @@ import { typedApi, unwrap } from "../../api/typedClient";
 import type { ThemeRef } from "../theme-builder/address";
 import { correctRating, type CompanyRating, type ThemeState } from "../theme-builder/themeApi";
 import { openChanges } from "./reviewWords";
+import { storing } from "../../lib/storing";
 
 type Schemas = components["schemas"];
 export type ReviewView = Schemas["ReviewView"];
@@ -44,19 +45,19 @@ export function useChangesBadge(theme: ThemeState): number {
   return openChanges(useReview({ taxonomyId: theme.taxonomy_id, version: open?.version ?? theme.version }, open?.review_id).data);
 }
 
-export const startReview = async (t: ThemeRef, body: StartReview) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews", { params: at(t), body }));
+export const startReview = (t: ThemeRef, body: StartReview) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews", { params: at(t), body })));
 
 /** Only the fields that are sent change; null clears a date. */
-export const changeReview = async (t: ThemeRef, id: string, body: { cut_off?: string | null; due?: string | null; leave_rule?: LeaveRule }) =>
-  unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}", { params: atReview(t, id), body }));
+export const changeReview = (t: ThemeRef, id: string, body: { cut_off?: string | null; due?: string | null; leave_rule?: LeaveRule }) =>
+  storing(async () => unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}", { params: atReview(t, id), body })));
 
 /** `answers`: company id to the answer; null takes a decision back. */
-export const decideReview = async (t: ThemeRef, id: string, answers: Record<string, Answer | null>) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}/decide", { params: atReview(t, id), body: { answers } }));
+export const decideReview = (t: ThemeRef, id: string, answers: Record<string, Answer | null>) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}/decide", { params: atReview(t, id), body: { answers } })));
 
-export const cancelReview = async (t: ThemeRef, id: string) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}/cancel", { params: atReview(t, id) }));
+export const cancelReview = (t: ThemeRef, id: string) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews/{review_id}/cancel", { params: atReview(t, id) })));
 
 export type ClearGroup = components["schemas"]["ClearGroup"];
 type Tier = CompanyRating["rating"];
@@ -71,11 +72,11 @@ export const useClear = (t: ThemeRef) =>
   });
 
 /** Approves these companies' clear results, or takes the approval back. */
-export const setClear = async (t: ThemeRef, companyIds: string[], approved: boolean) =>
-  unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/clear", { params: at(t), body: { company_ids: companyIds, approved } }));
+export const setClear = (t: ThemeRef, companyIds: string[], approved: boolean) =>
+  storing(async () => unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/clear", { params: at(t), body: { company_ids: companyIds, approved } })));
 
-const assign = async (t: ThemeRef, companyId: string, decide: "belongs" | "left_out" | "open", note = "") =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", { params: decision(t, companyId), body: { decision: decide, note } }));
+const assign = (t: ThemeRef, companyId: string, decide: "belongs" | "left_out" | "open", note = "") =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", { params: decision(t, companyId), body: { decision: decide, note } })));
 
 export type Verdict = { kind: "approve"; note: string } | { kind: "reject"; note: string } | { kind: "override"; level: Exclude<Tier, "Unclear" | "None">; reason: string };
 

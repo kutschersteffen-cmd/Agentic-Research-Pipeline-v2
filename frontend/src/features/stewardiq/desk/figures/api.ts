@@ -2,6 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult 
 import { typedApi, unwrap } from "../../../../api/typedClient";
 import type { S } from "../../../../types";
 import { DESK } from "../api";
+import { storing, afterwards } from "../../../../lib/storing";
 
 export type Dashboard = S["FigureDashboard"];
 export type StoredWidget = S["FigureWidget"];
@@ -28,16 +29,16 @@ function together(queries: UseQueryResult<S["EngagementFigures"]>[]) {
 export function useTargetChange(year: number) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: async (body: S["NewTargetPath"]) => unwrap(await typedApi.PUT("/api/engagement/desk/figures/{year}/target", { params: { path: { year } }, body })),
-    onSettled: () => cache.invalidateQueries({ queryKey: figuresKey(year) }), // after a refusal too: someone else changed it
+    mutationFn: (body: S["NewTargetPath"]) => storing(async () => unwrap(await typedApi.PUT("/api/engagement/desk/figures/{year}/target", { params: { path: { year } }, body }))),
+    onSettled: (_, error) => afterwards(error, cache.invalidateQueries({ queryKey: figuresKey(year) })), // after a refusal too: someone else changed it
   });
 }
 
 export function useTargetsChange(year: number) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: async (body: S["NewTargets"]) => unwrap(await typedApi.PUT("/api/engagement/desk/figures/{year}/targets", { params: { path: { year } }, body })),
-    onSettled: () => cache.invalidateQueries({ queryKey: figuresKey(year) }),
+    mutationFn: (body: S["NewTargets"]) => storing(async () => unwrap(await typedApi.PUT("/api/engagement/desk/figures/{year}/targets", { params: { path: { year } }, body }))),
+    onSettled: (_, error) => afterwards(error, cache.invalidateQueries({ queryKey: figuresKey(year) })),
   });
 }
 
@@ -59,5 +60,5 @@ async function send(change: DashboardChange): Promise<Dashboard | null> {
 /** Saves or removes an own dashboard; the answer is the saved one. */
 export function useDashboardChange() {
   const cache = useQueryClient();
-  return useMutation({ mutationFn: send, onSettled: () => cache.invalidateQueries({ queryKey: DASHBOARDS }) });
+  return useMutation({ mutationFn: (change: DashboardChange) => storing(() => send(change)), onSettled: (_, error) => afterwards(error, cache.invalidateQueries({ queryKey: DASHBOARDS })) });
 }

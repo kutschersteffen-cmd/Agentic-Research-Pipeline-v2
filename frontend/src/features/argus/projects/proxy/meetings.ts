@@ -4,6 +4,7 @@ import { projectHref, projectKeys } from "../../../../lib/argusProjects";
 import type { S } from "../../../../types";
 import { DIRECTION, checks, factName, factText, ruleId, ruleName } from "../../../stewardiq/proxybeacon/reviews";
 import { dateText, votesApi, withUnit, type MeetingFact, type TraceEntry } from "../../../stewardiq/proxybeacon/votes";
+import { storing, readFirst } from "../../../../lib/storing";
 
 // The meetings of Proxy USA (spec argus-project-screens, slice 4): the calls and the words of its pages.
 
@@ -20,19 +21,19 @@ const at = (meeting_id: string) => ({ params: { path: { meeting_id } } });
 export const meetingApi = {
   list: (past: boolean) => typedApi.GET(P, { params: { query: { past } } }).then((r) => unwrap(r).meetings),
   one: (id: string) => typedApi.GET(`${P}/{meeting_id}`, at(id)).then((r) => unwrap(r)),
-  addFact: (id: string, body: S["FactIn"]) => typedApi.POST(`${P}/{meeting_id}/facts`, { ...at(id), body }).then((r) => unwrap(r)),
-  saveReason: (id: string, item_id: string, reason: string) => typedApi.PUT(`${P}/{meeting_id}/reasons/{item_id}`, { params: { path: { meeting_id: id, item_id } }, body: { reason } }).then((r) => unwrap(r)),
-  release: (id: string) => typedApi.POST(`${P}/{meeting_id}/release`, at(id)).then((r) => unwrap(r)),
-  reopen: (id: string, reason: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/reopen", { ...at(id), body: { reason } }).then((r) => unwrap(r)),
+  addFact: (id: string, body: S["FactIn"]) => storing(() => typedApi.POST(`${P}/{meeting_id}/facts`, { ...at(id), body }).then((r) => unwrap(r))),
+  saveReason: (id: string, item_id: string, reason: string) => storing(() => typedApi.PUT(`${P}/{meeting_id}/reasons/{item_id}`, { params: { path: { meeting_id: id, item_id } }, body: { reason } }).then((r) => unwrap(r))),
+  release: (id: string) => storing(() => typedApi.POST(`${P}/{meeting_id}/release`, at(id)).then((r) => unwrap(r))),
+  reopen: (id: string, reason: string) => storing(() => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/reopen", { ...at(id), body: { reason } }).then((r) => unwrap(r))),
   corrections: () => typedApi.GET("/api/argus/projects/proxy-usa/corrections").then((r) => unwrap(r).corrections),
   /** A person's own direction. An item nobody evaluated yet has no recommendation to change, so the guidelines run first. */
   decide: async (id: string, line: Line, direction: string, reason: string) => {
     let rec = line.item.recommendation?.rec_id;
     if (!rec) {
-      await votesApi.evaluate(id);
-      rec = (await meetingApi.one(id)).lines.find((l) => l.item.item_id === line.item.item_id)?.item.recommendation?.rec_id;
+      const page = await readFirst(async () => { await votesApi.evaluate(id); return meetingApi.one(id); });
+      rec = page.lines.find((l) => l.item.item_id === line.item.item_id)?.item.recommendation?.rec_id;
     }
-    return typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/override", { params: { path: { rec_id: rec! } }, body: { direction, reason } }).then((r) => unwrap(r));
+    return storing(() => typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/override", { params: { path: { rec_id: rec! } }, body: { direction, reason } }).then((r) => unwrap(r)));
   },
 };
 

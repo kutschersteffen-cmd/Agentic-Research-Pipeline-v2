@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Avatar } from "../../../components/ui/Avatar";
 import { Popover } from "../../../components/ui/Popover";
 import { Toast } from "../../../components/ui/Toast";
+import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
 import { splitAtNames, type ShowNamesOf } from "../../../lib/liveNames";
 import { useMe } from "../../../lib/reviewer";
@@ -10,6 +11,7 @@ import { useEngagements } from "./engagementApi";
 import { engagementPath, goalText, type Row } from "./engagements";
 import { LeadPick } from "./LeadPick";
 import { StageDots } from "./StageDots";
+import { failedLine } from "../../../lib/storing";
 
 /** A company in an answer that we engage with: its stage and who leads stand at the name, as they are now, and open into the engagement. */
 function LiveCompany({ text, rows, leads, onRefused }: { text: string; rows: Row[]; leads: string[] | null; onRefused: (text: string) => void }) {
@@ -26,7 +28,7 @@ function LiveCompany({ text, rows, leads, onRefused }: { text: string; rows: Row
               <dl>
                 <div><dt>Stage</dt><dd><StageDots stage={e.step} /></dd></div>
                 {e.no_reply_days !== null ? <div><dt>Reply</dt><dd className="dk-amber">None for {e.no_reply_days} days</dd></div> : e.next_step?.due && <div><dt>Due</dt><dd>{dayMonth(e.next_step.due)}</dd></div>}
-                <div><dt>Lead</dt><dd>{leads ? <LeadPick row={e} leads={leads} onRefusedLater={(why) => onRefused(`The lead of ${e.company} was not changed: ${why}`)} /> : e.lead || "—"}</dd></div>
+                <div><dt>Lead</dt><dd>{leads ? <LeadPick row={e} leads={leads} onRefusedLater={(err) => onRefused(failedLine(err, () => `The lead of ${e.company} was not changed: ${detailOf(err)}`))} /> : e.lead || "—"}</dd></div>
               </dl>
               <a href={engagementPath(e.engagement_id)}>Open the engagement</a>
             </section>

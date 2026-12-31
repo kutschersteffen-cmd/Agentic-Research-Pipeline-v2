@@ -10,6 +10,7 @@ import { StartReviewForm } from "./StartReviewForm";
 import { PAGES, searchHref } from "../theme-builder/address";
 import { cancelReview, changeReview, decideReview, useReview, useReviews, type Answer, type LeaveRule, type ReviewChange, type ReviewView } from "./reviewApi";
 import { CHANGE_WORDS, LEAVE_RULES, causeText, day, decisions, levelText, openChanges, suggestions, toReadText, undecided } from "./reviewWords";
+import { lastError } from "../../lib/storing";
 import { DayField } from "../../components/DayField";
 
 /** Changes since last quarter: the new ratings against the last approved list, and the analyst decides every change. */
@@ -80,7 +81,7 @@ function ReviewBody({ theme, review }: { theme: ThemeState; review: ReviewView }
         {live && canEdit && <button type="button" className="secondary" disabled={cancel.isPending || theme.ratings.state === "in_review"} onClick={() => ask(CANCEL, () => cancel.mutate(undefined))}>Cancel review</button>}
       </header>
       {dialog}
-      <Failure of={decide.error ?? cancel.error} />
+      <Failure of={lastError(decide, cancel)} />
       {live && todo > 0 && (
         <Note tone="warn" action={editable && <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate(suggestions(review.changes))}>Accept suggestions</button>}>
           {decisions(open.length)}

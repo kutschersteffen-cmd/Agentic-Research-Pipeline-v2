@@ -15,6 +15,7 @@ import { EngagementBoard } from "./EngagementBoard";
 import { LeadPick } from "./LeadPick";
 import { engagementPath, goalText, newEngagementPath, OUR_PARTS, RESULTS, type Row, type State } from "./engagements";
 import { StageDots } from "./StageDots";
+import { failedLine } from "../../../lib/storing";
 
 type Leads = "all" | "mine";
 type Shown = "all" | "escalated" | "votes";
@@ -25,7 +26,7 @@ function Marks({ escalated, vote }: { escalated: boolean; vote: boolean }) {
 }
 
 /** `data-none` marks a cell without a value: a phone has no column heads, so the bare dash is left out there. */
-function OpenCells({ row: e, has, leads, onLead, onRefused }: { row: Row; has: (column: string) => boolean; /** The names to pick from; null where the person may only read. */ leads: string[] | null; onLead: (row: Row, before: string, now: string) => void; onRefused: (row: Row, why: string) => void }) {
+function OpenCells({ row: e, has, leads, onLead, onRefused }: { row: Row; has: (column: string) => boolean; /** The names to pick from; null where the person may only read. */ leads: string[] | null; onLead: (row: Row, before: string, now: string) => void; onRefused: (row: Row, error: unknown) => void }) {
   const due = e.next_step?.due ?? null;
   return (
     <>
@@ -33,7 +34,7 @@ function OpenCells({ row: e, has, leads, onLead, onRefused }: { row: Row; has: (
       <td data-none={e.step ? undefined : ""}>{e.step ? <StageDots stage={e.step} /> : "—"}</td>
       {has("Next step") && <td className="dk-of" data-none={e.no_reply_days !== null || e.next_step ? undefined : ""}>{e.no_reply_days !== null ? <span className="dk-amber">No reply for {e.no_reply_days} days</span> : e.next_step?.text ?? "—"}</td>}
       {has("Due") && <td className={isLate(due) ? "dk-amber dk-day" : "dk-day"} data-none={due ? undefined : ""}>{due ? dayMonth(due) : "—"}</td>}
-      {has("Lead") && <td className="dk-wide dk-who-leads">{leads ? <LeadPick row={e} leads={leads} quiet onChanged={(before, now) => onLead(e, before, now)} onRefusedLater={(why) => onRefused(e, why)} /> : e.lead || "—"}</td>}
+      {has("Lead") && <td className="dk-wide dk-who-leads">{leads ? <LeadPick row={e} leads={leads} quiet onChanged={(before, now) => onLead(e, before, now)} onRefusedLater={(err) => onRefused(e, err)} /> : e.lead || "—"}</td>}
     </>
   );
 }
@@ -77,7 +78,7 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
   };
   // Told from the request: the callbacks of `mutate` run for the last call only.
   const undo = (row: Row, lead: string) => back.mutate(() => actions.handOver(row.engagement_id, { lead, note: null }).catch((err: unknown) => {
-    setSaid({ text: `${row.company} could not be given back to ${lead}: ${detailOf(err)}`, lasting: true });
+    setSaid({ text: failedLine(err, () => `${row.company} could not be given back to ${lead}: ${detailOf(err)}`), lasting: true });
     throw err;
   }));
   const namesOpen = useRef(false); // the click that closes an open list of names opens no engagement
@@ -110,7 +111,7 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
                 <tr key={e.engagement_id} onClick={(event) => { if (!namesOpen.current && !(event.target as HTMLElement).closest("a, button, .ui-layer")) void navigate(engagementPath(e.engagement_id).slice(1)); }}>
                   <td><a href={engagementPath(e.engagement_id)}>{e.company}</a></td>
                   <td className="dk-of dk-goal-cell">{goalText(e)}<Marks escalated={state === "open" && escalated(e)} vote={votes(e)} /></td>
-                  {state === "open" ? <OpenCells row={e} has={has} leads={names} onLead={leadChanged} onRefused={(row, why) => setSaid({ text: `The lead of ${row.company} was not changed: ${why}`, lasting: true })} /> : <ClosedCells row={e} />}
+                  {state === "open" ? <OpenCells row={e} has={has} leads={names} onLead={leadChanged} onRefused={(row, err) => setSaid({ text: failedLine(err, () => `The lead of ${row.company} was not changed: ${detailOf(err)}`), lasting: true })} /> : <ClosedCells row={e} />}
                 </tr>
               ))}
             </tbody>

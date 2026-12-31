@@ -14,6 +14,7 @@ import { Menu, MenuItem } from "../ui/Menu";
 import { Popover } from "../ui/Popover";
 import { ToolRow } from "./ToolRow";
 import { Icon } from "../Icon";
+import { failedLine } from "../../lib/storing";
 
 const FILES: [TurnFileFormat, string][] = [["xlsx", "Excel"], ["pptx", "PowerPoint"], ["pdf", "PDF"]];
 
@@ -63,7 +64,7 @@ export function DeskAnswer({ chatId, readsAll }: { chatId: string; readsAll: num
       const flow = await api.flowFromDesk(chat.id, fields.map((f) => ({ field_id: f.field_id, name: f.name, description: f.description, type: f.data_type, unit: f.unit ?? null })));
       window.location.hash = `#/argus/${flow.flow_id}/3`;
     } catch (e) {
-      setSaid(`The study could not be created: ${problem((e as Error).message)}`);
+      setSaid(failedLine(e, ({ message }) => `The study could not be created: ${problem(message)}`));
     }
   };
   /** The same question to the same companies, once `first` is done. */

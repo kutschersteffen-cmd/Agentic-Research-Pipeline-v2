@@ -15,6 +15,7 @@ import { keepOrigin } from "./tables";
 import type { Arrival } from "./place";
 import { WideSplit } from "./WideSplit";
 import { Icon } from "../../../components/Icon";
+import { readFirst } from "../../../lib/storing";
 
 const WAYS: [Way, string, string][] = [
   ["describe", "Describe it", "ARP writes the fields from your own words."],
@@ -95,7 +96,7 @@ export function NewSchema({ schemas, drafts, themeName, onTyped }: {
 
   /** Saves the picked or copied fields as v1 and answers the schema's address. */
   async function saveFilled(): Promise<string> {
-    await api.registerSchema(await filledSchema(), 0);
+    await api.registerSchema(await readFirst(filledSchema), 0);
     void client.invalidateQueries({ queryKey: ["schema-overview"] });
     return keepOrigin(schemaPath(id), search);
   }

@@ -6,6 +6,7 @@ import { isStale, reopenPart, sendDecision, type InboxPart, type TaskPart } from
 import { queryKeys } from "../../lib/queryClient";
 import { HoldButton } from "../ui/HoldButton";
 import { WorkButton } from "../WorkButton";
+import { isUnanswered } from "../../lib/storing";
 
 /** From this confidence on a part is ticked by itself the first time a person has read it. */
 const SURE = 85;
@@ -75,6 +76,7 @@ export function useCollect({ task, parts, columns, on, onApprove }: { task: stri
 
   async function approve() {
     const out: Result = { task: task!, approved: [], failed: [], stay: [] };
+    let stopped = false;
     setLast(null);
     onApprove();
     for (const [i, p] of chosen.entries()) {
@@ -85,24 +87,34 @@ export function useCollect({ task, parts, columns, on, onApprove }: { task: stri
         out.approved.push({ key: p.key, title: was.title, at: done.at ?? "", reopen: done.reopen, waiting: done.waiting ?? false });
       } catch (err) {
         out.failed.push(`${was.title}: ${detailOf(err)}`);
+        if (isUnanswered(err)) { stopped = true; break; } // the parts after it are not sent and stay ticked
         if (!isStale(err)) continue; // it is as the person saw it, and can be tried again
       }
       change(out.task, (all, ticks) => { all.set(p.key, { ...was, again: true }); ticks.delete(p.key); });
     }
-    await over(out);
+    await over(out, stopped);
     announce(`${out.approved.length ? resultText(out) : "None approved."}${out.failed.length ? ` ${out.failed.length} not done.` : ""}`);
   }
   async function undo() {
     const left: Result = { ...last!, approved: [], failed: [], stay: last!.approved.filter((a) => !a.reopen).map((a) => a.title) };
-    for (const p of last!.approved.filter((a) => a.reopen)) {
+    let stopped = false;
+    const back = last!.approved.filter((a) => a.reopen);
+    setLast({ ...last!, failed: [] });
+    for (const [i, p] of back.entries()) {
       setProgress({ task: left.task, text: `Taking back: ${p.title}` });
-      try { await reopenPart(left.task, p.key, p.at); } catch (err) { left.approved.push(p); left.failed.push(`${p.title}: ${detailOf(err)}`); }
+      try { await reopenPart(left.task, p.key, p.at); } catch (err) {
+        stopped = isUnanswered(err);
+        left.failed.push(`${p.title}: ${detailOf(err)}`);
+        left.approved.push(...(stopped ? back.slice(i) : [p]));
+        if (stopped) break; // the parts after it are not sent and keep their Undo
+      }
     }
-    await over(left.approved.length || left.stay.length ? left : null);
+    await over(left.approved.length || left.stay.length ? left : null, stopped);
     announce([left.stay.length && resultText(left), left.failed.length && `${left.failed.length} could not be taken back`].filter(Boolean).join(" ") || "Open again");
   }
-  async function over(next: Result | null) {
-    await queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
+  async function over(next: Result | null, stopped: boolean) {
+    const read = queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
+    if (!stopped) await read; // when ARP does not answer, nobody waits for this read too
     setProgress(null);
     setLast(next);
   }

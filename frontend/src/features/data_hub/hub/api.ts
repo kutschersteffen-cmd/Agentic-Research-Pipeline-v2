@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S, Served } from "../../../types";
 import { sent } from "../library/api";
+import { storing } from "../../../lib/storing";
 
 export type Overview = Served<S["HubOverview"]>;
 export type Feed = S["HubFeed"];
@@ -58,12 +59,12 @@ export async function loadFile(upload: Upload, options: LoadOptions): Promise<Lo
 }
 
 const load = (load_id: string) => ({ params: { path: { load_id } } });
-export const undoLoad = async (id: string) => unwrap(await typedApi.POST("/api/data-hub/loads/{load_id}/undo", load(id)));
-export const decideJump = async (id: string, jump: Jump, keep: boolean) =>
-  unwrap(await typedApi.POST("/api/data-hub/loads/{load_id}/jumps", { ...load(id), body: { company_id: jump.company_id, field_id: jump.field_id, keep } }));
+export const undoLoad = (id: string) => storing(async () => unwrap(await typedApi.POST("/api/data-hub/loads/{load_id}/undo", load(id))));
+export const decideJump = (id: string, jump: Jump, keep: boolean) =>
+  storing(async () => unwrap(await typedApi.POST("/api/data-hub/loads/{load_id}/jumps", { ...load(id), body: { company_id: jump.company_id, field_id: jump.field_id, keep } })));
 
-export const acceptPoint = async (body: Accept) => unwrap(await typedApi.POST("/api/data-hub/points/accept", { body }));
-export const reopenPoint = async (point_id: string) => unwrap(await typedApi.POST("/api/data-hub/points/reopen", { body: { point_id } }));
+export const acceptPoint = (body: Accept) => storing(async () => unwrap(await typedApi.POST("/api/data-hub/points/accept", { body })));
+export const reopenPoint = (point_id: string) => storing(async () => unwrap(await typedApi.POST("/api/data-hub/points/reopen", { body: { point_id } })));
 
 /** Fetches last month's ESG file into the new state; a month that is there already is replaced only with `replace`. */
 export const pullEsg = async (replace: boolean) => unwrap(await typedApi.POST("/api/data-hub/feeds/esg/pull", { params: { query: { replace } } }));

@@ -12,6 +12,7 @@ import { useCanEdit } from "../useCanEdit";
 import { ItemPanel } from "./ItemPanel";
 import { PROXY, because, comparedText, count, directionText, factsHref, itemName, meetingApi, meetingQuery, providerText, standOf, standText, needsPerson, useMeetingsChanged, type Line, type MeetingPage } from "./meetings";
 import { apiMessage } from "../../../../lib/apiError";
+import { lastError, afterwards } from "../../../../lib/storing";
 
 const MIN_REOPEN = 20;
 
@@ -51,9 +52,9 @@ function NextAction({ page }: { page: MeetingPage }) {
   const evaluate = useMutation({ mutationFn: () => votesApi.evaluate(id), onSuccess: () => changed() });
   // Items can be decided by hand even when the filing cannot be read, so the guidelines run in any case.
   const read = useMutation({ mutationFn: () => reviewsApi.load(id).finally(() => votesApi.evaluate(id)), onSettled: () => changed() });
-  const release = useMutation({ mutationFn: () => meetingApi.release(id), onSettled: () => changed() });
+  const release = useMutation({ mutationFn: () => meetingApi.release(id), onSettled: (_, error) => afterwards(error, changed()) });
   const stand = standOf(page);
-  const failed = evaluate.error ?? read.error ?? release.error;
+  const failed = lastError(evaluate, read, release);
   return (
     <>
       {stand === "unread" && <button type="button" className="primary-button" disabled={read.isPending} aria-busy={read.isPending} onClick={() => read.mutate()}>Read the filing</button>}

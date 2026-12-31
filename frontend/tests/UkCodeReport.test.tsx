@@ -7,6 +7,7 @@ import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ReportsPage } from "../src/features/stewardiq/desk/reports/ReportsPage";
 import { kindOfFile, lastName, splitAtHits, partState, stateText, type CodePart, type Report } from "../src/features/stewardiq/desk/reports/reports";
+import { alerts, answerWrites, never, seconds, stopClock } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const LAST = { text: "Our approach.", source: "UK Stewardship Code 2025", page: null };
@@ -186,4 +187,18 @@ describe("the report under the UK Stewardship Code", () => {
     expect([lastName("UK Stewardship Code 2025"), lastName("Old report.pdf")]).toEqual(["2025 answer", "Last answer"]);
     expect([true, false, null].map((signed) => stateText({ state: "approved", open_points: 0, signed }))).toEqual(["Signed", "Approved, not signed", "Approved"]);
   });
+});
+
+it("the form of the signature keeps its own text without an answer, and no second line says it again (spec recheck-findings, AC-49)", async () => {
+  report = { ...REPORT, state: "approved", open_points: [], approved_by: "ben", approved_at: "2027-03-01T10:00:00Z" };
+  signIn("approver");
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Record the signature" }));
+  for (const [label, value] of [["Approved by", "The board"], ["On", "2027-03-02"], ["Signed by", "Kim Lee"], ["Role", "Chief Executive"]]) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  answerWrites(/sign$/, never);
+  stopClock();
+  fireEvent.click(screen.getByRole("button", { name: "Save the signature" }));
+  await seconds(30);
+  vi.useRealTimers();
+  expect(alerts()).toEqual(["No answer yet. It may have been saved. Your text is still here. See the list before you save again."]);
 });

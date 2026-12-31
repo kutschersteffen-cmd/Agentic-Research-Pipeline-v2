@@ -18,6 +18,7 @@ import { SchemaWindow } from "./SchemaWindow";
 import { useValues } from "./values/valuesApi";
 import type { TabProps } from "./tabs";
 import { useScope, type ScopeChange } from "./useScope";
+import { lastError } from "../../lib/storing";
 
 const QUESTION = "How do we search?";
 
@@ -70,7 +71,7 @@ export function SearchTab({ theme }: TabProps) {
         </span>
       )}
     >
-      <Failure of={list.error ?? sources.error ?? choose.error ?? start.error ?? apply.error ?? undo.error ?? coverage.error ?? plan.error} />
+      <Failure of={list.error ?? sources.error ?? lastError(choose, start, apply, undo) ?? coverage.error ?? plan.error} />
       {applied && !applying && <Note tone="good">Filters applied. Result now shows the companies that pass.</Note>}
       {list.data && scope && (
         <>

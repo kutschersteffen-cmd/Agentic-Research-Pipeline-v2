@@ -5,6 +5,7 @@ import { announce } from "./announce";
 import { itemTitle } from "./itemTitle";
 import type { DecidedAs } from "./reviewRows";
 import type { ItemContext, ItemDecisionBody, ReviewItem } from "../types";
+import { readFirst } from "./storing";
 
 const SPOKEN = { approve: "Approved", reject: "Rejected", correct: "Changed", escalate: "Escalated" };
 
@@ -21,7 +22,7 @@ const valueOf = (i: ReviewItem) => {
 
 /** Approving a value without opening it: its context is read for the etag, then the approval goes the way `Approve` sends it. */
 export async function approveValue(item: ReviewItem): Promise<DecidedAs> {
-  const { etag, item: now } = await api.getItemContext(item.run_id, item.item_key);
+  const { etag, item: now } = await readFirst(() => api.getItemContext(item.run_id, item.item_key));
   if (now && valueOf(now) !== valueOf(item)) throw new Error("The value changed after the list was loaded. Open it and decide it there.");
   const { state, decided_at } = await api.decideItem(item.run_id, item.item_key, { decision: "approve", reason_code: "confirmed", corrected_value: null, correction_citation: null, comment: null, context_etag: etag });
   announce(`Approved: ${itemTitle(item)}`);

@@ -15,6 +15,7 @@ import { redirectHash } from "../src/lib/nav";
 import { createQueryClient, queryKeys } from "../src/lib/queryClient";
 import { runHref, runName, runProgress, runsToday, workspaceOf } from "../src/lib/runningNow";
 import type { RunManifest } from "../src/types";
+import { alerts, answerWrites, never, NO_ANSWER_YET, pressUnanswered, seconds, stopClock } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NOW = new Date(2026, 11, 23, 10, 0);
@@ -1015,4 +1016,40 @@ it("has no time headings where due dates lead, since the server puts these first
   inbox();
   await waitFor(() => expect(rows()).toHaveLength(2));
   expect(document.querySelector(".ibx-when")).toBeNull();
+});
+
+describe("a decision without an answer (spec recheck-findings, slice 1)", () => {
+  it("AC-13: Withdraw says so after 30 s", async () => {
+    server.waiting = [task("W", { title: "Capex facts", waits_for: "A second approver", withdraw: true })];
+    server.part = { buttons: [] };
+    inbox("?tab=waiting");
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(rows()[0]);
+    await ready("Withdraw");
+    answerWrites(/withdraw$/, never);
+    await pressUnanswered(() => panel().getByRole("button", { name: "Withdraw" }));
+  });
+
+  it("AC-15: several parts at once stop at the one without an answer, and the rest stays ticked", async () => {
+    server.parts = NAMES.map((key) => ({ key, cells: [key, "Belongs", "90 %"], status: "open", label: null })) as TaskPart[];
+    server.part = { buttons: BUTTONS } as never;
+    inbox(`?task=${T}`);
+    fireEvent.click(await panel().findByRole("button", { name: "Show as a list" }));
+    const tick = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name: new RegExp(`^Approve ${name}, `) });
+    for (const name of NAMES) {
+      fireEvent.click(row(name));
+      await waitFor(() => expect(tick(name).checked).toBe(true));
+    }
+    server.fail["/api/inbox/decisions"] = () => (decisions().length === 1 ? undefined as never : never());
+    const go = screen.getByRole("button", { name: "Hold to approve 3" });
+    stopClock();
+    fireEvent.click(go);
+    fireEvent.click(go);
+    await seconds(0);
+    await seconds(30);
+    expect(decisions().map((d) => d.key)).toEqual(["Alpha", "Beta"]);
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]).toMatch(new RegExp(`Beta.*${NO_ANSWER_YET}$`));
+    expect([tick("Beta").checked, tick("Gamma").checked]).toEqual([true, true]);
+  });
 });

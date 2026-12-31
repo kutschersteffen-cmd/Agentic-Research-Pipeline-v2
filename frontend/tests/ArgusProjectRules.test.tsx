@@ -9,6 +9,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { rulesChange } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
 import type { ArgusProfileOverrides, DataPointSchema, FieldDefinition, Project } from "../src/types";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
@@ -171,4 +172,13 @@ describe("rulesChange", () => {
     const b = { ...a, fields: [{ ...a.fields[0], auto_accept_min: 0.5, check_config: { ...a.fields[0].check_config!, non_negative: true } }, a.fields[1]] };
     expect(rulesChange(a, b)).toEqual({ f1: { check_config: { non_negative: true }, auto_accept_min: 0.5 } });
   });
+});
+
+it("says after 30 s that saving the checks got no answer, and keeps what was typed (spec recheck-findings, AC-13)", async () => {
+  mount(world());
+  const max = (await screen.findByLabelText("Maximum for Scope 1")) as HTMLInputElement;
+  fireEvent.change(max, { target: { value: "80" } });
+  answerWrites(/schema\/rules$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Save" }));
+  expect(max.value).toBe("80");
 });

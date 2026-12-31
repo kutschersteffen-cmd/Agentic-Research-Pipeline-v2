@@ -4,6 +4,7 @@ import type { S } from "../../../types";
 import type { Cube } from "./cube";
 import { queryOf, type Filters } from "./filters";
 import { toSaved, type Page, type Widget } from "./layouts";
+import { storing, readFirst } from "../../../lib/storing";
 
 const VOTES = "/api/stewardship/voting/votes";
 const LAYOUTS = `${VOTES}/dashboards` as const;
@@ -35,14 +36,14 @@ export const votingApi = {
   fundGroups: () => typedApi.GET(`${VOTES}/fund-groups`).then((r) => unwrap(r)),
   /** Adds a group, or replaces the one of this name; the server stores all groups at once. */
   saveFundGroup: async (group: FundGroup) => {
-    const others = (await votingApi.fundGroups()).filter((g) => g.name !== group.name);
-    return typedApi.PUT(`${VOTES}/fund-groups`, { body: [...others, group] }).then((r) => unwrap(r));
+    const others = (await readFirst(votingApi.fundGroups)).filter((g) => g.name !== group.name);
+    return storing(() => typedApi.PUT(`${VOTES}/fund-groups`, { body: [...others, group] }).then((r) => unwrap(r)));
   },
   layouts: () => typedApi.GET(LAYOUTS).then((r) => unwrap(r)),
   layout: (id: string) => typedApi.GET(`${LAYOUTS}/{dashboard_id}`, { params: { path: { dashboard_id: id } } }).then((r) => unwrap(r)),
   saveLayout: (id: string, page: Page, title: string, widgets: Widget[]) =>
-    typedApi.PUT(`${LAYOUTS}/{dashboard_id}`, { params: { path: { dashboard_id: id } }, body: { page, title, widgets: widgets.map(toSaved) } as S["DashboardIn"] }).then((r) => unwrap(r)),
-  removeLayout: (id: string) => typedApi.DELETE(`${LAYOUTS}/{dashboard_id}`, { params: { path: { dashboard_id: id } } }).then((r) => unwrap(r)),
+    storing(() => typedApi.PUT(`${LAYOUTS}/{dashboard_id}`, { params: { path: { dashboard_id: id } }, body: { page, title, widgets: widgets.map(toSaved) } as S["DashboardIn"] }).then((r) => unwrap(r))),
+  removeLayout: (id: string) => storing(() => typedApi.DELETE(`${LAYOUTS}/{dashboard_id}`, { params: { path: { dashboard_id: id } } }).then((r) => unwrap(r))),
   /** The address of a file with the vote lines of the filters. */
   fileUrl: (path: "export" | "report", format: "csv" | "xlsx", filters: Filters) => {
     const query = new URLSearchParams({ format });

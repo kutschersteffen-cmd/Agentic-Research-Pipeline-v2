@@ -8,6 +8,7 @@ import { followAdvice, readAgain, twiceQuery, type TwinGroup } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { Failure, NotRead, plural } from "./Shared";
 import { TwinsPanel } from "./TwinsPanel";
+import { afterwards } from "../../../lib/storing";
 
 type Row = TwinGroup & { key: string; label: string };
 const each = (group: TwinGroup, what: "country" | "sector") => [...new Set(group.entries.map((e) => e[what] ?? "not known"))].join(" / ");
@@ -29,7 +30,7 @@ export function ListedTwice({ onDone }: { onDone: Done }) {
   const follow = useMutation({
     mutationFn: followAdvice,
     onSuccess: ({ merged, kept_apart }) => { onDone(`${plural(merged, "name")} merged, ${kept_apart} kept apart. Each can be undone under Changes.`, []); },
-    onSettled: () => { setAsking(false); return readAgain(queryClient); },
+    onSettled: (_, error) => { setAsking(false); return afterwards(error, readAgain(queryClient)); },
   });
   const rows = (query.data?.groups ?? []).map((g) => ({ ...g, key: g.entries.map((e) => e.company_id).sort().join(), label: g.name }));
   const { shown, search } = useListSearch(rows, (g) => `${g.name} ${g.entries.flatMap((e) => e.identifiers.map((i) => i.value)).join(" ")}`, "Search name or identifier");

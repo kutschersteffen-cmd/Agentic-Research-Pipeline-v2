@@ -16,6 +16,7 @@ import type {
   TemplateStyleProfile,
 } from "../types";
 import { apiMessage } from "../lib/apiError";
+import { failedLine } from "../lib/storing";
 
 const RUNNING_MS = 1000; // while a turn runs or the report is gathering or building
 const IDLE_MS = 3000;
@@ -58,7 +59,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
   shown.current = reportId;
   const seen = useRef(""); // what the documents were last read for: refetch them only when this changes
   const savedLines = useRef("[]"); // the lines the API has, or was last sent
-  const saved = useRef<Promise<string | null>>(Promise.resolve(null)); // the last save of the storyline, with the reason when it was refused: a build or an instruction waits for it
+  const saved = useRef<Promise<string | null>>(Promise.resolve(null)); // the last save of the storyline, with what to tell the person when it failed: a build or an instruction waits for it
 
   const reload = useCallback(async () => {
     if (!reportId) return;
@@ -140,7 +141,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
           setActionError(apiMessage(e));
           savedLines.current = ""; // leaving a line tries again
         }
-        return apiMessage(e);
+        return failedLine(e, (err) => notSaved(apiMessage(err)));
       }
     });
   }
@@ -153,10 +154,9 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
     setError(null);
     const unsaved = await saved.current;
     if (unsaved !== null) {
-      const why = notSaved(unsaved);
-      if (shown.current === asked) setError(why);
+      if (shown.current === asked) setError(unsaved);
       setPosting(false);
-      return why;
+      return unsaved;
     }
     const r = await api.refineWrite(`/api/refine/${kind}/${encodeURIComponent(reportId)}/turns`, { message, history: refineHistory(turns[kind]) });
     const refused = r.status === 202 ? null : refineErrorText(r.status, r.body);
@@ -183,7 +183,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
   const approve = () => run("approve", async () => {
     if (!reportId) return;
     const unsaved = await saved.current;
-    if (unsaved !== null) throw new Error(notSaved(unsaved));
+    if (unsaved !== null) throw new Error(unsaved);
     const m = await api.approveStoryline(reportId);
     onBuilt?.(); // the inbox drops its `Review storyline` row
     if (shown.current !== reportId) return;
@@ -199,8 +199,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
   });
   const undo = () => run("undo", async () => {
     if (!reportId || !kind) return;
-    const r = await api.refineWrite(`/api/refine/${kind}/${encodeURIComponent(reportId)}/undo`);
-    if (r.status !== 200) throw new Error(refineErrorText(r.status, r.body));
+    await api.undoRefineTurn(kind, reportId);
     announce("Last turn undone.");
   });
 

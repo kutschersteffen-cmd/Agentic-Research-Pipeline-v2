@@ -5,6 +5,7 @@ import { detailOf } from "../../../lib/board";
 import type { AlertRule } from "../../../types";
 import { EVERY_PORTFOLIO, RULE_KINDS, isPerCompany, kindOf, portfoliosOf, storedThreshold, typedThreshold, type NamedPortfolio } from "./alerts";
 import { alertReads, saveRule } from "./queries";
+import { failedLine } from "../../../lib/storing";
 
 /** Adds a rule, or changes `rule`. A rule of a shape the form does not offer keeps its shape. */
 export function RulePanel({ rule, condition, portfolios, holdingsAccess, onClose }: {
@@ -74,7 +75,7 @@ export function RulePanel({ rule, condition, portfolios, holdingsAccess, onClose
         </label>
         {perCompany && <p className="muted">Checks every company, also those that no portfolio holds.</p>}
         <button type="submit" className="wg-done" disabled={save.isPending || !name.trim() || !threshold} aria-busy={save.isPending}>{rule ? "Save rule" : "Add rule"}</button>
-        {save.isError && <p className="error-text" role="alert">{`The rule was not saved. ${detailOf(save.error)}`}</p>}
+        {save.isError && <p className="error-text" role="alert">{failedLine(save.error, (e) => `The rule was not saved. ${detailOf(e)}`)}</p>}
       </form>
     </SidePanel>
   );

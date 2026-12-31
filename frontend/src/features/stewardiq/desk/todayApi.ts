@@ -3,6 +3,7 @@ import { useSend } from "../../../lib/useSend";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "./api";
+import { storing } from "../../../lib/storing";
 
 export type Scope = "mine" | "team";
 
@@ -25,7 +26,7 @@ export function useLoadCalendar() {
 export function useDismiss() {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: async (event_id: string) => unwrap(await typedApi.POST("/api/engagement/desk/calendar/events/{event_id}/dismiss", { params: { path: { event_id } } })),
+    mutationFn: (event_id: string) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/calendar/events/{event_id}/dismiss", { params: { path: { event_id } } }))),
     onSuccess: () => cache.invalidateQueries({ queryKey: [...DESK, "today"] }),
   });
 }

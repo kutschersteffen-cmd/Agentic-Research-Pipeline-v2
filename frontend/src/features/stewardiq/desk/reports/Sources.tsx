@@ -7,6 +7,7 @@ import { plural } from "../figures/content.ts";
 import { useDocumentChange, useReportDocuments, type NewDocument } from "./api";
 import { Words } from "./Words";
 import { DOCUMENT_KINDS, kindOfFile, type DocumentKind, type Report, type ReportDocument } from "./reports";
+import { lastError } from "../../../../lib/storing";
 
 /** What has to be said about a chosen file before it is stored. */
 function Upload({ file, busy, onSave, onCancel }: { file: File; busy: boolean; onSave: (document: NewDocument) => void; onCancel: () => void }) {
@@ -50,7 +51,7 @@ export function Sources({ report, mayChange }: { report: Report; mayChange: bool
   };
   const record = report.sections.filter((s) => s.from_record && (s.key === "principle_3" || s.key === "principle_4"));
   const documents = found.data?.documents ?? [];
-  const failed = add.error ?? remove.error ?? found.error;
+  const failed = lastError(add, remove) ?? found.error;
   return (
     <div className="uk-sources">
       {mayChange && (
