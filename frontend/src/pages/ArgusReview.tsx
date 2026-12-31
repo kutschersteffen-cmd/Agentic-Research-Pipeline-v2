@@ -1,9 +1,10 @@
 import { Count } from "../components/Count";
+import { RunGone } from "../components/argus/RunGone";
 import { RunName } from "../components/argus/RunName";
 import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { apiMessage } from "../lib/apiError";
+import { apiMessage, isRunGone } from "../lib/apiError";
 import { say } from "../lib/announce";
 import { reopenPart } from "../lib/inbox";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
@@ -366,12 +367,11 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   // The line keeps its room from the start, so the table does not move when it appears.
   const undoLine = <div className="rv-line">{lastLine(last, undoing, () => void undo())}</div>;
   if (project && list.isSuccess && open.length === 0) return <><div className="rv-line-done">{undoLine}</div><ReviewDone project={project} /></>;
-  if (runId && list.isError && list.error.message.startsWith("404: Run not found")) {
+  if (runId && isRunGone(list.error)) {
     return (
       <section className="rv" aria-label="Review">
         <header className="page-bar"><h1>Review</h1></header>
-        <p role="status">This run does not exist. It may have been deleted.</p>
-        <p><a className="button-link" href="#/argus/runs">Open Run history</a></p>
+        <RunGone />
       </section>
     );
   }

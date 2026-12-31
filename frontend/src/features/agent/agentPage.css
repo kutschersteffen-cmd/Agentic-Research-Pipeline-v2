@@ -97,14 +97,14 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 
 .ag-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .ag-table :is(th, td) { height: 30px; padding: 0 8px; border-bottom: 1px solid var(--arp-line); text-align: left; }
-.ag-table th { position: sticky; top: 0; background: var(--arp-ground); }
+.ag-table th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
 .ag-table :is(th + th, .ag-num) { text-align: right; }
 
 .ag-figures { flex: none; max-height: 372px; margin: 0 0 12px; overflow: auto; }
 .ag-figures .ag-table :is(th, td) { height: auto; min-height: 30px; padding: 6px 8px; white-space: nowrap; }
 .ag-figures .ag-table th { white-space: normal; vertical-align: bottom; }
-.ag-figures .ag-table :is(th, td):first-child { position: sticky; left: 0; max-width: 40vw; background: var(--arp-ground); overflow: hidden; text-overflow: ellipsis; }
-.ag-figures .ag-table th:first-child { z-index: 1; }
+.ag-figures .ag-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; max-width: 40vw; background: var(--arp-ground); overflow: hidden; text-overflow: ellipsis; }
+.ag-figures .ag-table th:first-child { z-index: 2; }
 
 .ag-export { position: relative; display: inline-flex; }
 .ag-export > .ag-btn { min-width: 96px; }

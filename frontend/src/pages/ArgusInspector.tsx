@@ -3,6 +3,7 @@ import { fieldTitle } from "../lib/fieldNames";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { RunGone } from "../components/argus/RunGone";
 import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
@@ -12,6 +13,7 @@ import { GLYPH, STAGES, STAGE_LABEL, isActive } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
+import { isRunGone } from "../lib/apiError";
 import { activatable } from "../lib/activatable";
 import { when } from "../lib/runs";
 import { StatusPill } from "../components/StatusPill";
@@ -105,8 +107,10 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
     tabs: {},
     panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
   }, [picked, pickedCall?.attempt_no, pickedTitle, pickedWhere]);
-  useContextSelection(selection);
+  const gone = isRunGone(progress.error);
+  useContextSelection(gone ? null : selection);
 
+  if (gone) return <section className="scr"><ScreenHead title="Inspector" /><RunGone /></section>;
   return (
     <section className="scr">
       <ScreenHead title="Inspector" what={<RunName runId={runId} />}>
