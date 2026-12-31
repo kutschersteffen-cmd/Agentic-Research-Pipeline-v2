@@ -1,0 +1,15 @@
+/* Flow of a company's revenue (Flow.tsx) */
+.sk-link { fill-opacity: 0.36; transition: fill-opacity 150ms ease-out; }
+.sk-link[data-lit] { fill-opacity: 0.62; }
+.sk-link[data-dim] { fill-opacity: 0.08; }
+.sk-node { cursor: pointer; transition: opacity 150ms ease-out; }
+.sk-node[data-dim] { opacity: 0.35; }
+.wg-chart .sk-strong { font-weight: 600; }
+.wg-chart .sk-soft { fill: var(--arp-ink); font-weight: 400; }
+.wg-chart .sk-head { fill: var(--arp-ink); font-weight: 600; }
+.wg-chart g.sk-node[role="button"] { outline: none; }
+.wg-chart g.sk-node[role="button"]:hover > .wg-hit { fill: transparent; }
+.sk-node:is([aria-pressed="true"], :focus-visible) > .sk-bar { stroke: var(--arp-ink); stroke-width: 2; paint-order: stroke; }
+.sk-node:focus-visible text { text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .sk-link, .sk-node { transition: none; } }
+.tb-flow-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
