@@ -90,7 +90,7 @@ async def _run(tmp_path, pg, monkeypatch, *, brief=None, isic=None, mentions=MEN
         return CompanyActionEvidence(company_id="acme", cik="1", capex_pct_change=0.25) if company.company_id == "acme" else None
 
     monkeypatch.setattr(pipeline_module, "tag_mention", tag_mention)
-    monkeypatch.setattr(pipeline_module, "get_schema", lambda kind: build_topic_tags_schema())  # `wire()` is not called here
+    monkeypatch.setattr(pipeline_module, "get_schema", lambda kind: build_topic_tags_schema())  # the real one reads the register, which this test has no database for
     monkeypatch.setattr(pipeline_module, "cluster_tags", cluster_tags)
     monkeypatch.setattr(pipeline_module, "check_company_action_evidence", sec)
     codes = {"acme": "2720", "beta": "2710", "gamma": None, "delta": None} | (isic or {})

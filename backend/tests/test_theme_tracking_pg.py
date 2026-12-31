@@ -219,7 +219,7 @@ def test_only_whole_words_and_no_exclusion_match_ac49b():
 
 
 async def _radar_run(tmp_path, pg, monkeypatch, **settings_kw):
-    async def no_tags(_mention, _llm):
+    async def no_tags(_mention, _llm, _schema):
         return [], None
 
     monkeypatch.setattr(pipeline_module, "tag_mention", no_tags)
