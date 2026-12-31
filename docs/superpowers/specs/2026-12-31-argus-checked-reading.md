@@ -57,7 +57,8 @@ first. Gemini Flash ended such a list at once for whole object types of green bo
    `min_value`/`max_value`, no quote holds an exclusion keyword of the field, and nothing beside the number on its PDF page speaks
    against it (row, year of its column, unit, whole or part, actual or target).
 3. If code cannot confirm it, or the first answer is "no value", the model reads again with the reasons and the second package (the
-   other numbers and 12 passages). At most two more readings.
+   other numbers and 12 passages). At most two more readings. A row that only names the field in other words is no reason to read
+   again, and another number replaces the first one only when code finds less against it.
 4. An answer that is still not confirmed is kept, carries the reason code `check_failed` and the open reasons in `verifier_notes`,
    and goes to review. When a further reading gives no value for a value that code doubted, the reading ends and the doubted value is
    kept in the same way.
@@ -214,5 +215,10 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-61 | as AC-60, the quote denies ("does not report"), or the answer is yes | the answer is looked at | no further reading for this reason | unit |
 | AC-62 | a number the code doubts, from a row whose column adds up to a printed total below it | the model is asked again | the reason also names the total and its row | unit |
 | AC-63 | the rows add up to no printed number, or the number raises no doubt of its own | the answer is looked at | no total is named, and being a row of a total is no doubt | unit |
+| AC-64 | a number whose only doubt is that its row and headings do not name the field | the first answer is looked at | no further reading; the doubt stays with the value | unit |
+| AC-65 | a doubted number, the next reading gives another one | code compares the two | the other one replaces it only with fewer doubts, a number missing from its quote counting most and the doubt of AC-64 not at all; else the first stays, a doubt names the other one, and no further reading follows | unit |
+| AC-66 | the answer says that the number covers a part of the company, the schema asks for the whole company or names no part | the answer is looked at | the doubt "covers a part of the company" | unit |
+| AC-67 | the shared call, a number field | the answer format a model receives | every value asks for `row` and for `covers` ("company", "part", "not stated"); neither is stored | unit |
+| AC-68 | a quote says 70 %, the answer is 70,000 | the answer is looked at | the quote does not contain the number; 70 and 0.7 it does | unit |
 
 Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).
