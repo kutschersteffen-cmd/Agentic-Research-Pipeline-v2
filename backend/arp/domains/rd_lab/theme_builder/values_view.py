@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from arp.db.runs import RunStore
 from arp.domains.argus.public import rule_sentence
+from arp.domains.rd_lab.theme_builder import values_check
 from arp.domains.rd_lab.theme_builder.companies import ValuesLine, run_state
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
 from arp.domains.rd_lab.theme_builder.values import (
@@ -24,7 +25,7 @@ from arp.domains.rd_lab.theme_builder.values import (
 from arp.domains.rd_lab.theme_builder.values_decisions import ValueDoc, decision_for
 from arp.job_runtime.job_manager import COST_STOP
 from arp.research.taxonomy_schema import GROUPS, VALUE_OF
-from arp.schemas.common import RunManifest
+from arp.schemas.common import CompanyRef, RunManifest
 from arp.schemas.datapoints import DataPointSchema, ValueState
 
 Status = Literal["not_stated", "error", "doubtful", "clear"]
@@ -71,6 +72,7 @@ class ThemeValueRow(BaseModel):
     url: str | None
     confidence: float | None
     reasons: list[str]
+    warnings: list[str] = Field(default_factory=list, description="Plain sentences about a big change from the year before or the report before; they do not make the value doubtful.")
     decision: ThemeValueDecision | None = None
     approved_by: str | None = None  # who approved this clear value, and when; null for any other
     approved_at: str | None = None
@@ -144,7 +146,7 @@ def row_of(rating: CompanyRating, value: StoredValue, judged: tuple[Status, list
     return ThemeValueRow(
         company_id=company_id, name=rating.name, field_id=value.field_id, status=status, value=None if blank else shown, text=None if blank else text,
         unit=value.unit, period=value.period, quote=value.quote, title=value.title, page=value.page, url=value.url,
-        confidence=None if status == "not_stated" else value.confidence, reasons=reasons,
+        confidence=None if status == "not_stated" else value.confidence, reasons=reasons, warnings=[] if blank else value.warnings,
         decision=ThemeValueDecision(state=decided.state, value=decided.value if decided.state == "corrected" else shown, by=decided.by, at=decided.at, note=decided.note)
         if decided is not None else None,
         approved_by=approval.by if approval else None, approved_at=approval.at if approval else None)
@@ -187,15 +189,20 @@ def values_and_plan(reading: ThemeValues, switch: bool, doc: ValueDoc | None = N
         if field_id in order:
             by_company.setdefault(company_id, []).append(field_id)
     doc = doc or ValueDoc()
+    checked = values_check.shown(schema, {r.company_id: CompanyRef(company_id=r.company_id, name=r.name) for r in plan.ratings}, stored)
+    specs = {f.field_id: f for f in schema.fields}
     rows = []
     for rating in sorted(plan.ratings, key=lambda r: r.name.casefold()):
         for field_id in sorted(by_company.get(rating.company_id, ()), key=order.__getitem__):
-            rows.append(row_of(rating, stored.rows[(rating.company_id, field_id)], status_of(stored.rows[(rating.company_id, field_id)], threshold, rules), doc))
-    shown = [stored.rows[(r.company_id, f)] for r in plan.ratings for f in by_company.get(r.company_id, ()) if f in order]
+            key = (rating.company_id, field_id)
+            decision = decision_for(doc, rating.company_id, field_id, stored.rows[key].read_at)
+            row = values_check.decided(checked[key], specs[field_id], stored.before.get(key), decision.state if decision else None, decision.value if decision else None)
+            rows.append(row_of(rating, row, status_of(row, threshold, rules), doc))
+    read = [stored.rows[(r.company_id, f)] for r in plan.ratings for f in by_company.get(r.company_id, ()) if f in order]
     now = reading.chosen().run_params(reading.settings)["settings_hash"]
     return ThemeValuesView(
-        **header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows, profiles=sorted({v.profile for v in shown if v.profile}),
-        profile_changed=any(v.settings_hash not in (None, now) for v in shown), old_rows=_old_rows(run_store, newest)), plan
+        **header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows, profiles=sorted({v.profile for v in read if v.profile}),
+        profile_changed=any(v.settings_hash not in (None, now) for v in read), old_rows=_old_rows(run_store, newest)), plan
 
 
 def _old_rows(run_store: RunStore, newest: RunManifest | None) -> int:

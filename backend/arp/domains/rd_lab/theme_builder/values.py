@@ -7,9 +7,12 @@ Rows and their decisions are shared by all versions of the theme, because field 
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from dataclasses import field as dc_field
 from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
@@ -20,7 +23,7 @@ from arp.db.runs import RunStore
 from arp.db.schema_choice import choice_of_schema
 from arp.db.session import require_dsn
 from arp.domains.argus import public as argus
-from arp.domains.rd_lab.theme_builder import extraction_profile, ratings, standard_rules
+from arp.domains.rd_lab.theme_builder import extraction_profile, ratings
 from arp.domains.rd_lab.theme_builder.applied import AppliedStore
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
 from arp.domains.rd_lab.theme_builder.reviews import Reviews
@@ -62,6 +65,16 @@ class StoredCheck(BaseModel):
     detail: str = ""
 
 
+class StoredEarlier(BaseModel):
+    """Another period of the same reading: it serves the comparison with the year before."""
+
+    value: str | float | bool | None = None
+    unit: str | None = None
+    canonical_value: float | None = None
+    canonical_unit: str | None = None
+    period_end: str | None = None
+
+
 class StoredValue(BaseModel):
     """One value a run read, as the run keeps it: the answer of the extraction and the report it comes from."""
 
@@ -85,6 +98,12 @@ class StoredValue(BaseModel):
     review_reasons: list[str] = Field(default_factory=list)
     conflicting: bool = False
     checks: list[StoredCheck] = Field(default_factory=list)  # the failing checks; a row of an older report has none
+    canonical_value: float | None = None  # what the checks need to look at the value again without reading it
+    canonical_unit: str | None = None
+    period_end: str | None = None
+    earlier: list[StoredEarlier] = Field(default_factory=list)  # the other periods of this reading
+    asked: str | None = None  # what was asked when it was read (`asked_of`); a field is read again only when this changes
+    warnings: list[str] = Field(default_factory=list)  # worked out when the values are shown, never stored
     profile: str | None = None  # the label of the profile it was read with, and what it sends to a person: the row is judged by these (spec theme-lab-extraction-profile)
     send_below: float | None = None
     settings_hash: str | None = None
@@ -93,9 +112,22 @@ class StoredValue(BaseModel):
         return (self.value, self.unit, self.period, self.quote) == (other.value, other.unit, other.period, other.quote)
 
 
-def stored_value(row: ExtractedField | None, definition: FieldDefinition, activity_id: str | None, doc: SourceDocument, titles: dict[str, str]) -> StoredValue:
+def asked_of(definition: FieldDefinition) -> str:
+    """A short fingerprint of what the model is asked for a field: type, unit, allowed values, instruction, search words, document types and the
+    entries of the template it gets to see. Limits, rules, group and the like change nothing of it."""
+    asked = [definition.data_type.value, definition.unit, definition.allowed_values, definition.extraction_instructions, definition.seed_keywords,
+             [t.value for t in definition.source_doc_types], definition.whose, definition.part, definition.part_words, definition.value_kind,
+             definition.measured_against, definition.does_not_count]
+    return hashlib.sha1(json.dumps(asked, sort_keys=True, default=str).encode()).hexdigest()[:12]  # noqa: S324 - a label, not a secret
+
+
+def stored_value(
+    row: ExtractedField | None, definition: FieldDefinition, activity_id: str | None, doc: SourceDocument, titles: dict[str, str],
+    others: list[ExtractedField] | None = None,
+) -> StoredValue:
     """What the run keeps of one answer; `row` is None for a field the extraction left out (stored as not stated, so the pair counts as read)."""
-    base = {"field_id": definition.field_id, "field_version": definition.version, "activity_id": activity_id, "doc_id": doc.doc_id, "read_at": now_iso()}
+    base = {"field_id": definition.field_id, "field_version": definition.version, "activity_id": activity_id, "doc_id": doc.doc_id, "read_at": now_iso(),
+            "asked": asked_of(definition)}
     if row is None:
         return StoredValue(**base)
     cited = next((c for c in row.citations if (c.quote or "").strip()), None)
@@ -104,6 +136,9 @@ def stored_value(row: ExtractedField | None, definition: FieldDefinition, activi
         quote=cited.quote if cited else None, title=titles.get(cited.doc_id) if cited else None, page=cited.page if cited else None,
         url=cited.source_url if cited else None, confidence=row.confidence, grounded=row.grounded, state=row.value_state.value,
         not_found_reason=row.not_found_reason, review_reasons=[str(r) for r in row.review_reasons], conflicting=row.conflicting_sources,
+        canonical_value=row.canonical_value, canonical_unit=row.canonical_unit, period_end=row.period_end,
+        earlier=[StoredEarlier(value=o.value, unit=o.unit, canonical_value=o.canonical_value, canonical_unit=o.canonical_unit, period_end=o.period_end)
+                 for o in (others or [])],
         checks=[StoredCheck(check_id=c.check_id, layer=c.layer, severity=c.severity.value, detail=c.detail) for c in row.checks if is_failing(c)])
 
 
@@ -135,6 +170,7 @@ class Stored:
 
     rows: dict[tuple[str, str], StoredValue]
     read: set[str]  # companies with a result row, also an empty one
+    before: dict[tuple[str, str], StoredValue] = dc_field(default_factory=dict)  # the row of the report before: the newest one of another report than `rows` has
 
     @classmethod
     def of(cls, run_store: RunStore, runs: list[RunManifest]) -> Stored:
@@ -147,14 +183,17 @@ class Stored:
                     value = StoredValue.model_validate(raw)
                     key = (company_id, value.field_id)
                     if key not in stored.rows or stored.rows[key].read_at <= value.read_at:
+                        if key in stored.rows and stored.rows[key].doc_id != value.doc_id:
+                            stored.before[key] = stored.rows[key]
                         stored.rows[key] = value
         return stored
 
     def has(self, company_id: str, definition: FieldDefinition, doc_id: str | None, rated_by: str | None = None) -> bool:
-        """A row of this field version that is no error, from this report (any report when the rating names none). `rated_by`: when the run that
+        """A row of this field that was read with what is asked now (limits and rules are not asked), that is no error, from this report (any report when the rating names none). `rated_by`: when the run that
         rated the company was created. A row read after that comes from the newest report there was, also when that is a newer one than the rating names."""
         row = self.rows.get((company_id, definition.field_id))
-        if row is None or row.field_version != definition.version or is_error(row):
+        same_question = row is not None and (row.field_version == definition.version if row.asked is None else row.asked == asked_of(definition))
+        if row is None or not same_question or is_error(row):  # a row from before `asked` counts by the version of the field
             return False
         return doc_id is None or row.doc_id == doc_id or (rated_by is not None and row.read_at > rated_by)
 
@@ -200,23 +239,6 @@ def calls_per_activity(
 
     other = owned.pop(None, 0)
     return max((calls(n) for n in owned.values()), default=0) + (calls(other) if other else 0)
-
-
-def connected(missing: set[str], fields: list[FieldDefinition]) -> set[str]:
-    """`missing` with every field that names one of them in a rule, check or formula, or is named by one, over any number of steps."""
-    ids = {f.field_id for f in fields}
-    # A standard rule (level 2) does not tie values together: a value read alone is not checked against it until the other one is read too.
-    links = {f.field_id: set(DataPointSchema.references(f.model_copy(update={"rules": [r for r in f.rules if not standard_rules.is_standard(r)]}))) & ids for f in fields}
-    for field_id, named in list(links.items()):
-        for other in named:
-            links[other].add(field_id)
-    found, todo = set(missing), list(missing)
-    while todo:
-        for other in links.get(todo.pop(), ()):
-            if other not in found:
-                found.add(other)
-                todo.append(other)
-    return found
 
 
 class ThemeValues:
@@ -292,10 +314,8 @@ class ThemeValues:
             missing = {f.field_id for f in fields if not stored.has(rating.company_id, f, doc, created.get(rating.run_id))}
             if everything and fields:
                 wanted[rating.company_id], again[rating.company_id] = [f.field_id for f in fields], []
-            elif missing:
-                every = connected(missing, fields)
-                wanted[rating.company_id] = [f.field_id for f in fields if f.field_id in every]
-                again[rating.company_id] = [f.field_id for f in fields if f.field_id in every - missing]
+            elif missing:  # a rule that names another value is checked with the stored one: nothing is read together any more
+                wanted[rating.company_id], again[rating.company_id] = [f.field_id for f in fields if f.field_id in missing], []
         return Plan(wanted, again, rows)
 
     def companies(self, plan: Plan) -> list[CompanyRef]:
@@ -397,7 +417,8 @@ async def read_company(
     titles = {d.doc_id: d.title for d in documents}
     definitions = {f.field_id: f for f in schema.fields}
     for field_id in wanted:
-        stored = stored_value(newest_row(by_field.get(field_id, [])), definitions[field_id], owner(field_id), newest, titles)
+        shown = newest_row(by_field.get(field_id, []))
+        stored = stored_value(shown, definitions[field_id], owner(field_id), newest, titles, [r for r in by_field.get(field_id, []) if r is not shown])
         stored.profile, stored.settings_hash = reading
         stored.send_below = settings.confidence_review_threshold if reading[0] else None
         old = previous.get(field_id)

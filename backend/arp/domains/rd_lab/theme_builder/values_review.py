@@ -18,7 +18,7 @@ from arp.domains.rd_lab.theme_builder.values_view import ThemeValuesView
 
 KIND_NAMES: dict[Kind, str] = {
     "pure_play": "Pure play", "growing": "Growing", "investing": "Investing now", "market": "On the market", "early": "Early stage", "unknown": "Not enough values"}
-CSV_HEAD = ("Company", "Activity", "Value", "Result", "Unit", "Period", "Status", "Decided by", "Note", "Quote", "Source", "Page")
+CSV_HEAD = ("Company", "Activity", "Value", "Result", "Unit", "Period", "Status", "Decided by", "Note", "Quote", "Source", "Page", "Warnings")
 STATUS_NAMES = {"clear": "Clear", "doubtful": "Doubtful", "not_stated": "Not stated", "error": "Not read"}
 
 
@@ -70,10 +70,11 @@ def company_open(rows: Iterable[CompanyRating], approvals: clear.ClearDoc, decid
 def clear_values(view: ThemeValuesView) -> clear.ClearValuesGroup:
     """Every clear value nobody decided or approved, with its approval if it has one."""
     names = {f.field_id: f.name for f in view.fields}
-    return clear.ClearValuesGroup(items=[
+    items = [
         clear.ClearValue(company_id=r.company_id, name=r.name, field_id=r.field_id, field=names.get(r.field_id, r.field_id), value=r.value, unit=r.unit,
-                         approved_by=r.approved_by, approved_at=r.approved_at)
-        for r in view.rows if r.status == "clear" and (r.decision is None or r.approved_by is not None)])
+                         warnings=r.warnings, approved_by=r.approved_by, approved_at=r.approved_at)
+        for r in view.rows if r.status == "clear" and (r.decision is None or r.approved_by is not None)]
+    return clear.ClearValuesGroup(items=sorted(items, key=lambda i: not i.warnings))  # a stable sort: the rows with a warning first
 
 
 def values_csv(view: ThemeValuesView) -> str:
@@ -87,5 +88,5 @@ def values_csv(view: ThemeValuesView) -> str:
         writer.writerow(csv_row([
             r.name, (field.activity if field and field.activity else "Other values"), field.name if field else r.field_id, "" if r.value is None else r.value, r.unit or "",
             r.period or "", STATUS_NAMES[r.status], r.decision.by if r.decision else "", (r.decision.note or "") if r.decision else "", r.quote or "", r.title or "",
-            "" if r.page is None else r.page]))
+            "" if r.page is None else r.page, " ".join(r.warnings)]))
     return buffer.getvalue()

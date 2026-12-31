@@ -22,8 +22,20 @@ from arp.argus.profiles import (
 from arp.checks.modality import classify_modality
 from arp.checks.numeric import candidates as number_candidates
 from arp.checks.numeric import parse_number
-from arp.checks.rules import rule_sentence
+from arp.checks.plausibility import (
+    check_less_or_equal,
+    check_part_of_whole,
+    check_percentage,
+    check_range,
+    check_ratio,
+    check_sign,
+    check_sum_identity,
+    check_sum_to_target,
+)
+from arp.checks.rules import evaluate_rules, rule_sentence
+from arp.checks.runner import check_format
 from arp.checks.schema_answers import Checked, Finding, Row, check_answers, question_lines, read_checked
+from arp.checks.types import CheckContext
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.domains.argus.calculations import chat as _calculation_chat
@@ -135,7 +147,18 @@ __all__ = [
     "merge_evidence",
     "whole_report_evidence",
     "request_fields",
+    "check_format",
+    "check_less_or_equal",
+    "check_part_of_whole",
+    "check_percentage",
+    "check_range",
+    "check_ratio",
+    "check_sign",
+    "check_sum_identity",
+    "check_sum_to_target",
+    "evaluate_rules",
     "rule_sentence",
+    "CheckContext",
     "format_evidence",
     "list_projects",
     "project_results",
