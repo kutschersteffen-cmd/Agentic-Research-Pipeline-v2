@@ -13,7 +13,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
 from arp.api.auth import Principal, current_user, require_role
@@ -32,7 +32,7 @@ from arp.db.schema_choice import ChoiceStore, choice_of_schema
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus import public as argus
 from arp.domains.rd_lab import public as rd_lab
-from arp.domains.rd_lab.governance import snapshot_repo_for
+from arp.domains.rd_lab.governance import GovernanceError, snapshot_repo_for
 from arp.domains.rd_lab.theme_builder import (
     approval,
     clear,
@@ -44,10 +44,13 @@ from arp.domains.rd_lab.theme_builder import (
     review_changes,
     schema_draft,
     values,
+    values_decisions,
+    values_review,
     values_view,
 )
 from arp.domains.rd_lab.theme_builder.applied import AppliedStore, LeftOutBy
-from arp.domains.rd_lab.theme_builder.clear import ClearGroup, ClearStore
+from arp.domains.rd_lab.theme_builder.classification import ClassificationView, LimitStore, classify, off_classification
+from arp.domains.rd_lab.theme_builder.clear import ClearGroup, ClearStore, ClearValuesGroup
 from arp.domains.rd_lab.theme_builder.companies import (
     ModeModels,
     Rated,
@@ -79,6 +82,7 @@ from arp.domains.rd_lab.theme_builder.run_plan import (
 from arp.domains.rd_lab.theme_builder.saved_settings import SavedProfiles, SavedStudies, ThemeProfile, ThemeStudy
 from arp.domains.rd_lab.theme_builder.stages import Stages, theme_stages
 from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, CompanyScope, builder_key
+from arp.domains.rd_lab.theme_builder.values_decisions import ValueDoc, ValueStore
 from arp.domains.rd_lab.theme_graph_models import GraphNode
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.extraction.steps import MODES
@@ -91,7 +95,7 @@ from arp.research.funnel import funnel_query
 from arp.research.funnel_thresholds import thresholds_for
 from arp.research.taxonomy_schema import schema_id_for
 from arp.research.wide_search import Hits, WideSearch
-from arp.schemas.common import CompanyRef, JobStatus, RunManifest
+from arp.schemas.common import CompanyRef, JobStatus, RunManifest, now_iso
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
@@ -252,15 +256,63 @@ class Bench:
         return ratings.ratings_before_filter(
             self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy), self.links(taxonomy), layer.cut_off if layer else None)
 
+    def values_reading(self, taxonomy: Taxonomy) -> values.ThemeValues:
+        return values.ThemeValues(self.settings, self.runs, taxonomy)
+
+    def values_switch(self, taxonomy: Taxonomy) -> bool:
+        runs = self.runs_of(taxonomy)
+        return self.builder.get(taxonomy.taxonomy_id, taxonomy.version).scope.schema_values or bool(runs and runs[0].params.get("schema_values"))
+
+    def locked(self, taxonomy: Taxonomy) -> bool:
+        """The ratings wait for approval or are approved: the values answer from the copy of the submitted list."""
+        return ratings.workspace_of(self.workspaces, taxonomy).lifecycle_state in ("in_review", "ratified")
+
+    def live_values(self, taxonomy: Taxonomy) -> tuple[values_view.ThemeValuesView, values.Plan]:
+        """The values with what a person decided, and the companies they are for."""
+        doc = ValueStore(self.dsn).get(builder_key(taxonomy.taxonomy_id, taxonomy.version))
+        return values_view.values_and_plan(self.values_reading(taxonomy), self.values_switch(taxonomy), doc)
+
+    def live_classification(self, taxonomy: Taxonomy, view: values_view.ThemeValuesView, plan: values.Plan) -> ClassificationView:
+        limits = LimitStore(self.dsn).get(taxonomy.taxonomy_id, taxonomy.version)
+        if not values_review.read_something(view):
+            return off_classification(limits)
+        layer = self.layer(taxonomy)
+        key = builder_key(taxonomy.taxonomy_id, taxonomy.version)
+        waiting = values_review.company_open(self.ratings(taxonomy, layer), ClearStore(self.dsn).get(key), clear.decided_in(layer))
+        activities = self.values_reading(taxonomy).activities_of(plan.ratings)
+        return classify(view, plan.ratings, activities, limits, waiting)
+
+    def shown_values(self, taxonomy: Taxonomy) -> values_view.ThemeValuesView:
+        """What `GET …/values` shows: the copy of the submitted list while the ratings wait or are approved, else the live values."""
+        if self.locked(taxonomy):
+            copy = values_review.SnapshotStore(self.dsn).latest(builder_key(taxonomy.taxonomy_id, taxonomy.version))
+            return copy.view if copy else values_review.off_view()
+        return self.live_values(taxonomy)[0]
+
+    def shown_classification(self, taxonomy: Taxonomy) -> ClassificationView:
+        """What `GET …/classification` shows: the copy of the submitted list while the ratings wait or are approved, else the live Classification."""
+        if self.locked(taxonomy):
+            copy = values_review.SnapshotStore(self.dsn).latest(builder_key(taxonomy.taxonomy_id, taxonomy.version))
+            return copy.classification if copy else off_classification(LimitStore(self.dsn).get(taxonomy.taxonomy_id, taxonomy.version))
+        return self.live_classification(taxonomy, *self.live_values(taxonomy))
+
+    def value_counts(self, taxonomy: Taxonomy) -> tuple[int, int]:
+        """Doubtful values nobody decided and clear ones nobody approved; none once the list is submitted or when no value was read."""
+        if self.locked(taxonomy) or not values.values_runs(self.runs, taxonomy.taxonomy_id):
+            return 0, 0
+        return values_review.open_counts(self.live_values(taxonomy)[0])
+
     def state(self, taxonomy: Taxonomy) -> ThemeState:
         runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
         key = (taxonomy.taxonomy_id, taxonomy.version)
         layer, record = self.layer(taxonomy, runs), self.builder.get(*key)
         rows = ratings.ratings_now(self.runs, runs, workspace, self.left_out(taxonomy), self.links(taxonomy), layer)
         approvals = ClearStore(self.dsn).get(builder_key(*key))
+        doubtful, unapproved = self.value_counts(taxonomy)
+        counts = clear.counts(rows, ratings.ratings_state(workspace, record), approvals, clear.decided_in(layer))
         return overview.theme_state(
             taxonomy, record, rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None, rows, workspace, self.reviews.info(taxonomy.taxonomy_id),
-            SchemaRegistry(self.dsn), layer.undecided() if layer else 0, clear.counts(rows, ratings.ratings_state(workspace, record), approvals, clear.decided_in(layer)))
+            SchemaRegistry(self.dsn), layer.undecided() if layer else 0, (counts[0] + unapproved, counts[1]), doubtful)
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -330,8 +382,10 @@ def _source_of(b: Bench, portfolios: PostgresPortfolioStore) -> Callable[[str], 
 
 @router.get("/themes", response_model=list[ThemeState])
 def themes(b: Bench = Depends(bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> list[ThemeState]:
+    with_values = {m.params.get("taxonomy_id") for m in b.runs.list_runs(values.RUN_TYPE)}  # only a theme with a run of values has values to decide
     return overview.all_themes(
-        b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, SchemaRegistry(b.dsn), _source_of(b, portfolios), ClearStore(b.dsn))
+        b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, SchemaRegistry(b.dsn), _source_of(b, portfolios), ClearStore(b.dsn),
+        lambda t: b.value_counts(t) if t.taxonomy_id in with_values else (0, 0))
 
 
 @router.post("/themes", status_code=201, response_model=ThemeState)
@@ -848,16 +902,29 @@ def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
         raise HTTPException(409, values.READING_VALUES)
     layer = t.b.layer(t.taxonomy)
     decided = clear.decided_in(layer)
+    key = builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version)
+    copy = _values_copy(t) if not t.b.locked(t.taxonomy) and values.values_runs(t.b.runs, t.taxonomy.taxonomy_id) else None
+    doubtful, unapproved = values_review.open_counts(copy.view) if copy else (0, 0)
 
     def submit(approvals: clear.ClearDoc) -> None:
         ratings.submit_ratings(
             t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy), layer,
-            lambda rows: clear.counts(rows, "draft", approvals, decided)[0])
+            lambda rows: clear.counts(rows, "draft", approvals, decided)[0] + unapproved, doubtful)
 
-    ClearStore(t.b.dsn).hold(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version), submit)  # nobody takes an approval back while the list is submitted
+    ClearStore(t.b.dsn).hold(key, submit)  # nobody takes an approval back while the list is submitted
+    if copy is not None and values_review.read_something(copy.view):  # the values and kinds of this list, for its export and for the pages while it is submitted
+        values_review.SnapshotStore(t.b.dsn).save(key, ratings.submission_of(ratings.workspace_of(t.b.workspaces, t.taxonomy)) or "", copy)
     if layer is not None:  # the changes are fixed from here on
         t.b.reviews.freeze(t.taxonomy, layer.view(None))
     return t.b.state(t.taxonomy)
+
+
+def _values_copy(t: ThemeBench) -> values_review.Snapshot:
+    """The values and the Classification as they stand now, with nothing open that a person could still decide."""
+    view, plan = t.b.live_values(t.taxonomy)
+    classification = t.b.live_classification(t.taxonomy, view, plan)
+    final = [c.model_copy(update={"final": True}) for c in classification.companies]  # submitted: nothing is open any more
+    return values_review.Snapshot(view=view, classification=classification.model_copy(update={"companies": final, "preliminary": 0}))
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-take-back", response_model=ThemeState)
@@ -914,6 +981,9 @@ def export(body: ExportIn, t: ThemeBench = Depends(theme_bench)) -> rd_lab.Redac
     rows = t.b.ratings(t.taxonomy)
     stored = {run_id: reading.stored_readings(t.b.runs, run_id) for run_id in {r.run_id for r in rows}}
     cells = {r.company_id: reading.export_cells(stored[r.run_id][r.company_id]).model_dump() for r in rows if r.company_id in stored[r.run_id]}
+    copy = values_review.SnapshotStore(t.b.dsn).latest(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version))
+    for company in copy.classification.companies if copy else []:  # the kind and role of the submitted list
+        cells.setdefault(company.company_id, {}).update(kind=values_review.KIND_NAMES[company.kind], role=company.role)
     return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, rows, known, body.audience, cells)
 
 
@@ -1030,8 +1100,15 @@ def cancel_review(review_id: str, t: ThemeBench = Depends(theme_bench), portfoli
 
 
 class ClearIn(_Body):
-    company_ids: list[str] = Field(min_length=1, max_length=5000)
+    company_ids: list[str] = Field(default_factory=list, max_length=5000)
+    values: list[tuple[str, str]] = Field(default_factory=list, max_length=20000, description="Clear values by company and field id (spec theme-lab-values).")
     approved: bool
+
+    @model_validator(mode="after")
+    def _something(self) -> ClearIn:
+        if not self.company_ids and not self.values:
+            raise ValueError("Name the companies or the values to approve.")
+        return self
 
 
 def _clear_groups(t: ThemeBench) -> tuple[list[ClearGroup], list[ratings.CompanyRating], Callable[[str], bool], str]:
@@ -1041,20 +1118,47 @@ def _clear_groups(t: ThemeBench) -> tuple[list[ClearGroup], list[ratings.Company
     return clear.groups(rows, ClearStore(t.b.dsn).get(key), decided), rows, decided, key
 
 
-@router.get("/themes/{taxonomy_id}/{version}/clear", response_model=list[ClearGroup])
-def clear_results(t: ThemeBench = Depends(theme_bench)) -> list[ClearGroup]:
-    """The results nobody has to decide, in three groups; a person approves each group as a whole."""
-    return _clear_groups(t)[0]
+@router.get("/themes/{taxonomy_id}/{version}/clear", response_model=list[ClearGroup | ClearValuesGroup])
+def clear_results(t: ThemeBench = Depends(theme_bench)) -> list[ClearGroup | ClearValuesGroup]:
+    """The results nobody has to decide, in three groups, and the values with a proven quote as a fourth once values were read; a person approves each as a whole."""
+    return _clear_all(t, _clear_groups(t)[0])
 
 
-@router.put("/themes/{taxonomy_id}/{version}/clear", response_model=list[ClearGroup])
-def approve_clear_results(body: ClearIn, t: ThemeBench = Depends(theme_bench)) -> list[ClearGroup]:
-    """Approves these companies' clear results, or takes the approval back. 422 if one of them needs a person or has a new result."""
+def _clear_all(t: ThemeBench, groups: list[ClearGroup]) -> list[ClearGroup | ClearValuesGroup]:
+    view = t.b.shown_values(t.taxonomy)
+    return [*groups, values_review.clear_values(view)] if values_review.read_something(view) else list(groups)
+
+
+@router.put("/themes/{taxonomy_id}/{version}/clear", response_model=list[ClearGroup | ClearValuesGroup])
+def approve_clear_results(body: ClearIn, t: ThemeBench = Depends(theme_bench)) -> list[ClearGroup | ClearValuesGroup]:
+    """Approves these companies' or values' clear results, or takes the approval back. 422 if one of them needs a person or has a new result."""
     runs = t.b.runs_of(t.taxonomy)
     if runs and runs[0].status in ratings.UNFINISHED:
         raise HTTPException(409, "The run is not finished, so the list is not complete.")
-    ratings.ensure_draft(ratings.workspace_of(t.b.workspaces, t.taxonomy))
+    draft = lambda: ratings.ensure_draft(ratings.workspace_of(t.b.workspaces, t.taxonomy))  # noqa: E731
+    draft()
     _, rows, decided, key = _clear_groups(t)
-    ClearStore(t.b.dsn).set(
-        key, rows, body.company_ids, body.approved, t.b.user.name, decided, lambda: ratings.ensure_draft(ratings.workspace_of(t.b.workspaces, t.taxonomy)))
-    return _clear_groups(t)[0]
+    if body.values:
+        _approve_values(t, body.values, body.approved, key, draft)
+    if body.company_ids:
+        ClearStore(t.b.dsn).set(key, rows, body.company_ids, body.approved, t.b.user.name, decided, draft)
+    return _clear_all(t, _clear_groups(t)[0])
+
+
+def _approve_values(t: ThemeBench, pairs: list[tuple[str, str]], approved: bool, key: str, guard: Callable[[], None]) -> None:
+    """Approves clear values for the row they were read as; a value that needs a decision or was read again since is 422."""
+    view, _ = t.b.live_values(t.taxonomy)
+    clear_rows = {(r.company_id, r.field_id) for r in view.rows if r.status == "clear" and r.decision is None}
+    if any(p not in clear_rows for p in pairs):
+        raise GovernanceError("The results have changed. Look at them again.", 422)
+    stored = values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id))
+    at, by = now_iso(), t.b.user.name
+
+    def edit(doc: ValueDoc) -> None:
+        for company_id, field_id in pairs:
+            if approved:
+                doc.approvals[values_decisions.pair(company_id, field_id)] = values_decisions.ValueApproval(read_at=stored.rows[(company_id, field_id)].read_at, by=by, at=at)
+            else:
+                doc.approvals.pop(values_decisions.pair(company_id, field_id), None)
+
+    ValueStore(t.b.dsn).change(key, edit, guard)

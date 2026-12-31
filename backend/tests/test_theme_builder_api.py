@@ -84,9 +84,11 @@ class Env:
     def approve_clear(self, base: str) -> None:
         """A person approves the clear results of the list; a list is submitted only after that (spec theme-lab-three-pages)."""
         res = self.http.get(f"/api/theme-builder{base}/clear")
-        ids = [c["company_id"] for g in res.json() if res.status_code == 200 for c in g["companies"] if c["approved_by"] is None]
-        if ids:
-            self.http.put(f"/api/theme-builder{base}/clear", json={"company_ids": ids, "approved": True})
+        groups = res.json() if res.status_code == 200 else []
+        ids = [c["company_id"] for g in groups for c in g.get("companies", []) if c["approved_by"] is None]
+        pairs = [[i["company_id"], i["field_id"]] for g in groups for i in g.get("items", []) if i["approved_by"] is None]  # clear values (spec theme-lab-values)
+        if ids or pairs:
+            self.http.put(f"/api/theme-builder{base}/clear", json={"company_ids": ids, "values": pairs, "approved": True})
 
     def call(self, method: str, path: str, body: dict | None = None, status: int = 200):
         if method == "POST" and path.endswith("/ratings-submit") and status == 200:
@@ -557,7 +559,7 @@ def test_an_unclear_company_is_decided_as_a_whole_and_can_be_undone(env):
     assert env.call("POST", assignment, {"decision": "open"})["ratings"]["unclear"] == 1
     assert env.call("POST", assignment, {"decision": "belongs"})["ratings"] | {"reason": None} == {
         "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "unclear_levels": 0, "clear_open": 1, "points_open": 0, "submission": None, "sent_at": None,
-        "sent_count": 0}
+        "sent_count": 0, "values_open": 0}
     env.call("POST", f"{at(state)}/companies/NEL/assignment", {"decision": "belongs"}, 409)
 
 
@@ -810,7 +812,7 @@ def test_the_export_ends_with_the_reading_of_each_company_and_leaves_it_out_when
     state = env.judge(state, "ratings-approve")
     rows = lambda audience: {r["company_id"]: r for r in csv.DictReader(io.StringIO(env.call("POST", f"{at(state)}/export", {"audience": audience})["csv"]))}  # noqa: E731
     cells = lambda row: [row[c] for c in ("share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities")]  # noqa: E731
-    assert list(rows("internal")["NEL"])[-6:] == ["share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities", "links"]  # `links` came after: spec theme-lab-link-types
+    assert list(rows("internal")["NEL"])[-7:] == ["share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities", "links", "kind"]  # `links` came after: spec theme-lab-link-types; `kind` last: spec theme-lab-values
     internal = rows("internal")
     assert cells(internal["NEL"]) == ["71", "78", "48", "Copper prices (p. 3): Hedges copper. | Quiet (p. 3): not mentioned", ""]
     assert cells(internal["GHS"])[:3] == ["10", "10", "48"] and cells(internal["SAP"]) == ["", "", "", "", ""]

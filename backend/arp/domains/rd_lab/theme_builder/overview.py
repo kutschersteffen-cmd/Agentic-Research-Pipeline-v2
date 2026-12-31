@@ -44,6 +44,7 @@ class RatingsSummary(BaseModel):
     unclear_levels: int  # ratings whose revenue shares do not agree on one exposure level
     clear_open: int = 0  # clear results nobody approved yet, and companies that need a person (spec theme-lab-three-pages); 0 once the list is submitted
     points_open: int = 0
+    values_open: int = 0  # doubtful values nobody decided (spec theme-lab-values); 0 once the list is submitted
     sent_at: str | None = None
     sent_count: int = 0
 
@@ -107,6 +108,8 @@ def _review_text(ratings: RatingsSummary) -> str | None:
         return f"Choose the exposure of {_count(ratings.unclear_levels, 'company', 'companies')}"
     if ratings.points_open:
         return f"Decide {_count(ratings.points_open, 'point', 'points')}"
+    if ratings.values_open:
+        return f"Decide {_count(ratings.values_open, 'value', 'values')}"
     if ratings.clear_open:
         return f"Approve {_count(ratings.clear_open, 'clear result', 'clear results')}"
     return None
@@ -147,14 +150,14 @@ def _next_of_approved(
 
 def theme_state(
     taxonomy: Taxonomy, record: BuilderRecord, boxes: tuple[int, int], run: RunManifest | None, rows: list[CompanyRating], workspace: ThemeWorkspace,
-    review: ReviewInfo, schemas: SchemaRegistry, undecided: int = 0, clear: tuple[int, int] = (0, 0),
+    review: ReviewInfo, schemas: SchemaRegistry, undecided: int = 0, clear: tuple[int, int] = (0, 0), values_open: int = 0,
 ) -> ThemeState:
-    """`clear`: `clear_open` and `points_open` from `clear.counts`."""
+    """`clear`: `clear_open` and `points_open` from `clear.counts`, with the clear values added to the first. `values_open`: doubtful values nobody decided."""
     approved = taxonomy.status == TaxonomyStatus.RATIFIED
     ratings = RatingsSummary(
         state=ratings_state(workspace, record), submitted_by=workspace.submitted_by, submission=submission_of(workspace), reason=record.ratings_reason,
         rated=sum(r.rating != "None" for r in rows), unclear=sum(r.decision == "open" for r in rows),
-        unclear_levels=sum(r.rating == "Unclear" for r in rows), clear_open=clear[0], points_open=clear[1], sent_at=record.sent_at, sent_count=record.sent_count)
+        unclear_levels=sum(r.rating == "Unclear" for r in rows), clear_open=clear[0], points_open=clear[1], values_open=values_open, sent_at=record.sent_at, sent_count=record.sent_count)
     state = {
         "status": "approved" if approved else record.sign_off.state, "boxes": boxes[0], "boxes_open": boxes[1],
         "new_filings": new_filing_count(rows) if approved and rows else 0,
@@ -187,9 +190,11 @@ def shown_versions(taxonomies: TaxonomyStore) -> list[Taxonomy]:
 def all_themes(
     taxonomies: TaxonomyStore, builder: BuilderStore, workspaces: ThemeWorkspaceStore, run_store: RunStore, applied: AppliedStore, reviews: Reviews,
     default_passages: int, schemas: SchemaRegistry, source_of: Callable[[str], tuple[str, int | None] | None] = lambda _: None, clearing: ClearStore | None = None,
+    value_counts: Callable[[Taxonomy], tuple[int, int]] = lambda _t: (0, 0),
 ) -> list[ThemeState]:
     """Every theme, the ones with work first: drafts someone started and approved themes, then by name.
-    `source_of` gives the name and the number of companies of a chosen index or portfolio, for the list."""
+    `source_of` gives the name and the number of companies of a chosen index or portfolio, for the list.
+    `value_counts` gives a theme's doubtful values nobody decided and its clear ones nobody approved."""
     records, boxes, runs = builder.all(), box_counts(), run_store.list_runs("theme")
     lists = applied.all() if any(m.params.get("taxonomy_id") for m in runs) else {}  # only a theme with a run has a list
     shown = shown_versions(taxonomies)
@@ -202,10 +207,11 @@ def all_themes(
         layer = reviews.layer(taxonomy, applied_list, mine, default_passages)
         record = records.get(key) or BuilderRecord()
         rows = ratings_now(run_store, mine, workspace, applied_list.left_out() if applied_list else (), applied_list.scope.links if applied_list else None, layer)
+        counts = clear_counts(rows, ratings_state(workspace, record), approvals.get(key) or ClearDoc(), decided_in(layer))
+        doubtful, unapproved = value_counts(taxonomy)
         state = theme_state(
             taxonomy, record, boxes.get((taxonomy.taxonomy_id, taxonomy.version), (0, 0)), mine[0] if mine else None, rows, workspace,
-            reviews.info(taxonomy.taxonomy_id), schemas, layer.undecided() if layer else 0,
-            clear_counts(rows, ratings_state(workspace, record), approvals.get(key) or ClearDoc(), decided_in(layer)))
+            reviews.info(taxonomy.taxonomy_id), schemas, layer.undecided() if layer else 0, (counts[0] + unapproved, counts[1]), doubtful)
         source = source_of(record.scope.source_id) if record.scope.source_id else None
         states.append(state.model_copy(update={"source_name": source[0], "source_count": source[1]}) if source else state)
     return sorted(states, key=lambda s: (s.status != "approved" and not s.boxes, s.name.casefold(), s.version))

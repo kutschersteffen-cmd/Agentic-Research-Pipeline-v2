@@ -12658,34 +12658,6 @@
     "title": "FolderView",
     "type": "object"
    },
-   "LimitsIn": {
-    "additionalProperties": false,
-    "properties": {
-     "limits": {
-      "additionalProperties": {
-       "maxItems": 2,
-       "minItems": 2,
-       "prefixItems": [
-        {
-         "type": "number"
-        },
-        {
-         "type": "number"
-        }
-       ],
-       "type": "array"
-      },
-      "description": "Per assumption the lowest and the highest value it may take.",
-      "title": "Limits",
-      "type": "object"
-     }
-    },
-    "required": [
-     "limits"
-    ],
-    "title": "LimitsIn",
-    "type": "object"
-   },
    "OverruleIn": {
     "additionalProperties": false,
     "properties": {
@@ -12966,6 +12938,34 @@
      "run"
     ],
     "title": "WatchView",
+    "type": "object"
+   },
+   "arp__api__routers__research_folders__LimitsIn": {
+    "additionalProperties": false,
+    "properties": {
+     "limits": {
+      "additionalProperties": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "description": "Per assumption the lowest and the highest value it may take.",
+      "title": "Limits",
+      "type": "object"
+     }
+    },
+    "required": [
+     "limits"
+    ],
+    "title": "LimitsIn",
     "type": "object"
    },
    "arp__api__routers__research_folders__VersionIn": {
@@ -24545,13 +24545,30 @@
        "type": "string"
       },
       "maxItems": 5000,
-      "minItems": 1,
       "title": "Company Ids",
+      "type": "array"
+     },
+     "values": {
+      "description": "Clear values by company and field id (spec theme-lab-values).",
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ],
+       "type": "array"
+      },
+      "maxItems": 20000,
+      "title": "Values",
       "type": "array"
      }
     },
     "required": [
-     "company_ids",
      "approved"
     ],
     "title": "ClearIn",
@@ -25116,6 +25133,63 @@
      "themes"
     ],
     "title": "TrackingOverview",
+    "type": "object"
+   },
+   "ValueDecisionIn": {
+    "additionalProperties": false,
+    "properties": {
+     "decision": {
+      "anyOf": [
+       {
+        "enum": [
+         "approve",
+         "correct",
+         "reject"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null takes the decision back.",
+      "title": "Decision"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 2000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The corrected value; only with `correct`.",
+      "title": "Value"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "title": "ValueDecisionIn",
     "type": "object"
    },
    "ValuesRunIn": {
@@ -51142,6 +51216,11 @@
       "title": "Isin",
       "type": "string"
      },
+     "kind": {
+      "default": "",
+      "title": "Kind",
+      "type": "string"
+     },
      "lei": {
       "default": "",
       "title": "Lei",
@@ -51762,6 +51841,230 @@
     "title": "Reading",
     "type": "object"
    },
+   "ClassificationView": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/ClassifiedCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "limits": {
+      "$ref": "#/components/schemas/Limits"
+     },
+     "preliminary": {
+      "title": "Preliminary",
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "off",
+       "not_started",
+       "running",
+       "stopping",
+       "stopped",
+       "failed",
+       "finished"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "stated": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Stated",
+      "type": "object"
+     }
+    },
+    "required": [
+     "state",
+     "limits",
+     "preliminary",
+     "companies",
+     "stated"
+    ],
+    "title": "ClassificationView",
+    "type": "object"
+   },
+   "ClassifiedCompany": {
+    "properties": {
+     "activity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activity"
+     },
+     "capacity_change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capacity Change"
+     },
+     "capex_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capex Share"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "decided_by": {
+      "enum": [
+       "revenue",
+       "volume",
+       "capacity",
+       "capex",
+       "stage",
+       "milestone",
+       "programme",
+       "nothing"
+      ],
+      "title": "Decided By",
+      "type": "string"
+     },
+     "final": {
+      "title": "Final",
+      "type": "boolean"
+     },
+     "kind": {
+      "enum": [
+       "pure_play",
+       "growing",
+       "investing",
+       "market",
+       "early",
+       "unknown"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "milestone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Milestone"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "revenue_change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revenue Change"
+     },
+     "revenue_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revenue Share"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "volume_change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Volume Change"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "kind",
+     "reason",
+     "decided_by",
+     "activity",
+     "role",
+     "final"
+    ],
+    "title": "ClassifiedCompany",
+    "type": "object"
+   },
+   "Limits": {
+    "properties": {
+     "growing": {
+      "default": 10.0,
+      "title": "Growing",
+      "type": "number"
+     },
+     "pure_play": {
+      "default": 50.0,
+      "title": "Pure Play",
+      "type": "number"
+     }
+    },
+    "title": "Limits",
+    "type": "object"
+   },
+   "arp__domains__rd_lab__theme_builder__classification__LimitsIn": {
+    "properties": {
+     "growing": {
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Growing",
+      "type": "number"
+     },
+     "pure_play": {
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Pure Play",
+      "type": "number"
+     }
+    },
+    "required": [
+     "pure_play",
+     "growing"
+    ],
+    "title": "LimitsIn",
+    "type": "object"
+   },
    "ClearCompany": {
     "properties": {
      "approved_at": {
@@ -51826,6 +52129,110 @@
      "companies"
     ],
     "title": "ClearGroup",
+    "type": "object"
+   },
+   "ClearValue": {
+    "description": "A clear value that waits for approval, or has it (spec theme-lab-values).",
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "field_id",
+     "field",
+     "value",
+     "unit"
+    ],
+    "title": "ClearValue",
+    "type": "object"
+   },
+   "ClearValuesGroup": {
+    "description": "The values with a proven quote: `items` instead of `companies`.",
+    "properties": {
+     "group": {
+      "const": "values",
+      "default": "values",
+      "title": "Group",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ClearValue"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ClearValuesGroup",
     "type": "object"
    },
    "CodeCount": {
@@ -52841,6 +53248,11 @@
      },
      "unclear_levels": {
       "title": "Unclear Levels",
+      "type": "integer"
+     },
+     "values_open": {
+      "default": 0,
+      "title": "Values Open",
       "type": "integer"
      }
     },
@@ -55838,6 +56250,28 @@
    },
    "ThemeValueRow": {
     "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
      "company_id": {
       "title": "Company Id",
       "type": "string"
@@ -127264,7 +127698,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/LimitsIn"
+        "$ref": "#/components/schemas/arp__api__routers__research_folders__LimitsIn"
        }
       }
      },
@@ -139546,9 +139980,123 @@
     ]
    }
   },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/classification": {
+   "get": {
+    "description": "What kind of company each one of the list is, from the values that count, with the rule that decided it.",
+    "operationId": "get_classification_api_theme_builder_themes__taxonomy_id___version__classification_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassificationView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Classification",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/classification/limits": {
+   "put": {
+    "description": "The two limits of the rules, for this version of the theme; every user sees them.",
+    "operationId": "set_limits_api_theme_builder_themes__taxonomy_id___version__classification_limits_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__domains__rd_lab__theme_builder__classification__LimitsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClassificationView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Limits",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/clear": {
    "get": {
-    "description": "The results nobody has to decide, in three groups; a person approves each group as a whole.",
+    "description": "The results nobody has to decide, in three groups, and the values with a proven quote as a fourth once values were read; a person approves each as a whole.",
     "operationId": "clear_results_api_theme_builder_themes__taxonomy_id___version__clear_get",
     "parameters": [
      {
@@ -139576,7 +140124,14 @@
        "application/json": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/ClearGroup"
+          "anyOf": [
+           {
+            "$ref": "#/components/schemas/ClearGroup"
+           },
+           {
+            "$ref": "#/components/schemas/ClearValuesGroup"
+           }
+          ]
          },
          "title": "Response Clear Results Api Theme Builder Themes  Taxonomy Id   Version  Clear Get",
          "type": "array"
@@ -139602,7 +140157,7 @@
     ]
    },
    "put": {
-    "description": "Approves these companies' clear results, or takes the approval back. 422 if one of them needs a person or has a new result.",
+    "description": "Approves these companies' or values' clear results, or takes the approval back. 422 if one of them needs a person or has a new result.",
     "operationId": "approve_clear_results_api_theme_builder_themes__taxonomy_id___version__clear_put",
     "parameters": [
      {
@@ -139640,7 +140195,14 @@
        "application/json": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/ClearGroup"
+          "anyOf": [
+           {
+            "$ref": "#/components/schemas/ClearGroup"
+           },
+           {
+            "$ref": "#/components/schemas/ClearValuesGroup"
+           }
+          ]
          },
          "title": "Response Approve Clear Results Api Theme Builder Themes  Taxonomy Id   Version  Clear Put",
          "type": "array"
@@ -141902,6 +142464,51 @@
     ]
    }
   },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/values.csv": {
+   "get": {
+    "description": "The values as a file: one line for each row, also the ones not stated.",
+    "operationId": "get_values_csv_api_theme_builder_themes__taxonomy_id___version__values_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Values Csv",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/values/continue": {
    "post": {
     "description": "Goes on with the newest run of values, if it was stopped or failed: it reads the companies that are left.",
@@ -142080,6 +142687,86 @@
      }
     },
     "summary": "Stop Values",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/values/{company_id}/{field_id}": {
+   "put": {
+    "description": "Approves, corrects or rejects one value, or takes the decision back. It counts for the row as read: a value read again is open again.",
+    "operationId": "decide_value_api_theme_builder_themes__taxonomy_id___version__values__company_id___field_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "field_id",
+      "required": true,
+      "schema": {
+       "title": "Field Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ValueDecisionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeValueRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Value",
     "tags": [
      "theme-builder"
     ]

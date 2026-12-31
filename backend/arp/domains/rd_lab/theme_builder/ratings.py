@@ -370,8 +370,10 @@ def correct(workspaces: ThemeWorkspaceStore, taxonomy: Taxonomy, row: CompanyRat
 def submit_ratings(
     workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, run_store: RunStore, runs: list[RunManifest], user: str,
     left_out: Collection[str] = (), links: list[str] | None = None, review: ReviewLayer | None = None, clear_open: Callable[[list[CompanyRating]], int] | None = None,
+    values_open: int = 0,
 ) -> None:
-    """`clear_open`: how many clear results of these rows nobody approved yet (spec theme-lab-three-pages)."""
+    """`clear_open`: how many clear results of these rows nobody approved yet (spec theme-lab-three-pages), the values among them (spec theme-lab-values).
+    `values_open`: doubtful values nobody decided."""
     if runs and runs[0].status in UNFINISHED:
         raise GovernanceError("The run is not finished, so the list is not complete.", 409)
     workspace = workspace_of(workspaces, taxonomy)  # read before the ratings: a correction in between makes this version stale
@@ -390,6 +392,8 @@ def submit_ratings(
     if review is not None and (open_changes := review.undecided()):
         raise GovernanceError(
             "1 change of the review is still to decide." if open_changes == 1 else f"{open_changes} changes of the review are still to decide.", 409)
+    if values_open:
+        raise GovernanceError(f"{values_open} {'value is' if values_open == 1 else 'values are'} still to decide under Review.", 409)
     if clear_open is not None and (unapproved := clear_open(rows)):
         raise GovernanceError(
             "1 clear result is not approved yet. Approve it under Review." if unapproved == 1 else f"{unapproved} clear results are not approved yet. Approve them under Review.", 409)

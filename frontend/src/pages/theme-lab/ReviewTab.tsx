@@ -127,7 +127,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
 
       <Section title="Clear results">
         <p className="muted">You approve these too, a whole group at a time.</p>
-        {(clear.data ?? []).filter((g) => g.companies.length > 0).map((g) => (
+        {(clear.data ?? []).filter((g): g is Extract<typeof g, { companies: unknown }> => "companies" in g && g.companies.length > 0).map((g) => (
           <Group key={g.group} group={g} editable={editable} busy={approveGroup.isPending} seeing={seeing === g.group} rows={rows}
             onSee={() => setSeeing(seeing === g.group ? null : g.group)} onApprove={(ids, approved) => approveGroup.mutate({ ids, approved })}
             onCorrect={(id) => { go(id); setOverriding(true); }} />

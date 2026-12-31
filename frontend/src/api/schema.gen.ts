@@ -15542,6 +15542,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/classification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Classification
+         * @description What kind of company each one of the list is, from the values that count, with the rule that decided it.
+         */
+        get: operations["get_classification_api_theme_builder_themes__taxonomy_id___version__classification_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/classification/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Limits
+         * @description The two limits of the rules, for this version of the theme; every user sees them.
+         */
+        put: operations["set_limits_api_theme_builder_themes__taxonomy_id___version__classification_limits_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/clear": {
         parameters: {
             query?: never;
@@ -15551,12 +15591,12 @@ export interface paths {
         };
         /**
          * Clear Results
-         * @description The results nobody has to decide, in three groups; a person approves each group as a whole.
+         * @description The results nobody has to decide, in three groups, and the values with a proven quote as a fourth once values were read; a person approves each as a whole.
          */
         get: operations["clear_results_api_theme_builder_themes__taxonomy_id___version__clear_get"];
         /**
          * Approve Clear Results
-         * @description Approves these companies' clear results, or takes the approval back. 422 if one of them needs a person or has a new result.
+         * @description Approves these companies' or values' clear results, or takes the approval back. 422 if one of them needs a person or has a new result.
          */
         put: operations["approve_clear_results_api_theme_builder_themes__taxonomy_id___version__clear_put"];
         post?: never;
@@ -16184,6 +16224,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/values.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Values Csv
+         * @description The values as a file: one line for each row, also the ones not stated.
+         */
+        get: operations["get_values_csv_api_theme_builder_themes__taxonomy_id___version__values_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/values/continue": {
         parameters: {
             query?: never;
@@ -16238,6 +16298,26 @@ export interface paths {
          * @description Stops the run of values: no company starts, the ones being read finish. A resume reads the others.
          */
         post: operations["stop_values_api_theme_builder_themes__taxonomy_id___version__values_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/values/{company_id}/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide Value
+         * @description Approves, corrects or rejects one value, or takes the decision back. It counts for the row as read: a value read again is open again.
+         */
+        put: operations["decide_value_api_theme_builder_themes__taxonomy_id___version__values__company_id___field_id__put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -21841,19 +21921,6 @@ export interface components {
             /** Watch Phase */
             watch_phase: ("running" | "outdated" | "ended" | "failed" | "unread" | "decide" | "holds") | null;
         };
-        /** LimitsIn */
-        LimitsIn: {
-            /**
-             * Limits
-             * @description Per assumption the lowest and the highest value it may take.
-             */
-            limits: {
-                [key: string]: [
-                    number,
-                    number
-                ];
-            };
-        };
         /** OverruleIn */
         OverruleIn: {
             /**
@@ -21958,6 +22025,19 @@ export interface components {
             run: components["schemas"]["WatchRun"] | null;
             /** Unread */
             unread: components["schemas"]["WatchReport"][];
+        };
+        /** LimitsIn */
+        arp__api__routers__research_folders__LimitsIn: {
+            /**
+             * Limits
+             * @description Per assumption the lowest and the highest value it may take.
+             */
+            limits: {
+                [key: string]: [
+                    number,
+                    number
+                ];
+            };
         };
         /**
          * VersionIn
@@ -25482,7 +25562,15 @@ export interface components {
             /** Approved */
             approved: boolean;
             /** Company Ids */
-            company_ids: string[];
+            company_ids?: string[];
+            /**
+             * Values
+             * @description Clear values by company and field id (spec theme-lab-values).
+             */
+            values?: [
+                string,
+                string
+            ][];
         };
         /** ContinueIn */
         ContinueIn: {
@@ -25691,6 +25779,21 @@ export interface components {
             periods: string[];
             /** Themes */
             themes: components["schemas"]["ThemeTrendOut"][];
+        };
+        /** ValueDecisionIn */
+        ValueDecisionIn: {
+            /**
+             * Decision
+             * @description Null takes the decision back.
+             */
+            decision: ("approve" | "correct" | "reject") | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Value
+             * @description The corrected value; only with `correct`.
+             */
+            value?: string | number | boolean | null;
         };
         /** ValuesRunIn */
         ValuesRunIn: {
@@ -34741,6 +34844,11 @@ export interface components {
              */
             isin: string;
             /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /**
              * Lei
              * @default
              */
@@ -35044,6 +35152,80 @@ export interface components {
              */
             why: string;
         };
+        /** ClassificationView */
+        ClassificationView: {
+            /** Companies */
+            companies: components["schemas"]["ClassifiedCompany"][];
+            limits: components["schemas"]["Limits"];
+            /** Preliminary */
+            preliminary: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "off" | "not_started" | "running" | "stopping" | "stopped" | "failed" | "finished";
+            /** Stated */
+            stated: {
+                [key: string]: number;
+            };
+        };
+        /** ClassifiedCompany */
+        ClassifiedCompany: {
+            /** Activity */
+            activity: string | null;
+            /** Capacity Change */
+            capacity_change?: number | null;
+            /** Capex Share */
+            capex_share?: number | null;
+            /** Company Id */
+            company_id: string;
+            /**
+             * Decided By
+             * @enum {string}
+             */
+            decided_by: "revenue" | "volume" | "capacity" | "capex" | "stage" | "milestone" | "programme" | "nothing";
+            /** Final */
+            final: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pure_play" | "growing" | "investing" | "market" | "early" | "unknown";
+            /** Milestone */
+            milestone?: string | null;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            /** Revenue Change */
+            revenue_change?: number | null;
+            /** Revenue Share */
+            revenue_share?: number | null;
+            /** Role */
+            role: string;
+            /** Volume Change */
+            volume_change?: number | null;
+        };
+        /** Limits */
+        Limits: {
+            /**
+             * Growing
+             * @default 10
+             */
+            growing: number;
+            /**
+             * Pure Play
+             * @default 50
+             */
+            pure_play: number;
+        };
+        /** LimitsIn */
+        arp__domains__rd_lab__theme_builder__classification__LimitsIn: {
+            /** Growing */
+            growing: number;
+            /** Pure Play */
+            pure_play: number;
+        };
         /** ClearCompany */
         ClearCompany: {
             /** Approved At */
@@ -35064,6 +35246,42 @@ export interface components {
              * @enum {string}
              */
             group: "in_theme" | "no_link" | "not_found";
+        };
+        /**
+         * ClearValue
+         * @description A clear value that waits for approval, or has it (spec theme-lab-values).
+         */
+        ClearValue: {
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved By */
+            approved_by?: string | null;
+            /** Company Id */
+            company_id: string;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: string | number | boolean | null;
+        };
+        /**
+         * ClearValuesGroup
+         * @description The values with a proven quote: `items` instead of `companies`.
+         */
+        ClearValuesGroup: {
+            /**
+             * Group
+             * @default values
+             * @constant
+             */
+            group: "values";
+            /** Items */
+            items: components["schemas"]["ClearValue"][];
         };
         /** CodeCount */
         CodeCount: {
@@ -35379,6 +35597,11 @@ export interface components {
             unclear: number;
             /** Unclear Levels */
             unclear_levels: number;
+            /**
+             * Values Open
+             * @default 0
+             */
+            values_open: number;
         };
         /** ThemeState */
         ThemeState: {
@@ -36304,6 +36527,10 @@ export interface components {
         };
         /** ThemeValueRow */
         ThemeValueRow: {
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved By */
+            approved_by?: string | null;
             /** Company Id */
             company_id: string;
             /** Confidence */
@@ -71796,7 +72023,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LimitsIn"];
+                "application/json": components["schemas"]["arp__api__routers__research_folders__LimitsIn"];
             };
         };
         responses: {
@@ -79654,6 +79881,74 @@ export interface operations {
             };
         };
     };
+    get_classification_api_theme_builder_themes__taxonomy_id___version__classification_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassificationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_limits_api_theme_builder_themes__taxonomy_id___version__classification_limits_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__domains__rd_lab__theme_builder__classification__LimitsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassificationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     clear_results_api_theme_builder_themes__taxonomy_id___version__clear_get: {
         parameters: {
             query?: never;
@@ -79672,7 +79967,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClearGroup"][];
+                    "application/json": (components["schemas"]["ClearGroup"] | components["schemas"]["ClearValuesGroup"])[];
                 };
             };
             /** @description Validation Error */
@@ -79708,7 +80003,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClearGroup"][];
+                    "application/json": (components["schemas"]["ClearGroup"] | components["schemas"]["ClearValuesGroup"])[];
                 };
             };
             /** @description Validation Error */
@@ -81013,6 +81308,36 @@ export interface operations {
             };
         };
     };
+    get_values_csv_api_theme_builder_themes__taxonomy_id___version__values_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     continue_values_api_theme_builder_themes__taxonomy_id___version__values_continue_post: {
         parameters: {
             query?: never;
@@ -81104,6 +81429,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThemeValuesView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_value_api_theme_builder_themes__taxonomy_id___version__values__company_id___field_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                field_id: string;
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValueDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemeValueRow"];
                 };
             };
             /** @description Validation Error */

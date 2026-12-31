@@ -104,6 +104,7 @@ class ExportRow(BaseModel):
     mnpi: bool = False
     stale: bool = False
     links: str = ""  # the names of the proven links to the theme (spec theme-lab-link-types)
+    kind: str = ""  # the Classification of the submitted list (spec theme-lab-values); empty for a list without one
     # What the company reading found (spec theme-company-reading), as the file prints it; empty without a reading.
     share_low_pct: str = ""
     share_high_pct: str = ""
@@ -295,6 +296,8 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                         "quote": REDACTED_MARKER,
                         "filing_url": "",
                         "links": "",
+                        "role": "",
+                        "kind": "",
                         **dict.fromkeys(READING_COLUMNS, ""),
                     }
                 )
@@ -322,6 +325,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
             "stale",
             *READING_COLUMNS,
             "links",
+            "kind",
         ]
     )
     ratified_iso = ws.ratified_at.isoformat() if ws.ratified_at else ""
@@ -344,6 +348,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                 str(r.stale).lower(),
                 *(getattr(r, column) for column in READING_COLUMNS),
                 r.links,
+                r.kind,
             ])
         )
 
