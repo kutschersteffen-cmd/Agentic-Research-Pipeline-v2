@@ -499,3 +499,36 @@ describe("the Extraction Profile on Search and Run (spec theme-lab-extraction-pr
     expect(screen.queryByRole("button", { name: "Read all again" })).toBeNull();
   });
 });
+
+describe("warnings on values (spec theme-lab-schema-rules, slice 3)", () => {
+  const WORD = "70 % more than the year before (100 to 170).";
+  it("puts a warning in grey under a value that needs a person, and says how many clear values have one (AC-39)", async () => {
+    answers[`GET ${T}/values`] = view([{ ...CAP, warnings: [WORD] } as ValueRow, REV]);
+    answers[`GET ${T}/clear`] = [{ group: "values", items: [
+      { company_id: "NEL", name: "Nel ASA", field_id: "f_rev", field: "Revenue share", value: 62, unit: "%", warnings: [WORD], approved_by: null, approved_at: null },
+      { company_id: "ITM", name: "ITM Power", field_id: "f_rev", field: "Revenue share", value: 40, unit: "%", warnings: [], approved_by: null, approved_at: null }] }];
+    shell(<ReviewTab theme={theme({ values_open: 1, clear_open: 2 })} />);
+    const line = await screen.findByRole("row", { name: /Nel ASA/ });
+    expect(within(line).getByText(WORD).className).toContain("muted");
+    expect(await screen.findByText("2 values, 1 with a warning")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "See them" }));
+    expect(screen.getAllByText(WORD)).toHaveLength(2);
+    fireEvent.click(within(line).getByRole("button", { name: /Nel ASA/ }));
+    expect((await screen.findAllByText(WORD)).length).toBeGreaterThan(2);
+  });
+  it("puts it in grey under the value in the tab Values and beside its quote, without the dot of a value that waits (AC-39)", async () => {
+    answers[`GET ${T}/values`] = view([{ ...REV, warnings: [WORD] } as ValueRow]);
+    shell(<ValuesTab theme={theme()} onSendUniverse={vi.fn()} />);
+    const cell = (await screen.findByText(WORD)).closest("button")!;
+    expect(screen.getByText(WORD).className).toContain("muted");
+    expect(screen.queryByRole("img", { name: "Waits for a decision" })).toBeNull();
+    fireEvent.click(cell);
+    await waitFor(() => expect(screen.getAllByText(WORD)).toHaveLength(2));
+  });
+  it("says nothing about warnings when no value has one", async () => {
+    answers[`GET ${T}/clear`] = [{ group: "values", items: [{ company_id: "NEL", name: "Nel ASA", field_id: "f_rev", field: "Revenue share", value: 62, unit: "%", approved_by: null, approved_at: null }] }];
+    shell(<ReviewTab theme={theme({ clear_open: 1 })} />);
+    await screen.findByText("Values with a proven quote: 1");
+    expect(screen.queryByText(/with a warning/)).toBeNull();
+  });
+});

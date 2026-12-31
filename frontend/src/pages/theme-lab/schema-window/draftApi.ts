@@ -4,6 +4,7 @@ import type { components } from "../../../api/schema.gen";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { errorDetail } from "../../../lib/themeLayers";
 import type { ThemeRef } from "../../theme-builder/address";
+import { latestKey } from "../../../features/transition/workbench/queries";
 import { approveSchema } from "../../theme-builder/themeApi";
 
 type Schemas = components["schemas"];
@@ -39,6 +40,18 @@ export function useChange(t: ThemeRef) {
       return unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft", { params: at(t), body: { ...change, base: now.schema, choice_version: now.choice_version } }));
     },
     onSuccess: (draft) => keep(qc, t, draft),
+  });
+}
+
+/** Adds the standard rules a schema from before lacks, and brings the values to the template's wording; answers with the draft and how many rules were added. */
+export function useAddStandard(t: ThemeRef) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/standard-rules", { params: at(t) })),
+    onSuccess: (done) => {
+      keep(qc, t, done.draft);
+      void qc.invalidateQueries({ queryKey: latestKey(done.draft.schema.schema_id!) }); // the list of the rules reads the schema itself
+    },
   });
 }
 

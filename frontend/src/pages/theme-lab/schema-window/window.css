@@ -98,3 +98,13 @@
   .modal-panel.modal-wide .modal-header { flex-wrap: wrap; }
   .modal-panel.modal-wide .modal-header h3 { flex-basis: 100%; }
 }
+
+.sw-standard { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: var(--arp-hover); }
+.sw-standard p { margin: 0; }
+.swb-modal .swb-standard { margin-bottom: 8px; }
+.swb .swb-rules .plain-table tbody tr.swb-inner > td { padding-left: 26px; }
+.swb-modal button.link-button.swb-differ { height: auto; min-height: 24px; padding: 0; text-align: left; white-space: normal; color: inherit; }
+.swb-differ::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 4px 2px 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+.swb-differ[aria-expanded="true"]::after { margin-bottom: 0; rotate: 225deg; }
+.sw .swb-modal { --pad-x: 16px; } /* the padding of the window, so that its rules do not scroll sideways */
+.sw .swb-modal .step-tabs { flex-wrap: wrap; row-gap: 0; }

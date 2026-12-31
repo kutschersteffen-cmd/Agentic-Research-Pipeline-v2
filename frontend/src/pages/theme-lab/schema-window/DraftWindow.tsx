@@ -17,6 +17,7 @@ import { draftKey, isStale, useApprove, useChange, useDiscard, useDraft, useSche
 import { FieldsView } from "./FieldsView";
 import { count, ruleCount, typeName } from "./names";
 import { GroupsView } from "./GroupsView";
+import { StandardRules } from "./StandardRules";
 import type { NewValue } from "./OwnValue";
 import { ruleAreas } from "./ruleAreas";
 import { errorDetail } from "../../../lib/themeLayers";
@@ -188,6 +189,7 @@ export function DraftWindow({ theme, onClose, onApproved, onProfile }: { theme: 
               {view === "fields" && <FieldsView key={place.arrival.fieldId} view={data} opened={place.arrival} shown={shown} disabled={!canEdit} send={send} own={own} />}
             </>
           )}
+          {view === "rules" && <StandardRules theme={ref} draft={data} disabled={!canEdit} onSaid={(text) => setStatus({ kind: "saved", text })} />}
           {view === "rules" && (
             <div className="swb swb-modal"><div className="swb-below"><div className="swb-chosen">
               <SchemaView schemaId={data.schema.schema_id!} part="rules" row={undefined} areas={ruleAreas(data, theme.taxonomy_id)} />
