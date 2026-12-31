@@ -19,6 +19,9 @@ db_app = typer.Typer(
 )
 
 
+LOCK_NOT_AVAILABLE = "55P03"  # Postgres: the lock timeout of the migrations ran out
+
+
 def _upgrade_or_exit(dsn: str) -> None:
     """`upgrade_head`, with a refusal of revision 0001 (tables but no Alembic revision) or by a revision as a plain error line."""
     from arp.db.migrations import upgrade_head
@@ -29,7 +32,8 @@ def _upgrade_or_exit(dsn: str) -> None:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     except DBAPIError as exc:  # a revision that refuses with its own message (0044 while vds_* rows are not in vote_*)
-        typer.echo(str(exc.orig), err=True)
+        busy = "The database is in use, nothing was changed. Stop `arp worker run` and the API, then run this again.\n"
+        typer.echo((busy if getattr(exc.orig, "sqlstate", None) == LOCK_NOT_AVAILABLE else "") + str(exc.orig), err=True)
         raise typer.Exit(1) from exc
 
 
