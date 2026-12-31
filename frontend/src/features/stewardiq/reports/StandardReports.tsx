@@ -166,7 +166,7 @@ function ReportForm({ report, initial, onMade }: { report: Report; initial: Scop
             {FORMATS.map(([value, text]) => <button key={value} type="button" aria-pressed={format === value} onClick={() => setFormat(value)}>{text}</button>)}
           </div>
         </div>
-        <button className="ag-btn" disabled={missing || build.isPending} aria-busy={build.isPending}><Icon name="Report" />Create report</button>
+        <button className="ag-btn secondary" disabled={missing || build.isPending} aria-busy={build.isPending}><Icon name="Report" />Create report</button>
       </form>
       {build.isError && <RefusedReport error={build.error} />}
     </section>

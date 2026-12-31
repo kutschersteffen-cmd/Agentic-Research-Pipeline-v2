@@ -3,6 +3,8 @@ the Proxy Desk changes, with their theme and how many held companies one of them
 
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -51,7 +53,8 @@ def voting_guidelines(session: Session, dsn: str, held: list[str] | None) -> tup
     content = store.content(_POLICY, newest["version"])
     not_met = _not_met(session, newest["version"], held) if held else {}
     policy = HousePolicy(version=newest["version"], released_by=newest["approved_by"], released_at=newest["approved_at"])
-    return policy, [_guideline(p, _rules(content), not_met) for p in content["positions"]]
+    ids = {p["issue_id"] for p in content["positions"]}
+    return policy, [_guideline(p, _rules(content), not_met, ids) for p in content["positions"]]
 
 
 def _rules(content: dict) -> list[dict]:
@@ -59,12 +62,17 @@ def _rules(content: dict) -> list[dict]:
     return content["rules"] if "rules" in content else [rule for rule in starter()["rules"] if rule["issue_id"] in CHECK_IDS]
 
 
-def _guideline(position: dict, rules: list[dict], not_met: dict[str, int]) -> VotingGuideline:
+def _without_ids(text: str, ids: set[str]) -> str:
+    """The text without a round bracket whose whole content is the id of a position (and the space before it); the stored policy keeps it."""
+    return re.sub(r"\s*\(([^()]*)\)", lambda m: "" if m.group(1) in ids else m.group(0), text)
+
+
+def _guideline(position: dict, rules: list[dict], not_met: dict[str, int], ids: set[str]) -> VotingGuideline:
     issue_id = position["issue_id"]
     own = [rule for rule in rules if rule["issue_id"] == issue_id]
     fact = next((leaf["fact"] for rule in own for leaf in leaves(rule.get("fires_if"))), None)
     return VotingGuideline(
-        id=issue_id, text=position["rationale"], theme_id=theme_of_issue(issue_id), checked_with=fact, by_person=bool(own) and fact is None,
+        id=issue_id, text=_without_ids(position["rationale"], ids), theme_id=theme_of_issue(issue_id), checked_with=fact, by_person=bool(own) and fact is None,
         action=position["action"], not_met=not_met.get(issue_id))
 
 

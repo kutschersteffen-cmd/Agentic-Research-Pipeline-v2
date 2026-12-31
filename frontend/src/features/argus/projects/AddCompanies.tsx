@@ -84,6 +84,7 @@ export function AddCompanies({ draft }: { draft: SetupDraft }) {
   const id = project.project_id;
   const [sources, setSources] = useState(draft.now.sources);
   const [added, setAdded] = useState<Named[]>([]);
+  const [hadSource] = useState(draft.now.sources.length > 0);
   const lists = useQuery(companyListsQuery);
   const themes = useQuery({ ...projectQuery(THEMES), enabled: id !== THEMES });
   const stored = useQuery(projectResultsQuery(id));
@@ -113,6 +114,7 @@ export function AddCompanies({ draft }: { draft: SetupDraft }) {
     .map((s) => ({ key: keyOf(s), name: s.label, count: s.company_ids.length, source: s }));
   const settled = asked === sources && !preview.isPlaceholderData;
   const count = preview.data?.companies ?? 0;
+  const removing = hadSource && sources.length === 0; // everything unticked: the button empties the choice
   const error = lists.error ?? themes.error ?? preview.error;
 
   return (
@@ -148,7 +150,7 @@ export function AddCompanies({ draft }: { draft: SetupDraft }) {
         </p>
         <div className="scr-actions">
           <a className="btn-ghost" href={projectHref(id, "setup")}>Cancel</a>
-          <button type="button" className="primary-button" disabled={!settled || !preview.data || upload.isPending} onClick={() => { draft.edit({ sources }); window.location.hash = projectHref(id, "setup"); }}>Add {companies(count)}</button>
+          <button type="button" className="primary-button" disabled={upload.isPending || (!removing && (!settled || !preview.data || count === 0))} onClick={() => { draft.edit({ sources }); window.location.hash = projectHref(id, "setup"); }}>{removing ? "Remove all companies" : count > 0 && settled ? `Add ${companies(count)}` : "Add companies"}</button>
         </div>
       </div>
     </div>

@@ -105,7 +105,7 @@ function Connections({ page, mayChange }: { page: S["TrackerPage"]; mayChange: b
         <section className="dk-card" data-box="card" aria-label="Reminders">
           <header><b><Icon name="Alert" />Reminders</b><Status on={page.reminders_on} text={page.reminders_on ? "On" : "Off"} /></header>
           <p>Promises and next steps that are due come up in the Inbox.</p>
-          <footer><a className="button-link" href={REMINDERS_PAGE}><Icon name="Settings" />{page.reminders_on ? "Reminder settings" : "Turn on in Settings"}</a></footer>
+          <footer><a className="button-link secondary" href={REMINDERS_PAGE}><Icon name="Settings" />{page.reminders_on ? "Reminder settings" : "Turn on in Settings"}</a></footer>
         </section>
       </div>
       {ready && mayChange && <p><button type="button" className="wg-button" disabled={page.checking || check.isPending} aria-busy={page.checking} onClick={() => check.mutate(tracker.check)}><Icon name="Refresh" />{page.checking ? "Checking…" : "Check now"}</button></p>}

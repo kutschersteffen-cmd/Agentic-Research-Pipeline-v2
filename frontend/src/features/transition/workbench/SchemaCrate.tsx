@@ -54,7 +54,6 @@ function Crate({ cards, front, onPick }: { cards: SchemaCard[]; front?: string; 
           <button key={card.id} type="button" className="crate-card" aria-pressed={card.id === front} ref={card.id === front ? chosen : undefined} onClick={() => onPick(card)}>
             <span className="crate-line"><span>{GROUP_NAMES[card.group]}</span><b>{card.fields}</b></span>
             <strong>{card.name}</strong>
-            {card.schema_id && <code>{card.schema_id}</code>}
             {card.fields === null ? <span className="crate-line">{missingText(card)}</span> : (
               <span className="crate-bars">
                 {CHECKS.map(({ key, level, word }) => (

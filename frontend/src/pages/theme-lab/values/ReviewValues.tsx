@@ -114,7 +114,7 @@ export function ValuesGroup({ group, view, editable, busy, seeing, onSee, onAppr
       <div className="tb-actions">
         <h3>Values with a proven quote: {group.items.length.toLocaleString("en-US")}</h3>
         <button type="button" className="secondary" aria-expanded={seeing} onClick={onSee}>See them</button>
-        {editable && !everyone && <button type="button" disabled={busy} aria-busy={busy} onClick={() => onApprove(waiting.map(pair), true)}>Approve all {waiting.length.toLocaleString("en-US")}</button>}
+        {editable && !everyone && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => onApprove(waiting.map(pair), true)}>Approve all {waiting.length.toLocaleString("en-US")}</button>}
         {everyone && approved && <>
           <span>Approved by {approved.approved_by} at {time(approved.approved_at)}</span>
           {editable && <button type="button" className="secondary" disabled={busy} onClick={() => onApprove(group.items.map(pair), false)}><Icon name="Undo" />Undo</button>}

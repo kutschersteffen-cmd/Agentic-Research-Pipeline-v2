@@ -151,7 +151,7 @@ function RunProgress({ theme, run, question }: { theme: ThemeState; run: RunView
       {run.values && <ValuesRun theme={ref} line={run.values} editable={editable} />}
       {outside > 0 && <p className="muted">{outside.toLocaleString("en")} {outside === 1 ? "company is" : "companies are"} not part of this run. They keep their result or wait for a report.</p>}
       {unclear.length > 0 && !going && (
-        <Note tone="warn" action={editable && <button type="button" onClick={() => pick(unclear[0].company_id)}>Decide</button>}>
+        <Note tone="warn" action={editable && <button type="button" className="secondary" onClick={() => pick(unclear[0].company_id)}>Decide</button>}>
           {unclear.length === 1 ? "1 assignment is unclear. Decide it" : `${unclear.length} assignments are unclear. Decide them`} before you go on.
         </Note>
       )}

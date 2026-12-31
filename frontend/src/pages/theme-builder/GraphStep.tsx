@@ -173,12 +173,13 @@ function Building({ theme }: { theme: ThemeState }) {
 function Fixed({ theme }: { theme: ThemeState }) {
   const { canEdit } = useRights();
   const newer = useThemes().data?.find((t) => t.taxonomy_id === theme.taxonomy_id && t.version > theme.version);
+  const hasGraph = useThemeGraph(theme.taxonomy_id, theme.version).data != null;
   return (
     <StepPage title={TITLE} theme={theme} actions={<a className="button-link" href={companiesHref(refOf(theme))}>Next: Companies</a>}>
       {newer
         ? <Note action={<a className="button-link secondary" href={machineHref(refOf(newer))}>Open version {newer.version}</a>}>Version {newer.version} has been started. Version {theme.version} and its results stay as they are.</Note>
         : <Note action={canEdit && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
-            This theme is approved, so its graph is fixed. To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
+            This theme is approved{hasGraph ? ", so its graph is fixed." : "."} To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
           </Note>}
       <GraphWithPanel of={refOf(theme)} />
       <DescriptionView theme={theme} />

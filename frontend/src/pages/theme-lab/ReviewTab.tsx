@@ -143,7 +143,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
         </div>
         {editable && checked.size > 0 && (
           <div className="tb-actions">
-            <button type="button" disabled={busy} aria-busy={bulk.isPending} onClick={() => decideChecked("approve")}>Approve {checked.size}</button>
+            <button type="button" className="secondary" disabled={busy} aria-busy={bulk.isPending} onClick={() => decideChecked("approve")}>Approve {checked.size}</button>
             <button type="button" className="secondary" disabled={busy} onClick={() => decideChecked("reject")}>Reject {checked.size}</button>
           </div>
         )}
@@ -262,7 +262,7 @@ function Group({ group, rows, editable, busy, seeing, onSee, onApprove, onCorrec
       <div className="tb-actions">
         <h3>{name}: {group.companies.length}</h3>
         <button type="button" className="secondary" aria-expanded={seeing} onClick={onSee}>See them</button>
-        {editable && !everyone && <button type="button" disabled={busy} aria-busy={busy} onClick={() => onApprove(waiting.map((c) => c.company_id), true)}>Approve all {waiting.length}</button>}
+        {editable && !everyone && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => onApprove(waiting.map((c) => c.company_id), true)}>Approve all {waiting.length}</button>}
         {everyone && approved && <>
           <span>Approved by {approved.approved_by} at {time(approved.approved_at)}</span>
           {editable && <button type="button" className="secondary" disabled={busy} onClick={() => onApprove(group.companies.map((c) => c.company_id), false)}><Icon name="Undo" />Undo</button>}

@@ -441,7 +441,7 @@ describe("New extraction setup", () => {
     const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ step: 2, companies_confirmed: true, source: "upload", files: [file("a", null, false)] }) as never);
     mount("1");
     const strip = await screen.findByLabelText("Documents of this run");
-    expect(strip.textContent).toMatch(/1 document.*0 kept.*1 needs a look.*1 company without a file.*Continue with 0 files for 0 companies/);
+    expect(strip.textContent).toMatch(/1 document.*0 kept.*1 needs a look.*1 company without a file.*No file kept yet/);
     expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     get.mockResolvedValue(flow({ step: 2, companies_confirmed: true, source: "upload", files: [file("a", "kept", true)] }) as never);
@@ -494,7 +494,7 @@ describe("New extraction setup", () => {
     const box = within(await screen.findByRole("group", { name: "Single companies" }));
     const acme = (await box.findByRole("checkbox", { name: /Acme/ })) as HTMLInputElement;
     expect([acme.checked, acme.disabled]).toEqual([true, true]);
-    expect((box.getByRole("button", { name: "Add 0 companies" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((box.getByRole("button", { name: "Add companies" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(box.getByRole("searchbox"), { target: { value: "de util" } });
     expect(box.getAllByRole("listitem").map((r) => r.textContent)).toEqual(["RWE AGUtilitiesDE", "E.ON SEUtilitiesDE"]);
     fireEvent.click(box.getByRole("checkbox", { name: "Select all 2" }));
@@ -502,7 +502,7 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(add).toHaveBeenCalledWith("F", { company_ids: ["id-r", "id-e"] }));
     await waitFor(() => expect((box.getByRole("button", { name: "Add 2 companies" }) as HTMLButtonElement).disabled).toBe(false)); // it failed: the ticks stay
     fireEvent.click(box.getByRole("button", { name: "Add 2 companies" }));
-    await box.findByRole("button", { name: "Add 0 companies" });
+    await box.findByRole("button", { name: "Add companies" });
     fireEvent.change(box.getByRole("searchbox"), { target: { value: "nobody" } });
     expect(box.getByText("No company matches.")).toBeTruthy();
     expect(box.getByText("0 shown of 4")).toBeTruthy();

@@ -171,6 +171,18 @@ describe("Add companies", () => {
     expect(sent(w, "PUT", `${P}/setup`)).toEqual([]); // stored with Save on Setup, not before
   });
 
+  // Spec ten-small-ux-findings, slice 3 (AC-38)
+  it("empties the choice with Remove all companies when the draft had a source and every one is unticked", async () => {
+    const source = { kind: "list", id: "portfolio:P", label: "Fund P", company_ids: [], ratings: [] };
+    open("setup/companies", { current: project({ setup: { ...SETUP, sources: [source] } }), answers: { "GET /api/argus/company-lists": [{ id: "portfolio:P", name: "Fund P", companies: 2, kind: "portfolio" }] } });
+    const box = (await screen.findByRole("checkbox", { name: "Fund P" })) as HTMLInputElement;
+    await waitFor(() => expect(button("Add 2 companies").disabled).toBe(false));
+    fireEvent.click(box);
+    await waitFor(() => expect(button("Remove all companies").disabled).toBe(false));
+    fireEvent.click(button("Remove all companies"));
+    expect(window.location.hash).toBe("#/argus/projects/esg/setup");
+  });
+
   it("says that nothing matches only once the search has answered", () => {
     const list = (searching: boolean) => <SearchList label="Companies" items={[]} text={String} onSearch={() => {}} searching={searching}>{() => null}</SearchList>;
     const { rerender } = render(list(true));

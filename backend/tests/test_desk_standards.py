@@ -14,7 +14,7 @@ from arp.db.companies import merge
 from arp.db.session import transaction
 from arp.domains.stewardiq.desk.expectation_results import is_due, meets, result_of
 from arp.domains.stewardiq.desk.expectations import FactRule, ManualCheck, RecordedCheck, StoredExpectation
-from arp.domains.stewardiq.desk.voting_guidelines import theme_of_issue
+from arp.domains.stewardiq.desk.voting_guidelines import _without_ids, theme_of_issue
 from arp.stewardship.config_store import PolicyStore
 from tests.test_company_stewardship import BASE as COMPANIES
 from tests.test_engagement_list import ANALYST, MONITOR, VIEWER, Y0, _add, _contact, _held, desk, x, y  # noqa: F401
@@ -76,6 +76,12 @@ def _one(call, expectation: dict) -> dict:
 
 
 # --- guidelines and expectations ---
+
+
+def test_a_bracket_with_the_id_of_a_position_leaves_the_guideline_text():  # ten-small-ux-findings AC-45
+    ids = {"stewardship.engagement_escalation"}
+    assert _without_ids("A vote follows only via the escalation ladder (stewardship.engagement_escalation).", ids) == "A vote follows only via the escalation ladder."
+    assert _without_ids("Vote against (see gov.unknown) if late (30 days) (gov.unknown).", ids) == "Vote against (see gov.unknown) if late (30 days) (gov.unknown)."
 
 
 @needs_pg
