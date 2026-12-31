@@ -69336,6 +69336,18 @@
        }
       ]
      },
+     "does_not_count": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What is easily taken for this value and is not it.",
+      "title": "Does Not Count"
+     },
      "during_extraction": {
       "description": "The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
       "items": {
@@ -69424,6 +69436,18 @@
       "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
       "title": "Indicator Kind"
      },
+     "measured_against": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What a percentage, a change or a rate is measured against.",
+      "title": "Measured Against"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -69439,6 +69463,26 @@
       ],
       "description": "The object type (`type_id`) of the schema this field describes; it then has one value per object.",
       "title": "Object Type"
+     },
+     "part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With `whose` part: the business, country or site, in words.",
+      "title": "Part"
+     },
+     "part_words": {
+      "description": "With `whose` part: the words that name the part in a report.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Part Words",
+      "type": "array"
      },
      "planned_field_id": {
       "anyOf": [
@@ -69551,10 +69595,51 @@
       "description": "Canonical unit every value of this field is converted to, e.g. 'tCO2e', 'USD millions', '%'.",
       "title": "Unit"
      },
+     "unit_as_printed": {
+      "default": false,
+      "description": "The unit differs from company to company, so the value keeps the printed one.",
+      "title": "Unit As Printed",
+      "type": "boolean"
+     },
+     "value_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "actual",
+         "base_year",
+         "target",
+         "change"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which value a number is; everything planned is a target.",
+      "title": "Value Kind"
+     },
      "version": {
       "default": 1,
       "title": "Version",
       "type": "integer"
+     },
+     "whose": {
+      "anyOf": [
+       {
+        "enum": [
+         "company",
+         "part",
+         "either"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Whose value it is; unset on a field of an object type, where the object says it.",
+      "title": "Whose"
      },
      "xbrl_tags": {
       "description": "XBRL concepts, e.g. 'us-gaap:Revenues', tried in order before any model call.",
@@ -79972,6 +80057,18 @@
        }
       ]
      },
+     "does_not_count": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What is easily taken for this value and is not it.",
+      "title": "Does Not Count"
+     },
      "during_extraction": {
       "description": "The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
       "items": {
@@ -80060,6 +80157,18 @@
       "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
       "title": "Indicator Kind"
      },
+     "measured_against": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What a percentage, a change or a rate is measured against.",
+      "title": "Measured Against"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -80075,6 +80184,26 @@
       ],
       "description": "The object type (`type_id`) of the schema this field describes; it then has one value per object.",
       "title": "Object Type"
+     },
+     "part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With `whose` part: the business, country or site, in words.",
+      "title": "Part"
+     },
+     "part_words": {
+      "description": "With `whose` part: the words that name the part in a report.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Part Words",
+      "type": "array"
      },
      "planned_field_id": {
       "anyOf": [
@@ -80191,10 +80320,51 @@
       "description": "Canonical unit every value of this field is converted to, e.g. 'tCO2e', 'USD millions', '%'.",
       "title": "Unit"
      },
+     "unit_as_printed": {
+      "default": false,
+      "description": "The unit differs from company to company, so the value keeps the printed one.",
+      "title": "Unit As Printed",
+      "type": "boolean"
+     },
+     "value_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "actual",
+         "base_year",
+         "target",
+         "change"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which value a number is; everything planned is a target.",
+      "title": "Value Kind"
+     },
      "version": {
       "default": 1,
       "title": "Version",
       "type": "integer"
+     },
+     "whose": {
+      "anyOf": [
+       {
+        "enum": [
+         "company",
+         "part",
+         "either"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Whose value it is; unset on a field of an object type, where the object says it.",
+      "title": "Whose"
      },
      "xbrl_tags": {
       "description": "XBRL concepts, e.g. 'us-gaap:Revenues', tried in order before any model call.",
@@ -85520,6 +85690,58 @@
      "conditions"
     ],
     "title": "ThresholdRule",
+    "type": "object"
+   },
+   "TemplateEntry": {
+    "description": "One line of the template: an entry of a field, when it is needed, how it is filled, an example.",
+    "properties": {
+     "example": {
+      "title": "Example",
+      "type": "string"
+     },
+     "how": {
+      "title": "How",
+      "type": "string"
+     },
+     "keys": {
+      "description": "The keys of `FieldDefinition` that hold it.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "maximum": 3.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The level of a check rule; empty for the other entries.",
+      "title": "Level"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needed": {
+      "title": "Needed",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "keys",
+     "needed",
+     "how",
+     "example"
+    ],
+    "title": "TemplateEntry",
     "type": "object"
    },
    "SearchHit": {
@@ -118884,6 +119106,32 @@
      }
     },
     "summary": "Mark Draft Saved",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-template": {
+   "get": {
+    "description": "The one template every schema is filled by, in the order of its entries.",
+    "operationId": "schema_template_api_extraction_schema_template_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TemplateEntry"
+         },
+         "title": "Response Schema Template Api Extraction Schema Template Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Schema Template",
     "tags": [
      "extraction"
     ]

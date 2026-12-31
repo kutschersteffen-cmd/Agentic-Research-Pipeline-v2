@@ -8646,6 +8646,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schema-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schema Template
+         * @description The one template every schema is filled by, in the order of its entries.
+         */
+        get: operations["schema_template_api_extraction_schema_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas": {
         parameters: {
             query?: never;
@@ -40703,6 +40723,11 @@ export interface components {
             };
             document_routing?: components["schemas"]["DocumentRouting"] | null;
             /**
+             * Does Not Count
+             * @description What is easily taken for this value and is not it.
+             */
+            does_not_count?: string | null;
+            /**
              * During Extraction
              * @description The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.
              */
@@ -40749,6 +40774,11 @@ export interface components {
              * @description Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.
              */
             indicator_kind?: ("walk" | "talk") | null;
+            /**
+             * Measured Against
+             * @description What a percentage, a change or a rate is measured against.
+             */
+            measured_against?: string | null;
             /** Name */
             name: string;
             /**
@@ -40756,6 +40786,16 @@ export interface components {
              * @description The object type (`type_id`) of the schema this field describes; it then has one value per object.
              */
             object_type?: string | null;
+            /**
+             * Part
+             * @description With `whose` part: the business, country or site, in words.
+             */
+            part?: string | null;
+            /**
+             * Part Words
+             * @description With `whose` part: the words that name the part in a report.
+             */
+            part_words?: string[];
             /**
              * Planned Field Id
              * @description On an actual-figure field: the field_id of its planned sibling.
@@ -40804,10 +40844,26 @@ export interface components {
              */
             unit?: string | null;
             /**
+             * Unit As Printed
+             * @description The unit differs from company to company, so the value keeps the printed one.
+             * @default false
+             */
+            unit_as_printed: boolean;
+            /**
+             * Value Kind
+             * @description Which value a number is; everything planned is a target.
+             */
+            value_kind?: ("actual" | "base_year" | "target" | "change") | null;
+            /**
              * Version
              * @default 1
              */
             version: number;
+            /**
+             * Whose
+             * @description Whose value it is; unset on a field of an object type, where the object says it.
+             */
+            whose?: ("company" | "part" | "either") | null;
             /**
              * Xbrl Tags
              * @description XBRL concepts, e.g. 'us-gaap:Revenues', tried in order before any model call.
@@ -44649,6 +44705,11 @@ export interface components {
             };
             document_routing?: components["schemas"]["DocumentRouting"] | null;
             /**
+             * Does Not Count
+             * @description What is easily taken for this value and is not it.
+             */
+            does_not_count?: string | null;
+            /**
              * During Extraction
              * @description The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.
              */
@@ -44695,6 +44756,11 @@ export interface components {
              * @description Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.
              */
             indicator_kind?: ("walk" | "talk") | null;
+            /**
+             * Measured Against
+             * @description What a percentage, a change or a rate is measured against.
+             */
+            measured_against?: string | null;
             /** Name */
             name: string;
             /**
@@ -44702,6 +44768,16 @@ export interface components {
              * @description The object type (`type_id`) of the schema this field describes; it then has one value per object.
              */
             object_type?: string | null;
+            /**
+             * Part
+             * @description With `whose` part: the business, country or site, in words.
+             */
+            part?: string | null;
+            /**
+             * Part Words
+             * @description With `whose` part: the words that name the part in a report.
+             */
+            part_words?: string[];
             /**
              * Planned Field Id
              * @description On an actual-figure field: the field_id of its planned sibling.
@@ -44750,10 +44826,26 @@ export interface components {
              */
             unit?: string | null;
             /**
+             * Unit As Printed
+             * @description The unit differs from company to company, so the value keeps the printed one.
+             * @default false
+             */
+            unit_as_printed: boolean;
+            /**
+             * Value Kind
+             * @description Which value a number is; everything planned is a target.
+             */
+            value_kind?: ("actual" | "base_year" | "target" | "change") | null;
+            /**
              * Version
              * @default 1
              */
             version: number;
+            /**
+             * Whose
+             * @description Whose value it is; unset on a field of an object type, where the object says it.
+             */
+            whose?: ("company" | "part" | "either") | null;
             /**
              * Xbrl Tags
              * @description XBRL concepts, e.g. 'us-gaap:Revenues', tried in order before any model call.
@@ -46944,6 +47036,30 @@ export interface components {
              * @description Applies only when the checked field has this value; empty = whenever found.
              */
             when?: boolean | string | number | null;
+        };
+        /**
+         * TemplateEntry
+         * @description One line of the template: an entry of a field, when it is needed, how it is filled, an example.
+         */
+        TemplateEntry: {
+            /** Example */
+            example: string;
+            /** How */
+            how: string;
+            /**
+             * Keys
+             * @description The keys of `FieldDefinition` that hold it.
+             */
+            keys: string[];
+            /**
+             * Level
+             * @description The level of a check rule; empty for the other entries.
+             */
+            level?: number | null;
+            /** Name */
+            name: string;
+            /** Needed */
+            needed: string;
         };
         /** SearchHit */
         SearchHit: {
@@ -66346,6 +66462,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schema_template_api_extraction_schema_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateEntry"][];
                 };
             };
         };
