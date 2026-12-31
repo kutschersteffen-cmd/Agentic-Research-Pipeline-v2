@@ -35,7 +35,7 @@ export function ValueTable({ rows, view, picked, checked, onPick, onCheck }: {
 }
 
 /** What ARP notes about a value that is clear all the same, for instance a big change from the year before: a grey line, never amber, since nobody has to act. */
-function Warnings({ of }: { of: { warnings?: string[] } }) {
+export function Warnings({ of }: { of: { warnings?: string[] } }) {
   return of.warnings?.length ? <small className="muted tl-value-name tl-warning">{of.warnings.join(" ")}</small> : null;
 }
 
