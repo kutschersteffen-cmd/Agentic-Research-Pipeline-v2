@@ -30,6 +30,11 @@ def test_ac5_no_field_of_a_preset_misses_a_template_entry():
     assert [(sid, f.field_id, open_entries(f)) for sid, f in _fields() if open_entries(f)] == []
 
 
+def test_ac13_every_field_of_a_big_schema_has_a_group():
+    assert [(sid, f.field_id) for sid, build in PRESETS.items() if len(build().fields) >= 10
+            for f in build().fields if not f.group or len(f.group) > 60] == []
+
+
 def test_ac14_every_number_has_a_limit():
     assert [(sid, f.field_id) for sid, f in _numbers()
             if f.check_config.min_value is None and f.check_config.max_value is None and not f.check_config.non_negative] == []

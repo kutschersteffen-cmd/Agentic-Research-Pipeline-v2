@@ -364,9 +364,11 @@ def build() -> dict[str, dict]:
     big = {f.field_id for schema in built.values() if len(schema.fields) >= 10 for f in schema.fields}
     for sid, schema in built.items():
         for f in schema.fields:
-            if f.derived_rule or f.computed_from:
-                continue
-            fill = fill_field(f, group_of(f, big))
+            if f.derived_rule or f.computed_from:  # worked out from other fields: nothing to read, but still in its group
+                group = group_of(f, big)
+                fill = {"group": group[:60]} if group else {}
+            else:
+                fill = fill_field(f, group_of(f, big))
             if fill:
                 if f.field_id in out and out[f.field_id] != fill:
                     raise SystemExit(f"{f.field_id} is filled differently in two presets ({sid})")
