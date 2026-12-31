@@ -1,5 +1,6 @@
 import { written, type Figure, type FigureRow } from "./figure";
 import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, partColor, present, seriesColor, tipOf, type Drawing } from "./marks";
+import { ReadingBox, ReadingMark, readingText, useReading } from "./reading";
 import { isCut, textWidth, ticks } from "./text";
 
 /** Charts with one bar, dot or line per value: ranking, lollipop, bars, line and diverging. */
@@ -121,18 +122,23 @@ export function Bars(drawing: Drawing) {
   );
 }
 
-export function Line({ figure, width, values }: Drawing) {
+/** `reading`: the whole chart answers the pointer, the finger and the keyboard with one line and one box (`reading.tsx`), and a dot has no tip of its own. */
+export function Line({ figure, width, values, reading = false }: Drawing) {
   const { rows, series, format, title } = figure;
   const solid = series.filter((s) => !s.dashed).length;
   const smallest = Math.min(...rows.flatMap((r) => present(r.values)));
   const at = axes(figure, width, smallest > largest(figure) / 2 && smallest < largest(figure) ? smallest : lowest(figure));
-  return (
+  const opens = rows.some((r) => r.onOpen);
+  const aid = useReading(rows.length, { left: at.left, slot: at.slot, width }, opens);
+  const picked = reading ? aid.at : null;
+  const shown = picked ?? rows.length - 1;
+  const chart = (
     <>
-      <SeriesLegend figure={figure} />
       <Svg title={title} width={width} height={HEIGHT}>
         <AxisMarks figure={figure} width={width} at={at} />
+        {reading && <ReadingMark x={at.x(shown)} label={rows[shown].label} top={TOP - 8} bottom={at.base + 6} y={HEIGHT - 16} />}
         {series.map(({ dashed }, j) => {
-          const points = rows.flatMap((row, i) => { const v = row.values[j]; return v === null ? [] : [{ row, v, x: at.x(i), y: at.y(v) }]; });
+          const points = rows.flatMap((row, i) => { const v = row.values[j]; return v === null ? [] : [{ row, i, v, x: at.x(i), y: at.y(v) }]; });
           const last = points.length - 1;
           const peak = points.reduce((best, p, n) => (p.v > points[best].v ? n : best), 0);
           const labels = points.length < 8 ? null : [last, ...(series.length === 1 && last - peak > 2 ? [peak] : [])];
@@ -143,15 +149,29 @@ export function Line({ figure, width, values }: Drawing) {
             <g key={j}>
               <polyline fill="none" stroke={seriesColor(figure, j)} strokeWidth={2.5} strokeDasharray={dashed ? "6 5" : undefined} points={points.map((p) => `${p.x},${p.y}`).join(" ")} />
               {!dashed && points.map((p, n) => (
-                <RowMarks figure={figure} key={p.row.key} row={p.row} area={[p.x - 14, p.y - 14, 28, 28]}>
-                  <circle className="wg-dot" cx={p.x} cy={p.y} r={5} fill={seriesColor(figure, j)} data-tip={tipOf(figure, p.row, j)} />
-                  {labelled(n) && <Value x={p.x} y={p.y + (below(p) ? 24 : -12)} anchor={p.x + textWidth(format(p.v)) / 2 > width ? "end" : "middle"}>{format(p.v)}</Value>}
-                </RowMarks>
+                <g key={p.row.key} data-at={p.i}>
+                  <RowMarks figure={figure} row={p.row} area={[p.x - 14, p.y - 14, 28, 28]}>
+                    <circle className="wg-dot" cx={p.x} cy={p.y} r={picked === p.i ? 7 : 5} fill={seriesColor(figure, j)} data-tip={reading ? undefined : tipOf(figure, p.row, j)} />
+                    {labelled(n) && <Value x={p.x} y={p.y + (below(p) ? 24 : -12)} anchor={p.x + textWidth(format(p.v)) / 2 > width ? "end" : "middle"}>{format(p.v)}</Value>}
+                  </RowMarks>
+                </g>
               ))}
             </g>
           );
         })}
       </Svg>
+      {picked !== null && <ReadingBox figure={figure} at={picked} x={at.x(picked)} width={width} scale={aid.scale} />}
+    </>
+  );
+  return (
+    <>
+      <SeriesLegend figure={figure} />
+      {reading ? (
+        <div className="rl" data-on={picked !== null || undefined} {...aid.props}
+          {...(opens ? {} : { "aria-label": `${title}, read point by point`, "aria-valuemin": 0, "aria-valuemax": rows.length - 1, "aria-valuenow": shown, "aria-valuetext": readingText(figure, shown) })}>
+          {chart}
+        </div>
+      ) : chart}
     </>
   );
 }
