@@ -10,8 +10,7 @@ from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.domains.argus.projects.schema_copy import build_copy
 from arp.extraction.pipeline import _extract_company, create_extraction_run, execute_extraction_run
-from arp.extraction.plan_extraction import Cited
-from arp.extraction.segment_extraction import ActivityDraft, AmountsDraft, ClassifyDraft, SegmentLine, ShareDraft
+from arp.extraction.segment_extraction import ActivityDraft, AmountsDraft, ClassifyDraft, Printed, SegmentLine, ShareDraft
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.review_queue import item_states
@@ -41,7 +40,7 @@ COMPANY = CompanyRef(company_id="c", name="Fixture Power plc", isic_code="3510",
 
 
 def _c(value, quote, unit="EUR million"):
-    return Cited(value=value, unit=unit, quote=quote, page=1)
+    return Printed(value=value, unit=unit, quote=quote, page=1)
 
 
 def amounts(group=100, group_quote="Group revenue was EUR 100 million") -> AmountsDraft:
@@ -262,3 +261,16 @@ async def test_xbrl_data_newer_than_the_report_are_used(tmp_path, fake_llm):
     (share,) = of(rows, "seg_nace_share_pct")
     assert share.qualifiers == ["estimated"] and share.period_end == "2026-12-31"
     assert of(rows, "act_revenue_low") == [] and of(rows, "act_revenue_high") == []
+
+
+@pytest.mark.parametrize("draft", [AmountsDraft, ClassifyDraft])
+def test_the_model_is_asked_for_the_line_of_every_amount(draft):
+    """Seen with Gemini Flash: it left the quote out where it was optional, or gave the bare number, and no segment amount was confirmed."""
+    asked = draft.model_json_schema()["$defs"]["Printed"]
+    assert asked["required"] == ["value", "quote"]
+    assert "whole printed line" in asked["properties"]["quote"]["description"]
+
+
+def test_an_amount_without_its_line_is_kept_for_review():
+    line = SegmentLine.model_validate({"name": {"value": "Grid"}, "external": {"value": 70}})
+    assert (line.external.value, line.external.quote) == (70, "")
