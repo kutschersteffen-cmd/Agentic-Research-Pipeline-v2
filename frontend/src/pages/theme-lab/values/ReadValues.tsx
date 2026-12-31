@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ThemeRef } from "../../theme-builder/address";
-import { Field } from "../../theme-builder/parts";
+import { Failure, Field, Loading } from "../../theme-builder/parts";
 import { useThemeAction } from "../../theme-builder/themeApi";
 import { useThemeProfile } from "../profile-window/profileApi";
 import { startValues } from "./valuesApi";
@@ -13,7 +13,7 @@ export function LimitForm({ label, first, busy, onStart, onCancel }: { label: st
   const ok = typed === null || (Number.isFinite(typed) && typed > 0);
   return (
     <form className="tb-note" aria-label={label} onSubmit={(e) => { e.preventDefault(); if (ok) onStart(typed); }}>
-      <Field label="Cost limit in USD"><input type="number" min={0} step="any" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></Field>
+      <Field label="Cost limit in USD"><input autoFocus type="number" min={0} step="any" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></Field>
       <p className="muted">{typed === null ? "No limit." : `The run stops when the companies it has finished cost ${typed} USD.`}</p>
       <div className="tb-actions">
         <button type="submit" disabled={!ok || busy} aria-busy={busy}>{label}</button>
@@ -23,14 +23,25 @@ export function LimitForm({ label, first, busy, onStart, onCancel }: { label: st
   );
 }
 
-/** "Read the values" from the tabs Review and Values and the Classification: asks for the cost limit first, starting with the limit of the profile, as the tab Run does. */
+/** The form of "Read the values". It waits for the profile, so that nobody starts without a limit because the profile was not there yet. */
+export function StartForm({ profile, ...form }: { profile: ReturnType<typeof useThemeProfile>; busy: boolean; onStart: (limit: number | null) => void; onCancel: () => void }) {
+  if (profile.isPending) return <Loading />;
+  return (
+    <>
+      <Failure of={profile.error} />
+      <LimitForm label="Read the values" first={profile.data?.settings.cost_limit_usd} {...form} />
+    </>
+  );
+}
+
+/** "Read the values" on the tabs Review, Values and Classification: the button, and in its place the form that asks for the limit first, as on the tab Run. */
 export function useReadValues(theme: ThemeRef) {
-  const limit = useThemeProfile(theme).data?.settings.cost_limit_usd;
-  const [asking, setAsking] = useState(false);
+  const profile = useThemeProfile(theme);
+  const [asking, setAsking] = useState<boolean | null>(null); // false: the form was closed, so the focus goes back to the button
   const read = useThemeAction((costLimit: number | null) => startValues(theme, costLimit), () => setAsking(false));
   return {
-    button: <button type="button" disabled={read.isPending || asking} aria-busy={read.isPending} onClick={() => setAsking(true)}>Read the values</button>,
-    form: asking && <LimitForm label="Read the values" first={limit} busy={read.isPending} onStart={read.mutate} onCancel={() => setAsking(false)} />,
+    button: !asking && <button type="button" autoFocus={asking === false} onClick={() => setAsking(true)}>Read the values</button>,
+    form: asking && <StartForm profile={profile} busy={read.isPending} onStart={read.mutate} onCancel={() => setAsking(false)} />,
     error: read.error,
   };
 }

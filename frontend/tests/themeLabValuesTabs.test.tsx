@@ -9,6 +9,7 @@ import type { ThemeState } from "../src/pages/theme-builder/themeApi";
 import { ClassificationTab } from "../src/pages/theme-lab/values/ClassificationTab";
 import { flowOf } from "../src/pages/theme-lab/values/KindFlow";
 import { numberText, valueText } from "../src/pages/theme-lab/values/kinds";
+import { ValuesRun } from "../src/pages/theme-lab/run/ValuesRun";
 import { ValuesTab } from "../src/pages/theme-lab/values/ValuesTab";
 import type { Classification, ValueRow, ThemeValues } from "../src/pages/theme-lab/values/valuesApi";
 import { PanelHost } from "./PanelHost";
@@ -158,6 +159,40 @@ describe("the tab Values", () => {
       await waitFor(() => expect(calls).toEqual([{ what: `POST ${T}/values/run`, body: { cost_limit_usd: 25 } }]));
       cleanup();
     }
+  });
+
+  it("does not ask for the limit before the profile is there, and says so when it cannot be read", async () => {
+    const run = <ValuesRun theme={{ taxonomyId: "t1", version: 1 }} line={{ state: "not_started", done: null, total: null, cost_usd: null } as never} editable />;
+    answers[`GET ${T}/values`] = values({ state: "not_started", missing: 2, rows: [] });
+    for (const page of [<ValuesTab {...props()} />, run]) {
+      let arrive: (profile: unknown) => void = () => undefined;
+      answers[`GET ${T}/extraction-profile`] = new Promise((resolve) => { arrive = resolve; });
+      show(page);
+      fireEvent.click(await screen.findByRole("button", { name: "Read the values" }));
+      expect(screen.getByText("Loading…")).toBeTruthy();
+      expect(screen.queryByLabelText("Cost limit in USD")).toBeNull();
+      arrive({ settings: { cost_limit_usd: 25 } });
+      expect((await screen.findByLabelText<HTMLInputElement>("Cost limit in USD")).value).toBe("25");
+      cleanup();
+    }
+    answers[`GET ${T}/extraction-profile`] = undefined;
+    show(<ValuesTab {...props()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Read the values" }));
+    expect(await screen.findByText(/^no answer for GET .*extraction-profile/)).toBeTruthy();
+    expect(screen.getByText("No limit.")).toBeTruthy();
+  });
+
+  it("moves the focus into the form, and back to the button after Cancel, without reading anything", async () => {
+    answers[`GET ${T}/extraction-profile`] = { settings: { cost_limit_usd: 25 } };
+    answers[`GET ${T}/values`] = values({ state: "not_started", rows: [] });
+    show(<ValuesTab {...props()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Read the values" }));
+    expect(document.activeElement).toBe(await screen.findByLabelText("Cost limit in USD"));
+    expect(screen.getAllByRole("button", { name: "Read the values" })).toHaveLength(1); // the one of the form
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Read the values" }));
+    expect(screen.queryByLabelText("Cost limit in USD")).toBeNull();
+    expect(calls).toEqual([]);
   });
 
   it("offers no reading for a submitted list", async () => {

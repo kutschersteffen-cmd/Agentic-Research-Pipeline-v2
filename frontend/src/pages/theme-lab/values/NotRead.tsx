@@ -14,7 +14,7 @@ export function NotRead({ theme, released, editable }: { theme: ThemeState; rele
         The values of the schema were not read.
       </Note>
       {editable && !released && <p className="muted">The schema is not approved yet. Open it on the Theme Machine and approve it.</p>}
-      {read.form}
+      {editable && read.form}
       <Failure of={read.error} />
     </>
   );

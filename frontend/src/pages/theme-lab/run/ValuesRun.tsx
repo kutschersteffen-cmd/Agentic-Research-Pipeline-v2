@@ -5,7 +5,7 @@ import { useThemeAction, type RunView } from "../../theme-builder/themeApi";
 import type { ThemeRef } from "../../theme-builder/address";
 import { useThemeProfile } from "../profile-window/profileApi";
 import { continueValues, startValues, stopValues, useValues } from "../values/valuesApi";
-import { LimitForm } from "../values/ReadValues";
+import { LimitForm, StartForm } from "../values/ReadValues";
 import { ReadWith } from "../values/ReadWith";
 import { missingText } from "../values/valuesLogic";
 
@@ -13,7 +13,7 @@ import { missingText } from "../values/valuesLogic";
 export function ValuesRun({ theme, line, editable }: { theme: ThemeRef; line: NonNullable<RunView["values"]>; editable: boolean }) {
   const { canEdit } = useRights();
   const view = useValues(theme);
-  const limit = useThemeProfile(theme).data?.settings.cost_limit_usd;
+  const profile = useThemeProfile(theme);
   const [asking, setAsking] = useState<"start" | "continue" | null>(null);
   const action = useThemeAction((what: { kind: "start"; limit: number | null; again?: boolean } | { kind: "stop" } | { kind: "continue"; limit?: number | null }) =>
     what.kind === "start" ? startValues(theme, what.limit, what.again) : what.kind === "stop" ? stopValues(theme) : continueValues(theme, what.limit), () => setAsking(null));
@@ -43,7 +43,8 @@ export function ValuesRun({ theme, line, editable }: { theme: ThemeRef; line: No
           : <button type="button" disabled={action.isPending} aria-busy={action.isPending} onClick={() => action.mutate({ kind: "continue" })}>Continue</button>)}
         {(line.state === "not_started" || line.state === "finished") && missing > 0 && may && !asking && <button type="button" onClick={() => setAsking("start")}>Read the values</button>}
       </div>
-      {asking && <LimitForm label={asking === "start" ? "Read the values" : "Continue"} first={asking === "start" ? limit : undefined} busy={action.isPending} onStart={(limit) => action.mutate(asking === "start" ? { kind: "start", limit } : { kind: "continue", limit })} onCancel={() => setAsking(null)} />}
+      {asking === "start" && <StartForm profile={profile} busy={action.isPending} onStart={(limit) => action.mutate({ kind: "start", limit })} onCancel={() => setAsking(null)} />}
+      {asking === "continue" && <LimitForm label="Continue" busy={action.isPending} onStart={(limit) => action.mutate({ kind: "continue", limit })} onCancel={() => setAsking(null)} />}
     </Section>
   );
 }
