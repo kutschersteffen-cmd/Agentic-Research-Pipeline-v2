@@ -4,8 +4,9 @@ import { isCut, twoLines } from "./text";
 
 /** The pieces every widget chart is made of. `data-tip` is the text WidgetChart shows beside the pointer. */
 
-/** `width` is the real width in pixels, so text keeps its size; `values`: write the numbers on the chart. */
-export type Drawing = { figure: Figure; width: number; values: boolean };
+/** `width` is the real width in pixels, so text keeps its size; `values`: write the numbers on the chart;
+ * `reading`: a line chart on a page, which has the reading aid (`reading.tsx`). */
+export type Drawing = { figure: Figure; width: number; values: boolean; reading?: boolean };
 
 export const seriesColor = (figure: Figure, j: number) => `var(--c${figure.series[j].color})`;
 /** The colour of a part of a whole; everything after the fifth is grey. */

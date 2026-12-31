@@ -45,6 +45,7 @@ from arp.research.ready_made import activity_schema, offered_groups
 from arp.review.context import run_field_names, run_object_fields, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
+from arp.runtime.extraction_kinds import kinds_overview
 from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
@@ -193,6 +194,23 @@ def schemas_overview(registry: SchemaRegistry = Depends(_registry_for), store: T
         state = "read-only" if read_only else "draft" if row["latest_released_version"] != row["latest_version"] else "released"
         rows.append({**row, "workspace": _workspace(row["schema_id"], store), "state": state, "read_only": read_only})
     return sorted(rows, key=lambda r: (_WORKSPACES.index(r["workspace"]), r["name"].casefold(), r["schema_id"]))
+
+
+class ExtractionKindRow(BaseModel):
+    kind: str
+    schema_id: str | None
+    schema_name: str | None
+    owner: str
+    version: int | None
+    fields: int | None
+    open_entries: int | None
+    template_complete: bool | None
+
+
+@router.get("/kinds", response_model=list[ExtractionKindRow])
+def extraction_kinds(registry: SchemaRegistry = Depends(_registry_for)) -> list[dict]:
+    """Every kind of extraction with the schema it reads, its latest released version and the entries of the template it still misses."""
+    return kinds_overview(registry)
 
 
 @router.get("/schemas/{schema_id}", response_model=DataPointSchema)
