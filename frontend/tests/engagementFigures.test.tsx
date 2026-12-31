@@ -93,6 +93,19 @@ describe("the figures", () => {
     expect(first(2025, 7)).toEqual(["3 of 7", "with 3 companies, 4 below the target"]);
   });
 
+  // spec nine-medium-ux-findings, AC-48 to AC-52, AC-90
+  it("names the open engagements, and says so when there is no engagement list", () => {
+    const hint = (year: number, over: Parameters<typeof figuresOf>[1]) => keyFigures(figuresOf(year, over), NOW).map((k) => [k.value, k.hint]);
+    const none = { engagements: [], open: 2 };
+    expect(hint(2026, none)[0]).toEqual(["0", "answered, 2 open"]);
+    expect(hint(2026, { ...none, targets: { version: 1, total: 400, themes: {} } })[0]).toEqual(["0 of 400", "answered, 2 open, 400 to go until the end of the year"]);
+    expect(hint(2026, { open: 2 })[0]).toEqual(["3", "with 3 companies, 2 open"]);
+    expect(hint(2026, {})[0]).toEqual(["3", "with 3 companies"]);
+    expect(hint(2025, { engagements: [], open: 0 })[0]).toEqual(["0", "with 0 companies"]);
+    expect(hint(2026, { list: [] })[1]).toEqual(["–", "No engagement list for 2026 yet"]);
+    expect(hint(2026, {})[1]).toEqual(["2 of 3", "engaged in 2026"]);
+  });
+
   it("draws the targets of the engagements, but none for the list and none while years are compared", () => {
     const aimed = { ...shownOf(2026), years: [figuresOf(2026, { targets: { version: 1, total: 15, themes: { transition: 8, nature: 2 } } })] };
     const trend = contentOf("trend", aimed, NOW).figure;

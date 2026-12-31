@@ -43,6 +43,8 @@ import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { WORKBENCH } from "./lib/schemaAddress";
 import { Landing } from "./pages/Landing";
+import { NotFound } from "./pages/NotFound";
+import { tabTitle, useScreenHeading } from "./lib/tabTitle";
 import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
   Engagements,
@@ -119,7 +121,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
 /** The URL is the source of truth for where you are: `#/<tab>/<param>...`,
  * so refresh, Back and a pasted link all land on the same view -- e.g.
  * `#/review/extraction/<run id>`. */
-function parsePath(pathname: string): { tab: TabId; params: string[] } {
+function parsePath(pathname: string): { tab: TabId | "notFound"; params: string[] } {
   const [tab, ...params] = pathname.replace(/^\/?/, "").split("/").filter(Boolean).map(safeDecode);
   // Old links: the Theme Machine and the old Design Studio box (not today's Design Studio, which is #/transition/workbench) merged into Theme Lab (#/rdLab);
   // the Processes screen's processes now live on their workspace pages.
@@ -128,7 +130,8 @@ function parsePath(pathname: string): { tab: TabId; params: string[] } {
     const id = workspaceOfProcess(params[0])?.id ?? "home";
     return id === "transitionIntel" ? { tab: "transition", params: ["workbench"] } : { tab: id, params: [] };
   }
-  return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, params } : { tab: "home", params: [] };
+  if (!tab) return { tab: "home", params: [] };
+  return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, params } : { tab: "notFound", params: [] }; // an old address is moved before it gets here (lib/nav)
 }
 
 function buildPath(tab: TabId, ...params: string[]) {
@@ -266,14 +269,19 @@ function App() {
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
 
-  const tabLabel = TABS.find((t) => t.id === active)!.label;
+  const tabLabel = active === "notFound" ? "Page not found" : TABS.find((t) => t.id === active)!.label;
   // A Design Studio screen names itself by its h1 (spec design-studio-linear); the Ask tab keeps the workspace's label.
   const [screenTitle, setScreenTitle] = useState<string | null>(null);
   const title = screenTitle ?? tabLabel;
-  // The tab title names the screen, for browser tabs and screen readers.
+  // The browser tab names the page and its workspace; the announcement for a screen reader says the page alone (spec nine-medium-ux-findings).
+  const heading = useScreenHeading(`${shown.pathname}${shown.search}`);
+  const areaList = listOf(areaOf(`#${shown.pathname}`));
+  const workspaceName = areaList?.workspace ? areaList.name : null;
+  const ofCompany = (active === "companies" && !!route.params[0]) || (active === "transition" && route.params[0] === "company");
+  const page = active === "home" ? "Home" : active === "notFound" ? "Page not found" : ofCompany ? screenTitle ?? heading : heading ?? screenTitle;
   useEffect(() => {
-    document.title = `${title} · ARP`;
-  }, [title]);
+    document.title = tabTitle({ page, workspace: workspaceName, company: ofCompany, fallback: tabLabel });
+  }, [page, workspaceName, ofCompany, tabLabel]);
   // A screen reader hears the new screen's name after a move (F2-21): the title says where the person is, in the polite live region.
   const loaded = useRef(false);
   useEffect(() => {
@@ -281,8 +289,8 @@ function App() {
     const el = document.getElementById("announcer");
     if (!el) return;
     el.textContent = ""; // cleared first, so the same title speaks again (as lib/announce does)
-    requestAnimationFrame(() => (el.textContent = title));
-  }, [title]);
+    requestAnimationFrame(() => (el.textContent = page ?? title));
+  }, [page, title]);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const me = useMe();
@@ -434,6 +442,7 @@ function App() {
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
+        {active === "notFound" && <NotFound />}
         {active === "inbox" && <Inbox search={shown.search} />}
         {active === "argus" && (
           <ArgusMeridianShell

@@ -39,7 +39,7 @@ describe("screen title", () => {
       <QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /></MemoryRouter></QueryClientProvider>
     );
     const { unmount } = render(view("/transition/nope"));
-    await waitFor(() => expect(document.title).toBe("Not found · ARP"));
+    await waitFor(() => expect(document.title).toBe("Not found · Design Studio · ARP"));
     unmount();
     render(view("/argus"));
     await waitFor(() => expect(document.title).toBe("Argus View · ARP"));

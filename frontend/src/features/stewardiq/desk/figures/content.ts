@@ -253,8 +253,10 @@ export function keyFigures(y: Figures, now = new Date()): KeyFigure[] {
   const ended = (result: string) => y.engagements.filter((e) => e.result === result).length;
   const covered = y.emissions?.points.at(-1)?.covered_pct;
   return [
-    { name: "Engagements", value: count(y.engagements.length) + (y.targets.total === null ? "" : ` of ${count(y.targets.total)}`), hint: [`with ${plural(companies, "company", "companies")}`, toGo(y, now)].filter(Boolean).join(", ") },
-    { name: "Engagement list", value: `${y.list.filter((c) => c.state === "engaged").length} of ${y.list.length}`, hint: `engaged in ${y.year}` },
+    { name: "Engagements", value: count(y.engagements.length) + (y.targets.total === null ? "" : ` of ${count(y.targets.total)}`), hint: [y.engagements.length === 0 && y.open > 0 ? `answered, ${y.open} open` : `with ${plural(companies, "company", "companies")}`, toGo(y, now), y.engagements.length > 0 && y.open > 0 && `${y.open} open`].filter(Boolean).join(", ") },
+    y.list.length === 0
+      ? { name: "Engagement list", value: "–", hint: `No engagement list for ${y.year} yet` }
+      : { name: "Engagement list", value: `${y.list.filter((c) => c.state === "engaged").length} of ${y.list.length}`, hint: `engaged in ${y.year}` },
     ...(y.emissions ? [{ name: "Financed emissions", value: covered == null ? "–" : percent(covered), hint: `covered by Transition engagement${y.target ? `, target ${percent(y.target[3])}` : ""}` }] : []),
     { name: "Goals reached", value: count(ended("reached")), hint: [ended("partly") && `${ended("partly")} partly`, ended("not_reached") && `${ended("not_reached")} not`].filter(Boolean).join(", ") },
   ];

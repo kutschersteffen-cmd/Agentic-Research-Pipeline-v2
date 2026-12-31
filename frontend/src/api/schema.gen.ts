@@ -38696,6 +38696,11 @@ export interface components {
             engagements: components["schemas"]["FigureEngagement"][];
             /** List */
             list: components["schemas"]["FigureCompany"][];
+            /**
+             * Open
+             * @default 0
+             */
+            open: number;
             /** Simulated */
             simulated: boolean;
             /** Target */

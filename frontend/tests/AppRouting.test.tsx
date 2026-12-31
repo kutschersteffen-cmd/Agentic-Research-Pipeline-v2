@@ -141,14 +141,17 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     }
   });
 
-  it("renders the app shell and Start page on /home and unknown routes", async () => {
+  it("renders the app shell and Home page on /home, and Page not found on an unknown route (nine-medium-ux-findings AC-53, AC-92)", async () => {
     renderEntry(["/home"]);
     expect(screen.getByText("Skip to content")).toBeTruthy();
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     cleanup();
 
     renderEntry(["/does-not-exist"]);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toBe("Page not found · ARP"));
+    expect(screen.getByRole("heading", { name: "Page not found", level: 1 })).toBeTruthy();
+    expect(screen.getByText("This page does not exist. The link may be old or mistyped.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Home" }).getAttribute("href")).toBe("#/home");
   });
 
   it("the company routes: the list, one company's page, and its old facts address, which opens the ledger (company-page AC-1, AC-2)", async () => {
@@ -193,10 +196,10 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     const guard = vi.fn(() => false);
     setLeaveGuard(guard);
     renderEntry(["/home"], <NavButton to="/rdLab" label="Go RD" />);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     fireEvent.click(screen.getByText("Go RD"));
     await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
-    expect(document.title).toContain("Start");
+    expect(document.title).toContain("Home");
     expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
@@ -279,7 +282,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     function Steps() { const nav = useNavigate(); return <button className="nav" onClick={() => { at -= 1; nav(-1); }}>Browser back</button>; }
     function Forward() { const nav = useNavigate(); return <button className="nav" onClick={() => { at += 1; nav("/rdLab"); }}>Go RD</button>; }
     renderEntry(["/home"], <><Forward /><Steps /><Address /></>);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     fireEvent.click(screen.getByText("Go RD"));
     await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab"));
     const guard = vi.fn(() => false);
@@ -297,7 +300,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     vi.stubGlobal("navigation", { currentEntry: { index: 3 } }); // `location.replace` arrives as a pop that changes the address, not the place
     function Moves() { const nav = useNavigate(); return <><button className="nav" onClick={() => nav("/rdLab")}>Go RD</button><button className="nav" onClick={() => nav(-1)}>Pop to the old address</button></>; }
     renderEntry(["/home"], <><Moves /><Address /></>);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     fireEvent.click(screen.getByText("Go RD"));
     await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/rdLab"));
     const guard = vi.fn(() => false);
@@ -309,18 +312,18 @@ describe("App routing with HashRouter / MemoryRouter", () => {
 
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {
     renderEntry(["/home"]);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(screen.getByRole("dialog")).toBeTruthy();
 
     fireEvent.keyDown(window, { key: "j", ctrlKey: true });
-    await waitFor(() => expect(document.title).toBe("Agent ARP · ARP"));
+    await waitFor(() => expect(document.title).toBe("New chat · ARP"));
   });
 
   it("mounts default Root with HashRouter cleanly", async () => {
     window.location.hash = "#/home";
     render(<Root />);
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
   });
 
   it("clears ErrorBoundary error when resetKey changes", () => {
@@ -356,7 +359,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(document.title).toContain("Start"));
+    await waitFor(() => expect(document.title).toContain("Home"));
     fireEvent.click(screen.getByText("Go"));
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.reviewSummary }, { cancelRefetch: false }));
   });

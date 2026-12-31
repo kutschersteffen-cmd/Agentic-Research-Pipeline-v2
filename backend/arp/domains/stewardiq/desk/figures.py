@@ -16,7 +16,7 @@ from arp.core.gics import sector_name
 from arp.core.regions import region_of
 from arp.db.session import transaction
 from arp.domains.data_hub.public import HeldOn, held_companies
-from arp.domains.stewardiq.company_stewardship import STEPS, step_dates
+from arp.domains.stewardiq.company_stewardship import OPEN_ENGAGEMENT, STEPS, step_dates
 from arp.domains.stewardiq.desk.engagements import ENGAGEMENTS, OF_THESE, Escalation, Purpose, today
 from arp.domains.stewardiq.desk.escalation import logs_of
 from arp.domains.stewardiq.desk.list_view import registry_rows
@@ -117,6 +117,7 @@ class EngagementFigures(BaseModel):
     targets: EngagementTargets  # how many engagements to hold, with their own version
     simulated: bool
     contacts_simulated: bool = False  # a counted contact is simulated
+    open: int = 0  # engagements that are not closed and have no answer in the year; 0 for a year that is over
 
 
 class _Answered(NamedTuple):
@@ -150,7 +151,14 @@ def figures(dsn: str, year: int, sees_holdings: bool) -> EngagementFigures:
         contacts=_counts([c for of_one in contacts.values() for c in of_one], year),
         emissions=None if held is None else _emissions(held, _transition_since(answered), path.target, registry, _simulated_transition(answered)),
         contacts_simulated=any(c.simulated for of_one in contacts.values() for c in of_one if c.kind != "other" and c.day.startswith(f"{year}-")),
+        open=_unanswered(rows, answered) if year == today().year else 0,
         simulated=any(r.simulated for r in (*listed_rows, *(a.engagement for a in answered), *last.companies.values())))
+
+
+def _unanswered(rows: list[dict], answered: list[_Answered]) -> int:
+    """The engagements that are still open and have no answered contact in the year."""
+    done = {a.row["engagement_id"] for a in answered}
+    return sum(1 for r in rows if r["status"] in OPEN_ENGAGEMENT and r["engagement_id"] not in done)
 
 
 def days_of(year: int, now: date) -> list[str]:
