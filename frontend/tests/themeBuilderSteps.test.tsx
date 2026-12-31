@@ -634,7 +634,7 @@ describe("Theme Machine, a schema draft that waits for the approval", () => {
     const win = within(await screen.findByRole("dialog"));
     expect(await win.findByText("An approver has to approve this schema.")).toBeTruthy();
     expect(win.queryByRole("button", { name: /approve schema/i })).toBeNull();
-    expect(win.getByText("1 activities, 1 values", { exact: false })).toBeTruthy();
+    expect(win.getByText("1 activity, 1 value", { exact: false })).toBeTruthy();
   });
   it("reads the generated values of an approved theme in the window", async () => {
     answers[`GET ${T}`] = approved({ schema: { approved_version: 1, approved_by: "boss", approved_at: "2026-12-30T10:00:00Z", draft_version: null } });

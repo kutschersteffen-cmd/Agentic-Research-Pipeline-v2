@@ -64,7 +64,7 @@ export function Preselection({ list, scope, disabled, noSearchWord, onChange, on
             )}
             {way === "code" && level !== "off" && (
               <>
-                <div className="chips" role="group" aria-label="Industries">
+                <div className="chips tl-marks" role="group" aria-label="Industries">
                   {codes.map((c) => (
                     <button key={c.code} type="button" className="secondary" aria-pressed={onCodes.includes(c.code)} disabled={disabled} onClick={() => toggleCode(c.code)}>
                       <Icon name="Approve" />{`${c.code} ${shortTitle(c.title)} ${c.count}`.replace("  ", " ")}
