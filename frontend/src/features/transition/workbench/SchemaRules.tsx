@@ -58,13 +58,6 @@ export interface RuleAreas {
   setLimit: (fields: FieldDefinition[], ids: string[], max: number | null) => FieldDefinition[];
 }
 
-/** What a broken rule of a level means for the person who reads the list. */
-const LEVEL_HINTS: Record<Level, string> = {
-  1: "What one value may be. A value that breaks it goes to a person.",
-  2: "Values that have to fit together. A value that breaks it goes to a person.",
-  3: "Only a warning at the value. Nobody has to act.",
-};
-
 const whereOf = (row: RuleRow) => (row.appliesTo === "All activities" ? `all ${row.acts} activities` : `${row.acts} activities: ${row.appliesTo}`);
 
 const FIXED = "This rule can be read and deleted here, not changed.";
@@ -181,6 +174,7 @@ export function SchemaRules({ stored, row, areas }: { stored: DataPointSchema; r
           {!areas && <button type="button" className="secondary" onClick={() => go("")}>Fields</button>}
           {!areas && canEdit && <NextSteps latest={latest} quiet />}
         </SchemaHead>
+        {areas && !bare && <p className="muted swb-standard">A value that breaks a rule of the first two sections goes to a person. The last section only puts a warning at the value.</p>}
         {areas && areas.shows.length > 1 && !bare && (
           <label className="swb-show"><span className="swb-label">Show</span>
             <select value={shownArea} onChange={(e) => { const next = e.target.value; leaveForm(() => { setShownArea(next); setArea(next); setChosenId(""); show("read"); }); }}>
@@ -194,7 +188,7 @@ export function SchemaRules({ stored, row, areas }: { stored: DataPointSchema; r
               <thead className="visually-hidden"><tr><th scope="col">Rule</th></tr></thead>
               {LEVELS.map(([level, title]) => (
                 <tbody key={level}>
-                  <tr className="swb-group-row"><th scope="rowgroup">{title} <span className="muted">{counted(level)}</span>{areas && <small className="muted swb-level">{LEVEL_HINTS[level]}</small>}</th></tr>
+                  <tr className="swb-group-row"><th scope="rowgroup">{title} <span className="muted">{counted(level)}</span></th></tr>
                   {lines.filter((l) => l.level === level).map((l) => {
                     if (l.rows.length === 1) return <tr key={ruleIdOf(l.rows[0].rule)} {...choose(l.rows[0])}><td>{l.sentence}{noteOf(l)}</td></tr>;
                     const open = opened.includes(l.group);

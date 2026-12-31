@@ -433,7 +433,7 @@ describe("the standard rules of the view Rules, all of them formulas", () => {
     fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
     return { win, table: within(await win.findByRole("table", { name: "Rules" })), pane: within(win.getByRole("region", { name: "Rule" })) };
   };
-  const heads = (table: ReturnType<typeof within>) => table.getAllByRole("rowheader").map((h) => /^\D+\d+/.exec(h.textContent)?.[0]);
+  const heads = (table: ReturnType<typeof within>) => table.getAllByRole("rowheader").map((h) => h.textContent); // the name and the number, nothing else
   const ruleIds = (fields: Stored["fields"], key: string) => fields.filter((f) => f.field_id.endsWith(key)).map((f) => f.rules?.map((r) => r.rule_id) ?? []);
 
   it("counts a rule of all activities once, also a formula, and only values with a limit in Plausibility (AC-30)", async () => {
@@ -445,6 +445,7 @@ describe("the standard rules of the view Rules, all of them formulas", () => {
     expect(pane.getByText("Across activities")).toBeTruthy();
     expect(table.getByText(/Share moves by at most 50 % from the year before/)).toBeTruthy();
     expect(win.getByText("These may move by any amount from the year before: Target.")).toBeTruthy();
+    expect(win.getByText(/first two sections goes to a person\. The last section only puts a warning/)).toBeTruthy();
     fireEvent.change(win.getByLabelText("Show"), { target: { value: "a2" } });
     expect(heads(table)).toEqual(["Each value 2", "Values against each other 2", "Plausibility 1"]);
   });
