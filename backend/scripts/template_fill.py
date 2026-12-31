@@ -430,7 +430,7 @@ def build() -> dict[str, dict]:
 
 
 def _shipped() -> dict[str, dict]:
-    """The keys on `origin/main`: a field that differs from them is a new version."""
+    """The keys on `origin/main`: a field that differs from them is a new version. Fetch `origin/main` first."""
     path = OUT.relative_to(OUT.parents[4])
     return json.loads(subprocess.run(["git", "show", f"origin/main:{path}"], capture_output=True, text=True, check=True, cwd=OUT.parents[4]).stdout)
 

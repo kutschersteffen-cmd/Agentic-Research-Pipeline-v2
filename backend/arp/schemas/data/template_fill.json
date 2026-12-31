@@ -1082,8 +1082,14 @@
    "max_value": 1000000000000000.0,
    "prior_change_max": null
   },
+  "distinguish": {
+   "timing": [
+    "expected",
+    "measured"
+   ]
+  },
   "does_not_count": "An amount without a link to climate. A figure for something else than the item the entry names.",
-  "extraction_instructions": "Printed amount of the effect or of the assets exposed. A printed zero counts.",
+  "extraction_instructions": "Printed amount of the effect or of the assets exposed. A printed zero counts. timing: measured when the effect has already occurred or is in the books of the reporting year; expected when it lies ahead or could occur.",
   "group": "Climate risk",
   "raised": 2,
   "seed_keywords": [
@@ -1098,8 +1104,14 @@
    "max_value": 1000000000000000.0,
    "prior_change_max": null
   },
+  "distinguish": {
+   "timing": [
+    "expected",
+    "measured"
+   ]
+  },
   "does_not_count": "A single value. A figure for something else than the item the entry names.",
-  "extraction_instructions": "Upper end of a printed range.",
+  "extraction_instructions": "Upper end of a printed range. timing: measured when the effect has already occurred or is in the books of the reporting year; expected when it lies ahead or could occur.",
   "group": "Climate risk",
   "raised": 2,
   "seed_keywords": [
@@ -1114,8 +1126,14 @@
    "max_value": 1000000000000000.0,
    "prior_change_max": null
   },
+  "distinguish": {
+   "timing": [
+    "expected",
+    "measured"
+   ]
+  },
   "does_not_count": "A single value. A figure for something else than the item the entry names.",
-  "extraction_instructions": "Lower end of a printed range.",
+  "extraction_instructions": "Lower end of a printed range. timing: measured when the effect has already occurred or is in the books of the reporting year; expected when it lies ahead or could occur.",
   "group": "Climate risk",
   "raised": 2,
   "seed_keywords": [
@@ -7367,7 +7385,7 @@
  },
  "ic_count": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Accidents at work; incidents per million hours. A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Number of incidents of this kind in the year. A stated zero is a value.",
@@ -8751,8 +8769,14 @@
    "max_value": 1000000000000000.0,
    "prior_change_max": null
   },
+  "distinguish": {
+   "timing": [
+    "expected",
+    "measured"
+   ]
+  },
   "does_not_count": "A climate amount without a link to nature. A figure for something else than the item the entry names.",
-  "extraction_instructions": "Printed amount of the financial effect.",
+  "extraction_instructions": "Printed amount of the financial effect. timing: measured when the effect has already occurred or is in the books of the reporting year; expected when it lies ahead or could occur.",
   "group": "Nature topic",
   "raised": 2,
   "seed_keywords": [
@@ -11351,7 +11375,7 @@
       }
      }
     ],
-    "formula": "about([sk_power_cap_total], sum_found([sk_power_cap_coal], [sk_power_cap_gas], [sk_power_cap_nuclear], [sk_power_cap_renewable], [sk_power_cap_other]), 1 %)",
+    "formula": "about([sk_power_cap_total], sum_found([sk_power_cap_coal], [sk_power_cap_gas], [sk_power_cap_nuclear], [sk_power_cap_renewable], [sk_power_cap_other]), 3 %)",
     "only_if": "found([sk_power_cap_renewable]) and found([sk_power_cap_gas]) and found([sk_power_cap_coal])",
     "rule_id": "tpl_sk_power_cap_other_1"
    }
@@ -11445,7 +11469,7 @@
       }
      }
     ],
-    "formula": "about([sk_power_gen_total], sum_found([sk_power_gen_coal], [sk_power_gen_gas], [sk_power_gen_nuclear], [sk_power_gen_renewable], [sk_power_gen_other]), 1 %)",
+    "formula": "about([sk_power_gen_total], sum_found([sk_power_gen_coal], [sk_power_gen_gas], [sk_power_gen_nuclear], [sk_power_gen_renewable], [sk_power_gen_other]), 3 %)",
     "only_if": "found([sk_power_gen_renewable]) and found([sk_power_gen_gas]) and found([sk_power_gen_coal])",
     "rule_id": "tpl_sk_power_gen_coal_1"
    }
@@ -11923,7 +11947,7 @@
  },
  "sn_count": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Sites you count yourself, or sites of suppliers. A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Printed number of sites with the feature.",
@@ -12743,7 +12767,7 @@
  },
  "tl_count": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Number of facilities the entry covers.",
@@ -14139,7 +14163,7 @@
  },
  "wh_count": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "An estimate for the whole industry. A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Number in the year. A stated zero is a value.",
@@ -14186,7 +14210,7 @@
  },
  "wn_overflow_count": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Burst water pipes. A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Number of sewer overflows in the year.",

@@ -168,7 +168,7 @@ The segment revenue and transition plan action readers take the question lines o
 
 Three models read all fields and compared them with values read from real reports; two of them then criticised the changed texts. The decisions stand in `backend/scripts/template_decisions.py`, which `template_fill.py` applies; a changed field is one version higher.
 
-- A field that holds a plan or a fact, such as the saving of an action or the amount of a risk, has `value_kind` `either`. Before, it was `actual` and its own text refused the plan it asks for.
+- A field that holds a plan or a fact, such as the saving of an action or the amount of a risk, has `value_kind` `either`. Before, it was `actual` and its own text refused the plan it asks for. The entry says which it is: a status field beside it, or, for the amounts of climate risks and nature topics and the effects of green bonds, the answer `timing`. Only a person chooses `either`; a drafted field never has it.
 - A share or a yes-or-no field no longer asks for a currency.
 - Decided by the owner: what is green follows the criteria table, whatever the company or the EU Taxonomy calls it; an activity marked transitional is green when the table names it; for green bonds only the part the bonds financed counts; the near-term target is the one for Scope 1 and 2, also when it is an intensity.
 - Level 1: every field in a known unit has an upper limit no company reaches, so a value scaled twice stands out. Eliminations may be negative.
@@ -289,6 +289,7 @@ The rows AC-32 to AC-36 hold in every slice; each PR runs the ones its change ca
 | AC-68 | `PRESETS` | every `ratio_of` | both ids are number fields | unit |
 | AC-69 | `PRESETS` | the revenue fields of a segment | external and internal revenue ask for one reportable segment, only the third for consolidation and elimination | unit |
 | AC-70 | `PRESETS` | the green totals, the green bond uses and the eight near-term target fields | each states the owner's decision in `extraction_instructions` | unit |
+| AC-71 | `PRESETS` | every number whose `value_kind` is `either` | the entry says which it is, in a status field of the same group or by the distinction `timing`; the 23 rules, assumptions and dates that need none are pinned by name | unit |
 
 Must not change:
 

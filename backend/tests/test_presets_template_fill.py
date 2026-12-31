@@ -156,3 +156,20 @@ def test_ac70_the_decided_definitions_stand_in_the_fields_they_concern():
     assert all("Only the part" in says[i] for i in ("gb_use_other", "gb_avoided_co2", "gbf_use_amount"))
     near = [text for field_id, text in says.items() if "The near-term target is" in text]
     assert len(near) == 8 and all("A target for Scope 1 and 2 together goes before every other" in text for text in near)
+
+
+# A plan and a fact both count, and no field beside them says which: each is a rule, an assumption or a date that speaks for itself.
+NOTHING_TO_TELL_APART = {
+    "iv_from", "xs_from_year", "vs_combustion_end_year", "mt_flaring_end_year", "cm_dcf_cutoff_year", "sk_food_deforestation_cutoff_year",  # the year says it
+    "sc_temperature", "sc_horizon", "ta_assumed_carbon_price", "ta_assumed_h2_cost",  # assumptions
+    "fp_component_cap_pct_of_target", "fp_component_target_pct_of_base", "fp_component_performance_years", "fp_component_vesting_years",  # terms of pay
+    "fp_safeguard_limit_years", "fp_metric_weight_pct", "fp_metric_multiplier_min", "fp_metric_multiplier_max", "pt_short_term_share_pct", "pt_long_term_share_pct",
+    "sk_steel_hydrogen_capacity_t", "sk_fin_sector_targets", "fe_share_pct",  # the definition asks for decided projects, targets, or an exit with its year
+}
+
+
+def test_ac71_an_entry_with_a_plan_or_a_fact_says_which_one_it_is():
+    fields = [f for _, f in _fields()]
+    stated = {f.group for f in fields if f.field_id in ("ta_action_status", "fc_project_status", "lv_status", "ec_state", "ts_status", "ns_status", "au_amount_state", "cu_status")}
+    silent = {f.field_id for f in fields if f.value_kind == "either" and "timing" not in f.distinguish and f.group not in stated}
+    assert silent == NOTHING_TO_TELL_APART

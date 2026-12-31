@@ -24,7 +24,7 @@ class TemplateDraft(BaseModel):
     whose: Literal["company", "part", "either"] | None = None
     part: str | None = None
     part_words: list[str] = Field(default_factory=list)
-    value_kind: Literal["actual", "base_year", "target", "change", "either"] | None = None
+    value_kind: Literal["actual", "base_year", "target", "change"] | None = None  # "either" is a person's choice, never the model's
     measured_against: str | None = None
     does_not_count: str | None = None
     min_value: float | None = None

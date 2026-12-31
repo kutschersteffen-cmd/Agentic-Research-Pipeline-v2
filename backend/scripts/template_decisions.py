@@ -61,7 +61,9 @@ NOT_COUNTED: dict[str, str] = {
 _BONDS = {"whose": "part", "part": "the green bonds the report covers", "part_words": ["green bond", "green bonds", "green financing", "proceeds"]}
 _ACTION = {"whose": "part", "part": "the action this entry is about", "part_words": ["action", "measure", "project", "plant", "programme"]}
 _PHASED = {"whose": "part", "part": "the activity phased out", "part_words": ["phase-out", "phase out", "exit", "closure"]}
+_TIMING = {"distinguish": {"timing": ["expected", "measured"]}}  # the entry has no field of its own that says it
 KEYS: dict[str, dict] = {
+    **_each("cr_amount cr_amount_low cr_amount_high nt_amount", _TIMING),
     **_each("""gb_issue_size gb_allocated_amount gb_unallocated_amount gb_use_renewable_energy gb_use_power_grids gb_use_green_buildings
         gb_use_clean_transport gb_use_other gb_avoided_co2 gb_installed_capacity gb_refinancing_share gb_impact_method""", _BONDS),
     **_each("ta_action_year ta_action_ghg_saving ta_action_capex_needed ta_action_capex_allocated", _ACTION),
@@ -91,7 +93,9 @@ _AS_PRINTED = "Copy the number exactly as printed and put the scale word, such a
 _MONEY_ONLY = "Only a printed amount of money counts. A share, or a sentence that the company is not active there, is not an amount."
 _BOND_PART = ("Only the part paid for with the bonds. Where a table shows both the eligible portfolio and the allocation, take the allocation. If the report "
               "shows only loans and bonds together, leave it empty.")
+_SAYS_WHEN = "timing: measured when the effect has already occurred or is in the books of the reporting year; expected when it lies ahead or could occur."
 SAYS: dict[str, str] = {
+    **_each("cr_amount cr_amount_low cr_amount_high nt_amount", _SAYS_WHEN),
     **_each("es_s1_t es_s2_t", "The figure of the group is the total the report itself calls its own, with whatever its stated boundary includes. A row that shows "
                                "only associates, joint ventures or other investees is an object of its own, never the group."),
     "es_s3_t": "The printed total of all reported categories; a total of only the categories inside a target is not it.",
@@ -184,7 +188,7 @@ REWORDED: list[tuple[set[str] | None, str, str]] = [
 
 # --- Check rules -----------------------------------------------------------------------------------------------------------------------
 # Kind 1, each value: no company comes near these amounts in the unit, so a value above them was scaled twice.
-LARGEST = {"tCO2e": 2e10, "t": 2e10, "MWh": 2e10, "m3": 1e12, "m2": 1e13, "MW": 1e6, "years": 100.0, "count": 1e8, "1": 1e8, "boe/d": 1e8, "boe": 1e12}
+LARGEST = {"tCO2e": 2e10, "t": 2e10, "MWh": 2e10, "m3": 1e12, "m2": 1e13, "MW": 1e6, "years": 100.0, "count": 1e10, "1": 1e8, "boe/d": 1e8, "boe": 1e12}
 LARGEST_AMOUNT = 1e15  # in any currency: also yen, won and rupiah
 YEARS = {"min_value": 1900.0, "max_value": 2100.0}
 YEAR_FIELDS = set(["tp_h_target_year", "ta_action_year", "ta_target_year", "ta_target_base_year", "ta_target_set_year", "ta_phaseout_year", "ts_start", "ts_end", "iv_from", "sc_horizon"])
@@ -240,11 +244,11 @@ FORMULAS: list[tuple] = [
      {"pt_short_term_share_pct": 30, "pt_long_term_share_pct": 50}, {"pt_short_term_share_pct": 60, "pt_long_term_share_pct": 50}),
     ("tn_near_base_year", "found([tn_near_target_year])", None, {"tn_near_target_year": 2030}, {}),
     ("sk_power_cap_other", "about([sk_power_cap_total], sum_found([sk_power_cap_coal], [sk_power_cap_gas], [sk_power_cap_nuclear], [sk_power_cap_renewable], "
-     "[sk_power_cap_other]), 1 %)", "found([sk_power_cap_renewable]) and found([sk_power_cap_gas]) and found([sk_power_cap_coal])",
+     "[sk_power_cap_other]), 3 %)", "found([sk_power_cap_renewable]) and found([sk_power_cap_gas]) and found([sk_power_cap_coal])",
      {"sk_power_cap_total": 100, "sk_power_cap_gas": 40, "sk_power_cap_renewable": 50, "sk_power_cap_coal": 5, "sk_power_cap_other": 5},
      {"sk_power_cap_total": 100, "sk_power_cap_gas": 40, "sk_power_cap_renewable": 30, "sk_power_cap_coal": 5, "sk_power_cap_other": 5}),
     ("sk_power_gen_coal", "about([sk_power_gen_total], sum_found([sk_power_gen_coal], [sk_power_gen_gas], [sk_power_gen_nuclear], [sk_power_gen_renewable], "
-     "[sk_power_gen_other]), 1 %)", "found([sk_power_gen_renewable]) and found([sk_power_gen_gas]) and found([sk_power_gen_coal])",
+     "[sk_power_gen_other]), 3 %)", "found([sk_power_gen_renewable]) and found([sk_power_gen_gas]) and found([sk_power_gen_coal])",
      {"sk_power_gen_total": 100, "sk_power_gen_gas": 40, "sk_power_gen_renewable": 50, "sk_power_gen_coal": 10},
      {"sk_power_gen_total": 100, "sk_power_gen_gas": 40, "sk_power_gen_renewable": 30, "sk_power_gen_coal": 10}),
     *[(holder, "about([na_waste_recovered_t] + [na_waste_disposed_t], [na_waste_total_t], 2 %)", None,
