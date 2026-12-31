@@ -411,3 +411,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-mention > li { box-sizing: border-box; min-height: 34px; padding: 6px 8px; border-radius: 6px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-mention > li[aria-selected="true"] { background: var(--arp-hover); }
 @media (max-width: 759px) { .ag-mention > li { min-height: 44px; padding-top: 11px; } }
+
+.ag-technical { margin-top: 12px; font-size: 13px; color: var(--arp-ink2); }
+.ag-technical summary { cursor: pointer; }
+.ag-technical pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

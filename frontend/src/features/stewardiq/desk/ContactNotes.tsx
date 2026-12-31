@@ -22,7 +22,7 @@ import { readNotes, useModelReady, useStore } from "./todayApi";
 import { useFields } from "./useFields";
 import { Icon } from "../../../components/Icon";
 import { DayField, LOG_FORM } from "../../../components/DayField";
-import { NoAnswer, useNoAnswer } from "../../../components/NoAnswer";
+import { SaveFailed, useNoAnswer } from "../../../components/NoAnswer";
 
 type Proposed = S["ProposedField"][];
 type Shared = { company: Company; date: string; kind: Kind; notes: string; engagementId?: string; onStored: () => void };
@@ -106,8 +106,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, byHa
       <Field label="Next step" note={from("next_step")}><input required={!!form.nextStepDue} placeholder="Optional" {...bind("nextStep")} /></Field>
       <Field label="Next step due" note={from("next_step_due")}><DayField value={form.nextStepDue} onChange={(nextStepDue) => fill({ nextStepDue })} /></Field>
       <div className="dk-row"><span>Step after this</span><p>{step}</p></div>
-      {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
-      {late && <NoAnswer list={engagementId ? engagementPath(engagementId) : "#/engagements"} />}
+      <SaveFailed error={save.isError ? save.error : null} late={late} list={engagementId ? engagementPath(engagementId) : "#/engagements"} />
       <div className="dk-actions">
         <button type="submit" className="btn-primary" disabled={save.isPending && !late} aria-busy={save.isPending && !late}><Icon name="Save" />{late ? "Save again" : "Save"}</button>
         <a className="wg-button" href="#/stewardiq" onClick={asking?.release}>Cancel</a>

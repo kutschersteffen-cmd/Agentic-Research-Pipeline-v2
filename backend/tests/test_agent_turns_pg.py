@@ -253,7 +253,7 @@ def test_another_user_sees_neither_the_turn_nor_the_thread(client, llm):
 
 def test_a_failing_routing_model_is_502_and_stores_nothing(client, llm, pg):
     turn = ask(client)
-    assert (turn.status_code, turn.json()) == (502, {"detail": "router model failed"})
+    assert (turn.status_code, turn.json()) == (502, {"detail": "The model service did not answer."})  # spec nine-medium-ux-findings AC-30
     with Session(get_engine(pg)) as s:
         assert s.scalar(select(func.count()).select_from(Turn)) == 0 and s.scalar(select(func.count()).select_from(Thread)) == 0
 

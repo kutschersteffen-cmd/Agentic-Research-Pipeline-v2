@@ -16,7 +16,7 @@ export type ThinkingLevel = "minimal" | "low" | "medium" | "high";
  * the first answer. It stays with that chat while the person reads another one. */
 export type AskInFlight = {
   at: string; question: string; abort: AbortController; jobId?: string; status: string | null; reads: EarlierRead[]; text: string;
-  error: { text: string; stopped: boolean } | null;
+  error: { text: string; stopped: boolean; technical?: string } | null;
 };
 const NO_READS: EarlierRead[] = [];
 export const isNewChat = (at: string) => at.startsWith("new:");
@@ -148,7 +148,8 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     } catch (e) {
       const stopped = mine.abort.signal.aborted;
       const text = stopped ? "You stopped this answer." : askErrorText(e);
-      change(() => ({ error: { text, stopped } }));
+      const technical = (e as { technical?: unknown }).technical;
+      change(() => ({ error: { text, stopped, ...(typeof technical === "string" && !stopped ? { technical } : {}) } }));
       if (open.current !== mine.at && !stopped) setMissed(`“${formatted}” was not answered: ${text}`);
       return false;
     } finally {

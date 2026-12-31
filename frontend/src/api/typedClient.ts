@@ -3,6 +3,7 @@ import { clearToken, getToken } from "../lib/auth";
 import { formatValidationErrors } from "../lib/apiError";
 import { plainDetail } from "../lib/setupErrors";
 import { isRead, sendWithLimit } from "./answerLimit";
+import { afterTime, hasDetail } from "../lib/saveError";
 import type { paths } from "./schema.gen";
 
 const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
@@ -26,8 +27,11 @@ function resolveBaseUrl(baseUrl: string): string {
   return baseUrl;
 }
 
+/** A write: a connection that fails is marked with the time it took, for the words of a save that failed. */
+const sent = (req: Request) => { const started = Date.now(); return globalThis.fetch(req).catch((e: unknown) => { throw afterTime(e, started); }); };
+
 export function createTypedClient(baseUrl = DEFAULT_API_BASE) {
-  const client = createClient<paths>({ baseUrl: resolveBaseUrl(baseUrl), fetch: (req) => (isRead(req.method, req.headers.get("accept")) ? sendWithLimit((signal) => globalThis.fetch(req, { signal }), req.signal) : globalThis.fetch(req)) });
+  const client = createClient<paths>({ baseUrl: resolveBaseUrl(baseUrl), fetch: (req) => (isRead(req.method, req.headers.get("accept")) ? sendWithLimit((signal) => globalThis.fetch(req, { signal }), req.signal) : sent(req)) });
   client.use(authMiddleware);
   return client;
 }
@@ -50,7 +54,7 @@ function formatErrorBody(error: unknown, fallback: string): string {
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (!result.response.ok || result.error !== undefined) {
     const detail = formatErrorBody(result.error, result.response.statusText);
-    throw new Error(`${result.response.status}: ${plainDetail(detail)}`);
+    throw Object.assign(new Error(`${result.response.status}: ${plainDetail(detail)}`), { status: result.response.status, answered: hasDetail(result.error) });
   }
   return result.data as T;
 }
