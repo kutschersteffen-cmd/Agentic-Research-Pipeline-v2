@@ -28,8 +28,8 @@ test("sl_ac11_design_md", () => {
   for (const gone of ["dips to 97%", "column heads Geist Mono 11px", "fade disabled"]) assert.ok(!design.includes(gone), gone);
 });
 
-// ten-small-ux-findings, AC-80: DESIGN.md has the rules of slices 3 and 4 (the one for a small amount comes with slice 1).
+// ten-small-ux-findings, AC-80: DESIGN.md has the rules for a small amount, one blue button, 24px, underlined links and the focus of scroll areas.
 test("tsf_ac80_design_md", () => {
   const design = readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8");
-  for (const said of ["One blue button per view", "24px to press", "A link inside a sentence is underlined", "A scroll area takes the focus"]) assert.ok(design.includes(said), said);
+  for (const said of ["A small amount never reads as zero", "One blue button per view", "24px to press", "A link inside a sentence is underlined", "A scroll area takes the focus"]) assert.ok(design.includes(said), said);
 });
