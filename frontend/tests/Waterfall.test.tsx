@@ -13,6 +13,21 @@ const COPPER: Fall = { start: ["2024", 100], steps: [["Copper", -20], ["Price", 
 const draw = (fall: Fall, title = "What moved it") => render(<WaterfallWidget title={title} fall={fall} say={say} />);
 const tipOf = (name: string) => screen.getByRole("img", { name: new RegExp(`^${name}`) }).querySelector("[data-tip]")?.getAttribute("data-tip");
 
+describe("Waterfall in a narrow place", () => {
+  it("draws one row per bar, with the name on as many lines as it needs (AC-24)", () => {
+    class Watcher { observe() {} disconnect() {} }
+    vi.stubGlobal("ResizeObserver", Watcher);
+    const place = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 300 } as DOMRect);
+    const name = "Tariffs on imported steel and aluminium components, Supercalifragilisticexpialidocious";
+    draw({ start: ["Value today", 52400], steps: [[name, -640], ["Carbon price", 310]], end: ["With these risks", 52070] });
+    const bar = screen.getByRole("img", { name: new RegExp(`^${name}`) });
+    expect(bar.querySelectorAll("text").length).toBeGreaterThan(3); // the name, then the number
+    expect(screen.getAllByRole("img")).toHaveLength(4);
+    place.mockRestore();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("Waterfall", () => {
   it("writes start, steps and end with signs (AC-13)", () => {
     draw(COPPER);
