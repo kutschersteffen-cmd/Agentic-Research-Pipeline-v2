@@ -159,6 +159,27 @@ describe("asking on Agent ARP", () => {
     await waitFor(() => expect(calls.filter((c) => c === "POST /api/agent/turns/stream")).toHaveLength(2));
   });
 
+  // Spec nine-medium-ux-findings, slice 3 (AC-31, AC-32)
+  it("names the model service when the model that reads the question failed, and keeps the error in a closed Technical detail", async () => {
+    render(<AgentScreen />);
+    await ask();
+    await act(async () => { stream.push(sse("error", { detail: "The model service did not answer.", technical: "Cannot connect to host 127.0.0.1:443" })); stream.end(); });
+    const chat = await screen.findByText("The model service did not answer. Nothing was saved. Try again to send your question once more.");
+    expect(chat.closest("article")?.textContent).not.toContain("127.0.0.1");
+    const detail = pane("Steps").getByText("Technical detail").closest("details") as HTMLDetailsElement;
+    expect(detail.open).toBe(false);
+    expect(detail.textContent).toContain("127.0.0.1");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("has no Technical detail without a text of the error", async () => {
+    render(<AgentScreen />);
+    await ask();
+    await act(async () => { stream.push(sse("error", { detail: "The model service did not answer." })); stream.end(); });
+    await screen.findByText(/The model service did not answer\. Nothing was saved/);
+    expect(pane("Steps").queryByText("Technical detail")).toBeNull();
+  });
+
   it("a failed answer keeps the question and offers it again", async () => {
     stored = [turn({ status: "failed", result: null, narrative: null, error: "The model did not answer." } as Partial<AgentTurn>)];
     render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);

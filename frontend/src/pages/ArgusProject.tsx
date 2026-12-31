@@ -12,12 +12,11 @@ import { ProjectRuns } from "../features/argus/projects/ProjectRuns";
 import { ProjectSetup } from "../features/argus/projects/ProjectSetup";
 import { Calculations } from "../features/argus/calculations/Calculations";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
-import { errorDetail } from "../lib/barrier";
 import { PHONE_TABS, PROJECT_IDS, PROJECT_TABS, projectApi, projectHref, projectKeys, projectQuery, projectsQuery } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
 import { useLeaveQuestion } from "../lib/useLeaveQuestion";
 import { useSend } from "../lib/useSend";
-import { NoAnswer, useNoAnswer } from "../components/NoAnswer";
+import { SaveFailed, useNoAnswer } from "../components/NoAnswer";
 import type { Project } from "../types";
 import { ArgusReview } from "./ArgusReview";
 import { ArgusProjectCalibration } from "./ArgusProjectCalibration";
@@ -90,8 +89,7 @@ function NewProject() {
           <input value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
         </label>
         <p className="muted">You choose its companies, settings and schema on the project's own pages.</p>
-        {create.error && <p className="error-text" role="alert">{errorDetail(create.error)}</p>}
-        {late && <NoAnswer list="#/argus/projects" />}
+        <SaveFailed error={create.error} late={late} list="#/argus/projects" />
         <button type="submit" disabled={!name.trim() || (create.isPending && !late)} aria-busy={create.isPending && !late}><Icon name="Add" />Create project</button>
       </form>
     </section>

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
 import { toggledList } from "../../../lib/toggledList";
 import { contactPath, dated, wasDue } from "../../data_hub/companies/stewardshipPage";
@@ -16,7 +15,7 @@ import { Stored } from "./Stored";
 import { saveMeeting, useStore } from "./todayApi";
 import { useFields } from "./useFields";
 import { Icon } from "../../../components/Icon";
-import { NoAnswer, useNoAnswer } from "../../../components/NoAnswer";
+import { SaveFailed, useNoAnswer } from "../../../components/NoAnswer";
 
 type Question = { question: string; theme: ThemeId | ""; answer: string };
 
@@ -122,8 +121,7 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
       <Field label="Next step"><input required={!!form.nextStepDue} placeholder="Optional" {...bind("nextStep")} /></Field>
       <Field label="Next step due"><input type="date" {...bind("nextStepDue")} /></Field>
       {themes.length === 0 && <p className="muted">Choose at least one theme.</p>}
-      {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
-      {late && <NoAnswer list="#/engagements" />}
+      <SaveFailed error={save.isError ? save.error : null} late={late} list="#/engagements" />
       <div className="dk-actions">
         <button type="submit" className="btn-primary" disabled={themes.length === 0 || (save.isPending && !late)} aria-busy={save.isPending && !late}><Icon name="Save" />{late ? "Save again" : "Save"}</button>
         <button type="button" className="wg-button" onClick={onBack}><Icon name="Back" />Back to the texts</button>

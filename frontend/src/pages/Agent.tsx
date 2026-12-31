@@ -375,7 +375,12 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : shownPlan ? <><StepList steps={planSteps(shownPlan, changed !== null)} /><PlanRecord plan={shownPlan} /></>
     : making !== null ? <StepList steps={[{ mark: "run", text: making.mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />
     : isChat && chat.asking !== null ? <StepList steps={live} />
-    : isChat && chat.error ? <StepList steps={[chat.error.stopped ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "Nothing was saved" }]} />
+    : isChat && chat.error ? (
+      <>
+        <StepList steps={[chat.error.stopped ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "Nothing was saved" }]} />
+        {chat.error.technical && <details className="ag-technical"><summary>Technical detail</summary><pre className="mono">{chat.error.technical}</pre></details>}
+      </>
+    )
     : shownExploration || lastTurn ? (
       <>
         <StepList steps={shownExploration ? explorationSteps(shownExploration) : stepsOf(lastTurn!, lastExploration)} />
