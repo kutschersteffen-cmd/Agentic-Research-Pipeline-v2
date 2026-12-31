@@ -4,6 +4,7 @@ import { SourceQuote } from "../../theme-builder/RatingEvidence";
 import { refOf, type ThemeState } from "../../theme-builder/themeApi";
 import { DECIDED_BY, kindOf, valueText } from "./kinds";
 import type { ClassifiedCompany, ThemeValues } from "./valuesApi";
+import { fieldOf } from "./valuesLogic";
 
 /** What kind a company is and why, with the values behind it and what is still open. */
 export function CompanyPanel({ theme, company, values, onClose }: { theme: ThemeState; company: ClassifiedCompany; values: ThemeValues | undefined; onClose: () => void }) {
@@ -22,9 +23,9 @@ export function CompanyPanel({ theme, company, values, onClose }: { theme: Theme
       {rows.length === 0 && <p className="muted">The report states none of them.</p>}
       {rows.map((r) => (
         <section key={r.field_id} className="tb-item">
-          <h4>{values?.fields.find((f) => f.field_id === r.field_id)?.name ?? r.field_id}</h4>
-          <p>{valueText(r)}{r.period ? `, ${r.period}` : ""}</p>
-          {r.quote && r.title && <SourceQuote source={{ quote: r.quote, title: r.title, page: r.page, url: r.url }} />}
+          <h4>{fieldOf(values, r)?.name ?? r.field_id}</h4>
+          <p>{valueText(r, fieldOf(values, r))}{r.period ? `, ${r.period}` : ""}</p>
+          {r.quote && <SourceQuote source={{ quote: r.quote, title: r.title ?? "Source not known", page: r.page, url: r.url }} />}
         </section>
       ))}
     </SidePanel>

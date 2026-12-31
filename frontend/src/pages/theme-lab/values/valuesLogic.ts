@@ -47,3 +47,7 @@ export function nextValue(rows: ValueRow[], key: string): string | undefined {
 
 export const NUMBER_TYPES = new Set(["number", "currency_amount", "percentage"]);
 export const missingText = (n: number) => `The values of ${n.toLocaleString("en-US")} ${n === 1 ? "company" : "companies"} are not read yet.`;
+
+export const isReading = (v: ThemeValues) => v.state === "running" || v.state === "stopping";
+/** No value was read and none is being read: there is nothing to say about any company yet. */
+export const nothingRead = (v: ThemeValues) => v.rows.length === 0 && (v.state === "off" || v.state === "not_started");

@@ -52,6 +52,7 @@ export const useClassification = (t: ThemeRef) =>
   useQuery({
     queryKey: ["theme-builder", "classification", t.taxonomyId, t.version],
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/classification", { params: at(t) })),
+    refetchInterval: (q) => (q.state.data?.state === "running" || q.state.data?.state === "stopping" ? WAIT_MS : false),
   });
 
 export const setLimits = async (t: ThemeRef, limits: { pure_play: number; growing: number }) =>

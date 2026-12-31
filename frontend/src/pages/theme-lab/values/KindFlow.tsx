@@ -22,20 +22,20 @@ export function flowOf(companies: ClassifiedCompany[]) {
   const roleIds = [...ROLES.filter((r) => roles.has(r)), ...[...roles.keys()].filter((r) => !ROLES.includes(r))];
   const columns = [
     roleIds.map((id) => ({ id: `role:${id}`, name: id, count: roles.get(id)!, color: "var(--arp-ink2)" })),
-    KINDS.filter((k) => kinds.has(k.id)).map((k) => ({ id: `kind:${k.id}`, name: k.name, count: kinds.get(k.id)!, color: `var(--c${k.color})` })),
+    KINDS.filter((k) => kinds.has(k.id)).map((k) => ({ id: `kind:${k.id}`, name: k.name, count: kinds.get(k.id)!, color: k.color })),
     (Object.keys(DECIDED_BY) as (keyof typeof DECIDED_BY)[]).filter((d) => by.has(d)).map((d) => ({ id: `by:${d}`, name: DECIDED_BY[d], count: by.get(d)!, color: "var(--arp-ink2)" })),
   ];
   const bands: Band[] = [];
   for (const role of roleIds) {
     for (const k of KINDS) {
       const n = companies.filter((c) => c.role === role && c.kind === k.id).length;
-      if (n) bands.push({ from: `role:${role}`, to: `kind:${k.id}`, count: n, color: `var(--c${k.color})`, text: `${role}, ${k.name}: ${plural(n)}` });
+      if (n) bands.push({ from: `role:${role}`, to: `kind:${k.id}`, count: n, color: k.color, text: `${role}, ${k.name}: ${plural(n)}` });
     }
   }
   for (const k of KINDS) {
     for (const d of Object.keys(DECIDED_BY) as (keyof typeof DECIDED_BY)[]) {
       const n = companies.filter((c) => c.kind === k.id && c.decided_by === d).length;
-      if (n) bands.push({ from: `kind:${k.id}`, to: `by:${d}`, count: n, color: `var(--c${k.color})`, text: `${k.name}, decided by ${DECIDED_BY[d].toLowerCase()}: ${plural(n)}` });
+      if (n) bands.push({ from: `kind:${k.id}`, to: `by:${d}`, count: n, color: k.color, text: `${k.name}, decided by ${DECIDED_BY[d].toLowerCase()}: ${plural(n)}` });
     }
   }
   return { columns, bands };

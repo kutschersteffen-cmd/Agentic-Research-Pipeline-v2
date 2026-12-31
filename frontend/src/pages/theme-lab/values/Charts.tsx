@@ -1,4 +1,3 @@
-import { paletteStyle } from "../../../components/charts/palettes";
 import type { Figure } from "../../../components/charts/widget/figure";
 import { WidgetChart } from "../../../components/charts/widget/WidgetChart";
 import { COLUMNS, numberText } from "./kinds";
@@ -16,7 +15,7 @@ export function RevenueAgainstInvestment({ companies }: { companies: ClassifiedC
     series: [{ name: "Revenue share", color: 0 }, { name: "CapEx share", color: 3 }],
     rows: stated.map((c) => ({ key: c.company_id, label: c.name, values: [c.revenue_share ?? null, c.capex_share ?? null] })),
   };
-  return <div style={paletteStyle("App")}><WidgetChart type="bar" figure={figure} /></div>;
+  return <WidgetChart type="bar" figure={figure} />;
 }
 
 /** One bar for each value: for how many companies of the list the report states it. */
@@ -26,5 +25,5 @@ export function StatedBars({ stated, total }: { stated: Record<string, number>; 
     series: [{ name: "Companies", color: 0 }],
     rows: COLUMNS.map((c) => ({ key: c.id, label: c.name, values: [stated[c.id] ?? 0] })),
   };
-  return <div style={paletteStyle("App")}><WidgetChart type="bar" figure={figure} /></div>;
+  return <WidgetChart type="bar" figure={figure} />;
 }

@@ -36626,6 +36626,8 @@ export interface components {
             allowed_values: string[];
             /** Field Id */
             field_id: string;
+            /** Group */
+            group?: string | null;
             /** Key */
             key: string | null;
             /** Name */

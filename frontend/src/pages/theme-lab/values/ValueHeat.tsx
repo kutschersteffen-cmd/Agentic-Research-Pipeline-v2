@@ -38,7 +38,7 @@ export function ValueHeat({ companies, onPick, picked }: { companies: Classified
           })}
         </table>
       </div>
-      <p className="muted">The stronger the colour, the higher the value. Striped: the report does not state it. Not stated is not zero.</p>
+      <p className="muted">The stronger the colour, the higher the value. Striped, and left out on a phone: the report does not state it. Not stated is not zero.</p>
     </>
   );
 }

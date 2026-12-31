@@ -56377,6 +56377,17 @@
       "title": "Field Id",
       "type": "string"
      },
+     "group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group"
+     },
      "key": {
       "anyOf": [
        {

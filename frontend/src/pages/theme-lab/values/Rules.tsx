@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useStableCallback } from "../../../lib/useStableCallback";
 import { Failure } from "../../theme-builder/parts";
 import { refOf, useThemeAction, type ThemeState } from "../../theme-builder/themeApi";
 import { KINDS } from "./kinds";
@@ -6,15 +7,22 @@ import { setLimits, type Classification } from "./valuesApi";
 
 type Limits = Classification["limits"];
 
-/** A number that saves as soon as it is a valid one. */
+const PAUSE_MS = 500;
+
+/** A number that saves by itself: after a short pause, since "70" is typed as "7" first, or when the field is left. What the server says does not replace what is being typed. */
 function LimitField({ label, value, min, max, onSave }: { label: string; value: number; min: number; max: number; onSave: (v: number) => void }) {
   const [typed, setTyped] = useState(String(value));
   const [seen, setSeen] = useState(value);
-  if (seen !== value) { setSeen(value); setTyped(String(value)); }
+  const [focused, setFocused] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  if (seen !== value) { setSeen(value); if (!focused) setTyped(String(value)); }
+  const valid = (text: string) => text.trim() !== "" && Number(text) >= min && Number(text) <= max;
+  const send = useStableCallback((text: string) => { clearTimeout(timer.current); if (valid(text) && Number(text) !== value) onSave(Number(text)); });
   return (
     <label className="tl-limit"><span className="tl-sr">{label}</span>
-      <input type="number" inputMode="decimal" min={min} max={max} step="any" value={typed} aria-label={label}
-        onChange={(e) => { setTyped(e.target.value); const v = Number(e.target.value); if (e.target.value.trim() !== "" && Number.isFinite(v) && v >= min && v <= max && v !== value) onSave(v); }} /> %
+      <input type="number" inputMode="decimal" min={min} max={max} step="any" value={typed} aria-label={label} aria-invalid={!valid(typed)}
+        onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); if (valid(typed)) send(typed); else setTyped(String(value)); }}
+        onChange={(e) => { const text = e.target.value; setTyped(text); clearTimeout(timer.current); timer.current = setTimeout(() => send(text), PAUSE_MS); }} /> %
     </label>
   );
 }
@@ -22,8 +30,9 @@ function LimitField({ label, value, min, max, onSave }: { label: string; value: 
 /** The rules in the order they are tried, and the two limits. */
 export function Rules({ theme, limits, editable }: { theme: ThemeState; limits: Limits; editable: boolean }) {
   const save = useThemeAction((next: Limits) => setLimits(refOf(theme), next));
+  const now = save.isPending ? save.variables : limits; // the other limit may have been saved a moment ago and not be read again yet
   const limit = (key: keyof Limits, label: string, min: number, max: number) =>
-    editable ? <LimitField label={label} value={limits[key]} min={min} max={max} onSave={(v) => save.mutate({ ...limits, [key]: v })} /> : <>{limits[key]} %</>;
+    editable ? <LimitField label={label} value={limits[key]} min={min} max={max} onSave={(v) => save.mutate({ ...now, [key]: v })} /> : <>{limits[key]} %</>;
   return (
     <>
       <div className="tb-table-wrap tl-frame">
