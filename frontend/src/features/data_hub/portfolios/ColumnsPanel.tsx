@@ -5,6 +5,7 @@ import { detailOf } from "../../../lib/board";
 import { EXTRA_COLUMNS } from "./facts";
 import { holdingsViewsQuery, saveHoldingsView } from "./queries";
 import { Icon } from "../../../components/Icon";
+import { failedLine } from "../../../lib/storing";
 
 const READY_MADE = [
   { id: "standard", name: "Standard", columns: [] },
@@ -49,7 +50,7 @@ export function ColumnsPanel({ columns, onChange, onClose }: { columns: string[]
         </label>
         <button type="submit" className="wg-done" disabled={!name.trim() || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save view</button>
         {save.isSuccess && <p role="status">View saved. Everybody finds it here.</p>}
-        {save.isError && <p className="error-text" role="alert">{`The view was not saved. ${detailOf(save.error)}`}</p>}
+        {save.isError && <p className="error-text" role="alert">{failedLine(save.error, (e) => `The view was not saved. ${detailOf(e)}`)}</p>}
       </form>
     </SidePanel>
   );

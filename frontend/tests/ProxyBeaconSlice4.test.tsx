@@ -11,6 +11,7 @@ import { WhatIf } from "../src/features/stewardiq/proxybeacon/WhatIf";
 import { parameterText, voteText, withParameters } from "../src/features/stewardiq/proxybeacon/guidelines";
 import { pct, saveText, votesApi, type Guidelines } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const GUIDELINES: Guidelines = {
   positions: [
@@ -239,4 +240,12 @@ describe("What-If Simulator edge cases", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to the limits in force" }));
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(3));
   });
+});
+
+it("says after 30 s that activating a policy got no answer (spec recheck-findings, AC-13)", async () => {
+  mount(<ProxyBeacon sub="policy" search="?tab=positions" />, { user_id: "approver2", name: "approver2", role: "approver" } as never, policy({ versions: [{ version: 0, note: "", created_by: "system", created_at: null }, { version: 1, note: "", created_by: "analyst1", created_at: "2025-05-01T00:00:00Z" }] }));
+  await screen.findByRole("button", { name: "Activate" });
+  answerWrites(/activate$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Activate" }));
+  vi.unstubAllGlobals();
 });

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { positions, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "./votes";
+import { storing } from "../../../lib/storing";
 
 // Proxy Desk (spec proxy-desk): the proxy team's own ratings of the research and the recommendations, and the words for both.
 
@@ -37,11 +38,11 @@ export const reviewsApi = {
   /** Fetch the proxy statement of a meeting and read its facts. It takes some minutes. */
   load: (meeting_id: string) => typedApi.POST(`${V}/meetings/{meeting_id}/lab`, { params: { path: { meeting_id } } }).then((r) => unwrap(r)),
   reviews: (meeting_id: string) => typedApi.GET(`${V}/meetings/{meeting_id}/reviews`, { params: { path: { meeting_id } } }).then((r) => unwrap(r)),
-  rate: (item_id: string, body: RatingIn) => typedApi.PUT(`${V}/items/{item_id}/rating`, { ...itemPath(item_id), body }).then((r) => unwrap(r)),
-  withdraw: (item_id: string) => done(typedApi.DELETE(`${V}/items/{item_id}/rating`, itemPath(item_id))),
-  checkFact: (fact_id: string, verdict: "right" | "wrong" | null) => done(typedApi.PUT(`${V}/facts/{fact_id}/check`, { params: { path: { fact_id } }, body: { verdict } })),
+  rate: (item_id: string, body: RatingIn) => storing(() => typedApi.PUT(`${V}/items/{item_id}/rating`, { ...itemPath(item_id), body }).then((r) => unwrap(r))),
+  withdraw: (item_id: string) => storing(() => done(typedApi.DELETE(`${V}/items/{item_id}/rating`, itemPath(item_id)))),
+  checkFact: (fact_id: string, verdict: "right" | "wrong" | null) => storing(() => done(typedApi.PUT(`${V}/facts/{fact_id}/check`, { params: { path: { fact_id } }, body: { verdict } }))),
   corrections: () => typedApi.GET(`${V}/corrections`).then((r) => unwrap(r).corrections),
-  send: (item_id: string) => typedApi.POST(`${V}/corrections/{item_id}/send`, itemPath(item_id)).then((r) => unwrap(r)),
+  send: (item_id: string) => storing(() => typedApi.POST(`${V}/corrections/{item_id}/send`, itemPath(item_id)).then((r) => unwrap(r))),
   /** The stored filing as HTML that holds no script, with a page anchor per page and the fact's quote marked. */
   original: async (document_id: string, fact_id: string | null): Promise<string> => {
     const query = fact_id ? { fact_id } : {};

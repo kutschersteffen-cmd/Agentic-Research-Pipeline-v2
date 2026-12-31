@@ -1,10 +1,11 @@
 import { typedApi, unwrap } from "../api/typedClient";
 import type { ArgusFlow, DataPointSchema, ReviewRules, S } from "../types";
 import type { RulesChange } from "./argusProjects";
+import { storing } from "./storing";
 
 export const flowRulesApi = {
   save: (id: string, fields: RulesChange, review: ReviewRules) =>
-    typedApi.PUT("/api/argus/flows/{flow_id}/rules", { params: { path: { flow_id: id } }, body: { fields, review } as S["FlowRules"] }).then((r) => unwrap(r) as ArgusFlow),
+    storing(() => typedApi.PUT("/api/argus/flows/{flow_id}/rules", { params: { path: { flow_id: id } }, body: { fields, review } as S["FlowRules"] }).then((r) => unwrap(r) as ArgusFlow)),
 };
 
 /** `schema` as this extraction uses it: its own changes laid over the fields' checks, thresholds and rules. */

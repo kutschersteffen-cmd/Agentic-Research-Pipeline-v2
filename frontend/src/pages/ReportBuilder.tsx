@@ -76,20 +76,23 @@ function groupBySlide(findings: Finding[]): [number, string[]][] {
  * that slide and downloads again. */
 function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
   const [error, setError] = useState<Error | null>(null);
+  const [notApproved, setNotApproved] = useState<Error | null>(null);
   const [approving, setApproving] = useState(false);
   const url = api.reportDownloadUrl(reportId, file);
   const download = () => {
     setError(null);
+    setNotApproved(null);
     return downloadFile(url, file).catch(setError);
   };
   const slide = error && reviewSlide(error.message);
   async function approve(n: number) {
     setApproving(true);
+    setNotApproved(null);
     try {
       await api.approveSlide(reportId, n);
       await download();
     } catch (err) {
-      setError(err as Error);
+      setNotApproved(err as Error);
     } finally {
       setApproving(false);
     }
@@ -110,6 +113,7 @@ function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
           Approve slide {slide}
         </button>
       )}
+      {notApproved && <span className="error-text" role="alert">{apiMessage(notApproved)}</span>}
     </>
   );
 }

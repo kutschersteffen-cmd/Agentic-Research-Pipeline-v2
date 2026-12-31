@@ -6,6 +6,7 @@ import type { S } from "../../../../types";
 import { DESK, refreshOthers } from "../api";
 import type { Picture } from "./charts";
 import type { DocumentKind, Format, Report } from "./reports";
+import { storing } from "../../../../lib/storing";
 
 const POLL_MS = 2000; // while ARP writes
 const one = (report_id: string) => ({ params: { path: { report_id } } });
@@ -20,18 +21,18 @@ export const useReport = (id: string) =>
 
 export const send = {
   create: async (body: S["NewReport"]) => unwrap(await typedApi.POST("/api/engagement/desk/reports", { body })),
-  change: async ({ id, version }: Report, body: Omit<S["ChangedReport"], "version" | "sections"> & { sections?: S["SectionText"][] }) =>
-    unwrap(await typedApi.PUT("/api/engagement/desk/reports/{report_id}", { ...one(id), body: { sections: [], ...body, version } })),
-  forReading: async ({ id, version }: Report, pictures: Picture[]) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/review", { ...one(id), body: { version, pictures } })),
-  approval: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/approve", { ...one(id), body: { version } })),
+  change: ({ id, version }: Report, body: Omit<S["ChangedReport"], "version" | "sections"> & { sections?: S["SectionText"][] }) =>
+    storing(async () => unwrap(await typedApi.PUT("/api/engagement/desk/reports/{report_id}", { ...one(id), body: { sections: [], ...body, version } }))),
+  forReading: ({ id, version }: Report, pictures: Picture[]) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/review", { ...one(id), body: { version, pictures } }))),
+  approval: ({ id, version }: Report) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/approve", { ...one(id), body: { version } }))),
   signature: async ({ id, version }: Report, signature: S["Signature"]) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/sign", { ...one(id), body: { ...signature, version } })),
   draft: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/draft", { ...one(id), body: { version } })),
-  stop: async ({ id }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/draft/stop", one(id))),
+  stop: ({ id }: Report) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/draft/stop", one(id)))),
   check: async ({ id, version }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/check", { ...one(id), body: { version } })),
-  decide: async ({ id, version }: Report, notes: { use?: string[]; keep?: string[] }) =>
-    unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/notes", { ...one(id), body: { use: [], keep: [], ...notes, version } })),
-  back: async ({ id }: Report, reason: string) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/send-back", { ...one(id), body: { reason } })),
-  newVersion: async ({ id }: Report) => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/new-version", one(id))),
+  decide: ({ id, version }: Report, notes: { use?: string[]; keep?: string[] }) =>
+    storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/notes", { ...one(id), body: { use: [], keep: [], ...notes, version } }))),
+  back: ({ id }: Report, reason: string) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/send-back", { ...one(id), body: { reason } }))),
+  newVersion: ({ id }: Report) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/reports/{report_id}/new-version", one(id)))),
 };
 
 /** Runs one of `send` and shows its answer. When it was refused, the page asks for what is stored now. */
@@ -48,7 +49,7 @@ export function useReportChange(id?: string) {
 export function useReportDelete({ id }: Report, leave: () => void) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: async () => unwrap(await typedApi.DELETE("/api/engagement/desk/reports/{report_id}", one(id))),
+    mutationFn: () => storing(async () => unwrap(await typedApi.DELETE("/api/engagement/desk/reports/{report_id}", one(id)))),
     onSuccess: () => { leave(); void refreshOthers(cache, keyOf(id)); },
   });
 }
@@ -58,7 +59,7 @@ export const useReportWords = () => useQuery({ queryKey: WORDS, queryFn: async (
 export function useWordsChange() {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: async (words: string[]) => unwrap(await typedApi.PUT("/api/engagement/desk/report-words", { body: { words } })),
+    mutationFn: (words: string[]) => storing(async () => unwrap(await typedApi.PUT("/api/engagement/desk/report-words", { body: { words } }))),
     onSuccess: (stored) => { cache.setQueryData(WORDS, stored); void refreshOthers(cache, WORDS); }, // the notes of every draft follow the list
   });
 }
@@ -78,7 +79,7 @@ export function useDocumentChange() {
       return unwrap(await typedApi.POST("/api/engagement/desk/report-documents", { body: { file: "", ...said }, bodySerializer: () => form }));
     }, onSuccess,
   });
-  const remove = useMutation({ mutationFn: async (document_id: string) => unwrap(await typedApi.DELETE("/api/engagement/desk/report-documents/{document_id}", { params: { path: { document_id } } })), onSuccess });
+  const remove = useMutation({ mutationFn: (document_id: string) => storing(async () => unwrap(await typedApi.DELETE("/api/engagement/desk/report-documents/{document_id}", { params: { path: { document_id } } }))), onSuccess });
   return { add, remove };
 }
 

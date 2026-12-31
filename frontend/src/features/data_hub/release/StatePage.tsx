@@ -9,6 +9,7 @@ import { LoadedData } from "./LoadedData";
 import { HubPage, NotRead } from "./parts";
 import { ReasonPanel } from "./ReasonPanel";
 import { StateComparison, datesBefore } from "./StateComparison";
+import { lastError } from "../../../lib/storing";
 
 /** `#/release/states/<id>`: one released state, and the way back to the one before it. */
 export function StatePage({ id }: { id: string }) {
@@ -63,7 +64,7 @@ function GoingBack({ state, request, before }: { state: HubState; request: S["Re
   const withdraw = useStep(() => withdrawGoingBack(state.state_id));
   const busy = approve.isPending || withdraw.isPending;
   const decides = mayDecide(request.by);
-  const refused = approve.error ?? withdraw.error;
+  const refused = lastError(approve, withdraw);
   const inTheWay = state.error ? `Later changes are in the way: ${state.error}.` : refused && refusalOf(refused);
   const impossible = !!inTheWay && neverGoesBack(inTheWay);
   return (

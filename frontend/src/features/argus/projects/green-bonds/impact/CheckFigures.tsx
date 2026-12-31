@@ -12,6 +12,7 @@ import { isOpen, openOf, pagesToCheck, printedNumber, typedNumber, type PageToCh
 import { impactApi, impactKey, reportUrl, useToCheck, type FigureToCheck } from "./impactApi";
 import { listHref, type Chosen } from "./ListPicker";
 import { amountText, fieldName, LEVELS, partName, STATEMENTS, TESTS } from "./words";
+import { afterwards } from "../../../../../lib/storing";
 
 const START_ZOOM = 150; // the number is readable and its column heading still in view
 type Seen = { value?: number; wrong?: string };
@@ -145,7 +146,7 @@ function PageCheck({ pages, all, page, href, onDone }: { pages: PageToCheck[]; a
       if (next) pick(next);
       else onDone();
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: impactKey }),
+    onSettled: (_, error) => afterwards(error, queryClient.invalidateQueries({ queryKey: impactKey })),
   });
   const send = (seen: Seen, figures = [figure]) => { if (canEdit && !answer.isPending && figures.every(isOpen)) answer.mutate({ figures, seen }); };
   const ask = (next: Form) => { if (canEdit && isOpen(figure)) setForm(next); };

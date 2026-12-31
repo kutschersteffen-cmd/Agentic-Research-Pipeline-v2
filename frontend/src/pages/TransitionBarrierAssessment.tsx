@@ -16,6 +16,7 @@ import { CellWorkbench, SectorWorkbench } from "./transition/ProposeChange";
 import { StatusMark } from "./transition/marks";
 import "../styles/barriersPlans.css";
 import { LoadError } from "../components/LoadError";
+import { storing } from "../lib/storing";
 
 const PILLARS = ["Technology", "Regulation", "Demand & Economics"] as const;
 const ALL = "";
@@ -212,7 +213,7 @@ function RegionRating({ cell, region, code }: { cell: MatrixCell; region: string
   const canApprove = useCanRatify();
   const [error, setError] = useState("");
   const history = useQuery({ queryKey: ["transition", "history", "climate_transition", code, region], queryFn: () => workbench.cellHistory(code, region) });
-  const approve = () => { setError(""); workbench.ratifyCell(code, region).then(() => qc.invalidateQueries({ queryKey: ["transition"] }), (e: Error) => setError(apiMessage(e))); };
+  const approve = () => { setError(""); storing(() => workbench.ratifyCell(code, region)).then(() => qc.invalidateQueries({ queryKey: ["transition"] }), (e: Error) => setError(apiMessage(e))); };
   return (
     <section className="tb-region">
       <h3>{region}</h3>
@@ -270,7 +271,7 @@ function SectorPathways() {
   useContextSelection(selection);
   if (q.isError) return <LoadError what="The sector pathways" error={q.error} />;
   if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
-  const approve = (sector: string) => { setError(""); workbench.ratifyPathway(sector).then(() => qc.invalidateQueries({ queryKey: ["transition"] }), (e: Error) => setError(apiMessage(e))); };
+  const approve = (sector: string) => { setError(""); storing(() => workbench.ratifyPathway(sector)).then(() => qc.invalidateQueries({ queryKey: ["transition"] }), (e: Error) => setError(apiMessage(e))); };
   return (
     <>
       <div className="table-wrap">

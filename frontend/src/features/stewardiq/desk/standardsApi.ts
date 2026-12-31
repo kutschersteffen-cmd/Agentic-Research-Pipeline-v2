@@ -5,6 +5,7 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "./api";
 import { THEMES, type ThemeId } from "./engagementList";
+import { storing } from "../../../lib/storing";
 
 const at = (expectation_id: string) => ({ params: { path: { expectation_id } } });
 const settingsKey = [...DESK, "settings"];
@@ -28,10 +29,10 @@ export const tryRule = async (rule: S["FactRule"], sectors: string[]) => unwrap(
 export const standards = {
   add: async (body: S["ExpectationIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/expectations", { body })),
   edit: async (id: string, body: S["EditExpectation"]) => unwrap(await typedApi.PUT("/api/engagement/desk/expectations/{expectation_id}", { ...at(id), body })),
-  remove: async (id: string, version: number) => unwrap(await typedApi.POST("/api/engagement/desk/expectations/{expectation_id}/remove", { ...at(id), body: { version } })),
-  check: async (id: string, body: S["CompanyCheckIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/expectations/{expectation_id}/checks", { ...at(id), body })),
+  remove: (id: string, version: number) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/expectations/{expectation_id}/remove", { ...at(id), body: { version } }))),
+  check: (id: string, body: S["CompanyCheckIn"]) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/expectations/{expectation_id}/checks", { ...at(id), body }))),
   theme: async (theme_id: ThemeId, body: S["EditTheme"]) => unwrap(await typedApi.PUT("/api/engagement/desk/themes/{theme_id}", { params: { path: { theme_id } }, body })),
-  settings: async (body: S["DeskSettings"]) => unwrap(await typedApi.PUT("/api/engagement/desk/settings", { body })),
+  settings: (body: S["DeskSettings"]) => storing(async () => unwrap(await typedApi.PUT("/api/engagement/desk/settings", { body }))),
 };
 
 /** Runs one of `standards`. Afterwards everything on the desk asks again, before the page goes on. */

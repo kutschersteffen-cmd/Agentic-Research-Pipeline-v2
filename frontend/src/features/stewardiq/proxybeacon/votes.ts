@@ -1,5 +1,6 @@
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
+import { storing } from "../../../lib/storing";
 
 // ProxyBeacon (spec stewardiq-stewardos, slice 3): the voting routes and what the board derives from them.
 
@@ -76,8 +77,8 @@ export const votesApi = {
   findGaps: (id: string) => typedApi.POST("/api/stewardship/voting/meetings/{meeting_id}/gaps", meetingPath(id)).then((r) => unwrap(r)),
   analysis: (itemId: string) => typedApi.GET("/api/stewardship/voting/items/{item_id}/analysis", { params: { path: { item_id: itemId } } }).then((r) => unwrap(r)),
   writeAnalysis: (itemId: string) => typedApi.POST("/api/stewardship/voting/items/{item_id}/analysis", { params: { path: { item_id: itemId } } }).then((r) => unwrap(r)),
-  approve: (recId: string) => typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/approve", recPath(recId)).then((r) => unwrap(r)),
-  rejectOverride: (recId: string) => typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/reject-override", recPath(recId)).then((r) => unwrap(r)),
+  approve: (recId: string) => storing(() => typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/approve", recPath(recId)).then((r) => unwrap(r))),
+  rejectOverride: (recId: string) => storing(() => typedApi.POST("/api/stewardship/voting/recommendations/{rec_id}/reject-override", recPath(recId)).then((r) => unwrap(r))),
   providers: () => typedApi.GET("/api/stewardship/voting/providers").then((r) => unwrap(r)),
   ruleCheck: (issue_id: string, value: number) =>
     typedApi.GET("/api/stewardship/voting/rule-check", { params: { query: { issue_id, value } } }).then((r) => unwrap(r)),
@@ -85,9 +86,9 @@ export const votesApi = {
   catalogue: () => typedApi.GET("/api/stewardship/voting/catalogue").then((r) => unwrap(r)),
   policy: () => typedApi.GET("/api/stewardship/policies/{policy_id}", POLICY).then((r) => unwrap(r) as PolicyState),
   saveVersion: (content: Guidelines) =>
-    typedApi.POST("/api/stewardship/policies/{policy_id}/versions", { ...POLICY, body: { content, note: "" } }).then((r) => unwrap(r) as { version: number }),
+    storing(() => typedApi.POST("/api/stewardship/policies/{policy_id}/versions", { ...POLICY, body: { content, note: "" } }).then((r) => unwrap(r) as { version: number })),
   activate: (version: number) =>
-    typedApi.POST("/api/stewardship/policies/{policy_id}/activate", { ...POLICY, body: { version } }).then((r) => unwrap(r)),
+    storing(() => typedApi.POST("/api/stewardship/policies/{policy_id}/activate", { ...POLICY, body: { version } }).then((r) => unwrap(r))),
   rulesStarter: () => typedApi.GET("/api/stewardship/voting/rules/starter").then((r) => unwrap(r) as unknown as Guidelines),
   rulesFacts: () => typedApi.GET("/api/stewardship/voting/rules/facts").then((r) => unwrap(r)),
   rulesCheck: (content: Guidelines) => typedApi.POST("/api/stewardship/voting/rules/check", { body: { content } }).then((r) => unwrap(r)),
@@ -113,9 +114,9 @@ export const votesApi = {
     typedApi.GET("/api/stewardship/mandates/{mandate_id}/exceptions", { params: { path: { mandate_id } } })
       .then((r) => unwrap(r).exceptions.filter((e) => e.exception_type === "voting_override")),
   addVotingRule: (mandate_id: string, body: { theme: string; vote_direction: string; note: string }) =>
-    typedApi.POST("/api/stewardship/mandates/{mandate_id}/exceptions", { params: { path: { mandate_id } }, body: { ...body, exception_type: "voting_override" } }).then((r) => unwrap(r)),
+    storing(() => typedApi.POST("/api/stewardship/mandates/{mandate_id}/exceptions", { params: { path: { mandate_id } }, body: { ...body, exception_type: "voting_override" } }).then((r) => unwrap(r))),
   decideVotingRule: (mandate_id: string, exception_id: string, decision: "adopt" | "decline") =>
-    typedApi.POST("/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision", { params: { path: { mandate_id, exception_id } }, body: { decision } }).then((r) => unwrap(r)),
+    storing(() => typedApi.POST("/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision", { params: { path: { mandate_id, exception_id } }, body: { decision } }).then((r) => unwrap(r))),
 };
 
 /** The error's server detail without the `403: ` prefix `unwrap` adds. */

@@ -1,11 +1,12 @@
 import { typedApi, unwrap } from "../../../api/typedClient";
+import { storing } from "../../../lib/storing";
 
 const at = (programme_id: string) => ({ params: { path: { programme_id } } });
 /** The programme routes the worklist client does not have. */
 export const universesApi = {
   detail: (id: string) => typedApi.GET("/api/stewardship/programmes/{programme_id}", at(id)).then(unwrap),
   suggestions: (id: string) => typedApi.GET("/api/stewardship/programmes/{programme_id}/suggestions", at(id)).then(unwrap),
-  confirm: (id: string) => typedApi.POST("/api/stewardship/programmes/{programme_id}/confirm", at(id)).then(unwrap),
+  confirm: (id: string) => storing(() => typedApi.POST("/api/stewardship/programmes/{programme_id}/confirm", at(id)).then(unwrap)),
 };
 
 export const engagementKeys = {

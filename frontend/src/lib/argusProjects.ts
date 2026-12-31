@@ -2,6 +2,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, OPEN_ONLY, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES } from "./argusProfiles";
+import { storing } from "./storing";
 import type {
   ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, FinalCheck, FindingsBook, Gain, HeldBond, Measured, Project, ProjectMatrix,
   ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview, Try,
@@ -46,7 +47,7 @@ export const projectApi = {
   list: () => typedApi.GET("/api/argus/projects").then((r) => unwrap(r).projects as ProjectSummary[]),
   create: (name: string) => typedApi.POST("/api/argus/projects", { body: { name } }).then((r) => unwrap(r) as Project),
   get: (id: string) => typedApi.GET("/api/argus/projects/{project_id}", at(id)).then((r) => unwrap(r) as Project),
-  patch: (id: string, body: ProjectPatch) => typedApi.PATCH("/api/argus/projects/{project_id}", { ...at(id), body }).then((r) => unwrap(r) as Project),
+  patch: (id: string, body: ProjectPatch) => storing(() => typedApi.PATCH("/api/argus/projects/{project_id}", { ...at(id), body }).then((r) => unwrap(r) as Project)),
   results: (id: string, addon?: string, sector?: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/results", { params: { path: { project_id: id }, query: { addon, sector } } }).then((r) => unwrap(r) as ProjectResults),
   /** The results as a CSV file: the main schema's, or an add-on's, and one sector's fields when a sector is chosen. */
@@ -56,22 +57,22 @@ export const projectApi = {
     if (sector) query.set("sector", sector);
     return downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/results.csv${query.size ? `?${query}` : ""}`, `${id}${addon ? `-${addon}` : ""}-results.csv`);
   },
-  addAddon: (id: string, label: string, from: SchemaRef) => typedApi.POST("/api/argus/projects/{project_id}/addons", { ...at(id), body: { label, from } }).then((r) => unwrap(r) as Project),
+  addAddon: (id: string, label: string, from: SchemaRef) => storing(() => typedApi.POST("/api/argus/projects/{project_id}/addons", { ...at(id), body: { label, from } }).then((r) => unwrap(r) as Project)),
   saveAddonRules: (id: string, addonId: string, fields: RulesChange) =>
-    typedApi.PUT("/api/argus/projects/{project_id}/addons/{addon_id}/rules", { params: { path: { project_id: id, addon_id: addonId } }, body: { fields } as S["RulesBody"] }).then((r) => unwrap(r) as Project),
+    storing(() => typedApi.PUT("/api/argus/projects/{project_id}/addons/{addon_id}/rules", { params: { path: { project_id: id, addon_id: addonId } }, body: { fields } as S["RulesBody"] }).then((r) => unwrap(r) as Project)),
   removeAddon: (id: string, addonId: string) =>
-    typedApi.DELETE("/api/argus/projects/{project_id}/addons/{addon_id}", { params: { path: { project_id: id, addon_id: addonId } } }).then((r) => unwrap(r) as Project),
+    storing(() => typedApi.DELETE("/api/argus/projects/{project_id}/addons/{addon_id}", { params: { path: { project_id: id, addon_id: addonId } } }).then((r) => unwrap(r) as Project)),
   startDryRun: (id: string, companies: string[], start: DryRunStart) =>
     typedApi.POST("/api/argus/projects/{project_id}/workbench", { ...at(id), body: start && "from_proposal" in start ? { companies, ...start } : { companies, variant: start } }).then((r) => unwrap(r) as { workbench_id: string; status: string }),
   dryRun: (id: string, wid: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/workbench/{workbench_id}", { params: { path: { project_id: id, workbench_id: wid } } }).then((r) => unwrap(r) as unknown as DryRun),
   adopt: (id: string, wid: string) =>
-    typedApi.POST("/api/argus/projects/{project_id}/workbench/{workbench_id}/adopt", { params: { path: { project_id: id, workbench_id: wid } }, body: { variant: "B" } }).then((r) => unwrap(r) as Project),
-  copySchema: (id: string, from: SchemaRef) => typedApi.POST("/api/argus/projects/{project_id}/schema", { ...at(id), body: { from } }).then((r) => unwrap(r) as Project),
-  saveRules: (id: string, fields: RulesChange) => typedApi.PUT("/api/argus/projects/{project_id}/schema/rules", { ...at(id), body: { fields } as S["RulesBody"] }).then((r) => unwrap(r) as Project),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/workbench/{workbench_id}/adopt", { params: { path: { project_id: id, workbench_id: wid } }, body: { variant: "B" } }).then((r) => unwrap(r) as Project)),
+  copySchema: (id: string, from: SchemaRef) => storing(() => typedApi.POST("/api/argus/projects/{project_id}/schema", { ...at(id), body: { from } }).then((r) => unwrap(r) as Project)),
+  saveRules: (id: string, fields: RulesChange) => storing(() => typedApi.PUT("/api/argus/projects/{project_id}/schema/rules", { ...at(id), body: { fields } as S["RulesBody"] }).then((r) => unwrap(r) as Project)),
   readiness: (id: string, addon?: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/readiness", { params: { path: { project_id: id }, query: addon ? { addon } : {} } }).then((r) => unwrap(r) as ProjectReadiness),
-  saveReview: (id: string, review: ReviewRules) => typedApi.PUT("/api/argus/projects/{project_id}/review-rules", { ...at(id), body: review as S["ReviewRules"] }).then((r) => unwrap(r) as Project),
+  saveReview: (id: string, review: ReviewRules) => storing(() => typedApi.PUT("/api/argus/projects/{project_id}/review-rules", { ...at(id), body: review as S["ReviewRules"] }).then((r) => unwrap(r) as Project)),
   /** `wording`: also ask a model for better instructions and search terms, which costs money. */
   startCalibration: (id: string, wording: boolean) => typedApi.POST("/api/argus/projects/{project_id}/calibration", { ...at(id), body: { wording } }).then((r) => unwrap(r) as CalibrationStarted),
   calibration: (id: string, cid: string) =>
@@ -81,12 +82,12 @@ export const projectApi = {
   calibrationStatus: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/status", at(id)).then((r) => unwrap(r) as CalibrationStatus),
   findings: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/findings", at(id)).then((r) => unwrap(r) as FindingsBook),
   switchLearnedRule: (id: string, ruleId: string, active: boolean) =>
-    typedApi.PUT("/api/argus/projects/{project_id}/findings/rules/{rule_id}", { params: { path: { project_id: id, rule_id: ruleId } }, body: { active } }).then((r) => unwrap(r) as FindingsBook),
+    storing(() => typedApi.PUT("/api/argus/projects/{project_id}/findings/rules/{rule_id}", { params: { path: { project_id: id, rule_id: ruleId } }, body: { active } }).then((r) => unwrap(r) as FindingsBook)),
   /** Every dry run with its result, newest first. */
   tries: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/tries", at(id)).then((r) => unwrap(r).tries as Try[]),
   finalCheck: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/final-check", at(id)).then((r) => unwrap(r) as FinalCheck),
   openFinalCheck: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/final-check", at(id)).then((r) => unwrap(r) as FinalCheck),
-  saveSetup: (id: string, body: Partial<ProjectSetupPatch>) => typedApi.PUT("/api/argus/projects/{project_id}/setup", { ...at(id), body: body as ProjectSetupPatch }).then((r) => unwrap(r) as Project),
+  saveSetup: (id: string, body: Partial<ProjectSetupPatch>) => storing(() => typedApi.PUT("/api/argus/projects/{project_id}/setup", { ...at(id), body: body as ProjectSetupPatch }).then((r) => unwrap(r) as Project)),
   previewSetup: (id: string, sources: ProjectSource[]) => typedApi.POST("/api/argus/projects/{project_id}/setup/preview", { ...at(id), body: { sources } }).then((r) => unwrap(r) as SetupPreview),
   /** The companies a CSV or text file names; nothing is stored. */
   resolveFile: (id: string, file: File) => {
@@ -101,9 +102,9 @@ export const projectApi = {
   decisions: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/decisions", at(id)).then((r) => unwrap(r) as DecisionCounts),
   compareSchema: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/schema/compare", at(id)).then((r) => unwrap(r) as SchemaComparison),
   takeSchema: (id: string, version: number, fields: string[]) =>
-    typedApi.POST("/api/argus/projects/{project_id}/schema/take", { ...at(id), body: { version, source_field_ids: fields } }).then((r) => unwrap(r) as Project),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/schema/take", { ...at(id), body: { version, source_field_ids: fields } }).then((r) => unwrap(r) as Project)),
   useSchemaVersion: (id: string, version: number) =>
-    typedApi.POST("/api/argus/projects/{project_id}/schema/version", { ...at(id), body: { version } }).then((r) => unwrap(r) as Project),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/schema/version", { ...at(id), body: { version } }).then((r) => unwrap(r) as Project)),
   matrix: (id: string, addon?: string) => typedApi.GET("/api/argus/projects/{project_id}/matrix", { params: { path: { project_id: id }, query: { years: 5, addon } } }).then((r) => unwrap(r) as ProjectMatrix),
   /** Stores a report of one of the project's companies; the next run reads it. */
   uploadDocument: (id: string, companyId: string, kind: Project["document_kinds"][number], file: File) => {
@@ -116,13 +117,13 @@ export const projectApi = {
   bonds: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/bonds", at(id)).then((r) => unwrap(r).bonds as Bond[]),
   bondsOnOffer: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/bonds/on-offer", at(id)).then((r) => unwrap(r).bonds as HeldBond[]),
   acceptWithoutReport: (id: string, securityId: string, fiscalYear: number) =>
-    typedApi.PUT("/api/argus/projects/{project_id}/bonds/{security_id}/accepted", { params: { path: { project_id: id, security_id: securityId } }, body: { fiscal_year: fiscalYear } }).then((r) => unwrap(r) as Project),
+    storing(() => typedApi.PUT("/api/argus/projects/{project_id}/bonds/{security_id}/accepted", { params: { path: { project_id: id, security_id: securityId } }, body: { fiscal_year: fiscalYear } }).then((r) => unwrap(r) as Project)),
   themes: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/themes", at(id)).then((r) => unwrap(r).themes as ProjectTheme[]),
-  takeTheme: (id: string, theme: string) => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/take", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project),
+  takeTheme: (id: string, theme: string) => storing(() => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/take", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project)),
   /** Removes a version that waits; the one taken before stays. */
-  dropTheme: (id: string, theme: string) => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/drop", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project),
+  dropTheme: (id: string, theme: string) => storing(() => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/drop", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project)),
   datasets: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/datasets", at(id)).then((r) => unwrap(r).datasets as DatasetInfo[]),
-  createDataset: (id: string, year: number, addon?: string) => typedApi.POST("/api/argus/projects/{project_id}/datasets", { ...at(id), body: { year, addon_id: addon } }).then((r) => unwrap(r)),
+  createDataset: (id: string, year: number, addon?: string) => storing(() => typedApi.POST("/api/argus/projects/{project_id}/datasets", { ...at(id), body: { year, addon_id: addon } }).then((r) => unwrap(r))),
   downloadDataset: (id: string, version: number) => downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/datasets/${version}.csv`, `${id}-dataset-${version}.csv`),
 };
 

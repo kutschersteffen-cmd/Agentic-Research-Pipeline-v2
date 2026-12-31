@@ -21,6 +21,7 @@ import { DayField } from "../components/DayField";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { apiMessage } from "../lib/apiError";
+import { storing } from "../lib/storing";
 
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
 /** What the tick box of each flag says. */
@@ -394,9 +395,9 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
       )}
       {me?.role === "approver" && unchanged.length > 0 && (
         <ApproveUnchanged questions={unchanged} busy={busy} ticked={ticked} onTick={setTicked} onApprove={(confirm) => void act(async () => {
-          const r = unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/approve-unchanged", {
+          const r = await storing(async () => unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/approve-unchanged", {
             params: { path: { project_id: id } }, body: { question_ids: unchanged.map((q) => q.id), confirm_figures: confirm },
-          }));
+          })));
           setTicked(null);
           announce(`${r.approved} approved, ${r.skipped} skipped`);
           return r.project as RfpProject; // the typed client's optional fields read as the served type

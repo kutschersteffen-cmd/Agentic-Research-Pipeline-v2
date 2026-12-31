@@ -34,6 +34,7 @@ import { VersionsPanel } from "../src/pages/steward/common";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
 import { TransitionBarrierAssessment } from "../src/pages/TransitionBarrierAssessment";
 import type { Project } from "../src/types";
+import { NOT_SAVED } from "./noAnswer";
 
 const WHY = "The store is down";
 const nothing = () => undefined;
@@ -230,4 +231,22 @@ it("a decision on a run item, also when someone was faster", async () => {
   await submit();
   await waitFor(() => expect(screen.queryByRole("button", { name: "Reload" })).toBeNull());
   await says();
+});
+
+it("says directly below the button that a slide could not be approved, where nothing was said before (spec recheck-findings, AC-50)", async () => {
+  const deck = { report_id: "d1", title: "Deck", status: "completed", output_format: "house_deck", output_files: ["deck.pptx"], output_filename: "deck.pptx", created_at: "2026-12-01T00:00:00Z" };
+  serve({ "GET /api/reports/d1$": deck, "GET /api/reports/d1/findings": { findings: [] }, "GET /api/reports/d1/storyline": { title: "Deck", approved: true, slides: [] } });
+  const answer = globalThis.fetch;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes("/download")) return json({ detail: "Slide 2 needs review" }, 409);
+    if (String(input).endsWith("/approve")) throw new TypeError("Failed to fetch");
+    return answer(input, init);
+  });
+  show(<Builder />);
+  fireEvent.click(await screen.findByRole("link", { name: "Download PPTX" }));
+  await click("Approve slide 2");
+  const line = await screen.findByText(NOT_SAVED);
+  expect(line.getAttribute("role")).toBe("alert");
+  expect(line.previousElementSibling).toBe(screen.getByRole("button", { name: "Approve slide 2" }));
+  expect(document.body.textContent).not.toContain("Failed to fetch");
 });

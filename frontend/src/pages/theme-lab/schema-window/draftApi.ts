@@ -6,6 +6,7 @@ import { errorDetail } from "../../../lib/themeLayers";
 import type { ThemeRef } from "../../theme-builder/address";
 import { latestKey } from "../../../features/transition/workbench/queries";
 import { approveSchema } from "../../theme-builder/themeApi";
+import { storing, afterwards } from "../../../lib/storing";
 
 type Schemas = components["schemas"];
 export type Draft = Schemas["SchemaDraftView"];
@@ -37,7 +38,7 @@ export function useChange(t: ThemeRef) {
     mutationFn: async (change: Change) => {
       const now = qc.getQueryData<Draft>(draftKey(t));
       if (!now) throw new Error("The draft is not loaded.");
-      return unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft", { params: at(t), body: { ...change, base: now.schema, choice_version: now.choice_version } }));
+      return storing(async () => unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft", { params: at(t), body: { ...change, base: now.schema, choice_version: now.choice_version } })));
     },
     onSuccess: (draft) => keep(qc, t, draft),
   });
@@ -47,7 +48,7 @@ export function useChange(t: ThemeRef) {
 export function useAddStandard(t: ThemeRef) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/standard-rules", { params: at(t) })),
+    mutationFn: () => storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/standard-rules", { params: at(t) }))),
     onSuccess: (done) => {
       keep(qc, t, done.draft);
       void qc.invalidateQueries({ queryKey: latestKey(done.draft.schema.schema_id!) }); // the list of the rules reads the schema itself
@@ -60,7 +61,7 @@ export function useDiscard(t: ThemeRef) {
   return useMutation({
     mutationFn: async () => {
       const now = qc.getQueryData<Draft>(draftKey(t));
-      return unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/discard", { params: at(t), body: { choice_version: now?.choice_version ?? 0 } }));
+      return storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/discard", { params: at(t), body: { choice_version: now?.choice_version ?? 0 } })));
     },
     onSuccess: (draft) => keep(qc, t, draft),
   });
@@ -70,7 +71,7 @@ export function useApprove(t: ThemeRef) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => approveSchema(t),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["theme-builder"] }),
+    onSettled: (_, error) => afterwards(error, qc.invalidateQueries({ queryKey: ["theme-builder"] })),
   });
 }
 

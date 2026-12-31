@@ -2,6 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { versionOf, type Contents, type FolderLine, type FolderView, type GivenFigures, type Step, type WatchChoice } from "./contents";
+import { storing } from "../../../lib/storing";
 
 const POLL_MS = 3000;
 const LIST = ["research-folders"];
@@ -46,50 +47,50 @@ export function useFolderAction<V>(folderId: string, action: (v: V) => Promise<F
   });
 }
 
-export const createFolder = async (title: string) => unwrap(await typedApi.POST("/api/research-folders", { body: { title } }));
+export const createFolder = (title: string) => storing(async () => unwrap(await typedApi.POST("/api/research-folders", { body: { title } })));
 
-export const saveStep = async <S extends Step>(folder: FolderView, step: S, content: Contents[S]) =>
-  unwrap(await typedApi.PUT("/api/research-folders/{folder_id}/steps/{step}", {
+export const saveStep = <S extends Step>(folder: FolderView, step: S, content: Contents[S]) =>
+  storing(async () => unwrap(await typedApi.PUT("/api/research-folders/{folder_id}/steps/{step}", {
     params: { path: { folder_id: folder.folder_id, step } }, body: { version: versionOf(folder, step), content },
-  }));
+  })));
 
 export const startAgent = async (folderId: string) => unwrap(await typedApi.POST("/api/research-folders/{folder_id}/run", { params: at(folderId) }));
 
 /** Approves the version the person was shown; the agent goes on unless that was the last step. */
 export async function approve(folder: FolderView, step: Step) {
-  const approved = unwrap(await typedApi.POST("/api/research-folders/{folder_id}/steps/{step}/approve", {
+  const approved = await storing(async () => unwrap(await typedApi.POST("/api/research-folders/{folder_id}/steps/{step}/approve", {
     params: { path: { folder_id: folder.folder_id, step } }, body: { version: versionOf(folder, step) },
-  }));
-  return approved.next_step === null ? approved : startAgent(folder.folder_id);
+  })));
+  return approved.next_step === null ? approved : storing(() => startAgent(folder.folder_id));
 }
 
 /** Takes an objection off the check; when nothing else is left to clear up, the agent writes the report. */
 export async function overrule(folder: FolderView, problem: string, reason: string) {
-  const now = unwrap(await typedApi.POST("/api/research-folders/{folder_id}/check/overrule", {
+  const now = await storing(async () => unwrap(await typedApi.POST("/api/research-folders/{folder_id}/check/overrule", {
     params: at(folder.folder_id), body: { version: versionOf(folder, "check"), problem, reason },
-  }));
-  return now.next_state === "problem" ? now : startAgent(folder.folder_id);
+  })));
+  return now.next_state === "problem" ? now : storing(() => startAgent(folder.folder_id));
 }
 
-const giveFigures = async (folderId: string, given: GivenFigures) =>
-  unwrap(await typedApi.PUT("/api/research-folders/{folder_id}/figures", { params: at(folderId), body: given }));
+const giveFigures = (folderId: string, given: GivenFigures) =>
+  storing(async () => unwrap(await typedApi.PUT("/api/research-folders/{folder_id}/figures", { params: at(folderId), body: given })));
 
 /** New figures of a company; the agent then proposes the assumptions again. */
 export async function enterFigures(folderId: string, given: GivenFigures) {
   await giveFigures(folderId, given);
-  return startAgent(folderId);
+  return storing(() => startAgent(folderId));
 }
 
 /** Looks for reports filed since and reads them; the first call starts the watch. */
 export const readReports = async (folderId: string) => unwrap(await typedApi.POST("/api/research-folders/{folder_id}/watch", { params: at(folderId) }));
 
-export const saveLimits = async (folderId: string, limits: Record<string, [number, number]>) =>
-  unwrap(await typedApi.PUT("/api/research-folders/{folder_id}/watch/limits", { params: at(folderId), body: { limits } }));
+export const saveLimits = (folderId: string, limits: Record<string, [number, number]>) =>
+  storing(async () => unwrap(await typedApi.PUT("/api/research-folders/{folder_id}/watch/limits", { params: at(folderId), body: { limits } })));
 
 /** Decides on the reports the person was shown: the newest one of each company. */
 export const decide = async (folder: FolderView, choice: WatchChoice, reason: string) => {
   const newest = new Map(folder.watch?.reports.map((r) => [r.company, r.accession]));
-  return unwrap(await typedApi.POST("/api/research-folders/{folder_id}/watch/decision", { params: at(folder.folder_id), body: { choice, reason, reports: [...newest.values()] } }));
+  return storing(async () => unwrap(await typedApi.POST("/api/research-folders/{folder_id}/watch/decision", { params: at(folder.folder_id), body: { choice, reason, reports: [...newest.values()] } })));
 };
 
 export const exportFolder = (folderId: string) => downloadFile(`${API_BASE}/api/research-folders/${encodeURIComponent(folderId)}/export`, `${folderId}.zip`);

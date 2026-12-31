@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { API_BASE } from "../../../../../api/client";
 import { typedApi, unwrap } from "../../../../../api/typedClient";
 import type { S, Served } from "../../../../../types";
+import { storing } from "../../../../../lib/storing";
 
 export type Portfolio = Served<S["FollowedPortfolio"]>;
 export type Impact = Served<S["ImpactResult"]>;
@@ -49,14 +50,14 @@ const get = {
 export const impactApi = {
   /** What a person saw on the page: nothing more to say, another number, or why the figure must not count. */
   check: (figure_id: number, seen: { value?: number; wrong?: string }) =>
-    typedApi.POST("/api/argus/green-bonds/figures/{figure_id}/check", { params: { path: { figure_id } }, body: seen }).then((r) => unwrap(r)),
+    storing(() => typedApi.POST("/api/argus/green-bonds/figures/{figure_id}/check", { params: { path: { figure_id } }, body: seen }).then((r) => unwrap(r))),
   save: (portfolio_id: string, as_of_date: string) => typedApi.POST("/api/argus/green-bonds/calculations", { body: { portfolio_id, as_of_date } }).then((r) => unwrap(r)),
   confirmReport: (security_id: string, pool_id: string) =>
-    typedApi.POST("/api/argus/green-bonds/bonds/{security_id}/reports/{pool_id}/confirm", { params: { path: { security_id, pool_id } } }).then((r) => unwrap(r)),
-  release: (calculation_id: string) => typedApi.POST("/api/argus/green-bonds/calculations/{calculation_id}/release", { params: { path: { calculation_id } } }).then((r) => unwrap(r)),
+    storing(() => typedApi.POST("/api/argus/green-bonds/bonds/{security_id}/reports/{pool_id}/confirm", { params: { path: { security_id, pool_id } } }).then((r) => unwrap(r))),
+  release: (calculation_id: string) => storing(() => typedApi.POST("/api/argus/green-bonds/calculations/{calculation_id}/release", { params: { path: { calculation_id } } }).then((r) => unwrap(r))),
   searchReports: () => typedApi.POST("/api/argus/green-bonds/report-finds/search").then((r) => unwrap(r)),
-  saveSchedule: (enabled: boolean, interval_hours: number) => typedApi.PUT("/api/argus/green-bonds/report-finds/schedule", { body: { enabled, interval_hours } }).then((r) => unwrap(r)),
-  decideFind: (find_id: number, decision: "useful" | "dismissed") => typedApi.POST("/api/argus/green-bonds/report-finds/{find_id}", { params: { path: { find_id } }, body: { decision } }).then((r) => unwrap(r)),
+  saveSchedule: (enabled: boolean, interval_hours: number) => storing(() => typedApi.PUT("/api/argus/green-bonds/report-finds/schedule", { body: { enabled, interval_hours } }).then((r) => unwrap(r))),
+  decideFind: (find_id: number, decision: "useful" | "dismissed") => storing(() => typedApi.POST("/api/argus/green-bonds/report-finds/{find_id}", { params: { path: { find_id } }, body: { decision } }).then((r) => unwrap(r))),
   addList: ({ portfolio, portfolioId, date, volume, file }: NewList) => {
     const form = new FormData();
     form.append("portfolio", portfolio);

@@ -370,7 +370,8 @@ async def _read_checked(state: FieldState) -> Confirmed:
     question = Question(state["field"], state["evidence"], state["evidence_rest"])
     read = await read_until_confirmed(
         question.field, question.first, question.rest, state["documents_by_id"], state["fuzzy_threshold"],
-        lambda field, evidence: extract_field(state["company_name"], field, evidence, state["llm"], state["planned_periods"]))
+        lambda field, evidence: extract_field(state["company_name"], field, evidence, state["llm"], state["planned_periods"]),
+        ask_again=state["settings"].checked_ask_again)
     if not state["settings"].second_model_reads_open:
         return read
 

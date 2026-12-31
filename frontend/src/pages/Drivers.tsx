@@ -13,6 +13,7 @@ import { Icon } from "../components/Icon";
 import { EmptyCard } from "../components/EmptyCard";
 import { useListSearch } from "../lib/useListSearch";
 import { LoadError } from "../components/LoadError";
+import { storing } from "../lib/storing";
 
 const EMPTY = "Add one, or import a folder with arp drivers import.";
 
@@ -89,11 +90,11 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
     mutationFn: async (f: FormData) => {
       const text = (name: string) => String(f.get(name) ?? "").trim();
       const key = text("key");
-      await unwrap(await typedApi.POST("/api/drivers", { body: {
+      await storing(async () => unwrap(await typedApi.POST("/api/drivers", { body: {
         key, kind: text("kind"), title: text("title"), summary: text("summary"), jurisdiction: text("jurisdiction"), stage: text("stage"),
         stage_date: text("stage_date") || null, source: { url: text("url"), quote: text("quote"), location: text("location") },
         keywords: text("keywords").split(",").map((w) => w.trim()).filter(Boolean),
-      } }));
+      } })));
       return key;
     },
     onSuccess: async (key) => {

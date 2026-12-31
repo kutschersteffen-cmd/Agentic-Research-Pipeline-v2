@@ -15,6 +15,7 @@ import { FiguresPage, figureYears } from "../src/features/stewardiq/desk/figures
 import { engagement, figuresOf } from "./engagementFigures.fixture";
 import { PanelHost } from "./PanelHost";
 import { pickIn } from "./pick";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const NOW = new Date("2026-05-20T00:00:00Z");
 const shownOf = (...years: number[]): Shown => ({ years: years.map((y) => figuresOf(y)), counts: "engagements" });
@@ -294,4 +295,14 @@ describe("the board", () => {
     press("List");
     await waitFor(() => expect(screen.queryByRole("heading", { name: "By theme" })).toBeNull());
   });
+});
+
+it("says after 30 s that saving the target got no answer, and keeps what was typed (spec recheck-findings, AC-13)", async () => {
+  open(REPORT);
+  await screen.findByRole("heading", { name: "By theme" });
+  fireEvent.click(widget("Financed emissions under Transition engagement").getByRole("button", { name: "Edit" }));
+  choose("June", "30");
+  answerWrites(/target$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Save target for everyone" }));
+  expect((screen.getByLabelText("June") as HTMLInputElement).value).toBe("30");
 });

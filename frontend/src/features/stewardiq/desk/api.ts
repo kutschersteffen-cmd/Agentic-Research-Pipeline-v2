@@ -3,6 +3,7 @@ import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import type { List } from "./engagementList";
+import { storing } from "../../../lib/storing";
 
 export type Scope = "list" | "held";
 export const DESK = ["stewardiq", "desk"] as const;
@@ -43,13 +44,13 @@ export const refreshOthers = (cache: QueryClient, answered?: readonly unknown[])
 export function useListChange(year: number) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: (change: Change) => send(year, cache.getQueryData<List>(listKey(year, "list"))?.version ?? 0, change),
+    mutationFn: (change: Change) => storing(() => send(year, cache.getQueryData<List>(listKey(year, "list"))?.version ?? 0, change)),
     onSuccess: (list) => {
       cache.setQueryData(listKey(year, "list"), list);
       void refreshOthers(cache, listKey(year, "list"));
     },
     // Someone else may have changed the list: show what is stored now, so that the next try starts from it.
-    onError: () => cache.invalidateQueries({ queryKey: [...DESK, "list", year] }),
+    onError: () => void cache.invalidateQueries({ queryKey: [...DESK, "list", year] }),
   });
 }
 

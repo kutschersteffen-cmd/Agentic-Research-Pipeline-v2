@@ -8,6 +8,7 @@ import { AppEntry } from "../src/App";
 import { setToken } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { pickIn } from "./pick";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const rated = (code: string, region: string, rating: string, over: Record<string, unknown> = {}) => ({ code, region, rating, confidence: "high", evidence: `Evidence ${code} ${region}`, status: "bundled", proposed: null, ...over });
@@ -148,4 +149,18 @@ describe("Transition Barriers", () => {
     expect(screen.getAllByRole("link", { name: "Propose change" })[0].getAttribute("href")).toBe("#/transitionBarrier/pathways/Steel");
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });
+});
+
+it("says after 30 s that approving a rating got no answer (spec recheck-findings, AC-13)", async () => {
+  role = "approver";
+  const cell = PROJECT_MATRIX.cells["STL-T1"]["European Union"] as Record<string, unknown>;
+  cell.proposed = { rating: "M", origin: "analyst_assessment", by: "analyst1", rationale: "Cheaper power" };
+  try {
+    await open("/transitionBarrier?condition=STL-T1");
+    await screen.findByRole("button", { name: "Approve" });
+    answerWrites(/ratify$/, never);
+    await pressUnanswered(() => screen.getByRole("button", { name: "Approve" }));
+  } finally {
+    delete cell.proposed;
+  }
 });

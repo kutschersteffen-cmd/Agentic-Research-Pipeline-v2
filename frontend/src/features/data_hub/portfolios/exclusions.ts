@@ -4,6 +4,7 @@ import { useState } from "react";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import type { Position, Redistribute, Rule } from "./figures";
+import { storing } from "../../../lib/storing";
 
 export type RuleSet = S["ExclusionRuleSet"];
 type Criterion = Rule["criterion"];
@@ -57,7 +58,7 @@ export const ruleSetsQuery = {
   queryFn: () => typedApi.GET("/api/portfolio/workspace/{kind}", { params: { path: RULE_SETS } }).then((r) => unwrap(r) as RuleSet[]),
 };
 export const saveRuleSet = ({ id, ...body }: RuleSet) =>
-  typedApi.PUT("/api/portfolio/workspace/{kind}/{document_id}", { params: { path: { ...RULE_SETS, document_id: id } }, body }).then((r) => unwrap(r));
+  storing(() => typedApi.PUT("/api/portfolio/workspace/{kind}/{document_id}", { params: { path: { ...RULE_SETS, document_id: id } }, body }).then((r) => unwrap(r)));
 
 export type SwitchedRule = Rule & { on: boolean };
 /** `set` is the name of the set the rules come from, or "" once a person has changed them. */

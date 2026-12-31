@@ -14,6 +14,7 @@ import { aboutOf, act, approve, decideBox, refOf, sendBack, useThemeAction, useT
 import { ProfileWindow } from "./profile-window/ProfileWindow";
 import { profileLine, useThemeProfile } from "./profile-window/profileApi";
 import { SchemaWindow } from "./SchemaWindow";
+import { lastError } from "../../lib/storing";
 
 const TITLE = "Theme Machine";
 const QUESTION = "How does it all fit together?";
@@ -79,7 +80,7 @@ function Machine({ theme }: { theme: ThemeState }) {
       {approved && schemaWaits && <><button type="button" className="secondary" disabled aria-describedby="schema-first">Next: Companies</button><span id="schema-first" className="muted">Approve the schema first.</span></>}
       {approved && !schemaWaits && <a className={draftAbove ? "button-link secondary" : "button-link"} href={companiesHref(ref)}>Next: Companies</a>}
     </>}>
-      <Failure of={graph.error ?? step.error ?? accept.error} />
+      <Failure of={graph.error ?? lastError(step, accept)} />
       {draftAbove && <Note>Runs use version {theme.schema?.approved_version} until you approve this draft.</Note>}
       {theme.build.state === "failed" && <Note tone="bad">No new boxes were proposed: {theme.build.error}</Note>}
       {theme.status === "sent_back" && theme.reason && <Note tone="warn">Reason: “{theme.reason}”</Note>}

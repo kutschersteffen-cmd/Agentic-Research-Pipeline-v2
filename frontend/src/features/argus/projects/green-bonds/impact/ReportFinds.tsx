@@ -5,6 +5,7 @@ import { when } from "../../../../../lib/runs";
 import { useCanEdit } from "../../useCanEdit";
 import { SearchList } from "../../SearchList";
 import { impactApi, impactKey, useFinds, useSearchSchedule, type LastSearch } from "./impactApi";
+import { lastError } from "../../../../../lib/storing";
 
 /** What became of the newest search; without it an engine that refuses looks like a web without reports. */
 const LAST: Record<LastSearch["state"], string> = { queued: "The search waits for its turn.", running: "The search is running. It takes a few minutes.", done: "Last search finished:", cancelled: "The last search was stopped:", failed: "The search engine refused the last search, so it is not complete. Try again later. Asked:" };
@@ -20,7 +21,7 @@ export function ReportFinds() {
   const search = useMutation({ mutationFn: impactApi.searchReports, onSuccess: again });
   const weekly = useMutation({ mutationFn: (enabled: boolean) => impactApi.saveSchedule(enabled, schedule!.interval_hours!), onSuccess: again });
   const decide = useMutation({ mutationFn: ({ id, decision }: { id: number; decision: "useful" | "dismissed" }) => impactApi.decideFind(id, decision), onSuccess: again });
-  const failed = search.error ?? weekly.error ?? decide.error;
+  const failed = lastError(search, weekly, decide);
   if (error) return <LoadError what="The reports" error={error} />;
   if (!data) return <p className="muted loading" role="status">Loading…</p>;
   const last = data.last_search;

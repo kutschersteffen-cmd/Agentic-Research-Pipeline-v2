@@ -8,6 +8,7 @@ import { LoadedData } from "./LoadedData";
 import { ReasonPanel } from "./ReasonPanel";
 import { StateComparison } from "./StateComparison";
 import { Icon } from "../../../components/Icon";
+import { lastError } from "../../../lib/storing";
 
 /** What a sent state is doing, as a title and a sentence. */
 function progressOf(state: HubState): [title: string, text: string] {
@@ -30,7 +31,7 @@ export function WaitingState({ state, next }: { state: HubState; next: HubState 
   const back = useStep(() => takeBack(id));
   const steps = [release_, again, back];
   const busy = steps.some((step) => step.isPending);
-  const refused = steps.find((step) => step.isError);
+  const refused = lastError(...steps);
 
   const { status } = state;
   const decides = mayDecide(state.prepared_by) && (status === "waiting" || status === "failed");
@@ -50,7 +51,7 @@ export function WaitingState({ state, next }: { state: HubState; next: HubState 
           {decides && <button type="button" disabled={busy} onClick={() => setReturning(true)}>Send back</button>}
           {mayPrepare && status !== "applying" && <button type="button" disabled={busy} aria-busy={back.isPending} onClick={() => back.mutate()}>Take it back</button>}
         </span>
-        {refused && <p className="error-text" role="alert">{refusalOf(refused.error)}</p>}
+        {refused && <p className="error-text" role="alert">{refusalOf(refused)}</p>}
       </div>
       {next
         ? <p className="muted">{`${next.name} already collects the next files. It can be sent once this one is released or taken back.`}</p>

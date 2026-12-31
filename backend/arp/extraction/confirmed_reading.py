@@ -56,11 +56,13 @@ class Question:
 
 
 async def read_until_confirmed(field: FieldDefinition, first: list[DocumentChunk], rest: list[DocumentChunk],
-                               documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float, read: Read) -> Confirmed:
-    """A first answer that does not fit the field type raises its ValidationError; a later one leaves the answer before it standing."""
+                               documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float, read: Read, *,
+                               ask_again: bool = True) -> Confirmed:
+    """A first answer that does not fit the field type raises its ValidationError; a later one leaves the answer before it standing.
+    Without `ask_again` the first answer stands, with its doubts."""
     reading = _Reading(Question(field, first, rest))
     reading.take(*await read(field, first))
-    while await reading.is_open(documents_by_id, fuzzy_threshold):
+    while await reading.is_open(documents_by_id, fuzzy_threshold) and ask_again:
         try:
             reading.take(*await read(*reading.next_question()))
         except ValidationError:
@@ -70,10 +72,11 @@ async def read_until_confirmed(field: FieldDefinition, first: list[DocumentChunk
 
 
 async def read_group_until_confirmed(questions: list[Question], documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float,
-                                     read: ReadGroup) -> dict[str, Confirmed]:
+                                     read: ReadGroup, *, ask_again: bool = True) -> dict[str, Confirmed]:
     """The same for many fields at once: one call asks them all, code confirms each answer on its own, and the next call asks only for
     those still open. A field without an answer in the first call is missing in the result; one that a later call leaves out, or
-    whose call fails, keeps the answer before it with its doubts. A first call that fails raises."""
+    whose call fails, keeps the answer before it with its doubts. A first call that fails raises. Without `ask_again` the first answers
+    stand, unless the first call found no value at all: then the model skipped the evidence."""
     drafts, usage = await read([(q.field, q.first) for q in questions])
     readings = [_Reading(q) for q in questions if q.field.field_id in drafts]
     for r in readings:
@@ -81,6 +84,8 @@ async def read_group_until_confirmed(questions: list[Question], documents_by_id:
     still = readings
     while still := [r for r, is_open in zip(still, await asyncio.gather(
             *(r.is_open(documents_by_id, fuzzy_threshold) for r in still)), strict=True) if is_open]:
+        if not ask_again and any(r.found_a_value for r in readings):
+            break
         answered = []
         for asked in calls_of(still, lambda r: r.question.size):
             try:
@@ -120,6 +125,10 @@ class _Reading:
         self._doubts: list[str] = []
         self._withdrawn = False
         self._before = (self._draft, self._doubts)
+
+    @property
+    def found_a_value(self) -> bool:
+        return has_value(self._draft)
 
     def take(self, draft: ExtractionDraft, usage: LLMUsage) -> None:
         """A doubted value that the next reading no longer gives stays with its doubts, for a person: it can be right."""

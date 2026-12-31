@@ -8,7 +8,7 @@ const NOBODY = "";
 
 /** Who leads an engagement, changed where it is read. The record keeps it as a hand-over. `leads` are the names the open engagements know.
  * `onRefusedLater`: the change was refused when this was not on screen any more, so its own message is gone. */
-export function LeadPick({ row, leads, quiet, onChanged, onRefusedLater }: { row: Row; leads: string[]; quiet?: boolean; onChanged?: (before: string, now: string) => void; onRefusedLater?: (why: string) => void }) {
+export function LeadPick({ row, leads, quiet, onChanged, onRefusedLater }: { row: Row; leads: string[]; quiet?: boolean; onChanged?: (before: string, now: string) => void; onRefusedLater?: (error: unknown) => void }) {
   const save = useEngagementChange();
   const [sent, setSent] = useState<{ from: string; to: string } | null>(null);
   const shown = useRef(false);
@@ -23,7 +23,7 @@ export function LeadPick({ row, leads, quiet, onChanged, onRefusedLater }: { row
     setSent({ from: lead, to });
     // Told from here, not from the mutation: a row that leaves a filtered list with its new lead takes the mutation's callbacks with it.
     const send = () => actions.handOver(row.engagement_id, { lead: to, note: null }).then((page) => { onChanged?.(lead, to); return page; }, (err: unknown) => {
-      if (!shown.current) onRefusedLater?.(detailOf(err));
+      if (!shown.current) onRefusedLater?.(err);
       throw err;
     });
     save.mutate(send, { onError: () => setSent(null) });

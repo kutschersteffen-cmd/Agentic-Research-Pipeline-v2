@@ -4,6 +4,7 @@ import type { components } from "../../../api/schema.gen";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { ArgusProfileOverrides, ArgusProfileSettings, StepSettings } from "../../../types";
 import type { ThemeRef } from "../../theme-builder/address";
+import { storing } from "../../../lib/storing";
 
 export type ThemeProfile = components["schemas"]["ExtractionProfileView"];
 
@@ -29,8 +30,8 @@ export function useChooseProfile(t: ThemeRef) {
   const qc = useQueryClient();
   return useMutation({
     scope: { id: `extraction-profile-${t.taxonomyId}-${t.version}` },
-    mutationFn: async (choice: { profile: string; overrides: ArgusProfileOverrides }) =>
-      unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/extraction-profile", { params: at(t), body: choice as never })),
+    mutationFn: (choice: { profile: string; overrides: ArgusProfileOverrides }) =>
+      storing(async () => unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/extraction-profile", { params: at(t), body: choice as never }))),
     onSuccess: (view) => {
       qc.setQueryData(profileKey(t), view);
       void qc.invalidateQueries({ queryKey: ["theme-builder"], predicate: (q) => q.queryKey[1] !== "extraction-profile" || q.queryKey[3] !== t.version });

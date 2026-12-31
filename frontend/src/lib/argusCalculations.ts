@@ -2,6 +2,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { S } from "../types";
 import { projectKeys } from "./argusProjects";
+import { storing } from "./storing";
 
 // The calculations of an Argus project (spec calculation-workbench, slice 3): formulas that fill a field from the values the extraction read.
 
@@ -24,23 +25,23 @@ export const calcApi = {
   get: (id: string, calculationId: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}", { params: { path: one(id, calculationId) } }).then(unwrap),
   create: (id: string, fieldId: string, addonId: string | null) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations", { params: { path: at(id) }, body: { field_id: fieldId, addon_id: addonId } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations", { params: { path: at(id) }, body: { field_id: fieldId, addon_id: addonId } }).then(unwrap)),
   run: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/calculations/run", { params: { path: at(id) } }).then(unwrap),
   saveDraft: (id: string, calculationId: string, rev: number, body: CalculationBody | null) =>
-    typedApi.PUT("/api/argus/projects/{project_id}/calculations/{calculation_id}/draft", { params: { path: one(id, calculationId) }, body: { rev, body } }).then(unwrap),
+    storing(() => typedApi.PUT("/api/argus/projects/{project_id}/calculations/{calculation_id}/draft", { params: { path: one(id, calculationId) }, body: { rev, body } }).then(unwrap)),
   release: (id: string, calculationId: string, rev: number) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/release", { params: { path: one(id, calculationId) }, body: { rev } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/release", { params: { path: one(id, calculationId) }, body: { rev } }).then(unwrap)),
   tryOut: (id: string, calculationId: string, body: CalculationBody, year: number, tryCase: { company_id: string; body: CaseBody } | null = null) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/try", { params: { path: one(id, calculationId) }, body: { body, year, case: tryCase } }).then(unwrap),
   cases: (id: string, calculationId: string, companyId: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId), query: { company_id: companyId } } }).then(unwrap),
   saveCase: (id: string, calculationId: string, companyId: string, year: number, body: CaseBody, reason: string) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId) }, body: { company_id: companyId, year, body, reason } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId) }, body: { company_id: companyId, year, body, reason } }).then(unwrap)),
   decide: (id: string, calculationId: string, caseId: string, decision: CaseDecision) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision", { params: { path: { ...one(id, calculationId), case_id: caseId } }, body: { decision } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision", { params: { path: { ...one(id, calculationId), case_id: caseId } }, body: { decision } }).then(unwrap)),
   /** `take`: the agent's formula becomes the draft; otherwise it is discarded. */
   suggestion: (id: string, calculationId: string, rev: number, take: boolean) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/suggestion", { params: { path: one(id, calculationId) }, body: { rev, take } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/suggestion", { params: { path: one(id, calculationId) }, body: { rev, take } }).then(unwrap)),
   values: (id: string, calculationId: string, companyId: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/values", { params: { path: one(id, calculationId), query: { company_id: companyId } } }).then(unwrap),
   draftFormula: (id: string, calculationId: string, text: string) =>
@@ -50,7 +51,7 @@ export const calcApi = {
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/results", {
       params: { path: one(id, calculationId), query: { ...(year ? { year } : {}), ...(companyId ? { company_id: companyId } : {}) } },
     }).then(unwrap),
-  addField: (id: string, body: NewSchemaField) => typedApi.POST("/api/argus/projects/{project_id}/schema/fields", { params: { path: at(id) }, body }).then(unwrap),
+  addField: (id: string, body: NewSchemaField) => storing(() => typedApi.POST("/api/argus/projects/{project_id}/schema/fields", { params: { path: at(id) }, body }).then(unwrap)),
 };
 
 export const calcKeys = {

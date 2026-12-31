@@ -447,6 +447,12 @@ class Settings(BaseSettings):
         "confirm. A field the call leaves out, or a failed call, falls back to its own call.",
     )
     checked_fields_per_call: int = Field(default=30, ge=2, le=40, description="The most fields one such call asks for; a larger group is split.")
+    checked_ask_again: bool = Field(
+        default=True,
+        description="Used when evidence_reading is checked: whether an empty or doubted answer goes back to the model, at most twice. Off: the "
+        "first answer stands with its doubts, and only a shared call that found no value at all is repeated. On 475 fields of seven reports "
+        "asking again took two thirds of the cost and brought 7 of about 215 right values.",
+    )
 
     # Precision controls
     grounding_fuzzy_threshold: float = Field(

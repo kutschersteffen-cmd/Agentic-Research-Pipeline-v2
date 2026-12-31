@@ -11,6 +11,7 @@ import { CASE_WAITING, caseText, type CalcCase, type CalcResult } from "../src/l
 import { bodyOf, formOf, usable } from "../src/features/argus/calculations/caseForm";
 import { Calculations } from "../src/features/argus/calculations/Calculations";
 import type { ArgusProfileOverrides, Project } from "../src/types";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const project: Project = { project_id: "esg", name: "ESG", universe: ["a", "b"], document_kinds: [], settings: {} as ArgusProfileOverrides, setup: SETUP,
@@ -340,4 +341,13 @@ describe("the decision on a case", () => {
     expect(screen.queryByRole("button", { name: /Save for/ })).toBeNull();
     expect(notice.queryByRole("button")).toBeNull();
   });
+});
+
+it("says after 30 s that a decision on a case got no answer (spec recheck-findings, AC-13)", async () => {
+  setMe({ user_id: "u2", role: "analyst", name: "Bob" } as never);
+  stub({ rows: [row("a"), row("b", { open_case: "k1" })], cases: [caseOf("proposed")] });
+  mount();
+  const notice = within(await screen.findByRole("region", { name: "Own case, waits for approval" }));
+  answerWrites(/cases\/k1\/decision$/, never);
+  await pressUnanswered(() => notice.getByRole("button", { name: "Approve" }));
 });

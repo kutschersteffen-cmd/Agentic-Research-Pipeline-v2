@@ -14,6 +14,7 @@ vi.mock("../src/api/typedClient", () => ({
 
 import { SecurityMasterPage } from "../src/features/data_hub/master/SecurityMasterPage";
 import { PanelSelectionContext, type PanelSelection } from "../src/lib/contextPanel";
+import { never, pressUnanswered } from "./noAnswer";
 
 const M = "/api/data-hub/master";
 const RIGHT = { security_id: "right", isin: "KR7000660001", name: "Right, Alpha", asset_class: "right", held_in: [{ portfolio: "World Fund", value_eur: 714.4 }],
@@ -256,4 +257,12 @@ describe("Changes", () => {
     await press("Undo: Matched Right, Alpha to Alpha");
     expect((await screen.findByRole("alert")).textContent).toBe("Later changes are in the way. Undo them first: Merged Beta into Alpha.");
   });
+});
+
+it("says after 30 s that an undo got no answer (spec recheck-findings, AC-13)", async () => {
+  open("?tab=changes");
+  const undo = () => screen.getByRole("button", { name: "Undo: Matched Right, Alpha to Alpha" });
+  await waitFor(undo);
+  typed.POST.mockImplementation(never);
+  await pressUnanswered(undo);
 });

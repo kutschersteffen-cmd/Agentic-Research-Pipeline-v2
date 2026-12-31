@@ -19,6 +19,7 @@ import { NamedAsRisk } from "../features/rd_lab/risks/ThemeRisks";
 import type { S } from "../types";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { storing } from "../lib/storing";
 
 type Link = S["DriverLink"];
 type Evidence = Record<string, unknown>;
@@ -138,8 +139,8 @@ function Review({ driverId, link, me }: { driverId: string; link: Link; me: Me }
   const [error, setError] = useState<string | null>(null);
   const own = needsOther(me, [link.proposed_by]);
   const decide = useMutation({
-    mutationFn: async (decision: "approve" | "reject") =>
-      unwrap(await typedApi.POST("/api/drivers/links/review", { body: { link_id: link.link_id, decision, reason: decision === "reject" ? reason.trim() : "" } })),
+    mutationFn: (decision: "approve" | "reject") =>
+      storing(async () => unwrap(await typedApi.POST("/api/drivers/links/review", { body: { link_id: link.link_id, decision, reason: decision === "reject" ? reason.trim() : "" } }))),
     onSuccess: async () => {
       setRejecting(false);
       await Promise.all([client.invalidateQueries({ queryKey: ["driver", driverId] }), client.invalidateQueries({ queryKey: ["driver-impact", driverId] }), client.invalidateQueries({ queryKey: ["drivers"] })]);
@@ -192,10 +193,10 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
     mutationFn: async (f: FormData) => {
       const text = (name: string) => String(f.get(name) ?? "").trim();
       const where = target === "node" ? { taxonomy_id: chosen, version: picked, node_id: text("node_id") } : { scheme: text("scheme"), code: text("code") };
-      await unwrap(await typedApi.POST("/api/drivers/{driver_id}/links", { params: { path: { driver_id: driverId } }, body: {
+      await storing(async () => unwrap(await typedApi.POST("/api/drivers/{driver_id}/links", { params: { path: { driver_id: driverId } }, body: {
         target, ...where, direction: text("direction"), mechanism: text("mechanism"), band: text("band"), rationale: text("rationale"),
         evidence: { url: text("url"), quote: text("quote"), location: text("location") },
-      } }));
+      } })));
     },
     onSuccess: async () => {
       await Promise.all([client.invalidateQueries({ queryKey: ["driver", driverId] }), client.invalidateQueries({ queryKey: ["drivers"] })]);

@@ -13,6 +13,7 @@ import { setMe } from "../src/lib/auth";
 import { setLeaveGuard } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const QUOTE = "Cable makers pass on 90 percent of a higher copper price after one year.";
 const FIGURES = { unit: "EUR m", revenue: 1000, material_cost: 400, other_cost: 450, other_cost_variable_pct: 0, depreciation: 50, capex: 50, working_capital: 200, tax_rate_pct: 25 };
@@ -439,4 +440,11 @@ describe("words and typed numbers", () => {
     typed.effects[0].low = "1";
     expect(edited(CASE, typed)).toBe("Cable Co: the range of copper price is not a number.");
   });
+});
+
+it("says after 30 s that the approval of a step got no answer (spec recheck-findings, AC-13)", async () => {
+  show(folder("sources", "to_approve"), "sources");
+  await screen.findByRole("button", { name: "Approve and continue" });
+  answerWrites(/approve$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Approve and continue" }));
 });

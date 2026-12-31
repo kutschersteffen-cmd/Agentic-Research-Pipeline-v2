@@ -1,5 +1,6 @@
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
+import { storing } from "../../../lib/storing";
 
 export type Kind = "documents" | "values" | "results" | "lists";
 export type Answer = S["LibraryAnswer"];
@@ -22,7 +23,7 @@ export const findInDocument = async (id: string, q: string) =>
 export const libraryValue = async (id: number) => unwrap(await typedApi.GET("/api/data-hub/library/values/{fact_id}", { params: { path: { fact_id: id } } }));
 
 export async function setHidden(id: string, hidden: boolean): Promise<void> {
-  unwrap(await (hidden ? typedApi.POST("/api/data-hub/library/documents/{doc_id}/hide", doc(id)) : typedApi.POST("/api/data-hub/library/documents/{doc_id}/show", doc(id))));
+  await storing(async () => unwrap(await (hidden ? typedApi.POST("/api/data-hub/library/documents/{doc_id}/hide", doc(id)) : typedApi.POST("/api/data-hub/library/documents/{doc_id}/show", doc(id)))));
 }
 
 /** A file or a web address. */

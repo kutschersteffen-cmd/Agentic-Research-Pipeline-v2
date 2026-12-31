@@ -1,5 +1,6 @@
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
+import { storing } from "./storing";
 
 export type ReferenceFramework = components["schemas"]["ReferenceFramework"];
 export type ReferenceIndicator = components["schemas"]["ReferenceIndicator"];
@@ -16,10 +17,10 @@ export const referenceLibraryApi = {
   getEuTaxonomy: async (params?: { objective?: string; sector?: string; nace?: string; q?: string }) =>
     unwrap(await typedApi.GET("/api/design-studio/reference-library/eu-taxonomy", { params: { query: params } })),
 
-  installEuTaxSchema: async (activityId: number) =>
-    unwrap(
+  installEuTaxSchema: (activityId: number) =>
+    storing(async () => unwrap(
       await typedApi.POST("/api/design-studio/reference-library/eu-taxonomy/{activity_id}/install-schema", {
         params: { path: { activity_id: activityId } },
       }),
-    ),
+    )),
 };
