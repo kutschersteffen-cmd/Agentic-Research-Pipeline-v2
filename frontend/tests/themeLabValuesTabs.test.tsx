@@ -144,6 +144,22 @@ describe("the tab Values", () => {
     expect(await screen.findByText("ARP is reading the values: 1 of 4 companies are done.")).toBeTruthy();
   });
 
+  it("asks for the cost limit before it reads, in the tab Values and in the Classification, starting with the limit of the profile", async () => {
+    answers[`GET ${T}/extraction-profile`] = { label: "Quick", settings: { cost_limit_usd: 25 } };
+    answers[`GET ${T}/values`] = values({ state: "not_started", rows: [] });
+    answers[`POST ${T}/values/run`] = { state: "running" };
+    for (const page of [<ValuesTab {...props()} />, <ClassificationTab {...props()} />]) {
+      calls = [];
+      show(page);
+      fireEvent.click(await screen.findByRole("button", { name: "Read the values" }));
+      await waitFor(() => expect((screen.getByLabelText("Cost limit in USD") as HTMLInputElement).value).toBe("25"));
+      expect(calls).toEqual([]);
+      fireEvent.click(screen.getAllByRole("button", { name: "Read the values" }).at(-1)!);
+      await waitFor(() => expect(calls).toEqual([{ what: `POST ${T}/values/run`, body: { cost_limit_usd: 25 } }]));
+      cleanup();
+    }
+  });
+
   it("offers no reading for a submitted list", async () => {
     answers[`GET ${T}/values`] = values({ state: "off", rows: [], fields: [] });
     show(<ValuesTab {...props("in_review")} />);
