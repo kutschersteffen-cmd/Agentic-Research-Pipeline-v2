@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SidePanel } from "../../../components/workbench/SidePanel";
 import { useHubAccess } from "./access";
 import { refusalOf, sendState, useStep, type HubState } from "./api";
+import { DayField } from "../../../components/DayField";
 import { Icon } from "../../../components/Icon";
 
 /** Tomorrow as `YYYY-MM-DD`: the server counts days in UTC. */
@@ -24,7 +25,7 @@ export function SendPanel({ state, onClose }: { state: HubState; onClose: () => 
             <option value="date">On a date</option>
           </select>
         </label>
-        {onDate && <label className="wg-field">Date<input type="date" required min={tomorrow()} value={day} onChange={(e) => setDay(e.target.value)} /></label>}
+        {onDate && <label className="wg-field">Date<DayField required min={tomorrow()} value={day} onChange={setDay} /></label>}
         <label className="wg-field">Note (optional)<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <button type="submit" className="wg-done" disabled={send.isPending} aria-busy={send.isPending}><Icon name="Send" />Send</button>
         {send.isError && <p className="error-text" role="alert">{refusalOf(send.error)}</p>}

@@ -169,16 +169,19 @@ td .ui-avatar { width: 24px; height: 24px; }
 .ui-peek { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ui-facet { display: grid; gap: 3px; align-content: start; min-width: 0; }
 .ui-facet > p { margin: 0 0 2px; color: var(--arp-ink2); font-size: 13px; }
-:root:root:root .ui-facet > button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-sizing: border-box; width: 100%; height: 30px; min-height: 0; margin: 0; padding: 0 10px; overflow: hidden; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--arp-ink); font: 400 14px/20px var(--font-sans); text-align: left; }
+:root:root:root .ui-facet > button { display: grid; grid-template-columns: minmax(0, 11em) minmax(24px, 1fr) 3em; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 30px; min-height: 0; margin: 0; padding: 0 10px; overflow: hidden; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--arp-ink); font: 400 14px/20px var(--font-sans); text-align: left; }
 :root:root:root .ui-facet > button:hover { border-color: var(--arp-ghostEdge); }
 :root:root:root .ui-facet > button[aria-pressed="true"] { border-color: var(--arp-btn); }
-.ui-facet i { position: absolute; inset: 0 auto 0 0; background: var(--arp-sel); }
-.ui-facet [aria-pressed="true"] i { background: color-mix(in srgb, var(--arp-btn) 24%, transparent); }
-.ui-facet button > span { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-facet button > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.ui-facet i { order: 1; height: 16px; border-radius: 2px; background: var(--c0, var(--arp-btn)); } /* the first chart colour, as in every other chart of the page */
+.ui-facet button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-facet button > span:last-child { order: 2; text-align: right; font-variant-numeric: tabular-nums; }
 .ui-facet [data-none] { color: var(--arp-ink3); }
-:root:root:root .ui-facet > .ui-facet-more { justify-content: flex-start; color: var(--arp-teal); font-size: 13px; }
+:root:root:root .ui-facet > .ui-facet-more { display: block; color: var(--arp-teal); font-size: 13px; }
 @media (pointer: coarse) { :root:root:root .ui-facet > button { height: 44px; } }
+@media (max-width: 720px) { /* two lists side by side: the bar stands under its name */
+  :root:root:root .ui-facet > button { grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 8px; height: 44px; }
+  .ui-facet i { order: 3; justify-self: start; height: 4px; }
+}
 @media (prefers-reduced-motion: no-preference) { .ui-facet i { transition: width var(--dur-slow) var(--ease-out); } }
 
 /* On a phone a list comes from the lower edge, full width, and is pulled down by its handle */

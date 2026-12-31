@@ -39,7 +39,7 @@ TEMPLATE: tuple[TemplateEntry, ...] = (
            "The whole company, a part of it, or either. In a list the item says it.", "The whole company"),
     _entry("Which part", "part", "For a part", "The business, country or site, in words.", "The cement business"),
     _entry("Words for the part", "part_words", "For a part", "The words that name the part in a report.", "cement, clinker"),
-    _entry("Which value", "value_kind", "For numbers", "Actual, base year, target or change. Everything planned is a target.", "Actual"),
+    _entry("Which value", "value_kind", "For numbers", "Actual, base year, target or change. Everything planned is a target. “Either” when a plan and a fact both count and the entry says which it is.", "Actual"),
     _entry("Measured against", "measured_against", "For percentages, changes and rates",
            "The total, the earlier year or the one unit it relates to.", "Total capex"),
     _entry("What counts", "extraction_instructions", "Always", "What belongs to the value, and where a report states it.",

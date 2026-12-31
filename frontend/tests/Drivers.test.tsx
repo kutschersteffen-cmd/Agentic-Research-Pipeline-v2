@@ -169,10 +169,11 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
     fireEvent.change(screen.getByLabelText("Quote"), { target: { value: "q" } });
     fireEvent.change(screen.getByLabelText("Location"), { target: { value: "Art. 2" } });
     fireEvent.change(screen.getByLabelText("Search words"), { target: { value: "net zero, nzia" } });
+    fireEvent.change(screen.getByLabelText("As of"), { target: { value: "31 Dec 2026" } });
     fireEvent.click(screen.getByRole("button", { name: "Save driver" }));
     await waitFor(() => expect(window.location.hash).toBe("#/drivers/drv_nzia2"));
     expect(calls.find((c) => c.method === "POST")!.body).toEqual({
-      key: "nzia2", kind: "regulation", title: "NZIA 2", summary: "", jurisdiction: "EU", stage: "adopted", stage_date: null,
+      key: "nzia2", kind: "regulation", title: "NZIA 2", summary: "", jurisdiction: "EU", stage: "adopted", stage_date: "2026-12-31",
       source: { url: "https://eur-lex.europa.eu/y", quote: "q", location: "Art. 2" }, keywords: ["net zero", "nzia"],
     });
   });

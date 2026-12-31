@@ -154,7 +154,7 @@
 .dk-choice label { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font-size: 14px; }
 .page.dk-page .dk-choice input { flex: none; height: auto; min-height: 0; margin: 0; }
 .dk-field { display: grid; gap: 4px; }
-.dk-offers { display: grid; justify-items: start; gap: 6px; }
+.dk-offers { display: grid; justify-items: start; gap: 7px; } /* each goal is 24px to press */
 .wb-page.pf-page .dk-offers .link-button { text-align: left; white-space: normal; }
 .dk-choice small { margin-left: 22px; }
 .dk-row > label { margin: 0; color: inherit; font-size: inherit; }
@@ -280,7 +280,7 @@
 .dk-fact-card dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 .dk-fact-card dt { color: var(--arp-ink2); }
 .dk-fact-card dd { margin: 0; text-align: right; }
-.dk-fact-card a { display: inline-block; margin-top: 6px; }
+.dk-fact-card a { display: inline-block; margin: 2.5px 0 -3.5px; padding-block: 3.5px; } /* 24px to press, 6px below the figures */
 
 /* The engagement ledger: the mark says whether a line may be reported (green yes, amber a person must confirm, grey no level yet). */
 .ledger-gate { display: inline-flex; align-items: center; gap: 6px; }
@@ -309,11 +309,3 @@
 .dk-board p { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin: 6px 0 0; }
 .dk-board .ui-avatar { width: 24px; height: 24px; }
 @media (max-width: 759px) { .dk-board > section { flex-basis: 74%; } .dk-board > section:not(:has(li)) { flex-basis: 40%; } }
-
-/* A day typed as text with a calendar button (DayField) */
-.day-field { position: relative; display: block; }
-.day-field > input[type="text"] { width: 100%; padding-right: 40px; }
-.day-field .day-pick { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 32px; height: 100%; padding: 0; border: 0; background: transparent; color: var(--arp-ink2); }
-.day-field .day-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
-.day-field > small { display: block; margin-top: 4px; }
-@media (pointer: coarse), (max-width: 720px) { .day-field .day-pick { width: 44px; } .day-field > input[type="text"] { padding-right: 48px; } }

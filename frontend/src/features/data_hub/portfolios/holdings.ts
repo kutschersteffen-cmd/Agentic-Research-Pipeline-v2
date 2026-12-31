@@ -77,9 +77,9 @@ export function overlap(rows: WidgetRow[]) {
   };
 }
 
-/** The values of one filter with the number of companies the other filters leave, the most in the whole portfolio first, so that a choice moves no line. */
+/** The values of one filter with the number of companies the other filters leave, the most in the whole portfolio first, so that a choice moves no line. Cash is not counted; a value that only cash has stays with 0. */
 export function facetRows(rows: WidgetRow[], holdings: Holdings, names: string[], id: (typeof FACETS)[number]["id"]): { value: string; count: number }[] {
-  const count = (of: WidgetRow[]) => of.reduce((all, row) => all.set(row.positions[0][id], (all.get(row.positions[0][id]) ?? 0) + 1), new Map<string, number>());
+  const count = (of: WidgetRow[]) => of.reduce((all, row) => all.set(row.positions[0][id], (all.get(row.positions[0][id]) ?? 0) + (isCompany(row.positions[0]) ? 1 : 0)), new Map<string, number>());
   const left = count(listed(rows, { ...holdings, [id]: "" }, names));
   const whole = count(rows);
   if (holdings[id] && !whole.has(holdings[id])) whole.set(holdings[id], 0); // chosen on another portfolio: it stays, also when this one has nothing there

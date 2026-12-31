@@ -14,6 +14,7 @@ export const KINDS: [Kind, string, string][] = [
   ["base_year", "Base year", "the earlier year a target starts from"],
   ["target", "Target", "everything planned, also a cut by 42 %"],
   ["change", "Change", "more or less than an earlier year"],
+  ["either", "Either", "reached or planned, the entry says which one it is"],
 ];
 
 export interface Meaning {
@@ -49,7 +50,7 @@ export function readAs(form: Pick<FieldForm, "data_type" | "unit"> & Meaning, it
   if (!isNumber(asked)) return `an answer about ${whom}.`;
   const measure = form.value_kind === "change" ? "against" : form.data_type === "percentage" ? "in percent of" : "for each";
   const by = needsMeasure(asked) ? `, ${measure} ${against}` : "";
-  return `${{ actual: "the actual value", base_year: "the value of the base year", target: "the planned value", change: "the change" }[form.value_kind!]} of ${whom}${by}.`;
+  return `${{ actual: "the actual value", base_year: "the value of the base year", target: "the planned value", change: "the change", either: "the value, reached or planned," }[form.value_kind!]} of ${whom}${by}.`;
 }
 
 /** The fields under the name of their group, in the order in which the groups first appear; the ones without a group last, under "". */

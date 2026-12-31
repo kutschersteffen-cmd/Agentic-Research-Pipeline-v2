@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { announce } from "../lib/announce";
 import { currentFact, errorDetail, factSavedText } from "../lib/barrier";
 import type { BarrierFact, BarrierPrimarySource } from "../types";
+import { DayField } from "./DayField";
 import { Icon } from "./Icon";
 
 /** An analyst enters a fact for a source code cannot read: from a registered source, or with an uploaded PDF. */
@@ -74,8 +75,10 @@ export function BarrierFactForm({ code, region, facts, sources, onAdded }: {
               <option value="">Choose…</option>
               {(def.type === "boolean" ? ["Yes", "No"] : def.allowed_values ?? []).map((v) => <option key={v}>{v}</option>)}
             </select>
+          ) : def?.type === "date" ? (
+            <DayField key={fact} value={value} onChange={setValue} required />
           ) : (
-            <input type={def?.type === "date" ? "date" : "text"} value={value} onChange={(e) => setValue(e.target.value)} required />
+            <input type="text" value={value} onChange={(e) => setValue(e.target.value)} required />
           )}
         </label>
         {def?.type === "number" && (
@@ -122,7 +125,7 @@ export function BarrierFactForm({ code, region, facts, sources, onAdded }: {
           </label>
           <label className="field-label">
             As of
-            <input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} required />
+            <DayField value={asOf} onChange={setAsOf} required />
           </label>
           <label className="field-label">
             Tier

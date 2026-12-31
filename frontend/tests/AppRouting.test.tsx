@@ -312,6 +312,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
   });
 
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {
+    await import("../src/pages/Agent"); // its first load takes longer than waitFor waits on a busy CI runner
     renderEntry(["/home"]);
     await waitFor(() => expect(document.title).toContain("Home"));
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });

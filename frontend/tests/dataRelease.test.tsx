@@ -147,6 +147,18 @@ describe("New state", () => {
     expect(await screen.findByText("It is to take effect on 4 Jan 2027.")).toBeTruthy();
   });
 
+  it("takes effect on a day after today only (recheck-findings AC-36)", async () => {
+    open();
+    await press("Send for release");
+    await type(/^Takes effect/, "date");
+    const field = await screen.findByLabelText<HTMLInputElement>(/^Date/);
+    fireEvent.change(field, { target: { value: new Date().toISOString().slice(0, 10) } });
+    fireEvent.blur(field);
+    expect(await screen.findByText("The date must be after today.")).toBeTruthy();
+    await press("Send", panel());
+    expect(sent("/send")).toEqual([]);
+  });
+
   it("shows why it was sent back on top, and is sent again (AC-107)", async () => {
     hub = { ...hub, new: null, waiting: state({ status: "waiting" }) };
     open();

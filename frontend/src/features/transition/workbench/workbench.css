@@ -296,7 +296,7 @@
   .swb-fields :is(th, td):nth-child(3) { width: 72px; }
 }
 @media (max-width: 759px) {
-  .swb-window table > thead > tr > th { position: sticky; top: 0; background: var(--arp-ground); }
+  .swb-window table > thead > tr > th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
   .swb-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .swb-form-row > :first-child { grid-column: 1 / -1; }
   .swb-form-pair, .swb-types, .swb-field .swb-types { grid-template-columns: minmax(0, 1fr); }

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_serializer
 
 from arp.core.rule_formula import (
     Facts,
+    FormulaError,
     FormulaField,
     Read,
     Tree,
@@ -14,6 +15,7 @@ from arp.core.rule_formula import (
     check_stored,
     check_tree,
     example_facts,
+    parse,
     reads,
     rename_fields,
     rename_key,
@@ -227,6 +229,16 @@ class FormulaRule(BaseModel):
         if not {"kept", "broken"} <= {e.expect for e in self.examples}:
             return f"Rule “{self.sentence(fields)}” needs one example that is kept and one that is broken."
         return None
+
+
+def rule_from_text(rule: dict, own: list[FormulaField]) -> FormulaRule:
+    """A rule as the data files of the shipped schemas write it: its formula is text over the names or ids of the fields `own`."""
+    try:
+        test = parse(rule["formula"], own)
+        only_if = parse(rule["only_if"], own, beside=test) if "only_if" in rule else None
+    except FormulaError as error:
+        raise ValueError(f"rule {rule['rule_id']}: {error.message}") from error
+    return FormulaRule(rule_id=rule["rule_id"], kind="formula", test=test, only_if=only_if, if_broken=rule.get("if_broken", "review"), examples=rule["examples"])
 
 
 # The kinds a model may suggest; it is never offered a formula.

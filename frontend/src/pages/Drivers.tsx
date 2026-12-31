@@ -8,6 +8,7 @@ import { RdLabHead } from "../components/RdLabHead";
 import { KINDS, STAGES, driverHash, kindText, linksText, placeText, stageLabel } from "../lib/drivers";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
+import { DayField } from "../components/DayField";
 import { Icon } from "../components/Icon";
 import { EmptyCard } from "../components/EmptyCard";
 import { useListSearch } from "../lib/useListSearch";
@@ -115,7 +116,7 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
       <Field wide label="Summary"><textarea name="summary" rows={2} /></Field>
       <Field label="Jurisdiction"><input name="jurisdiction" required placeholder="EU, DE, US or global" /></Field>
       <Field label="Stage"><select name="stage" defaultValue="proposed">{STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}</select></Field>
-      <Field label="As of"><input name="stage_date" type="date" /></Field>
+      <Field label="As of"><DayField name="stage_date" /></Field>
       <Field wide label="Source URL"><input name="url" type="url" required placeholder="https://" /></Field>
       <Field wide label="Quote"><textarea name="quote" required rows={2} /></Field>
       <Field label="Location"><input name="location" required placeholder="Art. 2" /></Field>

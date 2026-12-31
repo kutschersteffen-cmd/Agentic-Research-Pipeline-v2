@@ -8,7 +8,7 @@ import { fractionToPercent } from "./monitoringLabels.ts";
 export type Whose = NonNullable<FieldDefinition["whose"]>;
 export type Kind = NonNullable<FieldDefinition["value_kind"]>;
 export const WHOSE_NAMES: Record<Whose, string> = { company: "Whole company", part: "A part", either: "Either" };
-export const KIND_NAMES: Record<Kind, string> = { actual: "Actual", base_year: "Base year", target: "Target", change: "Change" };
+export const KIND_NAMES: Record<Kind, string> = { actual: "Actual", base_year: "Base year", target: "Target", change: "Change", either: "Either" };
 
 const MIN_WORDS = 3;
 const blank = (text: string | null | undefined) => !text?.trim();

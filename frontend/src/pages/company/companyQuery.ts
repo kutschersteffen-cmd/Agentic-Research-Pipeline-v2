@@ -9,7 +9,7 @@ export const STATUS_TEXT: Record<CompanyFactStatus, string> = {
 };
 
 export interface FactFilters {
-  /** `<input type="date">` value, YYYY-MM-DD. */
+  /** YYYY-MM-DD. */
   asOf?: string;
   kind?: string;
   fieldId?: string;

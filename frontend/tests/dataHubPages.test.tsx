@@ -215,7 +215,7 @@ describe("loading a file", () => {
     expect(["feed", "source_id", "as_of", "replace", "remember"].map((k) => form.get(k))).toEqual(["holdings", "P1", "2026-11-30", "false", "false"]);
   });
 
-  it.each([["", "2026-12-31", "2026-11-30"], ["&date=2027-01-31", "2026-11-30", "2026-11-30"], ["", "2026-10-31", "2026-10-31"]])("suggests no day to come (%s, %s)", async (asked, state, date) => {
+  it.each([["", "2026-12-31", "30 Nov 2026"], ["&date=2027-01-31", "2026-11-30", "30 Nov 2026"], ["", "2026-10-31", "31 Oct 2026"]])("suggests no day to come (%s, %s)", async (asked, state, date) => {
     vi.useFakeTimers({ now: new Date("2026-12-23T12:00:00Z"), toFake: ["Date"] });
     hub = { ...hub, new: { ...NEW, as_of: state }, feeds: [feed("holdings", { needed_as_of: "2026-11-30" })] };
     feeds("load/holdings", `?source=P1${asked}`);

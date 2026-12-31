@@ -5,7 +5,7 @@
 
 .pf-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 12px 0 16px; }
 .pf-filters .pf-field { flex: 1 1 88px; max-width: 160px; }
-@media (max-width: 720px) { .pf-filters .pf-field { flex-basis: 108px; } .pf-filters .pf-field:has(> :is([type="date"], [type="month"])) { flex-basis: 180px; max-width: 220px; } } /* a full date fits at 16 px */
+@media (max-width: 720px) { .pf-filters .pf-field { flex-basis: 108px; } .pf-filters .pf-field:has(> :is(.day-field, [type="month"])) { flex-basis: 180px; max-width: 220px; } } /* a full date fits at 16 px */
 
 .pf-facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; max-width: 720px; margin: 0 0 16px; }
 @media (max-width: 720px) { .pf-facets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
@@ -111,7 +111,7 @@
 .wg-edit .wg-field textarea { margin: 0; padding: 8px 10px; font: 400 var(--text-control)/1.4 var(--font-sans); resize: vertical; }
 /* A table in the right panel: names wrap, so that every column is in sight. */
 .wg-edit .pf-scroll { overflow: auto; max-height: 296px; }
-.wg-edit .pf-scroll thead th { position: sticky; top: 0; background: var(--arp-rail); }
+.wg-edit .pf-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--arp-rail); }
 .wg-edit .pf-figures { font-size: 13px; }
 .wg-edit .pf-figures :is(th, td) { padding: 6px; }
 .wg-edit .pf-figures :is(th, td:first-child) { min-width: 0; white-space: normal; }

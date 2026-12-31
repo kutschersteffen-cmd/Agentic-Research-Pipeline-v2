@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { CompanyCell } from "../components/ui/CompanyLogo";
 import { api } from "../api/client";
 import { MoreMenu } from "../components/argus/MoreMenu";
+import { RunGone } from "../components/argus/RunGone";
 import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { QuietRun } from "../components/QuietRun";
@@ -16,14 +17,15 @@ import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useStopRun } from "../lib/useStopRun";
+import { isRunGone } from "../lib/apiError";
 import { reviewHref } from "../lib/argusFlow";
-import { distinctionText, needsReview, objectRows, objectTypes, shownValue } from "../lib/objectFacts";
+import { distinctionText, factStatus, needsReview, objectRows, objectTypes, shownValue } from "../lib/objectFacts";
 import { fieldItemKey } from "../lib/reviewKeys";
 import { fieldTitle } from "../lib/fieldNames";
 import { useOpenValues } from "../lib/useOpenValues";
 import { reasonSentence } from "../lib/routeReasons";
 import { failedSentence, verifierNotes } from "../lib/checkLabels";
-import { EXCLUDED_LABEL, codeText, failedChecks, fxSource, normalisedText, ruleNotes, scaleText, valueLabel, writtenAmount } from "../lib/fieldValue";
+import { EXCLUDED_LABEL, codeText, failedChecks, fxSource, normalisedText, ruleNotes, isNumeric, scaleText, valueLabel, writtenAmount } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { reviewSummaryQuery, runListQuery } from "../lib/sharedQueries";
@@ -44,8 +46,9 @@ const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "No
 const MANY_FIELDS = 8; // more columns than a screen shows get a search
 /** Companies a page shows: a run page asks for these rows only, never the whole run. */
 const PAGE_SIZE = 50;
-/** What a reviewer's decision on a value is called next to it. */
-const REVIEW_MARK: Record<string, string> = { approve: "approved", correct: "corrected", edit: "corrected", reject: "rejected" };
+/** Only a value that waits for a person is marked in the table; what is settled is plain text and says its state in the tooltip and the panel. */
+const waits = (f: ExtractedField) => !f.review_status && f.route === "review";
+const reviewState = (f: ExtractedField) => (f.review_status || waits(f) ? factStatus(f) : undefined);
 const SUMMARY_MS = 20_000;
 
 /** Where a company without a stored result stands: the stage it is in (with its field count), failed, queued, or not read once the run was stopped. */
@@ -63,7 +66,7 @@ const ROUTE_WORDS = { auto_accept: "Accepted automatically", review: "Sent to a 
 /** How a value is stored, one line per attribute it has, in the order a reader checks them. The third part, if any, is shown on hover. */
 function storedLines(f: ExtractedField): [string, string, string?][] {
   const lines: [string, unknown, string?][] = [
-    ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state && codeText(f.value_state)], ["Why not found", EXCLUDED_WHY[f.not_found_reason ?? ""] ?? f.not_found_reason],
+    ["Value", hasValue(f) ? valueLabel(f) : null], ["Review", reviewState(f)], ["State", f.value_state && codeText(f.value_state)], ["Why not found", EXCLUDED_WHY[f.not_found_reason ?? ""] ?? f.not_found_reason],
     ["As written", f.raw_value_text ?? writtenAmount(f)], ["Unit", f.unit], ["Normalised", normalisedText(f)],
     ["Object", f.object_name], ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.object_name ? null : f.basis],
     ["Qualifiers", f.qualifiers?.join(", ").replaceAll("_", " ")], ["Given in", scaleText(f.scale_applied)], ["FX", fxSource(f)],
@@ -208,6 +211,10 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const allColumns = fields.filter(([id]) => !(id in objectFields));
   const wanted = fieldSearch.trim().toLowerCase();
   const columns = wanted ? allColumns.filter(([, name]) => name.toLowerCase().includes(wanted)) : allColumns;
+  const figures = new Set(columns.map(([id]) => id).filter((id) => { // columns of numbers, right-aligned
+    const found = records.map((r) => grid.cells.get(r.company_id)?.get(id)).filter(hasValue);
+    return found.length > 0 && found.every((f) => isNumeric(f?.value));
+  }));
   const hasObjects = (r: ExtractionRecord) => r.fields.some((f) => f.field_id in objectFields && f.value_state !== "not_applicable");
   const openRecord = records.find((r) => r.company_id === openCompany && hasObjects(r));
   const cell = (r: ExtractionRecord, fieldId: string): ExtractedField | undefined => grid.cells.get(r.company_id)?.get(fieldId);
@@ -264,13 +271,15 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       }, log] : [log],
     };
   }, [runId, live, pickedField, pickedDated, pickedRecord, fullRecord, progress.data, fields]);
-  useContextSelection(selection);
+  const gone = isRunGone(progress.error); // the list of results answers 200 for an unknown run
+  useContextSelection(gone ? null : selection);
+  if (gone) return <section className="scr run-page"><ScreenHead title="Results" /><RunGone /></section>;
 
   const allFields = (
     <>
     <div className="run-tools">
       <div role="group" aria-label="Show" className="chips">
-        {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{label}</button>)}
+        {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{id === "review" && <i className="run-waits" />}{label}</button>)}
       </div>
       {allColumns.length > MANY_FIELDS && (
         <div className="list-search">
@@ -283,7 +292,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0} onFocus={(e) => e.target.matches(":focus-visible") && e.target.closest("td")?.scrollIntoView?.({ block: "nearest", inline: "nearest" })}>
       <table className="plain-table run-grid">
         <thead>
-          <tr><th scope="col">Company</th>{columns.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
+          <tr><th scope="col">Company</th>{columns.map(([id, name]) => <th key={id} scope="col" className={figures.has(id) ? "r" : undefined}>{name}</th>)}</tr>
         </thead>
         <tbody>
           {records.map((r) => (
@@ -297,10 +306,11 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                 const f = cell(r, id);
                 const year = f && olderYear(f, r.fields);
                 return (
-                  <td key={id}>
+                  <td key={id} className={figures.has(id) ? "r" : undefined}>
                     {f ? (
-                      <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${fieldTitle(f.field_name)}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id, fact: f }); showPanel(); }}>
-                        {hasValue(f) || EXCLUDED_LABEL[f.not_found_reason ?? ""] ? valueLabel(f) : "—"}{year && <small className="muted"> {year}</small>}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
+                      <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${fieldTitle(f.field_name)}`} title={reviewState(f)} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id, fact: f }); showPanel(); }}>
+                        {waits(f) && <i className="run-waits" />}
+                        {hasValue(f) || EXCLUDED_LABEL[f.not_found_reason ?? ""] ? valueLabel(f) : <span className="muted">—</span>}{year && <small className="muted"> {year}</small>}{f.review_status === "reject" && <small className="muted"> rejected</small>}
                       </button>
                     ) : "—"}
                   </td>

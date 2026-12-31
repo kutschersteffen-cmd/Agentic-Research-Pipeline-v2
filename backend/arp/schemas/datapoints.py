@@ -189,6 +189,7 @@ VALUE_KIND_WORDS = {
     "base_year": "the value of the base year a target starts from",
     "target": "the target or planned value, never what was already reached",
     "change": "the change against an earlier value, never the level itself",
+    "either": "the value as the report states it, whether reached, agreed or planned",
 }
 
 
@@ -277,7 +278,7 @@ class FieldDefinition(BaseModel):
         default=None, description="Whose value it is; unset on a field of an object type, where the object says it.")
     part: str | None = Field(default=None, description="With `whose` part: the business, country or site, in words.")
     part_words: list[str] = Field(default_factory=list, description="With `whose` part: the words that name the part in a report.")
-    value_kind: Literal["actual", "base_year", "target", "change"] | None = Field(
+    value_kind: Literal["actual", "base_year", "target", "change", "either"] | None = Field(
         default=None, description="Which value a number is; everything planned is a target.")
     measured_against: str | None = Field(default=None, description="What a percentage, a change or a rate is measured against.")
     does_not_count: str | None = Field(default=None, description="What is easily taken for this value and is not it.")
