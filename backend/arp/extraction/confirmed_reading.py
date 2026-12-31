@@ -107,19 +107,25 @@ class _Reading:
         self._draft = ExtractionDraft(confidence=0.0)
         self._usages: list[LLMUsage] = []
         self._doubts: list[str] = []
+        self._withdrawn = False
 
     def take(self, draft: ExtractionDraft, usage: LLMUsage) -> None:
-        self._draft = draft
+        """A doubted value that the next reading no longer gives stays with its doubts, for a person: it can be right."""
         self._usages.append(usage)
+        self._withdrawn = _has_value(self._draft) and not _has_value(draft)
+        if not self._withdrawn:
+            self._draft = draft
 
     async def is_open(self, documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float) -> bool:
         """Whether the model has to read again, once code has looked at the last answer."""
         found = await asyncio.to_thread(
             lambda: list(_doubts(self._question.field, self._draft, self._evidence, documents_by_id, fuzzy_threshold)))
+        if self._withdrawn:
+            found.append("The model gave no value when it was asked again.")
         self._doubts = list(dict.fromkeys(found))
         # "not disclosed" is confirmed once the model has read the second package too
         unread = not self._draft.values and len(self._usages) == 1 and self._question.rest
-        return len(self._usages) < READINGS and bool(self._doubts or unread)
+        return not self._withdrawn and len(self._usages) < READINGS and bool(self._doubts or unread)
 
     def next_question(self) -> tuple[FieldDefinition, list[DocumentChunk]]:
         self._evidence = [*self._question.first, *self._question.rest]
@@ -131,6 +137,10 @@ class _Reading:
 
     def done(self) -> Confirmed:
         return Confirmed(self._draft, self._evidence, self._usages, self._doubts)
+
+
+def _has_value(draft: ExtractionDraft) -> bool:
+    return any(pv.value is not None for pv in draft.values)
 
 
 def _doubts(field: FieldDefinition, draft: ExtractionDraft, evidence: list[DocumentChunk], documents_by_id: dict[str, SourceDocument],
