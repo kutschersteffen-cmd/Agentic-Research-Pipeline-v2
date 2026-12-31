@@ -1,3 +1,4 @@
+import type { Coverage } from "../coverage";
 import "./search.css";
 import { Fragment } from "react";
 import { FunnelStrip } from "../funnel/FunnelStrip";
@@ -5,13 +6,13 @@ import type { RunPlan, RunSummary, ThemeCompanies } from "../../theme-builder/th
 import type { ScopeChange, ScopeNow } from "../useScope";
 import { Preselection } from "./Preselection";
 import { Reading } from "./Reading";
-import { SEARCHES, STAGES, TEXTS, callsOf, companiesText, type Numbers } from "./stages";
+import { SEARCHES, STAGES, TEXTS, callsOf, companiesText, readableOf, type Numbers } from "./stages";
 import type { Search } from "./ways";
 
 const WIDTH = 280;
 
 type Props = {
-  list: ThemeCompanies; scope: ScopeNow; numbers: Numbers; /** false until the reports have been counted: `numbers` then only knows the companies */ counted: boolean; plan: RunPlan | undefined; lastRun: RunSummary | undefined;
+  list: ThemeCompanies; scope: ScopeNow; numbers: Numbers; coverage: Coverage[] | undefined; /** false until the reports have been counted: `numbers` then only knows the companies */ counted: boolean; plan: RunPlan | undefined; lastRun: RunSummary | undefined;
   disabled: boolean; noSearchWord: number | null; movedTo: Search | null;
   onChoose: (search: Search) => void; onChange: (patch: ScopeChange) => void; onWords: () => void;
 };
@@ -28,7 +29,7 @@ function reportLines(n: Numbers): string[] {
 }
 
 /** Choose one of three searches: each column tells what the search does and shows the five stages with their dots. The chosen one holds the settings of stages 3 and 4. */
-export function SearchColumns({ list, scope, numbers, counted, plan, lastRun, disabled, noSearchWord, movedTo, onChoose, onChange, onWords }: Props) {
+export function SearchColumns({ list, scope, numbers, coverage, counted, plan, lastRun, disabled, noSearchWord, movedTo, onChoose, onChange, onWords }: Props) {
   const chosen: Search | null = scope.search_chosen ? list.search : null;
   const lastOfThis = lastRun && lastRun.search && lastRun.search === chosen ? lastRun : undefined;
   return (
@@ -36,7 +37,7 @@ export function SearchColumns({ list, scope, numbers, counted, plan, lastRun, di
       {SEARCHES.map((search) => {
         const text = TEXTS[search];
         const mine = chosen === search;
-        const calls = mine ? callsOf(plan, plan?.scopes.to_read.length ?? 0) : null;
+        const calls = mine ? callsOf(plan, readableOf(plan?.scopes.to_read ?? [], coverage)) : null;
         const withReport = numbers.report + numbers.ledger;
         return (
           <article key={search} className="tl-search" data-chosen={mine || undefined} aria-label={text.title}>

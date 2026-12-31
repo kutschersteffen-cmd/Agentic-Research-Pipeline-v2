@@ -46,3 +46,4 @@
 .tl-limit input { max-width: 160px; }
 @media (max-width: 1100px) { .tl-searches { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .tl-search { transition: none; } }
+.tl-marks > button[aria-pressed="false"] .icon { visibility: hidden; } /* the check mark tells a chosen chip without colour and keeps its place when off */

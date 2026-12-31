@@ -6,14 +6,15 @@ import { Failure, count } from "../../theme-builder/parts";
 import { AS_THEME_SAYS, LINK_NAMES, LINK_TYPES, clickedLink, leftOutByLinks } from "../../theme-builder/linkTypes";
 import type { CompanyRating, RunPlan, ThemeCompanies } from "../../theme-builder/themeApi";
 import type { ScopeChange, ScopeNow } from "../useScope";
-import { TEXTS, callsText } from "./stages";
+import type { Coverage } from "../coverage";
+import { TEXTS, callsText, companiesText, readableOf } from "./stages";
 
 type Choice = keyof RunPlan["scopes"];
 const CHOICES: [Choice, string][] = [["to_read", "New and changed"], ["all", "All companies"], ["failed", "Failed last time"]];
 const MODEL_NAMES = { cheap: "Low cost", normal: "Standard", max: "Highest quality" } as const;
 
 type Props = {
-  list: ThemeCompanies; scope: ScopeNow; plan: RunPlan; ratings: CompanyRating[] | undefined; disabled: boolean;
+  list: ThemeCompanies; scope: ScopeNow; plan: RunPlan; coverage: Coverage[] | undefined; ratings: CompanyRating[] | undefined; disabled: boolean;
   pending: boolean; error: unknown;
   onChange: (patch: ScopeChange) => void; onStart: (ids: string[], limit: number | null) => void; onApply: () => void; onClose: () => void;
 };
@@ -23,7 +24,7 @@ const firstChoice = (scope: ScopeNow, plan: RunPlan): Choice =>
   scope.read_again ? "all" : CHOICES.find(([id]) => plan.scopes[id].length > 0)?.[0] ?? "to_read";
 
 /** "Start run": what the run reads, who counts as part of the theme, and what it may cost. Nothing is sent before Start. */
-export function StartRunDialog({ list, scope, plan, ratings, disabled, pending, error, onChange, onStart, onApply, onClose }: Props) {
+export function StartRunDialog({ list, scope, plan, coverage, ratings, disabled, pending, error, onChange, onStart, onApply, onClose }: Props) {
   const [choice, setChoice] = useState<Choice>(() => firstChoice(scope, plan));
   const [limit, setLimit] = useState(() => (plan.cost_limit_usd == null ? "" : String(plan.cost_limit_usd)));
   /** the field holds something that is no number ("1e"): the browser then gives an empty value, which must not count as "No limit" */
@@ -32,8 +33,9 @@ export function StartRunDialog({ list, scope, plan, ratings, disabled, pending, 
   const typed = limit.trim() === "" ? null : Number(limit);
   const limitOk = typed === null ? !unreadable : (Number.isFinite(typed) && typed > 0);
   const applying = plan.scopes.to_read.length === 0 && list.filters_changed;
-  const calls = plan.calls_per_company * ids.length;
-  const cost = plan.cost_per_company_usd == null ? null : plan.cost_per_company_usd * ids.length;
+  const readable = readableOf(ids, coverage);
+  const calls = plan.calls_per_company * readable;
+  const cost = plan.cost_per_company_usd == null ? null : plan.cost_per_company_usd * readable;
   const outBy = leftOutByLinks(ratings, scope.links);
   const settings = [
     TEXTS[list.search].title, scope.whole_report ? "the whole report" : `${scope.passages} passages`, `${MODEL_NAMES[scope.models]} models`,
@@ -65,7 +67,7 @@ export function StartRunDialog({ list, scope, plan, ratings, disabled, pending, 
             <span>Read the type of link</span>
           </label>
           {scope.link_types ? (
-            <div className="chips" role="group" aria-label="Type of link">
+            <div className="chips tl-marks" role="group" aria-label="Type of link">
               <button type="button" className="secondary" aria-pressed={scope.links == null} disabled={disabled} onClick={() => { const patch = clickedLink(scope.links, "theme"); if (patch) onChange(patch); }}><Icon name="Approve" />{AS_THEME_SAYS}</button>
               {LINK_TYPES.map((t) => (
                 <button key={t} type="button" className="secondary" aria-pressed={scope.links?.includes(t) ?? false} disabled={disabled} onClick={() => { const patch = clickedLink(scope.links, t); if (patch) onChange(patch); }}><Icon name="Approve" />{LINK_NAMES[t]}</button>
@@ -74,6 +76,7 @@ export function StartRunDialog({ list, scope, plan, ratings, disabled, pending, 
           ) : scope.links ? <small className="muted">The next run does not read the type of link, so new companies count as the theme says.</small> : null}
           {scope.link_types && outBy !== "–" && <small className="muted">Leaves out: {outBy}</small>}
         </fieldset>
+        {readable < ids.length && <p className="muted">{`${companiesText(ids.length)}, ${readable.toLocaleString("en-US")} with a report to read`}</p>}
         <p className="tl-settings">{settings}</p>
         <p><strong>{callsText(calls)}</strong></p>
         <p>Expected cost: {cost == null ? "Not known yet. No run like this one has finished." : `about ${cost.toFixed(2)} USD`}</p>

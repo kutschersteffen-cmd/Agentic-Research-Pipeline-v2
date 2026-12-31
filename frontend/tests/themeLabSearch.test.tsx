@@ -212,7 +212,7 @@ describe("stage 4, the reading", () => {
     serve({ ...SCOPE, search_chosen: true });
     open();
     expect(await screen.findAllByText("6 companies")).toHaveLength(3);
-    expect(await screen.findByText("Up to 36 model calls.")).toBeTruthy();
+    expect(await screen.findByText("Up to 24 model calls.")).toBeTruthy();
     expect(screen.getByText(/usual-read reads/)).toBeTruthy();
     expect(screen.getByText(/usual-check checks revenue share, risks and opportunities/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Highest quality" }));
@@ -259,7 +259,8 @@ describe("the window Start run", () => {
     expect(await start.findByRole("radio", { name: "New and changed 6" })).toBeTruthy();
     expect(start.getByRole("radio", { name: "All companies 6" })).toBeTruthy();
     expect(start.getByRole("radio", { name: "Failed last time 0" })).toBeTruthy();
-    expect(start.getByText("Up to 36 model calls")).toBeTruthy();
+    expect(start.getByText("6 companies, 4 with a report to read")).toBeTruthy(); // E is only in the Company Ledger and G has no report anywhere
+    expect(start.getByText("Up to 24 model calls")).toBeTruthy();
     expect(start.getByText("Expected cost: Not known yet. No run like this one has finished.")).toBeTruthy();
     expect((start.getByLabelText("Cost limit in USD") as HTMLInputElement).value).toBe("25");
     expect(start.getByText("Narrow search, 12 passages, Standard models, schema version 1")).toBeTruthy();
@@ -269,7 +270,7 @@ describe("the window Start run", () => {
   it("expects the cost from the finished runs that read alike", async () => {
     answers[`GET ${T}/run-plan`] = () => planFor(listFor(current), { cost_per_company_usd: 0.7 });
     open();
-    expect(await (await openDialog()).findByText("Expected cost: about 4.20 USD")).toBeTruthy();
+    expect(await (await openDialog()).findByText("Expected cost: about 2.80 USD")).toBeTruthy();
   });
 
   it("starts the run of the chosen set with the limit (AC-70, AC-71)", async () => {
