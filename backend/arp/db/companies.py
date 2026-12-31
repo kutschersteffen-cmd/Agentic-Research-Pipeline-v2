@@ -151,6 +151,25 @@ def company_for_ref(session: Session, ref: CompanyRef) -> UUID | None:
     return company_for(session, issuer_key=lei or None, issuer_scheme="LEI", universe_id=ref.company_id, isin=ref.isin)
 
 
+def companies_for_refs(session: Session, refs: list[CompanyRef]) -> list[UUID | None]:
+    """`company_for_ref` of each of `refs`, in one query per kind of identifier, not three or four per company."""
+    leis = [normalise_identifier(IdScheme.LEI, r.lei or "") for r in refs]
+    isins = [normalise_identifier(IdScheme.ISIN, r.isin or "") for r in refs]
+    by_lei, by_isin = _stored_many(session, IdScheme.LEI, set(leis)), _stored_many(session, IdScheme.ISIN, set(isins))
+    by_id = registry_ids(session, {r.company_id for r in refs if r.company_id} | {str(r.entity_id) for r in refs if r.entity_id})
+    return [(r.entity_id and by_id.get(str(r.entity_id))) or by_lei.get(lei) or by_id.get(r.company_id) or by_isin.get(isin)
+            for r, lei, isin in zip(refs, leis, isins, strict=True)]
+
+
+def _stored_many(session: Session, scheme: IdScheme, values: set[str]) -> dict[str, UUID]:
+    values.discard("")
+    if not values:
+        return {}
+    rows = session.execute(select(CompanyIdentifier.value, CompanyIdentifier.company_id).where(
+        CompanyIdentifier.scheme == str(scheme), CompanyIdentifier.value == _any(values, String), CompanyIdentifier.valid_to.is_(None)))
+    return {value: company_id for value, company_id in rows}
+
+
 def resolve(
     session: Session, ids: list[tuple[IdScheme, str]], *, name: str, allow_create: bool, attrs: dict | None = None
 ) -> Resolution:
