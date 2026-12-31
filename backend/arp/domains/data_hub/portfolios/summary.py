@@ -12,6 +12,7 @@ from sqlalchemy import text
 from arp.db.session import transaction
 from arp.db.table_versions import kept
 from arp.domains.data_hub.portfolios.facts import (
+    CASH_KEY,
     PortfolioPosition,
     Snapshot,
     fact_book,
@@ -92,7 +93,7 @@ def totals(positions: list[PortfolioPosition]) -> dict[str, float | None]:
     financed = financed_emissions(positions)
     return {
         "market_value_eur": volume,
-        "holdings": len(positions),
+        "holdings": sum(p.key != CASH_KEY for p in positions),  # cash is not a holding
         "esg": weighted_mean(positions, "esg"),
         "waci": weighted_mean(positions, "intensity"),
         "financed_emissions_tco2e": financed,

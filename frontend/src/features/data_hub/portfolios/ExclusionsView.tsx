@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SideMark } from "./FigureTable";
 import { CRITERIA, READY_MADE_SETS, activeRules, fromSet, ruleName, ruleSetsQuery, valuesFor, withRule, type RulesInUse } from "./exclusions";
-import { activeShare, checkedBy, excludes, groupRows, notChecked, totals, type Position, type Redistribute, type Rule } from "./figures";
+import { activeShare, checkedBy, excludes, groupRows, isCompany, notChecked, totals, type Position, type Redistribute, type Rule } from "./figures";
 import { formatCount, formatIntensity, formatRelative, formatScore, formatShare, formatSmallShare, formatVolume } from "./format";
 import type { Simulation } from "./viewWidgets";
 import { SIDE_COLORS, type Side } from "./widgets";
@@ -29,7 +29,10 @@ export function ExclusionsView({ sides, simulation, inUse, onChange, onSave, chi
 }
 
 const volumeOf = (positions: Position[]) => positions.reduce((total, p) => total + p.market_value_eur, 0);
-const companies = (some: Position[]) => `${formatCount(some.length)} ${some.length === 1 ? "company" : "companies"}`;
+const companies = (some: Position[]) => {
+  const count = some.filter(isCompany).length; // cash is not a holding
+  return `${formatCount(count)} ${count === 1 ? "company" : "companies"}`;
+};
 const howMuch = (some: Position[], all: Position[]) => `${companies(some)}, ${formatSmallShare(volumeOf(some) / volumeOf(all))}`;
 
 function Rules({ positions, inUse, onChange, onSave }: { positions: Position[]; inUse: RulesInUse; onChange: (inUse: RulesInUse) => void; onSave: () => void }) {

@@ -141,6 +141,9 @@ const MOST_SPLIT_ROWS = 12;
 
 const NOT_HELD: GroupRow["figures"] = { weight: 0, market_value: 0, financed_emissions: 0, holdings: 0, per_eur_m: null, esg: null, waci: null };
 
+/** Whether the portfolio has this row. The cash row counts no holding, so `holdings` cannot tell. */
+export const isHeld = (figures: GroupRow["figures"]): boolean => figures !== NOT_HELD;
+
 /** Every row that one of the portfolios has. */
 export function joinedRows(sides: Side[], group: Group): WidgetRow[] {
   const bySide = sides.map((side) => new Map(groupRows(side.positions, group).map((row) => [row.key, row])));

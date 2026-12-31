@@ -1,7 +1,7 @@
 // The Holdings view: which companies of one portfolio, or of two, it lists and in which order (spec portfolios-workspace).
 import type { WidgetChartType } from "../../../components/charts/widget/figure";
-import type { Measure } from "./figures";
-import type { WidgetRow } from "./widgets";
+import { isCompany, type Measure } from "./figures";
+import { isHeld, type WidgetRow } from "./widgets";
 
 export type HeldIn = "either" | "both" | "first" | "second";
 type Order = { id: string; label: string; first: (row: WidgetRow) => number | null; /** The smallest first. */ upwards?: boolean };
@@ -47,7 +47,10 @@ export function ordersFor(names: string[]): Order[] {
   ];
 }
 
-const holds = (row: WidgetRow, side: number) => (row.sides[side]?.holdings ?? 0) > 0;
+const holds = (row: WidgetRow, side: number) => row.sides[side] !== undefined && isHeld(row.sides[side]);
+
+/** The rows that are companies: the cash row is not a holding. */
+export const companiesIn = (rows: WidgetRow[]): WidgetRow[] => rows.filter((row) => isCompany(row.positions[0]));
 
 /** The rows that the filters leave, in their order; a missing figure comes last. */
 export function listed(rows: WidgetRow[], holdings: Holdings, names: string[]): WidgetRow[] {
@@ -65,7 +68,7 @@ export function listed(rows: WidgetRow[], holdings: Holdings, names: string[]): 
 
 /** How much of two portfolios is the same, and how many companies they share. */
 export function overlap(rows: WidgetRow[]) {
-  const count = (test: (row: WidgetRow) => boolean) => rows.filter(test).length;
+  const count = (test: (row: WidgetRow) => boolean) => companiesIn(rows).filter(test).length;
   return {
     weight: rows.reduce((total, row) => total + Math.min(weightIn(row, 0), weightIn(row, 1)), 0),
     both: count((row) => holds(row, 0) && holds(row, 1)),

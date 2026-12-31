@@ -109,7 +109,7 @@ def test_figures_need_the_holdings_grant(client, path):  # AC-8
 def test_summary_figures_per_portfolio(client):  # AC-9, AC-10, AC-11
     p1, p2, p0 = call(client, "GET", "/summary").json()
     figures = ("portfolio_id", "market_value_eur", "holdings", "esg", "waci", "financed_emissions_tco2e", "coverage", "financed_per_eur_m")
-    assert [p1[f] for f in figures] == ["P1", 160_000_000, 3, 4, pytest.approx(333.33, abs=0.01), 12_500, 0.9375, pytest.approx(83.33, abs=0.01)]
+    assert [p1[f] for f in figures] == ["P1", 160_000_000, 2, 4, pytest.approx(333.33, abs=0.01), 12_500, 0.9375, pytest.approx(83.33, abs=0.01)]
     assert [p2[f] for f in figures] == ["P2", 50_000_000, 2, 6, 166, 2_000, 0.4, 100]
     assert [p0[f] for f in figures] == ["P0", 0, 0, None, None, None, None, None]
     assert p1["by_region"] == {"Europe ex UK": 150_000_000, "Not linked": 10_000_000}

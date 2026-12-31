@@ -76,7 +76,7 @@ describe("the Overview", () => {
     show("P1");
     await loaded();
     const figures = [...document.querySelectorAll(".key-figures dd")].map((d) => d.textContent);
-    expect(figures).toEqual(["EUR 160.0m", "3", "4.00 of 10", "333.3 tCO2e/EUR m", "12,500 tCO2e", "93.8%"]);
+    expect(figures).toEqual(["EUR 160.0m", "2", "4.00 of 10", "333.3 tCO2e/EUR m", "12,500 tCO2e", "93.8%"]);
     expect(titles()).toEqual(["Sector allocation", "Regional allocation", "Top holdings", "Largest financed emissions"]);
     for (const widget of screen.getAllByRole("region")) expect(widget.querySelector("svg")).toBeTruthy();
     expect(screen.getByText("AM Deutschland GmbH · Passive · Holdings of 30 Sep 2026")).toBeTruthy();
@@ -336,6 +336,15 @@ describe("the Holdings", () => {
     expect(screen.getByText("No holdings match.")).toBeTruthy();
   });
 
+  it("count companies, not the cash row, in the title and in what the filters hide (AC-4)", async () => {
+    await holdings();
+    expect(screen.getByRole("region", { name: "Holdings, 2" })).toBeTruthy();
+    expect(tableRows().map((r) => r[0])).toContain("Cash, funds and derivatives");
+    expect(tableRows()).toHaveLength(3);
+    fireEvent.click(within(screen.getByRole("group", { name: "Sector" })).getByRole("button", { name: /^Materials/ }));
+    expect(screen.getByText("1 company is hidden by filters.")).toBeTruthy();
+  });
+
   it("open from a group with its filter (AC-42)", async () => {
     show("P1", "allocation");
     await loaded();
@@ -550,7 +559,7 @@ describe("the Exclusions view", () => {
     add("coal_above", "5");
     expect(screen.getByRole("heading", { name: "1 company out, 62.50% of the portfolio" })).toBeTruthy();
     expect(effect().slice(0, 4)).toEqual([
-      ["Holdings", "3", "2", "−33.3%", "2"],
+      ["Holdings", "2", "1", "−50.0%", "2"],
       ["ESG score", "4.00", "6.00", "+50.0%", "6.00"],
       ["WACI (tCO2e/EUR m)", "333.3", "200.0", "−40.0%", "166.0"],
       ["Financed emissions (tCO2e)", "12,500", "6,667", "−46.7%", "2,000"],
