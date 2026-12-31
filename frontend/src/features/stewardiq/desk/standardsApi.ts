@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSend } from "../../../lib/useSend";
 import { useMemo } from "react";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
@@ -37,5 +38,5 @@ export const standards = {
 export function useStandardsChange() {
   const cache = useQueryClient();
   const refresh = () => refreshOthers(cache);
-  return useMutation({ mutationFn: (send: () => Promise<unknown>) => send(), onSuccess: refresh, onError: refresh });
+  return useSend({ mutationFn: (send: () => Promise<unknown>) => send(), onSuccess: refresh, onError: refresh });
 }

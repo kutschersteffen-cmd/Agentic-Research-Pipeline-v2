@@ -28,7 +28,7 @@ const company = (c: Named): Item => ({ kind: "company", ref: c.company_id });
 export function ResearchDesk({ view }: { view: string | null }) {
   const [text, setText] = useState("");
   const [typed, setTyped] = useState(false); // the box holds what a person typed, not an example or the question of an open chat
-  const { question: leaving, release } = useLeaveQuestion(typed && text.trim() !== "", () => {}, undefined, { typed: true });
+  const { question: leaving, release } = useLeaveQuestion(typed && text.trim() !== "", () => {});
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [unclear, setUnclear] = useState<Unclear | null>(null);
