@@ -210,6 +210,18 @@ describe("Review", () => {
     expect(calls.some((c) => c.what.includes("SUN"))).toBe(false);
   });
 
+  it("says once that nothing needs a decision, with few rows and with many", async () => {
+    answers[`GET ${T}/ratings`] = [A];
+    show(theme(0, 3));
+    await screen.findByRole("heading", { name: "Nothing left to review" });
+    expect(screen.getAllByText(/Nothing needs a decision|Nothing here/)).toHaveLength(1);
+    cleanup();
+    answers[`GET ${T}/ratings`] = Array.from({ length: 12 }, (_, i) => rating(`C${i}`, `Company ${i}`, { decision: "belongs" }));
+    show(theme(0, 3));
+    await screen.findByRole("heading", { name: "Nothing left to review" });
+    expect(screen.getAllByText(/Nothing needs a decision|Nothing here/).map((e) => e.textContent)).toEqual(["Nothing needs a decision."]);
+  });
+
   it("is done when nothing is open, and shows what was decided", async () => {
     answers[`GET ${T}/ratings`] = [rating("GHS", "Green Hydrogen Systems", { decision: "belongs" }), A];
     answers[`GET ${T}/clear`] = [{ group: "in_theme", companies: [{ company_id: "NEL", name: "Nel ASA", approved_by: "ana", approved_at: "2026-12-30T16:54:00Z" }] }];

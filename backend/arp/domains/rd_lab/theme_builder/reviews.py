@@ -75,6 +75,15 @@ class OpenReview(BaseModel):
     version: int
 
 
+class FirstList(BaseModel):
+    """A list that was approved without a review, as it was: the first delivery of a theme."""
+
+    version: int
+    approved_at: str
+    count: int
+    members: list[Member]
+
+
 class ReviewInfo(BaseModel):
     """Where the theme stands with its reviews."""
 
@@ -214,6 +223,17 @@ class Reviews:
     def base_of(self, taxonomy: Taxonomy, review: Review) -> ApprovedList:
         """The approved list the review compares with."""
         return next(a for a in self.store.get(taxonomy.taxonomy_id).approved if review.base.names(a))
+
+    def first_lists(self, taxonomy_id: str) -> list[FirstList]:
+        """The approved lists that no review made, newest first, with their members. A version that was approved twice has its newer list."""
+        newest = {a.version: a for a in self.approved(taxonomy_id) if a.review_id is None}  # oldest first: a later one replaces an earlier one
+        found = []
+        for a in sorted(newest.values(), key=lambda a: a.approved_at, reverse=True):
+            rows = (CompanyRating.model_validate(r) for r in a.ratings)
+            members = sorted((Member(company_id=r.company_id, name=r.name, status="stays", rating=r.rating, reason=r.rationale) for r in rows if r.rating in MEMBERS),
+                             key=lambda m: (m.name.casefold(), m.company_id))
+            found.append(FirstList(version=a.version, approved_at=a.approved_at, count=len(members), members=members))
+        return found
 
     def base(self, taxonomy_id: str) -> ApprovedList | None:
         return max(self.approved(taxonomy_id), key=lambda a: a.approved_at, default=None)
