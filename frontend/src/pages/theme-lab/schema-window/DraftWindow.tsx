@@ -124,6 +124,7 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
   const workbench = data && <a className="button-link secondary" href={schemaHref(data.schema.schema_id!)}>Open in Schema Workbench</a>;
   const released = data?.schema.release_flag === true;
   const activities = data?.groups[0]?.activities.length ?? 0;
+  const values = data?.schema.fields?.length ?? 0;
   const fromSchema = data?.source === "schema";
 
   return (
@@ -146,7 +147,7 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
       )}
       {data && !done && (
         <WindowPlace.Provider value={place}><div className="sw">
-          <p className="sw-line"><strong>{theme.name}</strong> <span className="muted">{count(activities, "activity", "activities")}, {count(data.schema.fields?.length ?? 0, "value", "values")}</span></p>
+          <p className="sw-line"><strong>{theme.name}</strong> <span className="muted">{count(activities, "activity", "activities")}, {count(values, "value", "values")}</span></p>
           <p className="muted sw-line">Runs do not read these values yet.</p>
           <div className="sw-controls">
             <div className="sw-control"><span className="swb-label">Values come from</span>
