@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.db.runs import RunStore
 from arp.domains.argus.public import rule_sentence
@@ -85,6 +85,9 @@ class ThemeValuesView(BaseModel):
     schema_version: int | None
     fields: list[ThemeValueField]
     rows: list[ThemeValueRow]
+    profiles: list[str] = Field(default_factory=list, description="The profiles the rows were read with, by their labels.")
+    profile_changed: bool = Field(default=False, description="The settings of the theme's profile differ from those of a row.")
+    old_rows: int = Field(default=0, description="Companies that a reading of everything, which was stopped, has not reached: their old rows count.")
 
 
 def rule_names(schema: DataPointSchema) -> dict[tuple[str, str], str]:
@@ -103,7 +106,7 @@ def status_of(value: StoredValue, threshold: float, rules: dict[tuple[str, str],
     reasons += [] if value.grounded else [SENTENCES["not_grounded"]]
     reasons += [SENTENCES["conflict"]] if value.conflicting else []
     reasons += [f"A rule is broken: {(rules or {}).get((value.field_id, c.check_id), c.check_id.removeprefix('rule.'))}." if c.check_id.startswith("rule.") else OTHER for c in value.checks]
-    reasons += [SENTENCES["low_confidence"]] if value.confidence < threshold else []
+    reasons += [SENTENCES["low_confidence"]] if value.confidence < (threshold if value.send_below is None else value.send_below) else []  # the row is judged by the reading it comes from
     reasons = list(dict.fromkeys(reasons))
     return ("doubtful", reasons) if reasons else ("clear", [])
 
@@ -179,4 +182,15 @@ def values_and_plan(reading: ThemeValues, switch: bool, doc: ValueDoc | None = N
     for rating in sorted(plan.ratings, key=lambda r: r.name.casefold()):
         for field_id in sorted(by_company.get(rating.company_id, ()), key=order.__getitem__):
             rows.append(row_of(rating, stored.rows[(rating.company_id, field_id)], status_of(stored.rows[(rating.company_id, field_id)], threshold, rules), doc))
-    return ThemeValuesView(**header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows), plan
+    shown = [stored.rows[(r.company_id, f)] for r in plan.ratings for f in by_company.get(r.company_id, ()) if f in order]
+    now = reading.chosen().run_params(reading.settings)["settings_hash"]
+    return ThemeValuesView(
+        **header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows, profiles=sorted({v.profile for v in shown if v.profile}),
+        profile_changed=any(v.settings_hash not in (None, now) for v in shown), old_rows=_old_rows(run_store, newest)), plan
+
+
+def _old_rows(run_store: RunStore, newest: RunManifest | None) -> int:
+    """The companies a reading of everything has not reached yet, while it is stopped or failed (a running one is still on its way)."""
+    if newest is None or not newest.params.get("again_all") or run_state(newest) in ("running", "stopping", "finished"):
+        return 0
+    return len(set(newest.params.get("wanted") or {}) - {r["company_id"] for r in run_store.read_results(newest.run_id)})

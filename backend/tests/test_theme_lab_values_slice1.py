@@ -13,11 +13,13 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import text
 
+from arp.argus.profiles import ProfileOverrides, ProfileStore, standard_settings
 from arp.config import get_settings
 from arp.db.engine import get_engine
-from arp.domains.rd_lab.theme_builder import values, values_view
+from arp.domains.rd_lab.theme_builder import extraction_profile, values, values_view
 from arp.domains.rd_lab.theme_builder.store import RunSettings
 from arp.extraction.extractor_agent import ExtractionDraft, FieldDraft, GroupDraft, PeriodValue
+from arp.extraction.steps import MODES
 from arp.job_runtime.job_manager import COST_STOP, JobManager
 from arp.job_runtime.jobs import cancel_queued
 from arp.platform.llm.base import LLMUsage
@@ -344,12 +346,15 @@ def test_a_person_can_start_the_reading_only_while_the_list_is_a_draft(six, read
         assert six.call("POST", f"{at(six.state)}/values/continue", None, 409)["detail"] == said and start(six, 409)["detail"] == said
 
 
-def test_the_models_of_the_reading_are_those_of_the_choice(six, reader):  # AC-17
+def test_the_models_of_the_reading_are_those_of_the_profile(six, reader):  # AC-17, AC-3 of theme-lab-extraction-profile
     rated(six)
-    models = choose(six, models="max")["models"]["max"]
+    ProfileStore(six.dsn).create("Quick", standard_settings().model_copy(update={"mode": "cheap"}))
+    six.call("PUT", f"{at(six.state)}/extraction-profile", {"profile": "Quick", "overrides": {}})
     start(six)
     manifest = six.runs.load_manifest(values_run(six))
-    assert (manifest.model, manifest.verifier_model) == (models["reads"], models["checks"]) and models["reads"] != models["checks"]
+    cheap = MODES["cheap"]
+    assert (manifest.model, manifest.verifier_model) == (cheap.llm_model, cheap.llm_verifier_model) and cheap.llm_model != cheap.llm_verifier_model
+    assert manifest.params["settings_profile"] == "Quick"
 
 
 # --- the real extraction with a stand-in model -----------------------------------------------------------------------------------
@@ -383,7 +388,13 @@ def number(field_id: str, **extra) -> FieldDefinition:
     return FieldDefinition(field_id=field_id, name=field_id.capitalize(), description=field_id, data_type="number", extraction_instructions=field_id, seed_keywords=[field_id], **extra)
 
 
-def read(fields: list[FieldDefinition], model: Model, wanted: list[str] | None = None, *, again=(), previous=None, documents=None, cut_off=None):
+def standard_run_settings():
+    """The settings a run of values has under the profile Standard: the profile, not the code, says that eight values share a call."""
+    base = extraction_profile.theme_base(standard_settings())
+    return extraction_profile.Chosen("Standard", "Standard", base, ProfileOverrides()).run_settings(get_settings())
+
+
+def read(fields: list[FieldDefinition], model: Model, wanted: list[str] | None = None, *, again=(), previous=None, documents=None, cut_off=None, settings=None):
     report = SourceDocument(doc_id="r", company_id="A", doc_type=DocType.ANNUAL_REPORT_10K, title="Report", published_at="2026-02-01",
                             full_text="Alpha AG annual report 2025.\n\n" + "\n\n".join(quote for _, quote in model.said.values()))
 
@@ -393,7 +404,7 @@ def read(fields: list[FieldDefinition], model: Model, wanted: list[str] | None =
     async def go():
         return await values.read_company(
             ACME, DataPointSchema(name="S", fields=fields), wanted or [f.field_id for f in fields], set(again), previous or {}, lambda _f: None,
-            registry=SimpleNamespace(fetch_all=fetch_all, unread_error=lambda _c: None), llm=model, verifier_llm=model, settings=get_settings(), cut_off=cut_off, limit=asyncio.Semaphore(4))
+            registry=SimpleNamespace(fetch_all=fetch_all, unread_error=lambda _c: None), llm=model, verifier_llm=model, settings=settings or standard_run_settings(), cut_off=cut_off, limit=asyncio.Semaphore(4))
 
     return {v["field_id"]: values.StoredValue.model_validate(v) for v in asyncio.run(go()).row["values"]}
 

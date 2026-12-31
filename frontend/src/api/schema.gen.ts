@@ -15853,6 +15853,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/extraction-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Extraction Profile
+         * @description How the values of the schema are read: the profile of the theme, what differs from it, and what counts now.
+         */
+        get: operations["get_extraction_profile_api_theme_builder_themes__taxonomy_id___version__extraction_profile_get"];
+        /**
+         * Put Extraction Profile
+         * @description Chooses the profile of the theme and what differs from it. A reading that runs keeps its settings; the next one counts this.
+         */
+        put: operations["put_extraction_profile_api_theme_builder_themes__taxonomy_id___version__extraction_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/first-lists": {
         parameters: {
             query?: never;
@@ -26061,6 +26085,11 @@ export interface components {
         /** ValuesRunIn */
         ValuesRunIn: {
             /**
+             * Again
+             * @description Reads all values of the companies again, also those that are not missing.
+             */
+            again?: boolean | null;
+            /**
              * Cost Limit Usd
              * @description The run stops when the companies it has finished cost this much. Empty: no limit.
              */
@@ -35901,6 +35930,39 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ExtractionProfileView */
+        ExtractionProfileView: {
+            /** @description What a run uses for each key the profile leaves empty. */
+            app: components["schemas"]["AppSettings"];
+            /** Label */
+            label: string;
+            /**
+             * Last Run
+             * @description The label of the newest reading; empty without one.
+             */
+            last_run: string | null;
+            /** Missing Profile */
+            missing_profile?: string | null;
+            /**
+             * Overrides
+             * @description Only the settings that differ from the profile.
+             */
+            overrides: {
+                [key: string]: unknown;
+            };
+            /** Problem */
+            problem?: string | null;
+            /** Profile */
+            profile: string;
+            /** @description What counts now, with the differences on top. */
+            settings: components["schemas"]["ProfileSettings"];
+        };
+        /** ProfileChoiceIn */
+        ProfileChoiceIn: {
+            overrides?: components["schemas"]["ProfileOverrides"];
+            /** Profile */
+            profile: string;
+        };
         /** RatingsSummary */
         RatingsSummary: {
             /**
@@ -36941,6 +37003,23 @@ export interface components {
             fields: components["schemas"]["ThemeValueField"][];
             /** Missing */
             missing: number;
+            /**
+             * Old Rows
+             * @description Companies that a reading of everything, which was stopped, has not reached: their old rows count.
+             * @default 0
+             */
+            old_rows: number;
+            /**
+             * Profile Changed
+             * @description The settings of the theme's profile differ from those of a row.
+             * @default false
+             */
+            profile_changed: boolean;
+            /**
+             * Profiles
+             * @description The profiles the rows were read with, by their labels.
+             */
+            profiles?: string[];
             /** Reason */
             reason: ("limit" | "cost") | null;
             /** Rows */
@@ -80821,6 +80900,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RedactedExportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_extraction_profile_api_theme_builder_themes__taxonomy_id___version__extraction_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionProfileView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_extraction_profile_api_theme_builder_themes__taxonomy_id___version__extraction_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileChoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionProfileView"];
                 };
             };
             /** @description Validation Error */

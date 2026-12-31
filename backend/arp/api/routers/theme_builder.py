@@ -37,6 +37,7 @@ from arp.domains.rd_lab.theme_builder import (
     approval,
     clear,
     describe,
+    extraction_profile,
     overview,
     proposals,
     ratings,
@@ -568,7 +569,7 @@ def _listing(t: ThemeBench, portfolios: PostgresPortfolioStore, *, required: boo
     if t.b.runs_of(t.taxonomy):  # a version with a run has chosen its search
         listed = listed.model_copy(update={"scope": listed.scope.model_copy(update={"search_chosen": True})})
     activity_ids = [a.activity_id for a in t.taxonomy.theme.activities]
-    listed = listed.model_copy(update={"value_calls_per_activity": values.calls_per_activity(_released_schema(t), t.taxonomy.taxonomy_id, activity_ids)})
+    listed = listed.model_copy(update={"value_calls_per_activity": values.calls_per_activity(_released_schema(t), t.taxonomy.taxonomy_id, activity_ids, extraction_profile.calls_for(t.b.settings, t.taxonomy.taxonomy_id))})
     return listed, rated
 
 
