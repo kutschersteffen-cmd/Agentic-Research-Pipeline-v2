@@ -1,6 +1,6 @@
 # Nine findings of the screen review: names, searches, dates and messages that say what is true
 
-Status: Waits for the owner's approval
+Status: Approved on 2026-12-31 under the owner's standing rule that decision cards follow the recommendation
 Slug: `nine-medium-ux-findings`
 Risk: `risk:normal`. No table, column or Alembic revision, no new dependency, no model call.
 Size: `M`, seven slices, one PR each. Each PR says `Spec: nine-medium-ux-findings` and has a line `Rows:` with its ids from "Slices". Four of them wait for slices of `six-severe-ux-findings` ("wave 1" below), because they change the same files; the table "Slices" names them.
