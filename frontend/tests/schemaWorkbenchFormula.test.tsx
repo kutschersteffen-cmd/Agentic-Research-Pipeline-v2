@@ -287,6 +287,7 @@ describe("Schema Workbench: a formula rule", () => {
     await waitFor(() => expect(label(`${question}, example 1`).value).toBe("no"));
     set(`${question}, example 3`, "yes");
     expect(screen.queryByRole("radio", { name: "During extraction" })).toBeNull(); // schema-template AC-18
+    expect(screen.queryByRole("radio", { name: "After extraction" })).toBeNull();
     await waitFor(() => expect(button("Add rule").disabled).toBe(false));
     click("Add rule");
     await screen.findByText("Saved. The rule applies from the next test.");
