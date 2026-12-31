@@ -31,7 +31,8 @@ The owner's words of 2026-12-30 and 2026-12-31:
 | Step settings (`step_settings` of a start request; environment `ARP_…`) | `evidence_reading` | `passages`, `pages`, new: `checked` | `passages` |
 | | `checked_read_together` | `groups`, `all`, `single` | `groups` |
 | | `checked_fields_per_call` | 2 to 40 | 30 |
-| | `second_model` | `true`, `false`, `open`, unset | unset: off with `checked`, on otherwise. `open`: see "The second model"; with another reading it counts as `true` |
+| Environment only (`ARP_CHECKED_ASK_AGAIN`) | `checked_ask_again` | `true`, `false` | `true` |
+| Step settings | `second_model` | `true`, `false`, `open`, unset | unset: off with `checked`, on otherwise. `open`: see "The second model"; with another reading it counts as `true` |
 | Extraction profile (`settings` of `/api/argus/profiles`) | `reading` | as `evidence_reading` | unset: the app's setting |
 | | `read_together`, `fields_per_call` | as the two above | unset: the app's setting |
 | | `second_model` | `true`, `false`, `open` | unset: as the step setting |
@@ -59,6 +60,9 @@ first. Gemini Flash ended such a list at once for whole object types of green bo
 3. If code cannot confirm it, or the first answer is "no value", the model reads again with the reasons and the second package (the
    other numbers and 12 passages). At most two more readings. A row that only names the field in other words is no reason to read
    again, and another number replaces the first one only when code finds less against it. When the other number is no better founded, the reading ends there.
+   With `checked_ask_again` off there is no further reading: the first answer stands with its doubts, and only a shared call that
+   found no value at all is repeated. On 475 fields of seven reports, asking again took 2.64 of 3.86 USD and brought 7 of about 215
+   right values. It stays on by default until the checked reading itself becomes the default.
 4. An answer that is still not confirmed is kept, carries the reason code `check_failed` and the open reasons in `verifier_notes`,
    and goes to review. When a further reading gives no value for a value that code doubted, the reading ends and the doubted value is
    kept in the same way.
@@ -220,5 +224,8 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-66 | the answer says that the number covers a part of the company, the schema asks for the whole company, or the field belongs to no object and names no part | the answer is looked at | the doubt "covers a part of the company" | unit |
 | AC-67 | the shared call, a number field | the answer format a model receives | every value asks for `row` and for `covers` ("company", "part", "not stated"); neither is stored; a field read on its own is not asked for them | unit |
 | AC-68 | a quote says 70 %, the answer is 70,000 | the answer is looked at | the quote does not contain the number; 70 and 0.7 it does | unit |
+| AC-69 | `checked_ask_again` off, a shared call answers one field with a doubt, one with no value, one well | the run ends | one model call; the doubted value stays with its doubt and is in review, the empty field stays empty | unit |
+| AC-70 | as AC-69, the first shared call finds no value at all | the run ends | the call is repeated; once it finds a value there is no further one | unit |
+| AC-71 | `checked_ask_again` off, a field read on its own, a doubted answer | the run ends | one model call, the value stays with its doubt | unit |
 
 Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

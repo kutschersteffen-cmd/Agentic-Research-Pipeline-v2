@@ -189,6 +189,7 @@ def input_settings(settings: Settings) -> dict:
         **({"evidence_gate_model": settings.evidence_gate_model} if settings.evidence_gate_enabled else {}),
         **({"evidence_reading": "checked", "checked_read_together": settings.checked_read_together,
             "checked_fields_per_call": settings.checked_fields_per_call} if settings.evidence_reading == "checked" else {}),
+        **({"checked_ask_again": False} if settings.evidence_reading == "checked" and not settings.checked_ask_again else {}),
         **({"second_model": settings.second_model} if settings.second_model is not None else {}),
         **({"evidence_reading": "pages", "evidence_max_pages": settings.evidence_max_pages} if settings.evidence_reading == "pages" else {}),
     }

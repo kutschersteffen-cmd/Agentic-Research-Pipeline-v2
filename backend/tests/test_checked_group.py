@@ -90,6 +90,38 @@ async def test_a_withdrawn_value_leaves_the_loop_and_is_kept_while_the_others_ar
 
 
 @pytest.mark.usefixtures("pg")
+async def test_without_asking_again_the_first_answers_stand_with_their_doubts(fake_llm, tmp_path):  # AC-69
+    first = answers(spills=_draft(9, "Spills: 7 incidents"), fines=ExtractionDraft(value=None, confidence=0.9), water=_WATER)
+    llm = fake_llm({"GroupDraft": [first]})
+    rows, _ = await run(llm, tmp_path, checked_ask_again=False)
+    assert llm.calls == ["GroupDraft"]
+    assert [rows[n].value for n in NAMES] == [9, None, 42]
+    assert "does not contain the number 9" in rows["spills"].verifier_notes and rows["spills"].review_reasons
+
+
+@pytest.mark.usefixtures("pg")
+async def test_without_asking_again_a_call_that_found_nothing_is_repeated(fake_llm, tmp_path):  # AC-70
+    nothing = answers(**dict.fromkeys(NAMES, ExtractionDraft(value=None, confidence=0.9)))
+    llm = fake_llm({"GroupDraft": [nothing, answers(spills=_draft(9, "Spills: 7 incidents"))]})
+    rows, _ = await run(llm, tmp_path, checked_ask_again=False)
+    assert [asked(p) for p in llm.prompts] == [list(NAMES), list(NAMES)]
+    assert [rows[n].value for n in NAMES] == [9, None, None]
+
+
+@pytest.mark.usefixtures("pg")
+async def test_without_asking_again_a_field_read_on_its_own_is_read_once(fake_llm, tmp_path):  # AC-71
+    llm = fake_llm({"ExtractionDraft": [_draft(9, "Spills: 7 incidents")]})
+    rows, _ = await run(llm, tmp_path, fields=[_field("spills")], checked_ask_again=False)
+    assert llm.calls == ["ExtractionDraft"]
+    assert rows["spills"].value == 9 and "does not contain the number 9" in rows["spills"].verifier_notes
+
+
+def test_not_asking_again_makes_another_input_hash_only_when_it_is_set():
+    assert "checked_ask_again" not in input_settings(Settings(evidence_reading="checked"))
+    assert input_settings(Settings(evidence_reading="checked", checked_ask_again=False))["checked_ask_again"] is False
+
+
+@pytest.mark.usefixtures("pg")
 async def test_a_field_left_out_or_of_the_wrong_type_gets_its_own_call(fake_llm, tmp_path):
     text = _draft("many", "Fines: 3 penalties")
     llm = fake_llm({"GroupDraft": [answers(spills=_SPILLS, fines=text)], "ExtractionDraft": [_FINES, _WATER]})
