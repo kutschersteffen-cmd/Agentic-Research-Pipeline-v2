@@ -7,6 +7,7 @@ import { Failure, Loading, StepPage, usePick, useRights } from "../../theme-buil
 import { refOf, type ThemeState } from "../../theme-builder/themeApi";
 import type { TabProps } from "../tabs";
 import { valueText } from "./kinds";
+import { correctedTo } from "./valuesLogic";
 import { NotRead } from "./NotRead";
 import { ValuePanel } from "./ValuePanel";
 import { downloadValues, useValues, type ValueField, type ValueRow, type ThemeValues } from "./valuesApi";
@@ -36,7 +37,7 @@ const activitiesOf = (fields: ValueField[]) => {
 function Cell({ row, picked, onPick }: { row: ValueRow | undefined; picked: boolean; onPick: () => void }) {
   if (!row) return <span className="muted">Not read yet</span>;
   const open = row.status === "doubtful" && !row.decision;
-  const text = valueText(row);
+  const text = correctedTo(row) ?? valueText(row);
   return (
     <button type="button" className="tl-cell" aria-pressed={picked} onClick={onPick}>
       {open && <span className="tl-dot" role="img" aria-label="Waits for a decision" />}
@@ -87,7 +88,7 @@ function Values({ theme, view }: { theme: ThemeState; view: ThemeValues }) {
           </table>
         </div>
       )}
-      {row && field && <ValuePanel key={picked} theme={theme} row={row} field={field} editable={editable} onClose={close} />}
+      {row && field && <ValuePanel key={picked} theme={theme} view={view} row={row} field={field} editable={editable} onClose={close} />}
     </div>
   );
 }

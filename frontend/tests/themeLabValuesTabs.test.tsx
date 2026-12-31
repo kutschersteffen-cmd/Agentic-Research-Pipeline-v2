@@ -109,7 +109,8 @@ describe("the tab Values", () => {
 
   it("marks an open value and opens its quote, and a correction stands in the cell as Corrected (AC-68)", async () => {
     answers[`PUT ${T}/values/A/f2`] = (body: { value: string }) => {
-      const corrected = stated("A", "f2", body.value, { decision: { state: "corrected", value: body.value, by: "Ana", at: "2026-12-31T08:00:00Z", note: null } });
+      const original = ROWS().find((r) => r.company_id === "A" && r.field_id === "f2")!;
+      const corrected = { ...original, status: "clear" as const, decision: { state: "corrected", value: body.value, by: "Ana", at: "2026-12-31T08:00:00Z", note: null } };
       answers[`GET ${T}/values`] = values({ rows: ROWS().map((r) => (r.company_id === "A" && r.field_id === "f2" ? corrected : r)) });
       return corrected;
     };
@@ -120,10 +121,11 @@ describe("the tab Values", () => {
     expect(await screen.findByText("“It says 500 MW planned.”")).toBeTruthy();
     expect(screen.getByText("The quote was not found in the report.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Correct" }));
-    fireEvent.change(screen.getByLabelText("Correct Capacity"), { target: { value: "450 MW" } });
+    fireEvent.change(screen.getByLabelText("Value"), { target: { value: "450 MW" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(calls).toEqual([{ what: `PUT ${T}/values/A/f2`, body: { decision: "correct", value: "450 MW", note: null } }]));
     expect(await screen.findByText("Corrected")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /450 MW/ })).toBeTruthy();
   });
 
   it("has no Correct and Reject when the list is submitted", async () => {
