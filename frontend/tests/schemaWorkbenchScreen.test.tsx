@@ -503,4 +503,15 @@ describe("Schema Workbench: one schema in a window over another page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() => expect(closed).toHaveBeenCalledOnce());
   });
+
+  it("goes back to the release once a gap is filled, without a question", async () => { // spec schema-template AC-20
+    await openWindow();
+    click("Release");
+    fireEvent.click(await screen.findByRole("button", { name: "Fill in Green capex" }));
+    type("What does not count", "Leases");
+    click("Save");
+    expect(await screen.findByRole("table", { name: "Before the release" })).toBeTruthy();
+    expect(screen.queryByText("Discard your changes?")).toBeNull();
+    expect(stored[0].fields[1].does_not_count).toBe("Leases");
+  });
 });

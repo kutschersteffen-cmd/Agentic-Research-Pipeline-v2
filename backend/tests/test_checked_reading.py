@@ -1,0 +1,115 @@
+"""`evidence_reading` "checked": what the model reads first, when it is asked again, and that no second model runs."""
+
+import numpy as np
+import pytest
+
+from arp.config import Settings
+from arp.extraction import checked_evidence as ce
+from arp.extraction.confirmed_reading import read_until_confirmed
+from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
+from arp.extraction.field_graph import extract_one_field
+from arp.extraction.pipeline import input_settings
+from arp.platform.llm.base import LLMUsage
+from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
+from arp.schemas.datapoints import FieldDataType, FieldDefinition
+
+WANTED = "The board of directors oversees the climate strategy of the company twice in every year."
+FILLER = "Our colleagues in many countries enjoyed a cheerful summer party with music and with cake. "
+TEXT = FILLER * 300 + WANTED + " " + FILLER * 300 + "Scope 1 emissions were 1,200 tCO2e in 2025, and 1,350 tCO2e in 2024."
+DOC = SourceDocument(company_id="c", doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG", full_text=TEXT)
+SCOPE1 = FieldDefinition(field_id="scope1", name="Scope 1 emissions", description="Gross.", data_type=FieldDataType.NUMBER,
+                         unit="tCO2e", extraction_instructions="Group total.", seed_keywords=["Scope 1"])
+BOARD = FieldDefinition(field_id="board", name="Climate oversight", description="Who oversees climate.", data_type=FieldDataType.STRING,
+                        extraction_instructions="Quote it.", seed_keywords=["board", "climate strategy"])
+
+
+def passage(start: int, end: int, name: str = "p") -> DocumentChunk:
+    return DocumentChunk(chunk_id=name, doc_id=DOC.doc_id, company_id="c", doc_type=DOC.doc_type, text=TEXT[start:end], char_start=start, char_end=end)
+
+
+END = passage(len(TEXT) - 80, len(TEXT), "end")
+
+
+def answer(value: float | None, quote: str = "") -> ExtractionDraft:
+    if value is None:
+        return ExtractionDraft(confidence=0.9)
+    return ExtractionDraft(confidence=0.9, values=[PeriodValue(value=value, raw_value_text=str(value), citations=[
+        Citation(doc_id=DOC.doc_id, doc_type=DOC.doc_type, quote=quote)])])
+
+
+GOOD = answer(1200, "Scope 1 emissions were 1,200 tCO2e in 2025")
+
+
+async def read(answers: list[ExtractionDraft], rest=(), field=SCOPE1):
+    asked = []
+
+    async def model(question, evidence):
+        asked.append((question.extraction_instructions, [c.chunk_id for c in evidence]))
+        return answers[len(asked) - 1], LLMUsage()
+
+    return await read_until_confirmed(field, [END], list(rest), {DOC.doc_id: DOC}, 0.92, model), asked
+
+
+async def test_a_confirmed_answer_ends_the_reading():
+    done, asked = await read([GOOD], rest=[passage(0, 500)])
+    assert (len(asked), done.doubts) == (1, [])
+
+
+async def test_a_quote_without_the_number_goes_back_with_the_reason_and_the_rest():
+    done, asked = await read([answer(999, "Scope 1 emissions were 1,200 tCO2e"), GOOD], rest=[passage(0, 500)])
+    assert "does not contain the number 999" in asked[1][0]
+    assert asked[1][1] == ["end", "p"]
+    assert (done.draft, done.doubts, len(done.usages)) == (GOOD, [], 2)
+
+
+async def test_an_answer_code_cannot_confirm_is_asked_for_three_times_and_keeps_its_doubt():
+    done, asked = await read([answer(1200, "a quote the report does not hold")] * 3)
+    assert len(asked) == 3
+    assert "word for word" in done.doubts[0]
+
+
+async def test_not_disclosed_stands_after_the_second_package():
+    _, asked = await read([answer(None), answer(None)], rest=[passage(0, 500)])
+    assert len(asked) == 2
+    _, asked = await read([answer(None)])
+    assert len(asked) == 1
+
+
+async def test_an_excluded_word_in_the_quote_is_a_doubt():
+    done, _ = await read([GOOD] * 3, field=SCOPE1.model_copy(update={"exclusion_keywords": ["emissions were"]}))
+    assert "rules out" in done.doubts[0]
+
+
+def test_a_text_field_reads_its_best_sentence_first_and_whole_passages_later(monkeypatch):
+    monkeypatch.setattr(ce, "embed_texts", lambda texts: np.ones((len(texts), 4), dtype=np.float32))
+    ce._VECTORS.clear()
+    at = TEXT.index(WANTED)
+    passages = [passage(0, 3500, "a"), passage(at - 1500, at + 2000, "b"), *(passage(i * 3500, (i + 1) * 3500, f"c{i}") for i in range(1, 7))]
+    found = ce.checked_evidence(BOARD, passages, [DOC], 2025)
+    ce._VECTORS.clear()
+    assert any(WANTED in c.text for c in found.first)
+    assert ce.SENTENCE_CHARS <= sum(len(c.text) for c in found.first) < ce.SENTENCE_CHARS + 1200
+    assert all(c.text == TEXT[c.char_start:c.char_end] for c in found.first)
+    assert found.rest == passages
+
+
+def test_the_second_model_is_off_only_where_code_confirms():
+    assert Settings().has_second_model
+    assert not Settings(evidence_reading="checked").has_second_model
+    assert Settings(evidence_reading="checked", second_model=True).has_second_model
+    assert not Settings(second_model=False).has_second_model
+    assert not {"second_model", "evidence_reading"} & input_settings(Settings()).keys()  # existing hashes stay
+
+
+@pytest.mark.usefixtures("pg")
+@pytest.mark.parametrize(("second", "calls"), [(None, ["ExtractionDraft"]), (True, ["ExtractionDraft", "VerifierOutput"])])
+async def test_a_run_asks_the_second_model_only_when_it_is_switched_on(fake_llm, second, calls):
+    from arp.extraction.verifier_agent import VerifierOutput
+
+    llm = fake_llm({"ExtractionDraft": [GOOD], "VerifierOutput": [VerifierOutput(agrees=True, confidence=0.8, notes="ok")]})
+    rows, _, _ = await extract_one_field(
+        "Acme", SCOPE1, documents=[DOC], documents_by_id={DOC.doc_id: DOC}, llm=llm, verifier_llm=llm,
+        settings=Settings(evidence_reading="checked", second_model=second, hybrid_retrieval_enabled=False),
+        fuzzy_threshold=0.9, confidence_review_threshold=0.6, planned_periods=["2025-12-31"])
+    assert llm.calls == calls
+    assert (rows[0].value, rows[0].grounded, rows[0].verifier_confidence) == (1200, True, 0.8 if second else None)

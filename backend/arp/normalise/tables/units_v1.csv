@@ -193,3 +193,16 @@ passenger kilometres,pkm,1,passenger_distance,0
 tonne-km,tkm,1,freight_distance,0
 tonne-kilometres,tkm,1,freight_distance,0
 tonne kilometres,tkm,1,freight_distance,0
+INR,INR,1,currency,0
+₹,INR,1,currency,0
+Indian rupees,INR,1,currency,0
+Rs,INR,1,currency,1
+Rs.,INR,1,currency,1
+rupees,INR,1,currency,1
+euro,EUR,1,currency,0
+euros,EUR,1,currency,0
+kilolitre,m3,1,volume,0
+kilolitres,m3,1,volume,0
+kiloliter,m3,1,volume,0
+kiloliters,m3,1,volume,0
+kl,m3,1,volume,0

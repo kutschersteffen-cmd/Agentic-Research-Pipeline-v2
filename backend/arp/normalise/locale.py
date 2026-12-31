@@ -16,7 +16,8 @@ MIN_HITS = 5
 _SPACES = " \u00a0\u202f\u2009"
 _JUNK = re.compile(rf"[^\d.,\-−'{_SPACES}]")
 _SEP = re.compile(rf"['{_SPACES}]")
-_GROUPED = {",": re.compile(r"\d{1,3}(,\d{3})+"), ".": re.compile(r"\d{1,3}(\.\d{3})+")}
+_GROUPED = {",": re.compile(r"\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3}"),  # "1,234,567" and the Indian "12,34,567"
+            ".": re.compile(r"\d{1,3}(\.\d{3})+")}
 _WORD = re.compile(r"[^\W\d_]+")
 _NUMBER = re.compile(r"\d[\d.,]*\d")
 

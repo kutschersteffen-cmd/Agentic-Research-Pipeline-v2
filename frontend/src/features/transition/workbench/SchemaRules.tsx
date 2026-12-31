@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { flushSync } from "react-dom";
 import { isNoteOnly, LEVELS, ruleIdOf, schemaRules } from "../../../lib/fieldRules";
 import { randomId } from "../../../lib/randomId";
 import type { DataPointSchema, FieldDefinition, RuleSuggestion, SchemaOverviewRow } from "../../../types";
@@ -75,7 +76,7 @@ export function SchemaRules({ stored, row, areas }: { stored: DataPointSchema; r
     const saved = await store(next, said);
     if (!saved) return false;
     setDeleted(before ? { before, after: JSON.stringify(saved.fields) } : null);
-    show("read");
+    flushSync(() => show("read")); // closed before the way back to the release, which would ask whether to discard an open form
     return true;
   };
   const checked = checkForm(form, offered, old);
