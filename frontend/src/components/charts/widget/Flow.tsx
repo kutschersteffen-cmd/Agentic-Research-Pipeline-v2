@@ -27,11 +27,12 @@ const sharePct = (part: number, whole: number) => {
   return pct > 0 && pct < 1 ? "<1 %" : `${Math.round(pct)} %`;
 };
 
-const BAR = 10, LINE = 16, GAP = 6, BETWEEN = 6, MIN = 2;
+export const BAR = 10, LINE = 16;
+const GAP = 6, BETWEEN = 6, MIN = 2;
 type Node = { id: string; parts: number[]; x: number; y: number; h: number; color: string; strong: string[]; soft: string[]; tip: string; label: string; side: boolean; anchor: number };
 
 /** The text in as many lines as it needs; a word wider than the line is broken. */
-function wrap(text: string, max: number): string[] {
+export function wrap(text: string, max: number): string[] {
   const out: string[] = [];
   let line = "";
   for (let word of text.split(/\s+/).filter(Boolean)) {
@@ -49,7 +50,7 @@ function wrap(text: string, max: number): string[] {
   return out.length ? out : [""];
 }
 const labelHeight = (n: Pick<Node, "strong" | "soft">) => (n.strong.length + n.soft.length) * LINE + 2;
-const link = (x0: number, y0: number, x1: number, y1: number, h: number) => { const m = (x0 + x1) / 2; return `M${x0},${y0}C${m},${y0} ${m},${y1} ${x1},${y1}V${y1 + h}C${m},${y1 + h} ${m},${y0 + h} ${x0},${y0 + h}Z`; };
+export const link = (x0: number, y0: number, x1: number, y1: number, h: number) => { const m = (x0 + x1) / 2; return `M${x0},${y0}C${m},${y0} ${m},${y1} ${x1},${y1}V${y1 + h}C${m},${y1 + h} ${m},${y0 + h} ${x0},${y0 + h}Z`; };
 
 /** The places of the bars. Below 480 px the company is a heading over its businesses, so two columns are enough. */
 function layout(width: number, company: string, list: FlowBusiness[]) {
