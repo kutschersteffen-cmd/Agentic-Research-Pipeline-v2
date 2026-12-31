@@ -25,7 +25,9 @@ from arp.transition_data.rule_book import sign_rule_book
 
 # After the rule-book mirror come the schemas built in code, in the order of `EXTRACTION_KINDS` (spec schema-per-extraction).
 BUILT_IN_CODE = ["sch_proxy_governance_facts", "sch_risk_factors_v1", "sch_climate_core_v1", "simulated_esg", "sch_involvement_activities",
-                 "sch_company_reading", "sch_company_link_type", "sch_ballot_questions"]
+                 "sch_company_reading", "sch_company_link_type", "sch_ballot_questions", "sch_transition_research", "sch_news_topic_tags",
+                 "sch_news_controversy", "sch_news_relevance",
+                 "sch_transition_capex_v1"]  # last: the seeded schema of the capex metric, filled by `build_capex_schema`
 IDS = [*PRESETS, RULEBOOK_SCHEMA_ID, *BUILT_IN_CODE]
 REPO_DATA = Path(__file__).resolve().parents[1] / "arp" / "transition_data" / "data" / "barrier"
 READ_ONLY = "The rule book schema is read-only; change rule_book.json and sign it."
@@ -225,7 +227,7 @@ def test_the_demo_pack_import_installs_the_builtins(monkeypatch, tmp_path, capsy
     demo_pack, ran = _demo_pack(monkeypatch, tmp_path, ok)
     assert demo_pack.import_pack(Settings(anthropic_api_key="unused", postgres_dsn="postgresql://x/y"), tmp_path / "pack.tgz") == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[-1] == "ok builtins: 26 schemas" and out[-2].startswith("ok companies")
+    assert out[-1] == "ok builtins: 31 schemas" and out[-2].startswith("ok companies")
     assert ["python", "-m", "arp", "extract", "presets", "install-builtins"] in ran
 
 
@@ -236,3 +238,16 @@ def test_a_failing_builtins_step_fails_the_import(monkeypatch, tmp_path, capsys)
     demo_pack, _ = _demo_pack(monkeypatch, tmp_path, bad)
     assert demo_pack.import_pack(Settings(anthropic_api_key="unused", postgres_dsn="postgresql://x/y"), tmp_path / "pack.tgz") == 1
     assert capsys.readouterr().out.splitlines()[-1] == "FAIL builtins: the last line"
+
+
+def test_the_seeded_capex_schema_gets_its_filled_keys_as_version_two(pg, registry):
+    from arp.db.semantic_seed import capex_schema_statements
+
+    with transaction(pg) as s:
+        for statement in capex_schema_statements():
+            s.execute(statement)
+    result = _install()
+    assert result.exit_code == 0, result.output
+    assert "sch_transition_capex_v1 v2 released" in _lines(result)
+    assert [f.version for f in registry.latest_released("sch_transition_capex_v1").fields] == [2, 2]
+    assert registry.get("sch_transition_capex_v1", 1).fields[0].version == 1  # the seeded version is kept
