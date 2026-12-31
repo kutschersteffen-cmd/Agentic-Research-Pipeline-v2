@@ -166,6 +166,7 @@ include = ["arp*"]
 "arp.holdings" = ["mappings/*.json"]
 "arp.transition_data" = ["data/*.json", "data/*.yaml", "data/*/*.json"]
 "arp.presets" = ["data/*.json"]
+"arp.schemas" = ["data/*.json"]
 "arp.reporting" = ["style/*.json", "style/mark.png", "style/*.md", "style/templates/*.j2", "style/fonts/*/*.ttf", "style/fonts/*/*.txt", "vendor/elkjs/*"]
 
 [tool.pytest.ini_options]

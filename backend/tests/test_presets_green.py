@@ -11,6 +11,7 @@ from arp.presets.green import GREEN_TABLE, build_green_schema, load_green_catego
 from arp.presets.registry import PRESETS, install_preset
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import FieldStatus
+from arp.schemas.template_fill import filled
 from tests.test_checks_plausibility import _field, _run
 from tests.test_extraction_pipeline import _UNSETTLED, _FixedDocSource, _settings
 
@@ -30,7 +31,7 @@ def test_green_categories_table():
 
 def test_schema_generated_from_table():
     schema = build_green_schema()
-    assert schema.schema_id == "sch_green_lowcarbon" and PRESETS["sch_green_lowcarbon"] is build_green_schema
+    assert schema.schema_id == "sch_green_lowcarbon" and PRESETS["sch_green_lowcarbon"]().fields == filled(build_green_schema()).fields
     by_id = {f.field_id: f for f in schema.fields}
     expected = []
     for m in METRICS:

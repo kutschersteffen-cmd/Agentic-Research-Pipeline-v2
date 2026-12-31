@@ -1,4 +1,5 @@
 from arp.presets.registry import PRESETS
+from arp.schemas.template_fill import filled
 from arp.transition_data.presets.delivery_kpis import (
     FIELD_PREFIXES,
     SCHEMA_ID,
@@ -19,7 +20,7 @@ def test_ac186_delivery_kpi_preset():
     for f, codes in zip(s.fields, CODES, strict=True):
         assert (f.high_risk, f.unit, f.check_config.min_value, f.check_config.max_value) == (True, "%", 0, 100)
         assert f.applicability_rules.sector_codes == codes == list(FIELD_PREFIXES[f.field_id])
-    assert PRESETS[SCHEMA_ID]().fields == s.fields
+    assert PRESETS[SCHEMA_ID]().fields == filled(s).fields
 
 
 def test_instructions_exclude_targets():
