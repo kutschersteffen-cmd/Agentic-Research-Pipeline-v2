@@ -1068,12 +1068,11 @@ describe("Companies and Search & Results", () => {
       await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/companies`).map((c) => c.body)).toEqual([{ ...CHOSEN, passages: 6 }, { ...CHOSEN, passages: 6, search_words: false, can_find: [] }]));
     });
     it("keeps a choice made after the save was answered and before the page read again", async () => {
-      answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
+      answers[`GET ${T}/run`] = null; answers[`GET ${T}/companies`] = six();
       let hold = false;
       let reread: (() => void) | null = null;
-      let fresh = six();
-      answers[`PUT ${T}/companies`] = (body: { passages: number }) => { hold = true; return (fresh = six({ scope: { ...CHOSEN, ...body } })); };
-      answers[`GET ${T}/companies`] = () => hold ? new Promise((done) => { reread = () => done(fresh); }) : fresh;
+      answers[`PUT ${T}/companies`] = (body: { passages: number }) => { hold = true; return six({ scope: { ...CHOSEN, ...body } }); };
+      answers[`GET ${T}`] = () => hold ? new Promise((done) => { reread = () => done(approved()); }) : approved(); // a save reads the theme again, not the list it was answered with
       open("#/rdLab/search/t1/1/search");
       fireEvent.click(within(await screen.findByRole("group", { name: "Read per report" })).getByRole("button", { name: "6 passages" }));
       await sent(`PUT ${T}/companies`);

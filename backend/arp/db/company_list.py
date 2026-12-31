@@ -115,14 +115,14 @@ def metrics_of(points: list[Point], filing: Filing | None) -> Metrics:
         top_segment=top_segment(points, split_revenue(points)))
 
 
-def strata_points(session: Session, company_ids: list[UUID]) -> dict[UUID, list[Point]]:
-    """The current revenue, capex and R&D facts (totals and breakdowns) of each company."""
+def strata_points(session: Session, company_ids: list[UUID], metrics: tuple[str, ...] = HEAD_METRICS) -> dict[UUID, list[Point]]:
+    """The current revenue, capex and R&D facts (totals and breakdowns) of each company, or of the `metrics` named."""
     f, o = m.CompanyFact, m.FieldObservation
     rows = session.execute(
         select(f.company_id, f.field_id, f.period_end, f.basis, f.value, o.unit)
         .join(o, o.id == f.observation_id)
         .where(f.company_id.in_(company_ids), f.valid_to.is_(None),
-               or_(*(f.field_id.like(p, escape="\\") for k in HEAD_METRICS for p in figure_like(k)))))
+               or_(*(f.field_id.like(p, escape="\\") for k in metrics for p in figure_like(k)))))
     out: dict[UUID, list[Point]] = defaultdict(list)
     for company_id, *point in rows:
         out[company_id].append(Point(*point))
