@@ -62747,6 +62747,11 @@
       "title": "List",
       "type": "array"
      },
+     "open": {
+      "default": 0,
+      "title": "Open",
+      "type": "integer"
+     },
      "simulated": {
       "title": "Simulated",
       "type": "boolean"

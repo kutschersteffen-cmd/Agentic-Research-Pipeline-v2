@@ -99,6 +99,20 @@ describe("the overview", () => {
   });
 });
 
+describe("the results without companies", () => {
+  it("AC-43, AC-44 of nine-medium-ux-findings: both lists say the project has no companies and link to Setup", async () => {
+    for (const address of ["results", "results?past=1"]) {
+      open(address, { [`GET ${P}`]: { ...PROJECT, universe: [] } });
+      expect(await screen.findByText("This project has no companies yet.")).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Open Setup" }).getAttribute("href")).toBe("#/argus/projects/proxy-usa/setup");
+      expect(screen.queryByText(/No meeting of this project/)).toBeNull();
+      cleanup();
+    }
+    open("results", { [`GET ${P}/meetings`]: { meetings: [] } });
+    expect(await screen.findByText("No meeting of this project's companies in the next 90 days.")).toBeTruthy();
+  });
+});
+
 describe("a meeting", () => {
   it("AC-57, AC-94: a provider's word only where one was received", async () => {
     const withhold = line(1, "Ratify the auditor", "against", { providers: { Adviser: "withhold" } });

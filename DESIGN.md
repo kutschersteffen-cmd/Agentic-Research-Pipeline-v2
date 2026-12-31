@@ -538,6 +538,7 @@ They come from `components/ui`; a new screen never builds its own.
 - **A decided row** (Inbox, from 1101px): it keeps its place for 6 seconds with the decision and `Undo`, not counted down while the pointer or the focus is on it, then it folds away, and with it a time heading that has no row left. An Undo that failed stays with its reason. Only one Undo shows at a time; where the panel lies over the list, the panel has it.
 - **New rows in a list a person works through** (Inbox): they wait behind a button, `Show 2 new tasks`, so that no row moves under the finger. In an empty list they show at once.
 - **Phone bar:** 759px and less, a 56px bar at the bottom with 44 × 44px buttons: Home, Inbox, Agent ARP, Menu (every other area, Panel, which has the chat beside the page, and the theme), then Account and Workspace pane (where the area has one). On an area's page a Back link over the page bar leads to its pane.
+- **Browser tab:** `<page> · <workspace> · ARP`, the page being the heading (`h1`) of the screen and the workspace one of the five in the rail; the workspace is left out where it is the page itself, on a page that belongs to none (Portfolios, Companies, Inbox, Agent ARP, Home) and on a page of one company (`RWE AG · ARP`). While the page loads, the tab names the workspace. An address no page has opens "Page not found" with `Open Home`.
 - **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line at the left and the buttons at the right.
 
 ### Which component for what

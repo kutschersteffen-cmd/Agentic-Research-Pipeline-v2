@@ -40,7 +40,7 @@ def test_opening_arp_lands_on_the_landing_page(page):
     assert page.locator("nav.wb-rail").count() == 0
     page.locator("a.landing-open").click()  # the landing's main way in (spec linear-a-brand)
     # The app sets the tab title in an effect after it mounts, so wait for it rather than for the network.
-    page.wait_for_function("document.title === 'Start · ARP'", timeout=10_000)
+    page.wait_for_function("document.title === 'Home · ARP'", timeout=10_000)
     # Every app page has the rail (spec research-workbench).
     assert page.locator("nav.wb-rail").count() == 1
     assert page.console_errors == []
@@ -56,7 +56,7 @@ def test_start_page_signs_in_and_loads_without_errors(page):
     page.goto(URL + "/#/home")
     page.wait_for_load_state("networkidle")
 
-    assert page.title() == "Start · ARP"
+    assert page.title() == "Home · ARP"
     from_more(page, "button", "Account")
     assert page.get_by_text("Signed in as dev (approver)").is_visible()  # /api/me answered; the account popover is on the rail
     assert page.console_errors == []

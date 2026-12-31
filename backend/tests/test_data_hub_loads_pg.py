@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 
 import pytest
 
 from arp.db.source_loads import LoadRecord, record_load
+from arp.domains.data_hub.states.feeds import SIMULATED, _status
+from arp.domains.data_hub.states.views import HubLoad
 from arp.schemas.portfolio import DataPointObservation
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.data_hub_helpers import APPROVER, NEW, OLD, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin
@@ -19,6 +22,20 @@ MASTER_HEADER = "issuer_id,issuer_name,isin\n"
 def hub(pg):
     with data_hub(pg) as hub:
         yield hub
+
+
+def _made_up(status: str, source_id: str = SIMULATED) -> HubLoad:
+    return HubLoad(load_id="l", state_id=None, feed="esg", source_id=source_id, name="n", as_of=None, file_name=None, rows=0, status=status, loaded_by=None, loaded_at="2026-12-01T00:00:00")  # type: ignore[arg-type]
+
+
+def test_a_feed_with_only_simulated_loads_says_how_many():  # spec nine-medium-ux-findings, AC-45 to AC-47
+    today = date(2026, 12, 31)
+    status = lambda *loads: _status("esg", None, None, list(loads), today)  # noqa: E731
+    assert status(_made_up("in_use"), _made_up("earlier"), _made_up("earlier")) == ("empty", "3 simulated loads, no file loaded yet")
+    assert status(_made_up("earlier")) == ("empty", "1 simulated load, no file loaded yet")
+    assert status() == ("empty", "Not loaded yet")
+    assert status(_made_up("earlier", "default")) == ("empty", "Not loaded yet")  # a real file is not a simulated load
+    assert status(_made_up("waiting"), _made_up("earlier")) == ("waiting", "Waits for release")
 
 
 def test_a_file_for_two_portfolios_counts_only_in_the_new_state(hub):
@@ -184,9 +201,9 @@ def test_a_recorded_esg_load_is_in_use_once_a_company_has_a_value(hub):
         loads = {(load["name"], load["as_of"]) for load in hub.get("/loads", feed="esg")["loads"] if load["status"] == "in_use"}
         return feed["in_use_as_of"], feed["status_text"], loads
 
-    assert shown() == (None, "Not loaded yet", set())
+    assert shown() == (None, "2 simulated loads, no file loaded yet", set())
     store.append_observation(DataPointObservation(company_id="c_sap", field_id="climate_scope1_tco2e", field_name="Scope 1", value=3, period=OLD[:7], source="simulated"))
-    assert shown() == (None, "Not loaded yet", set())  # made-up values are no data
+    assert shown() == (None, "2 simulated loads, no file loaded yet", set())  # made-up values are no data
     store.append_observation(DataPointObservation(company_id="c_sap", field_id="climate_scope1_tco2e", field_name="Scope 1", value=3, period=OLD[:7], source="internal_api"))
     in_use, _, loads = shown()
     assert (in_use, loads) == (OLD, {("ESG data", OLD)})
