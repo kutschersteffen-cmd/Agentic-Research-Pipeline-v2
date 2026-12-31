@@ -511,6 +511,7 @@ They come from `components/ui`; a new screen never builds its own.
 - **Switch** (`ui/Switch`): 32 × 18px with a white knob, button blue when on. **Slider** (`Slider`): a 4px track, filled in button blue up to a white 14px knob.
 - **Search over a list:** the search icon at the left and the number of rows it finds at the right, both inside the edge of the field (`.wb-find`).
 - **Questions:** before work is lost, ask with `useConfirm` or `useLeaveQuestion`, never with `window.confirm`.
+- **Typed text is never lost without a question.** Every form asks "Discard your changes?" ("What you typed here is lost.", `Keep editing`, `Discard`) when a person goes to another address, Back or a reload while a text or number field differs from how the form opened. Choices, ticks and dates do not count, text that the app put in counts once the person changes it, and Cancel or a saved form never asks. `DeskForm` does this by itself; other forms use `useLeaveQuestion(unsaved, drop, staysOn, { typed: true })`.
 
 ### Keys, folds, empty pages
 - **Key** (`kbd`): 20px high, 5px corners, 12px Geist on `--arp-hover`, no edge.

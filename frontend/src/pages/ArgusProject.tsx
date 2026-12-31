@@ -15,6 +15,7 @@ import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
 import { PHONE_TABS, PROJECT_IDS, PROJECT_TABS, projectApi, projectHref, projectKeys, projectQuery, projectsQuery } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
+import { useLeaveQuestion } from "../lib/useLeaveQuestion";
 import type { Project } from "../types";
 import { ArgusReview } from "./ArgusReview";
 import { ArgusProjectCalibration } from "./ArgusProjectCalibration";
@@ -66,9 +67,11 @@ function ProjectPage({ project, tab, page, company, search }: { project: Project
 function NewProject() {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
+  const { question, release } = useLeaveQuestion(name.trim() !== "", () => {}, undefined, { typed: true });
   const create = useMutation({
     mutationFn: () => projectApi.create(name.trim()),
     onSuccess: (p) => {
+      release();
       queryClient.setQueryData(projectKeys.one(p.project_id), p);
       void queryClient.invalidateQueries({ queryKey: projectKeys.all, exact: true });
       window.location.hash = projectHref(p.project_id);
@@ -77,6 +80,7 @@ function NewProject() {
   return (
     <section className="scr aprj" aria-label="New project">
       <ScreenHead title="New project" />
+      {question}
       <form className="aprj-new" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !create.isPending) create.mutate(); }}>
         <label className="field-label">
           Name

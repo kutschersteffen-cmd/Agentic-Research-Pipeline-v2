@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
@@ -7,10 +7,12 @@ import { today } from "../../data_hub/companies/stewardshipPage";
 import { FindCompany } from "./AddCompany";
 import { Choice } from "./Choice";
 import { groupOf, GROUPS, type Group } from "./contacts";
-import { Field } from "./DeskForm";
+import { AsksItself, ChooseAnother, Field, LoseWork } from "./DeskForm";
 import { Frame } from "./DeskPage";
 import { MeetingForm, NO_TEXTS } from "./MeetingForm";
 import { ContactNotes } from "./ContactNotes";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
+import { useTypedWork } from "../../../lib/useTypedWork";
 
 export type Company = { id: string; name: string };
 
@@ -23,19 +25,28 @@ function Log({ start, day, engagementId, kind, stored, onStored }: Props) {
   const [notes, setNotes] = useState(""); // both texts outlive another company or kind, what is read from them does not
   const [texts, setTexts] = useState(NO_TEXTS);
   const shared = { company, date, onStored };
+  const root = useRef<HTMLDivElement>(null);
+  const { typed, typedIn } = useTypedWork(root);
+  const { ask, question, release, hold } = useLeaveQuestion(typed && !stored, () => {}, undefined, { typed: true, query: true });
+  const lose = (then: () => void) => (typedIn("form") ? ask(then) : then()); // the notes outlive another company or kind, the fields read from them do not
   return (
-    <div className="dk-add">
+    <AsksItself.Provider value={{ release, hold }}>
+    <LoseWork.Provider value={lose}>
+    <div ref={root} className="dk-add">
       {!stored && ( // what was stored takes their place
         <>
           <div className="dk-row"><span>Company</span>{company
-            ? <p className="dk-picked"><b>{company.name}</b><button type="button" className="link-button" onClick={() => setCompany(null)}>Choose another</button></p>
+            ? <p className="dk-picked"><b>{company.name}</b><ChooseAnother onChoose={() => setCompany(null)} /></p>
             : <FindCompany onPick={setCompany} />}</div>
-          <Choice label="Kind" options={GROUPS} value={group} onChange={setGroup} />
+          <Choice label="Kind" options={GROUPS} value={group} onChange={(g) => lose(() => setGroup(g))} />
           <Field label="Date"><input type="date" required max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         </>
       )}
       {group === "shareholder" ? <MeetingForm key={company?.id} {...shared} texts={texts} setTexts={setTexts} /> : <ContactNotes key={`${company?.id} ${group}`} {...shared} notes={notes} setNotes={setNotes} group={group} engagementId={engagementId} startKind={kind} stored={stored} />}
     </div>
+    {question}
+    </LoseWork.Provider>
+    </AsksItself.Provider>
   );
 }
 

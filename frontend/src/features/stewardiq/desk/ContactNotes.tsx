@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
@@ -11,7 +11,7 @@ import { NewestVersion } from "../case_studies/NewestVersion";
 import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
 import { countsText, KINDS_OF, logPath, stepAfter, withDay, type Group, type Kind } from "./contacts";
-import { Field } from "./DeskForm";
+import { AsksItself, Field } from "./DeskForm";
 import { useStart } from "./engagementApi";
 import { THEME_IDS, yearOf, type ThemeId } from "./engagementList";
 import { engagementPath } from "./engagements";
@@ -49,6 +49,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
   const done = tick?.engagement === form.engagement ? tick.done : wasDue(planned, date);
   const step = stepAfter(engagement?.step ?? FIRST_STEP, kind, answered, !!form.promise.trim());
   const start = useStart();
+  const asking = useContext(AsksItself);
   const [startedId, setStartedId] = useState<string | null>(null); // so that a second try does not start another one
   const save = useStore(async () => {
     let id = form.engagement || startedId;
@@ -104,7 +105,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
       <div className="dk-actions">
         <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
-        <a className="wg-button" href="#/stewardiq">Cancel</a>
+        <a className="wg-button" href="#/stewardiq" onClick={asking?.release}>Cancel</a>
       </div>
     </form>
   );

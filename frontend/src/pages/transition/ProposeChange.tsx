@@ -10,6 +10,7 @@ import { RatingMark, StatusMark } from "./marks";
 import { ResearchPane } from "./ResearchPane";
 import { Icon } from "../../components/Icon";
 import { apiMessage } from "../../lib/apiError";
+import { useLeaveQuestion } from "../../lib/useLeaveQuestion";
 
 const KEYS = { matrix: ["transition", "matrix"], pathways: ["transition", "pathways"] } as const;
 
@@ -95,9 +96,12 @@ function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: str
   const [rationale, setRationale] = useState(start.rationale ?? "");
   const [error, setError] = useState("");
   const canRatify = useCanRatify();
+  const changed = rating !== ((start.rating as Rating) ?? cell.rating) || confidence !== (start.confidence ?? "medium") || evidence !== (start.evidence ?? "") || rationale !== (start.rationale ?? "");
+  const { question } = useLeaveQuestion(changed, () => {}, undefined, { typed: true });
   const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(apiMessage(e))); };
   return (
     <section className="card ti-card" aria-labelledby="ti-assess">
+      {question}
       <h2 id="ti-assess">Analyst assessment</h2>
       <fieldset className="ti-ratings">
         <legend>Feasibility rating</legend>
@@ -197,11 +201,13 @@ function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
   const [capex, setCapex] = useState(String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct));
   const [error, setError] = useState("");
   const canRatify = useCanRatify();
+  const { question } = useLeaveQuestion(capex !== String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct), () => {}, undefined, { typed: true });
   useEffect(() => setError(""), [p]);
   const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(apiMessage(e))); };
   const n = Number(capex);
   return (
     <section className="card ti-card" aria-labelledby="ti-bench">
+      {question}
       <h2 id="ti-bench">Benchmark editor</h2>
       <label>Low-carbon capex benchmark (%){" "}<input inputMode="decimal" value={capex} onChange={(e) => setCapex(e.target.value)} className="ti-num" /></label>
       <div className="toolbar">

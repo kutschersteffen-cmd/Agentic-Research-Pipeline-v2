@@ -1,12 +1,13 @@
 // Argus projects, slice 3 (spec argus-projects): the list pane group, the overview, results, settings, and the project's Runs and Review.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
 import { SETUP, STANDARD } from "./projectSetup";
 import { ArgusMeridianLeftPane } from "../src/components/argus_workbench/ArgusMeridianLeftPane";
 import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import { setMe } from "../src/lib/auth";
+import { canLeave, setLeaveGuard } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
 import { deviates, isProjectRun, withSetting } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
@@ -14,6 +15,7 @@ import { ProjectOverview } from "../src/features/argus/projects/ProjectOverview"
 import { ArgusReview } from "../src/pages/ArgusReview";
 import type { ArgusProfileOverrides, ArgusProfileSettings, Project, ProjectResults, ProjectSummary, ReviewItem } from "../src/types";
 
+const leave = () => { let ok = true; act(() => { ok = canLeave(); }); return ok; };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
 const SUMMARIES: ProjectSummary[] = [
@@ -150,6 +152,18 @@ describe("a new project", () => {
     fireEvent.click(create);
     await waitFor(() => expect(window.location.hash).toBe("#/argus/projects/water-risk"));
     expect(w.calls.filter((c) => c.method === "POST")).toEqual([{ method: "POST", path: "/api/argus/projects", body: { name: "Water risk" } }]);
+  });
+  it("asks before the typed name is lost, and not after Create project", async () => {
+    open(world());
+    expect(leave()).toBe(true);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Water" } });
+    expect(leave()).toBe(false);
+    expect(screen.getByText("What you typed here is lost.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/projects/water-risk"));
+    expect(leave()).toBe(true);
+    setLeaveGuard(null);
   });
   it("says when the name is taken, and stays on the form", async () => {
     open(world());

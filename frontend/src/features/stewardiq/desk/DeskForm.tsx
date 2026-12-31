@@ -1,20 +1,52 @@
-import { cloneElement, useId, type ReactElement, type ReactNode } from "react";
+import { cloneElement, createContext, useContext, useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
 import { detailOf } from "../../../lib/board";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
+import { useTypedWork } from "../../../lib/useTypedWork";
 
-type Props = { title: string; save?: string; onSave: () => void; onCancel: () => void; pending: boolean; error: unknown; children: ReactNode };
+/** `refused`: the save was refused with a message that the page shows itself, so the text is still unsaved. */
+type Props = { title: string; save?: string; refused?: boolean; onSave: () => void; onCancel: () => void; pending: boolean; error: unknown; children: ReactNode };
 
-/** A form in the place of the page's content: the labels stand left of their fields, the browser asks for what is missing. */
-export function DeskForm({ title, save, onSave, onCancel, pending, error, children }: Props) {
+/** Runs a step that would lose what the person typed in the form around it, after the question. */
+export const LoseWork = createContext<((then: () => void) => void) | null>(null);
+
+/** A page that holds its own question (Log contact): the forms inside it do not ask a second time, and hand it their Cancel and their save. */
+export const AsksItself = createContext<{ release: () => void; hold: () => void } | null>(null);
+
+/** The button of a form that swaps the company for another one; it asks first when text would be lost. */
+export function ChooseAnother({ onChoose }: { onChoose: () => void }) {
+  const lose = useContext(LoseWork);
+  return <button type="button" className="link-button" onClick={() => (lose ? lose(onChoose) : onChoose())}>Choose another</button>;
+}
+
+/** A form in the place of the page's content: the labels stand left of their fields, the browser asks for what is missing. Leaving it by
+ * another address asks first once a text or number field differs from how the form opened; Cancel and a saved form do not ask. */
+export function DeskForm({ title, save, refused, onSave, onCancel, pending, error, children }: Props) {
+  const form = useRef<HTMLFormElement>(null);
+  const { typed, typedIn } = useTypedWork(form);
+  const outer = useContext(AsksItself);
+  const mine = useLeaveQuestion(typed && !outer, () => {}, undefined, { typed: true });
+  const { release, hold } = outer ?? mine;
+  const sending = useRef(false);
+  useEffect(() => {
+    if (pending) { sending.current = true; return; }
+    if (!sending.current) return;
+    sending.current = false;
+    if (error || refused) hold(); // a refused save keeps the text, so leaving asks again
+    else release(); // an answered save that went on: the move that follows it needs no question
+  }, [pending, error, refused, hold, release]);
   return (
-    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
-      <h2>{title}</h2>
-      {children}
-      {error ? <p className="error-text" role="alert">{detailOf(error)}</p> : null}
-      <div className="dk-actions">
-        {save && <button type="submit" className="btn-primary" disabled={pending} aria-busy={pending}>{save}</button>}
-        <button type="button" className="wg-button" onClick={onCancel}>Cancel</button>
-      </div>
-    </form>
+    <LoseWork.Provider value={(then) => (typedIn("form") ? mine.ask(then) : then())}>
+      <form ref={form} className="dk-add" onChange={hold} onSubmit={(e) => { e.preventDefault(); onSave(); }}>
+        <h2>{title}</h2>
+        {children}
+        {error ? <p className="error-text" role="alert">{detailOf(error)}</p> : null}
+        <div className="dk-actions">
+          {save && <button type="submit" className="btn-primary" disabled={pending} aria-busy={pending}>{save}</button>}
+          <button type="button" className="wg-button" onClick={() => { release(); onCancel(); }}>Cancel</button>
+        </div>
+      </form>
+      {mine.question}
+    </LoseWork.Provider>
   );
 }
 

@@ -8,7 +8,7 @@ import type { S } from "../../../types";
 import { FindCompany } from "./AddCompany";
 import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
-import { DeskForm, Field } from "./DeskForm";
+import { ChooseAnother, DeskForm, Field } from "./DeskForm";
 import { useStart } from "./engagementApi";
 import { THEMES, themesText, yearOf, type ThemeId } from "./engagementList";
 import { AlreadyOpen, engagementPath } from "./engagements";
@@ -52,9 +52,9 @@ function StartForm({ company, theme: asked, onChooseAnother }: { company: Compan
   const what = purpose === "change" ? { goal: form.goal, measured_by: form.measured_by, until: form.until } : { question: form.question };
   const cancel = () => void navigate("/engagements");
   return (
-    <DeskForm title="New engagement" save="Start" pending={start.isPending} error={start.error instanceof AlreadyOpen ? null : start.error} onCancel={cancel}
+    <DeskForm title="New engagement" save="Start" pending={start.isPending} error={start.error instanceof AlreadyOpen ? null : start.error} refused={start.error instanceof AlreadyOpen} onCancel={cancel}
       onSave={() => start.mutate({ company_uuid: company.id, purpose, theme_id: theme, lead, ...what }, { onSuccess: (id) => void navigate(engagementPath(id).slice(1)) })}>
-      <div className="dk-row"><span>Company</span><p className="dk-picked"><b>{company.name}</b><button type="button" className="link-button" onClick={onChooseAnother}>Choose another</button></p></div>
+      <div className="dk-row"><span>Company</span><p className="dk-picked"><b>{company.name}</b><ChooseAnother onChoose={onChooseAnother} /></p></div>
       <Choice label="Purpose" options={PURPOSES} notes={{ information: "Counted apart, without a goal and steps" }} value={purpose} onChange={setPurpose} />
       {purpose === "change" ? (
         <>

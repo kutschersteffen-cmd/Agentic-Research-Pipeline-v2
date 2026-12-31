@@ -11,6 +11,7 @@ import { errorDetail } from "../../lib/barrier";
 import { PanelShowContext, PanelShownContext, useContextSelection, type PanelSelection } from "../../lib/contextPanel";
 import { flowScope, runScope } from "../../lib/deskOrigin";
 import { problem } from "../../lib/deskRows";
+import { useLeaveQuestion } from "../../lib/useLeaveQuestion";
 import type { DeskQuestionScope, DeskScopeItem, DeskUpload } from "../../types";
 import "../../styles/rdLabDesk.css";
 import { Icon } from "../../components/Icon";
@@ -26,6 +27,8 @@ const company = (c: Named): Item => ({ kind: "company", ref: c.company_id });
  * the question, and every question stands on its own. The ask box stays put while the part below it changes. */
 export function ResearchDesk({ view }: { view: string | null }) {
   const [text, setText] = useState("");
+  const [typed, setTyped] = useState(false); // the box holds what a person typed, not an example or the question of an open chat
+  const { question: leaving, release } = useLeaveQuestion(typed && text.trim() !== "", () => {}, undefined, { typed: true });
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [unclear, setUnclear] = useState<Unclear | null>(null);
@@ -41,9 +44,9 @@ export function ResearchDesk({ view }: { view: string | null }) {
 
   useEffect(() => { setTrouble(null); setUnclear(null); setAttached(null); }, [view]);
   const asked = useQuery({ queryKey: ["desk-chat", chatId], queryFn: () => api.getDeskChat(chatId!), enabled: chatId !== null, retry: false }).data?.turns.at(-1)?.question;
-  useEffect(() => { setText(chatId === null ? "" : asked ?? ""); }, [chatId, asked]);
+  useEffect(() => { setTyped(false); setText(chatId === null ? "" : asked ?? ""); }, [chatId, asked]);
 
-  const reset = () => { setText(""); setTrouble(null); setUnclear(null); setAttached(null); };
+  const reset = () => { setTyped(false); setText(""); setTrouble(null); setUnclear(null); setAttached(null); };
 
   const start = async (question: string, scope: Item[], total: number | null) => {
     const own: Item[] = upload?.status === "ready" ? [{ kind: "upload", ref: String(upload.id) }] : [];
@@ -52,6 +55,8 @@ export function ResearchDesk({ view }: { view: string | null }) {
     await api.putDeskScope(id, [...scope, ...own]);
     await api.postDeskTurn(id, question, "quick");
     setAttached(null);
+    setTyped(false);
+    release(); // asking empties the box
     setReadsAll(total === null ? null : { chatId: id, total });
     window.location.hash = `#/argus/desk/${id}`;
   };
@@ -83,6 +88,7 @@ export function ResearchDesk({ view }: { view: string | null }) {
 
   return (
     <div className="page desk-page scr-page">
+      {leaving}
       <header className="scr-head page-bar"><h1>Research Desk</h1></header>
       <nav className="desk-nav" aria-label="Research Desk">
         {atStart && !panelShown && <button type="button" className="secondary" data-opens-panel="" aria-label="Steps and sources" onClick={() => showPanel()}><Icon name="Source" /><span className="desk-long">Steps and sources</span><span className="desk-short">Sources</span></button>}
@@ -98,8 +104,8 @@ export function ResearchDesk({ view }: { view: string | null }) {
         : attached !== null ? <Attached upload={upload} onRemove={() => setAttached(null)} />
         : view === "recent" ? <RecentQuestions />
         : chatId ? <DeskAnswer key={chatId} chatId={chatId} readsAll={String(readsAll?.chatId) === chatId ? readsAll!.total : null} />
-        : <><ToolRow text={origin?.error ?? origin?.banner} tone={origin?.error ? "act" : undefined} /><Start onPick={(question) => { setText(question); input.current?.focus(); }} /></>}
-      <AskBox text={text} onText={setText} canAsk={!busy && !origin?.loading && (attached === null || upload?.status === "ready")} onAsk={() => void ask(text.trim())} onFile={(f) => void attach(f)} input={input} />
+        : <><ToolRow text={origin?.error ?? origin?.banner} tone={origin?.error ? "act" : undefined} /><Start onPick={(question) => { setTyped(false); setText(question); input.current?.focus(); }} /></>}
+      <AskBox text={text} onText={(t) => { setTyped(true); setText(t); }} canAsk={!busy && !origin?.loading && (attached === null || upload?.status === "ready")} onAsk={() => void ask(text.trim())} onFile={(f) => void attach(f)} input={input} />
     </div>
   );
 }
