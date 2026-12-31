@@ -98,7 +98,7 @@ function overTime(histories: History[], sides: Side[]): Content {
       compared: true,
     },
     name: "Portfolio",
-    rows: lines.map((h) => ({ key: h.portfolio_id, label: h.name, positions: [], figures: NO_FIGURES, sides: [] })),
+    rows: lines.map((h) => ({ key: h.portfolio_id, label: h.name, positions: [], figures: NO_FIGURES, sides: [], held: [] })),
     columns: months.map((month) => ({ label: month, fileLabel: `${month} (tCO2e)`, figure: true, text: (row) => formatCount(at(row.key, month)), value: (row) => at(row.key, month) })),
     offer: { compared: lines.length, overTime: true },
     measures: ["financed_emissions"],

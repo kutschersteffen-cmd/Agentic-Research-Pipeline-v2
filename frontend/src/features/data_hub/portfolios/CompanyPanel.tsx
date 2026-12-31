@@ -30,7 +30,7 @@ export function CompanyPanel({ companyKey, sides, onExclude, onClose }: {
         </dl>
         <HeldIn position={position} />
         {/* the rules apply to the first portfolio only */}
-        {row.sides[0].holdings ? <button type="button" className="wg-button" onClick={onExclude}><Icon name="Exclude" />Exclude in simulation</button> : null}
+        {row.held[0] ? <button type="button" className="wg-button" onClick={onExclude}><Icon name="Exclude" />Exclude in simulation</button> : null}
         {position.company_id && <a className="button-link wg-button" href={`#/companies/${position.company_id}`}>Open company page</a>}
         {position.simulated && <p className="wg-note">ESG and climate values are simulated.</p>}
       </div>
