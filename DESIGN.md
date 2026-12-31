@@ -569,6 +569,7 @@ One role, one component. The right column is what a review sends back.
 - **Do** let wide tables scroll inside their fixed frame.
 - **Do** say it once: leave out a column no row has a value for, and a text the head or the line above already says. A thing has its name, link or button once per screen.
 - **Do** write everything on screen in English.
+- **Do** show a missing value as "—", never as 0 or "none", and say how many companies are behind a figure while others lack the fact ("of 10, 1 company", "1 of 3").
 
 ### Don't:
 - **Don't** add a top bar, a second navigation row or tabs that repeat the sidebar or the workspace pane.

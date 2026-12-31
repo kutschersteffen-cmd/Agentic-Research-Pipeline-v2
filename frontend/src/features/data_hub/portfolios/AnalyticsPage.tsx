@@ -25,6 +25,7 @@ import { ExclusionsView } from "./ExclusionsView";
 import { ExportPanel, type ExportChoice } from "./ExportPanel";
 import { simulate, totals, withScope3 } from "./figures";
 import { formatCount, formatIntensity, formatScore, formatShare, formatVolume } from "./format";
+import { esgNote, withCompanies } from "./gaps";
 import { ALL_HOLDINGS, type Holdings } from "./holdings";
 import { HoldingsView, holdingsInExport, holdingsShown, sendable } from "./HoldingsView";
 import { rememberPortfolio } from "./lastPortfolio";
@@ -142,6 +143,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
         <>
           {compare && !compared && <NoComparison id={compare} alone={portfolio.name} failed={second.isError} loading={second.isFetching} onRetry={() => void second.refetch()} />}
           {compared ? <ComparedFigures sides={sides} /> : <KeyFigures figures={keyFigures(portfolio)} />}
+          {(compared ? sides.map((side) => esgNote(side.positions, side.name)) : [esgNote(portfolio.positions)]).map((note) => note && <p key={note} className="muted">{note}</p>)}
           <ViewTabs shown={shown} />
           {view === "overview" && (
             <>
@@ -262,9 +264,9 @@ function keyFigures({ positions }: S["PortfolioPositions"]) {
   return [
     { label: "Volume", value: formatVolume(t.market_value_eur) },
     { label: "Holdings", value: formatCount(t.holdings) },
-    { label: "ESG score", value: formatScore(t.esg), unit: "of 10" },
-    { label: "WACI", value: formatIntensity(t.waci), unit: "tCO2e/EUR m" },
-    { label: "Financed emissions", value: formatCount(t.financed_emissions_tco2e), unit: "tCO2e" },
+    { label: "ESG score", value: formatScore(t.esg), unit: withCompanies("of 10", positions, "esg") },
+    { label: "WACI", value: formatIntensity(t.waci), unit: withCompanies("tCO2e/EUR m", positions, "intensity") },
+    { label: "Financed emissions", value: formatCount(t.financed_emissions_tco2e), unit: withCompanies("tCO2e", positions, "financed_12") },
     { label: "Emissions coverage", value: formatShare(t.coverage) },
   ].map((figure) => (figure.value === "–" ? { ...figure, unit: undefined } : figure));
 }

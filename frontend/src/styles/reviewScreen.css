@@ -124,6 +124,7 @@
   .rv-main { padding-inline: 16px; }
   .rv-line { min-height: 44px; } /* two lines: a long name with Undo wraps */
   .rv-line-done { padding-inline: 16px; }
+  .rv-line.rv-line-panel { padding-inline: 16px; } /* the Undo line in the phone panel has side space */
   .ag-pd-main table.plain-table.rv-grid td { white-space: normal; overflow-wrap: anywhere; }
   .ag-pd-main table.plain-table.rv-grid td.rv-num { overflow-wrap: break-word; } /* a number stays whole */
   .rv-tools .list-search { flex: 1 0 100%; }

@@ -16,8 +16,8 @@ const ROW = {
   issuer_ref: "iss_volt", company: "Volt Power AG", sector: "Power & Utilities", region: "European Union",
   walk_talk: { walk_pct: 40, talk_pct: 60 },
   capex: { actual_pct: 55, benchmark_pct: 95, gap_pp: -40, benchmark_status: "bundled" },
-  redlines: { breached: 1, flags: 2, barrier_rating: "M" },
-  abatement_on_l_or_m_tech_pct: 60,
+  redlines: { breached: 1, rules: 1, checked: 1, entered: false, flags: 2, barrier_rating: "M" },
+  abatement_on_l_or_m_tech_pct: 60, lever_count: 3,
   coverage: { pct: 70, presets: { transition_plan_indicators: { pct: 100, missing: [] }, sch_transition_capex: { pct: 20, missing: ["tc_capex_total"] } } },
 };
 let cell = { code: "PWR-T1", region: "European Union", rating: "H", status: "bundled", proposed: null as null | Record<string, unknown> };

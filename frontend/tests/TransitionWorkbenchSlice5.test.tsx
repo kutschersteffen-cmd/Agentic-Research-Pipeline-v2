@@ -33,7 +33,7 @@ const AUDIT = {
 const detail = (ref: string, company: string) => ({
   issuer_ref: ref, company, sector: "Power & Utilities", region: "European Union",
   walk_talk: { walk_pct: 40, talk_pct: 60 }, capex: { actual_pct: null, benchmark_pct: 95, gap_pp: null, benchmark_status: "bundled" },
-  redlines: { breached: 0, flags: 0, barrier_rating: null }, abatement_on_l_or_m_tech_pct: 60, coverage: { pct: 50, presets },
+  redlines: { breached: 0, rules: 1, checked: 1, entered: false, flags: 0, barrier_rating: null }, abatement_on_l_or_m_tech_pct: 60, lever_count: 3, coverage: { pct: 50, presets },
   walk_talk_indicators: AUDIT.indicators.map((i) => ({ id: i.id, identifier: null, category: i.category, classification: i.classification, question: `Question ${i.id}`, guideline: i.classification === "talk" ? "Counts only with a date." : "", answer: i.value })),
   capex_detail: { ry_pct: null, ry1_pct: null, benchmark: { low_carbon_capex_pct: 95, status: "bundled", proposed: null }, rd_tests: [], delivery_kpis: [] },
   redline_checks: [], internal_carbon_price: null, scenario_prices: [], barrier_exposure: [], levers: [],

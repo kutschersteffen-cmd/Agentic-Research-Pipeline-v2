@@ -365,6 +365,15 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   // The line keeps its room from the start, so the table does not move when it appears.
   const undoLine = <div className="rv-line">{lastLine(last, undoing, () => void undo())}</div>;
   if (project && list.isSuccess && open.length === 0) return <><div className="rv-line-done">{undoLine}</div><ReviewDone project={project} /></>;
+  if (runId && list.isError && list.error.message.startsWith("404: Run not found")) {
+    return (
+      <section className="rv" aria-label="Review">
+        <header className="page-bar"><h1>Review</h1></header>
+        <p role="status">This run does not exist. It may have been deleted.</p>
+        <p><a className="button-link" href="#/argus/runs">Open Run history</a></p>
+      </section>
+    );
+  }
   return (
     <section className="rv" aria-label="Review">
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}

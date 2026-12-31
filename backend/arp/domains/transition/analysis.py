@@ -49,6 +49,21 @@ def _sector_barriers(matrix: dict, sector: str | None) -> list[dict]:
     return out
 
 
+def _redline_status(values: dict, redline: dict) -> str:
+    fact = values.get(redline.get("fact"))
+    return "BREACHED" if fact is True else "PASS" if fact is False else "NO_DATA"
+
+
+def _redlines(inputs: dict, pathway: dict | None) -> dict:
+    """The sector's red lines: how many there are, how many have data, and how many are crossed (the analyst's number, else counted).
+    `entered`: an analyst gave the number, so the page may say "none crossed" without data behind the rules."""
+    values = inputs.get("indicators") or {}
+    statuses = [_redline_status(values, r) for r in (pathway or {}).get("redlines") or []]
+    entered = inputs.get("redlines_breached")
+    return {"breached": entered if entered is not None else statuses.count("BREACHED"), "rules": len(statuses),
+            "checked": len(statuses) - statuses.count("NO_DATA"), "entered": entered is not None}
+
+
 def _walk_talk(inputs: dict, kinds: dict[str, str]) -> dict:
     """The given walk/talk %, else the share of the answered walk (talk) indicators that are Yes (none answered: None)."""
     values = inputs.get("indicators") or {}
@@ -83,9 +98,9 @@ def _company_row(ref: str, inputs: dict, matrix: dict, paths: dict[str, dict], p
         "origin": inputs.get("origin", "analyst_assessment"),
         "capex": {"actual_pct": actual, "benchmark_pct": bench, "gap_pp": gap,
                   "benchmark_status": pathway.get("status") if pathway else None},
-        "redlines": {"breached": inputs.get("redlines_breached") or 0, "flags": inputs.get("consistency_flags") or 0,
+        "redlines": {**_redlines(inputs, pathway), "flags": inputs.get("consistency_flags") or 0,
                      "barrier_rating": tech["rating"] if tech else None},
-        "abatement_on_l_or_m_tech_pct": at_risk,
+        "abatement_on_l_or_m_tech_pct": at_risk, "lever_count": len(levers),
         "coverage": _coverage(values, inputs.get("coverage_pct"), preset_fields),
         "_levers": levers,
     }
@@ -133,9 +148,7 @@ def company_detail(project_id: str, ref: str) -> dict:
     pathway = paths.get(inputs.get("sector") or "") or {}
     plan = [{k: i.get(k) for k in ("id", "identifier", "category", "classification", "question", "guideline", "status")}
             | {"answer": values.get(i["id"])} for i in indicators(project_id)]
-    redlines = [{**r, "status": ("BREACHED" if values.get(r.get("fact")) is True else
-                                 "PASS" if values.get(r.get("fact")) is False else "NO_DATA")}
-                for r in pathway.get("redlines") or []]
+    redlines = [{**r, "status": _redline_status(values, r)} for r in pathway.get("redlines") or []]
     return {
         **{k: v for k, v in row.items() if k != "_levers"},
         "walk_talk_indicators": plan,
