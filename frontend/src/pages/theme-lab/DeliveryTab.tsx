@@ -79,7 +79,7 @@ function Delivery({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse
       )}
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Overview.</Note>}
-      {editable && !complete && <Note tone="warn" action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>The run is not finished, so the list is not complete.</Note>}
+      {editable && RUN_OPEN.has(theme.run_status ?? "") && <Note tone="warn" action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>The run is not finished, so the list is not complete.</Note>}
       {sent_at && <Note tone="good" action={<a className="button-link secondary" href="#/argus/projects/themes">Open the project</a>}>Sent: {count(sent_count, "company is", "companies are")} now in the project Themes in Argus.</Note>}
       {state === "approved" ? <ExportList theme={theme} /> : <p className="muted">Preview. You can export it after the list is approved.</p>}
       <Quarters theme={theme} />

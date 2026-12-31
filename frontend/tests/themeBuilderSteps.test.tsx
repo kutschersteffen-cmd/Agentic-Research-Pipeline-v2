@@ -1479,7 +1479,8 @@ describe("step 5, Results", () => {
     expect(isOff(await button("Submit list"))).toBe(true); // the submit moved from Result to Delivery
     cleanup();
     open("#/rdLab/results/t1/1");
-    expect(await screen.findByText("1 assignment is still to decide.")).toBeTruthy();
+    await screen.findByText("Alpha");
+    expect(screen.queryByText("1 assignment is still to decide.")).toBeNull(); // the preliminary line says it; the run is done
     cleanup();
     answers[`GET ${T}/ratings`] = []; answers[`GET ${T}/stages`] = null; // no run: there are no stages either
     open("#/rdLab/results/t1/1");

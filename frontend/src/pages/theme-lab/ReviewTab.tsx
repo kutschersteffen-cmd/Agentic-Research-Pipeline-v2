@@ -6,7 +6,7 @@ import { EXPOSURE } from "../theme-builder/RatingCells";
 import { HowLinked, RatingEvidence } from "../theme-builder/RatingEvidence";
 import { Way } from "../theme-builder/StageLists";
 import { PAGES, searchHref } from "../theme-builder/address";
-import { Failure, Field, ListWindow, Loading, Note, Section, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
+import { Failure, Field, ListWindow, Loading, Note, Section, SidePanel, StepPage, count, isLong, usePick, useRights } from "../theme-builder/parts";
 import { refOf, useRatings, useRunView, useStages, useThemeAction, type CompanyRating, type ThemeState } from "../theme-builder/themeApi";
 import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, canApprove, decisionWord, hasLevel, levelOf, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
 import { decide, setClear, useClear, type ClearGroup, type Verdict } from "./reviewApi";
@@ -94,7 +94,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
       <h2>{heading}</h2>
       <Failure of={record.error ?? bulk.error ?? approveGroup.error ?? undo.error} />
       {!editable && canEdit && <Note>{theme.ratings.state === "in_review" ? "The list waits for approval. Take it back to change a decision." : "The list is approved."}</Note>}
-      <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<>
+      <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" empty={show === "needs" ? "Nothing needs a decision." : undefined} head={<>
         <div className="seg" role="group" aria-label="Which companies">
           {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {id === "needs" ? open.length : rows.filter(fits).length}</button>)}
         </div>
@@ -123,7 +123,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
           </tbody>
         </table>
       )}</ListWindow>
-      {show === "needs" && open.length === 0 && <p className="muted">Nothing needs a decision.</p>}
+      {show === "needs" && open.length === 0 && !isLong(rows.length) && <p className="muted">Nothing needs a decision.</p>}
 
       <Section title="Clear results">
         <p className="muted">You approve these too, a whole group at a time.</p>

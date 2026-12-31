@@ -155,6 +155,16 @@ def test_the_approved_review_is_the_list_and_the_next_run_needs_the_next_review(
     assert "F" not in stages
 
 
+def test_the_first_list_stays_reachable_once_reviews_start(review):  # a clarification of AC-129: the delivered list is not lost to the table of quarters
+    first = review.call("GET", f"{at(review.state)}/first-lists")
+    assert [(f["version"], f["count"]) for f in first] == [(1, 4)]
+    assert [m["status"] for m in first[0]["members"]] == ["stays"] * 4
+    decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    approve_list(review)
+    again = review.call("GET", f"{at(review.state)}/first-lists")
+    assert [(f["version"], f["count"]) for f in again] == [(1, 4)]  # the list of the approved review is a review's list, not a first one
+
+
 def submit(lab) -> dict:
     lab.call("POST", f"{at(lab.state)}/ratings-submit")
     return lab.call("GET", at(lab.state))
