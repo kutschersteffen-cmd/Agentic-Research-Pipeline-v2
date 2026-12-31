@@ -87,13 +87,11 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
 
   if (!ratings.data) return <StepPage title={TITLE} theme={theme} question={QUESTION}>{ratings.error ? <Failure of={ratings.error} /> : <Loading />}</StepPage>;
   const heading = pointsOpen === 0 ? "Nothing left to review" : `${pointsOpen} ${pointsOpen === 1 ? "needs" : "need"} your decision`;
+  const next = pointsOpen === 0 && clearOpen === 0 ? <a className="button-link" href={resultHref(theme)}>Next: Result</a> : <button type="button" disabled title={`${count(pointsOpen, "point", "points")} and ${count(clearOpen, "clear result", "clear results")} are open`}>Next: Result</button>;
   return (
-    <StepPage title={TITLE} theme={theme} question={QUESTION}>
+    <StepPage title={TITLE} theme={theme} question={QUESTION} actions={next}>
     <div className="tl-review">
-      <div className="tb-actions tl-review-head">
-        <h2>{heading}</h2>
-        {pointsOpen === 0 && clearOpen === 0 ? <a className="button-link" href={resultHref(theme)}>Next: Result</a> : <button type="button" disabled title={`${count(pointsOpen, "point", "points")} and ${count(clearOpen, "clear result", "clear results")} are open`}>Next: Result</button>}
-      </div>
+      <h2>{heading}</h2>
       <Failure of={record.error ?? bulk.error ?? approveGroup.error ?? undo.error} />
       {!editable && canEdit && <Note>{theme.ratings.state === "in_review" ? "The list waits for approval. Take it back to change a decision." : "The list is approved."}</Note>}
       <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<>

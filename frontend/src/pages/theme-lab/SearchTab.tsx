@@ -1,71 +1,91 @@
 import { useState } from "react";
 import { Icon } from "../../components/Icon";
 import { PAGES, companiesHref, go, searchHref } from "../theme-builder/address";
-import { Failure, Loading, Note, StepPage, count, useRights } from "../theme-builder/parts";
+import { Failure, Loading, Note, StepPage, useRights } from "../theme-builder/parts";
 import { SaveBar, SavedSelects } from "../theme-builder/SavedSettings";
-import { SettingsTable } from "../theme-builder/SettingsTable";
-import { applyFilters, refOf, startRun, useCompanySources, useRatings, useThemeAction, type ThemeCompanies } from "../theme-builder/themeApi";
+import { profileChanged } from "../theme-builder/settingsLogic";
+import { applyFilters, loadProfile, refOf, startRun, useCompanySources, useProfiles, useRatings, useRunPlan, useRuns, useThemeAction } from "../theme-builder/themeApi";
+import { useCoverage } from "./coverage";
+import { PRESETS, type Search } from "./search/ways";
+import { SearchColumns } from "./search/SearchColumns";
+import { StartRunDialog } from "./search/StartRunDialog";
+import { keptIn, numbersOf } from "./search/stages";
+import { WordsWindow } from "./search/WordsWindow";
 import type { TabProps } from "./tabs";
-import { useScope } from "./useScope";
+import { useScope, type ScopeChange } from "./useScope";
 
 const QUESTION = "How do we search?";
-type Row = ThemeCompanies["rows"][number];
 
-/** What the start of a run will do with the list, in one sentence. */
-function summary(list: ThemeCompanies): string {
-  const of = (action: Row["action"]) => list.rows.filter((r) => r.action === action).length;
-  const [read, there, missing] = [of("read"), of("has_result"), of("missing")];
-  const parts = [`${read} will be read`, there && `${count(there, "has", "have")} a result`, missing && `${count(missing, "has no filing and is", "have no filing and are")} left out`].filter(Boolean);
-  const passed = list.rows.length === list.total ? "" : `, ${count(list.rows.length, "passes", "pass")} the filters`;
-  return `${count(list.total, "company", "companies")} in the list${passed}: ${parts.join(", ")}.`;
-}
-
-/** Each company to read costs one call for each of the three reading steps of an activity, two more with the company reading and one with the type of link. */
-const modelCalls = (list: ThemeCompanies, toRead: number): number => toRead * (list.activities * 3 + (list.scope.company_reading ? 2 : 0) + (list.scope.link_types ? 1 : 0));
-
-/** The tab Search: how ARP searches, reads and rates the companies of the list, and the start of the run. */
+/** The tab Search: choose one of three searches, set stages 3 and 4 of it, and start the run. */
 export function SearchTab({ theme }: TabProps) {
   const ref = refOf(theme);
   const { canEdit } = useRights();
   const sources = useCompanySources();
   const ratings = useRatings(ref, theme.ratings.submission);
+  const profiles = useProfiles();
   const [applied, setApplied] = useState(false);
+  const [dialog, setDialog] = useState<"start" | "words" | null>(null);
+  const [movedFrom, setMovedFrom] = useState<Search | null>(null);
+  /** the search just chosen: the page marks it while it is being saved, which takes seconds for a long list */
+  const [picking, setPicking] = useState<Search | null>(null);
   const { list, scope, change, choose } = useScope(theme, () => setApplied(false));
-  const start = useThemeAction((ids: string[]) => startRun(ref, ids), () => go(searchHref(ref, "run")));
-  const apply = useThemeAction(() => applyFilters(ref), () => setApplied(true));
-  const toRead = (list.data?.rows ?? []).filter((r) => r.action === "read").map((r) => r.company_id);
-  const locked = theme.ratings.state === "in_review";
-  const applying = toRead.length === 0 && !!list.data?.filters_changed;
-  const busy = choose.isPending || start.isPending || apply.isPending;
+  const hasIndex = !!scope?.source_id;
+  const coverage = useCoverage(ref, hasIndex);
+  const plan = useRunPlan(ref, hasIndex);
+  const runs = useRuns(ref, false);
+  const start = useThemeAction(({ ids, limit }: { ids: string[]; limit: number | null }) => startRun(ref, ids, undefined, limit), () => go(searchHref(ref, "run")));
+  const apply = useThemeAction(() => applyFilters(ref), () => { setApplied(true); setDialog(null); });
+  const undo = useThemeAction((name: string) => loadProfile(ref, name), () => setApplied(false));
+  const running = theme.run_status === "running" || theme.run_status === "pending";
+  const kept = keptIn(theme);
+  const waiting = theme.ratings.state === "in_review";
+  const disabled = !canEdit || running || waiting || !!kept;
+  const busy = choose.isPending || start.isPending || apply.isPending || undo.isPending;
+  const profileName = scope?.profile ?? "Standard";
+  const changed = !!scope && profileChanged(scope, profiles.data?.find((p) => p.name === profileName));
   const noSearchWord = ratings.data?.length ? ratings.data.filter((r) => r.not_read === "no_search_word").length : null;
-  const calls = list.data ? modelCalls(list.data, toRead.length) : 0;
+  const save = (patch: ScopeChange) => change({ ...patch, search_chosen: true });
+  const toRead = plan.data?.scopes.to_read.length ?? 0;
+  const applying = !!plan.data && toRead === 0 && !!list.data?.filters_changed;
+  const choosePreset = (search: Search) => { setMovedFrom(null); setPicking(search); save(PRESETS[search]); };
+  const settle = (patch: ScopeChange) => { setMovedFrom(list.data?.search ?? null); setPicking(null); save(patch); };
+  const why = kept?.text ?? (waiting ? "The ratings wait for approval. A new run can start after that." : running ? "A run is going." : !scope?.search_chosen && hasIndex ? "Choose one of the three searches first." : "");
+  const startOff = disabled || busy || !hasIndex || !plan.data || (!applying && (!scope?.search_chosen || plan.data.scopes.all.length === 0));
   return (
     <StepPage
-      title={PAGES[2][1]} theme={theme} question={QUESTION} intro="Say how ARP searches the reports, reads them and rates the companies, then start the run."
-      actions={
-        applying
-          ? <button type="button" disabled={!canEdit || locked || busy} aria-busy={apply.isPending} onClick={() => apply.mutate()}><Icon name="Check" />Apply filters</button>
-          : <button type="button" disabled={!canEdit || locked || toRead.length === 0 || busy} aria-busy={choose.isPending || start.isPending} onClick={() => start.mutate(toRead)}><Icon name="Start" />Start run</button>
-      }
+      title={PAGES[2][1]} theme={theme} question={QUESTION} intro="Choose one of three searches. Each says how ARP finds the companies, how the model reads them and what that costs."
+      actions={(
+        <span className="tl-startrow">
+          {why && <span className="muted">{why}</span>}
+          {kept?.toChanges && <a className="button-link" href={searchHref(ref, "changes")}>Go to Changes</a>}
+          <button type="button" disabled={startOff} aria-busy={busy} onClick={() => (applying ? apply.mutate() : setDialog("start"))}><Icon name={applying ? "Check" : "Start"} />{applying ? "Apply filters" : "Start run"}</button>
+        </span>
+      )}
     >
-      <Failure of={list.error ?? sources.error ?? choose.error ?? start.error ?? apply.error} />
-      {locked && <Note tone="warn">The ratings wait for approval. A new run can start after that.</Note>}
+      <Failure of={list.error ?? sources.error ?? choose.error ?? start.error ?? apply.error ?? undo.error ?? coverage.error ?? plan.error} />
       {applied && !applying && <Note tone="good">Filters applied. Result now shows the companies that pass.</Note>}
       {list.data && scope && (
         <>
-          <SavedSelects theme={theme} scope={scope} disabled={!canEdit} busy={busy} onLoaded={() => setApplied(false)} />
-          <SettingsTable part="search" key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} noSearchWord={noSearchWord} ratings={ratings.data} onChange={change} />
-          <SaveBar theme={theme} scope={scope} disabled={!canEdit} />
+          <div className="tl-bar">
+            <SavedSelects theme={theme} scope={scope} disabled={disabled} busy={busy} onLoaded={() => setApplied(false)} />
+            {changed && <button type="button" className="secondary" disabled={disabled || busy} onClick={() => undo.mutate(profileName)}>Undo changes</button>}
+            <SaveBar theme={theme} scope={scope} disabled={disabled} />
+          </div>
+          {hasIndex
+            ? <SearchColumns
+                list={choose.isPending && picking ? { ...list.data, search: picking } : list.data} scope={scope} numbers={numbersOf(list.data, coverage.data)} counted={!!coverage.data} plan={plan.data} lastRun={runs.data?.[0]} disabled={disabled} noSearchWord={noSearchWord}
+                movedTo={movedFrom !== null && movedFrom !== list.data.search ? list.data.search : null}
+                onChoose={choosePreset} onChange={settle} onWords={() => setDialog("words")} />
+            : <Note action={<a className="button-link" href={companiesHref(ref)}>Go to Companies</a>}>Choose an index or portfolio to see its companies.</Note>}
         </>
       )}
       {list.isPending && <Loading />}
-      {list.data && !scope?.source_id && <Note action={<a className="button-link" href={companiesHref(ref)}>Go to Companies</a>}>Choose an index or portfolio to see its companies.</Note>}
-      {list.data && scope?.source_id && (
-        <Note>
-          <span>{summary(list.data)}</span> <span>Up to {calls.toLocaleString("en-US")} model {calls === 1 ? "call" : "calls"}.</span>
-          {scope.links && !scope.link_types && <> <span>The next run does not read the type of link, so new companies count as the theme says.</span></>}
-        </Note>
+      {dialog === "start" && list.data && scope && plan.data && (
+        <StartRunDialog
+          list={list.data} scope={scope} plan={plan.data} ratings={ratings.data} disabled={!canEdit} pending={busy} error={start.error ?? apply.error}
+          onChange={save} onStart={(ids, limit) => start.mutate({ ids, limit })} onApply={() => apply.mutate()} onClose={() => setDialog(null)} />
       )}
+      {dialog === "words" && <WordsWindow theme={theme} onClose={() => setDialog(null)} />}
     </StepPage>
   );
 }
