@@ -21,15 +21,15 @@
   #main#main .dk-search { flex: 1 1 220px; max-width: 320px; }
 
   /* Tables: text starts and ends on the edge of the page, the colour of a row reaches 8px over it */
-  #main#main#main table:not(.vo-grid) > :is(thead, tbody) > tr > :first-child:not([colspan]) { padding-left: 0; }
-  #main#main#main table:not(.vo-grid) > :is(thead, tbody) > tr > :last-child:not(:first-child) { padding-right: 0; }
+  #main#main#main table:not(.vo-grid, .bt) > :is(thead, tbody) > tr > :first-child:not([colspan]) { padding-left: 0; }
+  #main#main#main table:not(.vo-grid, .bt) > :is(thead, tbody) > tr > :last-child:not(:first-child) { padding-right: 0; }
   #main#main#main tr.rv-group > th { padding-left: 0; }
-  #main#main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .pb-tablewrap, .table-wrap):has(> table:not(.vo-grid)) { max-width: none; margin-inline: -8px; padding-inline: 8px; }
+  #main#main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .pb-tablewrap, .table-wrap):has(> table:not(.vo-grid, .bt)) { max-width: none; margin-inline: -8px; padding-inline: 8px; }
   #main tbody > tr:is([tabindex], [data-href]):hover > :is(td, th) { --row: var(--arp-hover); }
   #main tbody > tr:is([aria-selected="true"], [aria-current="true"]) > :is(td, th) { --row: var(--arp-sel); }
-  #main tbody > tr:is([tabindex]:hover, [aria-selected="true"], [aria-current="true"]) > :first-child { box-shadow: -8px 0 0 var(--row); }
+  #main table:not(.bt) > tbody > tr:is([tabindex]:hover, [aria-selected="true"], [aria-current="true"]) > :first-child { box-shadow: -8px 0 0 var(--row); }
   #main .rv-grid.rv-grid tbody > tr > td:first-child { overflow: visible; } /* a cell that clips drops its shadow in a collapsed table */
-  #main tbody > tr:is([tabindex]:hover, [aria-selected="true"], [aria-current="true"]) > :last-child { box-shadow: 8px 0 0 var(--row); }
+  #main table:not(.bt) > tbody > tr:is([tabindex]:hover, [aria-selected="true"], [aria-current="true"]) > :last-child { box-shadow: 8px 0 0 var(--row); }
 }
 @media (min-width: 760px) { /* on a phone a row is a list with labels at the left */
   #main table :is(th, td).r { text-align: right; font-variant-numeric: tabular-nums; }
