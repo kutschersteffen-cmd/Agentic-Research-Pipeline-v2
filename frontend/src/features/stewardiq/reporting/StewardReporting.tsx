@@ -5,7 +5,7 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import type { components } from "../../../api/schema.gen";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
-import { RANK, canRatify, e8Label, ledgerGate, ledgerLevel, ledgerPart } from "./reporting";
+import { RANK, canRatify, e8Label, heldBackCount, ledgerGate, ledgerLevel, ledgerPart } from "./reporting";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
 import { apiMessage } from "../../../lib/apiError";
@@ -43,6 +43,7 @@ export function LayerA() {
     queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/reporting/layer-a", { params: { query: { audience } } })),
   });
   const d = q.data;
+  const heldBack = d ? heldBackCount(d.rows) : 0;
   const [pickedLine, setPickedLine] = useState<string | null>(null);
   const pick = useRowPick();
   const lineKey = (row: Record<string, string | number | null>) => `${row.case_id}:${row.objective_id}`;
@@ -84,7 +85,7 @@ export function LayerA() {
         </div>
         {d && (
           <span className="muted" role="status">
-            {d.row_count} rows, {d.column_count} columns in the file{d.masked_l3_count > 0 && ` · ${d.masked_l3_count} held back`}{d.excluded_dialogues_count > 0 && ` · ${d.excluded_dialogues_count} ${d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} left out`}
+            {d.row_count} rows, {d.column_count} columns in the file{heldBack > 0 && ` · ${heldBack} held back`}{d.excluded_dialogues_count > 0 && ` · ${d.excluded_dialogues_count} ${d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} left out`}
           </span>
         )}
         <button className="secondary rep-csv" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
@@ -94,6 +95,7 @@ export function LayerA() {
           PDF
         </button>
       </div>
+      {d && <p className="muted">A level goes into the file once its goal is closed, as on VOICE influence.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {q.isError && <LoadError what="The ledger" error={q.error} />}
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}

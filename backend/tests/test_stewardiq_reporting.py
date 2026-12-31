@@ -165,10 +165,12 @@ def test_ac1_to_ac4_external_ledger(api):
     assert (d["audience"], d["view"], d["column_count"], d["row_count"]) == ("external", "v_voice_layer_a_external", 50, 5)
     rows = d["rows"]
     assert [r["case_id"] for r in rows] == [f"voice_demo_{i}" for i in range(1, 6)]
+    # The demo goals are all open: since spec six-severe-ux-findings a stored level of an open goal is not in the file.
     assert [r["reporting_gate_status"] for r in rows] == [
-        "REPORTABLE", "REPORTABLE", "REPORTABLE", "HELD - PENDING VALIDATION", "IN PROGRESS - UNSCORED"]
-    assert [r["derived_voice_category"] for r in rows] == [
-        "Transformation", "Contributory", "Signal", "Pending Assessment", "Pending Assessment"]
+        "IN PROGRESS - GOAL OPEN", "IN PROGRESS - GOAL OPEN", "IN PROGRESS - GOAL OPEN", "HELD - PENDING VALIDATION",
+        "IN PROGRESS - UNSCORED"]
+    assert [r["derived_voice_category"] for r in rows] == ["Pending Assessment"] * 5
+    assert [r["reportable_influence_level"] for r in rows] == [None] * 5
     held = rows[3]
     assert held["reportable_influence_level"] is None
     assert held["influence_rationale"] == "Held pending four-eyes validation"
