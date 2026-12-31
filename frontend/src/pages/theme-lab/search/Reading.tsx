@@ -25,7 +25,7 @@ export function Reading({ list, scope, disabled, calls, lastRun, values, onChang
   const names = list.models?.[scope.models];
   const whole = scope.whole_report;
   const released = values?.schema_version != null;
-  const reading = scope.schema_values && released;
+  const reading = scope.schema_values && (released || values === undefined); // while the values are loading, the switch stays as it was saved
   return (
     <div className="tl-ways">
       <Row name="Read per report">
@@ -55,7 +55,7 @@ export function Reading({ list, scope, disabled, calls, lastRun, values, onChang
       <Row name="Read revenue share, risks and opportunities" note="For each company in the theme.">
         <Switch label="Read revenue share, risks and opportunities" on={scope.company_reading} disabled={disabled} onChange={(company_reading) => onChange({ company_reading })} />
       </Row>
-      <Row name="Read the values of the schema" note={released ? `${valuesPerActivity(values.fields)} values for each activity a company is in. Schema version ${values.schema_version}.` : "The schema is not approved yet."}>
+      <Row name="Read the values of the schema" note={values === undefined ? undefined : released ? `${valuesPerActivity(values.fields)} values for each activity a company is in. Schema version ${values.schema_version}.` : "The schema is not approved yet."}>
         <Switch label="Read the values of the schema" on={reading} disabled={disabled || !released} onChange={(schema_values) => onChange({ schema_values })} />
         {released && <button type="button" className="secondary" onClick={onSchema}>Change</button>}
       </Row>

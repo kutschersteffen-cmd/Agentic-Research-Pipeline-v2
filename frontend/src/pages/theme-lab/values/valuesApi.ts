@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { components } from "../../../api/schema.gen";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { ThemeRef } from "../../theme-builder/address";
+import { WAIT_MS } from "../../theme-builder/themeApi";
 
 type Schemas = components["schemas"];
 export type ThemeValues = Schemas["ThemeValuesView"];
@@ -13,12 +14,13 @@ const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.ver
 const atValue = (t: ThemeRef, companyId: string, fieldId: string) => ({ path: { ...at(t).path, company_id: companyId, field_id: fieldId } });
 const BASE = "/api/theme-builder/themes/{taxonomy_id}/{version}/values";
 
-/** The values read for the theme with what a person decided; it asks again every 3 seconds while the values are read. */
+/** The values read for the theme with what a person decided; it asks again now and then while the values are read. How far the reading
+ * is, and its end, comes from `useRunView`: all rows of a long list are megabytes, too much for every 3 seconds. */
 export const useValues = (t: ThemeRef) =>
   useQuery({
     queryKey: ["theme-builder", "values", t.taxonomyId, t.version],
     queryFn: async () => unwrap(await typedApi.GET(BASE, { params: at(t) })),
-    refetchInterval: (q) => (q.state.data?.state === "running" || q.state.data?.state === "stopping" ? 3000 : false),
+    refetchInterval: (q) => (q.state.data?.state === "running" || q.state.data?.state === "stopping" ? WAIT_MS : false),
   });
 
 export type ValueVerdict = { kind: "approve" | "reject"; note: string } | { kind: "correct"; value: string | number | boolean; note: string } | { kind: "undo" };

@@ -42,7 +42,7 @@ export function ValuesRun({ theme, line, editable }: { theme: ThemeRef; line: No
       ) : (
         <div className="tl-run-line">
           <strong>{line.done ?? 0} of {line.total ?? 0} companies read</strong>
-          <span className="muted">{line.state === "stopped" ? "Stopped. What was finished is kept." : line.state === "failed" ? "The reading ended before every company was read." : ""}</span>
+          <span className="muted">{line.state === "stopped" ? "Stopped. What was finished is kept." : line.state === "failed" ? "The reading ended before every company was read." : line.state === "finished" && missing > 0 ? missingText(missing) : ""}</span>
           {line.cost_usd != null && <span className="muted mono tl-run-cost">{line.cost_usd.toFixed(2)} USD</span>}
         </div>
       )}

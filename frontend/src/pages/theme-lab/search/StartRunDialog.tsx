@@ -38,8 +38,10 @@ export function StartRunDialog({ list, scope, plan, coverage, ratings, disabled,
   const calls = plan.calls_per_company * readable;
   const cost = plan.cost_per_company_usd == null ? null : plan.cost_per_company_usd * readable;
   const outBy = leftOutByLinks(ratings, scope.links);
-  const reading = scope.schema_values && values?.schema_version != null;
-  const valuesCost = reading && values.state === "finished" && values.done && values.cost_usd != null ? (values.cost_usd / values.done) * readable : null;
+  const reading = scope.schema_values && list.value_calls_per_activity > 0; // without an approved schema there is nothing to read
+  /** values are read only for companies in the theme: at most as many as have some now, not every company of the run */
+  const inTheme = new Set(values?.rows.map((r) => r.company_id)).size;
+  const valuesCost = reading && values?.state === "finished" && values.done && values.cost_usd != null ? (values.cost_usd / values.done) * Math.min(readable, inTheme) : null;
   const settings = [
     TEXTS[list.search].title, scope.whole_report ? "the whole report" : `${scope.passages} passages`, `${MODEL_NAMES[scope.models]} models`,
     plan.schema_version == null ? null : `schema version ${plan.schema_version}`,

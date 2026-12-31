@@ -51,6 +51,7 @@ class ThemeValueField(BaseModel):
     activity: str | None
     type: str
     unit: str | None
+    allowed_values: list[str] = []  # the answers of a field of the type `enum`
 
 
 class ThemeValueRow(BaseModel):
@@ -167,7 +168,7 @@ def values_and_plan(reading: ThemeValues, switch: bool, doc: ValueDoc | None = N
         order[definition.field_id] = len(order)
         fields.append(ThemeValueField(
             field_id=definition.field_id, key=key_of(definition.field_id, taxonomy_id, owner), name=definition.name, activity_id=owner,
-            activity=names.get(owner) if owner else None, type=definition.data_type.value, unit=definition.unit))
+            activity=names.get(owner) if owner else None, type=definition.data_type.value, unit=definition.unit, allowed_values=definition.allowed_values or []))
     threshold, rules = reading.settings.confidence_review_threshold, rule_names(schema)
     by_company: dict[str, list[str]] = {}
     for company_id, field_id in stored.rows:

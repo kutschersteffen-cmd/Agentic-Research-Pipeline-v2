@@ -2,27 +2,30 @@ import { useState } from "react";
 import { ConfidenceBadge } from "../../../components/ConfidenceBadge";
 import { Icon } from "../../../components/Icon";
 import { Failure, Field, ListWindow, SidePanel } from "../../theme-builder/parts";
-import { NUMBER_TYPES, canDecideValue, fieldOf, valueDecisionWord, valueKey, valueProposal } from "./valuesLogic";
+import { NUMBER_TYPES, canDecideValue, correctedTo, fieldOf, valueDecisionWord, valueKey, valueProposal, valueWord } from "./valuesLogic";
 import type { ClearValues, ThemeValues, ValueRow, ValueVerdict } from "./valuesApi";
 
 type Verdict = Exclude<ValueVerdict, { kind: "undo" }>;
 
 /** The rows of the values a person has to or did decide, in the table of Review under "Is the value right?". */
-export function ValueTable({ rows, view, picked, onPick }: { rows: ValueRow[]; view: ThemeValues; picked: string | null; onPick: (key: string) => void }) {
+export function ValueTable({ rows, view, picked, checked, onPick, onCheck }: {
+  rows: ValueRow[]; view: ThemeValues; picked: string | null; checked: Set<string>; onPick: (key: string) => void; /** left out: nothing can be selected */ onCheck?: (key: string, on: boolean) => void;
+}) {
   const names = new Map(view.fields.map((f) => [f.field_id, f.name]));
   return (
     <ListWindow rows={rows} name={(r) => `${r.name} ${names.get(r.field_id) ?? ""}`} find="Find a value">{(shown) => shown.length === 0 ? null : (
       <table className="tb-table phone-rows" aria-label="Values to review">
-        <thead><tr><th>Company</th><th>ARP proposes</th><th className="tb-w-confidence">Confidence</th><th className="tb-w-review">Decision</th></tr></thead>
+        <thead><tr>{onCheck && <th className="tb-w-check"><span className="visually-hidden">Select</span></th>}<th>Company</th><th>ARP proposes</th><th className="tb-w-confidence">Confidence</th><th className="tb-w-review">Decision</th></tr></thead>
         <tbody>
           {shown.map((r) => (
             <tr key={valueKey(r)} aria-selected={picked === valueKey(r)}>
+              {onCheck && <td><input type="checkbox" aria-label={`Select ${r.name}: ${names.get(r.field_id) ?? r.field_id}`} checked={checked.has(valueKey(r))} onChange={(e) => onCheck(valueKey(r), e.target.checked)} /></td>}
               <td className="tb-company">
                 <button type="button" className="tl-pick" onClick={() => onPick(valueKey(r))}><strong>{r.name}</strong><small className="muted tl-value-name">{names.get(r.field_id) ?? r.field_id}</small></button>
               </td>
               <td data-label="ARP proposes">{valueProposal(r)}</td>
               <td className="tb-w-confidence" data-label="Confidence">{r.confidence == null ? "–" : <ConfidenceBadge value={r.confidence} />}</td>
-              <td data-label="Decision">{valueDecisionWord(r)}</td>
+              <td data-label="Decision"><span>{valueDecisionWord(r)}</span>{correctedTo(r) && <small className="muted tl-value-name">{correctedTo(r)}</small>}</td>
             </tr>
           ))}
         </tbody>
@@ -33,7 +36,9 @@ export function ValueTable({ rows, view, picked, onPick }: { rows: ValueRow[]; v
 
 /** The value a person types for a value: a number, yes or no, or text, as its field says. */
 function Override({ row, view, busy, onSave, onCancel }: { row: ValueRow; view: ThemeValues; busy: boolean; onSave: (value: string | number | boolean) => void; onCancel: () => void }) {
-  const type = fieldOf(view, row)?.type ?? "string";
+  const field = fieldOf(view, row);
+  const type = field?.type ?? "string";
+  const choices = type === "boolean" ? [["yes", "Yes"], ["no", "No"]] : type === "enum" ? (field?.allowed_values ?? []).map((v) => [v, v]) : null;
   const [text, setText] = useState(row.value == null ? "" : typeof row.value === "boolean" ? (row.value ? "yes" : "no") : String(row.value));
   const number = NUMBER_TYPES.has(type);
   const ok = text.trim() !== "" && (!number || Number.isFinite(Number(text)));
@@ -41,8 +46,8 @@ function Override({ row, view, busy, onSave, onCancel }: { row: ValueRow; view: 
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (ok && !busy) onSave(typed()); }}>
       <Field label="Value">
-        {type === "boolean"
-          ? <select value={text} onChange={(e) => setText(e.target.value)}><option value="" disabled>Choose</option><option value="yes">Yes</option><option value="no">No</option></select>
+        {choices
+          ? <select value={text} onChange={(e) => setText(e.target.value)}><option value="" disabled>Choose</option>{choices.map(([value, word]) => <option key={value} value={value}>{word}</option>)}</select>
           : <input type={number ? "number" : "text"} step="any" inputMode={number ? "decimal" : undefined} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />}
       </Field>
       <div className="tb-actions">
@@ -65,7 +70,7 @@ export function ValuePanel({ row, view, editable, busy, overriding, note, error,
   return (
     <SidePanel title={`${row.name}: ${name}`} onClose={onClose}>
       <p>ARP proposes: {valueProposal(row) || "no value"}.{row.confidence != null && ` Confidence ${Math.round(row.confidence * 100)}%.`}</p>
-      {decided && <p>{{ approved: "Approved", corrected: "Overridden", rejected: "Rejected" }[decided.state]} by {decided.by}{decided.note ? `: “${decided.note}”` : "."}</p>}
+      {decided && <p>{{ approved: "Approved", corrected: "Overridden", rejected: "Rejected" }[decided.state]} by {decided.by}{correctedTo(row) && `, to ${correctedTo(row)}`}{decided.note ? `: “${decided.note}”` : "."}</p>}
       {row.quote
         ? <blockquote className="tl-quote">{row.quote}<footer className="muted">{[row.title, row.page != null ? `page ${row.page}` : null].filter(Boolean).join(", ") || "Source not known"}</footer></blockquote>
         : <p className="muted">No quote.</p>}
@@ -111,7 +116,7 @@ export function ValuesGroup({ group, view, editable, busy, seeing, onSee, onAppr
       <p className="muted">ARP found the sentence in the report and no rule is broken.</p>
       {seeing && (
         <ul className="tl-group-list">
-          {group.items.map((i) => <li key={valueKey(i)}><span>{i.name}: {names.get(i.field_id) ?? i.field}</span><span className="muted">{i.value == null ? "" : `${i.value}${i.unit ? ` ${i.unit}` : ""}`}</span></li>)}
+          {group.items.map((i) => <li key={valueKey(i)}><span>{i.name}: {names.get(i.field_id) ?? i.field}</span><span className="muted">{valueWord(i.value, i.unit)}</span></li>)}
         </ul>
       )}
     </div>

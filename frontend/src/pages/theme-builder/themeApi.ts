@@ -31,7 +31,7 @@ export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = 
 };
 
 const POLL_MS = 3000;
-const WAIT_MS = 15_000; // for the decision of another person
+export const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
 /** What the theme is about, without a note that only names an internal file. */
 export const aboutOf = (s: ThemeState): string => (s.description.includes("tests/golden/") ? "" : s.description);
@@ -41,6 +41,10 @@ const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status =
 const inRunView = (r?: RunView | null) => r?.state === "running" || r?.state === "stopping";
 /** The values of the schema are read after the run; the page asks for news as for the run. */
 const valuesGoing = (r?: RunView | null) => r?.values?.state === "running" || r?.values?.state === "stopping";
+
+/** The rest of the page changes with these: the run ended, or the reading of its values started or ended. */
+const runMovedOn = (before: RunView | null | undefined, now: RunView | null) =>
+  before != null && ((inRunView(before) && !inRunView(now)) || before.values?.state !== now?.values?.state);
 
 /** Reads everything a page shows of a theme, except the query `seenBy` that has just been read. `underWayCounts`: a read that has
  * started is not started again. */
@@ -94,10 +98,10 @@ export const useRunView = (t: ThemeRef) =>
     queryKey: ["theme-builder", "run", t.taxonomyId, t.version],
     queryFn: async ({ client, queryKey }) => {
       const now = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t) }));
-      if (inRunView(client.getQueryData<RunView | null>(queryKey)) && !inRunView(now)) void readAgain(client, { seenBy: "run" });
+      if (runMovedOn(client.getQueryData<RunView | null>(queryKey), now)) void readAgain(client, { seenBy: "run" });
       return now;
     },
-    refetchInterval: ({ state: { data } }) => (inRunView(data) || valuesGoing(data) ? POLL_MS : false),
+    refetchInterval: ({ state: { data } }) => (inRunView(data) || valuesGoing(data) ? POLL_MS : data?.values?.state === "not_started" ? WAIT_MS : false), // the reading of the values starts by itself a moment after the run
   });
 
 /** `submission` belongs to the key: when the ratings are submitted again, an approver who has them open gets the new list. */

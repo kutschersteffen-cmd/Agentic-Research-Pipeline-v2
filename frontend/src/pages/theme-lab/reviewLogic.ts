@@ -47,7 +47,7 @@ export function nextOpen(rows: CompanyRating[], id: string): string | undefined 
 }
 
 /** The row before or after `id` in what is shown; the ends stay where they are. */
-export function neighbour(rows: CompanyRating[], id: string | undefined, step: 1 | -1): string | undefined {
+export function neighbour(rows: Pick<CompanyRating, "company_id">[], id: string | undefined, step: 1 | -1): string | undefined {
   if (rows.length === 0) return undefined;
   const at = rows.findIndex((r) => r.company_id === id);
   return rows[Math.min(rows.length - 1, Math.max(0, at < 0 ? 0 : at + step))].company_id;

@@ -36589,6 +36589,11 @@ export interface components {
             activity: string | null;
             /** Activity Id */
             activity_id: string | null;
+            /**
+             * Allowed Values
+             * @default []
+             */
+            allowed_values: string[];
             /** Field Id */
             field_id: string;
             /** Key */

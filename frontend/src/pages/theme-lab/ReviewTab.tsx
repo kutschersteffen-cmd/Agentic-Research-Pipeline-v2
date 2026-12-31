@@ -53,31 +53,38 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
   const rows = ratings.data ?? [];
   const editable = canEdit && (theme.ratings.state === "draft" || theme.ratings.state === "sent_back");
   const { clear_open: clearOpen, points_open: pointsOpen } = theme.ratings;
-  const valuesOpen = theme.ratings.values_open ?? 0;
   const values = useValues(ref);
   const view = values.data && values.data.state !== "off" ? values.data : undefined;
   const valueRows = view?.rows ?? [];
   const needValues = valueRows.filter(needsValue);
+  const valuesOpen = view ? needValues.length : theme.ratings.values_open ?? 0; // the rows: they are read again while the values are read, the theme is not
   const touched = valueRows.filter(touchedValue);
   const valueRow = valueOfKey(view, picked);
   const readingValues = view?.state === "running" || view?.state === "stopping";
 
   /** Another company is picked: what was typed for the one before belongs to it, so it goes. */
-  const go = (id: string) => { setOverriding(false); setNote(""); pick(id); };
+  const go = (id: string) => { setOverriding(false); setNote(""); recordValue.reset(); pick(id); };
+  /** After a decision: the next open row, else nothing is picked. */
+  const goOn = (id: string | undefined) => { if (id) go(id); else { setOverriding(false); setNote(""); close(); } };
 
   const undo = useThemeAction((back: () => Promise<unknown>) => back());
   const record = useThemeAction(async ({ row, verdict }: { row: CompanyRating; verdict: Verdict }) => ({ row, verdict, back: await decide(ref, row, verdict) }), ({ row, verdict, back }) => {
-    const after = nextOpen(rows, row.company_id);
     setSaid({ text: `${VERB[verdict.kind]} ${row.name}.`, undo: () => undo.mutate(back) });
-    if (after) go(after); else { setOverriding(false); setNote(""); close(); }
+    goOn(nextOpen(rows, row.company_id) ?? needValues.map(valueKey)[0]);
   });
-  const bulk = useThemeAction(async ({ chosen, kind }: { chosen: CompanyRating[]; kind: "approve" | "reject" }) => {
+  const bulk = useThemeAction(async ({ chosen, values, kind }: { chosen: CompanyRating[]; values: ValueRow[]; kind: "approve" | "reject" }) => {
     const doable = chosen.filter((r) => kind === "reject" || canApprove(r));
+    const uncorrected = values.filter((r) => kind === "reject" || r.decision?.state !== "corrected"); // approving would put the value of ARP back in place of the person's
     for (const row of doable) await decide(ref, row, { kind, note: "" });
-    return { skipped: chosen.length - doable.length };
-  }, ({ skipped }) => {
+    for (const row of uncorrected) await decideValue(ref, row, { kind, note: "" });
+    return { skipped: chosen.length - doable.length, corrected: values.length - uncorrected.length };
+  }, ({ skipped, corrected }) => {
     setChecked(new Set());
-    setSaid(skipped ? { text: `${skipped} ${skipped === 1 ? "has" : "have"} no level and stay${skipped === 1 ? "s" : ""} open.`, lasting: true } : null);
+    const text = [
+      skipped ? `${skipped} ${skipped === 1 ? "has" : "have"} no level and stay${skipped === 1 ? "s" : ""} open.` : "",
+      corrected ? `${corrected} ${corrected === 1 ? "value was" : "values were"} overridden and stay${corrected === 1 ? "s" : ""} so.` : "",
+    ].filter(Boolean).join(" ");
+    setSaid(text ? { text, lasting: true } : null);
   });
   const approveGroup = useThemeAction(({ ids, approved }: { ids: string[]; approved: boolean }) => setClear(ref, ids, approved));
   const approveValues = useThemeAction(({ pairs, approved }: { pairs: [string, string][]; approved: boolean }) => setClearValues(ref, pairs, approved));
@@ -88,27 +95,29 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
   }, ({ row, verdict }) => {
     const name = fieldOf(view, row)?.name ?? row.field_id;
     setSaid({ text: `${VALUE_VERB[verdict.kind]} ${row.name}: ${name}.`, undo: () => undo.mutate(() => decideValue(ref, row, { kind: "undo" })) });
-    const after = nextValue(valueRows, valueKey(row));
-    if (after) go(after); else { setOverriding(false); setNote(""); close(); }
+    goOn(nextValue(valueRows, valueKey(row)) ?? open[0]?.company_id);
   });
 
   const open = rows.filter(needsYou);
   const shown = rows.filter(SHOWS.find(([id]) => id === show)![2]);
   const shownValues = show === "needs" ? needValues : show === "values" || show === "all" ? touched : [];
+  const listed = [...shown, ...shownValues.map((r) => ({ company_id: valueKey(r) }))]; // companies, then values, as they stand on the page
   const row = rows.find((r) => r.company_id === picked);
   const done = tally(rows);
   const entries = stages.data?.companies ?? [];
   const way = row ? entries.find((c) => c.company_id === row.company_id) : undefined;
   const without = run.data?.rows.filter((r) => r.status === "no_report").length ?? 0;
   const busy = record.isPending || bulk.isPending || recordValue.isPending;
+  const check = (id: string, on: boolean) => setChecked((now) => { const next = new Set(now); if (on) next.add(id); else next.delete(id); return next; });
+  const decideChecked = (kind: "approve" | "reject") => bulk.mutate({ chosen: rows.filter((r) => checked.has(r.company_id)), values: valueRows.filter((r) => checked.has(valueKey(r))), kind });
   const verdict = (kind: "approve" | "reject") => {
     if (valueRow) return editable && !busy && canDecideValue(valueRow) && recordValue.mutate({ row: valueRow, verdict: { kind, note: note.trim() } });
     return row && editable && !busy && (kind === "reject" || canApprove(row)) && record.mutate({ row, verdict: { kind, note: note.trim() } });
   };
   useKeys({
     a: () => verdict("approve"), r: () => verdict("reject"), e: () => { if ((row || valueRow) && editable) setOverriding(true); },
-    ArrowDown: () => { const next = neighbour(shown, picked ?? undefined, 1); if (next) go(next); },
-    ArrowUp: () => { const next = neighbour(shown, picked ?? undefined, -1); if (next) go(next); },
+    ArrowDown: () => { const next = neighbour(listed, picked ?? undefined, 1); if (next) go(next); },
+    ArrowUp: () => { const next = neighbour(listed, picked ?? undefined, -1); if (next) go(next); },
   });
 
   if (!ratings.data) return <StepPage title={TITLE} theme={theme} question={QUESTION}>{ratings.error ? <Failure of={ratings.error} /> : <Loading />}</StepPage>;
@@ -119,19 +128,19 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
     <StepPage title={TITLE} theme={theme} question={QUESTION} actions={next}>
     <div className="tl-review">
       <h2>{heading}</h2>
-      <Failure of={record.error ?? bulk.error ?? approveGroup.error ?? undo.error ?? recordValue.error ?? approveValues.error ?? readValues.error} />
+      <Failure of={record.error ?? bulk.error ?? approveGroup.error ?? undo.error ?? (valueRow ? null : recordValue.error) ?? approveValues.error ?? readValues.error ?? values.error} />
       {view && view.missing > 0 && !readingValues && (
         <Note action={editable && <button type="button" disabled={readValues.isPending} aria-busy={readValues.isPending} onClick={() => readValues.mutate()}>Read the values</button>}>{missingText(view.missing)}</Note>
       )}
       {!editable && canEdit && <Note>{theme.ratings.state === "in_review" ? "The list waits for approval. Take it back to change a decision." : "The list is approved."}</Note>}
-      <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" empty={show === "needs" ? "Nothing needs a decision." : undefined} head={<>
+      <ListWindow rows={shown} of={show === "values" ? 0 : rows.length} name={(r) => r.name} find="Find a company" empty={show !== "needs" ? undefined : needValues.length > 0 ? "No company needs a decision." : "Nothing needs a decision."} head={<>
         <div className="seg" role="group" aria-label="Which companies">
-          {SHOWS.filter(([id]) => id !== "values" || view).map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {id === "needs" ? open.length + needValues.length : id === "values" ? touched.length : rows.filter(fits).length}</button>)}
+          {SHOWS.filter(([id]) => id !== "values" || view).map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {id === "needs" ? open.length + needValues.length : id === "values" ? touched.length : id === "all" ? rows.length + touched.length : rows.filter(fits).length}</button>)}
         </div>
         {editable && checked.size > 0 && (
           <div className="tb-actions">
-            <button type="button" disabled={busy} aria-busy={bulk.isPending} onClick={() => bulk.mutate({ chosen: rows.filter((r) => checked.has(r.company_id)), kind: "approve" })}>Approve {checked.size}</button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => bulk.mutate({ chosen: rows.filter((r) => checked.has(r.company_id)), kind: "reject" })}>Reject {checked.size}</button>
+            <button type="button" disabled={busy} aria-busy={bulk.isPending} onClick={() => decideChecked("approve")}>Approve {checked.size}</button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => decideChecked("reject")}>Reject {checked.size}</button>
           </div>
         )}
       </>}>{(found) => found.length === 0 ? null : (
@@ -145,7 +154,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
           <tbody>
             {found.map((r) => (
               <tr key={r.company_id} aria-selected={picked === r.company_id}>
-                {editable && <td><input type="checkbox" aria-label={`Select ${r.name}`} checked={checked.has(r.company_id)} onChange={(e) => setChecked((now) => { const next = new Set(now); if (e.target.checked) next.add(r.company_id); else next.delete(r.company_id); return next; })} /></td>}
+                {editable && <td><input type="checkbox" aria-label={`Select ${r.name}`} checked={checked.has(r.company_id)} onChange={(e) => check(r.company_id, e.target.checked)} /></td>}
                 <td className="tb-company"><button type="button" className="tl-pick" onClick={() => go(r.company_id)}><strong>{r.name}</strong></button></td>
                 <td data-label="ARP proposes">{proposal(r)}</td>
                 <td className="tb-w-confidence" data-label="Confidence">{r.not_read ? "–" : <ConfidenceBadge value={r.confidence} />}</td>
@@ -156,24 +165,25 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
         </table>
         </>
       )}</ListWindow>
-      {view && shownValues.length > 0 && <><h3>Is the value right?</h3><ValueTable rows={shownValues} view={view} picked={picked} onPick={go} /></>}
+      {view && shownValues.length > 0 && <><h3>Is the value right?</h3><ValueTable rows={shownValues} view={view} picked={picked} checked={checked} onPick={go} onCheck={editable ? check : undefined} /></>}
+      {view && show === "values" && touched.length === 0 && <p className="muted">Nothing here.</p>}
       {show === "needs" && open.length === 0 && needValues.length === 0 && !isLong(rows.length) && <p className="muted">Nothing needs a decision.</p>}
 
       <Section title="Clear results">
         <p className="muted">You approve these too, a whole group at a time.</p>
-        {view && (clear.data ?? []).filter((g): g is Extract<typeof g, { items: unknown }> => "items" in g && g.items.length > 0).map((g) => (
-          <ValuesGroup key={g.group} group={g} view={view} editable={editable} busy={approveValues.isPending} seeing={seeing === g.group}
-            onSee={() => setSeeing(seeing === g.group ? null : g.group)} onApprove={(pairs, approved) => approveValues.mutate({ pairs, approved })} />
-        ))}
         {(clear.data ?? []).filter((g): g is Extract<typeof g, { companies: unknown }> => "companies" in g && g.companies.length > 0).map((g) => (
           <Group key={g.group} group={g} editable={editable} busy={approveGroup.isPending} seeing={seeing === g.group} rows={rows}
             onSee={() => setSeeing(seeing === g.group ? null : g.group)} onApprove={(ids, approved) => approveGroup.mutate({ ids, approved })}
             onCorrect={(id) => { go(id); setOverriding(true); }} />
         ))}
+        {view && (clear.data ?? []).filter((g): g is Extract<typeof g, { items: unknown }> => "items" in g && g.items.length > 0).map((g) => (
+          <ValuesGroup key={g.group} group={g} view={view} editable={editable} busy={approveValues.isPending} seeing={seeing === g.group}
+            onSee={() => setSeeing(seeing === g.group ? null : g.group)} onApprove={(pairs, approved) => approveValues.mutate({ pairs, approved })} />
+        ))}
         {without > 0 && <p className="muted">{count(without, "company has", "companies have")} no report. {without === 1 ? "It is" : "They are"} not part of the list.</p>}
       </Section>
 
-      {pointsOpen === 0 && clearOpen === 0 && (
+      {decisions === 0 && clearOpen === 0 && (
         <table className="tb-table" aria-label="What you decided">
           <thead><tr><th>Approved</th><th>Overridden</th><th>Rejected</th></tr></thead>
           <tbody><tr><td>{done.approved}</td><td>{done.overridden}</td><td>{done.rejected}</td></tr></tbody>

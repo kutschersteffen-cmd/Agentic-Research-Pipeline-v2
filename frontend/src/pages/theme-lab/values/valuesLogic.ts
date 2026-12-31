@@ -14,20 +14,29 @@ export function valueDecisionWord(r: ValueRow): string | null {
   return r.status === "doubtful" ? "Awaiting review" : null;
 }
 
-/** What ARP proposes: the text as the report prints it, with the unit when the text does not name it, and the period. */
-export function valueProposal(r: ValueRow): string {
-  const shown = r.text ?? (r.value == null ? "" : String(r.value));
-  const unit = r.unit && !shown.includes(r.unit) ? ` ${r.unit}` : "";
-  return `${shown}${unit}${r.period ? ` (${r.period})` : ""}`.trim();
+/** A value in the words of the page: "Yes", "12,000 MW", or its text, with the unit when the text does not name it. */
+export function valueWord(value: ValueRow["value"] | undefined, unit: string | null | undefined): string {
+  const shown = typeof value === "boolean" ? (value ? "Yes" : "No") : typeof value === "number" ? value.toLocaleString("en-US", { useGrouping: "min2", maximumSignificantDigits: 15 }) : value ?? "";
+  return shown && unit && !shown.includes(unit) ? `${shown} ${unit}` : shown;
 }
+
+/** What ARP proposes: the text as the report prints it, else the value, and the period. A rejected row has no value any more; its decision keeps the one ARP proposed. */
+export function valueProposal(r: ValueRow): string {
+  const value = r.decision?.state === "rejected" ? r.decision.value : r.value;
+  const shown = valueWord(typeof value === "boolean" ? value : r.text ?? value, r.unit);
+  return shown && r.period ? `${shown} (${r.period})` : shown;
+}
+
+/** The value a person put in place of the one ARP proposed; null without one. */
+export const correctedTo = (r: ValueRow) => (r.decision?.state === "corrected" ? valueWord(r.decision.value, r.unit) : null);
 
 /** "Company\u001fField": the key of a picked value, which a company id never has. */
 export const valueKey = (r: Pick<ValueRow, "company_id" | "field_id">) => `${r.company_id}\u001f${r.field_id}`;
 export const valueOfKey = (view: ThemeValues | undefined, key: string | null): ValueRow | undefined => (key ? view?.rows.find((r) => valueKey(r) === key) : undefined);
 export const fieldOf = (view: ThemeValues | undefined, row: ValueRow): ValueField | undefined => view?.fields.find((f) => f.field_id === row.field_id);
 
-/** A value with nothing to read (not stated, or an error) cannot be approved or rejected. */
-export const canDecideValue = (r: ValueRow) => r.status !== "not_stated" && r.status !== "error";
+/** A value with nothing to read (not stated, or an error) cannot be approved or rejected; one a person rejected counts as not stated, but had a value. */
+export const canDecideValue = (r: ValueRow) => r.decision?.state === "rejected" || (r.status !== "not_stated" && r.status !== "error");
 
 /** The value to go to after `key` was decided: the next one that needs a person, else the first one that does. */
 export function nextValue(rows: ValueRow[], key: string): string | undefined {
