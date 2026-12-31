@@ -80,10 +80,10 @@ def test_table_reference_only_for_the_row_year():  # AC-15, AC-16
 def test_preset_tags():  # AC-10, as amended: only tc_rnd_total is tagged, us-gaap only
     rev = {f.field_id: f for f in PRESETS["sch_green_lowcarbon"]().fields}
     cap = {f.field_id: f for f in PRESETS["sch_transition_capex"]().fields}
-    assert rev["revenue_total"].xbrl_tags == [] and rev["revenue_total"].version == 2
-    assert cap["tc_rnd_total"].xbrl_tags[0] == "us-gaap:ResearchAndDevelopmentExpense" and cap["tc_rnd_total"].version == 2
+    assert rev["revenue_total"].xbrl_tags == [] and rev["revenue_total"].version == 3  # 3: the template keys moved it up one version
+    assert cap["tc_rnd_total"].xbrl_tags[0] == "us-gaap:ResearchAndDevelopmentExpense" and cap["tc_rnd_total"].version == 3
     assert all(t.startswith("us-gaap:") for t in cap["tc_rnd_total"].xbrl_tags)
-    assert cap["tc_capex_total"].xbrl_tags == [] and cap["tc_capex_total"].version == 1
+    assert cap["tc_capex_total"].xbrl_tags == [] and cap["tc_capex_total"].version == 2
 
 
 @pytest.mark.parametrize("caption, row, cell, expected", [

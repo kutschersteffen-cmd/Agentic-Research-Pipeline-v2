@@ -14,7 +14,7 @@ from arp.checks.plausibility import check_percentage
 from arp.cli.extraction import extract_app
 from arp.planning.applicability import plan_fields
 from arp.presets.fact_vocabulary import build_esg_general_facts_schema, build_esg_sector_facts_schema
-from arp.presets.registry import PRESETS
+from arp.presets.registry import BUILDERS, PRESETS
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition
 from arp.schemas.rules import FormulaRule
@@ -105,7 +105,7 @@ def test_the_data_file_is_the_one_the_spec_names():  # AC-8
 
 @pytest.mark.parametrize("preset_id", EARLIER)
 def test_the_earlier_presets_are_as_before(preset_id):  # AC-9
-    dump = PRESETS[preset_id]().model_dump(mode="json", exclude={"created_at"})
+    dump = BUILDERS[preset_id]().model_dump(mode="json", exclude={"created_at"})  # the builders; PRESETS adds the template keys
     assert hashlib.sha256(json.dumps(dump, sort_keys=True).encode()).hexdigest() == EARLIER[preset_id]
 
 

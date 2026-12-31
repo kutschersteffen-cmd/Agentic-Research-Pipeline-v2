@@ -166,10 +166,10 @@ def _tp_start(api, **body):
 
 def _release_preset(pg, preset=None):
     from arp.db.fields import SchemaRegistry
-    from arp.transition_data.presets.plan import build_transition_plan_schema
+    from arp.presets.registry import PRESETS
 
     reg = SchemaRegistry(pg)
-    saved = reg.save(preset or build_transition_plan_schema())
+    saved = reg.save(preset or PRESETS["transition_plan_indicators"]())  # the preset the app starts, with its template keys
     return reg.release(saved.schema_id, saved.version)
 
 
@@ -213,7 +213,7 @@ def test_unreleased_preset_version_is_refused_unless_trial_then_released_starts(
     params = api.store.load_manifest(ok.json()["run_id"]).params
     schema_id, version = params["schema_version"].split(":v")
     field = {f.field_id: f for f in reg.get(schema_id, int(version)).fields}["tp_a_headline_2"]
-    assert field.version == 3 and "tp_r_req_headline_2" in [r.rule_id for r in field.rules]
+    assert field.version == 4 and "tp_r_req_headline_2" in [r.rule_id for r in field.rules]  # 4: the template keys moved it up one version
 
 
 def test_transition_plan_pipeline_shape_equals_custom(api):  # AC-33

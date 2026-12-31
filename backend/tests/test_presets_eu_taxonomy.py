@@ -4,6 +4,7 @@ from arp.db.fields import SchemaRegistry
 from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
 from arp.presets.registry import PRESETS, install_preset
 from arp.schemas.datapoints import FieldStatus
+from arp.schemas.template_fill import filled
 from tests.test_checks_plausibility import _field, _run
 
 KPIS = ("turnover", "capex", "opex")
@@ -20,7 +21,7 @@ def _p(fid, v, period="2024-12-31"):
 
 def test_schema_ids_and_drafts():
     schema = build_eu_taxonomy_schema()
-    assert schema.schema_id == "sch_eu_taxonomy" and PRESETS["sch_eu_taxonomy"] is build_eu_taxonomy_schema
+    assert schema.schema_id == "sch_eu_taxonomy" and PRESETS["sch_eu_taxonomy"]().fields == filled(build_eu_taxonomy_schema()).fields
     by_id = {f.field_id: f for f in schema.fields}
     expected = []
     for k in KPIS:

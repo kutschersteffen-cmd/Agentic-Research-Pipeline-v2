@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 from arp.planning.applicability import plan_fields
-from arp.presets.registry import PRESETS
+from arp.presets.registry import BUILDERS, PRESETS
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import FieldDataType, ValueState
 from arp.transition_data.presets.capex import (
@@ -34,7 +34,7 @@ def test_ac47_existing_presets_unchanged():
             fields = [{**f, "version": f["version"] + f["field_id"].startswith("tp_a_")} for f in fields]
         if pid == "sch_green_lowcarbon":  # the three share fields moved to version 3 (spec 2026-10-31-extraction-quick-wins)
             fields = [{**f, "version": 3 if f["field_id"].endswith("_share_pct") else f["version"]} for f in fields]
-        assert [_shape(f) for f in PRESETS[pid]().fields] == fields
+        assert [_shape(f) for f in BUILDERS[pid]().fields] == fields  # the builders; PRESETS adds the template keys
     assert set(PRESETS) == set(snap) | {"sch_transition_capex", "sch_transition_plan_actions", "sch_transition_delivery_kpis", "sch_sector_kpis", "sch_segment_revenue", "sch_transition_numbers", "sch_nature_numbers", "sch_company_profile", "sch_facts_cement", "sch_facts_pay", "sch_facts_green_bonds", "sch_facts_esg_general", "sch_facts_esg_sector", "sch_green_bond_report"}
 
 
