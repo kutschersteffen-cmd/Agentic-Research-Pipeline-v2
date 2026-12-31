@@ -1,6 +1,6 @@
 # Six findings of the screen review: no data is not zero, nothing is lost, every wait ends
 
-Status: Draft
+Status: Approved by the owner on 2026-12-31
 Slug: `six-severe-ux-findings`
 Risk: `risk:normal`. No table, column or Alembic revision, no new dependency, no model call. Slice 2 changes what the client ledger says.
 Size: `L`, six slices, one PR each. Slice 4 comes after slice 3, the others in any order. Each PR says `Spec: six-severe-ux-findings` and has a line `Rows:` with its ids from "Slices".
