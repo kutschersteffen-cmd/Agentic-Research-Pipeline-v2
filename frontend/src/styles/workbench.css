@@ -300,6 +300,12 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 :has(> .run-grid) { scroll-padding-left: 240px; } /* a focused cell stops beside the company, not under it */
 @media (max-width: 760px) { .ag-pd-main table.plain-table.run-grid :is(thead, tbody) tr > th:first-child { max-width: 140px; } :has(> .run-grid) { scroll-padding-left: 140px; } }
 .run-cell { height: auto; margin: 0; padding: 0; color: var(--arp-ink); line-height: inherit; text-align: left; vertical-align: top; }
+/* A value is text to press, not a link; the picked one has the fill of a picked row. */
+#main .ag-pd-main .run-grid td .run-cell { display: inline-flex; align-items: center; gap: 0.3em; margin-inline: -8px; padding-inline: 8px; border-radius: 6px; color: var(--arp-ink); font-weight: 400; text-decoration: none; }
+#main .ag-pd-main .run-grid td .run-cell:hover { background: var(--arp-hover); }
+#main .ag-pd-main .run-grid td .run-cell[aria-pressed="true"] { background: var(--arp-sel); }
+.run-waits { display: inline-block; flex: none; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--arp-amberDot); vertical-align: 2px; } /* waits for a person */
+.run-grid td:not(.r) .run-waits { order: 1; margin: 0 0 0 4px; } /* after a text, so that the texts share their left edge */
 .run-value-facts { display: grid; gap: 0; margin: 8px 0 16px; font-size: 13px; }
 .run-value-facts > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); }
 .run-value-facts dt { color: var(--arp-ink3); }
