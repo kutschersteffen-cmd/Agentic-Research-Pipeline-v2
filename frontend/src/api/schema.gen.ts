@@ -24112,6 +24112,8 @@ export interface components {
             facts: components["schemas"]["MeetingFact"][];
             /** Frozen At */
             frozen_at: string | null;
+            /** Held */
+            held: boolean;
             /** Isin */
             isin: string | null;
             /** Items */
@@ -25335,6 +25337,8 @@ export interface components {
             company_name: string | null;
             /** For Items */
             for_items: number;
+            /** Held */
+            held: boolean;
             /** Items */
             items: number;
             /** Meeting Date */

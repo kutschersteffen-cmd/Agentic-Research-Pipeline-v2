@@ -18879,6 +18879,10 @@
       ],
       "title": "Frozen At"
      },
+     "held": {
+      "title": "Held",
+      "type": "boolean"
+     },
      "isin": {
       "anyOf": [
        {
@@ -18967,6 +18971,7 @@
      "company_name",
      "isin",
      "meeting_date",
+     "held",
      "meeting_type",
      "frozen_at",
      "record_date",
@@ -23187,6 +23192,10 @@
       "title": "For Items",
       "type": "integer"
      },
+     "held": {
+      "title": "Held",
+      "type": "boolean"
+     },
      "items": {
       "title": "Items",
       "type": "integer"
@@ -23225,6 +23234,7 @@
      "meeting_id",
      "company_name",
      "meeting_date",
+     "held",
      "items",
      "for_items",
      "against_items",
