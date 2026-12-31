@@ -138,7 +138,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
           thumbs={citedPages}
         />
       ) : (
-        <div ref={page} className="rv-page" data-box="paper" style={{ fontSize: `${zoom}%` }}>
+        <div ref={page} className="rv-page" role="region" aria-label="Page of the report" tabIndex={0} data-box="paper" style={{ fontSize: `${zoom}%` }}>
           {line ? (
             <p>
               {plainTable(before)}{before.endsWith("\n") && "\n"}

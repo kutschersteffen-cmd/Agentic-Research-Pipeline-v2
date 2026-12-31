@@ -12,9 +12,9 @@
 .wb-page .cf-bar input { width: 220px; }
 .cf-source { margin-left: auto; }
 .cf-text { position: relative; flex: 1; min-height: 0; padding: 16px; overflow: auto; font: 16px/1.6 "Source Serif 4", Georgia, serif; }
-.cf-text > :is(p, h4) { max-width: 72ch; margin: 0 0 12px; overflow-wrap: anywhere; }
-.cf-text > h4 { margin-top: 16px; font: 600 15px/1.4 var(--font-display); }
-.cf-text > h4:first-child { margin-top: 0; }
+.cf-text > :is(p, h3) { max-width: 72ch; margin: 0 0 12px; overflow-wrap: anywhere; }
+.cf-text > h3 { margin-top: 16px; font: 600 15px/1.4 var(--font-display); }
+.cf-text > h3:first-child { margin-top: 0; }
 .cf-text mark { border-radius: 2px; background: color-mix(in srgb, var(--mid) 40%, transparent); color: inherit; }
 .cf-text mark[data-current] { outline: 2px solid var(--mid); }
 .cf-table { margin: 0 0 16px; overflow-x: auto; }

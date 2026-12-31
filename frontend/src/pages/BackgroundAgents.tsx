@@ -240,7 +240,7 @@ function TaxonomyResearcherPanel({ onScan }: { onScan: () => void }) {
   return (
     <div>
       <CardHead name="Taxonomy Researcher" on={schedule ? schedule.enabled : null}>
-        Looks for new activities in each approved taxonomy and suggests a draft. It never approves one: check the suggestions in <a href="#/rdLab">Themes &amp; Radar</a>.
+        Looks for new activities in each approved taxonomy and suggests a draft. It never approves one: check the suggestions in <a className="in-text" href="#/rdLab">Themes &amp; Radar</a>.
       </CardHead>
       {unread && <LoadError what="The schedule and the past scans" error={unread} onRetry={load} />}
       {error && <p className="error-text" role="alert">{error}</p>}

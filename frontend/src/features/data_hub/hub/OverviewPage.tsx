@@ -108,7 +108,7 @@ function OpenPoints({ overview, checks, openId, onOpen, mayPrepare }: { overview
       </fieldset>
     )}>
       {search}
-      <div className="scroll-box dh-points-box">
+      <div className="scroll-box dh-points-box" role="region" aria-label="Open points, table" tabIndex={0}>
         <table className="co-table dh-table dh-points">
           <caption className="visually-hidden">Open points</caption>
           <thead><tr><th scope="col">Point</th><th scope="col">From</th><th scope="col">What it does</th><th scope="col"><span className="visually-hidden">Next step</span></th></tr></thead>
@@ -154,7 +154,7 @@ function Accepted({ points, mayPrepare }: { points: Overview["accepted"]; mayPre
     <Section title="Accepted for this state">
       {reopen.isError && <p className="error-text" role="alert">{refusalOf(reopen.error)}</p>}
       {search}
-      <div className="scroll-box dh-points-box">
+      <div className="scroll-box dh-points-box" role="region" aria-label="Accepted for this state, table" tabIndex={0}>
         <table className="co-table dh-table">
           <caption className="visually-hidden">Accepted for this state</caption>
           <thead><tr><th scope="col">Point</th><th scope="col">Reason</th><th scope="col">Valid for</th><th scope="col">By</th><th scope="col"><span className="visually-hidden">Undo</span></th></tr></thead>

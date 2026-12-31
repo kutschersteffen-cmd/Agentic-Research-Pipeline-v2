@@ -17,7 +17,7 @@ export function Loads({ feed }: { feed?: FeedName }) {
   return (
     <>
       {search}
-      <div className="scroll-box dh-points-box">
+      <div className="scroll-box dh-points-box" role="region" aria-label="Loads" tabIndex={0}>
         <table className="co-table dh-table">
           <caption className="visually-hidden">Loads</caption>
           <thead><tr><th scope="col">What</th><th scope="col">When</th><th scope="col">Data as of</th><th scope="col">Rows</th><th scope="col">Status</th><th scope="col">By</th></tr></thead>

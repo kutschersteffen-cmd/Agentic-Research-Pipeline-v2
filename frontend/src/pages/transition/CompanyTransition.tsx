@@ -179,7 +179,7 @@ function Questions({ d, audit, auditError }: { d: CompanyDetail; audit: Evidence
       </div>
       {search}
       {auditError && <p className="error-text" role="alert">{auditError}</p>}
-      <div className="scroll-box scroll-groups">
+      <div className="scroll-box scroll-groups" role="region" aria-label="Indicators" tabIndex={0}>
         <table className="data-table ti-indicators phone-rows">
           <thead><tr><th>Question</th><th>Answer</th>{!kind && <th>Walk / talk</th>}<th>Review</th></tr></thead>
           <tbody>

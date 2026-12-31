@@ -1245,7 +1245,8 @@ describe("filings with SEC (spec sec-filings, slice 2)", () => {
   it("the annual report opens at Business, with its source and a search through the section", async () => {
     open();
     const text = await screen.findByRole("region", { name: "Section text" });
-    expect(within(text).getByText("Our Company").tagName).toBe("H4");
+    expect(within(text).getByText("Our Company").tagName).toBe("H3");
+    expect(screen.getByRole("heading", { level: 2, name: "Business" }).classList.contains("visually-hidden")).toBe(true); // ten-small-ux-findings AC-55: 1 company, 2 section, 3 the text
     expect(within(text).queryByText("12")).toBeNull(); // a page number
     expect([...text.querySelectorAll("tr")].map((r) => [...r.children].map((c) => c.textContent))).toEqual([["", "$2026", "$2025"], ["Graphics", "$22.5%", "$17%"]]);
     expect(screen.getByText(/10-K of 25 Feb 2026, year to 25 Jan 2026/)).toBeTruthy();

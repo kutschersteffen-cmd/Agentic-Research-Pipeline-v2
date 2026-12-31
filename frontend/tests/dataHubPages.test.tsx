@@ -96,6 +96,9 @@ describe("the Overview", () => {
     expect(within(screen.getByRole("list", { name: "Steps to the release" })).getAllByRole("listitem").map((li) => li.getAttribute("data-status"))).toEqual(["now", "done", "later", "later"]);
     const points = await region("Open points");
     expect(points.getAllByRole("row")).toHaveLength(3);
+    for (const area of document.querySelectorAll(".dh-points-box")) { // ten-small-ux-findings AC-60: a scroll area takes the focus and has a name
+      expect([area.getAttribute("tabindex"), area.getAttribute("role"), area.getAttribute("aria-label")?.startsWith(area.querySelector("caption")!.textContent!)]).toEqual(["0", "region", true]);
+    }
     fireEvent.click(points.getByRole("radio", { name: /To decide/ }));
     expect(points.getAllByRole("row")).toHaveLength(2);
     expect(points.getByText("P1 adds up to 99.8 %")).toBeTruthy();

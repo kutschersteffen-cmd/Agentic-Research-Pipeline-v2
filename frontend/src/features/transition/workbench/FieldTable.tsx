@@ -12,7 +12,7 @@ export function FieldTable({ fields, chosen, tags, asks, itemOf, onChoose }: {
   itemOf?: (typeId: string) => string;
 }) {
   return (
-    <div className={asks ? "wb-scroll swb-fields swb-asks" : "wb-scroll swb-fields"}>
+    <div className={asks ? "wb-scroll swb-fields swb-asks" : "wb-scroll swb-fields"} role="region" aria-label="Fields" tabIndex={0}>
       <table className="plain-table" aria-label="Fields">
         <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Unit</th>{asks && <><th scope="col">Whose value</th><th scope="col">Which value</th><th scope="col">What it asks</th></>}</tr></thead>
         {(asks ? groupsOf(fields) : [["", fields] as const]).map(([group, inGroup], _, all) => (

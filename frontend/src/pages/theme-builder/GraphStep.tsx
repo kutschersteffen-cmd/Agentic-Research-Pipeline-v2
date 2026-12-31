@@ -39,6 +39,7 @@ export function GraphWithPanel({ of }: { of: ThemeRef }) {
   const show = (n: GraphNode) => pick(n.node_id);
   return (
     <>
+      <h2 className="visually-hidden">Theme graph</h2>
       <GraphDrawing of={of} nodes={nodes} edges={edges} picked={box?.node_id} onPick={show} />
       {box && <BoxPanel of={of} node={box} nodes={nodes} edges={edges} onPick={show} onClose={close} />}
     </>

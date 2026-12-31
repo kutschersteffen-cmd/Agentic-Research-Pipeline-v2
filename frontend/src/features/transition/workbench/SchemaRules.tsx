@@ -183,7 +183,7 @@ export function SchemaRules({ stored, row, areas }: { stored: DataPointSchema; r
         )}
         {error && (side === "read" || side === "delete") && <p className="error-text" role="alert">{error}</p>}
         {rules.length || plausibility.length || limits?.lines.length ? (
-          <div className="wb-scroll swb-fields swb-rules">
+          <div className="wb-scroll swb-fields swb-rules" role="region" aria-label="Rules" tabIndex={0}>
             <table className="plain-table" aria-label="Rules">
               <thead className="visually-hidden"><tr><th scope="col">Rule</th></tr></thead>
               {LEVELS.map(([level, title]) => (

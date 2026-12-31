@@ -9,7 +9,7 @@ export function ResultTable({ label, first, companies, rows, chosen, onChoose }:
   label: string; first: string; companies: { company_id: string; name: string }[]; rows: ResultRow[]; chosen: Cell; onChoose: (cell: Cell) => void;
 }) {
   return (
-    <div className="wb-scroll swb-fields swb-results" style={{ "--companies": companies.length } as CSSProperties}>
+    <div className="wb-scroll swb-fields swb-results" role="region" aria-label={label} tabIndex={0} style={{ "--companies": companies.length } as CSSProperties}>
       <table className="plain-table" aria-label={label}>
         <thead>
           <tr><th scope="col">{first}</th>{companies.map((c) => <th key={c.company_id} scope="col">{c.name}</th>)}</tr>

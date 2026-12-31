@@ -121,7 +121,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
       {incomplete.length > 0 && (
         <>
           <p className="swb-line" data-tone="ready">{countOf(incomplete.length, "field")} {incomplete.length === 1 ? "misses" : "miss"} something the template asks for. Fill it in before the release.</p>
-          <div className="wb-scroll swb-fields swb-gaps">
+          <div className="wb-scroll swb-fields swb-gaps" role="region" aria-label="What is missing" tabIndex={0}>
             <table className="plain-table" aria-label="What is missing">
               <thead><tr><th scope="col">Field</th><th scope="col">Missing</th><th scope="col"><span className="visually-hidden">Action</span></th></tr></thead>
               <tbody>{incomplete.map(({ field, gaps }) => (
