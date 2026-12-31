@@ -93,6 +93,13 @@ def test_ac61_a_small_m_beside_a_currency_is_million_and_a_capital_one_goes_to_a
     assert (read.canonical_value, read.canonical_unit) == canonical
 
 
+@pytest.mark.parametrize("unit", ["EUR/m", "$ / m", "EUR p.m."])
+def test_ac61_an_amount_per_metre_or_month_is_not_in_millions(unit):
+    amount = next(f for _, f in _numbers() if f.field_id == "green_revenue_total")
+    read = typed_value(amount, PeriodValue(value=8.8, raw_value_text="8.8", unit_text=unit, period_text="FY2025"), fiscal_year_end="12-31", decimal="point")
+    assert read.canonical_value in (8.8, None)
+
+
 @pytest.mark.parametrize(("field_id", "unit", "canonical"), [
     ("gbf_avoided_co2", "tonnes CO2e/year", "tCO2e"), ("gbf_avoided_co2", "metric tons CO2e p.a.", "tCO2e"), ("gbf_avoided_co2", "tCO2/year", "tCO2e"),
     ("gbf_energy_savings", "MWh/year", "MWh"), ("gbf_generation", "MWh per year", "MWh")])
