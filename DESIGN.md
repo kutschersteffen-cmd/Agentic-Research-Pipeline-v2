@@ -483,6 +483,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - A widget opens as a chart and has the same figures as a table. Each one can be exported by itself (Excel, PowerPoint or PDF); for the page as a whole there is one Export button, not several.
 - Labels are fully readable, and a filter stands with what it filters.
 - New charts use the shared set in `components/charts/widget`, so that they look and work the same everywhere.
+- What moves a number from one level to another is the waterfall of the shared set (`Waterfall.tsx`): grey start and end, `--c0` for a step up, `--c1` for a step down, a sign on every step, the axis at zero unless the steps would be too small to see.
 
 ### Windows
 - A long description or a form with many fields opens in a window (`Modal`) over the page, not in a narrow column beside the list. Short details of a picked row stay in the right panel. Example: a field in the Schema Workbench, whose window fills the screen on a phone.
