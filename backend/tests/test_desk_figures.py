@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -72,6 +72,17 @@ def test_an_answer_on_transition_covers_the_companys_emissions(db, call, held): 
     assert [engagement[k] for k in ("engagement_id", "company", "theme_id", "answered_on", "step", "result")] == [
         "e1", "Company X", "transition", f"{YEAR}-02-10", "Acknowledged", "no_goal"]
     assert set(_covered(call("GET", f"/figures/{YEAR + 1}")).values()) == {0.0}  # each year starts anew
+
+
+@needs_pg
+def test_open_engagements_without_an_answer_are_counted_for_this_year(db, call, held):  # noqa: F811  # AC-48, AC-91 of nine-medium-ux-findings
+    this = datetime.now(UTC).year
+    assert (call("GET", f"/figures/{this}")["open"], call("GET", f"/figures/{YEAR}")["open"]) == (1, 0)  # a past year has none
+    _contact(db, "a1", "e1", "call", f"{this}-01-02")
+    assert call("GET", f"/figures/{this}")["open"] == 0
+    _sql(db, "UPDATE stw_engagements SET status = 'closed' WHERE engagement_id = 'e1'")
+    _sql(db, "DELETE FROM stw_activities WHERE activity_id = 'a1'")
+    assert call("GET", f"/figures/{this}")["open"] == 0  # closed, and never answered
 
 
 @needs_pg

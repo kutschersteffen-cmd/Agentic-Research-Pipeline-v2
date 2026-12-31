@@ -1,6 +1,5 @@
 import { cloneElement, createContext, useContext, useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
-import { NoAnswer, useNoAnswer } from "../../../components/NoAnswer";
-import { detailOf } from "../../../lib/board";
+import { SaveFailed, useNoAnswer } from "../../../components/NoAnswer";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useTypedWork } from "../../../lib/useTypedWork";
 
@@ -43,8 +42,7 @@ export function DeskForm({ title, save, list, sending, refused, onSave, onCancel
       <form ref={form} className="dk-add" onChange={hold} onSubmit={(e) => { e.preventDefault(); press(); onSave(); }}>
         <h2>{title}</h2>
         {children}
-        {error ? <p className="error-text" role="alert">{detailOf(error)}</p> : null}
-        {late && <NoAnswer list={list} />}
+        <SaveFailed error={error} late={late} list={list} />
         <div className="dk-actions">
           {save && <button type="submit" className="btn-primary" disabled={pending && !late} aria-busy={own && !late}>{late && save === "Save" ? "Save again" : save}</button>}
           <button type="button" className="wg-button" onClick={() => { release(); onCancel(); }}>Cancel</button>

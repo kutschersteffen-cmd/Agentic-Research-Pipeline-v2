@@ -11,7 +11,7 @@ import { ResearchPane } from "./ResearchPane";
 import { Icon } from "../../components/Icon";
 import { apiMessage } from "../../lib/apiError";
 import { useLeaveQuestion } from "../../lib/useLeaveQuestion";
-import { NoAnswer, useNoAnswer } from "../../components/NoAnswer";
+import { SaveFailed, useNoAnswer } from "../../components/NoAnswer";
 
 const KEYS = { matrix: ["transition", "matrix"], pathways: ["transition", "pathways"] } as const;
 
@@ -91,16 +91,16 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
 
 /** Sends a change and calls `onSaved` when it was stored. A save that gets no answer for 30 seconds says so and may be sent again; an error shows only once no send waits. */
 function useAct(onSaved: () => void) {
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null); // the error itself: its words depend on how it failed
   const [waiting, setWaiting] = useState(0);
   const { late, press } = useNoAnswer(waiting > 0);
   const act = (f: () => Promise<unknown>) => {
-    setError("");
+    setError(null);
     press();
     setWaiting((n) => n + 1);
-    f().then(onSaved, (e: Error) => setError(apiMessage(e))).finally(() => setWaiting((n) => n - 1));
+    f().then(onSaved, (e: unknown) => setError(e)).finally(() => setWaiting((n) => n - 1));
   };
-  return { act, error: waiting === 0 ? error : "", setError, late };
+  return { act, error: waiting === 0 ? error : null, setError, late };
 }
 
 function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: string; region: string; onSaved: () => void }) {
@@ -137,8 +137,7 @@ function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: str
         {cell.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyCell(code, region))}>Ratify ✎ Proposed {cell.proposed.rating}</button>}
         {cell.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {late && <NoAnswer list="#/transitionBarrier" />}
+      <SaveFailed error={error} late={late} list="#/transitionBarrier" />
     </section>
   );
 }
@@ -217,7 +216,7 @@ function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
   const { act, error, setError, late } = useAct(onSaved);
   const canRatify = useCanRatify();
   const { question } = useLeaveQuestion(capex !== String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct), () => {});
-  useEffect(() => setError(""), [p, setError]);
+  useEffect(() => setError(null), [p, setError]);
   const n = Number(capex);
   return (
     <section className="card ti-card" aria-labelledby="ti-bench">
@@ -229,8 +228,7 @@ function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
         {p.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyPathway(p.sector))}>Ratify ✎ Proposed</button>}
         {p.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      {late && <NoAnswer list="#/transitionBarrier" />}
+      <SaveFailed error={error} late={late} list="#/transitionBarrier" />
     </section>
   );
 }

@@ -28,6 +28,7 @@ from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, resolve, settings_dep
+from arp.api.model_failure import LIMIT_REACHED, NO_ANSWER, model_failure
 from arp.api.routers import desk, plans, refine, semantic
 from arp.api.routers.ask import ERROR_DETAIL, AskDeps, answer, ask_deps
 from arp.api.routers.plans import plan_store
@@ -552,6 +553,18 @@ def _turn_settings(settings: Settings, thinking_level: ThinkingLevel | None) -> 
     return settings.model_copy(update={"gemini_thinking_level": thinking_level}) if thinking_level else settings
 
 
+def _router_failure(exc: Exception) -> str:
+    """What a person reads when the model that reads the question failed or gave no usable answer; the error's own text stays out of it."""
+    return LIMIT_REACHED if model_failure(exc) == LIMIT_REACHED else NO_ANSWER
+
+
+def _router_error_event(exc: Exception) -> str:
+    """The `error` event of the stream for that failure, with the error's text as `technical`; with no model set up, the message of the POST."""
+    if isinstance(exc, NotConfigured):
+        return _sse("error", {"detail": str(exc)})
+    return _sse("error", {"detail": _router_failure(exc), **({"technical": str(exc)} if str(exc) else {})})
+
+
 @router.post("/turns", response_model=AgentTurn)
 async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
                           llm: LazyLLM | LLMClient = Depends(lazy_llm), settings: Settings = Depends(settings_dep),
@@ -571,7 +584,7 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         except NotConfigured:
             raise
         except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
-            raise HTTPException(502, "router model failed") from exc
+            raise HTTPException(502, _router_failure(exc)) from exc
     if _runs_as_job(routing, skill):
         return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
     asked = await _earlier_questions(req, routing, context, turns, principal)
@@ -770,7 +783,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
         try:
             routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
         except Exception as exc:  # noqa: BLE001
-            yield _sse("error", {"detail": f"router model failed: {exc}"})
+            yield _router_error_event(exc)
             return
 
         yield _sse("status", {

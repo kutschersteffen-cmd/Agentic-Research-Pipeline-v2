@@ -3,6 +3,7 @@ import { clearToken, getToken } from "../lib/auth";
 import type { CallDetail, CallSummary, RunProgress } from "../lib/runTrace";
 import { typedApi, unwrap } from "./typedClient";
 import { isRead, sendWithLimit } from "./answerLimit";
+import { afterTime, hasDetail } from "../lib/saveError";
 import type { Plan } from "../lib/plans";
 import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
@@ -95,8 +96,10 @@ export type ReportMiss = { where: string; text: string; expected: string; reason
 async function errorFor(res: Response): Promise<Error & { misses?: ReportMiss[] }> {
   let detail = res.statusText;
   let misses: ReportMiss[] | undefined;
+  let answered = false;
   try {
     const body = await res.json();
+    answered = hasDetail(body);
     if (Array.isArray(body.misses)) misses = body.misses;
     detail = Array.isArray(body.detail)
       ? formatValidationErrors(body.detail)
@@ -106,18 +109,19 @@ async function errorFor(res: Response): Promise<Error & { misses?: ReportMiss[] 
   } catch {
     /* ignore parse failure */
   }
-  return Object.assign(new Error(`${res.status}: ${plainDetail(detail)}`), { misses });
+  return Object.assign(new Error(`${res.status}: ${plainDetail(detail)}`), { misses, status: res.status, answered });
 }
 
 /** fetch with the bearer token; a 401 drops the token, any non-2xx throws. */
 async function authFetch(url: string, init: RequestInit = {}, limited = false): Promise<Response> {
   const token = getToken();
+  const started = Date.now();
   const send = (signal?: AbortSignal) => fetch(url, {
     ...init,
     ...(signal ? { signal } : {}),
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...((init.headers as Record<string, string> | undefined) ?? {}) },
   });
-  const res = await (limited ? sendWithLimit(send, init.signal) : send());
+  const res = await (limited ? sendWithLimit(send, init.signal) : send()).catch((e: unknown) => { throw afterTime(e, started); });
   if (res.status === 401) clearToken();
   if (!res.ok) throw await errorFor(res);
   return res;
@@ -259,7 +263,7 @@ export const api = {
       } else if (evName === "delta" && typeof payload.text === "string") {
         handlers?.onDelta?.(payload.text);
       } else if (evName === "error") {
-        throw new Error(typeof payload.detail === "string" ? payload.detail : "Agent stream failed");
+        throw Object.assign(new Error(typeof payload.detail === "string" ? payload.detail : "Agent stream failed"), typeof payload.technical === "string" ? { technical: payload.technical } : {});
       } else if (evName === "done") {
         doneTurn = payload as unknown as AgentTurn;
       }
