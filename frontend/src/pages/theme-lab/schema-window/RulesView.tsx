@@ -3,9 +3,9 @@ import { StepTabs } from "../../../components/StepTabs";
 import { isNoteOnly, ruleIdOf, schemaRules, type SchemaRule } from "../../../lib/fieldRules";
 import { randomId } from "../../../lib/randomId";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
-import { AppliesChoice, RuleInputs } from "../../../features/transition/workbench/RuleInputs";
+import { RuleInputs } from "../../../features/transition/workbench/RuleInputs";
 import { Suggestions, useSuggestions } from "../../../features/transition/workbench/RuleSuggestions";
-import { checkForm, KIND_NAMES, newRuleForm, NOT_DURING, onlyAfter, previewOf, withRule, withSuggestion, withoutRule, type RuleForm, type RuleKind } from "../../../features/transition/workbench/ruleForm";
+import { checkForm, KIND_NAMES, newRuleForm, previewOf, withRule, withSuggestion, withoutRule, type RuleForm, type RuleKind } from "../../../features/transition/workbench/ruleForm";
 import { NOTE_ONLY } from "../../../features/transition/workbench/testTexts";
 import type { Draft } from "./draftApi";
 
@@ -88,9 +88,8 @@ export function RulesView({ view, themeId, disabled, save }: { view: Draft; them
               <option value={ALL}>All activities</option>
               {activities.map((a) => <option key={a.activity_id} value={a.activity_id}>{a.name}</option>)}
             </select></label>
-          <StepTabs label="Kind of rule" tabs={KINDS.map((t) => ({ ...t, disabled: busy }))} active={form.kind} onSelect={(kind) => setForm({ ...newRuleForm(kind as RuleKind), during: form.during })} />
+          <StepTabs label="Kind of rule" tabs={KINDS.map((t) => ({ ...t, disabled: busy }))} active={form.kind} onSelect={(kind) => setForm(newRuleForm(kind as RuleKind))} />
           <RuleInputs form={form} fields={pool} onForm={setForm} />
-          <AppliesChoice during={form.during} notDuring={onlyAfter(form, pool, null) ? NOT_DURING.made : null} onChange={(during) => setForm({ ...form, during })} />
           {checked.problem ? <p className="error-text" role="alert">{checked.problem}</p> : <div className="swb-reads"><span className="swb-label">The rule reads</span><p>{preview?.sentence ?? "—"}</p></div>}
           <div className="sw-own-actions"><button type="submit" disabled={busy || !checked.ok} aria-busy={busy}>Add rule</button></div>
         </form>
