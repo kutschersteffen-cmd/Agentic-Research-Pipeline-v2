@@ -115,6 +115,12 @@ def test_no_pay_of_argus_when_the_pay_is_old_not_the_ceos_or_of_two_ceos(db, mee
     assert key_figures(db)["ceo_pay_argus"]["run_id"] == "run_x"
     pay(db, date(2025, 12, 31), basis="object:executive:two")
     assert key_figures(db)["ceo_pay_argus"] is None
+    with db.begin() as conn:  # a rejected pay is no longer current
+        conn.execute(text("DELETE FROM review_item_observations; DELETE FROM review_items; DELETE FROM company_facts; DELETE FROM field_observations"))
+    pay(db, date(2025, 12, 31))
+    with db.begin() as conn:
+        conn.execute(text("UPDATE company_facts SET valid_to = now() WHERE field_id = 'fp_exec_total_pay'"))
+    assert key_figures(db)["ceo_pay_argus"] is None
 
 
 def test_a_stored_ceo_pay_leaves_no_argus_pay(db, meeting):
