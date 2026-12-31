@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.api.main import app
+from arp.db.fields import SchemaRegistry
 from arp.schemas.datapoints import CheckConfig, ComputedFrom, DataPointSchema, FieldDefinition
 from arp.schemas.schema_template import TEMPLATE, open_entries, template_problem
 
@@ -80,3 +81,19 @@ def test_the_api_gives_the_template():
     entries = TestClient(app).get("/api/extraction/schema-template").json()
     assert [e["name"] for e in entries] == [e.name for e in TEMPLATE]
     assert entries[-1]["level"] == 3 and entries[0]["level"] is None
+
+
+def test_a_version_with_gaps_is_not_released_and_its_first_field_says_what_misses(pg):  # AC-37, AC-38, AC-42
+    registry = SchemaRegistry(pg)
+    gaps = dict(whose=None, value_kind=None, does_not_count=None, check_config=CheckConfig(), data_type="currency_amount", measured_against=None)
+    schema = DataPointSchema(name="S", fields=[field(field_id="total", name="Total capex", **gaps), field(field_id="green", name="Green capex", **gaps)])
+    saved = registry.save(schema)
+    url = f"/api/extraction/schemas/{saved.schema_id}/versions/1/release"
+    refused = TestClient(app).post(url)
+    assert (refused.status_code, refused.json()["detail"]) == (
+        422, "“Total capex” is not filled yet: Whose value, Which value, What does not count, Limits of the value. 1 more field has gaps.")
+    assert registry.get(saved.schema_id, 1).release_flag is False
+    registry.save_draft(saved, schema.model_copy(update={"fields": [field(field_id="total"), field(field_id="green")]}))
+    assert TestClient(app).post(url).json()["release_flag"] is True
+    other = registry.save(DataPointSchema(name="T", fields=[field(field_id="other", **gaps)]))
+    assert registry.release(other.schema_id, 1).release_flag  # ARP's own ways to release do not ask
