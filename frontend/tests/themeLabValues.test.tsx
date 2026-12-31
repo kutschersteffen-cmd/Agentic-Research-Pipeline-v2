@@ -10,6 +10,7 @@ import { Reading } from "../src/pages/theme-lab/search/Reading";
 import { StartRunDialog } from "../src/pages/theme-lab/search/StartRunDialog";
 import { valueCallsText, valuesPerActivity } from "../src/pages/theme-lab/search/stages";
 import { ValuesRun } from "../src/pages/theme-lab/run/ValuesRun";
+import { ValuesTab } from "../src/pages/theme-lab/values/ValuesTab";
 import type { ThemeValues, ValueRow } from "../src/pages/theme-lab/values/valuesApi";
 import { againText, canDecideValue, missingText, needsValue, nextValue, touchedValue, valueDecisionWord, valueKey, valueProposal, valueWord, readWith } from "../src/pages/theme-lab/values/valuesLogic";
 import { Preliminary } from "../src/pages/theme-lab/FoundBy";
@@ -446,6 +447,16 @@ describe("the Extraction Profile on Search and Run (spec theme-lab-extraction-pr
     fireEvent.click(screen.getByRole("button", { name: "Read all again" }));
     const question = within(await screen.findByRole("alertdialog", { name: "Read all again?" }));
     expect(question.getByText("The values of 2 companies are read again. That costs about as much as the last reading: 1.20 USD. 1 decision on values is lost and has to be made again.")).toBeTruthy();
+    fireEvent.click(question.getByRole("button", { name: "Read all again" }));
+    expect(await sent(`POST ${T}/values/run`)).toEqual({ cost_limit_usd: null, again: true });
+  });
+  it("shows the same line and the same question on the tab Values (AC-22)", async () => {
+    answers[`GET ${T}/values`] = view([row("A", "A", "f_cap"), row("B", "B", "f_cap")], { profiles: ["Standard"], profile_changed: true, read_at: "2026-12-31T08:00:00Z" } as never);
+    shell(<ValuesTab theme={theme()} onSendUniverse={vi.fn()} />);
+    expect(await screen.findByText("Read with Standard on 31 Dec 2026")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Read all again" }));
+    const question = within(await screen.findByRole("alertdialog", { name: "Read all again?" }));
+    expect(question.getByText(/The values of 2 companies are read again\./)).toBeTruthy();
     fireEvent.click(question.getByRole("button", { name: "Read all again" }));
     expect(await sent(`POST ${T}/values/run`)).toEqual({ cost_limit_usd: null, again: true });
   });

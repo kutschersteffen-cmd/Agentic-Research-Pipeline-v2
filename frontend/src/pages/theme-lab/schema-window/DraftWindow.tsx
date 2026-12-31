@@ -128,8 +128,8 @@ export function DraftWindow({ theme, onClose, onApproved, onProfile }: { theme: 
   const fromSchema = data?.source === "schema";
 
   return (
-    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || !canEdit || (released && !status) ? undefined : <Foot
-      status={status} released={released} approver={me?.role === "approver"} busy={approve.isPending} back={data.approved && !released ? data.approved.version : null}
+    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || !canEdit || (released && !status && !onProfile) ? undefined : <Foot
+      next={onProfile && released ? { onProfile, companies: companiesHref(ref) } : undefined} status={status} released={released} approver={me?.role === "approver"} busy={approve.isPending} back={data.approved && !released ? data.approved.version : null}
       onApprove={approveNow} onBack={() => setAsking(true)} onAgain={() => { setStatus(null); void qc.invalidateQueries({ queryKey: draftKey(ref) }); }} />}>
       {draft.isPending && <Loading />}
       {draft.error && <p className="tb-failure" role="alert">{errorDetail(draft.error)}</p>}
@@ -207,18 +207,20 @@ export function DraftWindow({ theme, onClose, onApproved, onProfile }: { theme: 
 }
 
 /** The foot: what was saved or went wrong, and for an approver the hold to approve. */
-function Foot({ status, released, approver, busy, back, onApprove, onBack, onAgain }: {
-  status: Status; released: boolean; approver: boolean; busy: boolean; back: number | null; onApprove: () => void; onBack: () => void; onAgain: () => void;
+function Foot({ next, status, released, approver, busy, back, onApprove, onBack, onAgain }: {
+  next?: { onProfile: () => void; companies: string }; status: Status; released: boolean; approver: boolean; busy: boolean; back: number | null; onApprove: () => void; onBack: () => void; onAgain: () => void;
 }) {
   return (
     <>
-      <p className="sw-status" role="status" data-tone={status?.kind === "saved" ? undefined : status ? "bad" : undefined}>
+      {(!released || status) && <p className="sw-status" role="status" data-tone={status?.kind === "saved" ? undefined : status ? "bad" : undefined}>
         {status?.kind === "saved" && status.text}
         {status?.kind === "error" && <>{status.text} <button type="button" className="link-button" onClick={status.retry}>Try again</button></>}
         {status?.kind === "stale" && <>Someone changed this schema. Load it again. <button type="button" className="link-button" onClick={onAgain}>Load again</button></>}
-      </p>
+      </p>}
       {!released && !approver && <span className="sw-waits">An approver has to approve this schema.</span>}
       {back !== null && <button type="button" className="secondary" onClick={onBack}>Back to version {back}</button>}
+      {next && <button type="button" onClick={next.onProfile}>Next: Extraction Profile</button>}
+      {next && <a className="button-link secondary" href={next.companies}>Next: Companies</a>}
       {!released && approver && <HoldButton disabled={busy} aria-busy={busy} onHold={onApprove}>Approve schema</HoldButton>}
     </>
   );

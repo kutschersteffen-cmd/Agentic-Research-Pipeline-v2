@@ -170,6 +170,10 @@ describe("from the approved schema into the profile and back (AC-20)", () => {
     expect(await profile.findByRole("combobox", { name: "Profile" })).toBeTruthy();
     expect(profile.getByRole("link", { name: "Next: Companies" }).getAttribute("href")).toBe("#/rdLab/companies/t1/1");
     fireEvent.click(profile.getByRole("button", { name: "Back to schema" }));
-    expect(await screen.findByRole("dialog", { name: /Schema, version 1/ })).toBeTruthy();
+    const back = within(await screen.findByRole("dialog", { name: /Schema, version 1/ }));
+    fireEvent.click(await back.findByRole("button", { name: "Next: Extraction Profile" })); // the way forward is still there
+    expect(await screen.findByRole("dialog", { name: "Extraction Profile" })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Extraction Profile" })).getByRole("button", { name: "Back to schema" }));
+    expect((await within(await screen.findByRole("dialog", { name: /Schema, version 1/ })).findByRole("link", { name: "Next: Companies" })).getAttribute("href")).toBe("#/rdLab/companies/t1/1");
   });
 });
