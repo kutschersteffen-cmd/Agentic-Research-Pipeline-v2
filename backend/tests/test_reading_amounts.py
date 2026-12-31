@@ -25,12 +25,20 @@ def test_the_itron_example_gets_its_numbers():
     [("$60 million", "fully")],  # one business
     [("$60 million", "fully"), ("($40 million)", "no")],  # in brackets
     [("$60 million", "fully"), ("-$40 million", "no")],  # negative
-    [("EUR 60 million", "fully"), ("(EUR 40 million)", "no")],  # a code before the number
-    [("EUR 60 million", "fully"), ("-EUR 40 million", "no")],
     [("$0 million", "fully"), ("$0 million", "no")],  # sum is 0
 ])
 def test_a_reading_that_cannot_be_compared_has_no_amounts(rows):
     assert _amounts(businesses(rows), 0, 100) == [None] * len(rows)
+
+
+@pytest.mark.parametrize("revenue", ["({}60 million)", "-{}60 million", "−{}60 million", "({}60 million", "{}-60 million"])
+def test_a_bracket_or_minus_before_a_code_still_makes_every_amount_none(revenue):
+    rows = [(revenue.format("EUR "), "fully"), (revenue.format("EUR ").replace("60", "40"), "no")]
+    assert _amounts(businesses(rows), 60, 60) == [None, None]  # the shares agree, so only the sign can refuse them
+
+
+def test_a_code_before_the_number_is_no_reason_to_refuse():
+    assert _amounts(businesses([("EUR 60 million", "fully"), ("EUR 40 million", "no")]), 60, 60) == [60, 40]
 
 
 def test_the_amounts_must_give_the_share_of_the_reading():
