@@ -407,7 +407,7 @@ Read the radius from its token, never as a number. A picture, quote or frame ins
 
 `--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A window with `soft` (the research memo) rises in `--dur-slow` with `--ease-out` and leaves in `--dur` with `--ease-in`; what it shows is loaded first, so it never changes size on the way. A pressed button moves 1px down at once. Under `prefers-reduced-motion: reduce` nothing slides, moves, flows or pulses.
 
-A menu grows from the button that opened it (scale 0.96, 160ms) and leaves faster (90ms); opened from the keyboard it is there at once. The content of the right panel slides in 16px (200ms). These are transitions, so a second click turns them round where they stand. When the theme changes, all transitions are off for a moment. `styles/motion.css` holds them.
+A menu grows from the button that opened it (scale 0.96, 160ms) and is gone at once when it closes, so two menus never stand open together; opened from the keyboard it is there at once. The content of the right panel grows from the right edge (scale 0.97, 200ms); it never starts outside the window, or the page would scroll sideways while it moves. These are transitions, so a second click turns them round where they stand. When the theme changes, all transitions are off for a moment. `styles/motion.css` holds them.
 
 **Lists that load** show grey rows in about the height of the real ones (`RowsLoading`) after 0.15s; a faster answer shows nothing in between.
 
