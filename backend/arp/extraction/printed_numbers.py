@@ -7,7 +7,7 @@ import functools
 import re
 import threading
 from bisect import bisect_left
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from arp.core.pdf_text import CODED_DIGIT, DIGIT_OF_CODE, digits_are_coded
@@ -119,6 +119,13 @@ def _printed_numbers(path: str, _changed: int) -> tuple[PrintedNumber, ...]:
             for half in halves:
                 found += _numbers_in(half, index)
     return tuple(found)
+
+
+def numbers_of_text_rows(rows: list[list[tuple[Word, int]]]) -> list[PrintedNumber]:
+    """The numbers of a report without pages. `rows`: its words, each with where it starts in the text."""
+    comma = sum(_comma_vote(w.text) for row in rows for w, _ in row) > 0
+    read = [zip(_read([replace(w, text=w.text.translate(_LOWERED)) for w, _ in row], comma), row, strict=True) for row in rows]
+    return _numbers_in([[_Read(r.x0, r.y0, r.x1, r.y1, r.text, r.value, at) for r, (_, at) in row] for row in read], 1)
 
 
 def _words(page) -> list[Word]:

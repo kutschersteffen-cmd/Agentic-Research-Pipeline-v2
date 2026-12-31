@@ -55,7 +55,7 @@ first. Gemini Flash ended such a list at once for whole object types of green bo
 
 1. The first package: up to 20 rows of the report with the best ranked numbers and 3 passages; for a text field the best sentences.
    A report without pages (an SEC or ESEF filing kept as text) gives its rows from the lines of its text, and its best sentences in
-   place of the 3 passages. On 218 tagged numbers of nine such filings the first package then holds the number in 96 % instead of
+   place of the 3 passages; so does a field whose sources mix such a filing with a PDF. On 218 tagged numbers of nine such filings, read alone, the first package then holds the number in 96 % instead of
    90 %, both packages together in 98 % instead of 95 %, with 16,800 instead of 9,300 characters in the first.
 2. Code confirms the answer if a quote stands word for word in the evidence, a quote prints the number, a percentage is inside
    `min_value`/`max_value`, no quote holds an exclusion keyword of the field, and nothing beside the number on its PDF page speaks
@@ -232,7 +232,7 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-70 | as AC-69, the first shared call finds no value at all | the run ends | the call is repeated; once it finds a value there is no further one | unit |
 | AC-71 | `checked_ask_again` off, a field read on its own, a doubted answer | the run ends | one model call, the value stays with its doubt | unit |
 | AC-72 | `checked`, a number field, a report without pages whose table has the lines "Emissions \| 2025 \| 2024" and "Scope 1 (tCO2e) \| 1,200 \| 1,350" | the evidence is built | the first block names number 1,200, its row, its column and the year 2025, its text is the report's own; the best sentences follow | unit |
-| AC-73 | the rows of such a table have cells for "$" and ")" that its header leaves out | its numbers are read | each stands in the year of its column | unit |
+| AC-73 | the rows of such a table have cells for "$" and ")" that its header leaves out | its numbers are read | each stands in the year of its column; a dash, or an empty cell in a row with as many cells as the header, keeps its column | unit |
 | AC-74 | a line of bare numbers below a line that is only a label | its numbers are read | they carry that label; a line with numbers or with more than 16 words is none | unit |
 
 Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

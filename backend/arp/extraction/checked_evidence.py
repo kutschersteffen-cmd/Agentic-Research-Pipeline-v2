@@ -49,7 +49,7 @@ def checked_evidence(field: FieldDefinition, passages: list[DocumentChunk], docu
     """What the model reads first and what it reads when that did not do, from the `passages` of the search, best first. Blocking."""
     rows = _rows(field, documents, fiscal_year)
     by_id = {d.doc_id: d for d in documents}
-    if rows and any(not _is_local_pdf(d) for d in documents):  # a text's rows miss more, its sentences find them
+    if rows and any(not d.page_breaks for d in documents):  # a text's rows miss more, its sentences find them
         first = [*rows[:ROWS], *_best_sentences(field, passages, by_id)]
     elif rows:
         first = [*rows[:ROWS], *(_cut(p, PASSAGE_CHARS) for p in passages[:PASSAGES_WITH_ROWS])]
