@@ -52740,6 +52740,14 @@
        }
       ],
       "title": "Value"
+     },
+     "warnings": {
+      "description": "A big change from the year before; a clear value with a warning stands first.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
      }
     },
     "required": [
@@ -56897,6 +56905,17 @@
       "title": "Field Id",
       "type": "string"
      },
+     "group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group"
+     },
      "key": {
       "anyOf": [
        {
@@ -57107,6 +57126,14 @@
        }
       ],
       "title": "Value"
+     },
+     "warnings": {
+      "description": "Plain sentences about a big change from the year before or the report before; they do not make the value doubtful.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
      }
     },
     "required": [

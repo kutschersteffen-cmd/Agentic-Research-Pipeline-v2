@@ -12,6 +12,7 @@ from arp.domains.argus.involvement.items import PublishedRevenue
 from arp.domains.argus.involvement.level import judge
 from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, Passage, RevenueAmount, SearchRecord, TextSource
 from arp.domains.argus.involvement.rules import standard_rules
+from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.segment_fields import ACTIVITIES
 
@@ -115,7 +116,7 @@ class LeavesPairsOut:
 
 def _read(llm):
     blocks = [Block(id="cars", kind="segment", text="We sell cars."), Block(id="toys", kind="segment", text="We sell toys."), Block(id="empty", kind="segment")]
-    fits = asyncio.run(reading.read_fits("Acme", blocks, [GAMBLING, BY_ID["oil"]], llm))
+    fits = asyncio.run(reading.read_fits("Acme", blocks, [GAMBLING, BY_ID["oil"]], llm, build_involvement_schema()))
     return {(f.block, f.activity): f.answer for f in fits if f.block != "empty"}
 
 

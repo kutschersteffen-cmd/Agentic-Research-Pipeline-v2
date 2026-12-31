@@ -57,6 +57,7 @@ class ClearValue(BaseModel):
     field: str
     value: str | float | bool | None
     unit: str | None
+    warnings: list[str] = Field(default_factory=list, description="A big change from the year before; a clear value with a warning stands first.")
     approved_by: str | None = None
     approved_at: str | None = None
 

@@ -20,7 +20,7 @@ from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.presets.registry import PRESETS, install_preset
 from arp.review.analytics import MONTH_PATTERN, monthly_totals
-from arp.runtime.extraction_kinds import kinds_overview
+from arp.runtime.extraction_kinds import EXTRACTION_KINDS, kinds_overview
 from arp.schemas.common import JobStatus
 from arp.schemas.datapoints import DataPointSchema
 from arp.transition_data.rule_book import RuleBookNotFound
@@ -88,6 +88,7 @@ def _builtin_schemas(registry: SchemaRegistry) -> Iterator[DataPointSchema]:
     except KeyError:
         released = None
     yield mirror_from_data_dir(released)
+    yield from (kind.build() for kind in EXTRACTION_KINDS if kind.build is not None and kind.schema_id not in PRESETS)
 
 
 @extract_app.command("run")

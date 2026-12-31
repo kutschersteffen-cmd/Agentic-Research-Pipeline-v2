@@ -16,6 +16,7 @@ from uuid import UUID
 from sqlalchemy import text
 
 from arp import models as local_models
+from arp.checks.schema_answers import Row, check_answers
 from arp.config import Settings
 from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -23,7 +24,7 @@ from arp.db.session import transaction
 from arp.domains.argus.involvement import items, merge, reading
 from arp.domains.argus.involvement.documents import company_documents
 from arp.domains.argus.involvement.facts import Published, published
-from arp.domains.argus.involvement.model import Block, Evidence, Fit, RevenueAmount, SearchRecord, TextSource
+from arp.domains.argus.involvement.model import Block, Evidence, Finding, Fit, Item, RevenueAmount, SearchRecord, TextSource
 from arp.domains.argus.involvement.rules import Activity, newest_rules
 from arp.domains.argus.involvement.search import search
 from arp.extraction.field_graph import document_evidence, merge_evidence
@@ -35,7 +36,7 @@ from arp.presets.segment_revenue import build_segment_revenue_schema
 from arp.retrieval.index import read_document
 from arp.retrieval.sections import Section, sections_of
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument
-from arp.schemas.datapoints import PeriodValue
+from arp.schemas.datapoints import DataPointSchema, PeriodValue
 from arp.schemas.segment_fields import EXTERNAL
 from arp.storage.document_store import DocumentContentStore
 
@@ -65,6 +66,7 @@ class Tools:
     settings: Settings
     llm: LLMClient
     store: DocumentContentStore
+    schema: DataPointSchema  # `sch_involvement_activities`: the meaning and the rules of the answers
 
 
 # --- starting -------------------------------------------------------------------------------------------------------
@@ -172,13 +174,13 @@ def _segment_passages(company_id: UUID, facts: Published, tools: Tools) -> tuple
     return report, [*_headed_sections(report, [s.name for s in facts.segments]), *merge_evidence(found, sum(map(len, found)))]
 
 
-async def _blocks(company_id: UUID, name: str, facts: Published, tools: Tools) -> list[Block]:
+async def _blocks(company_id: UUID, name: str, facts: Published, tools: Tools) -> tuple[list[Block], list[Finding]]:
     """The segment and revenue notes come from the year's annual report; without it only the profile has a text."""
     report, chunks = await asyncio.to_thread(_segment_passages, company_id, facts, tools)
     if not chunks:
-        return build_blocks(facts, reading.SegmentsDraft(), None, [])
-    draft = await reading.read_segments(name, [s.name for s in facts.segments], chunks, tools.llm)
-    return build_blocks(facts, draft, report, chunks)
+        return build_blocks(facts, reading.SegmentsDraft(), None, []), []
+    draft, findings = await reading.read_segments(name, [s.name for s in facts.segments], chunks, tools.llm, tools.schema)
+    return build_blocks(facts, draft, report, chunks), findings
 
 
 # --- fit and search -------------------------------------------------------------------------------------------------
@@ -197,32 +199,41 @@ def with_entailment(fits: list[Fit], blocks: list[Block], activities: list[Activ
     return [f.model_copy(update={"entailment": by_block[f.block][names[f.activity]]}) if f.block in by_block else f for f in fits]
 
 
-async def _sorted(name: str, activity: Activity, record: SearchRecord, llm: LLMClient, gate: asyncio.Semaphore) -> SearchRecord:
+async def _sorted(name: str, activity: Activity, record: SearchRecord, tools: Tools, gate: asyncio.Semaphore) -> SearchRecord:
     if not record.passages:
         return record
     async with gate:
         try:
-            return record.model_copy(update={"passages": await reading.sort_passages(name, activity, record.passages, llm)})
+            return record.model_copy(update={"passages": await reading.sort_passages(name, activity, record.passages, tools.llm, tools.schema)})
         except Exception:  # the passages stay open, which a verdict never reads as "not involved"
             logger.exception("The passages about %s of %s were not sorted.", activity.id, name)
             return record
 
 
-async def _searches(company_id: UUID, name: str, year: int, activities: list[Activity], llm: LLMClient) -> list[SearchRecord]:
+async def _searches(company_id: UUID, name: str, year: int, activities: list[Activity], tools: Tools) -> list[SearchRecord]:
     documents = await asyncio.to_thread(company_documents, company_id)
     gate = asyncio.Semaphore(_SORTS_AT_ONCE)
     records = [await asyncio.to_thread(search, company_id, a, documents, year) for a in activities]
-    return list(await asyncio.gather(*(_sorted(name, a, r, llm, gate) for a, r in zip(activities, records, strict=True))))
+    return list(await asyncio.gather(*(_sorted(name, a, r, tools, gate) for a, r in zip(activities, records, strict=True))))
 
 
 # --- the collection -------------------------------------------------------------------------------------------------
 
 
-def _join(old: dict | None, new: Evidence, facts: Published, activities: list[Activity]) -> dict:
+def share_findings(schema: DataPointSchema, found: list[Item], activities: list[Activity]) -> list[Finding]:
+    """The computed shares of the items against the rules of the schema; nothing is asked and no item changes."""
+    fields = {f.field_id for f in schema.fields}
+    rows = [Row(f"{i.id}", {f"inv_{i.activity}_share_pct": share}) for i in found for share in (i.share_low_pct, i.share_high_pct) if share is not None]
+    out = [Finding(row=x.row, field_id=x.field_id, rule=x.rule, level=x.level, sentence=x.sentence) for x in check_answers(schema, rows)]
+    return out + [Finding(row=a.id, field_id=f"inv_{a.id}", rule="no_schema_field", level=3, sentence=f"{a.name} has no field in the schema") for a in activities if f"inv_{a.id}" not in fields]
+
+
+def _join(old: dict | None, new: Evidence, facts: Published, activities: list[Activity], schema: DataPointSchema) -> dict:
     before = Evidence.model_validate(old) if old else None
     if before:
         new.fits, new.dropped_corrections = merge.keep_corrections(new.fits, new.blocks, before)
     new.items = merge.keep_items(items.all_items(new, facts.revenue, activities), before.items if before else [])
+    new.findings = [*new.findings, *share_findings(schema, new.items, activities)]
     return new.model_dump(mode="json")
 
 
@@ -233,14 +244,14 @@ async def collect(company_id: UUID, tools: Tools) -> None:
     with transaction(tools.settings.postgres_dsn) as s:
         name = s.get_one(m.Company, company_id).name
     activities = newest_rules(tools.settings.postgres_dsn).activities
-    blocks = await _blocks(company_id, name, facts, tools)
-    fits = await reading.read_fits(name, blocks, activities, tools.llm)
+    blocks, findings = await _blocks(company_id, name, facts, tools)
+    fits = await reading.read_fits(name, blocks, activities, tools.llm, tools.schema)
     fits = await asyncio.to_thread(with_entailment, fits, blocks, activities)
-    searches = await _searches(company_id, name, facts.year, activities, tools.llm)
+    searches = await _searches(company_id, name, facts.year, activities, tools)
     evidence = Evidence(
         company_id=str(company_id), year=facts.year, collected_at=datetime.now(UTC).isoformat(), group_revenue=facts.group,
         consolidation=facts.consolidation, blocks=blocks, fits=fits, searches=searches, items=[],
-        activity_hashes={a.id: a.content_hash for a in activities})
+        activity_hashes={a.id: a.content_hash for a in activities}, findings=findings)
     if still_mine():
         JsonDocumentRepo(tools.settings.postgres_dsn, NAMESPACE).update(
-            f"{company_id}:{facts.year}", lambda old: _join(old, evidence, facts, activities))
+            f"{company_id}:{facts.year}", lambda old: _join(old, evidence, facts, activities, tools.schema))

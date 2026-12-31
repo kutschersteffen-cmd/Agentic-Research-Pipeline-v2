@@ -26,12 +26,9 @@ from arp.platform.llm.base import LLMUsage
 from arp.runtime import job_kinds
 from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, SourceDocument
 from arp.schemas.datapoints import (
-    CheckOutcome,
-    CheckResult,
     DataPointSchema,
     ExtractedField,
     FieldDefinition,
-    Severity,
     ValueState,
 )
 from arp.schemas.rules import RequiresRule
@@ -140,16 +137,17 @@ def test_the_values_of_the_activities_a_company_is_in_are_read_once_and_a_second
     assert start(six, 409)["detail"] == values.NOTHING_MISSING
 
 
-def test_a_row_counts_for_the_same_report_and_field_version_only_and_an_error_is_read_again(six, reader):  # AC-8, AC-9, AC-11
+def test_a_row_counts_for_the_same_report_and_question_only_and_an_error_is_read_again(six, reader):  # AC-8, AC-9, AC-11
     rated(six)
     execute(six, (start(six), values_run(six))[1])
     stored = values.Stored.of(six.runs, values.values_runs(six.runs, six.state["taxonomy_id"]))
     assert set(stored.rows) == {(c, f) for c in "ABCDEF" for f in field_ids(six)} and stored.read == set("ABCDEF")
     definition = next(f for f in six.http.get(f"/api/theme-builder{at(six.state)}/schema").json()["fields"] if f["field_id"].endswith("_backlog"))
-    field = SimpleNamespace(field_id=definition["field_id"], version=definition["version"])
+    field = FieldDefinition.model_validate(definition)
     assert stored.has("A", field, "doc-A") and stored.has("A", field, None)
     assert not stored.has("A", field, "doc-newer")  # a newer report: read again
-    assert not stored.has("A", SimpleNamespace(field_id=field.field_id, version=field.version + 1), "doc-A")  # a new version of the field
+    assert not stored.has("A", field.model_copy(update={"extraction_instructions": "Look for something else."}), "doc-A")  # another question
+    assert stored.has("A", field.model_copy(update={"version": field.version + 1, "check_config": field.check_config.model_copy(update={"max_value": 7})}), "doc-A")  # other limits only
     stored.rows[("A", field.field_id)].not_found_reason = "extraction_failed"
     assert not stored.has("A", field, "doc-A")
 
@@ -409,13 +407,13 @@ def read(fields: list[FieldDefinition], model: Model, wanted: list[str] | None =
     return {v["field_id"]: values.StoredValue.model_validate(v) for v in asyncio.run(go()).row["values"]}
 
 
-def test_twenty_three_values_take_three_reading_calls_and_a_check_each_and_are_read_word_for_word():  # AC-18
-    fields = [number(f"item{i}") for i in range(23)]
-    model = Model({f"item{i}": (i + 1, f"The item{i} of Alpha AG was {i + 1} in FY2025.") for i in range(23)})
+def test_twenty_nine_values_take_four_reading_calls_and_a_check_each_and_are_read_word_for_word():  # AC-18
+    fields = [number(f"item{i}") for i in range(29)]
+    model = Model({f"item{i}": (i + 1, f"The item{i} of Alpha AG was {i + 1} in FY2025.") for i in range(29)})
     found = read(fields, model)
-    assert dict(model.calls) == {"GroupDraft": 3, "VerifierOutput": 23}
-    assert {f: (v.value, v.quote, v.title, v.doc_id) for f, v in found.items()} == {f"item{i}": (i + 1, f"The item{i} of Alpha AG was {i + 1} in FY2025.", "Report", "r") for i in range(23)}
-    assert [values_view.status_of(v, 0.6) for v in found.values()] == [("clear", [])] * 23
+    assert dict(model.calls) == {"GroupDraft": 4, "VerifierOutput": 29}
+    assert {f: (v.value, v.quote, v.title, v.doc_id) for f, v in found.items()} == {f"item{i}": (i + 1, f"The item{i} of Alpha AG was {i + 1} in FY2025.", "Report", "r") for i in range(29)}
+    assert [values_view.status_of(v, 0.6) for v in found.values()] == [("clear", [])] * 29
 
 
 def test_a_broken_rule_says_what_the_rule_says():  # AC-23
@@ -425,9 +423,8 @@ def test_a_broken_rule_says_what_the_rule_says():  # AC-23
     assert values_view.status_of(found["sales"], 0.6, names) == ("doubtful", ["A rule is broken: Sales needs Stage."])
 
 
-def test_a_field_named_in_a_rule_is_read_with_the_missing_one_and_keeps_its_row_when_nothing_changed():  # AC-26
+def test_a_field_read_again_keeps_its_row_when_nothing_changed():  # AC-26 (a run that was started before values hang together no more)
     fields = [number("sales"), number("orders", rules=[RequiresRule(rule_id="r", kind="requires", field="sales")]), number("staff")]
-    assert values.connected({"orders"}, fields) == {"orders", "sales"} == values.connected({"sales"}, fields) and values.connected({"staff"}, fields) == {"staff"}
     model = Model({"sales": (62, "The sales of Alpha AG were 62 in FY2025."), "orders": (9, "The orders of Alpha AG were 9 in FY2025.")})
     before = read(fields, model)
     assert set(read(fields, model, ["sales", "orders"], again=["sales"], previous=before)) == {"orders"}
@@ -477,10 +474,9 @@ def test_a_new_version_of_the_theme_shows_the_rows_and_can_not_stop_the_run_of_t
     assert view(six)["state"] == "off"  # a stopped run of the old version is continued on its own page
 
 
-def test_a_new_rule_reads_its_two_values_again_and_says_what_it_says_when_it_is_broken(six, reader, monkeypatch):  # AC-23, AC-26
+def test_a_new_rule_is_checked_with_the_stored_values_and_only_a_new_value_is_read(six, reader, monkeypatch):  # AC-23, AC-26; AC-21 of theme-lab-schema-rules
     reported(six, theme_run(six), "doc-")
-    failed = CheckResult(check_id="rule.rule_7f3a", layer=3, outcome=CheckOutcome.FAIL, severity=Severity.WARN)
-    reader.table["backlog"] = {"value": 9, "checks": [failed]}
+    reader.table["backlog"] = {"value": 9}
     execute(six, (start(six), values_run(six))[1])
     released = values.ThemeValues.schema
 
@@ -488,14 +484,15 @@ def test_a_new_rule_reads_its_two_values_again_and_says_what_it_says_when_it_is_
         schema = released(self)
         amount = next(f.field_id for f in schema.fields if f.field_id.endswith("_revenue_amount"))
         rule = RequiresRule(rule_id="rule_7f3a", kind="requires", field=amount)
-        return schema.model_copy(update={"fields": [f.model_copy(update={"version": 2, "rules": [rule]}) if f.field_id.endswith("_backlog") else f for f in schema.fields]})
+        added = number(next(f.field_id for f in schema.fields if f.field_id.endswith("_backlog")).removesuffix("backlog") + "extra", rules=[rule])
+        return schema.model_copy(update={"fields": [*(f.model_copy(update={"version": 2, "rules": [rule]}) if f.field_id.endswith("_backlog") else f for f in schema.fields), added]})
 
     monkeypatch.setattr(values.ThemeValues, "schema", with_rule)
-    row = next(r for r in view(six)["rows"] if r["field_id"].endswith("_backlog"))
-    assert row["reasons"][0].startswith("A rule is broken: ") and row["reasons"][0].endswith("revenue amount.") and "rule_7f3a" not in row["reasons"][0]
+    row = next(r for r in view(six)["rows"] if r["company_id"] == "A" and r["field_id"].endswith("_backlog"))
+    assert row["status"] == "doubtful" and row["reasons"][0].startswith("A rule is broken: ") and row["reasons"][0].endswith("revenue amount.") and "rule_7f3a" not in row["reasons"][0]
     start(six)
     params = six.runs.load_manifest(values_run(six)).params
-    assert [f.rsplit("_", 1)[-1] for f in params["wanted"]["A"]] == ["amount", "backlog"] and [f.rsplit("_", 1)[-1] for f in params["again"]["A"]] == ["amount"]
+    assert [f.rsplit("_", 1)[-1] for f in params["wanted"]["A"]] == ["extra"] and params["again"]["A"] == []  # the rule is checked with what was read
 
 
 def test_a_report_that_could_not_be_read_is_an_error_and_no_report_is_an_empty_row():

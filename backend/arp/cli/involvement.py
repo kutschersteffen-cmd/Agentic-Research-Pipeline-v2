@@ -8,12 +8,14 @@ from pathlib import Path
 import typer
 
 from arp.config import get_settings
+from arp.db.fields import SchemaRegistry
 from arp.db.session import require_dsn
 from arp.domains.argus.involvement import golden
 from arp.domains.argus.involvement.demo import seed_demo
 from arp.domains.argus.involvement.rules import standard_rules
 from arp.llm.factory import build_llm_client
 from arp.retrieval.content_store_factory import content_store_for
+from arp.runtime.extraction_kinds import schema_for
 
 involvement_app = typer.Typer(help="Controversial activities: what a company does not do, with the evidence behind it.")
 
@@ -28,7 +30,7 @@ def seed_demo_cmd() -> None:
 @involvement_app.command("golden")
 def golden_cmd(cases: Path = typer.Option(..., exists=True, dir_okay=False, help="Labelled cases (JSON Lines).")) -> None:
     """Reads the labelled cases with the real model, which costs money; exit 1 when the verdicts are not good enough."""
-    lines, passed = asyncio.run(golden.score(golden.load_cases(cases), standard_rules(), build_llm_client(get_settings())))
+    lines, passed = asyncio.run(golden.score(golden.load_cases(cases), standard_rules(), build_llm_client(get_settings()), schema_for("involvement_activities", SchemaRegistry())))
     for line in lines:
         typer.echo(line)
     if not passed:

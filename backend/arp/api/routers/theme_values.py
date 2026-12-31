@@ -10,14 +10,22 @@ from pydantic import Field
 from arp.api.auth import Principal, require_role
 from arp.api.routers.theme_builder import ContinueIn, ThemeBench, _Body, theme_bench
 from arp.domains.rd_lab.governance import GovernanceError
-from arp.domains.rd_lab.theme_builder import extraction_profile, ratings, values, values_decisions, values_review, values_view
+from arp.domains.rd_lab.theme_builder import (
+    extraction_profile,
+    ratings,
+    values,
+    values_check,
+    values_decisions,
+    values_review,
+    values_view,
+)
 from arp.domains.rd_lab.theme_builder.classification import ClassificationView, Limits, LimitsIn, LimitStore
 from arp.domains.rd_lab.theme_builder.companies import run_state
 from arp.domains.rd_lab.theme_builder.schema_draft import NOT_APPROVED
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, cancel_queued, enqueue_new_run
 from arp.orchestration.resume import restart_run
-from arp.schemas.common import now_iso
+from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.datapoints import DataPointSchema
 
 router = APIRouter(prefix="/api/theme-builder", tags=["theme-builder"])
@@ -89,10 +97,12 @@ def decide_value(company_id: str, field_id: str, body: ValueDecisionIn, t: Theme
     reading = _reading(t)
     schema = reading.schema()
     definition = next((f for f in schema.fields if f.field_id == field_id), None) if schema else None
-    stored = values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id)).rows.get((company_id, field_id))
+    every = values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id))
+    read = every.rows.get((company_id, field_id))
     rating = next((r for r in reading.candidates() if r.company_id == company_id), None)
-    if schema is None or definition is None or stored is None or rating is None:
+    if schema is None or definition is None or read is None or rating is None:
         raise HTTPException(404, "There is no such value.")
+    stored = values_check.shown(schema, {company_id: CompanyRef(company_id=company_id, name=rating.name)}, every)[(company_id, field_id)]
     judged = values_view.status_of(stored, reading.settings.confidence_review_threshold, values_view.rule_names(schema))
     edit = _edit(body, definition, stored, judged[0], t.b.user.name)
     doc = values_decisions.ValueStore(t.b.dsn).change(t.taxonomy.taxonomy_id, lambda doc: edit(doc, values_decisions.pair(company_id, field_id)), guard)

@@ -24,6 +24,7 @@ from arp.db.observations import record
 from arp.db.session import transaction
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.schemas.template_fill import filled
 
 SCHEMA_ID = "sch_risk_factors_v1"
 FIELD_IDS = ("risk_factor", "risk_factor_theme", "risk_mitigation")
@@ -49,7 +50,7 @@ def clean_category(category: str | None, company_name: str) -> str | None:
 def _schema() -> DataPointSchema:
     themes = [*json.loads(THEMES_FILE.read_text()), "other"]
     common = {"extraction_instructions": "Imported from arp risk-view; not extracted.", "version": 1}
-    return DataPointSchema(schema_id=SCHEMA_ID, name="Risk factors (10-K Item 1A)", fields=[
+    return filled(DataPointSchema(schema_id=SCHEMA_ID, name="Risk factors (10-K Item 1A)", fields=[
         FieldDefinition(field_id="risk_factor", name="Risk factor", data_type=FieldDataType.STRING,
                         description="A risk the company names in its 10-K Item 1A, as its heading verbatim.", **common),
         FieldDefinition(field_id="risk_factor_theme", name="Risk factor theme", data_type=FieldDataType.ENUM,
@@ -58,7 +59,7 @@ def _schema() -> DataPointSchema:
         FieldDefinition(field_id="risk_mitigation", name="Risk mitigation", data_type=FieldDataType.STRING,
                         description="A mitigation the 10-K states for a risk factor, quoted verbatim from that risk's text.",
                         **common),
-    ])
+    ]))
 
 
 def ensure_schema(dsn: str) -> None:

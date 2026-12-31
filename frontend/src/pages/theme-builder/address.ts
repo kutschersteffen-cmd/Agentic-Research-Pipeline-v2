@@ -2,7 +2,7 @@
 export const PAGES = [["machine", "Theme Machine"], ["companies", "Companies"], ["search", "Search & Results"]] as const;
 export type Page = (typeof PAGES)[number][0];
 /** The tabs of Search & Results, in order. `search` is the first. */
-const TAB_IDS = ["search", "run", "review", "result", "changes", "delivery"] as const;
+const TAB_IDS = ["search", "run", "review", "result", "values", "classification", "changes", "delivery"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 /** The title of a theme's page. */
 export const screenTitle = (screen: Page | "overview"): string => PAGES.find(([id]) => id === screen)?.[1] ?? "Overview";

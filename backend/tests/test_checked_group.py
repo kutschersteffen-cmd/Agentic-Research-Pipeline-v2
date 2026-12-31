@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from arp.config import Settings
 from arp.extraction.checked_group import bundles
-from arp.extraction.extractor_agent import FieldDraft, GroupDraft
+from arp.extraction.extractor_agent import ExtractionDraft, FieldDraft, GroupDraft
 from arp.extraction.pipeline import _extract_company, input_settings
 from arp.extraction.shared_reading import answer_model, extract_questions
 from arp.extraction.steps import StepSettings
@@ -76,6 +76,17 @@ async def test_an_answer_never_confirmed_is_asked_for_three_times_and_goes_to_a_
     assert [asked(p) for p in llm.prompts[1:]] == [["spills"], ["spills"]]
     assert DOUBT in rows["spills"].verifier_notes and rows["spills"].review_reasons
     assert DOUBT not in (rows["water"].verifier_notes or "")
+
+
+@pytest.mark.usefixtures("pg")
+async def test_a_withdrawn_value_leaves_the_loop_and_is_kept_while_the_others_are_asked_again(fake_llm, tmp_path):
+    first = answers(spills=_draft(9, "Spills: 7 incidents"), fines=_draft(8, "Fines: 3 penalties"), water=_WATER)
+    second = answers(spills=ExtractionDraft(value=None, confidence=0.9), fines=_draft(8, "Fines: 3 penalties"))
+    llm = fake_llm({"GroupDraft": [first, second, answers(fines=_FINES)]})
+    rows, _ = await run(llm, tmp_path)
+    assert [asked(p) for p in llm.prompts[1:]] == [["spills", "fines"], ["fines"]]
+    assert [rows[n].value for n in NAMES] == [9, 3, 42]
+    assert "gave no value when it was asked again" in rows["spills"].verifier_notes and rows["spills"].review_reasons
 
 
 @pytest.mark.usefixtures("pg")
@@ -230,3 +241,14 @@ async def test_one_bad_part_does_not_cost_the_shared_answer(tmp_path):
     assert list(drafts) == ["fines", "water"]  # spills is no number: it is read on its own
     assert len(drafts["fines"].values[0].citations) == 1 and drafts["water"].confidence == 1
     assert (usage.attempts, usage.dropped_items) == (1, 1)
+
+
+@pytest.mark.parametrize("raw, text, value", [
+    ("94%", "Aligned 94%", 94), ("17,628", "Revenue 17,628, of it 29.5%", 17628), ("17.628", "Umsatz 17.628, davon 29,5 %", 17628),
+    ("17,628", "Revenue 17,628", None), ("\u2014", "Aligned \u2014", None),
+    ("3\u20135 %", "Share 3\u20135 %", None), ("2.5 in 2025", "Share 2.5 in 2025", None), ("42 2025", "Water 42 2025", None), ("12 345", "Revenue 12 345", 12345)])
+async def test_a_number_given_only_as_printed_is_read_by_code(tmp_path, raw, text, value):  # Gemini left `value` out of whole answers
+    answer = {"spills": {"values": [{"citations": [{"block": 1, "quote": text}], "raw_value_text": raw}], "confidence": 0.9}}
+    drafts, _ = await extract_questions("Acme", [(_field("spills"), [BLOCKS[0].model_copy(update={"text": text})])],
+                                        _Scripted(tmp_path, [_response(json.dumps({"fields": answer}))]))
+    assert drafts["spills"].values[0].value == value

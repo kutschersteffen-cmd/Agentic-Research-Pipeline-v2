@@ -104,7 +104,10 @@ def test_a_correction_has_to_fit_the_field_and_a_value_that_is_not_stated_can_be
     assert decide(read, "A", "revenue_pct", status=422, decision="correct", value="much")["detail"] == "This value has to be a number."
     assert row_of(read, "A", "revenue_pct")["decision"] is None
     assert decide(read, "A", "milestone", status=422, decision="correct", value="somewhere")["detail"].startswith("This value has to be one of: lab, pilot")
-    choices = {f["key"]: f["allowed_values"] for f in read.call("GET", f"{at(read.state)}/values")["fields"]}  # what the page offers for the field
+    fields = read.call("GET", f"{at(read.state)}/values")["fields"]
+    choices = {f["key"]: f["allowed_values"] for f in fields}  # what the page offers for the field
+    groups = {f["key"]: f["group"] for f in fields}  # the columns of the tab Values stand in the groups of the window "Draft Schema"
+    assert (groups["revenue_pct"], groups["milestone"], groups["backlog"]) == ("Business activity", "Early signals", "Growth and orders")
     assert choices["milestone"][:2] == ["lab", "pilot"] and choices["capacity"] == []
     assert decide(read, "A", "backlog", decision="correct", value=1200000)["value"] == 1200000.0
     assert decide(read, "C", "backlog", status=422, decision="approve")["detail"] == "There is no value to decide."
@@ -189,7 +192,7 @@ def test_a_submitted_list_answers_from_its_copy_and_the_export_has_the_kind_and_
     assert list(rows["A"])[-1] == "kind" and rows["A"]["kind"] == "Pure play" and rows["B"]["kind"] == "Growing" and rows["A"]["role"] in ("Not named", "Makes it")
     rows_csv = read.http.get(f"/api/theme-builder{at(read.state)}/values.csv").text
     lines = list(csv.reader(io.StringIO(rows_csv)))
-    assert lines[0] == ["Company", "Activity", "Value", "Result", "Unit", "Period", "Status", "Decided by", "Note", "Quote", "Source", "Page"]
+    assert lines[0] == ["Company", "Activity", "Value", "Result", "Unit", "Period", "Status", "Decided by", "Note", "Quote", "Source", "Page", "Warnings"]  # AC-22 of theme-lab-schema-rules: a column at the end
     assert len(lines) - 1 == len(view(read)["rows"]) and any(line[6] == "Not stated" for line in lines[1:])
 
 

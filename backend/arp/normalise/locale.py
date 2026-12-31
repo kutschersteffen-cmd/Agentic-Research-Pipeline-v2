@@ -19,7 +19,7 @@ _SEP = re.compile(rf"['{_SPACES}]")
 _GROUPED = {",": re.compile(r"\d{1,3}(,\d{3})+|\d{1,2}(,\d{2})+,\d{3}"),  # "1,234,567" and the Indian "12,34,567"
             ".": re.compile(r"\d{1,3}(\.\d{3})+")}
 _WORD = re.compile(r"[^\W\d_]+")
-_NUMBER = re.compile(r"\d[\d.,]*\d")
+NUMBER = re.compile(r"\d[\d.,]*\d")
 
 
 @lru_cache(maxsize=1)
@@ -75,7 +75,7 @@ def citation_decimal(citations, documents_by_id: dict) -> Decimal | None:
         doc = documents_by_id.get(c.doc_id) if c.table_ref else None
         t = next((t for t in doc.table_spans if t.table_id == c.table_ref.table_id), None) if doc else None
         if t:
-            return context_decimal(_NUMBER.findall(doc.full_text[t.char_start : t.char_end])) or shared
+            return context_decimal(NUMBER.findall(doc.full_text[t.char_start : t.char_end])) or shared
     return shared
 
 

@@ -499,6 +499,7 @@ They come from `components/ui`; a new screen never builds its own.
 - **Pop-up** (`Popover`): the same box, for fields and links.
 - **Short message** (`Toast`): at the bottom right, on a phone above the bar. It goes after 6 seconds, not while the pointer or the focus is on it; one with `Undo` or about a refusal stays until it is dismissed.
 - **Run island** (`RunIsland`): what runs in the background, a round box over the lower edge of every page, in the middle of the page's column and no wider, so it never lies over a panel beside it. On a page with a chat box (Agent ARP, Research Desk) it stands above that, and in the Inbox above the bar that approves several parts; on a phone it gives way to both. It opens into the list of runs and says for 6 seconds when one is over, with its count and `Open`; a failed one stays until it is dismissed. It says nothing of a run that a person stopped or whose own page is open, nor of a change to a document, which its page reports. While a panel lies over the page it is gone, and its message comes at the top.
+- **List on a phone:** a `Select` and a `Menu` come from the lower edge over the full width, rows 44px, with a handle that pulls them down.
 - **Tooltip:** write a `title`; `Tooltips` shows it after 400ms, at once on keyboard focus, 12px on ink. Keys at its end, `(Ctrl K)`, are drawn as a key. An icon without a visible name has the name in `data-icon-name`: it shows after 120ms at its right.
 
 ### Inputs / Fields
@@ -541,7 +542,7 @@ One role, one component. The right column is what a review sends back.
 | For | Use | Never |
 | --- | --- | --- |
 | Switch a view or one of a few values | `Switch`, `.seg`, `StepTabs` | Buttons that look like tabs |
-| Pick one of a list | `Select` | A new native `<select>` |
+| Pick one of a list | `Select`; on a phone it comes from the lower edge with a handle | A new native `<select>` |
 | Pick by typing | `Combobox`; in the chat box `@` and a name | A list of hundreds to scroll |
 | Filter by a value with counts | `FacetBars` | A list that hides how much is behind a value |
 | Rows the filters leave out | `HiddenRows` under the list; above it where the list keeps its height | An empty or short list without a word |
