@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { API_BASE, downloadFile } from "../../../api/client";
 import type { components } from "../../../api/schema.gen";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { ThemeRef } from "../../theme-builder/address";
@@ -43,3 +44,19 @@ export const continueValues = async (t: ThemeRef, costLimitUsd?: number | null) 
 /** Approves these clear values, or takes the approval back. */
 export const setClearValues = async (t: ThemeRef, values: [string, string][], approved: boolean) =>
   unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/clear", { params: at(t), body: { values, approved } }));
+
+export type Classification = Schemas["ClassificationView"];
+export type ClassifiedCompany = Classification["companies"][number];
+
+export const useClassification = (t: ThemeRef) =>
+  useQuery({
+    queryKey: ["theme-builder", "classification", t.taxonomyId, t.version],
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/classification", { params: at(t) })),
+    refetchInterval: (q) => (q.state.data?.state === "running" || q.state.data?.state === "stopping" ? WAIT_MS : false),
+  });
+
+export const setLimits = async (t: ThemeRef, limits: { pure_play: number; growing: number }) =>
+  unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/classification/limits", { params: at(t), body: limits }));
+
+export const downloadValues = (t: ThemeRef) =>
+  downloadFile(`${API_BASE}/api/theme-builder/themes/${encodeURIComponent(t.taxonomyId)}/${t.version}/values.csv`, "values.csv");

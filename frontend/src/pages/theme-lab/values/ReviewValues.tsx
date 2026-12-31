@@ -35,10 +35,10 @@ export function ValueTable({ rows, view, picked, checked, onPick, onCheck }: {
 }
 
 /** The value a person types for a value: a number, yes or no, or text, as its field says. */
-function Override({ row, view, busy, onSave, onCancel }: { row: ValueRow; view: ThemeValues; busy: boolean; onSave: (value: string | number | boolean) => void; onCancel: () => void }) {
+export function Override({ row, view, busy, onSave, onCancel }: { row: ValueRow; view: ThemeValues; busy: boolean; onSave: (value: string | number | boolean) => void; onCancel: () => void }) {
   const field = fieldOf(view, row);
   const type = field?.type ?? "string";
-  const choices = type === "boolean" ? [["yes", "Yes"], ["no", "No"]] : type === "enum" ? (field?.allowed_values ?? []).map((v) => [v, v]) : null;
+  const choices = type === "boolean" ? [["yes", "Yes"], ["no", "No"]] : type === "enum" ? (field?.allowed_values ?? []).map((v) => [v, v.replaceAll("_", " ")]) : null;
   const [text, setText] = useState(row.value == null ? "" : typeof row.value === "boolean" ? (row.value ? "yes" : "no") : String(row.value));
   const number = NUMBER_TYPES.has(type);
   const ok = text.trim() !== "" && (!number || Number.isFinite(Number(text)));

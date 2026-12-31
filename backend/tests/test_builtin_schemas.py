@@ -86,7 +86,7 @@ def test_a_changed_released_field_without_a_new_field_version_stops_the_command(
     result = _install()
     assert result.exit_code == 1
     assert _lines(result) == ["sch_green_lowcarbon v1 unchanged"]
-    assert "is released at v2; changing it needs version > 2." in result.stderr
+    assert "is released at v3; changing it needs version > 3." in result.stderr  # v3: the template keys moved the field up one version (spec schema-per-extraction)
     assert registry.get("sch_eu_taxonomy").version == 1
 
 

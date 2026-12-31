@@ -4,6 +4,7 @@ from pathlib import Path
 from arp.extraction.routing import route
 from arp.presets.registry import PRESETS
 from arp.schemas.datapoints import FieldDataType, FieldQuality
+from arp.schemas.template_fill import filled
 from arp.transition_data.indicators import load_indicators
 from arp.transition_data.presets.plan import REQUIRES_YES, SCHEMA_ID, build_transition_plan_schema
 from tests.test_presets_transition_plan_rules import _check, _released, _row, _series
@@ -11,7 +12,7 @@ from tests.test_presets_transition_plan_rules import _check, _released, _row, _s
 
 def test_registered():
     assert SCHEMA_ID == "transition_plan_indicators"
-    assert PRESETS[SCHEMA_ID] is build_transition_plan_schema
+    assert PRESETS[SCHEMA_ID]().fields == filled(build_transition_plan_schema()).fields
 
 
 def test_one_high_risk_boolean_field_per_indicator():

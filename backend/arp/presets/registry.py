@@ -34,6 +34,7 @@ from arp.presets.transition_numbers import build_transition_numbers_schema
 from arp.schemas.company_profile_fields import SCHEMA_ID as COMPANY_PROFILE_SCHEMA_ID
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.segment_fields import SCHEMA_ID as SEGMENT_REVENUE_SCHEMA_ID
+from arp.schemas.template_fill import filled
 from arp.transition_data.presets.capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
 from arp.transition_data.presets.capex import build_transition_capex_schema
 from arp.transition_data.presets.delivery_kpis import SCHEMA_ID as TRANSITION_DELIVERY_KPIS_SCHEMA_ID
@@ -43,7 +44,7 @@ from arp.transition_data.presets.plan import build_transition_plan_schema
 from arp.transition_data.presets.plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
 from arp.transition_data.presets.plan_actions import build_transition_plan_actions_schema
 
-PRESETS: dict[str, Callable[[], DataPointSchema]] = {
+BUILDERS: dict[str, Callable[[], DataPointSchema]] = {
     GREEN_SCHEMA_ID: build_green_schema,
     EU_TAXONOMY_SCHEMA_ID: build_eu_taxonomy_schema,
     TRANSITION_PLAN_SCHEMA_ID: build_transition_plan_schema,
@@ -62,6 +63,10 @@ PRESETS: dict[str, Callable[[], DataPointSchema]] = {
     ESG_GENERAL_SCHEMA_ID: build_esg_general_facts_schema,
     ESG_SECTOR_SCHEMA_ID: build_esg_sector_facts_schema,
 }
+
+
+# every preset leaves the register filled to the central template (spec schema-per-extraction)
+PRESETS: dict[str, Callable[[], DataPointSchema]] = {pid: (lambda build=build: filled(build())) for pid, build in BUILDERS.items()}
 
 
 def install_preset(preset_id: str, registry: SchemaRegistry) -> DataPointSchema:

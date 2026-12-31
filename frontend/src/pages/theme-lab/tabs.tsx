@@ -7,6 +7,8 @@ import { ReviewTab } from "./ReviewTab";
 import { RunTab } from "./RunTab";
 import { SearchTab } from "./SearchTab";
 import { ChangesTab } from "./ChangesTab";
+import { ClassificationTab } from "./values/ClassificationTab";
+import { ValuesTab } from "./values/ValuesTab";
 import { DeliveryTab } from "./DeliveryTab";
 import { useChangesBadge } from "./reviewApi";
 
@@ -31,6 +33,8 @@ export const TABS: TabDef[] = [
   { id: "run", label: "Run", shown: true, Content: RunTab },
   { id: "review", label: "Review", shown: true, useBadge: (theme) => (theme.ratings.points_open ?? 0) + (theme.ratings.values_open ?? 0), Content: ReviewTab },
   { id: "result", label: "Result", shown: true, Content: ResultTab },
+  { id: "values", label: "Values", shown: true, Content: ValuesTab },
+  { id: "classification", label: "Classification", shown: true, Content: ClassificationTab },
   { id: "changes", label: "Changes", shown: true, useBadge: useChangesBadge, Content: ChangesTab },
   { id: "delivery", label: "Delivery", shown: hasFinishedRun, Content: DeliveryTab },
 ];
