@@ -181,6 +181,16 @@ describe("All companies", () => {
     expect(await screen.findByText("Created Delta.")).toBeTruthy();
   });
 
+  it("keeps the search in the address and takes it from there again (nine-medium-ux-findings AC-17)", async () => {
+    open("?tab=companies");
+    await screen.findByRole("link", { name: "Alpha" });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "alp" } });
+    await waitFor(() => expect(window.location.hash).toBe("#/securityMaster?tab=companies&q=alp"), { timeout: 2000 });
+    cleanup();
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><HashRouter><App /></HashRouter></QueryClientProvider>);
+    expect((await screen.findByRole("searchbox") as HTMLInputElement).value).toBe("alp");
+  });
+
   it("shows one company and corrects an identifier on a date", async () => {
     open("?tab=companies&company=alpha");
     expect(await screen.findByRole("heading", { level: 1, name: "Alpha" })).toBeTruthy();

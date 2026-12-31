@@ -26,7 +26,7 @@ import { WAITING, approvedLine, decidedLine, decidedText, groupOf, grouped, reas
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
-import { useListSearch } from "../lib/useListSearch";
+import { useAddressListSearch } from "../lib/useListSearch";
 import { useNarrow } from "../lib/useNarrow";
 import { alsoWaiting } from "../lib/workspaceCard";
 import type { FlowAssist, Project, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
@@ -168,7 +168,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     [labelled, active, quickKeys, done],
   );
   // The field stays while the reviewer works a long list down to a few rows.
-  const { shown: rows, search } = useListSearch(listed, (r) => `${r.company} ${r.field}`, "Search companies and fields", allSorted.length > 10);
+  const { shown: rows, search } = useAddressListSearch(listed, (r) => `${r.company} ${r.field}`, "Search companies and fields", allSorted.length > 10);
   // A value from a link that is not in the list (ARP accepted it by itself, or a person decided it) is loaded by its key; no other value opens in its place.
   const outside = !!picked && list.isSuccess && !allSorted.some((i) => itemKeyOf(i) === picked);
   const byKey = useQuery({ queryKey: ["review", "context", runId, picked], queryFn: () => api.getItemContext(runId!, itemKey!), enabled: outside && !!runId && !!itemKey && picked === `${runId}/${itemKey}` });

@@ -1,7 +1,8 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "../../../../components/Icon";
+import { useSearchInAddress } from "../../../../lib/useAddressSearch";
 import type { IconName } from "../../../../lib/icons";
 import { Corrections } from "../Corrections";
 import { deskApi, deskKeys, type VoteLogEntry } from "../deskApi";
@@ -41,7 +42,7 @@ export function Audit({ view }: { view: string | null }) {
 }
 
 function Log() {
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useSearchInAddress();
   const company = useDeferredValue(typed.trim());
   const log = useInfiniteQuery({
     queryKey: deskKeys.log(company),

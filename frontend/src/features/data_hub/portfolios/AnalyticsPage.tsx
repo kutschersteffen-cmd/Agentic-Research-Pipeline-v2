@@ -2,6 +2,7 @@ import "../../../styles/portfolios.css";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useOpenTabInSight } from "../../../lib/useOpenTabInSight";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { useAddressText, useAskedInAddress } from "../../../lib/useAddressSearch";
 import { paletteStyle } from "../../../components/charts/palettes";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { PanelHideContext } from "../../../lib/contextPanel";
@@ -26,7 +27,7 @@ import { ExportPanel, type ExportChoice } from "./ExportPanel";
 import { simulate, totals, withScope3 } from "./figures";
 import { formatCount, formatIntensity, formatScore, formatShare, formatVolume } from "./format";
 import { esgNote, withCompanies } from "./gaps";
-import { ALL_HOLDINGS, type Holdings } from "./holdings";
+import { ALL_HOLDINGS, FIRST_ROWS, type Holdings } from "./holdings";
 import { HoldingsView, holdingsInExport, holdingsShown, sendable } from "./HoldingsView";
 import { rememberPortfolio } from "./lastPortfolio";
 import { LoadingFigures } from "./LoadingFigures";
@@ -87,7 +88,10 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
   const edit = (widget: string | null) => (widget ? setPanel({ kind: "edit", widget }) : close());
   const [dashboard, setDashboard] = useOpenDashboard();
   const [widgets, setWidgets] = useViewWidgets(compared !== undefined);
-  const [holdings, setHoldings] = useState(ALL_HOLDINGS);
+  const asking = useAskedInAddress();
+  const [holdings, setHoldings] = useState(() => ({ ...ALL_HOLDINGS, search: asking }));
+  // The search of the Holdings view stands in the address as `q`; another view or another portfolio is opened without it, and its field is empty.
+  useAddressText(holdings.search, (search) => setHoldings((h) => ({ ...h, search, shown: FIRST_ROWS })), view === "holdings");
 
   const openRow = useCallback<OpenRow>((group, row) => {
     if (group === "company") return setPanel({ kind: "company", key: row.key });

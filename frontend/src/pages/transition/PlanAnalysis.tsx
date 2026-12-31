@@ -3,6 +3,7 @@ import { EmptyCard } from "../../components/EmptyCard";
 import { Select } from "../../components/ui/Select";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useSearchInAddress } from "../../lib/useAddressSearch";
 import { companyHref, fmtPct, redlineCoverage, redlineState, workbench, type CompanyRow, type CompanyTab } from "../../lib/transitionWorkbench";
 import "../../styles/barriersPlans.css";
 import { LoadError } from "../../components/LoadError";
@@ -20,7 +21,7 @@ export function PlanAnalysis() {
   const [sector, setSector] = useState(ALL);
   const [breached, setBreached] = useState(false);
   const [talkHeavy, setTalkHeavy] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useSearchInAddress();
   const [order, setOrder] = useState<Order>("gap");
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();

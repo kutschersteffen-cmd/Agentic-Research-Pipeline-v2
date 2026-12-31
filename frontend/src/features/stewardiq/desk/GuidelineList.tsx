@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { PanelHideContext } from "../../../lib/contextPanel";
 import { sameInAll } from "../../../lib/columns";
 import { useMe } from "../../../lib/reviewer";
-import { useListSearch } from "../../../lib/useListSearch";
+import { useAddressListSearch } from "../../../lib/useListSearch";
 import { factName } from "../proxybeacon/reviews";
 import { Switch } from "../voting/Switch";
 import { ExpectationPanel } from "./ExpectationPanel";
@@ -17,7 +17,7 @@ type TableProps = { rows: Row[]; openId: string | null; onOpen: (id: string) => 
 function GuidelineTable({ rows, openId, onOpen }: TableProps) {
   const names = useThemeNames();
   const theme = (row: Row) => (row.theme ? names[row.theme] : "No theme");
-  const { shown, search } = useListSearch(rows, (r) => [theme(r), r.text, KIND[r.kind], r.checkedWith].join(" "), "Search guidelines", true);
+  const { shown, search } = useAddressListSearch(rows, (r) => [theme(r), r.text, KIND[r.kind], r.checkedWith].join(" "), "Search guidelines", true);
   const showKind = !openId && !sameInAll(rows, (r) => r.kind);
   return (
     <div>
@@ -52,7 +52,9 @@ export function GuidelineList({ guidelines }: { guidelines: Guidelines }) {
   const rows = rowsOf(guidelines, factName);
   const count = (of: Row["kind"]) => rows.filter((r) => r.kind === of).length;
   const openId = params.get("open");
-  const close = () => { setParams({}, { replace: true }); hidePanel(); };
+  // The address keeps what else it holds, the search `q` first.
+  const open = (id: string | null) => setParams((p) => { const next = new URLSearchParams(p); if (id) next.set("open", id); else next.delete("open"); return next; }, { replace: true });
+  const close = () => { open(null); hidePanel(); };
   const voting = guidelines.voting.find((g) => g.id === openId);
   const expectation = guidelines.expectations.find((e) => e.id === openId);
   return (
@@ -61,7 +63,7 @@ export function GuidelineList({ guidelines }: { guidelines: Guidelines }) {
         <Switch label="Kind" options={{ all: `All, ${rows.length}`, voting: `Voting guidelines, ${count("voting")}`, expectation: `Engagement expectations, ${count("expectation")}`, unlinked: `Not linked, ${rows.filter((r) => !r.checkedWith).length}` }} value={kind} onChange={setKind} />
         <span className="pf-end wg-actions">{mayChange && <a className="wg-button" href={`${GUIDELINES}/new`}>Add expectation</a>}</span>
       </div>
-      <GuidelineTable rows={rows.filter((r) => kind === "all" || (kind === "unlinked" ? !r.checkedWith : r.kind === kind))} openId={voting || expectation ? openId : null} onOpen={(id) => setParams({ open: id }, { replace: true })} />
+      <GuidelineTable rows={rows.filter((r) => kind === "all" || (kind === "unlinked" ? !r.checkedWith : r.kind === kind))} openId={voting || expectation ? openId : null} onOpen={open} />
       <p className="muted">{guidelines.held === null ? "You may not see holdings." : `“Not met” counts the ${guidelines.held.toLocaleString("en")} companies we hold. Companies without a value are not counted.`}</p>
       {voting && <VotingPanel key={voting.id} guideline={voting} guidelines={guidelines} onClose={close} />}
       {expectation && <ExpectationPanel key={expectation.id} expectation={expectation} guidelines={guidelines} mayChange={mayChange} onClose={close} />}

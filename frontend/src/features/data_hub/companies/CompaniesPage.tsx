@@ -1,6 +1,7 @@
 import { HiddenRows } from "../../../components/ui/HiddenRows";
 import { RowsLoading } from "../../../components/ui/RowsLoading";
 import { useState } from "react";
+import { useSearchInAddress } from "../../../lib/useAddressSearch";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { EmptyCard } from "../../../components/EmptyCard";
@@ -35,7 +36,7 @@ export function CompaniesPage() {
   const inGroup = useGroupRows(saved);
 
   const asked = params.get("scope");
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useSearchInAddress();
   const [nace, setNace] = useState<string | null>(null);
   const [country, setCountry] = useState<string | null>(null);
   const q = useDebounced(typed.trim(), SEARCH_DELAY_MS);
