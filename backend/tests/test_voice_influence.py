@@ -7,7 +7,7 @@ import io
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, text
 
 from arp.db.engine import get_engine
 from arp.domains.stewardiq.reporting import layer_a, layer_b
@@ -324,8 +324,8 @@ def test_a_long_list_takes_few_statements(db, goal, api):  # noqa: F811  # AC-42
 
 @pytest.fixture
 def ledger(desk, client):  # noqa: F811
-    def row(objective_id: str) -> dict:
-        rows = client.get("/api/stewardship/reporting/layer-a", headers=MONITOR).json()["rows"]
+    def row(objective_id: str, audience: str = "external") -> dict:
+        rows = client.get(f"/api/stewardship/reporting/layer-a?audience={audience}", headers=MONITOR).json()["rows"]
         return next(r for r in rows if r["objective_id"] == objective_id)
 
     return row
@@ -352,9 +352,12 @@ def _score(dsn: str, goal: OneGoal, level: int, goal_type: str, role: str = "N/A
     (2, "Strategic", "Passive Signatory", "Signal"), (3, "Transparency", "N/A (Individual)", "Signal"),
     (3, "Operational", "N/A (Individual)", "Contributory"), (4, "Transparency", "N/A (Individual)", "Contributory"),
     (4, "Strategic", "Active Participant", "Contributory"), (4, "Strategic", "N/A (Individual)", "Transformation")])
-def test_a_stored_level_reads_by_the_fir_grid(db, goal, ledger, level, goal_type, role, voice_class):  # noqa: F811  # AC-51, AC-52
+def test_a_stored_level_reads_by_the_fir_grid(db, goal, level, goal_type, role, voice_class):  # noqa: F811  # AC-51, AC-52
+    """The views do not change; the ledger no longer shows a stored level of a goal that is open or has no level by the rule."""
     _score(db, goal, level, goal_type, role)
-    row = ledger(goal.id)
+    with get_engine(db).connect() as conn:
+        row = conn.execute(text("SELECT derived_voice_category, reportable_influence_level, voice_derivation_formula "
+                                "FROM v_voice_layer_a_external WHERE objective_id = :o"), {"o": goal.id}).mappings().one()
     assert (row["derived_voice_category"], row["reportable_influence_level"]) == (voice_class, level)
     assert row["voice_derivation_formula"].endswith(f"-> {voice_class}")
 
@@ -391,6 +394,15 @@ def test_the_draft_gives_the_reason_of_the_rule(db, g3):  # noqa: F811  # AC-54
             "rationale: Worked out by the VOICE rule: level 3 Probable.") in draft()
 
 
+def test_the_draft_leaves_out_what_was_stored_for_an_open_goal(db, g3):  # noqa: F811  # AC-19, AC-23
+    _score(db, g3, 4, "Strategic")
+    draft = layer_b.build_markdown(layer_a.ledger(db)["rows"], "fir_voice", layer_b.DEFAULT_TOGGLES)
+    assert "outputs: Not yet assessed;" in draft and "Stored" not in draft
+    _end(db, g3, "achieved")
+    draft = layer_b.build_markdown(layer_a.ledger(db)["rows"], "fir_voice", layer_b.DEFAULT_TOGGLES)
+    assert "rationale: Worked out by the VOICE rule: level 3 Probable." in draft and "Stored" not in draft
+
+
 def test_the_export_waits_for_the_goal_type(db, g3, ledger):  # noqa: F811  # AC-71
     request = next(r["id"] for r in g3.see()["records"] if r["kind"] == "request")
     g3.act("POST", f"/records/{request}/exclude", reason="W")
@@ -399,10 +411,69 @@ def test_the_export_waits_for_the_goal_type(db, g3, ledger):  # noqa: F811  # AC
     assert (row["reportable_influence_level"], row["derived_voice_category"], row["ambition_level"]) == (3, "Pending Assessment", None)
 
 
-def test_a_stored_level_stays_as_it_is(db, g3, ledger):  # noqa: F811
+def _stored(dsn: str) -> list[tuple]:
+    with get_engine(dsn).connect() as conn:
+        return [tuple(r) for r in conn.execute(text(
+            "SELECT assessment_id, influence_level, validation_status, validator_name, influence_rationale "
+            "FROM stw_evidence_assessments ORDER BY assessment_id"))]
+
+
+NO_LEVEL = {"reportable_influence_level": None, "derived_voice_category": "Pending Assessment", "validation_status": "Unscored",
+            "role_cap_check_pass": True, "voice_derivation_formula": None}
+
+
+def test_a_closed_goal_takes_the_level_of_the_rule_not_the_stored_one(db, g3, ledger):  # noqa: F811  # AC-18, AC-25
     _score(db, g3, 2, "Strategic")
     _end(db, g3, "achieved")
-    assert (ledger(g3.id)["reportable_influence_level"], ledger(g3.id)["influence_rationale"]) == (2, "Stored")
+    before = _stored(db)
+    row = ledger(g3.id)
+    assert (row["reportable_influence_level"], row["reporting_gate_status"]) == (3, "REPORTABLE")
+    assert row["influence_rationale"] == "Worked out by the VOICE rule: level 3 Probable."
+    assert _stored(db) == before == [("as1", 2, "Not Required", None, "Stored")]
+
+
+@pytest.mark.parametrize("audience", ["external", "internal_audit"])
+def test_a_goal_that_is_still_open_has_no_level_in_the_file(db, g3, ledger, audience):  # noqa: F811  # AC-19, AC-20, AC-25
+    _score(db, g3, 4, "Strategic")
+    before = _stored(db)
+    row = ledger(g3.id, audience)
+    assert row["reporting_gate_status"] == "IN PROGRESS - GOAL OPEN"
+    assert {k: row[k] for k in NO_LEVEL} == NO_LEVEL
+    assert row["influence_rationale"] == "The goal is still open. Its level goes into the file once it is closed."
+    assert (row["assessed_by"], row["validator_name"]) == ("A", "B")  # the other columns stay
+    if audience == "internal_audit":
+        assert row["proposed_influence_level"] == 4
+    assert _stored(db) == before
+
+
+def test_a_closed_goal_without_a_level_by_the_rule_is_unscored(db, goal, ledger):  # noqa: F811  # AC-21
+    _score(db, goal, 3, "Strategic")
+    _end(db, goal, "achieved")
+    row = ledger(goal.id)
+    assert row["reporting_gate_status"] == "IN PROGRESS - UNSCORED"
+    assert {k: row[k] for k in NO_LEVEL} == NO_LEVEL and row["influence_rationale"] is None
+
+
+def test_an_assessment_that_waits_for_a_second_person_stays_held(db, g3, ledger):  # noqa: F811  # AC-22
+    _score(db, g3, 3, "Strategic")
+    _sql(db, "UPDATE stw_evidence_assessments SET validation_status = 'Pending Review', validator_name = NULL")
+    row = ledger(g3.id)
+    assert row["reporting_gate_status"] == "HELD - PENDING VALIDATION"
+    assert row["influence_rationale"] == "Held pending four-eyes validation"
+
+
+def test_the_file_and_the_semantic_api_say_the_same(db, client, g3):  # noqa: F811  # AC-23
+    _score(db, g3, 4, "Strategic")
+    csv_rows = list(csv.DictReader(io.StringIO(client.get("/api/stewardship/reporting/layer-a.csv", headers=MONITOR).text)))
+    assert [(r["reporting_gate_status"], r["reportable_influence_level"]) for r in csv_rows] == [("IN PROGRESS - GOAL OPEN", "")]
+    open_row = PostgresStewardshipSource(db).voice_ledger(None)["rows"][0]
+    assert open_row["reporting_gate_status"] == "IN PROGRESS - GOAL OPEN"
+    assert open_row["latest_assessment"]["influence_level"] is None  # clients get no level for an open goal
+    _end(db, g3, "achieved")
+    from_rule = PostgresStewardshipSource(db).voice_ledger(None)["rows"][0]
+    assert (from_rule["reportable_influence_level"], from_rule["latest_assessment"]) == (3, None)
+    internal = PostgresStewardshipSource(db).voice_ledger(None, audience="internal_audit")["rows"][0]
+    assert internal["latest_assessment"]["influence_level"] == 4
 
 
 def test_a_case_study_shows_the_level_of_the_rule(db, g3, client):  # noqa: F811
