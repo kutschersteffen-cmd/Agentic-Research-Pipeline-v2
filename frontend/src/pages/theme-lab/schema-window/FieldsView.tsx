@@ -51,7 +51,7 @@ export function FieldsView({ view, opened, shown, disabled, send, own }: {
                     <td className="sw-on" onClick={(e) => e.stopPropagation()}><Switch on={on} label={r.name} disabled={disabled || !s.id} onChange={(v) => toggle(s.id, r, v)} /></td>
                     <td className="sw-name">{r.name}{r.yours && <span className="sw-mark">Yours</span>}</td>
                     <td className="sw-type">{typeName(r.type)}</td>
-                    <td className="sw-told"><div className="sw-clamp">{field ? told(field.extraction_instructions) : r.meaning}</div></td>
+                    <td className="sw-told"><div className="sw-clamp" data-type={typeName(r.type)}>{field ? told(field.extraction_instructions) : r.meaning}</div></td>
                     <td className="sw-rules">{r.rules || ""}</td>
                   </tr>
                 );

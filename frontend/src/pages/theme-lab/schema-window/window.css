@@ -76,15 +76,17 @@
   .sw-table td { padding: 2px 0; border: 0; }
   .sw-table td:empty { display: none; }
   .sw-fields-table .sw-table caption { display: block; width: 100%; }
-  /* one block per value: the switch beside the name, then the type and the text in one flowing line */
+  /* one block per value: the switch beside the name, then the type and the text in one flowing line of at most three */
   .sw-fields-table .sw-table tr { position: relative; padding: 12px 0 12px 48px; }
-  .sw-fields-table .sw-table td { width: auto; }
+  :root:root .sw-fields-table .sw-table td { width: auto; border: 0; }
   .sw-fields-table .sw-table .sw-on { position: absolute; top: 12px; left: 0; width: auto; }
   .sw-fields-table .sw-table .sw-name { font-weight: 500; }
-  .sw-fields-table .sw-table :is(.sw-type, .sw-told, .sw-rules) { display: inline; color: var(--arp-ink2); }
-  .sw-fields-table .sw-table .sw-type::after { content: " · "; }
-  .sw-fields-table .sw-table .sw-rules:not(:empty)::before { content: " · "; }
-  .sw-fields-table .sw-table .sw-clamp { display: inline; }
+  .sw-fields-table .sw-table .sw-type { display: none; }
+  .sw-fields-table .sw-table .sw-told { display: block; color: var(--arp-ink2); }
+  .sw-fields-table .sw-table .sw-rules:not(:empty) { display: block; color: var(--arp-ink2); }
+  .sw-fields-table .sw-table .sw-rules:not(:empty)::before { content: "Rules: "; }
+  .sw-fields-table .sw-table .sw-clamp { display: block; max-height: 4.2em; line-height: 1.4; overflow: hidden; }
+  .sw-fields-table .sw-table .sw-clamp::before { content: attr(data-type) "\00a0·\00a0"; }
   .sw-table td[data-label]::before { content: attr(data-label) ": "; color: var(--arp-ink2); }
   .sw-table td[data-label]:first-child::before { content: none; }
   .sw-table td[data-label]:first-child { font-weight: 500; }
