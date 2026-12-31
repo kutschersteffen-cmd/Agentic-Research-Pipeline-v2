@@ -1,5 +1,6 @@
 """`evidence_reading` "checked" with many fields in one call: which fields share it, what the prompt says, and what is asked again."""
 
+import json
 import re
 
 import pytest
@@ -9,11 +10,14 @@ from arp.config import Settings
 from arp.extraction.checked_group import bundles
 from arp.extraction.extractor_agent import FieldDraft, GroupDraft
 from arp.extraction.pipeline import _extract_company, input_settings
+from arp.extraction.shared_reading import answer_model, extract_questions
 from arp.extraction.steps import StepSettings
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.schemas.datapoints import DataPointSchema, FieldDefinition
+from arp.schemas.common import DocumentChunk
+from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from tests.test_extraction_grouping import _COMPANY, _DOC, _FINES, _SPILLS, _WATER, _draft, _field
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
+from tests.test_gemini_and_modes import _response, _Scripted
 
 NAMES = ("spills", "fines", "water")
 DOUBT = "does not contain the number"  # code's own doubt; the entity check of this short document marks every row
@@ -162,3 +166,67 @@ def test_without_a_second_model_the_extractor_may_be_the_verifier_model():
         ProfileSettings(**same)
     ProfileSettings(**{**same, "second_model": False})
     ProfileSettings(**{**same, "reading": "checked"})
+
+
+def small(value, quote, block=1, **more) -> dict:
+    return {"values": [{"citations": [{"block": block, "quote": quote}], "raw_value_text": str(value), "value": value, **more}], "confidence": 0.9}
+
+
+SMALL = {"spills": small(7, "Spills: 7 incidents", unit="incidents"), "fines": small(3, "Fines: 3 penalties"), "water": small(42, "Water: 42 ML", 2)}
+BLOCKS = [DocumentChunk(chunk_id=f"c{n}", doc_id=f"d{n}", company_id="acme", doc_type="sustainability_report", text=text, char_start=0, char_end=len(text))
+          for n, text in enumerate(("Spills: 7 incidents. Fines: 3 penalties.", "Water: 42 ML."), 1)]
+
+
+def ask(client, fields=None):
+    return extract_questions("Acme", [(f, BLOCKS) for f in fields or [_field(n) for n in NAMES]], client)
+
+
+def test_the_schema_has_a_required_key_per_field_and_only_what_the_model_knows():  # given a list, Gemini stopped after one field
+    choice = _field("status").model_copy(update={"data_type": FieldDataType.ENUM, "allowed_values": ["open", "closed"]})
+    schema = answer_model([_field("spills"), choice]).model_json_schema()
+    assert schema["$defs"]["Fields"]["required"] == ["spills", "status"]
+    for part in schema["$defs"].values():
+        assert part["required"] == list(part["properties"])
+    text = json.dumps(schema)
+    assert '"enum": ["open", "closed"]' in text
+    assert not any(word in text for word in ("doc_id", "passage_id", "char_start", "minimum", "maximum", "default"))
+
+
+async def test_the_block_number_names_document_and_passage(tmp_path):
+    drafts, usage = await ask(_Scripted(tmp_path, [_response(json.dumps({"fields": SMALL}))]))
+    assert {k: d.values[0].value for k, d in drafts.items()} == {"spills": 7, "fines": 3, "water": 42}
+    assert [(c.doc_id, c.passage_id) for d in drafts.values() for c in d.values[0].citations] == [("d1", "c1"), ("d1", "c1"), ("d2", "c2")]
+    assert (drafts["spills"].values[0].unit_text, drafts["spills"].values[0].raw_value_text) == ("incidents", "7")
+    again, usage = await ask(_Scripted(tmp_path, []))  # from the disk cache
+    assert usage.cached and again == drafts
+
+
+async def test_an_answer_in_the_full_format_is_read_as_well(tmp_path):  # stand-in files are written in it
+    drafts, _ = await ask(_Scripted(tmp_path, [_response(answers(**GOOD).model_dump_json())]))
+    assert {k: (d.values[0].value, d.values[0].raw_value_text, d.confidence) for k, d in drafts.items()} == {
+        k: (d.values[0].value, d.values[0].raw_value_text, d.confidence) for k, d in GOOD.items()}
+    assert [d.values[0].citations[0].passage_id for d in drafts.values()] == ["c1", "c1", "c2"]  # found by the quote
+
+
+async def test_a_text_and_a_choice_are_written_out_once(tmp_path):
+    fields = [_field("policy").model_copy(update={"data_type": FieldDataType.STRING}), _field("reported").model_copy(update={"data_type": FieldDataType.BOOLEAN})]
+    schema = answer_model(fields).model_json_schema()["$defs"]
+    assert not {"raw_value_text", "unit"} & {*schema["TextValue"]["properties"], *schema["YesNoValue"]["properties"]}
+    answer = {n: {"values": [{"citations": [{"block": 1, "quote": "Spills: 7 incidents"}], "value": v}], "confidence": 1}
+              for n, v in (("policy", "7 incidents"), ("reported", True))}
+    drafts, _ = await ask(_Scripted(tmp_path, [_response(json.dumps({"fields": answer}))]), fields)
+    assert [d.values[0].raw_value_text for d in drafts.values()] == ["7 incidents", "Spills: 7 incidents"]
+
+
+async def test_a_wrong_block_number_is_looked_up_by_the_quote(tmp_path):
+    drafts, _ = await ask(_Scripted(tmp_path, [_response(json.dumps({"fields": {**SMALL, "water": small(42, "Water: 42 ML", 99)}}))]))
+    assert drafts["water"].values[0].citations[0].passage_id == "c2"
+
+
+async def test_one_bad_part_does_not_cost_the_shared_answer(tmp_path):
+    fields = {"spills": small("seven", "Spills: 7 incidents"), "fines": small(3, "Fines: 3 penalties"), "water": {**SMALL["water"], "confidence": 7}}
+    fields["fines"]["values"][0]["citations"].append({"quote": 5})
+    drafts, usage = await ask(_Scripted(tmp_path, [_response(json.dumps({"fields": fields}))]))
+    assert list(drafts) == ["fines", "water"]  # spills is no number: it is read on its own
+    assert len(drafts["fines"].values[0].citations) == 1 and drafts["water"].confidence == 1
+    assert (usage.attempts, usage.dropped_items) == (1, 1)

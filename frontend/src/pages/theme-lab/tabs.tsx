@@ -29,7 +29,7 @@ const hasFinishedRun = (t: ThemeState) => t.run_status === "completed" || t.run_
 export const TABS: TabDef[] = [
   { id: "search", label: "Search", shown: true, Content: SearchTab },
   { id: "run", label: "Run", shown: true, Content: RunTab },
-  { id: "review", label: "Review", shown: true, useBadge: (theme) => theme.ratings.points_open, Content: ReviewTab },
+  { id: "review", label: "Review", shown: true, useBadge: (theme) => (theme.ratings.points_open ?? 0) + (theme.ratings.values_open ?? 0), Content: ReviewTab },
   { id: "result", label: "Result", shown: true, Content: ResultTab },
   { id: "changes", label: "Changes", shown: true, useBadge: useChangesBadge, Content: ChangesTab },
   { id: "delivery", label: "Delivery", shown: hasFinishedRun, Content: DeliveryTab },

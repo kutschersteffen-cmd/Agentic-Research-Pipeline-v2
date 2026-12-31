@@ -23,6 +23,16 @@ PUBLIC_KEYS = (
 
 REOPEN = "reopen"  # the `step` of a row that takes a decision back; it is stored as an `escalate`, which changes no fact
 
+ESTIMATE_OF_TIER = {"High": "pure_play", "Medium": "significant", "Low": "minor", "None": "none"}
+
+
+def theme_values_of_tier(tier) -> dict | None:
+    """The verdict and exposure a reviewer's tier stands for (None excludes, any other tier includes); None for no tier."""
+    if not isinstance(tier, str) or tier not in ESTIMATE_OF_TIER:
+        return None
+    return {"verdict": "exclude" if tier == "None" else "include", "exposure_estimate": ESTIMATE_OF_TIER[tier]}
+
+
 LEGACY_COSIGN = {"extraction": {"edit"}}
 
 

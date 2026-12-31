@@ -24951,6 +24951,24 @@
     "title": "SendBackIn",
     "type": "object"
    },
+   "StandardRulesAdded": {
+    "additionalProperties": false,
+    "properties": {
+     "added": {
+      "title": "Added",
+      "type": "integer"
+     },
+     "draft": {
+      "$ref": "#/components/schemas/SchemaDraftView"
+     }
+    },
+    "required": [
+     "draft",
+     "added"
+    ],
+    "title": "StandardRulesAdded",
+    "type": "object"
+   },
    "StudyOpened": {
     "properties": {
      "taxonomy_id": {
@@ -55533,6 +55551,10 @@
       "title": "Source",
       "type": "string"
      },
+     "standard_missing": {
+      "title": "Standard Missing",
+      "type": "integer"
+     },
      "template_missing": {
       "items": {
        "type": "string"
@@ -55551,7 +55573,8 @@
      "groups",
      "own",
      "other",
-     "template_missing"
+     "template_missing",
+     "standard_missing"
     ],
     "title": "SchemaDraftView",
     "type": "object"
@@ -56330,6 +56353,14 @@
        }
       ],
       "title": "Activity Id"
+     },
+     "allowed_values": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Allowed Values",
+      "type": "array"
      },
      "field_id": {
       "title": "Field Id",
@@ -142282,6 +142313,58 @@
      }
     },
     "summary": "Discard Schema Draft",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/standard-rules": {
+   "post": {
+    "description": "Adds the standard rules and the entries of the template that a schema from before lacks, as one draft; stores nothing when none is missing.",
+    "operationId": "add_standard_rules_api_theme_builder_themes__taxonomy_id___version__schema_draft_standard_rules_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StandardRulesAdded"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Standard Rules",
     "tags": [
      "theme-builder"
     ]

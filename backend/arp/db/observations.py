@@ -19,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from arp.core.computed_inputs import changed_inputs
-from arp.core.review_state import FINAL_STATES, REOPEN, cosign_rule, item_state, live_rows
+from arp.core.review_state import FINAL_STATES, REOPEN, cosign_rule, item_state, live_rows, theme_values_of_tier
 from arp.core.review_state import ItemState as ItemReview
 from arp.db.field_ensure import ensure_extracted_field
 from arp.db.models import (
@@ -428,8 +428,8 @@ def queue_item(
 
 def _edited(obs: FieldObservation, edit, *, whole_record: bool):
     """The value an edit gives this observation, or _SKIP. Vote edits carry `vote`
-    (voting/pipeline._human_decision_from_review_row); theme edits (the generic override box,
-    `{"value": ...}`) replace the verdict; extraction edits carry `value`. A whole-record edit
+    (voting/pipeline._human_decision_from_review_row); theme edits (`{"value": ...}`)
+    set the verdict and exposure of a tier ("Low"), or replace the verdict; extraction edits carry `value`. A whole-record edit
     sets only the fields it names by field_id."""
     if not isinstance(edit, dict):
         edit = {"value": edit}
@@ -439,6 +439,8 @@ def _edited(obs: FieldObservation, edit, *, whole_record: bool):
         return edit.get("vote", edit.get("value", obs.value))
     if obs.field_id.startswith("theme:"):
         base = obs.value if isinstance(obs.value, dict) else {}
+        if of_tier := theme_values_of_tier(edit.get("value")):
+            return {**base, **of_tier}
         verdict = edit.get("verdict", edit.get("value", base.get("verdict")))
         return {**base, "verdict": verdict, "exposure_estimate": edit.get("exposure_estimate", base.get("exposure_estimate"))}
     return edit.get("value", obs.value)

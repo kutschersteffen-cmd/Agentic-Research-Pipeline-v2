@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WaterfallWidget } from "../../../components/charts/widget/Waterfall";
 import { StepTabs } from "../../../components/StepTabs";
 import { contentOf, type FolderView, type Valued } from "./contents";
 import { num, pct } from "./words";
@@ -49,6 +50,7 @@ export function CalculationStep({ folder }: { folder: FolderView }) {
         <h3>Cash flows, {answer.unit}</h3>
         <div className="tb-table-wrap"><CashFlows company={company} answer={answer} /></div>
       </section>
+      {answer.after && <Waterfall company={company} answer={answer} after={answer.after.enterprise_value} />}
       <section className="tb-section">
         <h3>What each effect does alone</h3>
         <div className="tb-table-wrap">
@@ -59,6 +61,20 @@ export function CalculationStep({ folder }: { folder: FolderView }) {
       </section>
       {answer.warnings.length > 0 && <section className="tb-section"><h3>What to keep in mind</h3><ul className="rs-list">{answer.warnings.map((w) => <li key={w}>{w.charAt(0).toUpperCase() + w.slice(1)}</li>)}</ul></section>}
     </>
+  );
+}
+
+/** From the value without the effect to the value with it; "Together" is what only all effects explain. */
+function Waterfall({ company, answer, after }: { company: string; answer: Valued; after: number }) {
+  const joint = answer.joint_change !== null && num(answer.joint_change) !== "0" ? answer.joint_change : null;
+  const steps: [string, number][] = answer.effects.map((e) => [e.cause, e.value_change]);
+  if (joint !== null) steps.push(["Together", joint]);
+  return (
+    <section className="tb-section">
+      <WaterfallWidget title="From the value without to the value with the effect" subtitle={`${company}, ${answer.unit}`} say={(v) => num(v)}
+        note={joint === null ? undefined : "Each step is what the effect does alone. “Together” is what only all of them explain."}
+        fall={{ start: ["Without the effect", answer.before.enterprise_value], steps, end: ["With the effect", after] }} />
+    </section>
   );
 }
 

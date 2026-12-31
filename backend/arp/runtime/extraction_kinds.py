@@ -104,6 +104,7 @@ READERS: dict[str, tuple[str | None, str]] = {
     "extraction/plan_extraction.py": ("transition_plan_actions", ""),
     "risk_view/view.py": ("risk_factors_v1", ""),
     "extraction/extractor_agent.py": (None, _ANY),
+    "extraction/shared_reading.py": (None, _ANY),
     "extraction/verifier_agent.py": (None, _ANY),
     "extraction/adjudicator.py": (None, _ANY),
     "extraction/evidence_gate.py": (None, _ANY),

@@ -85,8 +85,8 @@ export function toReadText(t: NonNullable<ReviewView["summary"]["to_read"]>) {
 
 /** What still waits for a person before the list can be submitted. */
 export function openLines(theme: ThemeState, changes: number): { text: string; tab: TabId }[] {
-  const { points_open: points, clear_open: clear } = theme.ratings;
-  const lines: [number, string, TabId][] = [[points, count(points, "point to review", "points to review"), "review"], [clear, count(clear, "clear result to approve", "clear results to approve"), "review"], [changes, count(changes, "change to decide", "changes to decide"), "changes"]];
+  const { points_open: points, values_open: values = 0, clear_open: clear } = theme.ratings;
+  const lines: [number, string, TabId][] = [[points, count(points, "point to review", "points to review"), "review"], [values, count(values, "value to decide", "values to decide"), "review"], [clear, count(clear, "clear result to approve", "clear results to approve"), "review"], [changes, count(changes, "change to decide", "changes to decide"), "changes"]];
   return lines.filter(([n]) => n > 0).map(([, text, tab]) => ({ text, tab }));
 }
 
