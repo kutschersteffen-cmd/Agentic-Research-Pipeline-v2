@@ -306,3 +306,10 @@
 .dk-board p { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin: 6px 0 0; }
 .dk-board .ui-avatar { width: 24px; height: 24px; }
 @media (max-width: 759px) { .dk-board > section { flex-basis: 74%; } .dk-board > section:not(:has(li)) { flex-basis: 40%; } }
+
+/* A day typed as text with a calendar button (DayField) */
+.day-field { position: relative; display: block; }
+.day-field > input[type="text"] { width: 100%; padding-right: 40px; }
+.day-field .day-pick { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 32px; height: 100%; padding: 0; border: 0; background: transparent; color: var(--arp-ink2); }
+.day-field .day-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.day-field > small { display: block; margin-top: 4px; }
