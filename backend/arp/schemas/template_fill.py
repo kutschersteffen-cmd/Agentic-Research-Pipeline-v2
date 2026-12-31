@@ -1,7 +1,8 @@
 """The template keys of the shipped presets (spec schema-per-extraction, slice 2).
 
 `data/template_fill.json` holds, per field id, the keys the central template asks for; `scripts/template_fill.py` writes it. A field that several
-presets share gets the same keys in each, so its content and version are the same everywhere. Drafted by ARP, not yet checked by a person."""
+presets share gets the same keys in each, so its content and version are the same everywhere. `rules` holds formulas as text, `raised` by how many
+versions the field stands above the one its module builds. Drafted by ARP, not yet checked by a person."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from functools import cache
 from pathlib import Path
 
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.schemas.rules import rule_from_text
 
 NOTE = "Template keys drafted by ARP, not yet checked by a person."
 _FILE = Path(__file__).with_name("data") / "template_fill.json"
@@ -24,12 +26,15 @@ def _fills() -> dict[str, dict]:
     return json.loads(_FILE.read_text())
 
 
-def _field(f: FieldDefinition) -> FieldDefinition:
+def _field(f: FieldDefinition, schema: DataPointSchema) -> FieldDefinition:
     keys = _fills().get(f.field_id)
     if keys:
         keys = dict(keys)
-        check = keys.pop("check_config", None)
-        update = {**keys, "version": f.version + 1}
+        check, rules, raised = keys.pop("check_config", None), keys.pop("rules", []), keys.pop("raised", 1)
+        update = {**keys, "version": f.version + raised}
+        if rules:
+            own = [s.for_formulas() for s in schema.fields if s.object_type == f.object_type]
+            update["rules"] = [*f.rules, *(rule_from_text(r, own) for r in rules)]
         if check:
             update["check_config"] = f.check_config.model_copy(update=check)
         f = f.model_copy(update=update)
@@ -53,4 +58,4 @@ def filled(schema: DataPointSchema) -> DataPointSchema:
     if disabled:
         return schema
     description = schema.description if schema.description.endswith(NOTE) else f"{schema.description} {NOTE}".strip()
-    return schema.model_copy(update={"fields": [_field(f) for f in schema.fields], "description": description})
+    return schema.model_copy(update={"fields": [_field(f, schema) for f in schema.fields], "description": description})

@@ -164,6 +164,17 @@ Each preset gets the template keys in the module that builds it, field by field,
 
 The segment revenue and transition plan action readers take the question lines of their fields in this slice (see "Reading from the schema"); the PR also states the exact number of fields whose version went up (Decision 10).
 
+### Read against reports (31 December 2026)
+
+Three models read all fields and compared them with values read from real reports; two of them then criticised the changed texts. The decisions stand in `backend/scripts/template_decisions.py`, which `template_fill.py` applies; a changed field is one version higher.
+
+- A field that holds a plan or a fact, such as the saving of an action or the amount of a risk, has `value_kind` `either`. Before, it was `actual` and its own text refused the plan it asks for. The entry says which it is: a status field beside it, or, for the amounts of climate risks and nature topics and the effects of green bonds, the answer `timing`. Only a person chooses `either`; a drafted field never has it.
+- A share or a yes-or-no field no longer asks for a currency.
+- Decided by the owner: what is green follows the criteria table, whatever the company or the EU Taxonomy calls it; an activity marked transitional is green when the table names it; for green bonds only the part the bonds financed counts; the near-term target is the one for Scope 1 and 2, also when it is an intensity.
+- Level 1: every field in a known unit has an upper limit no company reaches, so a value scaled twice stands out. Eliminations may be negative.
+- Level 2: formulas between fields, also for the object schemas of cement, pay and green bonds, which had none. A formula sits on the field that is most likely wrong when it breaks. Each was run on stored values; one that mainly hit right values was left out.
+- Level 3 is unchanged (AC-15).
+
 ## Slice 3: the schemas that sit in code
 
 For the five of B and the four new of C the schema is built by a function in the package of the module that owns the list: `domains/argus/involvement/schema.py`, `domains/stewardiq/vote_dossier_schema.py` (ballot questions, next to `vote_analysis.py`), `research/reading_schemas.py` (company reading and link type, next to `company_reading.py` and `company_links.py`), and the existing builders of B. Each is filled as in slice 2 and installed by `install-builtins` through `EXTRACTION_KINDS`. No reader imports its builder; the caller passes the schema (Decision 3). `python3 .github/scripts/arch_guard.py --strict` passes.
@@ -270,6 +281,15 @@ The rows AC-32 to AC-36 hold in every slice; each PR runs the ones its change ca
 | AC-60 | `PRESETS` | every amount of money a model reads (no `derived_rule`, no `computed_from`) | `check_config.unit_texts` is `{"m": "million"}` and the field is one version higher | unit |
 | AC-61 | `green_revenue_total`, a value 8.8 | the unit is printed as "€m", "m€", "m €", "USDm" or "SEK m"; then as "$M" | 8,800,000 in the currency of the sign; then no comparable value and the reason `check_failed` | unit |
 | AC-62 | `gbf_avoided_co2`, `gbf_generation` and `gbf_energy_savings`, a value 2523 | the unit is printed as "tCO2/year", "metric tons CO2e p.a.", "MWh/year" or "MWh per year" | 2523 in tCO2e or MWh, no reason for a review | unit |
+| AC-63 | `PRESETS` | every number whose `value_kind` is `either` or `target` | its `does_not_count` does not name a plan or a forecast | unit |
+| AC-64 | `PRESETS` | every percentage, yes-or-no and choice field | `extraction_instructions` does not name ISO 4217 | unit |
+| AC-65 | `PRESETS` | every formula of `template_fill.json` | it reads fields of its schema and has one example that keeps it and one that breaks it, and both give that result | unit |
+| AC-66 | `PRESETS` | the limits of `rm_recycled_t`, `es_s1_t`, `revenue_total` and `ta_action_year` | at most 2e10, 2e10 and 1e15; a year from 1900 to 2100 | unit |
+| AC-67 | `PRESETS` | `seg_revenue_other`, `seg_revenue_internal`, `cx_net_of_disposals` | a negative value is inside the limits | unit |
+| AC-68 | `PRESETS` | every `ratio_of` | both ids are number fields | unit |
+| AC-69 | `PRESETS` | the revenue fields of a segment | external and internal revenue ask for one reportable segment, only the third for consolidation and elimination | unit |
+| AC-70 | `PRESETS` | the green totals, the green bond uses and the eight near-term target fields | each states the owner's decision in `extraction_instructions` | unit |
+| AC-71 | `PRESETS` | every number whose `value_kind` is `either` | the entry says which it is, in a status field of the same group or by the distinction `timing`; the 23 rules, assumptions and dates that need none are pinned by name | unit |
 
 Must not change:
 

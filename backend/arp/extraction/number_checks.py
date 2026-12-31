@@ -111,7 +111,7 @@ def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> 
     return Wanted(field=field, label=label, others=_phrases(others), excluded=_phrases([*field.exclusion_keywords, *field.check_config.stop_words]),
                   dimensions=frozenset() if field.unit_as_printed else frozenset(dimensions_in(unit)), money=field.data_type == FieldDataType.CURRENCY_AMOUNT,
                   percent=field.data_type == FieldDataType.PERCENTAGE, rate=bool(_RATE.search(f"{field.name} {field.unit or ''}")),
-                  ahead=kind in ("target", "base_year") if kind else bool(_DECLARED_AHEAD.search(field.name)),
+                  ahead=kind in ("target", "base_year", "either") if kind else bool(_DECLARED_AHEAD.search(field.name)),
                   change=kind == "change" if kind else bool(_CHANGE.search(field.name)),
                   whole=whose == "company" if whose else bool(WHOLE.search(asked)) and not PART.search(asked),
                   part=_phrases([*field.part_words, field.part or ""]) if whose == "part" else None, either=whose == "either")

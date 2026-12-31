@@ -255,7 +255,7 @@ export interface FieldDefinition {
   /** Which part, in words, and the words that name it in a report. */
   part?: string | null;
   part_words?: string[];
-  value_kind?: "actual" | "base_year" | "target" | "change" | null;
+  value_kind?: "actual" | "base_year" | "target" | "change" | "either" | null;
   measured_against?: string | null;
   does_not_count?: string | null;
   /** The unit differs from company to company; the value keeps the printed one. */

@@ -6,10 +6,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from arp.core.rule_formula import FormulaError, parse
 from arp.schemas.datapoints import ApplicabilityRules, CheckConfig, DataPointSchema, FieldDefinition
 from arp.schemas.object_types import ObjectType
-from arp.schemas.rules import FormulaRule
+from arp.schemas.rules import rule_from_text
 
 CEMENT_SCHEMA_ID = "sch_facts_cement"
 PAY_SCHEMA_ID = "sch_facts_pay"
@@ -54,16 +53,7 @@ def _type_fields(object_type: dict, sector_codes: list[str]) -> list[FieldDefini
     """The fields of one object type; a rule of a feature is written as text over the names of the type's own fields."""
     fields = [_field(f, object_type["type_id"], object_type.get("sector_codes", sector_codes)) for f in object_type["features"]]
     own = [f.for_formulas() for f in fields]
-    return [f.model_copy(update={"rules": [_rule(r, own) for r in feature.get("rules", [])]}) for f, feature in zip(fields, object_type["features"], strict=True)]
-
-
-def _rule(rule: dict, own: list) -> FormulaRule:
-    try:
-        test = parse(rule["formula"], own)
-        only_if = parse(rule["only_if"], own, beside=test) if "only_if" in rule else None
-    except FormulaError as error:
-        raise ValueError(f"rule {rule['rule_id']}: {error.message}") from error
-    return FormulaRule(rule_id=rule["rule_id"], kind="formula", test=test, only_if=only_if, if_broken=rule.get("if_broken", "review"), examples=rule["examples"])
+    return [f.model_copy(update={"rules": [rule_from_text(r, own) for r in feature.get("rules", [])]}) for f, feature in zip(fields, object_type["features"], strict=True)]
 
 
 def _field(feature: dict, type_id: str, sector_codes: list[str]) -> FieldDefinition:
