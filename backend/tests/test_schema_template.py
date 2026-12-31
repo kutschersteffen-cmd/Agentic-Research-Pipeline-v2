@@ -1,5 +1,8 @@
 """The one template of every extraction schema: what a field still misses, and what the model reads."""
 
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -19,31 +22,14 @@ def field(**change) -> FieldDefinition:
     return FieldDefinition(**{**FULL, **change})
 
 
-@pytest.mark.parametrize(("change", "missing"), [
-    ({}, []),
-    ({"description": " "}, ["What it asks"]),
-    ({"extraction_instructions": ""}, ["What counts"]),
-    ({"whose": None}, ["Whose value"]),
-    ({"whose": "part"}, ["Which part", "Words for the part"]),
-    ({"whose": "part", "part": "Cement", "part_words": ["cement"]}, []),
-    ({"value_kind": None}, ["Which value"]),
-    ({"measured_against": None}, ["Measured against"]),
-    ({"data_type": "number", "unit": None, "measured_against": None}, ["Unit"]),
-    ({"data_type": "number", "unit": None, "unit_as_printed": True, "measured_against": None}, []),
-    ({"data_type": "number", "unit": "tCO2e/t", "measured_against": None}, ["Measured against"]),
-    ({"data_type": "number", "unit": "t per year", "measured_against": None}, ["Measured against"]),
-    ({"data_type": "number", "unit": "t", "value_kind": "change", "measured_against": None}, ["Measured against"]),
-    ({"data_type": "currency_amount", "unit": None, "measured_against": None}, []),  # keeps the currency of the report
-    ({"does_not_count": None}, ["What does not count"]),
-    ({"data_type": "boolean", "unit": None, "value_kind": None, "measured_against": None, "does_not_count": None, "check_config": CheckConfig()},
-     ["What does not count"]),
-    ({"data_type": "string", "unit": None, "value_kind": None, "measured_against": None, "does_not_count": None, "check_config": CheckConfig()}, []),
-    ({"seed_keywords": ["a", "b"]}, ["Words for the value"]),
-    ({"check_config": CheckConfig()}, ["Limits of the value"]),
-    ({"check_config": CheckConfig(non_negative=True)}, []),
-])
-def test_open_entries(change, missing):
-    assert open_entries(field(**change)) == missing
+# The same cases hold for the screen: frontend/tests/schemaTemplate.test.tsx.
+GAPS = json.loads((Path(__file__).parent / "fixtures" / "schema_template_gaps.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", GAPS["cases"], ids=lambda c: ", ".join(c["missing"]) or "complete")
+def test_open_entries(case):
+    keys = {k: v for k, v in {**GAPS["field"], **case["change"]}.items() if v is not None}
+    assert open_entries(FieldDefinition(**keys)) == case["missing"]
 
 
 def test_a_field_of_an_object_type_needs_no_whose_and_a_made_field_nothing():

@@ -362,7 +362,7 @@ def test_added_fields_get_ids_no_other_schema_or_field_has(page):
         page.get_by_label("Field name").fill(name)
         page.get_by_role("combobox", name="Type", exact=True).select_option(label="Number")
         page.get_by_label("What it asks").fill("Meaning")
-        page.get_by_label("Extraction instructions").fill("Annual report")
+        page.get_by_label("What counts").fill("Annual report")
         page.get_by_role("region", name="Field").get_by_role("button", name="Add field").click()
         page.get_by_label("Field name").wait_for(state="detached")
         assert page.locator("#main").get_by_role("alert").count() == 0

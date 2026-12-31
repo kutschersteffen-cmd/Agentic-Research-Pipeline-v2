@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { StepTabs } from "../../../components/StepTabs";
 import { unitOf } from "../../../lib/fieldRules";
 import type { FieldDefinition } from "../../../types";
@@ -28,7 +27,7 @@ const NumberInput = ({ label, unit, value, onChange }: { label: string; unit: st
 
 /** The kinds a new rule can have. Another kind starts empty; only when it applies is kept. */
 export const KindTabs = ({ form, busy, onForm }: { form: RuleForm; busy: boolean; onForm: (form: RuleForm) => void }) => (
-  <StepTabs label="Kind of rule" tabs={TABS.map((t) => ({ ...t, disabled: busy }))} active={form.kind} onSelect={(kind) => onForm({ ...newRuleForm(kind as RuleKind), during: form.during })} />
+  <StepTabs label="Kind of rule" tabs={TABS.map((t) => ({ ...t, disabled: busy }))} active={form.kind} onSelect={(kind) => onForm(newRuleForm(kind as RuleKind))} />
 );
 
 /** The inputs of the four kinds of rule that need no formula. */
@@ -76,31 +75,5 @@ export function RuleInputs({ form, fields, onForm }: { form: RuleForm; fields: F
       )}
       {form.kind === "needs" && <>{picker("If this field has an answer", "field")}{picker("this field needs one too", "other")}</>}
     </>
-  );
-}
-
-const APPLIES = [
-  [true, "During extraction", "ARP knows the rule while reading. If an answer breaks it, ARP reads the report once more."],
-  [false, "After extraction", "ARP reads without the rule. A broken value is kept and goes to Review."],
-] as const;
-
-/** When the rule applies; `notDuring` says why it cannot apply during extraction, null when it can; `noteOnly` for a rule that never sends to Review. */
-export function AppliesChoice({ during, notDuring, noteOnly = false, onChange }: { during: boolean; notDuring: string | null; noteOnly?: boolean; onChange: (during: boolean) => void }) {
-  const name = useId();
-  return (
-    <fieldset className="swb-ways swb-applies">
-      <legend className="swb-label">When does the rule apply?</legend>
-      {APPLIES.map(([value, title, text]) => {
-        const off = value && !!notDuring;
-        const on = value === (during && !notDuring);
-        return (
-          <label key={title} data-chosen={on || undefined} data-off={off || undefined}>
-            <input type="radio" name={name} checked={on} disabled={off} aria-label={title} aria-describedby={`${name}${value}`} onChange={() => onChange(value)} />
-            <strong>{title}</strong>
-            <span id={`${name}${value}`}>{off ? notDuring : !value && noteOnly ? "ARP reads without the rule. A broken value is kept with a note. It does not go to Review." : text}</span>
-          </label>
-        );
-      })}
-    </fieldset>
   );
 }

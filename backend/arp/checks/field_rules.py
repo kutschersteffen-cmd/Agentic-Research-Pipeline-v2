@@ -22,7 +22,8 @@ class SchemaRule:
     sentence: str
     reads: tuple[str, ...]  # the other fields it reads
     during: bool  # the first question already names it
-    asked_again: bool  # broken, it is read again before a person sees it: not one that only warns or that asks the report itself
+    level: int  # `rule_level`
+    asked_again: bool  # broken, it is read again before a person sees it: level 1 or 2, and not a formula that asks the report itself
     asked_of: str  # the field whose answer it is about: the holder, or for "A needs B" the needed field B
 
     def key_on(self, field_id: str) -> str:
@@ -76,21 +77,35 @@ def _check_reads(kind: str, target: str, f: FieldDefinition) -> tuple[str, ...]:
     return tuple(reads[kind])
 
 
+_EACH_VALUE = ("range", "non_negative", "data_type", "allowed_values")
+_PLAUSIBILITY = ("prior_change_max", "cross_source_tolerance")
+
+
+def rule_level(key: str, field: FieldDefinition) -> int:
+    """The level of the template's check rules that `key` of `field` belongs to: 1 each value, 2 values against each other, 3 plausibility,
+    which only leaves a note. Takes the keys of `rule_keys` and those of the checks that every value gets."""
+    if key in _EACH_VALUE:
+        return 1
+    notes = {f"rule:{r.rule_id}" for r in field.rules if isinstance(r, FormulaRule) and r.if_broken == "note"}
+    return 3 if key in _PLAUSIBILITY or key in notes else 2
+
+
 def _field_rules(field: FieldDefinition, schema: DataPointSchema, names: dict[str, str]) -> list[SchemaRule]:
     typed = {r.rule_id: r for r in field.rules}
     out = []
     for key in field.rule_keys():
         kind, _, target = key.partition(":")
-        asked_of, asked_again = field.field_id, True
+        asked_of, asks_itself = field.field_id, False
         if kind == "rule":
             rule = typed[target]
             sentence, reads = rule_sentence(rule, field.field_id, schema), tuple(i for i in rule_inputs(rule) if i != field.field_id)
             if isinstance(rule, RequiresRule) and rule.equals is None:
                 asked_of = rule.field
-            asked_again = not (isinstance(rule, FormulaRule) and (rule.if_broken == "note" or rule.questions()))
+            asks_itself = isinstance(rule, FormulaRule) and bool(rule.questions())
         else:
             sentence, reads = _check_sentence(kind, target, field, lambda i: names.get(i, i)), _check_reads(kind, target, field)
-        out.append(SchemaRule(key, field.field_id, sentence, reads, key in field.during_extraction, asked_again, asked_of))
+        level = rule_level(key, field)
+        out.append(SchemaRule(key, field.field_id, sentence, reads, key in field.during_extraction, level, level < 3 and not asks_itself, asked_of))
     return out
 
 
