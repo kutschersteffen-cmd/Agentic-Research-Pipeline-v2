@@ -1,5 +1,5 @@
 """Evidence that code has read first (`evidence_reading` "checked"). A number field: every number of the report is held against
-the field's rules (arp/extraction/number_checks.py) and the best ones are marked. Any other field: the sentences of the best
+the field's rules (arp/extraction/number_checks.py) and the best ones are marked; a report without pages adds its best sentences. Any other field: the sentences of the best
 passages, ranked again one by one. Nothing is thrown away: what does not stand in the first package waits in the second, which
 the model reads when code cannot confirm its first answer. The text of a block is the document's own, so a quote grounds as usual."""
 
@@ -16,7 +16,8 @@ import numpy as np
 
 from arp.extraction.number_checks import Checked, rank, wanted
 from arp.extraction.page_evidence import page_starts
-from arp.extraction.printed_numbers import read_printed_numbers
+from arp.extraction.printed_numbers import PrintedNumber, read_printed_numbers
+from arp.extraction.text_numbers import read_text_numbers
 from arp.ingestion.outline import pages_of
 from arp.retrieval.embeddings import embed_texts
 from arp.schemas.common import DocumentChunk, SourceDocument
@@ -47,10 +48,13 @@ def checked_evidence(field: FieldDefinition, passages: list[DocumentChunk], docu
                      fiscal_year: int | None) -> CheckedEvidence:
     """What the model reads first and what it reads when that did not do, from the `passages` of the search, best first. Blocking."""
     rows = _rows(field, documents, fiscal_year)
-    if rows:
+    by_id = {d.doc_id: d for d in documents}
+    if rows and any(not d.page_breaks for d in documents):  # a text's rows miss more, its sentences find them
+        first = [*rows[:ROWS], *_best_sentences(field, passages, by_id)]
+    elif rows:
         first = [*rows[:ROWS], *(_cut(p, PASSAGE_CHARS) for p in passages[:PASSAGES_WITH_ROWS])]
     else:
-        first = _best_sentences(field, passages, {d.doc_id: d for d in documents})
+        first = _best_sentences(field, passages, by_id)
     return CheckedEvidence(first, [*rows[ROWS:], *passages[:PASSAGES_AGAIN]])
 
 
@@ -58,9 +62,15 @@ def _rows(field: FieldDefinition, documents: list[SourceDocument], fiscal_year: 
     want = wanted(field)
     if want is None:
         return []
-    found = [(f, doc) for doc in documents if _is_local_pdf(doc) for f in rank(read_printed_numbers(doc.local_path), want, fiscal_year)]
+    found = [(f, doc) for doc in documents for f in rank(_numbers(doc), want, fiscal_year)]
     best = sorted(found, key=lambda x: (len(x[0].places[0].against), -x[0].points))
     return [row for f, doc in best if (row := _row(f.places[0], doc)) is not None]
+
+
+def _numbers(doc: SourceDocument) -> tuple[PrintedNumber, ...]:
+    if _is_local_pdf(doc):
+        return read_printed_numbers(doc.local_path)
+    return () if doc.page_breaks else read_text_numbers(doc.full_text)
 
 
 def _is_local_pdf(doc: SourceDocument) -> bool:
@@ -70,6 +80,8 @@ def _is_local_pdf(doc: SourceDocument) -> bool:
 def _row(checked: Checked, doc: SourceDocument) -> DocumentChunk | None:
     """The document text around the number, under what its table says about it; None when the page's text does not hold it."""
     n = checked.number
+    if n.at is not None:  # a report without pages
+        return _row_at(checked, doc, n.at, 0, len(doc.full_text), None)
     bounds = [0, *page_starts(doc), len(doc.full_text)]
     if n.page >= len(bounds):
         return None
@@ -81,12 +93,18 @@ def _row(checked: Checked, doc: SourceDocument) -> DocumentChunk | None:
     if not spots:
         return None
     at = max(spots, key=lambda i: len(words & set(_WORD.findall(page[max(0, i - _BEFORE):i].lower()))))
-    start, end = lo + max(0, at - _BEFORE), lo + min(len(page), at + len(n.text) + _AFTER)
+    return _row_at(checked, doc, lo + at, lo, hi, n.page)
+
+
+def _row_at(checked: Checked, doc: SourceDocument, at: int, lo: int, hi: int, page: int | None) -> DocumentChunk:
+    """The text around the number that starts at `at`, inside its page (`lo` to `hi`)."""
+    n = checked.number
+    start, end = max(lo, at - _BEFORE), min(hi, at + len(n.text) + _AFTER)
     note = " | ".join(filter(None, [f"number {n.text}", f"row {n.left[-120:]}", n.column and f"column {n.column[:80]}", n.year and f"year {n.year}",
                                     checked.against and f"doubt: {', '.join(checked.against)}"]))
-    return DocumentChunk(chunk_id=f"row:{doc.doc_id}:{lo + at}", doc_id=doc.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
-                         section=" > ".join(reversed(n.headings[:2])) or None, unit_note=note, page=n.page, page_start=n.page,
-                         page_end=n.page, text=doc.full_text[start:end], char_start=start, char_end=end)
+    return DocumentChunk(chunk_id=f"row:{doc.doc_id}:{at}", doc_id=doc.doc_id, company_id=doc.company_id, doc_type=doc.doc_type,
+                         section=" > ".join(reversed(n.headings[:2])) or None, unit_note=note, page=page, page_start=page,
+                         page_end=page, text=doc.full_text[start:end], char_start=start, char_end=end)
 
 
 def _cut(passage: DocumentChunk, chars: int) -> DocumentChunk:

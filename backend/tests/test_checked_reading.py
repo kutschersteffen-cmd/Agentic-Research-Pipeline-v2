@@ -174,6 +174,22 @@ def test_a_text_field_reads_its_best_sentence_first_and_whole_passages_later(mon
     assert found.rest == passages
 
 
+def test_a_report_without_pages_shows_the_rows_of_its_tables_and_its_best_sentences(monkeypatch):  # AC-72
+    monkeypatch.setattr(ce, "embed_texts", lambda texts: np.ones((len(texts), 4), dtype=np.float32))
+    ce._VECTORS.clear()
+    table = "Emissions | 2025 |  | 2024 | \nScope 1 (tCO2e) | 1,200 |  | 1,350 | \nScope 2 (tCO2e) | 900 |  | 950 | \n"
+    doc = DOC.model_copy(update={"full_text": FILLER * 60 + "\n" + table + FILLER * 60})
+    words = DocumentChunk(chunk_id="p", doc_id=doc.doc_id, company_id="c", doc_type=doc.doc_type, text=doc.full_text[:2000], char_start=0, char_end=2000)
+    found = ce.checked_evidence(SCOPE1, [words], [doc], 2025)
+    ce._VECTORS.clear()
+    best = found.first[0]
+    assert "number 1,200 | row Scope 1 (tCO2e) | column 2025 | year 2025" in best.unit_note
+    assert "Scope 1 (tCO2e) | 1,200" in best.text and best.text == doc.full_text[best.char_start:best.char_end]
+    assert best.page is None
+    assert any(c.chunk_id.startswith("text:") for c in found.first)
+    assert found.rest[-1] == words
+
+
 def test_the_second_model_is_off_only_where_code_confirms():
     assert Settings().has_second_model
     assert not Settings(evidence_reading="checked").has_second_model
