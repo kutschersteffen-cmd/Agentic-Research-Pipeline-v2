@@ -151,6 +151,14 @@ def test_a_check_that_fails_leaves_the_result_as_it_was(client, companies, monke
     assert state["failed"] is True and state["last"] == first["last"] and state["checking"] is None
 
 
+def test_a_check_that_lost_its_job_keeps_no_result(client, companies, monkeypatch):  # AC-15
+    first = _check(client, companies)
+    monkeypatch.setattr(run, "still_mine", lambda: False)
+    assert client.post(CHECKS).status_code == 202
+    run_queued(companies)
+    assert client.get(CHECKS).json()["last"] == first["last"]
+
+
 def test_a_release_starts_a_check(pg):  # AC-16
     with data_hub(pg) as hub:
         hub.load(holdings_file(P1=[(SIEMENS_ISIN, "Siemens", 70), (SAP_ISIN, "SAP", 30)], P2=[(SIEMENS_ISIN, "Siemens", 50), (SAP_ISIN, "SAP", 50)]))

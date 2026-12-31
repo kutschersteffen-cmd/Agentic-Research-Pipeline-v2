@@ -16,7 +16,7 @@ NUMBER_SCHEMES = "'ISIN', 'LEI', 'CIK', 'TICKER'"
 # Portfolios and indices whose newest snapshot holds a company, by name (the companies a security belongs to: its own, or the
 # one a person matched it to).
 _HELD = """
-held as (
+held as materialized (
     select distinct c.company_id, coalesce(p.name, d.payload->>'name', h.portfolio_id) as name
     from (select kind, portfolio_id, max(as_of_date) as as_of_date from holdings group by kind, portfolio_id) latest
     join holdings h using (kind, portfolio_id, as_of_date)

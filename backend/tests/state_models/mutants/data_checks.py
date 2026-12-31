@@ -3,7 +3,7 @@ One bug per line. `id` is "<rule id>-<n>", the rule that has to notice it; `file
 
 # fmt: off
 MUTANTS = [
-    {"id": "DC1-1", "file": "arp/domains/data_hub/checks/run.py", "find": "if conn.execute(text(_ACTIVE)).scalar_one():\n                return False", "replace": "if False:\n                return False"},
+    {"id": "DC1-1", "file": "arp/domains/data_hub/checks/run.py", "find": "if conn.execute(text(_ACTIVE)).scalar_one():\n            return False", "replace": "if False:\n            return False"},
     {"id": "DC1-2", "file": "arp/domains/data_hub/checks/run.py", "find": "status in ('queued', 'running'))\"", "replace": "status in ('queued'))\""},
     {"id": "DC1-3", "file": "arp/domains/data_hub/checks/run.py", "find": "        conn.execute(_LOCK)\n", "replace": ""},
     {"id": "DC1-4", "file": "arp/domains/data_hub/states/steps.py", "find": "    try:\n        start_check(dsn)", "replace": "    try:\n        enqueue(dsn, \"data_check\", {})"},
