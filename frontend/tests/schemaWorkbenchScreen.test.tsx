@@ -494,11 +494,11 @@ describe("Schema Workbench: one schema in a window over another page", () => {
     click("Rules");
     fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
     fireEvent.click(await screen.findByRole("tab", { name: "Value in a range" }));
-    type("Highest", "40");
+    type("Highest value", "40");
     close();
     fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
     expect(closed).not.toHaveBeenCalled();
-    expect((screen.getByLabelText("Highest") as HTMLInputElement).value).toBe("40");
+    expect((screen.getByLabelText("Highest value") as HTMLInputElement).value).toBe("40");
     close();
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() => expect(closed).toHaveBeenCalledOnce());
