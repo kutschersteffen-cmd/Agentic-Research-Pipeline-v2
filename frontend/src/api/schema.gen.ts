@@ -4106,6 +4106,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-hub/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Checks */
+        get: operations["read_checks_api_data_hub_checks_get"];
+        put?: never;
+        /**
+         * Start Check
+         * @description Queues a check unless one is queued or running.
+         */
+        post: operations["start_check_api_data_hub_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/checks/model/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Model
+         * @description `ontology.ttl`, `mapping.ttl` or `rules.ttl`, written from the code as `arp ontology export` writes them.
+         */
+        get: operations["download_model_api_data_hub_checks_model__file__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/checks/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Rule */
+        get: operations["read_rule_api_data_hub_checks__rule_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/checks/{rule_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Gap */
+        post: operations["accept_gap_api_data_hub_checks__rule_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/checks/{rule_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Gap */
+        post: operations["reopen_gap_api_data_hub_checks__rule_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-hub/companies/merge": {
         parameters: {
             query?: never;
@@ -4646,6 +4738,26 @@ export interface paths {
          * @description A typing error is replaced; a value that changed ends on its day and the new one starts there.
          */
         post: operations["correct_identifier_api_data_hub_master_companies__company_id__identifiers__identifier_id__correct_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}/sector": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Sector
+         * @description The sector of the company, one of the 11 GICS sectors.
+         */
+        post: operations["set_sector_api_data_hub_master_companies__company_id__sector_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20063,6 +20175,18 @@ export interface components {
             /** Moves */
             moves: components["schemas"]["MergeMove"][];
         };
+        /** AcceptIn */
+        AcceptIn: {
+            /** Key */
+            key: string;
+            /** Reason */
+            reason: string;
+        };
+        /** ReopenIn */
+        arp__api__routers__data_hub_checks__ReopenIn: {
+            /** Key */
+            key: string;
+        };
         /** CompanyChanges */
         CompanyChanges: {
             /** Changes */
@@ -32416,6 +32540,78 @@ export interface components {
              */
             wrong: number;
         };
+        /** Checking */
+        Checking: {
+            /** Rule */
+            rule: number;
+        };
+        /** ChecksState */
+        ChecksState: {
+            checking: components["schemas"]["Checking"] | null;
+            /** Errors */
+            errors: number;
+            /** Failed */
+            failed: boolean;
+            last: components["schemas"]["Last"] | null;
+            model: components["schemas"]["ModelSize"];
+            /** Rules */
+            rules: components["schemas"]["RuleEntry"][];
+        };
+        /** Last */
+        Last: {
+            /** At */
+            at: string;
+            /** Took S */
+            took_s: number;
+        };
+        /** ModelSize */
+        ModelSize: {
+            /** Kinds */
+            kinds: number;
+            /** Relations */
+            relations: number;
+            /** Rules */
+            rules: number;
+        };
+        /**
+         * RuleEntry
+         * @description `of` rows were looked at and `count` of them break the rule; `before` is `count` in the result before the last one.
+         */
+        RuleEntry: {
+            /** Before */
+            before: number | null;
+            /** Count */
+            count: number | null;
+            /** Counted */
+            counted: string;
+            /** Id */
+            id: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "error" | "gap";
+            /** Of */
+            of: number | null;
+            /** Title */
+            title: string;
+            /** Why */
+            why: string;
+        };
+        /** RulePage */
+        RulePage: {
+            /** Accepted */
+            accepted: {
+                [key: string]: unknown;
+            }[];
+            /** Hits */
+            hits: {
+                [key: string]: unknown;
+            }[];
+            rule: components["schemas"]["RuleEntry"];
+            /** Total */
+            total: number;
+        };
         /** CompanyGraph */
         CompanyGraph: {
             /**
@@ -32986,6 +33182,11 @@ export interface components {
             scheme: "ISIN" | "LEI" | "CIK" | "TICKER";
             /** Value */
             value: string;
+        };
+        /** NewSector */
+        NewSector: {
+            /** Sector */
+            sector: string;
         };
         /** MatchSuggestion */
         MatchSuggestion: {
@@ -58391,6 +58592,178 @@ export interface operations {
             };
         };
     };
+    read_checks_api_data_hub_checks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecksState"];
+                };
+            };
+        };
+    };
+    start_check_api_data_hub_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecksState"];
+                };
+            };
+        };
+    };
+    download_model_api_data_hub_checks_model__file__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_rule_api_data_hub_checks__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_gap_api_data_hub_checks__rule_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_gap_api_data_hub_checks__rule_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__routers__data_hub_checks__ReopenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     merge_companies_api_data_hub_companies_merge_post: {
         parameters: {
             query?: never;
@@ -59328,6 +59701,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["IdentifierCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_sector_api_data_hub_master_companies__company_id__sector_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSector"];
             };
         };
         responses: {

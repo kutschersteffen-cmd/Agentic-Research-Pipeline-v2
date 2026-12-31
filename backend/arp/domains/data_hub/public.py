@@ -13,6 +13,11 @@ from arp.domains.data_hub.across_companies import ReportSection, last_reported_y
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
 from arp.domains.data_hub.changes import merge_companies, merge_preview, undo_change
+from arp.domains.data_hub.checks.run import JOB as DATA_CHECK_JOB
+from arp.domains.data_hub.checks.run import TIMEOUT_S as DATA_CHECK_TIMEOUT_S
+from arp.domains.data_hub.checks.run import run_check as run_data_check
+from arp.domains.data_hub.checks.run import start_check as start_data_check
+from arp.domains.data_hub.checks.run import start_nightly_check as start_nightly_data_check
 from arp.domains.data_hub.company_figures import (
     NoFigures,
     newest_annual_report,
@@ -96,6 +101,11 @@ __all__ = [
     "sec_load",
     "sec_run",
     "DOMAIN_NAME",
+    "DATA_CHECK_JOB",
+    "DATA_CHECK_TIMEOUT_S",
+    "run_data_check",
+    "start_data_check",
+    "start_nightly_data_check",
     "ClimateFactors",
     "CodeView",
     "CompanyGraphRequest",

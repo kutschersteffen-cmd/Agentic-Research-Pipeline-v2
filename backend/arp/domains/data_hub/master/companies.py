@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from arp.core.auth import Principal
 from arp.core.errors import ClientInputError
-from arp.core.gics import sector_name
+from arp.core.gics import GICS_SECTORS, sector_name
 from arp.core.isin import isin_is_valid
 from arp.core.regions import country_name
 from arp.db.change_journal import recording
@@ -32,7 +32,7 @@ from arp.domains.data_hub.states.picture import picture_now
 from arp.domains.data_hub.states.twins import name_key
 from arp.schemas.issuer import lei_is_valid
 
-CREATED, IDENTIFIER = "company", "identifier"
+CREATED, IDENTIFIER, SECTOR = "company", "identifier", "sector"
 Scheme = Literal["ISIN", "LEI", "CIK", "TICKER"]
 SCHEMES: tuple[Scheme, ...] = ("ISIN", "LEI", "CIK", "TICKER")
 _VALID = {
@@ -242,6 +242,20 @@ def add_identifier(session: Session, company_id: UUID, new: NewIdentifier, by: P
     with recording(session, IDENTIFIER, f"Added {new.scheme} {value} to {company.name}", by, _of(company)) as change:
         session.add(CompanyIdentifier(company_id=company.id, scheme=new.scheme, value=value))
         follow_isin(session, new.scheme, value, company)
+    return change
+
+
+class NewSector(BaseModel):
+    sector: str
+
+
+def set_sector(session: Session, company_id: UUID, sector: str, by: Principal) -> DataChange:
+    """One of the 11 GICS sectors, also over a sector the company has. A merged company's id sets the sector of the one it went into."""
+    if sector not in GICS_SECTORS:
+        raise NotValid("Not a known sector.")
+    company = _company(session, company_id)
+    with recording(session, SECTOR, f"Set the sector of {company.name} to {sector}", by, _of(company)) as change:
+        company.sector = sector
     return change
 
 

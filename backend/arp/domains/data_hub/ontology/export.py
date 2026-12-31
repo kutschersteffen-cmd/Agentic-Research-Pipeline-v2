@@ -63,6 +63,11 @@ def _v1_relations():
     return [r for r in build_ontology(value_chain_built=True).relation_kinds if r.unavailable_reason != NOT_IN_V1]
 
 
+def ontology_size() -> tuple[int, int]:
+    """(entity kinds, relation kinds) that `ontology.ttl` describes."""
+    return len(build_ontology(value_chain_built=True).entity_kinds), len({r.kind for r in _v1_relations()})
+
+
 def _one_line(sql: str) -> str:
     return " ".join(sql.split())
 
@@ -206,7 +211,7 @@ class _Shapes:
 
     def needs(self, rule: Rule) -> None:
         shape = self.node_shape(rule.id, rule, rule.kind)
-        paths = [self.t.arp[n] for n in rule.needs]
+        paths = [self.t.arp[n] for n in (*rule.needs, *rule.skip)]  # a node with an attribute to skip conforms
         if len(paths) == 1:
             prop = self.property_shape(shape, f"{rule.id}|need", rule, paths[0])
             self.t.add(prop, self.sh.minCount, self.rdflib.Literal(1))
@@ -223,11 +228,28 @@ class _Shapes:
     def not_matching(self, rule: Rule) -> None:
         attribute, pattern = rule.not_matching
         shape = self.node_shape(rule.id, rule, rule.kind)
-        prop = self.property_shape(shape, f"{rule.id}|pattern", rule, self.t.arp[attribute])
-        negated = self.t.blank(rule.id, "not")
-        self.t.add(prop, self.sh["not"], negated)
-        self.t.add(negated, self.sh.pattern, pattern)
-        self.t.add(negated, self.sh.flags, "i")
+
+        def plain(owner) -> None:
+            prop = self.property_shape(owner, f"{rule.id}|pattern", rule, self.t.arp[attribute])
+            negated = self.t.blank(rule.id, "not")
+            self.t.add(prop, self.sh["not"], negated)
+            self.t.add(negated, self.sh.pattern, pattern)
+            self.t.add(negated, self.sh.flags, "i")
+
+        if not rule.skip:
+            plain(shape)
+            return
+
+        def skipped_or_plain(member, _i, skip) -> None:
+            if skip is None:
+                plain(member)
+                return
+            prop = self.t.blank(rule.id, "skip", skip)
+            self.t.add(member, self.sh.property, prop)
+            self.t.add(prop, self.sh.path, self.t.arp[skip])
+            self.t.add(prop, self.sh.minCount, self.rdflib.Literal(1))
+
+        self.either(shape, rule.id, skipped_or_plain, [*rule.skip, None])
 
     def link_ends(self, rule: Rule) -> None:
         targets: dict[EntityKind, dict[RelationKind, set[EntityKind]]] = defaultdict(lambda: defaultdict(set))
