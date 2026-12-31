@@ -741,6 +741,12 @@ class RunStore:
         with transaction(self.dsn) as s:
             return [self._manifest(r) for r in s.scalars(query)]
 
+    def list_runs_of(self, *run_types: str) -> list[RunManifest]:
+        """The runs of these types in one statement, newest first."""
+        query = select(Run).where(Run.run_type.in_(run_types)).order_by(Run.created_at.desc())
+        with transaction(self.dsn) as s:
+            return [self._manifest(r) for r in s.scalars(query)]
+
     def content_stamps(self, run_ids: list[str], tables: tuple = (RunResult, ReviewItem, ReviewDecision, ReviewCosign)) -> dict[str, tuple]:
         """A fingerprint per run that changes whenever a row is added to one of `tables` (results, review items, decisions, co-signs): a
         readers' cache key. It is read from the database, so it also shows what another process added.
