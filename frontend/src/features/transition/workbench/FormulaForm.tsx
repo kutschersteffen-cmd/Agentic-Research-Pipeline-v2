@@ -4,7 +4,7 @@ import { apiMessage } from "../../../lib/apiError";
 import { formulaOf, type SchemaRule } from "../../../lib/fieldRules";
 import { randomId } from "../../../lib/randomId";
 import { useStableCallback } from "../../../lib/useStableCallback";
-import type { DataPointSchema, FieldDefinition } from "../../../types";
+import type { DataPointSchema, FieldDefinition, FormulaRule } from "../../../types";
 import { FormulaExamples } from "./FormulaExamples";
 import { FormulaText } from "./FormulaText";
 import { listName, withField, withReady, type FormulaInput, type Problem } from "./formulaForm";
@@ -12,7 +12,7 @@ import { draftFormula } from "./queries";
 import { READY_RULES } from "./readyRules";
 import { FieldPicker } from "./RuleInputs";
 import { RuleFrame, type FrameProps } from "./RuleFrame";
-import { brokenText, isMade, typedId, withTyped, type RuleForm } from "./ruleForm";
+import { brokenText, isMade, typedId, type RuleForm } from "./ruleForm";
 import { useFormula } from "./useFormula";
 
 const FUNCTIONS: [call: string, meaning: string][] = [
@@ -30,8 +30,8 @@ const FUNCTIONS: [call: string, meaning: string][] = [
 /** The tab `Formula`: a rule as one line of text, for a new rule or for `old`. The server reads it while it is typed. */
 export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
   schema: DataPointSchema; old: SchemaRule | null; form: RuleForm; onForm: (form: RuleForm) => void;
-  /** Stores the schema's fields with the rule in them; `id` names the rule. */
-  onRule: (next: { fields: FieldDefinition[]; id: string }) => void;
+  /** Stores the rule at the field that holds it. */
+  onRule: (holder: string, rule: FormulaRule) => void;
 } & Omit<FrameProps, "ready" | "onSubmit" | "children">) {
   const { fields } = schema;
   const stored = old && { rule: formulaOf(old, fields)!, at: old.field_id };
@@ -75,7 +75,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
   const madeHolder = rule.offered.some((f) => f.field_id === rule.holder && isMade(f));
   const submit = () => {
     const ready = rule.rule(typedId(old, randomId()));
-    if (ready) onRule(withTyped(fields, rule.holder, ready, old));
+    if (ready) onRule(rule.holder, ready);
   };
   return (
     <RuleFrame {...frame} ready={rule.complete} onSubmit={submit}>

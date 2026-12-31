@@ -34,7 +34,7 @@ function NewLetters() {
   const name = typed ?? (same ? `${plain}, ${same + 1}` : plain);
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => thisYear - i);
   return (
-    <DeskForm title="New letters" save="Start" pending={start.isPending} error={start.error} onCancel={() => void navigate(LETTERS.slice(1))}
+    <DeskForm list={LETTERS} title="New letters" save="Start" pending={start.isPending} error={start.error} onCancel={() => void navigate(LETTERS.slice(1))}
       onSave={() => start.mutate(() => newCampaign({ name, kind, year }), { onSuccess: ({ id }) => void navigate(campaignPath(id).slice(1)) })}>
       <Choice label="Reason for writing" options={REASONS} notes={NOTES} value={kind} onChange={setKind} />
       {kind === "votes" && <Field label="Shareholder meetings in"><select value={votesYear} onChange={(e) => setVotesYear(Number(e.target.value))}>{years.map((y) => <option key={y}>{y}</option>)}</select></Field>}

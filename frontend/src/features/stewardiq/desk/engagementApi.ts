@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSend } from "../../../lib/useSend";
 import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
@@ -47,7 +48,7 @@ function useRefresh() {
 export function useEngagementChange() {
   const cache = useQueryClient();
   const refresh = useRefresh();
-  return useMutation({
+  return useSend({
     mutationFn: (send: () => Promise<OnePage>) => send(),
     onSuccess: (page) => {
       const id = page.engagement_id;
@@ -78,7 +79,7 @@ export const voteActions = {
 export function useVoteChange(id: string) {
   const cache = useQueryClient();
   const refresh = useRefresh();
-  return useMutation({
+  return useSend({
     mutationFn: (send: () => Promise<S["GoalVotes"]>) => send(),
     onSuccess: (votes) => { cache.setQueryData(votesKey(id), votes); refresh(votesKey(id)); },
   });
@@ -87,7 +88,7 @@ export function useVoteChange(id: string) {
 /** Answers with the id of the new engagement; `AlreadyOpen` when the company has one on the theme. */
 export function useStart() {
   const refresh = useRefresh();
-  return useMutation({
+  return useSend({
     mutationFn: async (body: S["StartIn"]) => {
       const result = await typedApi.POST("/api/engagement/desk/engagements", { body });
       if (result.response.status === 409 && result.error && "engagement_id" in result.error) throw new AlreadyOpen(result.error.detail, result.error.engagement_id);

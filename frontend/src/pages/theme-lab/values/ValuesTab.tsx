@@ -10,6 +10,7 @@ import { shortName, valueText } from "./kinds";
 import { NotRead } from "./NotRead";
 import { Reading } from "./Reading";
 import { ReadWith } from "./ReadWith";
+import { Warnings } from "./ReviewValues";
 import { ValuePanel } from "./ValuePanel";
 import { isReading, nothingRead, valueKey } from "./valuesLogic";
 import { downloadValues, useValues, type ValueField, type ValueRow, type ThemeValues } from "./valuesApi";
@@ -56,6 +57,7 @@ function Cell({ row, field, picked, onPick }: { row: ValueRow | undefined; field
       {text ? <span>{text}</span> : <span className="muted">{row.status === "error" ? "Not read" : "Not stated"}</span>}
       {row.decision?.state === "corrected" && <small>Corrected</small>}
       {row.decision?.state === "rejected" && <small>Rejected</small>}
+      <Warnings of={row} />
     </button>
   );
 }

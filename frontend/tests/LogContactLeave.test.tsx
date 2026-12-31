@@ -43,7 +43,7 @@ describe("Log contact", () => {
     type("Notes", "Call with the CFO");
     expect((screen.getByLabelText("Notes") as HTMLTextAreaElement).value).toBe("Call with the CFO");
     expect(leave(true)).toBe(false);
-    expect(screen.getByText("What you typed here is lost.")).toBeTruthy();
+    expect(screen.getByText("What you changed here is lost.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect((screen.getByLabelText("Notes") as HTMLTextAreaElement).value).toBe("Call with the CFO");
   });
@@ -91,5 +91,24 @@ describe("Log contact", () => {
     fireEvent.change(await screen.findByLabelText("What was said"), { target: { value: "They will publish a plan" } });
     fireEvent.click(screen.getByRole("radio", { name: "Shareholder meeting" }));
     expect(screen.getByRole("heading", { name: "Discard your changes?" })).toBeTruthy();
+  });
+
+  it("says so when the save gets no answer for 30 seconds, with the list of its engagement (AC-68)", async () => {
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => (new Request(input, init).method === "POST" ? new Promise<Response>(() => {}) : answer(input, init)));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Fill in by hand" }));
+    fireEvent.change(await screen.findByLabelText("What was said"), { target: { value: "They will publish a plan" } });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+      expect(screen.getByRole("alert").textContent).toContain("No answer yet. It may have been saved. Your text is still here.");
+      expect(screen.getByRole("link", { name: "See the list" }).getAttribute("href")).toBe("#/engagements");
+      expect(screen.getByRole("button", { name: "Save again" })).toBeTruthy();
+      expect((screen.getByLabelText("What was said") as HTMLTextAreaElement).value).toBe("They will publish a plan");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

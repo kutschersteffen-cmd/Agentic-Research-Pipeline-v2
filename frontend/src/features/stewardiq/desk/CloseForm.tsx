@@ -3,7 +3,7 @@ import type { S } from "../../../types";
 import { Choice } from "./Choice";
 import { DeskForm, Field } from "./DeskForm";
 import { actions, useEngagementChange } from "./engagementApi";
-import { OUR_PARTS, RESULTS, type OnePage } from "./engagements";
+import { engagementPath, OUR_PARTS, RESULTS, type OnePage } from "./engagements";
 import { useFields } from "./useFields";
 
 type Result = S["CloseIn"]["result"];
@@ -18,7 +18,7 @@ export function CloseForm({ page, onDone }: { page: OnePage; onDone: () => void 
   const save = useEngagementChange();
   const needsEvidence = result === "reached" || result === "partly";
   return (
-    <DeskForm title={talk ? "Close the information talk" : "Close the engagement"} save={talk ? "Close talk" : "Close engagement"} pending={save.isPending} error={save.error} onCancel={onDone}
+    <DeskForm list={engagementPath(page.engagement_id)} title={talk ? "Close the information talk" : "Close the engagement"} save={talk ? "Close talk" : "Close engagement"} pending={save.isPending} error={save.error} onCancel={onDone}
       onSave={() => result && save.mutate(() => actions.close(page.engagement_id, { ...form, result, our_part: part }), { onSuccess: onDone })}>
       <Choice<Result> label="Result" options={talk ? { finished } : OF_A_GOAL} value={result} onChange={setResult} />
       <Field label={talk ? "What we learned" : "What changed"}><textarea rows={2} required {...bind("what_changed")} /></Field>
