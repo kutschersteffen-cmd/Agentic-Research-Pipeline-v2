@@ -76,6 +76,7 @@ describe("Data Checks", () => {
   it("links a value to its theme run or its extraction run (AC-65)", async () => {
     rulePage = { ...rulePage, hits: [value("f1", { run_id: "th_1", run_type: "theme" }), value("f2", { field: "scope1", run_id: "ex_2", run_type: "extraction" })] };
     show(<ChecksPage params={["fact_has_source"]} />);
+    expect(await screen.findByRole("searchbox", { name: "Search values" })).toBeTruthy(); // a search stands on every rule page, also for two rows (AC-60)
     fireEvent.click(await screen.findByRole("button", { name: "Heidelberg", hidden: false }).catch(async () => (await screen.findAllByRole("button", { name: "Heidelberg" }))[0]));
     const panel = within(screen.getByRole("complementary", { name: "Panel" }));
     expect((await panel.findByRole("link", { name: "Open in the theme run" })).getAttribute("href")).toBe("#/theme/th_1");

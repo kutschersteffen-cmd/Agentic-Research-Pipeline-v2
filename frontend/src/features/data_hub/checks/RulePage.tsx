@@ -34,7 +34,7 @@ function Found({ rule, total, open, accepted }: { rule: Rule; total: number; ope
   const [message, setMessage] = useState<Message | null>(null);
   const inPart = part === "accepted" ? accepted : open;
   const ofHeld = company && held !== "all" ? (inPart as CompanyHit[]).filter((h) => (held === NOT_HELD ? h.held_in.length === 0 : h.held_in.includes(held))) : inPart;
-  const { shown, search } = useListSearch(ofHeld, (h) => words(h), company ? "Search companies" : "Search values", company);
+  const { shown, search } = useListSearch(ofHeld, (h) => words(h), company ? "Search companies" : "Search values", true);
   const picked = [...open, ...accepted].find((h) => h.key === pick) ?? null;
 
   const gone = useCallback(() => setMessage(null), []);
