@@ -25,6 +25,6 @@ async def read_values(
     types = {f.object_type for f in fields}
     subset = schema.model_copy(update={"fields": fields, "object_types": [t for t in schema.object_types if t.type_id in types]})
     result = await _extract_company(
-        company, subset, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings.model_copy(update={"extraction_group_size": GROUP_SIZE}),
+        company, subset, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings.model_copy(update={"extraction_group_size": GROUP_SIZE, "second_model": True}),
         documents=documents, corrections=True, field_limit=field_limit)
     return result.record.fields, result.usage, result.cost_usd
