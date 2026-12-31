@@ -8291,6 +8291,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/kinds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Extraction Kinds
+         * @description Every kind of extraction with the schema it reads, its latest released version and the entries of the template it still misses.
+         */
+        get: operations["extraction_kinds_api_extraction_kinds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/pipeline": {
         parameters: {
             query?: never;
@@ -21259,6 +21279,25 @@ export interface components {
         DraftSchemaRequest: {
             /** Criteria Text */
             criteria_text: string;
+        };
+        /** ExtractionKindRow */
+        ExtractionKindRow: {
+            /** Fields */
+            fields: number | null;
+            /** Kind */
+            kind: string;
+            /** Open Entries */
+            open_entries: number | null;
+            /** Owner */
+            owner: string;
+            /** Schema Id */
+            schema_id: string | null;
+            /** Schema Name */
+            schema_name: string | null;
+            /** Template Complete */
+            template_complete: boolean | null;
+            /** Version */
+            version: number | null;
         };
         /** ReadyGroup */
         ReadyGroup: {
@@ -66523,6 +66562,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extraction_kinds_api_extraction_kinds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionKindRow"][];
                 };
             };
         };

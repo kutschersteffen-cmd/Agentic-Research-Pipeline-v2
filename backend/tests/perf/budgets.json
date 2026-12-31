@@ -370,6 +370,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/extraction/kinds": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/extraction/pipeline": {
     "flat": true,
     "max_sql": 0,
