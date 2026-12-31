@@ -44,7 +44,7 @@ export function totals(positions: Position[]) {
   const financed = covered.length ? sum(covered.map((p) => (p.market_value_eur / EUR_M) * (p.financed_12 ?? 0))) : null;
   return {
     market_value_eur: volume(positions),
-    holdings: positions.length,
+    holdings: positions.filter(isCompany).length, // cash is not a holding
     esg: weightedMean(positions, "esg"),
     waci: weightedMean(positions, "intensity"),
     financed_emissions_tco2e: financed,

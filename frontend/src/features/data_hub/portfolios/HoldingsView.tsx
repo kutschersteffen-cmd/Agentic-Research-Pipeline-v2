@@ -12,7 +12,7 @@ import { EXTRA_COLUMNS, factColumn } from "./facts";
 import { FigureTable, inFile, type FileColumn } from "./FigureTable";
 import type { Measure } from "./figures";
 import { formatCount, formatShare } from "./format";
-import { FACETS, FIRST_ROWS, MORE_ROWS, PLACES, facetRows, listed, ordersFor, overlap, type HeldIn, type Holdings } from "./holdings";
+import { FACETS, FIRST_ROWS, MORE_ROWS, PLACES, companiesIn, facetRows, listed, ordersFor, overlap, type HeldIn, type Holdings } from "./holdings";
 import { COMPARED_BY, companyOf, comparedColumns, figureOf, joinedRows, largestFirst, measureColumns, measureText, offerOf, subtitleOf, type OpenRow, type PortfolioWidget, type Side, type WidgetRow } from "./widgets";
 
 const MEASURES: Measure[] = ["weight", "market_value", "financed_emissions", "esg", "waci"];
@@ -31,7 +31,7 @@ export function holdingsShown(sides: Side[], holdings: Holdings, onOpen?: OpenRo
   const parts = widget.show === "chart" && showsParts(widget.chart);
   const measures = (compared ? COMPARED_MEASURES : MEASURES).filter((m) => !parts || measureText("company", m).additive);
   const measure = measures.includes(widget.measure) ? widget.measure : measures[0];
-  const title = widget.title || `Holdings, ${formatCount(rows.length)}`;
+  const title = widget.title || `Holdings, ${formatCount(companiesIn(rows).length)}`;
   const settings: PortfolioWidget = { id: "h", group: "company", split_by: null, width: 6, ...widget, title, measure };
   const extra = EXTRA_COLUMNS.filter((fact) => columns.includes(fact.id)).map(factColumn);
   const own = [place("Sector", "sector"), place("Country", "country")];
@@ -70,7 +70,8 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
   const compared = sides.length > 1;
   const isTable = settings.show === "table";
   const left = rows.length - holdings.shown;
-  const all = useMemo(() => joinedRows(sides, "company").length, [sides]);
+  const all = useMemo(() => companiesIn(joinedRows(sides, "company")).length, [sides]);
+  const companies = companiesIn(rows).length;
   const barsLeftOut = !isTable && ONE_LINE_PER_ROW.includes(settings.chart) && rows.length > MOST_BARS;
   return (
     <>
@@ -89,10 +90,10 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
           editing={editing}
           onEdit={() => onEdit(!editing)}
           onExport={onExport}
-          note={barsLeftOut ? `Shown: the ${MOST_BARS} largest of ${formatCount(rows.length)}.` : undefined}
+          note={barsLeftOut ? `Shown: the ${MOST_BARS} largest of ${formatCount(companies)}.` : undefined}
         />
       )}
-      <HiddenRows hidden={all - rows.length} unit={["company is", "companies are"]} onShowAll={() => onChange({ ...holdings, search: "", sector: "", region: "", country: "", heldIn: "either", shown: FIRST_ROWS })} />
+      <HiddenRows hidden={all - companies} unit={["company is", "companies are"]} onShowAll={() => onChange({ ...holdings, search: "", sector: "", region: "", country: "", heldIn: "either", shown: FIRST_ROWS })} />
       <div className="pf-filters">
         {isTable && left > 0 && (
           <button type="button" onClick={() => onChange({ ...holdings, shown: holdings.shown + MORE_ROWS })}>{`Show ${Math.min(MORE_ROWS, left)} more`}</button>

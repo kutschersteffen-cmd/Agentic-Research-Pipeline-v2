@@ -16,7 +16,7 @@ export function Heatmap({ figure, width }: Drawing) {
   const color = (j: number) => `var(--d${compared && series.length === 2 ? series[j].color : 0})`;
   const narrow = rows.some((r) => present(r.values).some((v) => textWidth(format(v)) >= column - 4));
   /** Without the unit in every field when one is too narrow for it. */
-  const written = (v: number) => (narrow ? format(v).replace(/[^\d.,−-]/g, "") : format(v));
+  const written = (v: number) => (narrow ? format(v).replace(/[^\d.,−<>-]/g, "") : format(v));
   return (
     <Svg title={title} width={width} height={top + rows.length * rowHeight}>
       {series.map((s, j) => {

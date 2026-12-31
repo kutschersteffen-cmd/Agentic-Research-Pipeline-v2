@@ -84,6 +84,13 @@ describe("widget charts", () => {
     expect(heads.map((t) => t.textContent)).toEqual(names);
   });
 
+  it("keeps the "<" of a tiny value in a narrow heat map cell (ten-small-ux-findings AC-69)", () => {
+    placeOf(200);
+    const share = (v: number) => (v < 0.000001 ? "<EUR 0.0001m" : `EUR ${v}m`);
+    const { container } = render(<WidgetChart type="heatmap" figure={twoFunds({ rows: [row("Utilities", 0.00000004, 0.31)], format: share })} />);
+    expect(texts(container)).toContain("<0.0001");
+  });
+
   it("gives long row labels more room before it cuts them", () => {
     const start = (label: string) => {
       const { container, unmount } = render(<WidgetChart type="ranking" figure={figure({ rows: [row(label, 60)] })} />);
