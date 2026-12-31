@@ -474,7 +474,7 @@ describe("the Extraction Profile on Search and Run (spec theme-lab-extraction-pr
     expect(await screen.findByText(/^no answer for POST/)).toBeTruthy();
   });
   it("works the cost out per company when the last reading read only some of them", () => {
-    expect(againText(changed({ done: 1, cost_usd: 1.2 }))).toBe("The values of 2 companies are read again. That costs about 2.40 USD, going by the last reading of 1.");
+    expect(againText(changed({ done: 1, cost_usd: 1.2 }))).toBe("The values of 2 companies are read again. That costs about 2.40 USD, going by the last reading: 1 company for 1.20 USD.");
   });
   it("starts the cost limit of a reading by hand with the one of the profile, and an emptied field means none", async () => {
     answers[`GET ${T}/extraction-profile`] = { ...(profile as object), settings: { cost_limit_usd: 25 } };
