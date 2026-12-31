@@ -558,3 +558,42 @@ async def test_a_failed_second_question_is_no_silent_report():
 
     row, = await _run(_Models(answer), _schema(SCOPE1), evidence_reading="checked", second_model="off", traces=(traces := {}))
     assert (row.value, traces["fields"]["fc_scope1_t"]["not_found_reason"]) == (None, "extraction_failed")
+
+
+PROCEEDS = ObjectType(type_id="use", name="Use", description="One project.", search_queries=["Total allocated proceeds"], dated=True)
+PROJECT = "Halifax Retrofit, dual-fuel methanol 26 EUR 500m bond due March 2032"
+
+
+async def _amount(*pages: str, unit=None, header="Total allocated\nproceeds"):
+    spec = _spec("gbf_use_amount", "use", "currency_amount", name="Amount used", check_config=CheckConfig(unit_texts={"m": "million"}))
+    draft = _fact(26, PROJECT, "gbf_use_amount", unit, page=1)
+    llm = _Models(lambda *_: [_object(draft, name="Halifax Retrofit")])
+    (row,) = [r for r in await _run(llm, _schema(spec, types=(PROCEEDS,)), _document([_page(f"{header}\n{PROJECT}"), *pages])) if r.value is not None]
+    return row
+
+
+async def test_an_amount_without_a_currency_takes_it_from_the_same_label_on_another_page():  # AC-57
+    row = await _amount(_page("Total allocated proceeds (USDm) 3,461"), _page("Unallocated proceeds of 2025 (USDm) 973"))
+    assert (row.canonical_value, row.canonical_unit, row.unit) == (26e6, "USD", "USDm")
+    assert "check_failed" in _reasons(row)  # the amount is filled in, a person confirms it
+    assert 'USDm stands at "Total allocated proceeds" elsewhere in the report' in row.verifier_notes
+
+
+@pytest.mark.parametrize("other", [
+    "Total eligible green loans (USDm) 3,461",  # another label
+    "Total allocated proceeds (USDm) 3,461. Net proceeds of the bonds (EURm) 973",  # two units in one report
+    "Total allocated proceeds 3,461"])
+async def test_an_amount_whose_currency_stays_open_waits_for_a_person(other):  # AC-58
+    row = await _amount(_page(other))
+    assert row.canonical_value is None and "check_failed" in _reasons(row)
+
+
+@pytest.mark.parametrize("header", [
+    "Total allocated proceeds in € million", "Total allocated proceeds [EURm]", "Total allocated proceeds (thousands of euros)",
+    "Total allocated proceeds (%)", "Total allocated proceeds\nAll amounts in thousands"])
+async def test_a_page_with_a_unit_of_its_own_takes_none_from_another(header):  # AC-58
+    assert (await _amount(_page("Total allocated proceeds (USDm) 3,461"), header=header)).canonical_value is None
+
+
+async def test_a_printed_currency_wins_over_the_one_of_another_page():  # AC-59
+    assert (await _amount(_page("Total allocated proceeds (USDm) 3,461"), unit="EUR m")).canonical_unit == "EUR"

@@ -6,7 +6,7 @@ import re
 from collections.abc import Mapping
 from functools import lru_cache
 
-from arp.normalise.units import lookup_unit
+from arp.normalise.units import lookup_scale, lookup_unit
 from arp.schemas.common import DocumentChunk, SourceDocument
 from arp.schemas.datapoints import PeriodValue
 
@@ -48,6 +48,11 @@ _PRINTED = re.compile(r"\d[\d.,]*\d|\d")
 _SIGN = re.compile(r"((?:(?<![A-Za-z.])[A-Za-z.]{1,4})?[$€£¥₹])")
 _SIGN_BEFORE = re.compile(r"(?<![A-Za-z.])([A-Za-z.]{0,4}[$€£¥₹])\s*[(\-–−]?\s*$")
 _CODE = re.compile(r"\b[A-Z]{3}\b|\beuros?\b")
+_AMOUNT = re.compile(r"(?:\b[A-Z]{3}|[$€£¥₹])\s?\d[\d.,]*\s?[A-Za-z]{0,8}\b|\b\d[\d.,]*\s?(?:[A-Za-z]{1,8}\s)?(?:[A-Z]{3}\b|[€£¥₹])")  # "EUR 500m", "500 million EUR"
+_WORDS = re.compile(r"[^\W\d]{2,}")
+# "Total allocated proceeds (USDm)": a label of three words or more, as "net proceeds" also stands in sentences
+_LABEL_WITH_UNIT = re.compile(r"(?:(?P<label>[^\W\d]+(?:[ \t][^\W\d]+){2,})[ \t]*)?\((?:in )?(?P<unit>[^()\d]{1,16})\)")
+_AMOUNT_UNIT = re.compile(r"(?P<before>[A-Z]{3}|[A-Z]{0,2}[$€£¥₹])?\s*(?P<scale>[A-Za-z]+)?\s*(?P<after>[A-Z]{3}|[€£¥₹])?")
 
 
 def _code(m: re.Match) -> str:
@@ -131,3 +136,37 @@ def printed_currency(
         return _unambiguous(sign) if sign else None
     dollars = {_code(m) for t in texts for m in _NAMED_DOLLAR.finditer(t)} | ({report} if report else set())
     return dollars.pop() if len(dollars) == 1 and dollars <= _DOLLARS else "$"
+
+
+def unit_of_same_label(report: str, page: str) -> tuple[str, str] | None:
+    """(unit, label) for an amount whose page prints no unit: a label on that page stands elsewhere in the report with the unit
+    in brackets, "Total allocated proceeds (USDm)". Only when the report prints one such unit throughout and the page names no
+    currency or scale of its own, beside whole amounts such as "EUR 500m"."""
+    labels = _money_labels(report)
+    if len({"".join(unit.split()).casefold() for _, unit in labels}) != 1 or _names_a_unit(page):
+        return None
+    words = f" {_plain(page)} "
+    return next(((unit, label) for label, unit in labels if label and re.search(rf" {re.escape(_plain(label))} (?![(\[])", words)), None)
+
+
+def _names_a_unit(page: str) -> bool:
+    rest = _AMOUNT.sub(" ", page)
+    return bool(_SIGN.search(rest) or _codes([re.compile(_ANY, re.IGNORECASE)], rest)
+                or any(lookup_scale(w) or _is_money(w) for w in _WORDS.findall(rest)))
+
+
+@lru_cache(maxsize=32)
+def _money_labels(text: str) -> tuple[tuple[str | None, str], ...]:
+    """Every unit of money in brackets with the label before it, None where it has no such label."""
+    return tuple((m["label"], m["unit"].strip()) for m in _LABEL_WITH_UNIT.finditer(text) if _is_money(m["unit"].strip()))
+
+
+def _is_money(unit: str) -> bool:
+    m = _AMOUNT_UNIT.fullmatch(unit)
+    named = m and [c for c in (m["before"], m["after"]) if c]
+    return bool(named) and len(named) == 1 and lookup_unit(named[0]) is not None and lookup_unit(named[0]).dimension == "currency" \
+        and (m["scale"] is None or lookup_scale(m["scale"]) is not None)
+
+
+def _plain(text: str) -> str:
+    return " ".join(text.split()).casefold()

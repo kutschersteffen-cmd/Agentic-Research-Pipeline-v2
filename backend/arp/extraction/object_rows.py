@@ -21,7 +21,7 @@ from arp.extraction.page_rules import contradictions, names_field, notes_as_text
 from arp.extraction.special_cases import KINDS, UNKNOWN, special_cases
 from arp.extraction.table_sums import misread_rows, printed_numbers
 from arp.grounding import ground_citations
-from arp.normalise.currency import printed_currency
+from arp.normalise.currency import printed_currency, unit_of_same_label
 from arp.normalise.locale import citation_decimal
 from arp.normalise.units import lookup_unit
 from arp.normalise.value import NUMERIC, TypedValue, typed_value
@@ -187,8 +187,10 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
     spec = ctx.fields[draft.field_id]
     citation = _located(draft, obj.name, ctx)
     year = draft.year if ctx.object_type.dated and draft.year and 1900 <= draft.year <= 2100 else None
+    borrowed = _unit_from_elsewhere(spec, draft, citation, ctx)
     printed = PeriodValue(
-        value=_as_type(draft.value, spec), raw_value_text=draft.value if isinstance(draft.value, str) else None, unit_text=draft.unit,
+        value=_as_type(draft.value, spec), raw_value_text=draft.value if isinstance(draft.value, str) else None,
+        unit_text=borrowed[0] if borrowed else draft.unit,
         period_text=str(year) if year else None, planned_period_end=ctx.latest_period, citations=[citation])
     typed = typed_value(spec, printed, fiscal_year_end=ctx.fiscal_year_end, planned={ctx.latest_period} - {None},
                         decimal=citation_decimal([citation], ctx.documents_by_id),
@@ -196,6 +198,8 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
     if spec.data_type == FieldDataType.CURRENCY_AMOUNT and typed.canonical_value is not None and not _is_money(typed.canonical_unit):
         typed = replace(typed, canonical_value=None, canonical_unit=None, reasons=[*typed.reasons, ReasonCode.CHECK_FAILED],
                         notes=[*typed.notes, "No currency was read."])  # 52 without "USD m" would count as 52
+    if borrowed:  # a person confirms it: another page says what this one leaves open
+        typed = replace(typed, reasons=list(dict.fromkeys([*typed.reasons, ReasonCode.CHECK_FAILED])), notes=[*typed.notes, f"The page prints no currency; {borrowed[0]} stands at \"{borrowed[1]}\" elsewhere in the report."])
     given = draft.answers.model_dump() if draft.answers else {}
     return Fact(
         field=spec, object_name=obj.name, slug=slug_of(obj.name, obj.same_as, ctx.known),
@@ -203,6 +207,14 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
         typed=typed, printed=printed, citation=citation,
         grounded=citation.grounded and any(_quote_has_value(spec, typed, text) for text in (draft.quote, citation.span_text or "")),
         year_missing=ctx.object_type.dated and year is None, draft=draft)
+
+
+def _unit_from_elsewhere(spec: FieldDefinition, draft: FactDraft, citation: Citation, ctx: RowContext) -> tuple[str, str] | None:
+    """(unit, label) for an amount read without a unit, as another page of the report prints it at the same label."""
+    if draft.unit or isinstance(draft.value, str) or spec.data_type != FieldDataType.CURRENCY_AMOUNT or not (citation.grounded and citation.page):
+        return None
+    doc = ctx.documents_by_id[citation.doc_id]
+    return unit_of_same_label(doc.full_text, page_text(doc, citation.page))
 
 
 def _is_money(unit: str | None) -> bool:
