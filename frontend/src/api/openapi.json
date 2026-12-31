@@ -25303,6 +25303,12 @@
    "ValuesRunIn": {
     "additionalProperties": false,
     "properties": {
+     "again": {
+      "default": false,
+      "description": "Reads all values of the companies again, also those that are not missing.",
+      "title": "Again",
+      "type": "boolean"
+     },
      "cost_limit_usd": {
       "anyOf": [
        {
@@ -53275,6 +53281,93 @@
     "title": "ThemeActivity",
     "type": "object"
    },
+   "ExtractionProfileView": {
+    "properties": {
+     "app": {
+      "$ref": "#/components/schemas/AppSettings",
+      "description": "What a run uses for each key the profile leaves empty."
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "last_run": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The label of the newest reading; empty without one.",
+      "title": "Last Run"
+     },
+     "missing_profile": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missing Profile"
+     },
+     "overrides": {
+      "additionalProperties": true,
+      "description": "Only the settings that differ from the profile.",
+      "title": "Overrides",
+      "type": "object"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problem"
+     },
+     "profile": {
+      "title": "Profile",
+      "type": "string"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/ProfileSettings",
+      "description": "What counts now, with the differences on top."
+     }
+    },
+    "required": [
+     "profile",
+     "overrides",
+     "settings",
+     "label",
+     "app",
+     "last_run"
+    ],
+    "title": "ExtractionProfileView",
+    "type": "object"
+   },
+   "ProfileChoiceIn": {
+    "additionalProperties": false,
+    "properties": {
+     "overrides": {
+      "$ref": "#/components/schemas/ProfileOverrides"
+     },
+     "profile": {
+      "title": "Profile",
+      "type": "string"
+     }
+    },
+    "required": [
+     "profile"
+    ],
+    "title": "ProfileChoiceIn",
+    "type": "object"
+   },
    "RatingsSummary": {
     "properties": {
      "clear_open": {
@@ -56634,6 +56727,26 @@
      "missing": {
       "title": "Missing",
       "type": "integer"
+     },
+     "old_rows": {
+      "default": 0,
+      "description": "Companies that a reading of everything, which was stopped, has not reached: their old rows count.",
+      "title": "Old Rows",
+      "type": "integer"
+     },
+     "profile_changed": {
+      "default": false,
+      "description": "The settings of the theme's profile differ from those of a row.",
+      "title": "Profile Changed",
+      "type": "boolean"
+     },
+     "profiles": {
+      "description": "The profiles the rows were read with, by their labels.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Profiles",
+      "type": "array"
      },
      "reason": {
       "anyOf": [
@@ -140752,6 +140865,118 @@
      }
     },
     "summary": "Export",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/extraction-profile": {
+   "get": {
+    "description": "How the values of the schema are read: the profile of the theme, what differs from it, and what counts now.",
+    "operationId": "get_extraction_profile_api_theme_builder_themes__taxonomy_id___version__extraction_profile_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExtractionProfileView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Extraction Profile",
+    "tags": [
+     "theme-builder"
+    ]
+   },
+   "put": {
+    "description": "Chooses the profile of the theme and what differs from it. A reading that runs keeps its settings; the next one counts this.",
+    "operationId": "put_extraction_profile_api_theme_builder_themes__taxonomy_id___version__extraction_profile_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfileChoiceIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExtractionProfileView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Extraction Profile",
     "tags": [
      "theme-builder"
     ]

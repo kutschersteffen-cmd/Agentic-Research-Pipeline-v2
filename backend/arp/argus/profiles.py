@@ -354,3 +354,16 @@ def run_params(s: ProfileSettings, label: str) -> dict:
     """What the run's manifest records: the settings applied, the profile's name, and the two rules the run checks."""
     return {"settings": {"mode": s.mode, **step_overrides(s).model_dump(exclude_none=True)},
             "settings_profile": label, "cost_limit_usd": s.cost_limit_usd}
+
+
+def value_calls(settings: Settings, used: ProfileSettings, n: int) -> int:
+    """The model calls for reading `n` values of one activity under `used`: the reading calls and one check for each value. The
+    batch size shares a call; the reading "checked" has its own numbers (`read_together`, `fields_per_call`)."""
+    if used.reading == "checked":
+        app = app_settings(settings, used.mode)
+        per_call = used.fields_per_call or app.fields_per_call
+        together = used.read_together or app.read_together
+        reading = n if together == "single" else -(-n // per_call)
+    else:
+        reading = -(-n // used.batch_size) if used.batch_size > 1 else n
+    return reading + n

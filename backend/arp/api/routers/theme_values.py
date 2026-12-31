@@ -7,9 +7,10 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import Field
 
-from arp.api.routers.theme_builder import ContinueIn, ThemeBench, _Body, _mode_models, theme_bench
+from arp.api.auth import Principal, require_role
+from arp.api.routers.theme_builder import ContinueIn, ThemeBench, _Body, theme_bench
 from arp.domains.rd_lab.governance import GovernanceError
-from arp.domains.rd_lab.theme_builder import ratings, values, values_decisions, values_review, values_view
+from arp.domains.rd_lab.theme_builder import extraction_profile, ratings, values, values_decisions, values_review, values_view
 from arp.domains.rd_lab.theme_builder.classification import ClassificationView, Limits, LimitsIn, LimitStore
 from arp.domains.rd_lab.theme_builder.companies import run_state
 from arp.domains.rd_lab.theme_builder.schema_draft import NOT_APPROVED
@@ -26,6 +27,7 @@ NO_VALUE = "There is no value to decide."
 
 class ValuesRunIn(_Body):
     cost_limit_usd: float | None = Field(default=None, gt=0, description="The run stops when the companies it has finished cost this much. Empty: no limit.")
+    again: bool = Field(default=False, description="Reads all values of the companies again, also those that are not missing.")
 
 
 class ValueDecisionIn(_Body):
@@ -51,18 +53,16 @@ def _list_is_free(t: ThemeBench) -> None:
         raise HTTPException(409, "The ratings are approved. A new run opens them again.")
 
 
-def _start(t: ThemeBench, reading: values.ThemeValues, schema: DataPointSchema, cost_limit_usd: float | None) -> None:
+def _start(t: ThemeBench, reading: values.ThemeValues, schema: DataPointSchema, cost_limit_usd: float | None, again: bool = False) -> None:
     if values.going(t.b.runs, t.taxonomy.taxonomy_id, t.taxonomy.version) or t.b.runs_of(t.taxonomy)[0].status in values.ACTIVE:
         raise HTTPException(409, values.RUN_GOING)
     _list_is_free(t)
-    plan = reading.plan(schema, values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id)))
+    plan = reading.plan(schema, values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id)), everything=again)
     if not plan.wanted:
         raise HTTPException(409, values.NOTHING_MISSING)
-    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
-    models = _mode_models(t.b.settings)[scope.models]
     try:
-        reading.start(plan, schema, theme_run=None, cost_limit_usd=cost_limit_usd, cut_off=reading.open_cut_off(), models=scope.models,
-                      reads=models.reads, checks=models.checks, started_by=(t.b.user.user_id, t.b.user.name))
+        reading.start(plan, schema, theme_run=None, cost_limit_usd=cost_limit_usd, cut_off=reading.open_cut_off(),
+                      started_by=(t.b.user.user_id, t.b.user.name), everything=again)
     except RunBusy as exc:
         raise HTTPException(409, str(exc)) from exc
 
@@ -140,7 +140,7 @@ def start_values(body: ValuesRunIn, t: ThemeBench = Depends(theme_bench)) -> val
     if newest_theme is None:
         raise HTTPException(409, values.NOTHING_MISSING)
     with t.b.runs.lock(newest_theme.run_id):  # two starts at once: the second one waits, and then sees the first
-        _start(t, reading, schema, body.cost_limit_usd)
+        _start(t, reading, schema, body.cost_limit_usd, body.again)
     return t.b.shown_values(t.taxonomy)
 
 
@@ -175,3 +175,26 @@ def continue_values(body: ContinueIn | None = None, t: ThemeBench = Depends(them
     except RunBusy as exc:
         raise HTTPException(409, str(exc)) from exc
     return t.b.shown_values(t.taxonomy)
+
+
+PROFILE = "/themes/{taxonomy_id}/{version}/extraction-profile"
+
+
+@router.get(PROFILE, response_model=extraction_profile.ExtractionProfileView)
+def get_extraction_profile(t: ThemeBench = Depends(theme_bench)) -> extraction_profile.ExtractionProfileView:
+    """How the values of the schema are read: the profile of the theme, what differs from it, and what counts now."""
+    return extraction_profile.view(t.b.settings, t.taxonomy.taxonomy_id, _newest(t))
+
+
+@router.put(PROFILE, response_model=extraction_profile.ExtractionProfileView)
+def put_extraction_profile(
+    body: extraction_profile.ProfileChoiceIn, t: ThemeBench = Depends(theme_bench), _: Principal = Depends(require_role("analyst")),
+) -> extraction_profile.ExtractionProfileView:
+    """Chooses the profile of the theme and what differs from it. A reading that runs keeps its settings; the next one counts this."""
+    try:
+        extraction_profile.save(t.b.dsn, t.taxonomy.taxonomy_id, body)
+    except extraction_profile.NoProfile as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return extraction_profile.view(t.b.settings, t.taxonomy.taxonomy_id, _newest(t))

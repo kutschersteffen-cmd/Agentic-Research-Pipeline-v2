@@ -20,7 +20,7 @@ from arp.db.runs import RunStore
 from arp.db.schema_choice import choice_of_schema
 from arp.db.session import require_dsn
 from arp.domains.argus import public as argus
-from arp.domains.rd_lab.theme_builder import ratings, standard_rules
+from arp.domains.rd_lab.theme_builder import extraction_profile, ratings, standard_rules
 from arp.domains.rd_lab.theme_builder.applied import AppliedStore
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
 from arp.domains.rd_lab.theme_builder.reviews import Reviews
@@ -85,6 +85,9 @@ class StoredValue(BaseModel):
     review_reasons: list[str] = Field(default_factory=list)
     conflicting: bool = False
     checks: list[StoredCheck] = Field(default_factory=list)  # the failing checks; a row of an older report has none
+    profile: str | None = None  # the label of the profile it was read with, and what it sends to a person: the row is judged by these (spec theme-lab-extraction-profile)
+    send_below: float | None = None
+    settings_hash: str | None = None
 
     def same_answer(self, other: StoredValue) -> bool:
         return (self.value, self.unit, self.period, self.quote) == (other.value, other.unit, other.period, other.quote)
@@ -184,17 +187,16 @@ class Plan:
     ratings: list[CompanyRating]  # every company whose values are read, also those with nothing missing
 
 
-def calls_per_activity(schema: DataPointSchema | None, taxonomy_id: str, activity_ids: list[str], all_other: bool = False) -> int:
-    """For the activity with the most fields: one reading call for each eight begun and one check for each field, with the fields of "Other values" added once."""
+def calls_per_activity(
+    schema: DataPointSchema | None, taxonomy_id: str, activity_ids: list[str], calls: Callable[[int], int], all_other: bool = False,
+) -> int:
+    """For the activity with the most fields: `calls(n)` model calls for its n fields (the profile knows how they are read), with the fields of "Other values" added once."""
     if schema is None:
         return 0
     owned: dict[str | None, int] = {}
     for f in schema.fields:
         owner = None if all_other else owner_of(f.field_id, taxonomy_id, activity_ids)
         owned[owner] = owned.get(owner, 0) + 1
-
-    def calls(n: int) -> int:
-        return -(-n // argus.VALUE_GROUP_SIZE) + n
 
     other = owned.pop(None, 0)
     return max((calls(n) for n in owned.values()), default=0) + (calls(other) if other else 0)
@@ -270,8 +272,13 @@ class ThemeValues:
                     found[rating.company_id] |= {m["activity_id"] for m in ratings._in_matches(matches, rating.decision)}  # noqa: SLF001
         return found
 
-    def plan(self, schema: DataPointSchema, stored: Stored) -> Plan:
-        """The pairs of company and field no run of values has a row for, from the company's newest report."""
+    def chosen(self) -> extraction_profile.Chosen:
+        """The profile the values are read with."""
+        return extraction_profile.choose(self.dsn, self.taxonomy_id)
+
+    def plan(self, schema: DataPointSchema, stored: Stored, *, everything: bool = False) -> Plan:
+        """The pairs of company and field no run of values has a row for, from the company's newest report. With `everything` every value of
+        a company that has a report is read again, also those that are not missing."""
         taxonomy_id, wanted, again = self.taxonomy_id, {}, {}
         rows = self.candidates()
         activities = self.activities_of(rows)
@@ -283,7 +290,9 @@ class ThemeValues:
             if rating.report is None and rating.company_id in stored.read:
                 continue
             missing = {f.field_id for f in fields if not stored.has(rating.company_id, f, doc, created.get(rating.run_id))}
-            if missing:
+            if everything and fields:
+                wanted[rating.company_id], again[rating.company_id] = [f.field_id for f in fields], []
+            elif missing:
                 every = connected(missing, fields)
                 wanted[rating.company_id] = [f.field_id for f in fields if f.field_id in every]
                 again[rating.company_id] = [f.field_id for f in fields if f.field_id in every - missing]
@@ -298,16 +307,20 @@ class ThemeValues:
 
     def start(
         self, plan: Plan, schema: DataPointSchema, *, theme_run: RunManifest | None, cost_limit_usd: float | None, cut_off: str | None,
-        models: str, reads: str | None, checks: str | None, started_by: tuple[str, str] | None = None,
+        started_by: tuple[str, str] | None = None, everything: bool = False,
     ) -> str:
-        """Creates the run of values for `plan` and queues its job; returns its run id. `reads` and `checks` are the two models of the run."""
+        """Creates the run of values for `plan` and queues its job; returns its run id. The run keeps the settings of the theme's profile as they are now."""
         refs = self.companies(plan)
+        chosen = self.chosen()
+        used = chosen.run_settings(self.settings)
         manifest = JobManager(self.run_store).create_run(
             RUN_TYPE,
             {"taxonomy_id": self.taxonomy_id, "taxonomy_version": self.version, "schema_id": schema.schema_id, "schema_version": schema.version,
              "theme_run_id": theme_run.run_id if theme_run else None, "wanted": {c: plan.wanted[c] for c in (r.company_id for r in refs)},
-             "again": plan.again, "cut_off": cut_off, "model_choice": models, "cost_limit_usd": cost_limit_usd},
-            len(refs), model=reads, verifier_model=checks, companies=refs)
+             "again": plan.again, "cut_off": cut_off, "model_choice": chosen.used.mode, "again_all": everything,
+             **chosen.run_params(self.settings), "cost_limit_usd": cost_limit_usd},
+            len(refs), model=used.llm_model, verifier_model=used.llm_verifier_model, companies=refs)
+        self.run_store.put_input(manifest.run_id, "step_settings", argus.StepSettings.effective(used).model_dump(mode="json"))
         if started_by:
             JobManager(self.run_store).set_started_by(manifest.run_id, *started_by)
         enqueue_new_run(self.run_store, manifest.run_id, self.settings)
@@ -335,7 +348,7 @@ def _read_after(settings: Settings, run_store: RunStore, run_id: str, manifest: 
     reading = ThemeValues(settings, run_store, taxonomy)
     if (schema := reading.schema()) is None:
         return None
-    limit = manifest.params.get("cost_limit_usd")
+    limit = manifest.params.get("cost_limit_usd")  # of the theme run; the values get what is left, at most the limit of the profile
     left = None if limit is None else round(limit - manifest.estimated_cost_usd, 6)
     if left is not None and left <= 0:
         manifest.params[NOT_STARTED] = "limit"
@@ -344,8 +357,8 @@ def _read_after(settings: Settings, run_store: RunStore, run_id: str, manifest: 
     plan = reading.plan(schema, Stored.of(run_store, values_runs(run_store, taxonomy.taxonomy_id)))
     if not plan.wanted:
         return None
-    return reading.start(plan, schema, theme_run=manifest, cost_limit_usd=left, cut_off=manifest.params.get("cut_off"),
-                         models=manifest.params.get("model_choice", "normal"), reads=manifest.model, checks=manifest.verifier_model)
+    cap = reading.chosen().used.cost_limit_usd
+    return reading.start(plan, schema, theme_run=manifest, cost_limit_usd=cap if left is None else min(left, cap), cut_off=manifest.params.get("cut_off"))
 
 
 # --- the run -------------------------------------------------------------------------------------------------------------
@@ -363,6 +376,7 @@ class Read:
 async def read_company(
     company: CompanyRef, schema: DataPointSchema, wanted: list[str], again: set[str], previous: dict[str, StoredValue], owner: Callable[[str], str | None], *,
     registry: DocumentSourceRegistry, llm: LLMClient, verifier_llm: LLMClient | None, settings: Settings, cut_off: str | None, limit: asyncio.Semaphore,
+    reading: tuple[str | None, str | None] = (None, None),
 ) -> Read:
     """One company: its documents as the matching fetches and filters them, then the values. A field that is read again only because it hangs together
     with another one replaces its stored row only when the answer changed, so a decision on it stays."""
@@ -384,6 +398,8 @@ async def read_company(
     definitions = {f.field_id: f for f in schema.fields}
     for field_id in wanted:
         stored = stored_value(newest_row(by_field.get(field_id, [])), definitions[field_id], owner(field_id), newest, titles)
+        stored.profile, stored.settings_hash = reading
+        stored.send_below = settings.confidence_review_threshold if reading[0] else None
         old = previous.get(field_id)
         if field_id in again and old is not None and old.same_answer(stored):
             continue
@@ -401,6 +417,9 @@ async def execute_values_run(
     taxonomy_id = params["taxonomy_id"]
     previous = Stored.of(run_store, [m for m in values_runs(run_store, taxonomy_id) if m.run_id != run_id])
     limit = asyncio.Semaphore(settings.max_concurrent_llm_calls)
+    if "settings_profile" not in params:  # a run from before the profiles: eight values to a call, a second model checks
+        settings = settings.model_copy(update={"extraction_group_size": 8, "second_model": True})
+    reading = (params.get("settings_profile"), params.get("settings_hash"))
     ids = [a.activity_id for a in (TaxonomyStore(settings.postgres_dsn).get(taxonomy_id, params["taxonomy_version"]).theme.activities)]
 
     async def worker(company: CompanyRef) -> Read:
@@ -409,7 +428,7 @@ async def execute_values_run(
         return await read_company(
             company, schema, wanted, set((params.get("again") or {}).get(company.company_id, ())), old,
             lambda field_id: owner_of(field_id, taxonomy_id, ids), registry=registry, llm=llm,
-            verifier_llm=verifier_llm, settings=settings, cut_off=params.get("cut_off"), limit=limit)
+            verifier_llm=verifier_llm, settings=settings, cut_off=params.get("cut_off"), limit=limit, reading=reading)
 
     await run_company_batch(
         run_id, companies, run_store=run_store, worker=worker, result_to_json=lambda r: r.row, cost_usd=lambda r: r.cost_usd,
