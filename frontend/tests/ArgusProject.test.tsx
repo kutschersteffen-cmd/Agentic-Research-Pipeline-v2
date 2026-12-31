@@ -158,12 +158,30 @@ describe("a new project", () => {
     expect(leave()).toBe(true);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Water" } });
     expect(leave()).toBe(false);
-    expect(screen.getByText("What you typed here is lost.")).toBeTruthy();
+    expect(screen.getByText("What you changed here is lost.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     fireEvent.click(screen.getByRole("button", { name: "Create project" }));
     await waitFor(() => expect(window.location.hash).toBe("#/argus/projects/water-risk"));
     expect(leave()).toBe(true);
     setLeaveGuard(null);
+  });
+  it("says so when the save gets no answer for 30 seconds, and may be sent again (AC-68)", async () => {
+    open(world());
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => (new Request(input, init).method === "POST" ? new Promise<Response>(() => {}) : answer(input, init)));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Water" } });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create project" })); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+      expect(screen.getByRole("alert").textContent).toContain("No answer yet. It may have been saved.");
+      expect(screen.getByRole("link", { name: "See the list" }).getAttribute("href")).toBe("#/argus/projects");
+      expect((screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement).disabled).toBe(false);
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Water");
+    } finally {
+      vi.useRealTimers();
+      setLeaveGuard(null);
+    }
   });
   it("says when the name is taken, and stays on the form", async () => {
     open(world());

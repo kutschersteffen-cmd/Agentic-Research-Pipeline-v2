@@ -131,7 +131,7 @@ describe("asking", () => {
     expect(leave()).toBe(true); // the example is the app's text
     fireEvent.change(screen.getByLabelText("Question"), { target: { value: "RWE coal?" } });
     expect(leave()).toBe(false);
-    expect(screen.getByText("What you typed here is lost.")).toBeTruthy();
+    expect(screen.getByText("What you changed here is lost.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect((screen.getByLabelText("Question") as HTMLTextAreaElement).value).toBe("RWE coal?");
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));

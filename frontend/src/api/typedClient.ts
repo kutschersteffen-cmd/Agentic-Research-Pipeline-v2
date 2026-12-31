@@ -2,6 +2,7 @@ import createClient, { type Middleware } from "openapi-fetch";
 import { clearToken, getToken } from "../lib/auth";
 import { formatValidationErrors } from "../lib/apiError";
 import { plainDetail } from "../lib/setupErrors";
+import { isRead, sendWithLimit } from "./answerLimit";
 import type { paths } from "./schema.gen";
 
 const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
@@ -26,7 +27,7 @@ function resolveBaseUrl(baseUrl: string): string {
 }
 
 export function createTypedClient(baseUrl = DEFAULT_API_BASE) {
-  const client = createClient<paths>({ baseUrl: resolveBaseUrl(baseUrl), fetch: (req) => globalThis.fetch(req) });
+  const client = createClient<paths>({ baseUrl: resolveBaseUrl(baseUrl), fetch: (req) => (isRead(req.method, req.headers.get("accept")) ? sendWithLimit((signal) => globalThis.fetch(req, { signal }), req.signal) : globalThis.fetch(req)) });
   client.use(authMiddleware);
   return client;
 }

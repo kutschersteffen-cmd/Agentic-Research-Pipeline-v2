@@ -27,7 +27,7 @@ function Log({ start, day, engagementId, kind, stored, onStored }: Props) {
   const shared = { company, date, onStored };
   const root = useRef<HTMLDivElement>(null);
   const { typed, typedIn } = useTypedWork(root);
-  const { ask, question, release, hold } = useLeaveQuestion(typed && !stored, () => {}, undefined, { typed: true, query: true });
+  const { ask, question, release, hold } = useLeaveQuestion(typed && !stored, () => {}, undefined, { query: true });
   const lose = (then: () => void) => (typedIn("form") ? ask(then) : then()); // the notes outlive another company or kind, the fields read from them do not
   return (
     <AsksItself.Provider value={{ release, hold }}>

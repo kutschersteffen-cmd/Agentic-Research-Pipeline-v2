@@ -11,6 +11,7 @@ import { ResearchPane } from "./ResearchPane";
 import { Icon } from "../../components/Icon";
 import { apiMessage } from "../../lib/apiError";
 import { useLeaveQuestion } from "../../lib/useLeaveQuestion";
+import { NoAnswer, useNoAnswer } from "../../components/NoAnswer";
 
 const KEYS = { matrix: ["transition", "matrix"], pathways: ["transition", "pathways"] } as const;
 
@@ -88,17 +89,30 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
   );
 }
 
+/** Sends a change and calls `onSaved` when it was stored. A save that gets no answer for 30 seconds says so and may be sent again; an error shows only once no send waits. */
+function useAct(onSaved: () => void) {
+  const [error, setError] = useState("");
+  const [waiting, setWaiting] = useState(0);
+  const { late, press } = useNoAnswer(waiting > 0);
+  const act = (f: () => Promise<unknown>) => {
+    setError("");
+    press();
+    setWaiting((n) => n + 1);
+    f().then(onSaved, (e: Error) => setError(apiMessage(e))).finally(() => setWaiting((n) => n - 1));
+  };
+  return { act, error: waiting === 0 ? error : "", setError, late };
+}
+
 function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: string; region: string; onSaved: () => void }) {
   const start = cell.proposed ?? cell;
   const [rating, setRating] = useState<Rating>((start.rating as Rating) ?? cell.rating);
   const [confidence, setConfidence] = useState(start.confidence ?? "medium");
   const [evidence, setEvidence] = useState(start.evidence ?? "");
   const [rationale, setRationale] = useState(start.rationale ?? "");
-  const [error, setError] = useState("");
+  const { act, error, late } = useAct(onSaved);
   const canRatify = useCanRatify();
   const changed = rating !== ((start.rating as Rating) ?? cell.rating) || confidence !== (start.confidence ?? "medium") || evidence !== (start.evidence ?? "") || rationale !== (start.rationale ?? "");
-  const { question } = useLeaveQuestion(changed, () => {}, undefined, { typed: true });
-  const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(apiMessage(e))); };
+  const { question } = useLeaveQuestion(changed, () => {});
   return (
     <section className="card ti-card" aria-labelledby="ti-assess">
       {question}
@@ -124,6 +138,7 @@ function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: str
         {cell.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
+      {late && <NoAnswer list="#/transitionBarrier" />}
     </section>
   );
 }
@@ -199,11 +214,10 @@ export function SectorWorkbench({ sector }: { sector: string }) {
 
 function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
   const [capex, setCapex] = useState(String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct));
-  const [error, setError] = useState("");
+  const { act, error, setError, late } = useAct(onSaved);
   const canRatify = useCanRatify();
-  const { question } = useLeaveQuestion(capex !== String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct), () => {}, undefined, { typed: true });
-  useEffect(() => setError(""), [p]);
-  const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(apiMessage(e))); };
+  const { question } = useLeaveQuestion(capex !== String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct), () => {});
+  useEffect(() => setError(""), [p, setError]);
   const n = Number(capex);
   return (
     <section className="card ti-card" aria-labelledby="ti-bench">
@@ -216,6 +230,7 @@ function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
         {p.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
+      {late && <NoAnswer list="#/transitionBarrier" />}
     </section>
   );
 }

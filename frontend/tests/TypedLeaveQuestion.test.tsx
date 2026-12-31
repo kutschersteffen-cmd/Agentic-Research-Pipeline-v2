@@ -37,7 +37,7 @@ describe("a form of the desk", () => {
     type("Text", "A goal");
     expect(leave()).toBe(false);
     expect(screen.getByRole("heading", { name: "Discard your changes?" })).toBeTruthy();
-    expect(screen.getByText("What you typed here is lost.")).toBeTruthy();
+    expect(screen.getByText("What you changed here is lost.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.queryByText("Discard your changes?")).toBeNull();
     expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("A goal");

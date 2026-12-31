@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Choice } from "./Choice";
 import { DeskForm, Field } from "./DeskForm";
 import { actions, useEngagementChange } from "./engagementApi";
-import { AGREES, nextEscalations, stageText, type EscalationStep, type OnePage } from "./engagements";
+import { AGREES, engagementPath, nextEscalations, stageText, type EscalationStep, type OnePage } from "./engagements";
 import { useFields } from "./useFields";
 
 const NOTES: Partial<Record<EscalationStep, string>> = { vote_against_management: "ARP recommends a vote, it never casts one" };
@@ -14,7 +14,7 @@ export function EscalateForm({ page, onDone }: { page: OnePage; onDone: () => vo
   const save = useEngagementChange();
   const steps = nextEscalations(page.escalation_stage);
   return (
-    <DeskForm title="Escalate" save={steps.length ? "Save" : undefined} pending={save.isPending} error={save.error} onCancel={onDone}
+    <DeskForm list={engagementPath(page.engagement_id)} title="Escalate" save={steps.length ? "Save" : undefined} pending={save.isPending} error={save.error} onCancel={onDone}
       onSave={() => step && save.mutate(() => actions.escalate(page.engagement_id, { ...form, step, next_step_due: form.next_step_due || null }), { onSuccess: onDone })}>
       {steps.length === 0 ? <p>The strongest stage is reached already.</p> : (
         <>
