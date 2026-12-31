@@ -51,7 +51,7 @@ def check_sign(spec: FieldDefinition, field: ExtractedField, ctx) -> list[CheckR
 
 def check_percentage(spec: FieldDefinition, field: ExtractedField, ctx) -> list[CheckResult]:
     cid, v, ref = "plausibility.percentage", numeric_of(field), "builtin:percentage_0_100"
-    if v is None or spec.data_type != FieldDataType.PERCENTAGE:
+    if v is None or spec.data_type != FieldDataType.PERCENTAGE or spec.value_kind == "change":  # a change may be negative or above 100 %
         return _result(cid, Severity.BLOCK, _NA)
     high = max(100.0, spec.check_config.max_value or 0.0)  # a field may allow more: an award of 200 % of salary
     low = min(0.0, spec.check_config.min_value or 0.0)  # or a change that may be negative: like-for-like sales of -10 %

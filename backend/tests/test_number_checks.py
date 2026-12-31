@@ -65,3 +65,23 @@ def test_a_change_may_exceed_100_percent_and_loses_no_points_for_being_one():
     change, share = wanted(field), wanted(field.model_copy(update={"name": "Revenue share"}))
     assert "size" not in check(n, change, 2025).against and "size" in check(n, share, 2025).against
     assert check(n, change, 2025).points > check(n, replace(change, change=False), 2025).points
+
+
+def test_the_schema_says_whose_value_counts_before_the_words_do():  # spec argus-checked-reading, AC-43, AC-44
+    part, whole = number("120", "Scope 1 emissions Segment Alpha", year=2025), number("1,200", "Total Scope 1 emissions group", year=2025)
+
+    def first(**keys):
+        return rank([part, whole], wanted(SCOPE1.model_copy(update=keys)), 2025)[0].places[0].number
+
+    assert first() == first(whose="company") == whole
+    assert first(whose="part", part="Segment Alpha", part_words=["Alpha"]) == part
+    either = wanted(SCOPE1.model_copy(update={"whose": "either"}))
+    assert check(part, either, 2025).points == check(number("120", "Scope 1 emissions", year=2025), either, 2025).points
+
+
+def test_the_schema_says_which_value_a_number_is():
+    named_target = SCOPE1.model_copy(update={"name": "Scope 1 target"})
+    assert wanted(named_target).ahead and not wanted(named_target.model_copy(update={"value_kind": "actual"})).ahead
+    assert all(wanted(SCOPE1.model_copy(update={"value_kind": k})).ahead for k in ("target", "base_year"))
+    assert wanted(SCOPE1.model_copy(update={"value_kind": "change"})).change
+    assert wanted(SCOPE1).dimensions and not wanted(SCOPE1.model_copy(update={"unit_as_printed": True})).dimensions

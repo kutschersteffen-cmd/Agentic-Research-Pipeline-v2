@@ -11,7 +11,7 @@ from arp.extraction.field_graph import extract_one_field
 from arp.extraction.pipeline import input_settings
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
-from arp.schemas.datapoints import FieldDataType, FieldDefinition
+from arp.schemas.datapoints import CheckConfig, FieldDataType, FieldDefinition
 
 WANTED = "The board of directors oversees the climate strategy of the company twice in every year."
 FILLER = "Our colleagues in many countries enjoyed a cheerful summer party with music and with cake. "
@@ -66,6 +66,12 @@ async def test_an_answer_code_cannot_confirm_is_asked_for_three_times_and_keeps_
     done, asked = await read([answer(1200, "a quote the report does not hold")] * 3)
     assert len(asked) == 3
     assert "word for word" in done.doubts[0]
+
+
+async def test_a_limit_of_the_field_is_no_reason_here():  # the rules of the schema are checked once, by `second_reading.py`
+    share = SCOPE1.model_copy(update={"data_type": FieldDataType.PERCENTAGE, "unit": "%", "check_config": CheckConfig(max_value=100)})
+    done, asked = await read([GOOD], field=share)
+    assert (len(asked), [d for d in done.doubts if "outside" in d]) == (1, [])
 
 
 async def test_not_disclosed_stands_after_the_second_package():

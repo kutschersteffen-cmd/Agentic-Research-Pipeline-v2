@@ -724,11 +724,10 @@ async def _extract_company(
         return [r for r in _corrected(rows) if r.field_id == field.field_id]
 
     fields = _corrected(fields)  # reused rows already carry theirs; the rules leave a corrected row unchanged
-    if to_keep:
-        fields = await read_again(
-            CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
-            {f.field_id: f for f, _, _ in todo if not f.object_type and route_documents(f, kept)}, _second_reading)
-        _explain_what_stands(traces, read_twice, fields)
+    fields = await read_again(
+        CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
+        {f.field_id: f for f, _, _ in todo if not f.object_type and route_documents(f, kept)}, _second_reading)
+    _explain_what_stands(traces, read_twice, fields)
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.
     published = await asyncio.to_thread(_published_values, settings, key)

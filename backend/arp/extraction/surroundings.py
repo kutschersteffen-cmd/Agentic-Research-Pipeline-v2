@@ -1,5 +1,5 @@
 """Grounding of what stands around a cited number: its row, the year of its column, its unit, whether it is the whole or a part
-(where the field asks for the whole company), and whether it is an actual figure or a target. Read from the place of the number on
+(as the field asks), and whether it is an actual figure or a target. Read from the place of the number on
 the PDF page; what the page does not show beside the number is no doubt, only what speaks against the answer is."""
 
 from __future__ import annotations
@@ -67,5 +67,7 @@ def _against(n: PrintedNumber, want: Wanted, years: frozenset[int], quote: str) 
         yield f"{n.text} is printed with another unit: {unit}."
     if want.whole and PART.search(beside) and not WHOLE.search(beside):
         yield f"{n.text} may be a part and not the whole: \"{beside.strip()}\"."
+    if want.part and WHOLE.search(beside) and not want.part.search(f"{n.around} {quote}"):
+        yield f"{n.text} may be the whole and not the part: \"{beside.strip()}\"."
     if not want.ahead and AHEAD.search(beside):
         yield f"{n.text} may be a target or a base year and not the figure of the year: \"{beside.strip()}\"."
