@@ -14,6 +14,7 @@ import { ValuePanel, ValueTable, ValuesGroup } from "./values/ReviewValues";
 import { useReadValues } from "./values/ReadValues";
 import { decideValue, setClearValues, useValues, type ValueRow, type ValueVerdict } from "./values/valuesApi";
 import { canDecideValue, fieldOf, missingText, needsValue, nextValue, touchedValue, valueKey, valueOfKey } from "./values/valuesLogic";
+import { lastError } from "../../lib/storing";
 
 const TITLE = PAGES[2][1];
 const QUESTION = "What does a person decide?";
@@ -129,7 +130,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
     <StepPage title={TITLE} theme={theme} question={QUESTION} actions={next}>
     <div className="tl-review">
       <h2>{heading}</h2>
-      <Failure of={record.error ?? bulk.error ?? approveGroup.error ?? undo.error ?? (valueRow ? null : recordValue.error) ?? approveValues.error ?? readValues.error ?? values.error} />
+      <Failure of={lastError(record, bulk, approveGroup, undo, approveValues, ...(valueRow ? [] : [recordValue])) ?? readValues.error ?? values.error} />
       {view && view.missing > 0 && !readingValues && (
         <>
           <Note action={editable && readValues.button}>{missingText(view.missing)}</Note>

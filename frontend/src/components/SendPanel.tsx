@@ -6,6 +6,7 @@ import { typedApi, unwrap } from "../api/typedClient";
 import { SidePanel } from "./workbench/SidePanel";
 import { detailOf } from "../lib/board";
 import { Icon } from "./Icon";
+import { storing, failedLine } from "../lib/storing";
 
 const TARGETS = { programme: "StewardIQ programme", argus: "Argus extraction", transitionPlan: "Transition plan assessment", universe: "A saved universe" };
 type Target = keyof typeof TARGETS;
@@ -17,7 +18,7 @@ const programmesQuery = {
   queryKey: ["stewardship-programmes"] as const,
   queryFn: () => typedApi.GET("/api/stewardship/programmes").then((r) => unwrap(r).programmes),
 };
-const saveUniverse = (company_ids: string[], name: string, names?: Record<string, string>) => typedApi.POST("/api/design-studio/universe", { body: { company_ids, name, names } }).then((r) => unwrap(r));
+const saveUniverse = (company_ids: string[], name: string, names?: Record<string, string>) => storing(() => typedApi.POST("/api/design-studio/universe", { body: { company_ids, name, names } }).then((r) => unwrap(r)));
 
 const left = (count: number, why: string) => (count ? ` ${count} ${why}.` : "");
 
@@ -54,7 +55,7 @@ export function SendPanel({ companyIds, groups, names, name: given, title = "Sen
     mutationFn: async (): Promise<string> => {
       if (target === "programme") {
         const to = newProgramme ? { programme_name: programmeName.trim() } : { programme_id: programme };
-        const sent = unwrap(await typedApi.POST("/api/design-studio/handoff", { body: { company_ids: ids, ...to } }));
+        const sent = await storing(async () => unwrap(await typedApi.POST("/api/design-studio/handoff", { body: { company_ids: ids, ...to } })));
         return `Sent ${sent.added.length} to ${sent.programme_name} as proposed members.${left(sent.already.length, "already there")}${left(sent.skipped.length, "not in the house universe")}`;
       }
       const saved = await saveUniverse(ids, name.trim(), names);
@@ -103,7 +104,7 @@ export function SendPanel({ companyIds, groups, names, name: given, title = "Sen
         <button type="submit" className="wg-done" disabled={missing || send.isPending || send.isSuccess} aria-busy={send.isPending}><Icon name={target === "universe" && groups ? "Save" : "Send"} />{groups ? `${verb} ${ids.length} ${ids.length === 1 ? "company" : "companies"}` : "Send"}</button>
         {send.isSuccess && <p role="status">{send.data}</p>}
         {send.isSuccess && groups && target === "universe" && <a className="button-link secondary" href="#/library?kind=lists">Open in Data Library</a>}
-        {send.isError && <p className="error-text" role="alert">{`The companies were not ${target === "universe" ? "saved" : "sent"}. ${detailOf(send.error)}`}</p>}
+        {send.isError && <p className="error-text" role="alert">{failedLine(send.error, (e) => `The companies were not ${target === "universe" ? "saved" : "sent"}. ${detailOf(e)}`)}</p>}
       </form>
     </SidePanel>
   );

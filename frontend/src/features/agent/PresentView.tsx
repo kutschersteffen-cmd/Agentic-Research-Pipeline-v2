@@ -112,9 +112,11 @@ const UndoButton = ({ p }: { p: Present }) => (
 /** The slides as they are now, with their files. A slide the automatic check flagged blocks a file until a person accepts it. */
 function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (text: string) => void }) {
   const [error, setError] = useState<{ file: string; message: string } | null>(null);
+  const [notAccepted, setNotAccepted] = useState<Error | null>(null);
   const m = p.manifest!;
   const download = (file: string) => {
     setError(null);
+    setNotAccepted(null);
     return downloadFile(api.reportDownloadUrl(m.report_id, file), file).catch((e: Error) => setError({ file, message: e.message }));
   };
   const review = error ? reviewSlide(error.message) : null;
@@ -140,9 +142,12 @@ function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (t
           <p role="alert"><b>{review === null ? "The file could not be downloaded." : `Slide ${review} needs your review.`}</b><br />
             {review === null ? apiMessage(error.message) : `${remarks.map((r) => `${r.replace(/\.$/, "")}. `).join("")}Look at the slide, then accept it or ask ARP for a change.`}</p>
           {review !== null && canEdit && (
-            <WorkButton className="secondary ag-btn" onClick={() => api.approveSlide(m.report_id, review).then(() => download(error.file),
-              (e: Error) => setError({ file: error.file, message: e.message }))}>Accept slide {review}</WorkButton>
+            <WorkButton className="secondary ag-btn" onClick={() => {
+              setNotAccepted(null);
+              return api.approveSlide(m.report_id, review).then(() => download(error.file), setNotAccepted);
+            }}>Accept slide {review}</WorkButton>
           )}
+          {notAccepted && <p className="error-text" role="alert">{apiMessage(notAccepted)}</p>}
         </div>
       )}
       <div className="ag-next">

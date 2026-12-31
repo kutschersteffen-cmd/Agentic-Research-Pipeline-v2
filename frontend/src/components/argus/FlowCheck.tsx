@@ -12,6 +12,7 @@ import { Icon } from "../Icon";
 import { Fold } from "../workbench/Fold";
 import { Menu, MenuItem, MenuLink } from "../ui/Menu";
 import { useListSearch } from "../../lib/useListSearch";
+import { failedLine } from "../../lib/storing";
 
 const counted = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
@@ -34,8 +35,8 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
   onRemove: (companyId: string) => Promise<boolean>;
   /** The schema is taken off the study. */
   onRemoveSchema: () => void;
-  /** The settings template and its overrides changed (the cost limit); true when they were stored. */
-  onSettings: (profile: string, overrides: ArgusProfileOverrides) => Promise<boolean>;
+  /** The settings template and its overrides changed (the cost limit); rejects when they were not stored. */
+  onSettings: (profile: string, overrides: ArgusProfileOverrides) => Promise<unknown>;
   /** The study was saved under a name. */
   onSaved: (flow: Flow) => void;
 }) {
@@ -96,8 +97,10 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
         return false;
       }
       setCostError("");
-      if (n !== costNow && !(await onSettings(picked.name, nextOverrides(picked.settings, flow.settings.overrides ?? NO_OVERRIDES, { cost_limit_usd: n })))) {
-        setCostError("The limit could not be saved. Try again.");
+      try {
+        if (n !== costNow) await onSettings(picked.name, nextOverrides(picked.settings, flow.settings.overrides ?? NO_OVERRIDES, { cost_limit_usd: n }));
+      } catch (err) {
+        setCostError(failedLine(err, () => "The limit could not be saved. Try again."));
         return false;
       }
       setCost(null);

@@ -148,12 +148,12 @@ export function useRefine(doc: RefineDocRef | null) {
     const asked = key;
     setUndoing(true);
     setUndoError(null);
-    const r = await api.refineWrite(`/api/refine/${doc.kind}/${encodeURIComponent(doc.docId)}/undo`);
-    if (r.status === 200) {
+    try {
+      await api.undoRefineTurn(doc.kind, doc.docId);
       announce("Last turn undone.");
       await reload();
-    } else if (shown.current === asked) {
-      setUndoError(refineErrorText(r.status, r.body));
+    } catch (e) {
+      if (shown.current === asked) setUndoError(apiMessage(e));
     }
     setUndoing(false);
   }

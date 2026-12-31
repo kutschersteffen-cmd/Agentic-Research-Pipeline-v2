@@ -5,6 +5,7 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "./api";
 import { AlreadyOpen, type OnePage, type Row, type State } from "./engagements";
+import { storing } from "../../../lib/storing";
 
 const pageKey = (id: string) => [...DESK, "engagement", id];
 const votesKey = (id: string) => [...pageKey(id), "votes"];
@@ -22,13 +23,13 @@ export const useEngagement = (id: string) =>
 /** What a person does to one engagement; every answer is the engagement as it is now. */
 export const actions = {
   goal: async (id: string, body: S["GoalIn"]) => unwrap(await typedApi.PUT("/api/engagement/desk/engagements/{engagement_id}/goal", { ...at(id), body })),
-  wait: async (id: string, days: number) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/wait", { ...at(id), body: { days } })),
+  wait: (id: string, days: number) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/wait", { ...at(id), body: { days } }))),
   escalate: async (id: string, body: S["EscalateIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/escalate", { ...at(id), body })),
   joint: async (id: string, body: S["JointIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/joint", { ...at(id), body })),
-  jointCheck: async (id: string, body: S["JointCheckIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/joint/check", { ...at(id), body })),
-  askView: async (id: string, body: S["AskViewIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/investment-view", { ...at(id), body })),
-  answerView: async (id: string, body: S["AnswerViewIn"]) => unwrap(await typedApi.PUT("/api/engagement/desk/engagements/{engagement_id}/investment-view", { ...at(id), body })),
-  handOver: async (id: string, body: S["HandOverIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/hand-over", { ...at(id), body })),
+  jointCheck: (id: string, body: S["JointCheckIn"]) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/joint/check", { ...at(id), body }))),
+  askView: (id: string, body: S["AskViewIn"]) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/investment-view", { ...at(id), body }))),
+  answerView: (id: string, body: S["AnswerViewIn"]) => storing(async () => unwrap(await typedApi.PUT("/api/engagement/desk/engagements/{engagement_id}/investment-view", { ...at(id), body }))),
+  handOver: (id: string, body: S["HandOverIn"]) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/hand-over", { ...at(id), body }))),
   check: async (engagement_id: string, commitment_id: string, body: S["CheckIn"]) =>
     unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/promises/{commitment_id}/check", { params: { path: { engagement_id, commitment_id } }, body })),
   close: async (id: string, body: S["CloseIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/close", { ...at(id), body })),
@@ -70,7 +71,7 @@ const ofMeeting = (engagement_id: string, meeting_id: string) => ({ params: { pa
 export const voteActions = {
   note: async (id: string, meeting: string, body: S["GoalVoteNoteIn"]) =>
     unwrap(await typedApi.PUT("/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/note", { ...ofMeeting(id, meeting), body })),
-  takeBack: async (id: string, meeting: string) => unwrap(await typedApi.DELETE("/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/note", ofMeeting(id, meeting))),
+  takeBack: (id: string, meeting: string) => storing(async () => unwrap(await typedApi.DELETE("/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/note", ofMeeting(id, meeting)))),
   against: async (id: string, meeting: string, body: S["AgainstBoardIn"]) =>
     unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/against-board", { ...ofMeeting(id, meeting), body })),
 };

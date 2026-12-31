@@ -16,6 +16,7 @@ import { ContinueRun } from "./run/ContinueRun";
 import { ModelCalls } from "./run/ModelCalls";
 import { ValuesRun } from "./run/ValuesRun";
 import type { TabProps } from "./tabs";
+import { lastError } from "../../lib/storing";
 
 const TITLE = PAGES[2][1];
 const QUESTION = "Which companies do we check?";
@@ -134,7 +135,7 @@ function RunProgress({ theme, run, question }: { theme: ThemeState; run: RunView
         ? <button type="button" disabled>Next: Result</button>
         : <a className="button-link" href={searchHref(ref, "result")}>Next: Result</a>)}
     </>}>
-      <Failure of={control.error ?? retry.error} />
+      <Failure of={lastError(control, retry)} />
       {run.state === "failed" && run.error && <Note tone="bad">{run.error}</Note>}
       <div className="tl-run-line">
         <strong>{done} of {run.rows.length} done</strong>

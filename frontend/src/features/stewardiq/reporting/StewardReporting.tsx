@@ -9,6 +9,7 @@ import { RANK, canRatify, e8Label, heldBackCount, ledgerGate, ledgerLevel, ledge
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
 import { apiMessage } from "../../../lib/apiError";
+import { storing } from "../../../lib/storing";
 
 type Audience = "external" | "internal_audit";
 type Framework = "fir_voice" | "uksc" | "srd2" | "sfdr";
@@ -181,8 +182,8 @@ export function LayerB() {
     onError: (e: Error) => setError(apiMessage(e)),
   });
   const save = useMutation({
-    mutationFn: async (markdown: string) =>
-      unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs", { body: { ...(used ?? { framework, toggles }), markdown } })),
+    mutationFn: (markdown: string) =>
+      storing(async () => unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs", { body: { ...(used ?? { framework, toggles }), markdown } }))),
     onSuccess: (_run, markdown) => {
       setError(null);
       setSavedText(markdown);
@@ -196,14 +197,15 @@ export function LayerB() {
   const saveDraft = () => {
     if (saving.current || text === savedText) return;
     saving.current = true;
+    setError(null);
     save.mutate(text);
   };
   // Runs this page has sent a ratify for: their button stays off until the list shows them ratified.
   const [ratifying, setRatifying] = useState<Set<string>>(new Set());
   const ratifyClicked = useRef(new Set<string>());
   const ratify = useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs/{run_id}/ratify", { params: { path: { run_id: id } } })),
+    mutationFn: (id: string) =>
+      storing(async () => unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs/{run_id}/ratify", { params: { path: { run_id: id } } }))),
     onSuccess: () => {
       setError(null);
       qc.invalidateQueries({ queryKey: ["stewardiq", "layer-b-runs"] });
@@ -217,6 +219,7 @@ export function LayerB() {
   const ratifyRun = (id: string) => {
     if (ratifyClicked.current.has(id)) return;
     ratifyClicked.current.add(id);
+    setError(null);
     setRatifying((s) => new Set(s).add(id));
     ratify.mutate(id);
   };

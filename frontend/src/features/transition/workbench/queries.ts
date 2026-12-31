@@ -5,6 +5,7 @@ import { isNotFound } from "../../../lib/apiError";
 import { referenceLibraryApi } from "../../../lib/referenceLibrary";
 import { schemaDraftsQuery } from "../../data_hub/definitions/useSchemaDraft";
 import type { DataPointSchema, FormulaRule, S, SchemaDraft, Served } from "../../../types";
+import { storing, readFirst } from "../../../lib/storing";
 
 // What the Schema Workbench reads and writes on the server.
 
@@ -30,7 +31,7 @@ export const useVersions = (schemaId: string) =>
 /** Stores `schema` as the content of the draft that follows `base`; answers what is stored now. */
 export async function saveDraft(base: DataPointSchema, schema: DataPointSchema): Promise<DataPointSchema> {
   const body = { base, schema } as S["SchemaDraftSave"]; // both are read from this API, whose request type asks for its defaults too
-  return unwrap(await typedApi.PUT("/api/extraction/schemas/{schema_id}/draft", { ...at(base.schema_id), body })) as Served<S["DataPointSchema"]>;
+  return storing(async () => unwrap(await typedApi.PUT("/api/extraction/schemas/{schema_id}/draft", { ...at(base.schema_id), body })) as Served<S["DataPointSchema"]>);
 }
 
 export const latestKey = (schemaId: string) => ["schema", schemaId, "latest"];
@@ -64,8 +65,8 @@ export const answersQuery = (schemaId: string, version: number) =>
     retry: false, refetchInterval: ({ state: { data } }) => (data?.state === "running" || (data?.state === "stopped" && data.companies.some((c) => c.state === "reading")) ? 2000 : false),
   });
 
-export const stopTest = async (schemaId: string, version: number) =>
-  unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop", ofVersion(schemaId, version)));
+export const stopTest = (schemaId: string, version: number) =>
+  storing(async () => unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop", ofVersion(schemaId, version))));
 
 export type FormulaText = Pick<S["FormulaCheck"], "formula" | "only_if" | "sectors" | "examples">;
 /** What the server says about a formula rule: one being typed (`text`) or a stored one (`rule`). */
@@ -93,12 +94,12 @@ export const useDrafts = () =>
 
 export const describeSchema = async (body: S["DescriptionDraft"]) => unwrap(await typedApi.POST("/api/extraction/schemas/draft-from-text", { body }));
 
-export const stopDraft = async (draft_id: string) => unwrap(await typedApi.POST("/api/extraction/schema-drafts/{draft_id}/cancel", { params: { path: { draft_id } } }));
+export const stopDraft = (draft_id: string) => storing(async () => unwrap(await typedApi.POST("/api/extraction/schema-drafts/{draft_id}/cancel", { params: { path: { draft_id } } })));
 
 /** Registers a finished draft as v1 and marks it saved. Safe to repeat: a draft that is registered already is only marked. */
 export async function openDraft(draft: SchemaDraft): Promise<void> {
   const schema = draft.schema!;
-  const there = (await api.schemasOverview()).some((s) => s.schema_id === draft.schema_id) && await api.getSchema(draft.schema_id);
+  const there = await readFirst(async () => (await api.schemasOverview()).some((s) => s.schema_id === draft.schema_id) && await api.getSchema(draft.schema_id));
   if (there && there.fields[0]?.field_id !== schema.fields[0]?.field_id) {
     throw new Error(`A schema with id ${draft.schema_id} was made meanwhile. Start the draft again under another name.`);
   }

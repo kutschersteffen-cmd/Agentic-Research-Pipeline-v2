@@ -1,6 +1,6 @@
 // The Review screen (spec app-layout-linear, slice 8): AC-72 to AC-80.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { PanelHost } from "./PanelHost";
@@ -9,6 +9,7 @@ import { ArgusReview } from "../src/pages/ArgusReview";
 import { createQueryClient } from "../src/lib/queryClient";
 import { numberInQuote, passageLines, plainTable, reviewRow } from "../src/lib/reviewRows";
 import type { ItemContext, ReviewItem } from "../src/types";
+import { alerts, answerWrites, never, NO_ANSWER_YET, pressUnanswered, seconds, stopClock } from "./noAnswer";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 const run = { run_id: "R", run_type: "extraction", status: "completed", created_at: "2026-12-06T10:00:00Z", updated_at: "2026-12-06T10:05:00Z", params: { schema_name: "Climate", schema_version: "s:v3" },
@@ -712,5 +713,105 @@ describe("the search in the address (nine-medium-ux-findings, slice 2)", () => {
     const field = await screen.findByRole("searchbox", { name: "Search companies and fields" });
     expect((field as HTMLInputElement).value).toBe("k7");
     await waitFor(() => expect(rows()).toHaveLength(1));
+  });
+});
+
+describe("Review: a decision without an answer (spec recheck-findings, slice 1)", () => {
+  const approve = () => screen.getByRole("button", { name: "Approve" });
+  const decided = async () => json({ state: "first_done", snapshot_id: "s", second_reasons: [] });
+  const last = () => document.querySelector(".rv-last")?.textContent;
+  const ticks = () => screen.getAllByRole<HTMLInputElement>("checkbox").filter((c) => c.checked).map((c) => /Field \w/.exec(c.getAttribute("aria-label")!)![0]);
+  /** Ticks three values and presses the button that approves them; `answer` answers each decision by the letter of its value. */
+  async function approveThree(answer: (key: string) => Promise<Response>) {
+    stub();
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    for (const field of ["Field a", "Field b", "Field c"]) fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(field) }));
+    const sent = answerWrites(/decision$/, (path) => answer(path.split("/").at(-2)!));
+    stopClock();
+    fireEvent.click(screen.getByRole("button", { name: "Approve 3 selected" }));
+    return () => sent.map((path) => path.split("/").at(-2));
+  }
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("AC-1, AC-2: says so after 30 s and not before", async () => {
+    stub();
+    mount();
+    await ready();
+    answerWrites(/decision$/, never);
+    stopClock();
+    fireEvent.click(approve());
+    await seconds(29);
+    expect([approve().getAttribute("aria-busy"), alerts()]).toEqual(["true", []]);
+    await seconds(1);
+    expect(alerts()).toEqual([NO_ANSWER_YET]);
+    expect((approve() as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("AC-3, AC-4: an answer that comes late changes nothing; the next press is answered as any press", async () => {
+    stub();
+    mount();
+    await ready();
+    let answer: (r: Response) => void = () => undefined;
+    const sent = answerWrites(/decision$/, () => (sent.length === 1 ? new Promise((done) => { answer = done; }) : decided()));
+    await pressUnanswered(approve);
+    await act(async () => { answer(await decided()); });
+    expect(alerts()).toEqual([NO_ANSWER_YET]);
+    expect(rows()).toHaveLength(4);
+    fireEvent.click(approve());
+    await waitFor(() => expect(last()).toBe("Approved: Co a, Field a, a second person confirms."));
+    expect(alerts()).toEqual([]);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("AC-11: shows ARP's own text of a refusal as before", async () => {
+    stub();
+    mount();
+    await ready();
+    answerWrites(/decision$/, async () => new Response(JSON.stringify({ detail: "Somebody else decided." }), { status: 409, headers: { "Content-Type": "application/json" } }));
+    fireEvent.click(approve());
+    expect((await screen.findByRole("alert")).textContent).toBe("Somebody else decided.");
+  });
+
+  it("AC-14: stops at the value without an answer; it and those after it stay ticked", async () => {
+    const sent = await approveThree((key) => (key === "a" ? decided() : never()));
+    await seconds(0);
+    await seconds(30);
+    expect(sent()).toEqual(["a", "b"]);
+    expect(alerts()).toEqual([NO_ANSWER_YET]);
+    expect(ticks()).toEqual(["Field b", "Field c"]);
+    expect(screen.queryByRole("checkbox", { name: /Field a/ })).toBeNull(); // approved
+  });
+
+  it("AC-45: the 30 seconds count anew for each value", async () => {
+    const sent = await approveThree(() => new Promise((done) => { setTimeout(() => void decided().then(done), 15_000); }));
+    for (let i = 0; i < 3; i++) { await seconds(0); await seconds(15); }
+    await seconds(0);
+    expect(sent()).toEqual(["a", "b", "c"]);
+    expect(alerts()).toEqual([]);
+    expect(last()).toMatch(/^Approved 3 values/);
+  });
+
+  it("AC-46: a refusal does not stop the others", async () => {
+    const sent = await approveThree((key) => (key === "b" ? Promise.resolve(new Response(JSON.stringify({ detail: "Somebody else decided." }), { status: 409, headers: { "Content-Type": "application/json" } })) : decided()));
+    vi.useRealTimers();
+    expect((await screen.findByRole("alert")).textContent).toBe("1 of 3 could not be approved: Somebody else decided.");
+    expect(sent()).toEqual(["a", "b", "c"]);
+    expect(ticks()).toEqual(["Field b"]);
+  });
+
+  it("AC-47: Undo stops at the value without an answer and can be pressed again for the rest", async () => {
+    await approveThree(async (key) => json({ state: "final", snapshot_id: "s", second_reasons: [], decided_at: `2026-12-31T10:00:00Z/${key}` }));
+    vi.useRealTimers();
+    await waitFor(() => expect(last()).toBe("Approved 3 values."));
+    const sent = answerWrites(/reopen$/, () => (sent.length === 1 ? Promise.resolve(new Response(null, { status: 204 })) : never()));
+    stopClock();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await seconds(0);
+    await seconds(30);
+    expect(sent).toHaveLength(2);
+    expect(document.body.textContent).toContain("2 of 3 could not be taken back: ARP did not answer.");
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    for (const name of ["Approve", "Change", "Reject"]) expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

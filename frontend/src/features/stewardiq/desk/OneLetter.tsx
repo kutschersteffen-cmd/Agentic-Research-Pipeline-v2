@@ -15,6 +15,7 @@ import { RecordCheck } from "./RecordCheck";
 import { valueText } from "./standards";
 import { useFields } from "./useFields";
 import { Icon } from "../../../components/Icon";
+import { storing } from "../../../lib/storing";
 
 type Place = { start: number; end: number };
 type EditorProps = { page: OnePage; draft?: Draft; at?: Place; onSaved?: () => void; onCancel: () => void };
@@ -55,7 +56,7 @@ function Wording({ draft, mayChange, onRewrite }: PartProps) {
           <p>“{p.sentence}”<small>{kept[p.sentence] ? `Stays: ${kept[p.sentence]}` : "This puts pressure on the company."}</small></p>
           <span className="dk-links">
             {rewrite(p)}
-            {mayChange && !kept[p.sentence] && <AskFirst link button="Keep" label="Why it stays" pending={keep.isPending} onSave={(why) => keep.mutate(() => drafts.edit(draft.draft_id, { version: draft.version, kept: { ...kept, [p.sentence]: why } }))} />}
+            {mayChange && !kept[p.sentence] && <AskFirst link button="Keep" label="Why it stays" pending={keep.isPending} onSave={(why) => keep.mutate(() => storing(() => drafts.edit(draft.draft_id, { version: draft.version, kept: { ...kept, [p.sentence]: why } })))} />}
           </span>
         </li>
       ))}
@@ -114,7 +115,7 @@ function NextAction({ draft, mayChange, onSent }: { draft: Draft; mayChange: boo
   }
   const type = mayChange && (
     <label className="field-label">Interaction type
-      <select value={draft.interaction_type} disabled={change.isPending} onChange={(e) => change.mutate(() => drafts.edit(draft.draft_id, { interaction_type: e.target.value as InteractionType }))}>
+      <select value={draft.interaction_type} disabled={change.isPending} onChange={(e) => change.mutate(() => storing(() => drafts.edit(draft.draft_id, { interaction_type: e.target.value as InteractionType })))}>
         {INTERACTION_TYPES.map((t) => <option key={t} value={t}>{t.replace(/_/g, " ")}</option>)}
       </select>
     </label>

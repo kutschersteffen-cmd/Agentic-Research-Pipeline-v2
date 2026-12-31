@@ -7,6 +7,7 @@ import { errorDetail } from "../proxybeacon/votes";
 import { Switch } from "../voting/Switch";
 import { FORMATS, caseStudyApi, caseStudyKeys, isEditor, problemLine, releaseBlock, type CaseStudyState, type Format, type Naming, type StoredVersion } from "./caseStudies";
 import { Icon } from "../../../components/Icon";
+import { lastError } from "../../../lib/storing";
 
 const NAMINGS: Record<Naming, string> = { named: "Yes", anonymous: "Without name" };
 
@@ -51,7 +52,7 @@ function Release({ state, anonymous }: { state: CaseStudyState; anonymous: boole
   const released = slot.released;
   const current = released?.content_sha256 === slot.content_sha256; // nothing to release again
   const block = releaseBlock(me, state.authors, slot.problems);
-  const error = release.error ?? withdraw.error ?? download.error;
+  const error = lastError(release, withdraw, download);
   return (
     <section>
       <h3>Release and download</h3>

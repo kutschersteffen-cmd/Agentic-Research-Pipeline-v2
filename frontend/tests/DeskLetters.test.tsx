@@ -9,6 +9,7 @@ import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
 import { firstWords } from "../src/features/stewardiq/desk/letters";
 import type { OnePage } from "../src/features/stewardiq/desk/engagements";
 import { PanelHost } from "./PanelHost";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const PAGE = {
@@ -295,4 +296,13 @@ describe("letters to many companies", () => {
     await press("Remind 1 still waiting");
     await waitFor(() => expect(sent.map(([, path]) => path)).toEqual(["/g1/reply", "/g1/remind"]));
   });
+});
+
+it("says after 30 s that sending a letter back got no answer, and keeps the reason (spec recheck-findings, AC-13)", async () => {
+  signIn("ben", "approver");
+  open("/e1/letter");
+  await press("Send back"); type("What should change", "Shorter");
+  answerWrites(/send-back$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Send back" }));
+  expect((screen.getByLabelText("What should change") as HTMLInputElement).value).toBe("Shorter");
 });

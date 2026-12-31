@@ -10,6 +10,7 @@ import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, wasD
 import "./companyPanel.css";
 import { Icon } from "../../../components/Icon";
 import { apiMessage } from "../../../lib/apiError";
+import { storing } from "../../../lib/storing";
 
 type Kind = S["ContactIn"]["kind"];
 type Point = S["PointIn"];
@@ -75,7 +76,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       if (isNew && !created.current) {
         created.current = (await setObjective(companyId, { theme: form.newTheme || themes[0], description: form.goal, target_date: form.until })).engagement_id;
       }
-      return logContact(companyId, {
+      return storing(() => logContact(companyId, {
       engagement_id: isNew ? created.current! : topic, kind: form.kind, date: form.date, title: form.title, summary: form.summary,
       with_whom: form.with || null, notes: form.notes || null, points: points.filter((p) => p.question.trim()),
       answered: !!sentLabel && form.answered, sent_text: (sentLabel && form.sentText) || null,
@@ -83,7 +84,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       place: form.place || null, minutes: form.minutes ? Number(form.minutes) : null, our_side: form.ourSide || null,
       level: (form.level || null) as S["ContactIn"]["level"], started_by: (form.startedBy || null) as S["ContactIn"]["started_by"],
       answer_requested: isWritten ? form.asked : null,
-      });
+      }));
     },
     onSuccess: async ({ contact_id }) => { await changed(); close(); if (!start.stay) window.location.hash = contactPath(companyRef, contact_id); },
   });

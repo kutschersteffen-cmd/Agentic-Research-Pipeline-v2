@@ -4,6 +4,7 @@ import { needsOther, type Me } from "../../../lib/reviewKeys";
 import type { S } from "../../../types";
 import { dayMonth } from "../../../lib/issuer360";
 import { eventText, type Row as Engagement } from "../desk/engagements";
+import { storing } from "../../../lib/storing";
 
 // Engagement case studies (specs engagement-case-studies, slice 3, and engagement-desk, slice 7): what the routes return, what a person may do with it,
 // and the calls the screen makes.
@@ -67,21 +68,21 @@ export const caseStudyApi = {
   list: () => typedApi.GET("/api/stewardship/case-studies").then((r) => unwrap(r) as unknown as CaseStudyRow[]),
   get: (c: string, i: string) =>
     typedApi.GET("/api/stewardship/case-studies/{company_id}/{issue_id}", at(c, i)).then((r) => unwrap(r) as unknown as CaseStudyState),
-  edit: async (c: string, i: string, body: { version: number; texts?: Partial<Record<Part, string | null>>; figure?: FigureChoice | null }) => {
+  edit: (c: string, i: string, body: { version: number; texts?: Partial<Record<Part, string | null>>; figure?: FigureChoice | null }) => storing(async () => {
     const r = await typedApi.PUT("/api/stewardship/case-studies/{company_id}/{issue_id}", { ...at(c, i), body });
     if (r.response.status === 409 && r.error && typeof r.error === "object" && "named" in r.error) throw new Changed(r.error as unknown as CaseStudyState);
     return unwrap(r) as unknown as CaseStudyState;
-  },
+  }),
   release: (c: string, i: string, body: { content_sha256: string; anonymous: boolean; identity_checked: boolean }) =>
-    typedApi.POST("/api/stewardship/case-studies/{company_id}/{issue_id}/release", { ...at(c, i), body }).then((r) => unwrap(r) as unknown as CaseStudyState),
+    storing(() => typedApi.POST("/api/stewardship/case-studies/{company_id}/{issue_id}/release", { ...at(c, i), body }).then((r) => unwrap(r) as unknown as CaseStudyState)),
   withdraw: (c: string, i: string, anonymous: boolean) =>
-    typedApi.POST("/api/stewardship/case-studies/{company_id}/{issue_id}/withdraw", { ...at(c, i), body: { anonymous } }).then((r) => unwrap(r) as unknown as CaseStudyState),
+    storing(() => typedApi.POST("/api/stewardship/case-studies/{company_id}/{issue_id}/withdraw", { ...at(c, i), body: { anonymous } }).then((r) => unwrap(r) as unknown as CaseStudyState)),
   file: (c: string, i: string, format: Format, anonymous: boolean) =>
     downloadFile(`${API_BASE}${base}/${encodeURIComponent(c)}/${encodeURIComponent(i)}/file?format=${format}&anonymous=${anonymous}`, `case-study.${format}`),
   versions: async (i: string) => unwrap(await typedApi.GET("/api/engagement/desk/case-studies/{engagement_id}/versions", of(i))),
   version: async (engagement_id: string, version: number) =>
     unwrap(await typedApi.GET("/api/engagement/desk/case-studies/{engagement_id}/versions/{version}", { params: { path: { engagement_id, version } } })) as unknown as StoredVersion,
-  naming: async (i: string, naming: Naming) => unwrap(await typedApi.PUT("/api/engagement/desk/case-studies/{engagement_id}/naming", { ...of(i), body: { naming } })).naming,
+  naming: (i: string, naming: Naming) => storing(async () => unwrap(await typedApi.PUT("/api/engagement/desk/case-studies/{engagement_id}/naming", { ...of(i), body: { naming } })).naming),
   collection: (items: CollectionItem[], format: Format) =>
     downloadFile(`${API_BASE}${base}/collection`, `case-studies.${format}`, { items: items.map(({ issue_id, anonymous }) => ({ issue_id, anonymous })), format }),
 };

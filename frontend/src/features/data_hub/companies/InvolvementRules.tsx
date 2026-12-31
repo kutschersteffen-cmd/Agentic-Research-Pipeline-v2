@@ -13,6 +13,7 @@ import { VerdictText } from "./VerdictText";
 import "./company360.css";
 import "./companyPanel.css";
 import "./involvement.css";
+import { lastError } from "../../../lib/storing";
 
 const NUMBERS = [
   ["max_unexplained_pct", "Unexplained at most, % of revenue", 100, 0.1],
@@ -77,7 +78,7 @@ export function InvolvementRules({ mayEdit, onClose }: { mayEdit: boolean; onClo
     preview.reset();
   }
 
-  const error = save.error ?? preview.error;
+  const error = lastError(save, preview);
   const foot = typed && (
     <>
       {error && <p className="error-text" role="alert">{apiMessage(error)}</p>}

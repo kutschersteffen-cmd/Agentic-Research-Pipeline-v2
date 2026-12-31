@@ -10,6 +10,7 @@ import { Quarters } from "./Quarters";
 import { PAGES, searchHref } from "../theme-builder/address";
 import { useChangesBadge } from "./reviewApi";
 import { RUN_OPEN, inList, noRating, openLines } from "./reviewWords";
+import { lastError } from "../../lib/storing";
 
 type Tier = CompanyRating["rating"];
 type Panel = { kind: "sendBack" | "send" | "saveSend" };
@@ -69,7 +70,7 @@ function Delivery({ theme, onSendUniverse }: { theme: ThemeState; onSendUniverse
         {canEdit && !RUN_OPEN.has(theme.run_status ?? "") && rows.some(sendable) && <button type="button" className="secondary" onClick={() => pick({ kind: "saveSend" })}><Icon name="Save" />Save or send</button>}
         {state === "approved" && !sent_at && canEdit && <button type="button" onClick={() => pick({ kind: "send" })}><Icon name="Send" />Send to project Themes</button>}
       </div>
-      <Failure of={step.error ?? accept.error} />
+      <Failure of={lastError(step, accept)} />
       {editable && lines.length > 0 && (
         <Note tone="warn">
           <ul className="tl-open" aria-label="What is still open">

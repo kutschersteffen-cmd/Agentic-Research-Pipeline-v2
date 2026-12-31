@@ -5,6 +5,7 @@ import { detailOf } from "../../../lib/board";
 import type { AlertRule, S } from "../../../types";
 import { alertReads, clearAlerts, deleteRule } from "./queries";
 import { Icon } from "../../../components/Icon";
+import { failedLine, lastError } from "../../../lib/storing";
 
 /** Deletes a rule. Its live alerts have to be decided first, all with one status and one reason. */
 export function DeleteRulePanel({ rule, live, onDeleted, onClose }: { rule: AlertRule; live: number; onDeleted: () => void; onClose: () => void }) {
@@ -14,7 +15,7 @@ export function DeleteRulePanel({ rule, live, onDeleted, onClose }: { rule: Aler
   const reload = () => queryClient.invalidateQueries(alertReads);
   const clear = useMutation({ mutationFn: () => clearAlerts(rule.rule_id, { status, reason: reason.trim() }), onSuccess: reload });
   const remove = useMutation({ mutationFn: () => deleteRule(rule.rule_id), onSuccess: () => { onDeleted(); return reload(); } });
-  const failure = clear.error ?? remove.error;
+  const failure = lastError(clear, remove);
   return (
     <SidePanel title="Delete rule" tab="Rule" onClose={onClose}>
       <div className="wg-edit">
@@ -41,7 +42,7 @@ export function DeleteRulePanel({ rule, live, onDeleted, onClose }: { rule: Aler
               </div>
             </>
           )}
-        {failure && <p className="error-text" role="alert">{`That did not work. ${detailOf(failure)}`}</p>}
+        {failure && <p className="error-text" role="alert">{failedLine(failure, (e) => `That did not work. ${detailOf(e)}`)}</p>}
       </div>
     </SidePanel>
   );

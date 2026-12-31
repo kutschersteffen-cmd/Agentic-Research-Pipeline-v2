@@ -26,7 +26,8 @@ export function Criteria({ rows, meetings, canWrite, onNew }: Props) {
   const groups = CRITERION_GROUPS.map((g) => [g, shown.filter((r) => r.group === g)] as const).filter(([, l]) => l.length > 0);
   const remove = useMutation({
     mutationFn: (key: string) => engineApi.deleteCriterion(key),
-    onSuccess: () => { setError(""); void qc.invalidateQueries({ queryKey: engineKeys.criteria }); },
+    onMutate: () => setError(""),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: engineKeys.criteria }); },
     onError: (e) => setError(errorDetail(e)),
   });
   return (
@@ -94,7 +95,8 @@ function ValueInput({ row, detail, director }: { row: CriterionRow; detail: Meet
   const name = `${criterionName(row.key, row)}: ${detail.company_name ?? detail.meeting_id}${director ? `, ${director}` : ""}`;
   const save = useMutation({
     mutationFn: (value: number | boolean | null) => engineApi.putValue(detail.meeting_id, row.key, value, director ?? undefined),
-    onSuccess: () => { setError(""); void qc.invalidateQueries({ queryKey: voteKeys.meeting(detail.meeting_id) }); void qc.invalidateQueries({ queryKey: voteKeys.meetings }); },
+    onMutate: () => setError(""),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: voteKeys.meeting(detail.meeting_id) }); void qc.invalidateQueries({ queryKey: voteKeys.meetings }); },
     onError: (e) => setError(errorDetail(e)),
   });
   return (

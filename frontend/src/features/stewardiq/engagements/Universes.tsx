@@ -9,6 +9,7 @@ import { mergeUniverses, type MergeMode } from "../../../lib/engagements";
 import { engagementKeys, universesApi } from "./api";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
+import { lastError } from "../../../lib/storing";
 
 /** `#/engagements/universes`: the saved universes, the merged set of the ticked ones, and the form that defines one. */
 export function Universes({ programmes }: { programmes: ProgrammeList["programmes"] }) {
@@ -103,6 +104,7 @@ function Define({ programmes, selected, onSelect }: { programmes: ProgrammeList[
     },
   });
   const confirm = useMutation({ mutationFn: () => universesApi.confirm(selected!), onSuccess: refresh });
+  const refused = lastError(propose, confirm);
 
   return (
     <section aria-labelledby="eng-define">
@@ -136,7 +138,7 @@ function Define({ programmes, selected, onSelect }: { programmes: ProgrammeList[
               <button type="button" className="secondary" disabled={confirm.isPending} aria-busy={confirm.isPending} onClick={() => confirm.mutate()}><Icon name="Approve" />Confirm proposed</button>
             </div>
           )}
-          {(propose.isError || confirm.isError) && <p className="error-text" role="alert">{errorDetail(propose.error ?? confirm.error)}</p>}
+          {refused && <p className="error-text" role="alert">{errorDetail(refused)}</p>}
         </>
       ) : (
         <p className="muted">Select a universe to see its suggestions.</p>

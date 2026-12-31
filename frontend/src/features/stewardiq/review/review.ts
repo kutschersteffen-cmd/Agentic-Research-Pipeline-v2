@@ -3,6 +3,7 @@ import type { IconName } from "../../../lib/icons";
 import { needsOther, type Me } from "../../../lib/reviewKeys";
 import type { S } from "../../../types";
 import { dateText, votesApi } from "../proxybeacon/votes";
+import { storing } from "../../../lib/storing";
 
 // Review Queue (spec stewardiq-stewardos, slice 8): what waits for a second person, and the call that decides each kind.
 
@@ -79,20 +80,20 @@ export const beaconWaiting = (q: ReviewQueue): number => q.ballots - q.items.fil
 export function decide(item: ReviewItem, verb: Verb): Promise<unknown> {
   switch (item.kind) {
     case "outreach_draft":
-      return typedApi.POST("/api/stewardship/drafts/{draft_id}/approve", { params: { path: { draft_id: item.ref } }, body: BODY }).then((r) => unwrap(r));
+      return storing(() => typedApi.POST("/api/stewardship/drafts/{draft_id}/approve", { params: { path: { draft_id: item.ref } }, body: BODY }).then((r) => unwrap(r)));
     case "vote_override":
       return verb === "Approve" ? votesApi.approve(item.ref) : votesApi.rejectOverride(item.ref);
     case "guideline_version":
       return votesApi.activate(Number(item.ref));
     case "client_exception":
-      return typedApi
+      return storing(() => typedApi
         .POST("/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision", {
           params: { path: { mandate_id: item.mandate_id ?? "", exception_id: item.ref } },
           body: { decision: verb === "Adopt" ? "adopt" : "decline" },
         })
-        .then((r) => unwrap(r));
+        .then((r) => unwrap(r)));
     case "triage_item":
-      return typedApi.POST("/api/stewardship/triage/{item_id}/ratify", { params: { path: { item_id: item.ref } }, body: { comment: "" } }).then((r) => unwrap(r));
+      return storing(() => typedApi.POST("/api/stewardship/triage/{item_id}/ratify", { params: { path: { item_id: item.ref } }, body: { comment: "" } }).then((r) => unwrap(r)));
   }
 }
 

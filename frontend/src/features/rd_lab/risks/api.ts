@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import type { components } from "../../../api/schema.gen";
 import { typedApi, unwrap } from "../../../api/typedClient";
+import { storing, afterwards } from "../../../lib/storing";
 
 type Schemas = components["schemas"];
 export type Work = Schemas["RisksState"];
@@ -88,7 +89,7 @@ export function useRiskAction<V, R>(action: (v: V) => Promise<R>, also: QueryKey
   return useMutation({
     mutationFn: action,
     onSuccess: done,
-    onSettled: () => Promise.all([WORK, ...also].map((queryKey) => qc.invalidateQueries({ queryKey }))),
+    onSettled: (_, error) => afterwards(error, Promise.all([WORK, ...also].map((queryKey) => qc.invalidateQueries({ queryKey })))),
   });
 }
 
@@ -98,10 +99,10 @@ export const FOLDERS: QueryKey[] = [["research-folders"], [...ALL, "value"]];
 
 export const collect = async (scope: Scope) => unwrap(await typedApi.POST("/api/company-risks/collect", { body: scope }));
 export const compareYears = async (sector: string) => unwrap(await typedApi.POST("/api/company-risks/years", { body: { sector } }));
-export const decideLosses = async (choice: Work["decisions"]["losses"]) => unwrap(await typedApi.PUT("/api/company-risks/losses", { body: { choice } }));
-export const rename = async (key: string, name: string) => unwrap(await typedApi.PUT("/api/company-risks/names/{key}", { params: { path: { key } }, body: { name } }));
+export const decideLosses = (choice: Work["decisions"]["losses"]) => storing(async () => unwrap(await typedApi.PUT("/api/company-risks/losses", { body: { choice } })));
+export const rename = (key: string, name: string) => storing(async () => unwrap(await typedApi.PUT("/api/company-risks/names/{key}", { params: { path: { key } }, body: { name } })));
 export const proposeTheses = async (key: string) => unwrap(await typedApi.POST("/api/company-risks/risks/{key}/theses", { params: { path: { key } } }));
-export const decideThesis = async (key: string, thesisId: string, choice: Thesis["choice"]) =>
-  unwrap(await typedApi.PUT("/api/company-risks/risks/{key}/theses/{thesis_id}", { params: { path: { key, thesis_id: thesisId } }, body: { choice } }));
+export const decideThesis = (key: string, thesisId: string, choice: Thesis["choice"]) =>
+  storing(async () => unwrap(await typedApi.PUT("/api/company-risks/risks/{key}/theses/{thesis_id}", { params: { path: { key, thesis_id: thesisId } }, body: { choice } })));
 export const researchCompanyRisk = async (key: string, companyId: string) =>
   unwrap(await typedApi.POST("/api/company-risks/risks/{key}/companies/{company_id}/research", { params: { path: { key, company_id: companyId } } }));

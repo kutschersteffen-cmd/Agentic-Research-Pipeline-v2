@@ -24,6 +24,7 @@ import { axisOf, nextOf } from "../src/features/data_hub/hub/hubText";
 import type { Overview } from "../src/features/data_hub/hub/api";
 import { PanelSelectionContext, type PanelSelection } from "../src/lib/contextPanel";
 import { redirectHash } from "../src/lib/nav";
+import { alerts, never, pressUnanswered, seconds, stopClock } from "./noAnswer";
 
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };
 
@@ -320,4 +321,30 @@ describe("Load holdings: the steps and the drop area (new-screens slice 8)", () 
     expect(screen.getByText("dropped.csv")).toBeTruthy();
     await waitFor(() => expect(steps()[1].getAttribute("aria-current")).toBe("step"));
   });
+});
+
+it("says after 30 s that accepting a point got no answer, and keeps the reason (spec recheck-findings, AC-13)", async () => {
+  show(<DataHubOverview />);
+  await press("P1 adds up to 99.8 %");
+  fireEvent.click(panel().getByRole("button", { name: "Accept with a reason" }));
+  fireEvent.change(panel().getByLabelText("Reason"), { target: { value: "Rounded" } });
+  typed.POST.mockImplementation(never);
+  await pressUnanswered(() => panel().getByRole("button", { name: "Accept" }));
+  expect((panel().getByLabelText("Reason") as HTMLInputElement).value).toBe("Rounded");
+});
+
+it("lets the check of a file take a minute, as before (spec recheck-findings, AC-16)", async () => {
+  let answer: (checked: unknown) => void = () => undefined;
+  typed.POST.mockImplementation(() => new Promise((done) => { answer = done; }));
+  feeds("load/holdings", "?source=P1&date=2026-11-30");
+  const field = await screen.findByLabelText("File");
+  stopClock();
+  fireEvent.change(field, { target: { files: [new File(["x"], "nov.csv")] } });
+  await seconds(59);
+  expect(screen.getByRole("button", { name: "Check file" }).getAttribute("aria-busy")).toBe("true");
+  expect(alerts()).toEqual([]);
+  answer({ data: checked() });
+  await seconds(1);
+  vi.useRealTimers();
+  expect(screen.getByRole("button", { name: "Load" })).toBeTruthy();
 });

@@ -9,6 +9,7 @@ import { useListSearch } from "../../lib/useListSearch";
 import type { ExtractedField, ExtractionRecord, ObjectFields } from "../../types";
 import { Icon } from "../Icon";
 import { apiMessage } from "../../lib/apiError";
+import { failedLine, readFirst } from "../../lib/storing";
 
 interface Props {
   record: ExtractionRecord;
@@ -34,14 +35,14 @@ export function FactsByObject({ record, objectFields, onSource, onDecided }: Pro
     setBusy(itemKey);
     setError("");
     try {
-      const { etag } = await api.getItemContext(record.run_id, itemKey);
+      const { etag } = await readFirst(() => api.getItemContext(record.run_id, itemKey));
       const { state } = await api.decideItem(record.run_id, itemKey, {
         decision: "approve", reason_code: "confirmed", corrected_value: null, correction_citation: null, comment: null, context_etag: etag });
       if (state === "first_done") setWaiting((keys) => [...keys, itemKey]);
       announce(`Approved: ${fieldTitle(fact.field_name)}, ${fact.object_name}`);
       await onDecided();
     } catch (e) {
-      setError(`${fieldTitle(fact.field_name)} could not be approved: ${apiMessage(e)}`);
+      setError(failedLine(e, () => `${fieldTitle(fact.field_name)} could not be approved: ${apiMessage(e)}`));
     } finally {
       setBusy(null);
     }

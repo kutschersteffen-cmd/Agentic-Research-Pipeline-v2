@@ -31,7 +31,7 @@ function Rules({ state }: { state: ChecksState }) {
   const { mayPrepare } = useHubAccess();
   const cache = useQueryClient();
   const [failure, setFailure] = useState("");
-  const check = () => startCheck().then(() => { setFailure(""); return cache.invalidateQueries({ queryKey: checksQuery.queryKey }); }, (e: Error) => setFailure(reason(e)));
+  const check = () => { setFailure(""); return startCheck().then(() => cache.invalidateQueries({ queryKey: checksQuery.queryKey }), (e: Error) => setFailure(reason(e))); };
   return (
     <HubPage title="Data Checks">
       <div className="dr-status">

@@ -6,6 +6,7 @@ import { Switch } from "../voting/Switch";
 import { BY_PERSON, editBody, EVERY, OPS, opsFor, RESULTS, ruleOf, typedLimit, valueText, type Expectation, type Fact, type Manual, type Rule } from "./standards";
 import { standards, tryRule, useFacts, useStandardsChange } from "./standardsApi";
 import { Icon } from "../../../components/Icon";
+import { storing, lastError } from "../../../lib/storing";
 
 const HITS_SHOWN = 8;
 type FormProps = { expectation: Expectation; onDone: () => void };
@@ -70,7 +71,7 @@ function RuleForm({ expectation: e, facts, onDone }: FormProps & { facts: Fact[]
   if (!fact) return <><FactPick facts={facts} onPick={(f) => { setFact(f); setOp(opsFor(f.type)[0]); setLimit(""); setUnit(""); }} /><div className="row-actions"><button type="button" className="secondary" onClick={onDone}>Cancel</button></div></>;
   const rule = ruleOf(fact, op, limit, unit || null);
   const change = (apply: () => void) => { apply(); trying.reset(); };
-  const error = trying.error ?? save.error;
+  const error = lastError(trying, save);
   return (
     <form className="co-form dk-form" onSubmit={(event) => { event.preventDefault(); if (rule) trying.mutate(rule); }}>
       <div className="dk-picked-fact"><span className="muted">Fact</span><b>{fact.label}</b><button type="button" className="link-button" onClick={() => change(() => setFact(null))}>Choose another</button></div>
@@ -84,7 +85,7 @@ function RuleForm({ expectation: e, facts, onDone }: FormProps & { facts: Fact[]
       {error && <p className="error-text" role="alert">{detailOf(error)}</p>}
       <div className="row-actions">
         <button type="button" className="btn-primary" disabled={!trying.data || !rule || save.isPending} aria-busy={save.isPending}
-          onClick={() => save.mutate(() => standards.edit(e.id, editBody(e, { rule, manual: null })), { onSuccess: onDone })}><Icon name="Save" />Save</button>
+          onClick={() => save.mutate(() => storing(() => standards.edit(e.id, editBody(e, { rule, manual: null }))), { onSuccess: onDone })}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </div>
     </form>
@@ -96,7 +97,7 @@ function ManualForm({ expectation: e, onDone }: FormProps) {
   const [every, setEvery] = useState<Manual["every"]>(e.manual?.every ?? "year");
   const save = useStandardsChange();
   return (
-    <form className="co-form dk-form" onSubmit={(event) => { event.preventDefault(); save.mutate(() => standards.edit(e.id, editBody(e, { rule: null, manual: { who, every } })), { onSuccess: onDone }); }}>
+    <form className="co-form dk-form" onSubmit={(event) => { event.preventDefault(); save.mutate(() => storing(() => standards.edit(e.id, editBody(e, { rule: null, manual: { who, every } }))), { onSuccess: onDone }); }}>
       <label className="field-label">Who<input required value={who} onChange={(event) => setWho(event.target.value)} /></label>
       <label className="field-label">How often<select value={every} onChange={(event) => setEvery(event.target.value as Manual["every"])}>{Object.entries(EVERY).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}

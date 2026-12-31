@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
 import type { ThemeRef } from "./address";
+import { storing, readFirst } from "../../lib/storing";
 
 type Schemas = components["schemas"];
 export type ThemeState = Schemas["ThemeState"];
@@ -170,21 +171,21 @@ export function useThemeEdit<V, R>(action: (v: V) => Promise<R>, reads: (result:
 
 /** The steps of a theme that take nothing but the theme itself. */
 export type PlainAction = "submit" | "take-back" | "ratings-submit" | "ratings-take-back" | "send";
-export const act = async (t: ThemeRef, action: PlainAction) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${action}`, { params: at(t) }));
+export const act = (t: ThemeRef, action: PlainAction) =>
+  storing(async () => unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${action}`, { params: at(t) })));
 
 /** Approves the submit the user was shown; when it was submitted again since, the server refuses. */
-export const approve = async (t: ThemeRef, what: "approve" | "ratings-approve", submission: string) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission } }));
+export const approve = (t: ThemeRef, what: "approve" | "ratings-approve", submission: string) =>
+  storing(async () => unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission } })));
 
-export const sendBack = async (t: ThemeRef, what: "send-back" | "ratings-send-back", submission: string, reason: string) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission, reason } }));
+export const sendBack = (t: ThemeRef, what: "send-back" | "ratings-send-back", submission: string, reason: string) =>
+  storing(async () => unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission, reason } })));
 
 /** Saves the form: a new theme, or a draft that gets its graph built again. */
-export const saveDescription = async (t: ThemeRef | null, body: Description) =>
-  unwrap(t
+export const saveDescription = (t: ThemeRef | null, body: Description) =>
+  storing(async () => unwrap(t
     ? await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}", { params: at(t), body })
-    : await typedApi.POST("/api/theme-builder/themes", { body }));
+    : await typedApi.POST("/api/theme-builder/themes", { body })));
 
 export const extendTheme = async (base: ThemeRef, name: string, instruction: string) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/extend", { body: { name, instruction, taxonomy_id: base.taxonomyId, version: base.version } }));
@@ -192,24 +193,24 @@ export const extendTheme = async (base: ThemeRef, name: string, instruction: str
 export const startVersion = async (base: ThemeRef, instruction: string) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/versions", { params: at(base), body: { instruction } }));
 
-export const decideBox = async (t: ThemeRef, nodeId: string, decision: "approve" | "reject" | "reopen", reason = "") =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}", {
+export const decideBox = (t: ThemeRef, nodeId: string, decision: "approve" | "reject" | "reopen", reason = "") =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}", {
     params: { path: { ...at(t).path, node_id: nodeId } }, body: { decision, reason },
-  }));
+  })));
 
 export const buildSchema = async (t: ThemeRef) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema", { params: at(t) }));
 
 /** Releases the draft of the theme's schema, the version the page shows (the server refuses when it was changed since). */
 export const approveSchema = async (t: ThemeRef) => {
-  const { schema } = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft", { params: at(t) }));
-  return unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/release", {
+  const { schema } = await readFirst(async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft", { params: at(t) })));
+  return storing(async () => unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/release", {
     params: { path: { schema_id: schema.schema_id!, version: schema.version! } }, body: { expected: schema },
-  }));
+  })));
 };
 
-export const chooseCompanies = async (t: ThemeRef, body: CompanyScope) =>
-  unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body }));
+export const chooseCompanies = (t: ThemeRef, body: CompanyScope) =>
+  storing(async () => unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body })));
 
 /** `retry`: do the run again with the settings of the newest one, for the companies it could not finish; `companyReading` then stays the run's.
  * `costLimitUsd`: the run stops when the companies it has finished cost this much; null or left out: no limit. */
@@ -220,8 +221,8 @@ export const startRun = async (t: ThemeRef, companyIds: string[], retry?: { comp
   }));
 
 /** Keeps the list the saved filters give, without a run. */
-export const applyFilters = async (t: ThemeRef) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/apply", { params: at(t) }));
+export const applyFilters = (t: ThemeRef) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/apply", { params: at(t) })));
 
 export const useProfiles = () =>
   useQuery({ queryKey: ["theme-builder", "profiles"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/profiles")) });
@@ -230,24 +231,24 @@ export const useStudies = () =>
   useQuery({ queryKey: ["theme-builder", "studies"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/studies")) });
 
 /** A taken name is refused unless `replace` is set. */
-export const saveSettings = async (t: ThemeRef, what: "profile" | "study", name: string, replace: boolean) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/save-${what}`, { params: at(t), body: { name, replace } }));
+export const saveSettings = (t: ThemeRef, what: "profile" | "study", name: string, replace: boolean) =>
+  storing(async () => unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/save-${what}`, { params: at(t), body: { name, replace } })));
 
-export const loadProfile = async (t: ThemeRef, name: string) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/use-profile", { params: at(t), body: { name } }));
+export const loadProfile = (t: ThemeRef, name: string) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/use-profile", { params: at(t), body: { name } })));
 
 /** The theme version the study opens, which may be another theme than the one on the page. */
-export const openStudy = async (name: string) => unwrap(await typedApi.POST("/api/theme-builder/use-study", { body: { name } }));
+export const openStudy = (name: string) => storing(async () => unwrap(await typedApi.POST("/api/theme-builder/use-study", { body: { name } })));
 
-export const decideCompany = async (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {
+export const decideCompany = (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {
     params: { path: { ...at(t).path, company_id: companyId } }, body: { decision } as Schemas["AssignmentIn"], // `note` has a default on the server
-  }));
+  })));
 
-export const correctRating = async (t: ThemeRef, companyId: string, body: Schemas["CorrectionIn"]) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/correction", {
+export const correctRating = (t: ThemeRef, companyId: string, body: Schemas["CorrectionIn"]) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/correction", {
     params: { path: { ...at(t).path, company_id: companyId } }, body,
-  }));
+  })));
 
 export const exportRatings = async (t: ThemeRef, audience: "public" | "internal") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/export", { params: at(t), body: { audience } }));

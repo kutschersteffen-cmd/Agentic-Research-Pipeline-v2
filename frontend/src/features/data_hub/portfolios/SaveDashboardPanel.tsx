@@ -5,6 +5,7 @@ import { detailOf } from "../../../lib/board";
 import { READY_MADE, dashboardsQuery, deleteDashboard, isReadyMade, opened, saveDashboard, type OpenDashboard } from "./dashboards";
 import { titleOf } from "./widgets";
 import { Icon } from "../../../components/Icon";
+import { failedLine, lastError } from "../../../lib/storing";
 
 /** Saves the open dashboard under a name. The name decides which saved dashboard it is: a new name makes a new one. */
 export function SaveDashboardPanel({ dashboard, onOpen, onClose }: { dashboard: OpenDashboard; onOpen: (dashboard: OpenDashboard) => void; onClose: () => void }) {
@@ -35,7 +36,7 @@ export function SaveDashboardPanel({ dashboard, onOpen, onClose }: { dashboard: 
     save.mutate();
   };
   const taken = isReadyMade(name.trim());
-  const failure = save.error ?? remove.error;
+  const failure = lastError(save, remove);
   return (
     <SidePanel title="Save dashboard" tab="Dashboard" onClose={onClose}>
       <form className="wg-edit" onSubmit={submit}>
@@ -49,7 +50,7 @@ export function SaveDashboardPanel({ dashboard, onOpen, onClose }: { dashboard: 
         {same && !save.isSuccess && <p className="muted">{`This replaces the saved dashboard "${same.name}".`}</p>}
         <button type="submit" className="wg-done" disabled={save.isPending || taken || !name.trim()} aria-busy={save.isPending}><Icon name="Save" />Save dashboard</button>
         {save.isSuccess && <p role="status">{`Saved as "${save.data.name}". You find it under My dashboards.`}</p>}
-        {failure && <p className="error-text" role="alert">{`That did not work. ${detailOf(failure)}`}</p>}
+        {failure && <p className="error-text" role="alert">{failedLine(failure, (e) => `That did not work. ${detailOf(e)}`)}</p>}
         {dashboard.id && !deleting && <button type="button" className="wg-button" onClick={() => setDeleting(true)}><Icon name="Remove" />Delete this dashboard</button>}
         {dashboard.id && deleting && (
           <>
