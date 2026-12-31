@@ -9,6 +9,7 @@
 .tl-rules { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; }
 .tl-rules legend { padding: 0; margin-bottom: 4px; color: var(--arp-ink2); font-size: 13px; }
 .tl-rules label { display: flex; align-items: center; gap: 8px; }
+.tl-rules input[type="radio"] { margin: 0; flex: none; }
 .tl-read { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .tl-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--arp-line); }
 .tl-numbers > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px 14px; border-left: 1px solid var(--arp-line); min-width: 0; }

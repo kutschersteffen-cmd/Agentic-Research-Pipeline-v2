@@ -58,4 +58,14 @@ describe("the tab Result", () => {
     await screen.findByText("Alpha");
     expect(screen.queryByText(/Part of the review/)).toBeNull();
   });
+
+  it("does not repeat the open assignments under the preliminary line, and says nothing of an unfinished run once it is done", async () => {
+    show(theme({}, { unclear: 2, points_open: 2 } as never));
+    await screen.findByText("Alpha");
+    expect(screen.queryByText(/still to decide/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Go to the run" })).toBeNull();
+    cleanup();
+    show(theme({ run_status: "running" }));
+    expect(await screen.findByRole("link", { name: "Go to the run" })).toBeTruthy();
+  });
 });
