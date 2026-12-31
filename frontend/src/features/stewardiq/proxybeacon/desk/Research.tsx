@@ -11,7 +11,7 @@ import { GapSearch } from "../GapSearch";
 import { policyKeys } from "../policies";
 import { factName, itemFacts, missingFacts, readBlind, reviewKeys, reviewsApi, writeBlind, type RatingIn } from "../reviews";
 import { SourceDocument } from "../SourceDocument";
-import { errorDetail, voteKeys, votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type TraceEntry } from "../votes";
+import { dateText, errorDetail, voteKeys, votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type TraceEntry } from "../votes";
 import { EarlierVersion, Unevaluated } from "./Evaluate";
 import { Committees } from "./Committees";
 import { FactTable, Sources } from "./Facts";
@@ -196,13 +196,14 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
             <span className="pd-quiet">Policy: <b>{viewed.name}</b></span>
           </span>
         </div>
+        {data.held && <p className="pd-quiet">{heldLine(data, canWrite && viewed.isHouse)}</p>}
         {!viewed.isHouse && <p className="pd-quiet">Switch to the house policy to decide.</p>}
         {failed && <p className="error-text" role="alert">{sentence(failed)}</p>}
         {viewed.isHouse && viewed.policy && !data.frozen_at && <EarlierVersion items={data.items} version={viewed.policy.version} meetingId={meetingId} canWrite={canWrite} />}
         {notJudged && <p className="error-text" role="alert">{viewed.name} could not be worked out: {sentence(errorDetail(notJudged))}</p>}
         {!notJudged && <Unevaluated open={data.items.filter((i) => !judgement(i)).length} all={data.items.length} meetingId={meetingId} canWrite={canWrite} />}
         <BallotTable
-          rated={`${rated} of ${data.items.length} rated. ARP sends no votes.`}
+          rated={`${rated} of ${data.items.length} rated. ARP sends no votes.`} held={data.held}
           items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind}
           canWrite={canWrite} decidable={viewed.isHouse} busy={busy}
           onDecide={decide}
@@ -221,6 +222,13 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
       )}
     </div>
   );
+}
+
+/** What a meeting that is over still asks: nothing, but a requested override that waits for a second person. */
+function heldLine(meeting: MeetingDetail, mayRate: boolean): string {
+  const overrides = meeting.items.filter((i) => i.recommendation?.status === "override_requested").length;
+  const waits = overrides === 0 ? "Nothing waits for you." : `${overrides} override${overrides === 1 ? " waits" : "s wait"} for a second person.`;
+  return `The meeting was on ${meeting.meeting_date ? dateText(meeting.meeting_date) : "an unknown day"}. ${waits}${mayRate ? " You can still record a rating." : ""}`;
 }
 
 /** `Decide` and `Override`: direction, what was wrong and the reason; the stored recommendation never changes. */

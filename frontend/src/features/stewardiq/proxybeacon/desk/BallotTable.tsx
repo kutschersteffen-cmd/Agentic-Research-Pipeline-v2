@@ -11,7 +11,7 @@ export type Judgement = { direction: string | null; trace: TraceEntry[]; pending
 
 type Props = {
   items: MeetingItem[]; judged: (item: MeetingItem) => Judgement | null; ratings: Record<string, VoteRating>; facts: MeetingFact[]; names: Map<string, string>;
-  rated: string; blind: boolean; canWrite: boolean; decidable: boolean; busy: string | null;
+  rated: string; held: boolean; blind: boolean; canWrite: boolean; decidable: boolean; busy: string | null;
   onDecide: (item: MeetingItem, judged: Judgement, blind: boolean) => void;
   onConfirm: (item: MeetingItem, direction: string) => void;
   onUndo: (item: MeetingItem) => void;
@@ -21,7 +21,8 @@ type Props = {
 type Show = "all" | "against" | "open";
 
 const WORD: Record<string, string> = { ...DIRECTION, refer: "Open" };
-const word = (d: string | null | undefined) => (d ? WORD[d] ?? d : "–");
+/** At a meeting that is over nothing is open any more: an item without a direction is "Not decided". */
+const word = (d: string | null | undefined, held = false) => (d ? (held && d === "refer" ? "Not decided" : WORD[d] ?? d) : "–");
 
 // What the engine says a value is, and the opposite of it. A check that fired found what the policy does not want, one that passed what it wants.
 const IS: Record<string, string> = { below: "less than", "at or below": "at most", above: "more than", within: "at most", "at or above": "at least" };
@@ -57,7 +58,7 @@ export function BallotTable(p: Props) {
       <div className="bt-bar">
       {!hideAll && (
         <div className="seg" role="group" aria-label="Items shown">
-          {([["all", "All", p.items.length], ["against", "Against", count("against")], ["open", "Open", count("open")]] as const).map(([id, label, n]) => (
+          {([["all", "All", p.items.length], ["against", "Against", count("against")], ["open", p.held ? "Not decided" : "Open", count("open")]] as const).map(([id, label, n]) => (
             <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label}{pending && id !== "all" ? "" : ` ${n}`}</button>
           ))}
         </div>
@@ -75,8 +76,8 @@ export function BallotTable(p: Props) {
   );
 }
 
-function Vote({ direction }: { direction: string | null | undefined }) {
-  return <span className="pd-vote" data-vote={direction ?? "none"}>{word(direction)}</span>;
+function Vote({ direction, held }: { direction: string | null | undefined; held: boolean }) {
+  return <span className="pd-vote" data-vote={held && direction === "refer" ? "undecided" : direction ?? "none"}>{word(direction, held)}</span>;
 }
 
 function Line({ item, open, onToggle, ...p }: Props & { item: MeetingItem; open: boolean; onToggle: () => void }) {
@@ -97,8 +98,8 @@ function Line({ item, open, onToggle, ...p }: Props & { item: MeetingItem; open:
         <td className="bt-name"><button type="button" className="pd-pick" aria-expanded={open} onClick={onToggle}>{words.slice(0, -1).join(" ")} <span>{words.at(-1)}<Icon name="Deeper" /></span></button><span className="bt-mgmt">Management: {word(item.management_recommendation)}</span></td>
         <td className="bt-why">{hidden ? <span className="pd-quiet">Shown after your rating</span> : !j ? <span className="pd-quiet">Not evaluated</span> : j.pending ? <span className="pd-quiet loading">Checking…</span> : <Why rows={rows} label={label} />}</td>
         <td data-l="Management">{word(item.management_recommendation)}</td>
-        <td data-l="Engine">{hidden || !j ? <span className="pd-quiet">–</span> : <Vote direction={engine} />}</td>
-        <td data-l="Your rating">{rating ? <Vote direction={rating.direction} /> : <span className="pd-quiet">–</span>}</td>
+        <td data-l="Engine">{hidden || !j ? <span className="pd-quiet">–</span> : <Vote direction={engine} held={p.held} />}</td>
+        <td data-l="Your rating">{rating ? <Vote direction={rating.direction} held={p.held} /> : <span className="pd-quiet">–</span>}</td>
         <td className="bt-do dk-do">
           {p.canWrite && j && (rating
             ? <button type="button" className="secondary" disabled={working} title="Remove my rating" onClick={() => p.onUndo(item)}>Undo</button>

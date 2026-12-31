@@ -32,7 +32,7 @@ const fact = (over: Partial<MeetingFact> = {}): MeetingFact => ({
 }) as MeetingFact;
 const MISSING = trace({ issue_id: "pay.quantum", outcome: "missing", reason: "ceo_pay_peer_percentile, tsr_gap_pct, severance_multiple, single_trigger, targets_disclosed is missing" });
 const MEETING = {
-  meeting_id: "M1", company_id: "TC1", company_uuid: null, company_name: "Test Corp", isin: null, meeting_date: "2025-05-14T00:00:00Z", meeting_type: "annual", frozen_at: null,
+  meeting_id: "M1", company_id: "TC1", company_uuid: null, company_name: "Test Corp", isin: null, meeting_date: "2025-05-14T00:00:00Z", held: false, meeting_type: "annual", frozen_at: null,
   record_date: null, cutoff_at: null, market_tz: null, ready_by: null, facts: [fact()],
   items: [
     item(1, "Elect Anna Berg", rec(1, { policy_direction: "against", trace: [trace({ outcome: "fired", reason: "attendance_pct 70 is below 75", fact_ids: ["F1"] })] }), { director_name: "Anna Berg" }),
@@ -282,6 +282,35 @@ describe("Research & Ballot", () => {
     expect([line(1), line(2)].map(Boolean)).toEqual([true, false]);
     click("Open 2");
     expect([line(1), line(2), line(3)].map(Boolean)).toEqual([false, true, true]);
+  });
+
+  it("says at a meeting that is over that nothing waits, and calls an open item not decided", async () => { // AC-23, AC-24, AC-25, AC-72
+    const over = { ...MEETING, held: true } as MeetingDetail;
+    mount({ sub: "research", search: OPEN, meeting: over });
+    await research();
+    expect(screen.getByText("The meeting was on 14 May 2025. Nothing waits for you. You can still record a rating.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Open \d/ })).toBeNull();
+    expect(said(2, "Engine")).toBe("Not decided");
+    expect(line(2).querySelector('[data-l="Engine"] .pd-vote')?.getAttribute("data-vote")).toBe("undecided");
+    expect(said(3, "Engine")).toBe("–");
+    click("Not decided 2");
+    expect([line(1), line(2), line(3)].map(Boolean)).toEqual([false, true, true]);
+    cleanup();
+    mount({ sub: "research", search: OPEN, meeting: over, as: VIEWER });
+    await research();
+    expect(screen.getByText("The meeting was on 14 May 2025. Nothing waits for you.")).toBeTruthy();
+    cleanup();
+    const asked = { ...over, items: [over.items[0], { ...over.items[1], recommendation: { ...over.items[1].recommendation!, status: "override_requested" } }, over.items[2]] } as MeetingDetail;
+    mount({ sub: "research", search: OPEN, meeting: asked });
+    await research();
+    expect(screen.getByText("The meeting was on 14 May 2025. 1 override waits for a second person. You can still record a rating.")).toBeTruthy();
+  });
+
+  it("keeps the filter Open and no line about the day at a meeting that is not over", async () => { // AC-27
+    mount({ sub: "research", search: OPEN });
+    await research();
+    expect(screen.getByRole("button", { name: "Open 2" })).toBeTruthy();
+    expect(screen.queryByText(/The meeting was on/)).toBeNull();
   });
 
   it("opens the newest meeting when none is named, and says when there is none", async () => {
