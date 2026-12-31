@@ -119,8 +119,9 @@ def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> 
 
 
 def asks_for_the_company(field: FieldDefinition) -> bool:
-    """Whether the number has to be the one of the whole company: the schema says so, or names no part."""
-    return field.whose == "company" or (field.whose is None and not PART.search(f"{field.name} {field.description}"))
+    """Whether the number has to be the one of the whole company: the schema says so, or names no part. A field of an object (a plant,
+    a project, an executive) without a word on it belongs to that object."""
+    return field.whose == "company" or (field.whose is None and not field.object_type and not PART.search(f"{field.name} {field.description}"))
 
 
 def check(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> Checked:

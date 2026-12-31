@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 READINGS = 3  # the first and at most two more
-_NOT_PROVEN = ("No quote given for", "The quote does not contain the number")  # what weighs more than anything around the number
+NO_QUOTE, NOT_PRINTED = "No quote given for", "The quote does not contain the number"  # these doubts weigh more than any other
 _DENIES = re.compile(r"\b(?:no|not(?! only)|none|never|neither|nor|without|cannot|exclud\w+|kein\w*|nicht|ohne)\b", re.IGNORECASE)
 AGAIN_CHARS = 400_000  # of evidence in one further call for many fields, about 100,000 tokens
 Read = Callable[[FieldDefinition, list[DocumentChunk]], Awaitable[tuple[ExtractionDraft, LLMUsage]]]
@@ -162,7 +162,7 @@ def _latest(draft: ExtractionDraft) -> str | float | bool | None:
 
 def _weight(doubts: list[str]) -> tuple[int, int]:
     """How much speaks against an answer. That its row has other words than the field does not count."""
-    return sum(d.startswith(_NOT_PROVEN) for d in doubts), sum(not d.startswith(UNNAMED) for d in doubts)
+    return sum(d.startswith((NO_QUOTE, NOT_PRINTED)) for d in doubts), sum(not d.startswith(UNNAMED) for d in doubts)
 
 
 def has_value(draft: ExtractionDraft) -> bool:
@@ -178,11 +178,11 @@ def doubts_about(field: FieldDefinition, draft: ExtractionDraft, evidence: list[
         cited = [c for c in ground_citations(pv.citations, documents_by_id, fuzzy_threshold, passages=passages) if c.grounded]
         quotes = [c.quote for c in cited]
         if not quotes:
-            yield f"No quote given for {pv.value} stands word for word in the evidence."
+            yield f"{NO_QUOTE} {pv.value} stands word for word in the evidence."
             continue
         if field.data_type in NUMBER_TYPES:
             if not any(prints(q, abs(float(pv.value))) for q in quotes):
-                yield f"The quote does not contain the number {pv.value}."
+                yield f"{NOT_PRINTED} {pv.value}."
             if pv.covers == "part" and asks_for_the_company(field):
                 yield f"By the answer itself {pv.value} covers a part of the company; the field asks for the whole company."
             yield from surrounding_doubts(field, float(pv.value), _year_names(pv), cited, documents_by_id, row=pv.row_text)

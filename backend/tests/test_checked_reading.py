@@ -114,7 +114,8 @@ async def test_a_row_in_other_words_alone_is_not_asked_again(around):  # AC-64
 
 @pytest.mark.parametrize(("schema", "covers", "doubted"), [
     ({}, "part", True), ({}, "company", False), ({}, "not stated", False), ({"whose": "company"}, "part", True), ({"whose": "either"}, "part", False),
-    ({"description": "Of one segment."}, "part", False)])
+    ({"description": "Of one segment."}, "part", False), ({"object_type": "plant"}, "part", False),
+    ({"object_type": "plant", "whose": "company"}, "part", True)])
 def test_an_answer_for_a_part_of_the_company_is_doubted(around, schema, covers, doubted):  # AC-66
     draft = NOW.model_copy(update={"values": [NOW.values[0].model_copy(update={"covers": covers})]})
     found = list(confirmed_reading.doubts_about(SCOPE1.model_copy(update=schema), draft, [END], {DOC.doc_id: DOC}, 0.92))
