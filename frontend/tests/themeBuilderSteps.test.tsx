@@ -1666,7 +1666,7 @@ describe("step 5, Results, how the list came about", () => {
   });
   it("counts the companies the filters left out, and names the settings (AC-48, AC-50, AC-53)", async () => {
     const out = [0, 1, 2, 3, 4].map((i) => stopped(`cut${i}`, "filters", "sector", "You did not choose its sector."));
-    const scope = { regions: [], sectors: ["Industrials"], industry_codes: [], without_code: true, search_words: false, passages: 12, reported_revenue: null, company_reading: true, link_types: true, links: null, source_id: "p1", check_anyway: [], read_again: false, profile: "Narrow", study: null };
+    const scope = { ...SETTINGS, sectors: ["Industrials"], search_words: false, source_id: "p1", check_anyway: [], read_again: false, profile: "Narrow", study: null };
     answers[`GET ${T}/stages`] = stages([...out, ...MIXED], { scope });
     answers["GET /api/theme-builder/profiles"] = [{ name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SETTINGS }, { name: "Narrow", built_in: false, saved_at: "", saved_by: "ana", settings: { ...SETTINGS, sectors: ["Industrials"], search_words: false } }];
     open("#/rdLab/results/t1/1");
