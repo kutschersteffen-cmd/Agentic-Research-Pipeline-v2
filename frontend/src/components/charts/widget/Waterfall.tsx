@@ -42,9 +42,14 @@ function Waterfall({ fall, say, title }: { fall: Fall; say: Say; title: string }
 }
 
 /** What a bar answers to: the focus, the tip and a name for a screen reader. */
-function Mark({ b, say, children }: { b: Bar; say: Say; children: ReactNode }) {
+function Mark({ b, say, hit: [x, y, width, height], children }: { b: Bar; say: Say; hit: [x: number, y: number, width: number, height: number]; children: ReactNode }) {
   const tip = tipOf(b, say);
-  return <g className="wf-bar" tabIndex={0} role="img" aria-label={tip.replaceAll("\n", ", ")} data-tip={tip}>{children}</g>;
+  return (
+    <g className="wf-bar" tabIndex={0} role="img" aria-label={tip.replaceAll("\n", ", ")}>
+      <rect className="wg-hit" x={x} y={y} width={width} height={height} data-tip={tip} />
+      {children}
+    </g>
+  );
 }
 
 function Columns({ list, marks, cut, say, title, width, left, slot }: Plan & { width: number; left: number; slot: number }) {
@@ -58,8 +63,7 @@ function Columns({ list, marks, cut, say, title, width, left, slot }: Plan & { w
         const top = y(Math.max(b.total ? zero : b.from, b.to)), end = y(Math.min(b.total ? zero : b.from, b.to));
         const below = !b.total && b.to < b.from && Math.max(end, top + MIN_BAR) + 22 <= base;
         return (
-          <Mark key={i} b={b} say={say}>
-            <rect className="wg-hit" x={left + slot * i} y={TOP - 20} width={slot} height={HEIGHT - TOP + 20} />
+          <Mark key={i} b={b} say={say} hit={[left + slot * i, TOP - 20, slot, HEIGHT - TOP + 20]}>
             {i < list.length - 1 && <line className="wf-join" x1={x(i) + bar} x2={x(i + 1)} y1={y(b.to)} y2={y(b.to)} />}
             <rect x={x(i)} y={top} width={bar} height={Math.max(MIN_BAR, end - top)} rx={2} fill={color(b)} pointerEvents="none" />
             {b.total && cut && <line className="wf-cut" x1={x(i) - 3} x2={x(i) + bar + 3} y1={base - 10} y2={base - 18} />}
@@ -83,8 +87,7 @@ function Rows({ list, marks, cut, say, title, width }: Plan & { width: number })
       {list.map((b, i) => {
         const a = x(Math.min(b.total ? zero : b.from, b.to)), z = x(Math.max(b.total ? zero : b.from, b.to));
         return (
-          <Mark key={i} b={b} say={say}>
-            <rect className="wg-hit" x={0} y={tops[i]} width={width} height={heights[i]} />
+          <Mark key={i} b={b} say={say} hit={[0, tops[i], width, heights[i]]}>
             {names[i].map((line, n) => <text key={n} className={b.total ? "wf-end" : undefined} x={0} y={tops[i] + heights[i] / 2 + (n - (names[i].length - 1) / 2) * 17 + 5}>{line}</text>)}
             <rect x={a} y={bar(i)} width={Math.max(MIN_BAR, z - a)} height={BAR} rx={2} fill={color(b)} pointerEvents="none" />
             {b.total && cut && <line className="wf-cut" x1={name + 9} x2={name + 15} y1={bar(i) + BAR} y2={bar(i)} />}

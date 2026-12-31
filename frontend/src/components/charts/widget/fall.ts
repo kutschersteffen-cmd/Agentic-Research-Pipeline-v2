@@ -2,7 +2,8 @@ import { ticks } from "./text";
 
 /** The numbers of a waterfall chart and the words for them. The drawing is in `Waterfall.tsx`. */
 export type Fall = { start: [name: string, level: number]; steps: [name: string, change: number][]; end: [name: string, level: number] };
-export type Bar = { name: string; from: number; to: number; total: boolean };
+/** `change` is the step as it was given; a total has none. */
+export type Bar = { name: string; from: number; to: number; total: boolean; change?: number };
 /** Writes a number that is not negative, without a sign: `1,240`. */
 export type Say = (value: number) => string;
 
@@ -12,7 +13,7 @@ export function bars({ start, steps, end }: Fall): Bar[] {
   let at = start[1];
   return [
     { name: start[0], from: 0, to: at, total: true },
-    ...steps.map(([name, by]) => ({ name, from: at, to: (at = clean(at + by)), total: false })),
+    ...steps.map(([name, by]) => ({ name, from: at, to: (at = clean(at + by)), total: false, change: by })),
     { name: end[0], from: 0, to: end[1], total: true },
   ];
 }
@@ -42,7 +43,7 @@ export const tableOf = (list: Bar[], say: Say) =>
 /** The numbers as they are stored. */
 export function csvOf(list: Bar[]): string {
   const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  return ["Step,Change,Level", ...list.map((b) => [b.name, b.total ? "" : String(clean(b.to - b.from)), String(b.to)].map(cell).join(","))].join("\n");
+  return ["Step,Change,Level", ...list.map((b) => [b.name, b.total ? "" : String(b.change), String(b.to)].map(cell).join(","))].join("\n");
 }
 
 /** `Effect on value` becomes `effect-on-value`. */

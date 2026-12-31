@@ -11,7 +11,7 @@ afterEach(cleanup);
 const say = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 0 });
 const COPPER: Fall = { start: ["2024", 100], steps: [["Copper", -20], ["Price", 5]], end: ["2025", 85] };
 const draw = (fall: Fall, title = "What moved it") => render(<WaterfallWidget title={title} fall={fall} say={say} />);
-const tipOf = (name: string) => screen.getByRole("img", { name: new RegExp(`^${name}`) }).getAttribute("data-tip");
+const tipOf = (name: string) => screen.getByRole("img", { name: new RegExp(`^${name}`) }).querySelector("[data-tip]")?.getAttribute("data-tip");
 
 describe("Waterfall", () => {
   it("writes start, steps and end with signs (AC-13)", () => {
@@ -25,6 +25,12 @@ describe("Waterfall", () => {
     expect(tipOf("Copper")).toBe("Copper\n−20\nfrom 100 to 80");
     expect(screen.getByRole("img", { name: "Copper, −20, from 100 to 80" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "2024, 100" }).getAttribute("tabindex")).toBe("0");
+  });
+
+  it("shows the tip when a bar gets the keyboard focus (AC-14)", () => {
+    draw(COPPER);
+    fireEvent.focus(screen.getByRole("img", { name: "Copper, −20, from 100 to 80" }));
+    expect(document.querySelector(".wg-tip")?.textContent).toBe("Copper\n−20\nfrom 100 to 80");
   });
 
   it("starts at zero when the levels are far apart (AC-15)", () => {
