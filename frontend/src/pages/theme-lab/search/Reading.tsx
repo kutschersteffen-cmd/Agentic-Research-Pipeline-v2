@@ -53,7 +53,7 @@ export function Reading({ list, scope, disabled, calls, lastRun, onChange }: Pro
         <Switch label="Read revenue share, risks and opportunities" on={scope.company_reading} disabled={disabled} onChange={(company_reading) => onChange({ company_reading })} />
       </Row>
       <p className="tl-line">
-        {calls !== null ? `${callsText(calls)}.` : "Choose an index to see the model calls."}
+        {calls !== null ? `${callsText(calls)}.` : "Counting the model calls …"}
         {lastRun && lastRun.search === list.search && lastRun.read > 0 ? ` Last run: the model read ${lastRun.read.toLocaleString("en-US")} ${lastRun.read === 1 ? "report" : "reports"}.` : ""}
       </p>
     </div>

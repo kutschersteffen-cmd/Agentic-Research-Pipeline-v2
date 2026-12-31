@@ -344,6 +344,136 @@ describe("the dots of a search", () => {
     expect(screen.getByText("One dot is one company.")).toBeTruthy();
     rerender(<FunnelStrip companies={5000} goOn={2500} width={280} />);
     expect(container.querySelectorAll("circle").length).toBeLessThanOrEqual(2000);
-    expect(screen.getByText("One dot stands for 3 companies.")).toBeTruthy();
+    expect(screen.getByText("One dot is 3 companies.")).toBeTruthy();
+  });
+});
+
+describe("what is not known yet", () => {
+  /** an answer that comes when the test lets it */
+  const held = (answer: (body: never) => unknown) => { let go = () => undefined as void; const gate = new Promise<void>((done) => { go = done; }); return { answer: async (body: never) => { await gate; return answer(body); }, go: () => go() }; };
+
+  it("marks the search just chosen while it is being saved, not the one before", async () => {
+    const put = held((body) => { serve(body); return listFor(body); });
+    answers[`PUT ${T}/companies`] = put.answer;
+    open();
+    fireEvent.click((await column("Wide search")).getByRole("button", { name: "Choose this search" }));
+    expect((await column("Wide search")).getByText("Chosen")).toBeTruthy();
+    expect((await column("Narrow search")).queryByText("Chosen")).toBeNull();
+    put.go();
+    await waitFor(() => expect(current.search_words).toBe(false));
+    expect((await column("Wide search")).getByText("Chosen")).toBeTruthy();
+  });
+  it("says that it counts, not 0, until the numbers are there", async () => {
+    serve({ ...SCOPE, search_chosen: true });
+    const [cov, plan] = [held(() => [cover("A", 2)]), held(() => planFor(listFor(current)))];
+    answers[`GET ${T}/companies/coverage`] = cov.answer; answers[`GET ${T}/run-plan`] = plan.answer;
+    open();
+    const narrow = (await column("Narrow search"));
+    expect(narrow.getByText("Counting the reports …")).toBeTruthy(); expect(narrow.getByText("Counting the model calls …")).toBeTruthy();
+    expect(narrow.queryByText("0 have a report")).toBeNull();
+    cov.go(); plan.go();
+    expect(await narrow.findByText("1 has a report")).toBeTruthy(); expect(await narrow.findByText("Up to 36 model calls.")).toBeTruthy();
+  });
+  it("starts no run while a change made in the window is being saved", async () => {
+    serve({ ...SCOPE, search_chosen: true });
+    const put = held((body) => { serve(body); return listFor(body); });
+    answers[`PUT ${T}/companies`] = put.answer;
+    open();
+    const box = await openDialog();
+    fireEvent.click(await box.findByRole("switch", { name: "Read the type of link" }));
+    const start = () => screen.getByRole("button", { name: "Start" }) as HTMLButtonElement;
+    await waitFor(() => expect(start().disabled).toBe(true));
+    put.go();
+    await waitFor(() => expect(start().disabled).toBe(false));
+  });
+  it("does not take a limit it cannot read for no limit", async () => {
+    serve({ ...SCOPE, search_chosen: true });
+    open();
+    const start = await openDialog();
+    const field = await start.findByLabelText("Cost limit in USD") as HTMLInputElement;
+    Object.defineProperty(field, "validity", { value: { badInput: true }, configurable: true });
+    fireEvent.input(field, { target: { value: "" } }); // what a browser gives for "1e"
+    expect(screen.getByText("The limit must be above 0.")).toBeTruthy();
+    expect(isOff(start.getByRole("button", { name: "Start" }))).toBe(true);
+  });
+  it("draws the reports of stage 3 as wide as their share, and colours the ones the last run read", async () => {
+    serve({ ...SCOPE, search_chosen: true });
+    open();
+    const narrow = await screen.findByRole("article", { name: "Narrow search" });
+    await waitFor(() => expect(narrow.querySelectorAll(".tl-strip")).toHaveLength(2));
+    const stage3 = () => narrow.querySelectorAll(".tl-strip")[1];
+    expect([stage3().querySelectorAll("circle").length, stage3().querySelectorAll(".on").length]).toEqual([3, 3]);
+    expect(within(narrow).getByText("How many of them go on is known after a run.")).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}/runs`] = [{ run_id: "r1", companies: 6, cost_limit_usd: null, cost_usd: 1, models: "normal", read: 1, schema_version: 1, search: "narrow", started_at: "2026-12-30T10:00:00Z", started_by: "Ana", state: "finished" }];
+    open();
+    const again = await screen.findByRole("article", { name: "Narrow search" });
+    await waitFor(() => expect(again.querySelectorAll(".tl-strip")[1]?.querySelectorAll(".on")).toHaveLength(1));
+  });
+});
+
+describe("what a click saves", () => {
+  const chosen = (over: Partial<Scope> = {}) => serve({ ...SCOPE, search_chosen: true, ...over });
+  const withCodes = () => { const list = () => listFor(current, { industry_codes: CODES, no_code: 1 }); answers[`GET ${T}/companies`] = list; answers[`PUT ${T}/companies`] = (body: Scope) => { current = body; return list(); }; };
+
+  it("takes every requirement back when a wide search is chosen", async () => {
+    chosen({ must_match: ["segments"], industry_codes: ["27"], without_code: false });
+    open();
+    fireEvent.click((await column("Wide search")).getByRole("button", { name: "Choose this search" }));
+    expect(await lastPut()).toMatchObject({ must_match: [], industry_codes: [], without_code: true, can_find: ["words", "meaning", "segments", "chain"] });
+  });
+  it("keeps the chosen industries when Include becomes Require, never saves none, and turns No code off", async () => {
+    chosen({ search_words: false, can_find: ["words", "code"], industry_codes: ["27"] }); withCodes();
+    open();
+    const industry = within(await screen.findByRole("group", { name: "Industries" }));
+    fireEvent.click(industry.getByRole("button", { name: /^27/ }));
+    expect(puts()).toEqual([]);
+    fireEvent.click(within(screen.getByRole("group", { name: "Industry" })).getByRole("button", { name: "Require" }));
+    expect(await lastPut()).toMatchObject({ industry_codes: ["27"], can_find: ["words"] });
+    fireEvent.click(await screen.findByRole("button", { name: "No code 1" }));
+    await waitFor(() => expect(puts().at(-1)!.without_code).toBe(false));
+  });
+  it("goes from the whole report back to passages, and saves nothing for the default of the reported revenue", async () => {
+    chosen({ whole_report: true, reported_revenue: false });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "12 passages" }));
+    expect(await lastPut()).toMatchObject({ passages: 12, whole_report: false });
+    fireEvent.click(await screen.findByRole("switch", { name: "Reported revenue decides" }));
+    await waitFor(() => expect(puts().at(-1)!.reported_revenue).toBeNull());
+  });
+  it("counts the calls of the chosen reports, names the whole report, and cannot start with none", async () => {
+    chosen({ whole_report: true });
+    answers[`GET ${T}/run-plan`] = () => planFor(listFor(current), { scopes: { to_read: IDS, all: IDS, failed: ["A"] } });
+    open();
+    let start = await openDialog();
+    expect(start.getByText("Narrow search, the whole report, Standard models, schema version 1")).toBeTruthy();
+    fireEvent.click(start.getByRole("radio", { name: "Failed last time 1" }));
+    expect(start.getByText("Up to 6 model calls")).toBeTruthy();
+    cleanup();
+    chosen();
+    open();
+    start = await openDialog();
+    fireEvent.click(start.getByRole("radio", { name: "Failed last time 0" }));
+    expect(isOff(start.getByRole("button", { name: "Start" }))).toBe(true);
+  });
+  it("locks the search while the ratings wait for approval", async () => {
+    chosen();
+    answers[`GET ${T}`] = approved({ ratings: { ...approved().ratings, state: "in_review" } });
+    open();
+    expect(await screen.findByText("The ratings wait for approval. A new run can start after that.")).toBeTruthy();
+    expect(isOff(await startButton())).toBe(true);
+  });
+  it("names the last run only under the search it was made with, and a company with values and a report only once", async () => {
+    chosen();
+    const last = { run_id: "r1", companies: 6, cost_limit_usd: null, cost_usd: 1, models: "normal", read: 2, schema_version: 1, search: "wide", started_at: "2026-12-30T10:00:00Z", started_by: "Ana", state: "finished" };
+    answers[`GET ${T}/runs`] = [last];
+    answers[`GET ${T}/companies/coverage`] = [cover("A", 2, { values: 3 }), cover("E", 0, { values: 3 })];
+    open();
+    expect(await (await column("Narrow search")).findByText("1 only in the Company Ledger")).toBeTruthy();
+    expect(screen.queryByText(/Last run: the model read/)).toBeNull();
+    cleanup();
+    answers[`GET ${T}/runs`] = [{ ...last, search: "narrow" }];
+    open();
+    expect(await screen.findByText(/Last run: the model read 2 reports\./)).toBeTruthy();
   });
 });

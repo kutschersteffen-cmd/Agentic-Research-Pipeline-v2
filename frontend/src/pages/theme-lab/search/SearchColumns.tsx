@@ -11,7 +11,7 @@ import type { Search } from "./ways";
 const WIDTH = 280;
 
 type Props = {
-  list: ThemeCompanies; scope: ScopeNow; numbers: Numbers; plan: RunPlan | undefined; lastRun: RunSummary | undefined;
+  list: ThemeCompanies; scope: ScopeNow; numbers: Numbers; /** false until the reports have been counted: `numbers` then only knows the companies */ counted: boolean; plan: RunPlan | undefined; lastRun: RunSummary | undefined;
   disabled: boolean; noSearchWord: number | null; movedTo: Search | null;
   onChoose: (search: Search) => void; onChange: (patch: ScopeChange) => void; onWords: () => void;
 };
@@ -28,7 +28,7 @@ function reportLines(n: Numbers): string[] {
 }
 
 /** Choose one of three searches: each column tells what the search does and shows the five stages with their dots. The chosen one holds the settings of stages 3 and 4. */
-export function SearchColumns({ list, scope, numbers, plan, lastRun, disabled, noSearchWord, movedTo, onChoose, onChange, onWords }: Props) {
+export function SearchColumns({ list, scope, numbers, counted, plan, lastRun, disabled, noSearchWord, movedTo, onChoose, onChange, onWords }: Props) {
   const chosen: Search | null = scope.search_chosen ? list.search : null;
   const lastOfThis = lastRun && lastRun.search && lastRun.search === chosen ? lastRun : undefined;
   return (
@@ -56,15 +56,17 @@ export function SearchColumns({ list, scope, numbers, plan, lastRun, disabled, n
                   {k === 0 && (
                     <>
                       <p className="tl-num">{companiesText(numbers.companies)}</p>
-                      <FunnelStrip companies={numbers.companies} goOn={withReport} width={WIDTH} />
+                      {counted && <FunnelStrip companies={numbers.companies} goOn={withReport} width={WIDTH} />}
                     </>
                   )}
                   {k === 1 && (
-                    <>{reportLines(numbers).map((line) => <p key={line}>{line}</p>)}</>
+                    <>{(counted ? reportLines(numbers) : ["Counting the reports …"]).map((line) => <p key={line}>{line}</p>)}</>
                   )}
                   {k === 2 && (
                     <Fragment>
                       <p className="muted">{text.preselection}</p>
+                      {counted && <FunnelStrip companies={numbers.report} goOn={Math.min(numbers.report, lastOfThis && mine ? lastOfThis.read : numbers.report)} total={numbers.companies} width={WIDTH} />}
+                      {search !== "every" && !(lastOfThis && mine) && <p className="muted">How many of them go on is known after a run.</p>}
                       {mine
                         ? <Preselection list={list} scope={scope} disabled={disabled} noSearchWord={noSearchWord} onChange={onChange} onWords={onWords} />
                         : <p className="muted">{search === "narrow" ? "A company needs: search words." : search === "wide" ? "One hit is enough: search words, similar meaning, reported segments, supply chain." : "The model reads every report."}</p>}

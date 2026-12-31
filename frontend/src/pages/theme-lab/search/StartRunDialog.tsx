@@ -26,9 +26,11 @@ const firstChoice = (scope: ScopeNow, plan: RunPlan): Choice =>
 export function StartRunDialog({ list, scope, plan, ratings, disabled, pending, error, onChange, onStart, onApply, onClose }: Props) {
   const [choice, setChoice] = useState<Choice>(() => firstChoice(scope, plan));
   const [limit, setLimit] = useState(() => (plan.cost_limit_usd == null ? "" : String(plan.cost_limit_usd)));
+  /** the field holds something that is no number ("1e"): the browser then gives an empty value, which must not count as "No limit" */
+  const [unreadable, setUnreadable] = useState(false);
   const ids = plan.scopes[choice];
   const typed = limit.trim() === "" ? null : Number(limit);
-  const limitOk = typed === null || (Number.isFinite(typed) && typed > 0);
+  const limitOk = typed === null ? !unreadable : (Number.isFinite(typed) && typed > 0);
   const applying = plan.scopes.to_read.length === 0 && list.filters_changed;
   const calls = plan.calls_per_company * ids.length;
   const cost = plan.cost_per_company_usd == null ? null : plan.cost_per_company_usd * ids.length;
@@ -77,8 +79,8 @@ export function StartRunDialog({ list, scope, plan, ratings, disabled, pending, 
         <p>Expected cost: {cost == null ? "Not known yet. No run like this one has finished." : `about ${cost.toFixed(2)} USD`}</p>
         <label className="tb-field tl-limit">
           <span>Cost limit in USD</span>
-          <input type="number" aria-label="Cost limit in USD" inputMode="decimal" min="0" step="any" value={limit} disabled={disabled} aria-invalid={!limitOk} onChange={(e) => setLimit(e.target.value)} />
-          <small className={limitOk ? "muted" : "tl-warn"}>{typed === null ? "No limit" : limitOk ? `The run stops when the finished companies cost ${typed} USD.` : "The limit must be above 0."}</small>
+          <input type="number" aria-label="Cost limit in USD" inputMode="decimal" min="0" step="any" value={limit} disabled={disabled} aria-invalid={!limitOk} onInput={(e) => setUnreadable(e.currentTarget.validity.badInput)} onChange={(e) => setLimit(e.target.value)} />
+          <small className={limitOk ? "muted" : "tl-warn"}>{typed === null && limitOk ? "No limit" : limitOk ? `The run stops when the finished companies cost ${typed} USD.` : "The limit must be above 0."}</small>
         </label>
         {ids.length === 0 && !applying && <small className="muted">{count(0, "company", "companies")} to read in this choice.</small>}
         <Failure of={error} />
