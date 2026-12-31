@@ -553,6 +553,17 @@ describe("the Exclusions view", () => {
     expect(excluded()).toEqual([["Alpha Power", "Coal revenue above 5%, ESG score below 4"], ["Beta Steel", "Norms violation"]]);
   });
 
+  it("is no company that a rule takes out, but its weight counts (AC-64)", async () => {
+    await exclusions();
+    choose("Rule set", "No rules");
+    choose("Exclude by", "company");
+    choose("Value", "00000000-0000-0000-0000-000000000002");
+    press("Add rule");
+    choose("Value", "cash");
+    press("Add rule");
+    expect(screen.getByRole("heading", { name: "1 company out, 37.50% of the portfolio" })).toBeTruthy();
+  });
+
   it("shows what a rule does to the figures, beside an unchanged second portfolio (AC-59, AC-90)", async () => {
     await exclusions("P1", "P2");
     choose("Rule set", "No rules");
@@ -610,6 +621,14 @@ describe("the Exclusions view", () => {
     unmount();
     await exclusions();
     expect(excluded()[0]).toEqual(["Alpha Power", "Coal revenue above 5%, ESG score below 4, Alpha Power"]);
+  });
+});
+
+describe("the cash row (ten-small-ux-findings)", () => {
+  it("can be opened and taken out in the simulation (AC-67)", async () => {
+    show("P1", "holdings");
+    fireEvent.click(await screen.findByRole("button", { name: "Cash, funds and derivatives" }));
+    expect(panel().getByRole("button", { name: "Exclude in simulation" })).toBeTruthy();
   });
 });
 

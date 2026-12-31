@@ -1,7 +1,7 @@
 // The Holdings view: which companies of one portfolio, or of two, it lists and in which order (spec portfolios-workspace).
 import type { WidgetChartType } from "../../../components/charts/widget/figure";
 import { isCompany, type Measure } from "./figures";
-import { isHeld, type WidgetRow } from "./widgets";
+import type { WidgetRow } from "./widgets";
 
 export type HeldIn = "either" | "both" | "first" | "second";
 type Order = { id: string; label: string; first: (row: WidgetRow) => number | null; /** The smallest first. */ upwards?: boolean };
@@ -47,7 +47,7 @@ export function ordersFor(names: string[]): Order[] {
   ];
 }
 
-const holds = (row: WidgetRow, side: number) => row.sides[side] !== undefined && isHeld(row.sides[side]);
+const holds = (row: WidgetRow, side: number) => row.held[side] === true;
 
 /** The rows that are companies: the cash row is not a holding. */
 export const companiesIn = (rows: WidgetRow[]): WidgetRow[] => rows.filter((row) => isCompany(row.positions[0]));

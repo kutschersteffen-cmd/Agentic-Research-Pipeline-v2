@@ -9,7 +9,7 @@ export type PortfolioWidget = S["PortfolioWidget"];
 /** A portfolio on the page: the chosen one, or the one it is compared with. */
 export type Side = { name: string; positions: Position[]; /** The palette colour, when it is not the usual one of its place. */ color?: number };
 /** A row over one or two portfolios. `sides` has its figures in each of them, the chosen one first. */
-export type WidgetRow = GroupRow & { sides: GroupRow["figures"][]; /** `of` in each of the portfolios. */ ofs?: GroupRow["of"][] };
+export type WidgetRow = GroupRow & { sides: GroupRow["figures"][]; /** Whether each portfolio has this row: the cash row counts no holding, so `holdings` cannot tell. */ held: boolean[]; /** `of` in each of the portfolios. */ ofs?: GroupRow["of"][] };
 /** The company of a row as other areas know it, by its registry id, else by its universe id; cash and unknown securities have none. */
 export const companyOf = ({ positions: [p] }: WidgetRow): string | undefined => p.company_id ?? p.universe_keys[0];
 /** Opens what stands behind a row: the holdings of a group, or a company. */
@@ -141,14 +141,11 @@ const MOST_SPLIT_ROWS = 12;
 
 const NOT_HELD: GroupRow["figures"] = { weight: 0, market_value: 0, financed_emissions: 0, holdings: 0, per_eur_m: null, esg: null, waci: null };
 
-/** Whether the portfolio has this row. The cash row counts no holding, so `holdings` cannot tell. */
-export const isHeld = (figures: GroupRow["figures"]): boolean => figures !== NOT_HELD;
-
 /** Every row that one of the portfolios has. */
 export function joinedRows(sides: Side[], group: Group): WidgetRow[] {
   const bySide = sides.map((side) => new Map(groupRows(side.positions, group).map((row) => [row.key, row])));
   const all = new Map([...bySide].reverse().flatMap((rows) => [...rows]));
-  const rows = [...all].map(([key, row]) => ({ ...row, sides: bySide.map((own) => own.get(key)?.figures ?? NOT_HELD), ofs: bySide.map((own) => own.get(key)?.of) }));
+  const rows = [...all].map(([key, row]) => ({ ...row, sides: bySide.map((own) => own.get(key)?.figures ?? NOT_HELD), held: bySide.map((own) => own.has(key)), ofs: bySide.map((own) => own.get(key)?.of) }));
   return group === "transition_grade" ? rows.sort((a, b) => a.key.localeCompare(b.key)) : rows;
 }
 
