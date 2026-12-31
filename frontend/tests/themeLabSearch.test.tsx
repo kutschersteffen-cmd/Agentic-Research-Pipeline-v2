@@ -104,6 +104,23 @@ describe("after a change", () => {
     await waitFor(() => expect(isOff(screen.getByRole("button", { name: "Start run" }))).toBe(false));
     for (const unchanged of [`GET ${T}/companies`, `GET ${T}/companies/coverage`, `GET ${T}/runs`, `GET ${T}/ratings`, "GET /api/theme-builder/profiles", "GET /api/theme-builder/studies"]) expect(reads).not.toContain(unchanged);
   });
+  it("keeps the saved setting when an older read of the list comes back after the save", async () => {
+    open();
+    const narrow = await column("Narrow search");
+    await waitFor(() => expect(isOff(narrow.getAllByRole("button", { name: "Choose this search" })[0])).toBe(false));
+    const old = listFor(current);
+    let late: () => void = () => undefined;
+    answers[`GET ${T}/companies`] = () => new Promise((done) => { late = () => done(old); });
+    reads = [];
+    fireEvent.focus(window); // a click into the window reads the page again, and the same click chooses a search
+    await waitFor(() => expect(reads).toContain(`GET ${T}/companies`));
+    fireEvent.click(narrow.getByRole("button", { name: "Choose this search" }));
+    await lastPut();
+    await waitFor(() => expect(isOff(screen.getByRole("button", { name: "Start run" }))).toBe(false));
+    late();
+    await new Promise((done) => { setTimeout(done, 50); });
+    expect(isOff(screen.getByRole("button", { name: "Start run" }))).toBe(false);
+  });
 });
 
 describe("the three searches", () => {

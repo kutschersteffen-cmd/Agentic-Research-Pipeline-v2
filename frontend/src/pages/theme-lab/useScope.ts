@@ -19,6 +19,7 @@ export function useScope(theme: ThemeState, onSaved?: () => void) {
   // only when the index changes. Runs, ratings, studies and profiles stay as they are.
   const choose = useThemeEdit(async (patch: ScopeChange) => {
     const next = await chooseCompanies(ref, { ...qc.getQueryData<ThemeCompanies>(key)!.scope, ...patch });
+    await qc.cancelQueries({ queryKey: key }); // a read that began before the save would put the old settings back
     qc.setQueryData(key, next);
     return next;
   }, (_, patch) => ["state", "run-plan", ...("source_id" in patch ? ["coverage"] : [])], () => {
