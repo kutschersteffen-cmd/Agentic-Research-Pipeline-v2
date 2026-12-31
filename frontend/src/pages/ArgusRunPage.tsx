@@ -100,12 +100,9 @@ function olderYear(f: ExtractedField, fields: ExtractedField[]): string | null {
 function ValueDetails({ field, onClose, folded }: { field: ExtractedField; onClose: () => void; /** The stored attributes go below the source, in a fold. */ folded?: boolean }) {
   const source = useMemo(() => citationSource(field.citations[0]), [field]);
   const stored = (
-    <>
-      <dl className="run-value-facts">
-        {storedLines(field).map(([k, v, hover]) => <div key={k}><dt>{k}</dt><dd title={hover}>{v}</dd></div>)}
-      </dl>
-      {ruleNotes(field).map((note) => <p key={note} className="muted">Note: {note}</p>)}
-    </>
+    <dl className="run-value-facts">
+      {storedLines(field).map(([k, v, hover]) => <div key={k}><dt>{k}</dt><dd title={hover}>{v}</dd></div>)}
+    </dl>
   );
   const cited = source ? <SourcePanel source={source} onClose={onClose} inPanel /> : <p className="muted">No source document is cited for this value.</p>;
   const known = hasValue(field) || EXCLUDED_LABEL[field.not_found_reason ?? ""] || field.value_state === "zero" || field.value_state === "not_applicable";
@@ -121,7 +118,9 @@ function ValueDetails({ field, onClose, folded }: { field: ExtractedField; onClo
   );
   return (
     <div className={folded ? "run-value" : "run-value run-value-ev"}>
-      {folded ? cited : <>{head}{cited}</>}
+      {!folded && head}
+      {ruleNotes(field).map((note) => <p key={note} className="muted">Note: {note}</p>)}
+      {cited}
       <Fold title="Details for checking">{stored}</Fold>
     </div>
   );

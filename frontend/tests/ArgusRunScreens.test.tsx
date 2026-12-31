@@ -268,6 +268,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     const tab = await screen.findByRole("tabpanel", { name: "Value" });
     expect(within(tab).getAllByText(/^Note:/).map((e) => e.textContent)).toEqual(["Note: A is not larger than B."]);
+    expect(within(tab).getByText(/^Note:/).closest("details")).toBeNull(); // readable as soon as the panel opens (AC-59b)
     expect(within(tab).getByText("Checks failed").nextSibling?.textContent).toBe("Too high.");
     expect(within(tab).getByTitle("Too high.")).toBeTruthy(); // the check's stored detail, on hover
   });
