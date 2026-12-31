@@ -26677,6 +26677,10 @@
       "title": "Adjudicator Model",
       "type": "string"
      },
+     "fields_per_call": {
+      "title": "Fields Per Call",
+      "type": "integer"
+     },
      "model": {
       "title": "Model",
       "type": "string"
@@ -26694,10 +26698,24 @@
       "title": "Parser",
       "type": "string"
      },
+     "quote_match": {
+      "title": "Quote Match",
+      "type": "number"
+     },
+     "read_together": {
+      "enum": [
+       "groups",
+       "all",
+       "single"
+      ],
+      "title": "Read Together",
+      "type": "string"
+     },
      "reading": {
       "enum": [
        "passages",
-       "pages"
+       "pages",
+       "checked"
       ],
       "title": "Reading",
       "type": "string"
@@ -26724,8 +26742,27 @@
       "title": "Search",
       "type": "string"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
+     "tagged_first": {
+      "title": "Tagged First",
+      "type": "boolean"
+     },
      "verifier_model": {
       "title": "Verifier Model",
+      "type": "string"
+     },
+     "vision_model": {
+      "title": "Vision Model",
       "type": "string"
      }
     },
@@ -26738,7 +26775,13 @@
      "verifier_model",
      "adjudicator_model",
      "reading",
-     "pages_per_field"
+     "pages_per_field",
+     "read_together",
+     "fields_per_call",
+     "second_model",
+     "quote_match",
+     "tagged_first",
+     "vision_model"
     ],
     "title": "AppSettings",
     "type": "object"
@@ -26842,6 +26885,19 @@
       ],
       "title": "Cost Limit Usd"
      },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
+     },
      "mode": {
       "anyOf": [
        {
@@ -26927,12 +26983,42 @@
       ],
       "title": "Passages Per Field"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
+     },
      "reading": {
       "anyOf": [
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -26987,6 +27073,17 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "anyOf": [
        {
@@ -27000,6 +27097,17 @@
       ],
       "title": "Send Below Score"
      },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
+     },
      "verifier_model": {
       "anyOf": [
        {
@@ -27012,6 +27120,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "title": "ProfileOverrides",
@@ -27042,6 +27163,19 @@
       "exclusiveMinimum": 0.0,
       "title": "Cost Limit Usd",
       "type": "number"
+     },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
      },
      "mode": {
       "enum": [
@@ -27107,12 +27241,42 @@
       "title": "Passages Per Field",
       "type": "integer"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
+     },
      "reading": {
       "anyOf": [
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -27167,11 +27331,33 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "maximum": 1.0,
       "minimum": 0.0,
       "title": "Send Below Score",
       "type": "number"
+     },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
      },
      "verifier_model": {
       "anyOf": [
@@ -27185,6 +27371,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "required": [
@@ -40197,6 +40396,19 @@
       ],
       "title": "Cost Limit Usd"
      },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
+     },
      "mode": {
       "anyOf": [
        {
@@ -40282,12 +40494,42 @@
       ],
       "title": "Passages Per Field"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
+     },
      "reading": {
       "anyOf": [
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -40342,6 +40584,17 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "anyOf": [
        {
@@ -40355,6 +40608,17 @@
       ],
       "title": "Send Below Score"
      },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
+     },
      "verifier_model": {
       "anyOf": [
        {
@@ -40367,6 +40631,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "title": "ProjectSettings",
@@ -69463,6 +69740,35 @@
       ],
       "title": "Adjudicator Model"
      },
+     "checked_fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked Fields Per Call"
+     },
+     "checked_read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked Read Together"
+     },
      "confidence_review_threshold": {
       "anyOf": [
        {
@@ -69535,7 +69841,8 @@
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -69706,6 +70013,17 @@
        }
       ],
       "title": "Rerank Model"
+     },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
      },
      "tree_summary_model": {
       "anyOf": [

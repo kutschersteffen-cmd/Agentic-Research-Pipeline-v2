@@ -26107,6 +26107,8 @@ export interface components {
         AppSettings: {
             /** Adjudicator Model */
             adjudicator_model: string;
+            /** Fields Per Call */
+            fields_per_call: number;
             /** Model */
             model: string;
             /** Pages Per Field */
@@ -26116,11 +26118,18 @@ export interface components {
              * @enum {string}
              */
             parser: "docling" | "hybrid" | "text";
+            /** Quote Match */
+            quote_match: number;
+            /**
+             * Read Together
+             * @enum {string}
+             */
+            read_together: "groups" | "all" | "single";
             /**
              * Reading
              * @enum {string}
              */
-            reading: "passages" | "pages";
+            reading: "passages" | "pages" | "checked";
             /** Rerank Candidates */
             rerank_candidates: number;
             /**
@@ -26133,8 +26142,14 @@ export interface components {
              * @enum {string}
              */
             search: "words" | "words_and_meaning";
+            /** Second Model */
+            second_model: boolean | null;
+            /** Tagged First */
+            tagged_first: boolean;
             /** Verifier Model */
             verifier_model: string;
+            /** Vision Model */
+            vision_model: string;
         };
         /** Profile */
         Profile: {
@@ -26169,6 +26184,8 @@ export interface components {
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Fields Per Call */
+            fields_per_call?: number | null;
             /** Mode */
             mode?: ("cheap" | "normal" | "max") | null;
             /** Model */
@@ -26181,18 +26198,28 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Quote Match */
+            quote_match?: number | null;
+            /** Read Together */
+            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
-            reading?: ("passages" | "pages") | null;
+            reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
+            /** Second Model */
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
+            /** Tagged First */
+            tagged_first?: boolean | null;
             /** Verifier Model */
             verifier_model?: string | null;
+            /** Vision Model */
+            vision_model?: string | null;
         };
         /** ProfileSettings */
         ProfileSettings: {
@@ -26202,6 +26229,8 @@ export interface components {
             batch_size: number;
             /** Cost Limit Usd */
             cost_limit_usd: number;
+            /** Fields Per Call */
+            fields_per_call?: number | null;
             /**
              * Mode
              * @enum {string}
@@ -26220,18 +26249,28 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field: number;
+            /** Quote Match */
+            quote_match?: number | null;
+            /** Read Together */
+            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
-            reading?: ("passages" | "pages") | null;
+            reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
+            /** Second Model */
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score: number;
+            /** Tagged First */
+            tagged_first?: boolean | null;
             /** Verifier Model */
             verifier_model?: string | null;
+            /** Vision Model */
+            vision_model?: string | null;
         };
         /** ProfileTemplate */
         ProfileTemplate: {
@@ -30896,6 +30935,8 @@ export interface components {
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Fields Per Call */
+            fields_per_call?: number | null;
             /** Mode */
             mode?: ("cheap" | "normal" | "max") | null;
             /** Model */
@@ -30908,18 +30949,28 @@ export interface components {
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Quote Match */
+            quote_match?: number | null;
+            /** Read Together */
+            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
-            reading?: ("passages" | "pages") | null;
+            reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
             reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
+            /** Second Model */
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
+            /** Tagged First */
+            tagged_first?: boolean | null;
             /** Verifier Model */
             verifier_model?: string | null;
+            /** Vision Model */
+            vision_model?: string | null;
         };
         /** ProjectSetup */
         ProjectSetup: {
@@ -40846,6 +40897,10 @@ export interface components {
         StepSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
+            /** Checked Fields Per Call */
+            checked_fields_per_call?: number | null;
+            /** Checked Read Together */
+            checked_read_together?: ("groups" | "all" | "single") | null;
             /** Confidence Review Threshold */
             confidence_review_threshold?: number | null;
             /** Evidence Gate Model */
@@ -40857,7 +40912,7 @@ export interface components {
             /** Evidence Profile */
             evidence_profile?: ("fulltext" | "lean" | "rerank") | null;
             /** Evidence Reading */
-            evidence_reading?: ("passages" | "pages") | null;
+            evidence_reading?: ("passages" | "pages" | "checked") | null;
             /** Evidence Rerank Top */
             evidence_rerank_top?: number | null;
             /** Extraction Group Size */
@@ -40884,6 +40939,8 @@ export interface components {
             rerank_enabled?: boolean | null;
             /** Rerank Model */
             rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            /** Second Model */
+            second_model?: boolean | null;
             /** Tree Summary Model */
             tree_summary_model?: string | null;
             /** Vision Fallback Enabled */
