@@ -88,7 +88,7 @@ describe("Data Checks", () => {
     checks = state({ errors: 2, last: { at: "2026-12-30T02:00:00", took_s: 4 }, rules: RULES.map((_, i) => rule(i, { count: i === 2 ? 2 : 0 })) });
     show(<DataHubOverview />);
     await screen.findByRole("heading", { level: 2, name: "2 entries break a rule" });
-    const points = within((await screen.findAllByRole("region", { name: "Open points" }))[0]); // the section; its scroll area has the same name
+    const points = within(await screen.findByRole("region", { name: "Open points" }));
     expect(points.getAllByRole("row")).toHaveLength(2);
     expect(points.getByText("Data Checks")).toBeTruthy();
     expect(points.getByRole("link", { name: /Look/ }).getAttribute("href")).toBe("#/checks");

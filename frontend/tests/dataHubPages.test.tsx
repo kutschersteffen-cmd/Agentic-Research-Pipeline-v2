@@ -82,8 +82,7 @@ const wizard = async (columns?: (said: string | null) => Row) => {
   fireEvent.change(await screen.findByLabelText("File"), { target: { files: [new File(["x"], "nov.csv")] } });
 };
 const panel = () => within(screen.getByRole("complementary", { name: "Panel" }));
-/** The first region of that name: the section; a scroll area inside it may carry the same name (ten-small-ux-findings slice 4). */
-const region = async (name: string) => within((await screen.findAllByRole("region", { name }))[0]);
+const region = async (name: string) => within(await screen.findByRole("region", { name }));
 /** The links in the title bar to the pages above. */
 const path = () => within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
 const press = async (name: string | RegExp) => fireEvent.click(await screen.findByRole("button", { name }));
@@ -98,7 +97,7 @@ describe("the Overview", () => {
     const points = await region("Open points");
     expect(points.getAllByRole("row")).toHaveLength(3);
     for (const area of document.querySelectorAll(".dh-points-box")) { // ten-small-ux-findings AC-60: a scroll area takes the focus and has a name
-      expect([area.getAttribute("tabindex"), area.getAttribute("role"), area.getAttribute("aria-label")]).toEqual(["0", "region", area.querySelector("caption")!.textContent]);
+      expect([area.getAttribute("tabindex"), area.getAttribute("role"), area.getAttribute("aria-label")?.startsWith(area.querySelector("caption")!.textContent!)]).toEqual(["0", "region", true]);
     }
     fireEvent.click(points.getByRole("radio", { name: /To decide/ }));
     expect(points.getAllByRole("row")).toHaveLength(2);
