@@ -124,11 +124,21 @@ def test_no_pay_of_argus_when_the_pay_is_old_not_the_ceos_or_of_two_ceos(db, mee
     assert key_figures(db)["ceo_pay_argus"] is None
 
 
-def test_a_bare_dollar_of_a_proxy_statement_counts_as_us_dollars(db, meeting):  # the demo pack stores "$" without a canonical unit
+def test_a_bare_dollar_counts_as_us_dollars_only_for_an_american_company(db, meeting):
     pay(db, date(2025, 12, 31), bare=True, status=m.FactStatus.APPROVED)
+    assert key_figures(db)["ceo_pay_argus"]["value"] == 14_945_471  # the company has a proxy statement
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_documents SET form = '10-K'"))
+    assert key_figures(db)["ceo_pay_argus"] is None  # no sign that it is American
+    with db.begin() as conn:
+        conn.execute(text("UPDATE companies SET country = 'US'"))
     assert key_figures(db)["ceo_pay_argus"]["value"] == 14_945_471
     with db.begin() as conn:
-        conn.execute(text("UPDATE field_observations SET unit = 'EUR' WHERE field_id = 'fp_exec_total_pay'"))
+        conn.execute(text("UPDATE companies SET country = 'AU'"))
+        conn.execute(text("UPDATE vote_documents SET form = 'DEF 14A'"))
+    assert key_figures(db)["ceo_pay_argus"] is None  # an Australian dollar is no US dollar, whatever its filing
+    with db.begin() as conn:
+        conn.execute(text("UPDATE companies SET country = 'US'; UPDATE field_observations SET unit = 'EUR' WHERE field_id = 'fp_exec_total_pay'"))
     assert key_figures(db)["ceo_pay_argus"] is None
 
 

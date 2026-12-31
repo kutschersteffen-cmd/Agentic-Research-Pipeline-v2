@@ -10,10 +10,11 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.db.models import CompanyFact, FactStatus, FieldObservation, ReviewItem, ReviewItemObservation
-from arp.db.postgres_models import VoteMeetingModel
+from arp.db.models import Company, CompanyFact, FactStatus, FieldObservation, ReviewItem, ReviewItemObservation
+from arp.db.postgres_models import VoteDocumentModel, VoteMeetingModel
 
 PAY_FIELD, ROLE_FIELD = "fp_exec_total_pay", "fp_exec_role"
+_US = {"US", "USA", "UNITED STATES", "UNITED STATES OF AMERICA"}
 _PAY_MONTHS = 15  # a pay figure counts for a meeting at most this many months after its period ended
 _CHAIR, _CEO = r"chair(?:man|woman|person)?", r"(?:ceo|chief executive officer)"
 _PAIR = re.compile(rf"\b{_CHAIR}(?:\s+of\s+the\s+board)?(?:\s*,\s*president)?\s+(?:and|&)\s+{_CEO}\b")
@@ -45,13 +46,22 @@ def _months_before(day: date, months: int) -> date:
     return date(year, month + 1, min(day.day, monthrange(year, month + 1)[1]))
 
 
-def _usd(fact: CompanyFact, unit: str | None) -> float | None:
-    """The amount of a pay fact in US dollars, or None. A proxy statement's bare "$" is stored without a canonical unit (which dollar only the
-    report says), and counts as US dollars here."""
+def _usd(fact: CompanyFact, unit: str | None, us: bool) -> float | None:
+    """The amount of a pay fact in US dollars, or None. A bare "$" has no canonical unit (which dollar only the report says); it counts as US
+    dollars only for a US company (`us`)."""
     if fact.canonical_unit == "USD" and fact.canonical_value is not None:
         return float(fact.canonical_value)
     number = isinstance(fact.value, int | float) and not isinstance(fact.value, bool)
-    return float(fact.value) if number and fact.canonical_unit is None and (unit or "").strip().upper() in ("$", "USD", "US$") else None
+    named = (unit or "").strip().upper()
+    return float(fact.value) if number and fact.canonical_unit is None and (named in ("USD", "US$") or (named == "$" and us)) else None
+
+
+def _is_us(s: Session, meeting: VoteMeetingModel) -> bool:
+    """Whether the meeting's company is American: its country, else a proxy statement (DEF 14A) stored for it."""
+    country = s.scalar(select(Company.country).where(Company.id == meeting.company_uuid))
+    if country is not None:
+        return country.strip().upper() in _US
+    return meeting.company_id is not None and s.scalar(select(VoteDocumentModel.document_id).where(VoteDocumentModel.company_id == meeting.company_id, VoteDocumentModel.form == "DEF 14A").limit(1)) is not None
 
 
 def ceo_pay_argus(s: Session, meeting: VoteMeetingModel) -> dict | None:
@@ -64,7 +74,8 @@ def ceo_pay_argus(s: Session, meeting: VoteMeetingModel) -> dict | None:
     rows = s.execute(select(CompanyFact, FieldObservation.unit).join(FieldObservation, FieldObservation.id == CompanyFact.observation_id).where(
         CompanyFact.company_id == meeting.company_uuid, CompanyFact.field_id == PAY_FIELD, CompanyFact.valid_to.is_(None),
         CompanyFact.period_end >= _months_before(day, _PAY_MONTHS), CompanyFact.period_end <= day)).all()
-    pays = [(f, amount) for f, unit in rows if (amount := _usd(f, unit)) is not None]
+    us = _is_us(s, meeting) if rows else False
+    pays = [(f, amount) for f, unit in rows if (amount := _usd(f, unit, us)) is not None]
     roles = {(r.basis, r.period_end) for r in s.scalars(select(CompanyFact).where(
         CompanyFact.company_id == meeting.company_uuid, CompanyFact.field_id == ROLE_FIELD, CompanyFact.valid_to.is_(None))) if str(r.value).lower() == "ceo"}
     ceos = [(p, a) for p, a in pays if (p.basis, p.period_end) in roles]
