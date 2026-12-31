@@ -133,3 +133,15 @@ export function useThemeName(themeId: string | null): string | null {
   const versions = theme.data?.versions ?? [];
   return versions.length ? versions.reduce((a, v) => (v.version > a.version ? v : a)).name : null;
 }
+
+/** The one template every schema is filled by. It only changes with the app. */
+export const templateQuery = queryOptions({
+  queryKey: ["schema-template"], queryFn: async () => unwrap(await typedApi.GET("/api/extraction/schema-template")), staleTime: Infinity,
+});
+
+/** The values about one activity that a schema can start with, in their groups. */
+export const readyValuesQuery = queryOptions({
+  queryKey: ["ready-made-values"], queryFn: async () => unwrap(await typedApi.GET("/api/extraction/ready-made/activity")), staleTime: Infinity,
+});
+export const readyMadeSchema = async (body: S["ActivitySchemaRequest"]) =>
+  unwrap(await typedApi.POST("/api/extraction/ready-made/activity", { body })) as Served<S["DataPointSchema"]>;

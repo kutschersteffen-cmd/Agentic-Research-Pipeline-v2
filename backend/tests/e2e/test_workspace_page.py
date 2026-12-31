@@ -10,9 +10,9 @@ pytestmark = [
 ]
 
 WORKSPACES = {"transitionIntel": "Schema Workbench", "dataHub": "Overview"}  # Theme Lab is a list page since research-workbench slice 6
-# Design Studio has no start page since new-screens slice 6: its address opens the Schema Workbench, whose two lists are Schemas and Taxonomies.
+# Design Studio has no start page since new-screens slice 6: its address opens the Schema Workbench, whose switch has Schemas, Taxonomies and Template.
 # Data Hub opens on its state (data-hub slice 5).
-INVENTORY = {"transitionIntel": ["Schemas", "Taxonomies"]}
+INVENTORY = {"transitionIntel": ["Schemas", "Taxonomies", "Template"]}
 BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY and ws != "dataHub"]
 
 

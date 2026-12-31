@@ -10562,6 +10562,40 @@
     "title": "TrackerEntryIn",
     "type": "object"
    },
+   "ActivitySchemaRequest": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "activity",
+     "words",
+     "keys"
+    ],
+    "title": "ActivitySchemaRequest",
+    "type": "object"
+   },
    "BatchStartRequest": {
     "properties": {
      "as_of": {
@@ -10748,6 +10782,60 @@
      "criteria_text"
     ],
     "title": "DraftSchemaRequest",
+    "type": "object"
+   },
+   "ReadyGroup": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/ReadyValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "values"
+    ],
+    "title": "ReadyGroup",
+    "type": "object"
+   },
+   "ReadyValue": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "meaning": {
+      "title": "Meaning",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "recommended": {
+      "title": "Recommended",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "meaning",
+     "recommended"
+    ],
+    "title": "ReadyValue",
     "type": "object"
    },
    "ReleaseRequest": {
@@ -118358,6 +118446,72 @@
      }
     },
     "summary": "Post Preview Hits",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/ready-made/activity": {
+   "get": {
+    "description": "The values about one activity a new schema can start with, in the groups of Theme Lab.",
+    "operationId": "ready_made_values_api_extraction_ready_made_activity_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ReadyGroup"
+         },
+         "title": "Response Ready Made Values Api Extraction Ready Made Activity Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Ready Made Values",
+    "tags": [
+     "extraction"
+    ]
+   },
+   "post": {
+    "description": "A schema with one field per chosen value. It is not registered: the page saves it as v1.",
+    "operationId": "ready_made_schema_api_extraction_ready_made_activity_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActivitySchemaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataPointSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ready Made Schema",
     "tags": [
      "extraction"
     ]

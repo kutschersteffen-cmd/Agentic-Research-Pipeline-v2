@@ -48,7 +48,7 @@ describe("field form", () => {
     expect(missingLabel({ ...EMPTY_FORM, name: "x" })).toBe("Type");
     expect(missingLabel({ ...filled, data_type: "enum" })).toBe("Choices");
     expect(missingLabel({ ...filled, description: " " })).toBe("What it asks");
-    expect(missingLabel({ ...filled, extraction_instructions: "" })).toBe("Extraction instructions");
+    expect(missingLabel({ ...filled, extraction_instructions: "" })).toBe("What counts");
     expect(missingLabel(filled)).toBeNull();
   });
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from arp.checks.field_rules import schema_rules
+from arp.checks.field_rules import rule_level, schema_rules
 from arp.domains.argus.projects.rules import apply_rules
 from arp.domains.argus.projects.schema_copy import build_copy
 from arp.presets.registry import PRESETS
@@ -20,11 +20,17 @@ FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "field_rules.json").r
 
 
 def _listed(schema: DataPointSchema) -> list[dict]:
-    return [{"key": r.key, "field_id": r.field_id, "sentence": r.sentence, "reads": list(r.reads), "during": r.during} for r in schema_rules(schema)]
+    return [{"key": r.key, "field_id": r.field_id, "sentence": r.sentence, "reads": list(r.reads), "during": r.during, "level": r.level} for r in schema_rules(schema)]
 
 
 def test_the_list_is_the_one_the_browser_shows():  # AC-56
     assert _listed(DataPointSchema.model_validate(FIXTURE["schema"])) == FIXTURE["rules"]
+
+
+def test_the_checks_every_value_gets_have_a_level_too():  # schema-template, schema-per-extraction AC-42
+    field = _field("a", rules=[{"rule_id": "n", "kind": "formula", "test": {"left": {"field": "a"}, "op": "<=", "right": {"value": 1}}, "if_broken": "note"}])
+    levels = {"range": 1, "non_negative": 1, "data_type": 1, "allowed_values": 1, "le_of:b": 2, "sum_of": 2, "rule:n": 3, "prior_change_max": 3, "cross_source_tolerance": 3}
+    assert {key: rule_level(key, field) for key in levels} == levels
 
 
 @pytest.mark.parametrize("preset_id", PRESETS)

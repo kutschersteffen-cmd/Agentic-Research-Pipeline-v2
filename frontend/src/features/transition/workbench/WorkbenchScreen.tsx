@@ -12,6 +12,7 @@ import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
 import { TaxonomyWindow } from "./TaxonomyWindow";
+import { TemplateScreen } from "./TemplateScreen";
 import { draftKey, draftRow, matching, schemaRows, type WindowRow } from "./tables";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit } from "./useSchemaWork";
@@ -27,7 +28,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const query = new URLSearchParams(useLocation().search);
   const [search, setSearch] = useState("");
   const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
-  const list = query.get("list") === "taxonomies" ? "taxonomies" : "schemas";
+  const list = query.get("list") === "taxonomies" ? "taxonomies" : query.get("list") === "template" ? "template" : "schemas";
   const taxonomies = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as Taxonomy[], enabled: list === "taxonomies" });
   const drafts = useDrafts().data ?? [];
   const themeId = query.get("theme");
@@ -54,13 +55,14 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
         <nav className="seg" aria-label="List">
           <a href={address && address !== "new" ? `#${WORKBENCH}/${encodeURIComponent(address)}` : `#${WORKBENCH}?list=schemas`} aria-current={list === "schemas" ? "page" : undefined}>Schemas</a>
           <a href={`#${WORKBENCH}?list=taxonomies`} aria-current={list === "taxonomies" ? "page" : undefined}>Taxonomies</a>
+          <a href={`#${WORKBENCH}?list=template`} aria-current={list === "template" ? "page" : undefined}>Template</a>
         </nav>
-        <input type="search" aria-label={list === "schemas" ? "Find a schema" : "Find a taxonomy"} placeholder={list === "schemas" ? "Find a schema" : "Find a taxonomy"} value={search} onChange={(e) => setSearch(e.target.value)} />
+        {list !== "template" && <input type="search" aria-label={list === "schemas" ? "Find a schema" : "Find a taxonomy"} placeholder={list === "schemas" ? "Find a schema" : "Find a taxonomy"} value={search} onChange={(e) => setSearch(e.target.value)} />}
         {newSchema}
       </div>
       {overview.isError && <LoadError what="The schemas" error={overview.error} />}
       {list === "taxonomies" && taxonomies.isError && <LoadError what="The taxonomies" error={taxonomies.error} />}
-      {list === "schemas" ? (
+      {list === "template" ? <TemplateScreen /> : list === "schemas" ? (
         <SchemaWindow
           rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={choose}
           empty={overview.isPending ? <span className="loading">Loading…</span> : overview.isError ? "Not loaded" : search.trim() ? "No match" : "No schemas yet"}
@@ -68,7 +70,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
       ) : (
         <TaxonomyWindow rows={taxonomyList} empty={taxonomies.isPending ? <span className="loading">Loading…</span> : taxonomies.isError ? "Not loaded" : words ? "No match" : "No taxonomies yet"} />
       )}
-      <div className="swb-below" hidden={list === "taxonomies"}>
+      <div className="swb-below" hidden={list !== "schemas"}>
         {noMatch && (
           <WideSplit next="The search looks at schema names, field names and technical ids.">
             <h2>No schema named “{search.trim()}”</h2>

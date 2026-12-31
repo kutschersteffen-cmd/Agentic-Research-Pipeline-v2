@@ -8349,6 +8349,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/ready-made/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ready Made Values
+         * @description The values about one activity a new schema can start with, in the groups of Theme Lab.
+         */
+        get: operations["ready_made_values_api_extraction_ready_made_activity_get"];
+        put?: never;
+        /**
+         * Ready Made Schema
+         * @description A schema with one field per chosen value. It is not registered: the page saves it as v1.
+         */
+        post: operations["ready_made_schema_api_extraction_ready_made_activity_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/rules/formula/check": {
         parameters: {
             query?: never;
@@ -20933,6 +20957,17 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ActivitySchemaRequest */
+        ActivitySchemaRequest: {
+            /** Activity */
+            activity: string;
+            /** Keys */
+            keys: string[];
+            /** Name */
+            name: string;
+            /** Words */
+            words: string[];
+        };
         /** BatchStartRequest */
         BatchStartRequest: {
             /**
@@ -21000,6 +21035,26 @@ export interface components {
         DraftSchemaRequest: {
             /** Criteria Text */
             criteria_text: string;
+        };
+        /** ReadyGroup */
+        ReadyGroup: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Values */
+            values: components["schemas"]["ReadyValue"][];
+        };
+        /** ReadyValue */
+        ReadyValue: {
+            /** Key */
+            key: string;
+            /** Meaning */
+            meaning: string;
+            /** Name */
+            name: string;
+            /** Recommended */
+            recommended: boolean;
         };
         /** ReleaseRequest */
         ReleaseRequest: {
@@ -65958,6 +66013,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewHits"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ready_made_values_api_extraction_ready_made_activity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyGroup"][];
+                };
+            };
+        };
+    };
+    ready_made_schema_api_extraction_ready_made_activity_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivitySchemaRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPointSchema"];
                 };
             };
             /** @description Validation Error */
