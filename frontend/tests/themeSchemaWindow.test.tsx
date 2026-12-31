@@ -164,6 +164,17 @@ describe("the window Draft Schema", () => {
     const body = await sent("PUT /api/extraction/schemas/sch_t1_v1/draft") as { schema: { fields: { field_id: string; name: string }[] } };
     expect(body.schema.fields.at(-1)).toMatchObject({ field_id: "t1_a2_own_mine_depth", name: "Mine depth" });
   });
+  it("leaves the sentences that every instruction starts with out of the table and keeps the rest of each", async () => {
+    const same = "Extract only what the company states, with a quote.";
+    const base = view();
+    answers[`GET ${DRAFT_URL}`] = view({ schema: { ...base.schema, fields: base.schema.fields.map((f) => ({ ...f, extraction_instructions: `${same} Count ${f.name} here.` })) } });
+    open();
+    const win = await window_();
+    fireEvent.click(await win.findByRole("button", { name: "Fields" }));
+    const table = within(win.getByRole("table", { name: "Makes electrolysers" }));
+    expect(table.getByText("Count Revenue share here.")).toBeTruthy();
+    expect(table.queryByText(new RegExp(same))).toBeNull();
+  });
   it("shows the fields as a table; a value that is on opens in the field window of the Schema Workbench, and a change is stored", async () => { // schema-template AC-34
     let stored = view().schema;
     answers[LATEST] = () => stored;
