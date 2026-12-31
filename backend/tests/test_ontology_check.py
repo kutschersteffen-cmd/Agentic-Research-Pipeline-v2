@@ -92,6 +92,19 @@ def test_a_unit_that_starts_with_in_is_found_whatever_its_case(database_f):  # A
         f"violation fact_unit_plain: 2 ({upper}, {database_f['f3']})" in lines
 
 
+def test_an_undecided_theme_verdict_needs_no_source(database_f):  # AC-39
+    dsn, facts = database_f["dsn"], {}
+    for verdict in ("uncertain", "exclude"):
+        field = f"theme:{verdict}"
+        _sql(dsn, "insert into fields (field_id, kind) values (:f, 'extracted')", f=field)
+        _sql(dsn, "insert into field_definitions (field_id, version, name, data_type, definition, released_at) "
+                  "values (:f, 1, 'X', 'text', '{}', now())", f=field)
+        facts[verdict] = _fact(dsn, A, field, "2025-12-31", "", None)
+        _sql(dsn, "update company_facts set value = jsonb_build_object('verdict', cast(:v as text)) where id = :i", v=verdict, i=facts[verdict])
+    both = ", ".join(sorted([str(database_f["f2"]), str(facts["exclude"])]))
+    assert _lines(_run())[0] == f"violation fact_has_source: 2 ({both})"
+
+
 def test_a_link_to_a_code_that_no_table_lists_is_a_broken_end(database_f):  # AC-15
     _sql(database_f["dsn"], "insert into drivers (driver_id, kind, title, jurisdiction, stage, source, created_by, created_at) "
                             "values ('d1', 'regulation', 'T', 'EU', 'adopted', '{}', 'u', now())")

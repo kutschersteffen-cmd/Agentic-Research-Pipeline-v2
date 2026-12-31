@@ -6,6 +6,7 @@ from weakref import WeakKeyDictionary
 
 from arp.core.auth import Principal, is_author, needs_second_person
 from arp.core.review_state import (  # noqa: F401
+    ESTIMATE_OF_TIER,
     FINAL_STATES,
     PUBLIC_KEYS,
     ItemState,
@@ -17,6 +18,7 @@ from arp.core.review_state import (  # noqa: F401
     item_state,
     live_rows,
     same_value,
+    theme_values_of_tier,
 )
 from arp.db.runs import RunStore
 from arp.schemas.common import CompanyRef, RunManifest, now_iso
@@ -88,9 +90,6 @@ def latest_decisions(run_store: RunStore, run_id: str) -> dict[str, dict]:
     return {key: rows[-1] for key, rows in live_decisions(run_store, run_id).items()}
 
 
-ESTIMATE_OF_TIER = {"High": "pure_play", "Medium": "significant", "Low": "minor", "None": "none"}
-
-
 def apply_review(match: dict, decision: dict | None) -> None:
     """A reviewer's decision on a match: a rejection takes the match out (no exposure), a correction sets the tier the reviewer chose (and the verdict with it: None excludes, any other tier includes)."""
     if decision is None:
@@ -104,10 +103,7 @@ def apply_review(match: dict, decision: dict | None) -> None:
         match["exposure_estimate"] = "none"
         match["verdict"] = "exclude"
     elif decision["decision"] == "edit":
-        tier = (decision.get("edited_value") or {}).get("value")
-        if tier in ESTIMATE_OF_TIER:
-            match["exposure_estimate"] = ESTIMATE_OF_TIER[tier]
-            match["verdict"] = "exclude" if tier == "None" else "include"  # exposure, layers and the sync key on the verdict
+        match.update(theme_values_of_tier((decision.get("edited_value") or {}).get("value")) or {})  # exposure, layers and the sync key on the verdict
 
 
 def decided_results(run_store: RunStore, run_id: str) -> list[dict]:
