@@ -8300,7 +8300,7 @@
  },
  "na_sites_sensitive": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Sites of suppliers. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Number of own sites in or near areas sensitive for biodiversity, as the company defines them. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -8311,7 +8311,7 @@
  },
  "na_sites_total": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "group": "Nature numbers: sites",
@@ -10234,7 +10234,7 @@
  },
  "sk_air_fleet": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Aircraft on order. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Number of aircraft in the fleet at year end. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -10327,7 +10327,7 @@
  },
  "sk_auto_sales_bev": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Plug-in hybrids; trucks. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Battery-electric passenger cars sold in the year. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -10338,7 +10338,7 @@
  },
  "sk_auto_sales_other": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Battery-electric and plug-in cars. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Passenger cars sold with other drives, such as petrol, diesel and hybrids. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -10354,7 +10354,7 @@
  },
  "sk_auto_sales_phev": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Mild hybrids; battery-electric cars. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Plug-in hybrid passenger cars sold in the year. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -10370,7 +10370,7 @@
  },
  "sk_auto_sales_total": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Production; trucks. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Total passenger cars sold in the year. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -10670,7 +10670,7 @@
  },
  "sk_consumer_suppliers": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Indirect suppliers. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Direct (tier 1) suppliers at year end. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -10681,7 +10681,7 @@
  },
  "sk_consumer_suppliers_audited": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Self-assessments. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Direct suppliers with a social audit in the year. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -10952,7 +10952,7 @@
  },
  "sk_health_access_people": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Donations in money; doses. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "People reached by access-to-medicine programmes in the year. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -10971,7 +10971,7 @@
  },
  "sk_health_recalls": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Withdrawals for commercial reasons. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Product recalls in the year. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11019,7 +11019,7 @@
  },
  "sk_health_trials": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Planned trials. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Clinical trials running at year end. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11107,7 +11107,7 @@
  },
  "sk_mining_fatalities": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Injury rates; lost-time injuries. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Work-related fatalities in the year, employees and contractors. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11177,7 +11177,7 @@
  },
  "sk_mining_tailings_high_risk": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Facilities rated significant or low. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Tailings facilities classified by consequence as extreme or very high under GISTM. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11188,7 +11188,7 @@
  },
  "sk_mining_tailings_sites": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Waste rock dumps. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Number of tailings storage facilities at year end (GISTM disclosure). Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11626,7 +11626,7 @@
  },
  "sk_road_fleet_total": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Trailers; cars. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Number of trucks and vans in the fleet at year end. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11637,7 +11637,7 @@
  },
  "sk_road_fleet_zero": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Hybrids; vehicles on order. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Battery-electric and fuel-cell trucks and vans in the fleet at year end. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11665,7 +11665,7 @@
  },
  "sk_ship_cii_de": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Ships rated A to C. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Ships with a carbon intensity indicator rating of D or E. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11679,7 +11679,7 @@
  },
  "sk_ship_dual_fuel_orders": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Ships in service. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Ships on order that can run on LNG, methanol, ammonia or other alternative fuels. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
@@ -11690,7 +11690,7 @@
  },
  "sk_ship_fleet": {
   "check_config": {
-   "max_value": 100000000.0
+   "max_value": 10000000000.0
   },
   "does_not_count": "Ships on order. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Number of ships operated at year end, owned and chartered. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",

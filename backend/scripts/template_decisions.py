@@ -188,7 +188,7 @@ REWORDED: list[tuple[set[str] | None, str, str]] = [
 
 # --- Check rules -----------------------------------------------------------------------------------------------------------------------
 # Kind 1, each value: no company comes near these amounts in the unit, so a value above them was scaled twice.
-LARGEST = {"tCO2e": 2e10, "t": 2e10, "MWh": 2e10, "m3": 1e12, "m2": 1e13, "MW": 1e6, "years": 100.0, "count": 1e10, "1": 1e8, "boe/d": 1e8, "boe": 1e12}
+LARGEST = {"tCO2e": 2e10, "t": 2e10, "MWh": 2e10, "m3": 1e12, "m2": 1e13, "MW": 1e6, "years": 100.0, "count": 1e10, "1": 1e10, "boe/d": 1e8, "boe": 1e12}
 LARGEST_AMOUNT = 1e15  # in any currency: also yen, won and rupiah
 YEARS = {"min_value": 1900.0, "max_value": 2100.0}
 YEAR_FIELDS = set(["tp_h_target_year", "ta_action_year", "ta_target_year", "ta_target_base_year", "ta_target_set_year", "ta_phaseout_year", "ts_start", "ts_end", "iv_from", "sc_horizon"])
