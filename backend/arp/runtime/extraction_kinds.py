@@ -68,18 +68,14 @@ def schema_for(kind: str, registry: SchemaRegistry) -> DataPointSchema:
 
 def kinds_overview(registry: SchemaRegistry) -> list[dict]:
     """One row per kind for `GET /api/extraction/kinds` and `arp extract kinds`; a kind without a released version has nulls."""
+    released = registry.latest_released_many([k.schema_id for k in EXTRACTION_KINDS if k.schema_id is not None])
     rows = []
     for entry in EXTRACTION_KINDS:
         row = {"kind": entry.kind, "schema_id": entry.schema_id, "schema_name": None, "owner": entry.owner,
                "version": None, "fields": None, "open_entries": None, "template_complete": None}
-        if entry.schema_id is not None:
-            try:
-                schema = registry.latest_released(entry.schema_id)
-            except KeyError:
-                schema = None
-            if schema is not None:
-                gaps = sum(len(open_entries(f)) for f in schema.fields)
-                row.update(schema_name=schema.name, version=schema.version, fields=len(schema.fields), open_entries=gaps, template_complete=gaps == 0)
+        if (schema := released.get(entry.schema_id)) is not None:
+            gaps = sum(len(open_entries(f)) for f in schema.fields)
+            row.update(schema_name=schema.name, version=schema.version, fields=len(schema.fields), open_entries=gaps, template_complete=gaps == 0)
         rows.append(row)
     return rows
 
