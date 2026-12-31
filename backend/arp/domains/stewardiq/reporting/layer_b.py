@@ -43,7 +43,8 @@ def _triad(rows: list[dict[str, Any]]) -> str:
     for r in rows:
         level = r.get("reportable_influence_level")
         if level is not None and (r.get("assessment_id") is None or level_from_rule(r)):  # completed from the rule
-            vals = ["Not recorded"] * 3 + [str(r.get("influence_rationale") or "").rstrip(".")]
+            stored = [str(r.get(k) or "").rstrip(".") for k in ("triad_investor_outputs", "triad_verifiable_outcomes", "external_confounders")]
+            vals = [v or "Not recorded" for v in stored] + [str(r.get("influence_rationale") or "").rstrip(".")]
         elif is_held(r):
             vals = [HELD_TEXT] * 4
         elif r.get("assessment_id") is None or level is None:  # a stored assessment of a goal without a level is not in the file

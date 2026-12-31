@@ -400,7 +400,8 @@ def test_the_draft_leaves_out_what_was_stored_for_an_open_goal(db, g3):  # noqa:
     assert "outputs: Not yet assessed;" in draft and "Stored" not in draft
     _end(db, g3, "achieved")
     draft = layer_b.build_markdown(layer_a.ledger(db)["rows"], "fir_voice", layer_b.DEFAULT_TOGGLES)
-    assert "rationale: Worked out by the VOICE rule: level 3 Probable." in draft and "Stored" not in draft
+    assert "outputs: O; outcomes: V; confounders: C; rationale: Worked out by the VOICE rule: level 3 Probable." in draft
+    assert "Stored" not in draft  # the evidence of the stored assessment stays, its level and rationale do not
 
 
 def test_the_export_waits_for_the_goal_type(db, g3, ledger):  # noqa: F811  # AC-71
