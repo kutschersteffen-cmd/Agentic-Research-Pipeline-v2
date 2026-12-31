@@ -27277,6 +27277,10 @@
      "second_model": {
       "anyOf": [
        {
+        "const": "open",
+        "type": "string"
+       },
+       {
         "type": "boolean"
        },
        {
@@ -27608,6 +27612,10 @@
      "second_model": {
       "anyOf": [
        {
+        "const": "open",
+        "type": "string"
+       },
+       {
         "type": "boolean"
        },
        {
@@ -27865,6 +27873,10 @@
      },
      "second_model": {
       "anyOf": [
+       {
+        "const": "open",
+        "type": "string"
+       },
        {
         "type": "boolean"
        },
@@ -41118,6 +41130,10 @@
      },
      "second_model": {
       "anyOf": [
+       {
+        "const": "open",
+        "type": "string"
+       },
        {
         "type": "boolean"
        },
@@ -72013,6 +72029,10 @@
      },
      "second_model": {
       "anyOf": [
+       {
+        "const": "open",
+        "type": "string"
+       },
        {
         "type": "boolean"
        },

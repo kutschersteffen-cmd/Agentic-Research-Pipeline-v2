@@ -106,13 +106,25 @@ describe("Settings of an extraction", () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const act = setup(flow({}, { reading: "checked" }));
     const second = (await screen.findByLabelText("Second model checks")) as HTMLSelectElement;
-    await waitFor(() => expect([...second.options].map((o) => o.text)).toEqual(["Off (default)", "On"]));
+    await waitFor(() => expect([...second.options].map((o) => o.text)).toEqual(["Off (default)", "On", "Only values still open"]));
     expect(screen.queryByLabelText("Verifier model")).toBeNull();
     fireEvent.change(second, { target: { value: "on" } });
     fireEvent.change(screen.getByLabelText("Tagged SEC values first"), { target: { value: "off" } });
     for (const [save] of act.mock.calls) await save();
     expect(patch).toHaveBeenNthCalledWith(1, "f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ second_model: true }) }) });
     expect(patch).toHaveBeenNthCalledWith(2, "f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ tagged_first: false }) }) });
+  });
+
+  it("a second model that reads only what is open needs its own model and no adjudicator", async () => {
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
+    const act = setup(flow({}, { reading: "checked", second_model: "open" }));
+    const second = (await screen.findByLabelText("Second model checks")) as HTMLSelectElement;
+    expect(second.selectedOptions[0].text).toBe("Only values still open");
+    expect(screen.getByLabelText("Verifier model")).toBeTruthy();
+    expect(screen.queryByLabelText("Adjudicator model")).toBeNull();
+    fireEvent.change(second, { target: { value: "on" } });
+    await act.mock.calls[0][0]();
+    expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ second_model: true }) }) });
   });
 
   it("one field per call needs no number of fields", async () => {

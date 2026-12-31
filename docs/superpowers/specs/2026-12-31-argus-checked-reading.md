@@ -3,7 +3,7 @@
 Status: Ordered by the owner on 2026-12-31 (00:09 Berlin); approved flow of 2026-12-30
 Slug: `argus-checked-reading`
 Risk: `risk:normal`. No new table, no Alembic revision, no new dependency. The new reading is off by default; slice 2 changes when a broken schema rule is asked about again, in every reading.
-Size: `L`, two slices, one PR each. Each PR says `Spec: argus-checked-reading` and has a line `Rows:` with its ids from "Slices".
+Size: `L`, three slices, one PR each. Each PR says `Spec: argus-checked-reading` and has a line `Rows:` with its ids from "Slices".
 
 ## Summary
 
@@ -31,10 +31,10 @@ The owner's words of 2026-12-30 and 2026-12-31:
 | Step settings (`step_settings` of a start request; environment `ARP_…`) | `evidence_reading` | `passages`, `pages`, new: `checked` | `passages` |
 | | `checked_read_together` | `groups`, `all`, `single` | `groups` |
 | | `checked_fields_per_call` | 2 to 40 | 30 |
-| | `second_model` | `true`, `false`, unset | unset: off with `checked`, on otherwise |
+| | `second_model` | `true`, `false`, `open`, unset | unset: off with `checked`, on otherwise. `open`: see "The second model"; with another reading it counts as `true` |
 | Extraction profile (`settings` of `/api/argus/profiles`) | `reading` | as `evidence_reading` | unset: the app's setting |
 | | `read_together`, `fields_per_call` | as the two above | unset: the app's setting |
-| | `second_model` | `true`, `false` | unset: as the step setting |
+| | `second_model` | `true`, `false`, `open` | unset: as the step setting |
 | | `quote_match` (how closely a quote must match the report; step setting `grounding_fuzzy_threshold`) | 0.5 to 1 | unset: 0.92 |
 | | `tagged_first` (values tagged in SEC filings come before the model; `xbrl_facts_enabled`) | `true`, `false` | unset: `true` |
 | | `vision_model` (reads page images; `vision_model`) | a fixed model version | unset: the verifier's model |
@@ -110,6 +110,21 @@ wording of the field decides, as in slice 1.
 | `value_kind` `change` | a percentage may be negative or above 100 unless `min_value`/`max_value` say otherwise |
 | `unit_as_printed` true | another unit is no reason |
 
+## The second model
+
+The owner on 2026-12-31 (11:52): the second model only for open and doubted values, as a setting of the profile, off by default.
+
+With `second_model` `open` and the checked reading, code first confirms what it can. The fields that then have no value, or one with
+a doubt, go to the verifier model: in one call with their evidence, both packages, without the first answer and without the reasons.
+Code confirms its answer like any other.
+
+- The first model had no value: the second one's answer is shown, in review with "Only the second model found this value."
+- The first model had a doubted value, the second one gives the same one (it may give further years) and code confirms it: it counts.
+- Anything else: the first value stays, in review, with "The second model read ..." or "The second model found no value."
+- A failed call, or a field it leaves out, changes nothing. No call when it would be the extractor's own model.
+
+Object types, segments and plan actions have their own reader and no second model with `open`.
+
 ## Non-goals
 
 - Making the new reading the default, and a first paid run with it. Both need the owner's own yes.
@@ -122,6 +137,7 @@ wording of the field decides, as in slice 1.
 
 - Slice 1, the reading: AC-1 to AC-17, AC-30 to AC-32, AC-34 to AC-41
 - Slice 2, the checks from the schema: AC-18 to AC-29, AC-33, AC-42 to AC-44
+- Slice 3, the second model for open values: AC-46 to AC-51
 
 ## Acceptance
 
@@ -176,5 +192,11 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-43 | `whose` `either`, the cited row reads "of which Segment A 7" | the answer is 7 | no reason about a part | unit |
 | AC-44 | `whose` `part`, `part_words` "Segment A", two numbers with the same label, one beside "Segment A", one beside "Total" | the numbers are ranked | the one beside "Segment A" is first | unit |
 | AC-45 | the first answer 999 is not in its quote, the second reading gives no value | the reading ends | two readings, the row keeps 999 with both reasons and is in review | unit |
+| AC-46 | `second_model` `open`, the first model gives no value for `spills`, the second one 7 with its sentence | the run ends | the second model got one `GroupDraft` that asks only for `spills` and does not name an answer before; the row has 7, grounded, in review with "Only the second model found this value." | unit |
+| AC-47 | as AC-46, the first model answers 9 for `spills` with the quote "Spills: 7 incidents" three times | the run ends | the row keeps 9 and is in review, `verifier_notes` has "does not contain the number" and "The second model read 7." | unit |
+| AC-48 | as AC-46, the first model answers 7 with a quote that is not in the report, the second one 7 with its sentence | the run ends | the row has 7, grounded, without a doubt | unit |
+| AC-49 | as AC-47, the call of the second model fails | the run ends | the row keeps 9 with its doubt | unit |
+| AC-50 | `second_model` `open`, extractor and verifier are the same model | the run ends | no call of the second model; a profile with this setting is refused | unit |
+| AC-51 | the Settings of an Argus extraction with the checked reading | the analyst sets "Second model checks" to "Only values still open" and reloads | the choice is shown again, "Verifier model" is on the screen, "Adjudicator model" is not | evaluator |
 
 Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

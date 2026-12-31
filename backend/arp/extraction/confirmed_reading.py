@@ -8,6 +8,7 @@ import logging
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
+from typing import TypeVar
 
 from pydantic import ValidationError
 
@@ -23,6 +24,7 @@ from arp.schemas.datapoints import FieldDefinition
 
 logger = logging.getLogger(__name__)
 
+T = TypeVar("T")
 READINGS = 3  # the first and at most two more
 AGAIN_CHARS = 400_000  # of evidence in one further call for many fields, about 100,000 tokens
 Read = Callable[[FieldDefinition, list[DocumentChunk]], Awaitable[tuple[ExtractionDraft, LLMUsage]]]
@@ -35,6 +37,8 @@ class Confirmed:
     evidence: list[DocumentChunk]  # all the model was shown
     usages: list[LLMUsage]
     doubts: list[str]  # why code could not confirm the last answer; empty when it did
+    second: LLMUsage | None = None  # the call of the second model, when it read the field too
+    from_second: bool = False  # the draft is the second model's
 
 
 @dataclass(frozen=True)
@@ -42,6 +46,10 @@ class Question:
     field: FieldDefinition
     first: list[DocumentChunk]  # what the first reading gets
     rest: list[DocumentChunk]  # what a second one gets on top
+
+    @property
+    def size(self) -> int:
+        return sum(len(c.text) for c in (*self.first, *self.rest))
 
 
 async def read_until_confirmed(field: FieldDefinition, first: list[DocumentChunk], rest: list[DocumentChunk],
@@ -71,7 +79,7 @@ async def read_group_until_confirmed(questions: list[Question], documents_by_id:
     while still := [r for r, is_open in zip(still, await asyncio.gather(
             *(r.is_open(documents_by_id, fuzzy_threshold) for r in still)), strict=True) if is_open]:
         answered = []
-        for asked in _calls(still):
+        for asked in calls_of(still, lambda r: r.question.size):
             try:
                 drafts, usage = await read([r.next_question() for r in asked])
             except Exception as exc:  # noqa: BLE001 -- the answers so far stand
@@ -85,16 +93,16 @@ async def read_group_until_confirmed(questions: list[Question], documents_by_id:
     return {r.field_id: r.done() for r in readings}
 
 
-def _calls(readings: list[_Reading]) -> list[list[_Reading]]:
+def calls_of(fields: list[T], size_of: Callable[[T], int]) -> list[list[T]]:
     """The open fields, as many to a call as their evidence allows: a second package can hold every number of the report."""
-    calls: list[list[_Reading]] = [[]]
+    calls: list[list[T]] = [[]]
     size = 0
-    for r in readings:
-        size += r.next_size
+    for field in fields:
+        size += size_of(field)
         if size > AGAIN_CHARS and calls[-1]:
             calls.append([])
-            size = r.next_size
-        calls[-1].append(r)
+            size = size_of(field)
+        calls[-1].append(field)
     return calls
 
 
@@ -102,7 +110,7 @@ class _Reading:
     """Where the reading of one field stands."""
 
     def __init__(self, question: Question) -> None:
-        self._question, self._evidence = question, question.first
+        self.question, self._evidence = question, question.first
         self.field_id = question.field.field_id
         self._draft = ExtractionDraft(confidence=0.0)
         self._usages: list[LLMUsage] = []
@@ -112,38 +120,34 @@ class _Reading:
     def take(self, draft: ExtractionDraft, usage: LLMUsage) -> None:
         """A doubted value that the next reading no longer gives stays with its doubts, for a person: it can be right."""
         self._usages.append(usage)
-        self._withdrawn = _has_value(self._draft) and not _has_value(draft)
+        self._withdrawn = has_value(self._draft) and not has_value(draft)
         if not self._withdrawn:
             self._draft = draft
 
     async def is_open(self, documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float) -> bool:
         """Whether the model has to read again, once code has looked at the last answer."""
         found = await asyncio.to_thread(
-            lambda: list(_doubts(self._question.field, self._draft, self._evidence, documents_by_id, fuzzy_threshold)))
+            lambda: list(doubts_about(self.question.field, self._draft, self._evidence, documents_by_id, fuzzy_threshold)))
         if self._withdrawn:
             found.append("The model gave no value when it was asked again.")
         self._doubts = list(dict.fromkeys(found))
         # "not disclosed" is confirmed once the model has read the second package too
-        unread = not self._draft.values and len(self._usages) == 1 and self._question.rest
+        unread = not self._draft.values and len(self._usages) == 1 and self.question.rest
         return not self._withdrawn and len(self._usages) < READINGS and bool(self._doubts or unread)
 
     def next_question(self) -> tuple[FieldDefinition, list[DocumentChunk]]:
-        self._evidence = [*self._question.first, *self._question.rest]
-        return _asked_again(self._question.field, self._draft, self._doubts), self._evidence
-
-    @property
-    def next_size(self) -> int:
-        return sum(len(c.text) for c in (*self._question.first, *self._question.rest))
+        self._evidence = [*self.question.first, *self.question.rest]
+        return _asked_again(self.question.field, self._draft, self._doubts), self._evidence
 
     def done(self) -> Confirmed:
         return Confirmed(self._draft, self._evidence, self._usages, self._doubts)
 
 
-def _has_value(draft: ExtractionDraft) -> bool:
+def has_value(draft: ExtractionDraft) -> bool:
     return any(pv.value is not None for pv in draft.values)
 
 
-def _doubts(field: FieldDefinition, draft: ExtractionDraft, evidence: list[DocumentChunk], documents_by_id: dict[str, SourceDocument],
+def doubts_about(field: FieldDefinition, draft: ExtractionDraft, evidence: list[DocumentChunk], documents_by_id: dict[str, SourceDocument],
             fuzzy_threshold: float) -> Iterable[str]:
     passages = {c.chunk_id: c for c in evidence}
     for pv in draft.values:

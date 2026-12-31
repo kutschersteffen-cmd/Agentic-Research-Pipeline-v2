@@ -1,7 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
-import { MODES, OCR, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES } from "./argusProfiles";
+import { MODES, OCR, OPEN_ONLY, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES } from "./argusProfiles";
 import type {
   ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, FinalCheck, FindingsBook, Gain, HeldBond, Measured, Project, ProjectMatrix,
   ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview, Try,
@@ -224,6 +224,7 @@ export const SETTING_ROWS: SettingRow[] = [
 export function settingText(row: SettingRow, value: unknown, app: Partial<Record<SettingRow["key"], unknown>> = {}): string {
   if (value === null || value === undefined || value === "") return app[row.key] == null ? "Default" : `${settingText(row, app[row.key])} (default)`;
   if (row.key === "batch_size" && value === 0) return "One call per field";
+  if (row.key === "second_model" && value === OPEN_ONLY[0]) return OPEN_ONLY[1];
   if (row.kind === "flag") return value ? "Yes" : "No";
   return row.choices?.find(([v]) => v === value)?.[1] ?? String(value);
 }

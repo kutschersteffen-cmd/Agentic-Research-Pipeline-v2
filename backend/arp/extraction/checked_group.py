@@ -7,11 +7,13 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
+from functools import partial
 
 from arp.config import Settings
 from arp.extraction.confirmed_reading import Confirmed, Question, read_group_until_confirmed
 from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.field_graph import find_checked
+from arp.extraction.second_opinion import with_second_model
 from arp.extraction.shared_reading import extract_questions
 from arp.job_runtime import run_trace
 from arp.job_runtime.step_tally import record_call_cost
@@ -36,7 +38,7 @@ def bundles(items: list[Item], settings: Settings) -> list[list[Item]]:
 
 
 async def extract_checked_group(
-    items: list[Item], *, company: CompanyRef, kept: list[SourceDocument], llm: LLMClient, settings: Settings,
+    items: list[Item], *, company: CompanyRef, kept: list[SourceDocument], llm: LLMClient, verifier_llm: LLMClient, settings: Settings,
     planned_periods: list[str], limit: asyncio.Semaphore, traces: dict | None, extract_field: Callable[..., Awaitable[list[LLMUsage]]],
 ) -> list[LLMUsage]:
     """Every field then runs its own graph with the answer found here. A field the first call left out, or a first call that
@@ -44,12 +46,13 @@ async def extract_checked_group(
     explained = traces is not None or run_trace.tracing()
     checked = await asyncio.gather(*(asyncio.to_thread(find_checked, f, kept, settings, planned_periods, explained) for f, _, _ in items))
     questions = [Question(f, c.found.first, c.found.rest) for (f, _, _), c in zip(items, checked, strict=True) if c.found.first]
+    documents_by_id = {d.doc_id: d for d in kept}
     usages: list[LLMUsage] = []
 
-    async def ask(asked: list[tuple[FieldDefinition, list[DocumentChunk]]]) -> tuple[dict[str, ExtractionDraft], LLMUsage]:
+    async def ask(asked: list[tuple[FieldDefinition, list[DocumentChunk]]], reader: LLMClient = llm) -> tuple[dict[str, ExtractionDraft], LLMUsage]:
         sent = list({c.chunk_id: c for _, chunks in asked for c in chunks}.values())
         async with limit, run_trace.field_scope([f.field_id for f, _ in asked], sent=sent):
-            drafts, usage = await extract_questions(company.name, asked, llm, planned_periods)
+            drafts, usage = await extract_questions(company.name, asked, reader, planned_periods)
         usages.append(usage)
         record_call_cost(estimate_cost_usd(usage.model or settings.llm_model, usage))
         return drafts, usage
@@ -57,8 +60,10 @@ async def extract_checked_group(
     read: dict[str, Confirmed] = {}
     if len(questions) > 1:
         try:
-            read = await read_group_until_confirmed(questions, {d.doc_id: d for d in kept}, settings.grounding_fuzzy_threshold, ask)
+            read = await read_group_until_confirmed(questions, documents_by_id, settings.grounding_fuzzy_threshold, ask)
         except Exception as exc:  # noqa: BLE001 -- any failure: every field gets its own call, as without a group
             logger.warning("Reading %d fields together failed for %s, reading them one by one: %s", len(questions), company.company_id, exc)
+    if read and settings.second_model_reads_open:
+        read = await with_second_model(questions, read, documents_by_id, settings.grounding_fuzzy_threshold, partial(ask, reader=verifier_llm))
     calls = [extract_field(f, h, slot, checked=replace(c, read=read.get(f.field_id))) for (f, h, slot), c in zip(items, checked, strict=True)]
     return [*usages, *(u for of_field in await asyncio.gather(*calls) for u in of_field)]

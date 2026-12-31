@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
-import { NO_OVERRIDES, OCR, ON_OFF, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
+import { NO_OVERRIDES, OCR, ON_OFF, OPEN_ONLY, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
 import { useAppSettings } from "../../lib/appSettings";
 import { useConfirm } from "../../lib/useConfirm";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
@@ -36,11 +36,13 @@ function ChoiceOptions({ list, appSetting, app, value }: { list: readonly (reado
   return <>{appSetting && <option value="">{own ? `${own[1]} (default)` : "Default"}</option>}{list.filter((x) => x !== own || value === x[0]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</>;
 }
 
-function OnOff({ id, value, appSetting, app, busy, onChange }: { id: string; value: boolean | null; appSetting: boolean; app?: boolean | null; busy: boolean; onChange: (v: boolean | null) => void }) {
-  const word = (v: boolean | null | undefined) => (v == null ? "" : v ? "on" : "off");
+/** On or off; `open` adds a third choice, a second model that only reads the values still open. */
+function OnOff<V extends boolean | "open">({ id, value, appSetting, app, open = false, busy, onChange }: { id: string; value: V | null; appSetting: boolean; app?: V | null; open?: boolean; busy: boolean; onChange: (v: V | null) => void }) {
+  const word = (v: V | null | undefined) => (v == null ? "" : v === "open" ? "open" : v ? "on" : "off");
+  const read = (w: string) => (w === "" ? null : w === "open" ? "open" : w === "on") as V | null;
   return (
-    <select id={id} value={word(value)} disabled={busy} onChange={(e) => onChange(e.target.value === "" ? null : e.target.value === "on")}>
-      <ChoiceOptions list={ON_OFF} appSetting={appSetting} app={word(app)} value={word(value)} />
+    <select id={id} value={word(value)} disabled={busy} onChange={(e) => onChange(read(e.target.value))}>
+      <ChoiceOptions list={open ? [...ON_OFF, OPEN_ONLY] : ON_OFF} appSetting={appSetting} app={word(app)} value={word(value)} />
     </select>
   );
 }
@@ -160,12 +162,12 @@ export function ProfileFields({ now, own, modes, busy, change, speed }: {
 
       <h3>Verification</h3>
       <Row id="fs-second" label="Second model checks">
-        <OnOff id="fs-second" value={now.second_model} appSetting={app("second_model")} app={appSettings.second_model} busy={busy} onChange={(second_model) => change({ second_model })} />
+        <OnOff id="fs-second" value={now.second_model} appSetting={app("second_model")} app={appSettings.second_model} open={(now.reading ?? appSettings.reading) === "checked" || now.second_model === "open"} busy={busy} onChange={(second_model) => change({ second_model })} />
       </Row>
       {(now.second_model ?? appSettings.second_model) !== false && (
         <>
           <ModelInput id="fs-verifier" label="Verifier model" value={now.verifier_model} app={appSettings.verifier_model} disabled={busy} onSave={(verifier_model) => change({ verifier_model })} />
-          <ModelInput id="fs-adjudicator" label="Adjudicator model" value={now.adjudicator_model} app={appSettings.adjudicator_model} disabled={busy} onSave={(adjudicator_model) => change({ adjudicator_model })} />
+          {(now.second_model ?? appSettings.second_model) !== "open" && <ModelInput id="fs-adjudicator" label="Adjudicator model" value={now.adjudicator_model} app={appSettings.adjudicator_model} disabled={busy} onSave={(adjudicator_model) => change({ adjudicator_model })} />}
         </>
       )}
       <Row id="fs-quote" label="Quote match, at least">

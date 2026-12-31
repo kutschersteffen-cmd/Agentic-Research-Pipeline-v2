@@ -32,10 +32,10 @@ def asked(prompt: str) -> list[str]:
     return re.findall(r"### field_id: (\w+)", prompt)
 
 
-async def run(llm, tmp_path, *, fields=None, traces=None, **settings):
+async def run(llm, tmp_path, *, fields=None, traces=None, verifier_llm=None, **settings):
     schema = DataPointSchema(name="S", fields=fields or [_field(n) for n in NAMES])
     result = await _extract_company(
-        _COMPANY, schema, registry=DocumentSourceRegistry([_FixedDocSource([_DOC])]), llm=llm, traces=traces,
+        _COMPANY, schema, registry=DocumentSourceRegistry([_FixedDocSource([_DOC])]), llm=llm, verifier_llm=verifier_llm, traces=traces,
         settings=_settings(tmp_path).model_copy(update={"evidence_reading": "checked", "max_concurrent_llm_calls": 1, **settings}))
     return {f.field_id: f for f in result.record.fields}, result
 
@@ -252,3 +252,97 @@ async def test_a_number_given_only_as_printed_is_read_by_code(tmp_path, raw, tex
     drafts, _ = await extract_questions("Acme", [(_field("spills"), [BLOCKS[0].model_copy(update={"text": text})])],
                                         _Scripted(tmp_path, [_response(json.dumps({"fields": answer}))]))
     assert drafts["spills"].values[0].value == value
+
+
+def test_a_reading_says_whose_answer_it_shows():
+    from arp.extraction.confirmed_reading import Confirmed
+    from arp.extraction.second_opinion import _settled
+    from arp.platform.llm.base import LLMUsage
+
+    first, second = LLMUsage(model="first"), LLMUsage(model="second")
+    kept = _settled(Confirmed(_draft(9, "Spills: 7 incidents"), [], [first], [DOUBT]), _SPILLS, [], [], second)
+    assert (kept.from_second, kept.second, kept.usages) == (False, second, [first, second])
+    taken = _settled(Confirmed(_draft(7, "no such sentence"), [], [first], ["No quote"]), _SPILLS, [], [], second)
+    assert taken.from_second and taken.doubts == []
+
+
+async def run_with_second(fake_llm, tmp_path, second_answer, *, first=None, **settings):
+    """The first model leaves `spills` with a number its quote does not hold, three times; the other two are right."""
+    first = first or _draft(9, "Spills: 7 incidents")
+    llm = fake_llm({"GroupDraft": [answers(**{**GOOD, "spills": first}), answers(spills=first), answers(spills=first)]})
+    second = fake_llm({"GroupDraft": [second_answer] if second_answer else []})
+    traces: dict = {}
+    rows, result = await run(llm, tmp_path, verifier_llm=second, traces=traces, second_model="open", **settings)
+    return rows, result, second, traces
+
+
+@pytest.mark.usefixtures("pg")
+async def test_the_second_model_reads_only_the_open_fields_and_never_the_first_answer(fake_llm, tmp_path):
+    seven = _draft(7, "Spills: 7 incidents")
+    rows, result, second, traces = await run_with_second(fake_llm, tmp_path, answers(spills=seven), first=ExtractionDraft(value=None, confidence=0.9))
+    assert [asked(p) for p in second.prompts] == [["spills"]]
+    assert "This is another reading" not in second.prompts[0]
+    assert (rows["spills"].value, rows["spills"].grounded) == (7, True) and "Only the second model found this value." in rows["spills"].verifier_notes
+    assert "check_failed" in rows["spills"].review_reasons
+    assert [rows[n].value for n in NAMES] == [7, 3, 42]
+    assert result.usage.input_tokens == 30  # two calls of the first model, one of the second
+    assert traces["fields"]["spills"]["verifier"] is None  # its answer is the row's own, there is no verdict on another one
+
+
+@pytest.mark.usefixtures("pg")
+async def test_two_models_that_differ_leave_the_value_to_a_person_who_sees_both(fake_llm, tmp_path):
+    rows, _, _, _ = await run_with_second(fake_llm, tmp_path, answers(spills=_draft(7, "Spills: 7 incidents")))
+    assert rows["spills"].value == 9 and "check_failed" in rows["spills"].review_reasons
+    assert DOUBT in rows["spills"].verifier_notes and "The second model read 7." in rows["spills"].verifier_notes
+
+
+@pytest.mark.usefixtures("pg")
+@pytest.mark.parametrize("second_answer", [None, answers()])
+async def test_a_second_model_that_fails_or_leaves_the_field_out_changes_nothing(fake_llm, tmp_path, second_answer):
+    rows, _, second, _ = await run_with_second(fake_llm, tmp_path, second_answer)
+    assert len(second.calls) == 1
+    assert rows["spills"].value == 9 and DOUBT in rows["spills"].verifier_notes and "second model" not in rows["spills"].verifier_notes
+
+
+@pytest.mark.usefixtures("pg")
+@pytest.mark.parametrize("settings", [{"llm_verifier_model": "same", "llm_model": "same"}, {"second_model": False}])
+async def test_no_second_model_when_it_is_off_or_the_first_one_itself(fake_llm, tmp_path, settings):
+    llm = fake_llm({"GroupDraft": [answers(**{**GOOD, "spills": _draft(9, "Spills: 7 incidents")})] * 3})
+    second = fake_llm({})
+    await run(llm, tmp_path, verifier_llm=second, **{"second_model": "open", **settings})
+    assert second.calls == []
+
+
+@pytest.mark.usefixtures("pg")
+async def test_a_field_read_on_its_own_goes_to_the_second_model_on_its_own(fake_llm, tmp_path):
+    bad = _draft(9, "Spills: 7 incidents")
+    llm, second = fake_llm({"ExtractionDraft": [bad, bad, bad]}), fake_llm({"ExtractionDraft": [_draft(9, "Spills: 7 incidents")]})
+    rows, _ = await run(llm, tmp_path, fields=[_field("spills")], verifier_llm=second, second_model="open", checked_read_together="single")
+    assert second.calls == ["ExtractionDraft"]
+    assert "The second model read 9." in rows["spills"].verifier_notes  # it agrees, but code cannot confirm it either
+
+
+@pytest.mark.usefixtures("pg")
+async def test_the_agreeing_second_answer_that_code_confirms_stands(fake_llm, tmp_path):
+    rows, _, _, _ = await run_with_second(fake_llm, tmp_path, answers(spills=_SPILLS), first=_draft(7, "no such sentence"))
+    assert (rows["spills"].value, rows["spills"].grounded) == (7, True) and "word for word" not in (rows["spills"].verifier_notes or "")
+
+
+def test_open_is_a_choice_of_the_profile_and_checks_every_answer_with_another_reading():
+    from arp.argus.profiles import ProfileSettings, step_overrides
+
+    same = {"mode": "normal", "passages_per_field": 12, "batch_size": 0, "send_below_score": 0.6, "model": "gemini-helium", "ocr": "auto",
+            "cost_limit_usd": 5, "reading": "checked", "second_model": "open"}
+    with pytest.raises(ValidationError, match="must differ"):
+        ProfileSettings(**same)
+    settings = step_overrides(ProfileSettings(**{**same, "model": None})).apply(Settings())
+    assert settings.second_model == "open" and not settings.has_second_model
+    assert settings.model_copy(update={"evidence_reading": "passages"}).has_second_model
+    assert input_settings(settings)["second_model"] == "open"
+
+
+def test_large_numbers_that_differ_only_at_the_end_are_two_values():
+    from arp.extraction.second_opinion import _values
+
+    assert _values(_draft(44_017_123.0, "q")) != _values(_draft(44_017_124.0, "q"))
+    assert _values(_draft(7, "q")) == _values(_draft(7.0, "q"))

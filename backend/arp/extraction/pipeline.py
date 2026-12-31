@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from functools import partial
 from pathlib import Path
 
 import httpx
@@ -674,7 +675,7 @@ async def _extract_company(
     grouping = [not (f.xbrl_tags and facts) if checked else size > 1 and not f.high_risk and not f.xbrl_tags for f, _, _ in to_run]
     groupable = [t for t, g in zip(to_run, grouping, strict=True) if g]
     pending = [_extract(*t) for t, g in zip(to_run, grouping, strict=True) if not g]
-    extract_together = extract_checked_group if checked else _extract_field_group
+    extract_together = partial(extract_checked_group, verifier_llm=verifier_llm or llm) if checked else _extract_field_group
     pending += [
         extract_together(
             together,

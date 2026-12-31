@@ -26744,7 +26744,7 @@ export interface components {
              */
             search: "words" | "words_and_meaning";
             /** Second Model */
-            second_model: boolean | null;
+            second_model: "open" | boolean | null;
             /** Tagged First */
             tagged_first: boolean;
             /** Verifier Model */
@@ -26812,7 +26812,7 @@ export interface components {
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: boolean | null;
+            second_model?: "open" | boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
             /** Tagged First */
@@ -26863,7 +26863,7 @@ export interface components {
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: boolean | null;
+            second_model?: "open" | boolean | null;
             /** Send Below Score */
             send_below_score: number;
             /** Tagged First */
@@ -31563,7 +31563,7 @@ export interface components {
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: boolean | null;
+            second_model?: "open" | boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
             /** Tagged First */
@@ -42011,7 +42011,7 @@ export interface components {
             /** Rerank Model */
             rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert") | null;
             /** Second Model */
-            second_model?: boolean | null;
+            second_model?: "open" | boolean | null;
             /** Tree Summary Model */
             tree_summary_model?: string | null;
             /** Vision Fallback Enabled */
