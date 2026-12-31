@@ -76,6 +76,16 @@ def test_a_rule_that_names_another_value_is_checked_with_the_stored_rows_and_a_w
     assert values_view.status_of(values_check.recheck(schema, A, rows)["volume"], 0.6, values_view.rule_names(schema)) == ("clear", [])
 
 
+def test_the_check_failed_the_reading_set_for_a_jump_from_the_year_before_does_not_make_the_value_doubtful():  # AC-22, AC-26
+    schema = DataPointSchema(name="S", fields=[volume()])
+    jump = values.StoredCheck(check_id="prior.comparative_jump", layer=5, severity="warn", detail="changed 70% vs 2024-12-31 (100 -> 170)")
+    stored = row("volume", 170, earlier=[earlier(100)], review_reasons=["check_failed"], checks=[jump])
+    assert values_view.status_of(values_check.recheck(schema, A, {"volume": stored})["volume"], 0.6) == ("clear", [])
+    other = values.StoredCheck(check_id="cross_source", layer=5, severity="warn", detail="differs from another source")
+    kept = values_check.recheck(schema, A, {"volume": stored.model_copy(update={"checks": [jump, other]})})["volume"]
+    assert kept.review_reasons == ["check_failed"] and values_view.status_of(kept, 0.6)[0] == "doubtful"
+
+
 # --- in the app ----------------------------------------------------------------------------------------------------------------
 
 

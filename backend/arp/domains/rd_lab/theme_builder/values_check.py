@@ -27,6 +27,7 @@ from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldDefinit
 RECHECKED = (check_format, check_range, check_sign, check_percentage, check_part_of_whole, check_sum_identity, check_less_or_equal, check_sum_to_target, check_ratio)
 DROPPED = ("rule.", "prior.")  # a stored result of these never counts: rules are checked again, `prior.*` is a warning
 DEFAULT_JUMP = 0.5
+CHECK_FAILED = "check_failed"
 
 
 def _as_field(row: StoredValue, spec: FieldDefinition) -> ExtractedField:
@@ -61,7 +62,10 @@ def recheck(schema: DataPointSchema, company: CompanyRef, rows: dict[str, Stored
         again = {r.check_id for r in results}
         kept = [c for c in row.checks if c.check_id not in again and not c.check_id.startswith(DROPPED)]
         failed = [StoredCheck(check_id=r.check_id, layer=r.layer, severity=r.severity.value, detail=r.detail) for r in results if is_failing(r)]
-        out[field_id] = row.model_copy(update={"checks": [*kept, *failed]})
+        checks = [*kept, *failed]
+        # The reading sets `check_failed` for a jump from the year before too; that is a warning here, so without another failing check it goes.
+        reasons = [r for r in row.review_reasons if r != CHECK_FAILED or checks]
+        out[field_id] = row.model_copy(update={"checks": checks, "review_reasons": reasons})
     return out
 
 
