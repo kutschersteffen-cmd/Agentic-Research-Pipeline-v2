@@ -8,3 +8,8 @@ export const newSchemaHref = (query: Record<string, string> = {}) => {
   const q = new URLSearchParams(query).toString();
   return `#${WORKBENCH}/new${q && `?${q}`}`;
 };
+/** The schema crate with a group and a card chosen. */
+export const crateHref = (group: string | null, card: string | null) => {
+  const query = new URLSearchParams({ list: "crate", ...(group && { group }), ...(card && { card }) });
+  return `#${WORKBENCH}?${query}`;
+};

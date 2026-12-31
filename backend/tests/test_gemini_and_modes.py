@@ -64,6 +64,13 @@ async def test_retries_run_out_with_the_last_validation_error(tmp_path):
         await client.complete_structured(system="s", prompt="p", output_model=Answer, max_validation_retries=1)
 
 
+async def test_an_unreadable_answer_says_where_it_broke(tmp_path, caplog):
+    with pytest.raises(ValidationError, match="no JSON returned: Expecting ',' delimiter at character 12 of 14"):
+        await _Scripted(tmp_path, [_response('{"value": 3 "x"}'[:14])]).complete_structured(
+            system="s", prompt="p", output_model=Answer, max_validation_retries=0)
+    assert "schema level 0, finish None, 25 output tokens" in caplog.text and '{"value": 3 "' in caplog.text
+
+
 async def test_a_cut_off_answer_is_resent_with_double_the_limit_not_sent_back(tmp_path):
     client = _Scripted(tmp_path, [_response('{"val', finish=types.FinishReason.MAX_TOKENS), _response('{"value": 4}')])
     out, usage = await client.complete_structured(system="s", prompt="p", output_model=Answer, max_tokens=1000)

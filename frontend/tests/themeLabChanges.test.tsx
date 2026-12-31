@@ -323,6 +323,27 @@ describe("Delivery", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Search & Results" })).toBeTruthy();
   });
 
+  it("says the run is not finished only while a run is open", async () => {
+    show(<DeliveryTab theme={theme({}, { unclear: 2, points_open: 2 } as never)} onSendUniverse={() => undefined} />);
+    await screen.findByText("2 points to review");
+    expect(screen.queryByText(/The run is not finished/)).toBeNull();
+    cleanup();
+    show(<DeliveryTab theme={theme({ run_status: "running" })} onSendUniverse={() => undefined} />);
+    expect(await screen.findByText(/The run is not finished/)).toBeTruthy();
+  });
+
+  it("keeps the first list in the table of quarters, with its members (clarification of AC-129)", async () => {
+    answers[`GET ${T}/reviews`] = [quarter];
+    answers[`GET ${T}/first-lists`] = [{ version: 1, approved_at: "2026-10-12T09:00:00+00:00", count: 4, members: [{ company_id: "A", name: "Alpha", status: "stays", rating: "Low", reason: "Small stacks." }] }];
+    show(<DeliveryTab theme={theme({ reviews: "can_start", last_approved: BASE }, { state: "approved" })} onSendUniverse={() => undefined} />);
+    const row = (await screen.findByText("First list")).closest("tr") as HTMLElement;
+    for (const text of ["–", "Approved 12 Oct 2026", "4"]) expect(within(row).getByText(text)).toBeTruthy();
+    expect(within(row.parentElement as HTMLElement).getAllByRole("row").map((r) => r.querySelector("td")!.textContent)).toEqual(["Q1 2027", "First list"]);
+    fireEvent.click(within(row).getByRole("button", { name: "See the first list" }));
+    const list = await screen.findByRole("table", { name: "List of First list" });
+    expect(within(list).getByText("Alpha")).toBeTruthy();
+  });
+
   it("is one row, This list, for a theme without a review", async () => {
     show(<DeliveryTab theme={theme()} onSendUniverse={() => undefined} />);
     const row = (await screen.findByText("This list")).closest("tr") as HTMLElement;

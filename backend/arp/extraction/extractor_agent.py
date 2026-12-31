@@ -1,17 +1,14 @@
 from __future__ import annotations
 
 import functools
-import logging
 from typing import Literal
 
-from pydantic import BaseModel, Field, StrictBool, ValidationError, create_model, field_validator, model_validator
+from pydantic import BaseModel, Field, StrictBool, create_model, field_validator, model_validator
 
 from arp.extraction.page_evidence import PageChunk, image_option
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
-
-logger = logging.getLogger(__name__)
 
 _SYSTEM_PROMPT = """\
 You are a precise financial/ESG data extraction analyst. You will be given \
@@ -182,37 +179,3 @@ async def extract_group(
                                                **image_option(chunks))
     known = {f.field_id for f in fields}
     return {d.field_id: d.draft for d in out.fields if d.field_id in known}, usage
-
-
-_QUESTIONS_RULE = """
-- The evidence blocks are numbered and listed once. Each field names the blocks that were picked for it: read those for it, \
-and answer from another block only when it plainly states this field's value."""
-_QUESTIONS_ANSWER_TOKENS = 32_768  # thirty answers with their quotes, and the thinking that shares the limit
-
-
-async def extract_questions(
-    company_name: str,
-    questions: list[tuple[FieldDefinition, list[DocumentChunk]]],
-    llm: LLMClient,
-    planned_periods: list[str] | None = None,
-) -> tuple[dict[str, ExtractionDraft], LLMUsage]:
-    """One call for several fields that each bring their own evidence; a passage that several of them bring is sent once. A field the
-    model left out, or answered with a value that is not of its type, is missing."""
-    blocks: dict[str, int] = {}
-    specs = []
-    for field, chunks in questions:
-        own = [f"B{blocks.setdefault(format_evidence([c]), len(blocks) + 1)}" for c in chunks]
-        specs.append(f"### field_id: {field.field_id}\n{_field_spec(field)}Evidence blocks for this field: {', '.join(own)}\n\n")
-    evidence = "\n\n---\n\n".join(f"B{number} {block}" for block, number in blocks.items())
-    out, usage = await llm.complete_structured(
-        system=_SYSTEM_PROMPT + _GROUP_RULE + _QUESTIONS_RULE, output_model=GroupDraft, max_tokens=_QUESTIONS_ANSWER_TOKENS,
-        prompt=f"Company: {company_name}\n\n{_periods(planned_periods)}Evidence:\n{evidence}\n\nFields:\n\n{''.join(specs)}")
-    fields = {f.field_id: f for f, _ in questions}
-    drafts = {}
-    for answer in out.fields:
-        if field := fields.get(answer.field_id):
-            try:
-                drafts[field.field_id] = draft_model_for(field).model_validate(answer.draft.model_dump())
-            except ValidationError:
-                logger.warning("the answer for %s does not fit the field type", field.field_id)
-    return drafts, usage

@@ -164,6 +164,20 @@ describe("the window Draft Schema", () => {
     const body = await sent("PUT /api/extraction/schemas/sch_t1_v1/draft") as { schema: { fields: { field_id: string; name: string }[] } };
     expect(body.schema.fields.at(-1)).toMatchObject({ field_id: "t1_a2_own_mine_depth", name: "Mine depth" });
   });
+  it("leaves the guard sentences out of the table, only when the text starts with them, and keeps the rest of each", async () => {
+    const guard = "Extract only what the company explicitly states about this specific activity, with a verbatim quote. Never estimate, infer or compute a value.";
+    const base = view();
+    const text = [`${guard} Count Revenue share here.`, "Look for e.g. 'x statement). Then e.g. 5%).", `${guard}`, "Find Patents."];
+    answers[`GET ${DRAFT_URL}`] = view({ schema: { ...base.schema, fields: base.schema.fields.map((f, i) => ({ ...f, extraction_instructions: text[i] })) } });
+    open();
+    const win = await window_();
+    fireEvent.click(await win.findByRole("button", { name: "Fields" }));
+    const table = within(win.getByRole("table", { name: "Makes electrolysers" }));
+    expect(table.getByText("Count Revenue share here.")).toBeTruthy();
+    expect(table.getByText("Look for e.g. 'x statement). Then e.g. 5%).")).toBeTruthy();
+    expect(table.getByText(guard)).toBeTruthy();
+    expect(table.queryByText(new RegExp(`^${guard}.+`))).toBeNull();
+  });
   it("shows the fields as a table; a value that is on opens in the field window of the Schema Workbench, and a change is stored", async () => { // schema-template AC-34
     let stored = view().schema;
     answers[LATEST] = () => stored;
@@ -335,5 +349,19 @@ describe("approving the schema", () => {
     expect(await win.findByText("Schema, version 1", { selector: "h3" })).toBeTruthy();
     expect(win.queryByRole("button", { name: /approve schema/i })).toBeNull();
     expect(win.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toContain("sch_t1_v1");
+  });
+  it("leaves the foot out when an approved schema has nothing to say, and counts one activity as one", async () => {
+    answers[`GET ${T}`] = released();
+    answers[`GET ${DRAFT_URL}`] = view({ schema: { ...view().schema, release_flag: true }, approved: { version: 1, released_by: "boss", released_at: "2026-12-30T10:00:00Z" } });
+    open();
+    const win = await window_();
+    expect(await win.findByText("Schema, version 1", { selector: "h3" })).toBeTruthy();
+    expect(win.queryByRole("status")).toBeNull();
+    expect(win.getByText("2 activities, 4 values", { exact: false })).toBeTruthy();
+    cleanup();
+    const one = view().groups[0];
+    answers[`GET ${DRAFT_URL}`] = view({ schema: { ...view().schema, release_flag: true, fields: view().schema.fields?.slice(0, 1) }, approved: { version: 1, released_by: "boss", released_at: "2026-12-30T10:00:00Z" }, groups: [{ ...one, activities: one.activities.slice(0, 1) }] });
+    open();
+    expect(await (await window_()).findByText("1 activity, 1 value", { exact: false })).toBeTruthy();
   });
 });

@@ -42,9 +42,28 @@ export function numbersOf(list: ThemeCompanies, coverage: Coverage[] | undefined
 
 export const companiesText = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "company" : "companies"}`;
 
+/**
+ * How many of these companies the model can read: the ones with a stored report or one ARP can fetch. A company the Company Ledger alone knows has
+ * nothing for the model to read. A company the coverage does not list counts, so that calls and cost are never counted down by a guess.
+ */
+export function readableOf(ids: string[], coverage: Coverage[] | undefined): number {
+  const by = new Map((coverage ?? []).map((c) => [c.company_id, c]));
+  return ids.filter((id) => { const c = by.get(id); return !c || c.reports > 0 || c.fetchable; }).length;
+}
+
 /** The calls of the next run, as far as the plan knows them. */
 export const callsOf = (plan: RunPlan | undefined, companies: number): number | null => (plan ? plan.calls_per_company * companies : null);
 export const callsText = (n: number) => `Up to ${n.toLocaleString("en-US")} model ${n === 1 ? "call" : "calls"}`;
+/** The second half of the sentence about calls when the values of the schema are read too; empty without the switch. */
+export const valueCallsText = (perActivity: number) => (perActivity > 0 ? `, and about ${perActivity.toLocaleString("en-US")} more for each activity a company is in` : "");
+
+/** How many values the schema asks for each activity: those of the activity with most, with the ones that belong to every activity. */
+export function valuesPerActivity(fields: { activity_id?: string | null }[]): number {
+  const by = new Map<string, number>();
+  let every = 0;
+  for (const f of fields) { if (f.activity_id) by.set(f.activity_id, (by.get(f.activity_id) ?? 0) + 1); else every += 1; }
+  return Math.max(0, ...by.values()) + every;
+}
 
 /** Why the list may not change now, in the words of the server; null when it may. A link to the tab Changes goes with the first one. */
 export function keptIn(theme: ThemeState): { text: string; toChanges: boolean } | null {

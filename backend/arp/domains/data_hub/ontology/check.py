@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from sqlalchemy import Connection, text
@@ -14,8 +15,11 @@ from arp.platform.semantic.ontology_storage import KINDS, RELATIONS
 
 @dataclass(frozen=True)
 class RuleResult:
+    """`of`: the rows the rule looked at (for `link_ends_exist`, the relation rows it reads); `count` of them break it."""
+
     rule: Rule
     count: int
+    of: int
     examples: list[str]
 
 
@@ -38,13 +42,18 @@ def _needed(kind: EntityKind, need: str) -> str:
         for sql in entries)
 
 
+def _readable_relations():
+    """(relation, from storage, to storage, relation storage) of the entries whose three queries exist."""
+    for (relation, from_kind, to_kind), storage in RELATIONS.items():
+        from_storage, to_storage = KINDS[from_kind], KINDS[to_kind]
+        if storage.sql and from_storage.sql and to_storage.sql:
+            yield relation, from_storage, to_storage, storage
+
+
 def _ends_sql() -> str:
     """One row per relation row with a missing end: `<RELATION> <from key> -> <to key>`."""
     parts = []
-    for (relation, from_kind, to_kind), storage in RELATIONS.items():
-        from_storage, to_storage = KINDS[from_kind], KINDS[to_kind]
-        if not (storage.sql and from_storage.sql and to_storage.sql):
-            continue
+    for relation, from_storage, to_storage, storage in _readable_relations():
         missing = [
             f"not exists (select 1 from ({end.sql}) k where " + " and ".join(f"k.{c} = r.{side}_{c}" for c in end.key) + ")"
             for side, end in (("from", from_storage), ("to", to_storage))
@@ -54,31 +63,56 @@ def _ends_sql() -> str:
     return " union all ".join(parts)
 
 
-def _violations_sql(rule: Rule) -> str:
-    """A query for the keys of the rows that break `rule`, as `ex`."""
+def _checked(rule: Rule) -> str:
+    """A test, on the row `q` of the rule's kind, that the row is looked at: it has none of the attributes to skip."""
+    return "not (" + " or ".join(f"q.{a} is not null" for a in rule.skip) + ")" if rule.skip else "true"
+
+
+def violations_sql(rule: Rule) -> str:
+    """A query for the keys of the rows that break `rule`, as `ex`. `:pattern` is bound for a `not_matching` rule."""
     if rule.kind is None:
         return _ends_sql()
     storage = KINDS[rule.kind]
     if rule.not_matching:
-        attribute = rule.not_matching[0]
-        broken = f"q.{attribute} ~* :pattern"
+        broken = f"q.{rule.not_matching[0]} ~* :pattern"
     else:
         broken = "not (" + " or ".join(_needed(rule.kind, n) for n in rule.needs) + ")"
-    return f"select {_key('q', storage.key)} as ex from ({storage.sql}) q where {broken}"
+    return f"select {_key('q', storage.key)} as ex from ({storage.sql}) q where {_checked(rule)} and {broken}"
 
 
-def _run_rule(conn: Connection, rule: Rule, examples: int) -> RuleResult:
-    sql = _violations_sql(rule)
-    params = {"pattern": rule.not_matching[1]} if rule.not_matching else {}
-    count = conn.execute(text(f"select count(*) from ({sql}) v"), params).scalar_one()
+def pattern_of(rule: Rule) -> dict:
+    return {"pattern": rule.not_matching[1]} if rule.not_matching else {}
+
+
+def rows_checked(conn: Connection, rule: Rule) -> int:
+    """How many rows the rule looks at."""
+    if rule.kind is not None:
+        return conn.execute(text(f"select count(*) from ({KINDS[rule.kind].sql}) q where {_checked(rule)}")).scalar_one()
+    return sum(conn.execute(text(f"select count(*) from ({storage.sql}) r")).scalar_one()
+               for *_, storage in _readable_relations())
+
+
+def run_rule(conn: Connection, rule: Rule, examples: int = 5, accepted: tuple[str, ...] = ()) -> RuleResult:
+    """`accepted`: keys that are not counted (the gaps a person accepted)."""
+    sql = f"select ex from ({violations_sql(rule)}) v where not (ex = any(cast(:accepted as text[])))"
+    params = {**pattern_of(rule), "accepted": list(accepted)}
+    count = conn.execute(text(f"select count(*) from ({sql}) w"), params).scalar_one()
+    of = rows_checked(conn, rule)
     if not count or not examples:
-        return RuleResult(rule, count, [])
-    rows = conn.execute(text(f'select ex from ({sql}) v order by ex collate "C" limit {int(examples)}'), params)
-    return RuleResult(rule, count, [row[0] for row in rows])
+        return RuleResult(rule, count, of, [])
+    rows = conn.execute(text(f'select ex from ({sql}) w order by ex collate "C" limit {int(examples)}'), params)
+    return RuleResult(rule, count, of, [row[0] for row in rows])
 
 
-def check_ontology(dsn: str, *, examples: int = 5) -> list[RuleResult]:
-    """Every rule in order, in one read-only transaction."""
+def check_ontology(dsn: str, *, examples: int = 5, accepted: dict[str, tuple[str, ...]] | None = None,
+                   on_rule: Callable[[int], None] | None = None) -> list[RuleResult]:
+    """Every rule in order, in one read-only transaction. `accepted`: the keys of a rule (by rule id) that are not counted.
+    `on_rule(n)` is called before the n-th rule (1 to 6)."""
+    results = []
     with get_engine(dsn).connect() as conn:
         conn.execute(text("set transaction read only"))
-        return [_run_rule(conn, rule, examples) for rule in RULES]
+        for number, rule in enumerate(RULES, 1):
+            if on_rule:
+                on_rule(number)
+            results.append(run_rule(conn, rule, examples, (accepted or {}).get(rule.id, ())))
+    return results

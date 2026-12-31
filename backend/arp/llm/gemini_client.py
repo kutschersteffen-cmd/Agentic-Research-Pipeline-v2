@@ -25,6 +25,7 @@ import hashlib
 import importlib
 import inspect
 import json
+import logging
 import threading
 import time
 from pathlib import Path
@@ -39,6 +40,7 @@ from arp.llm.cache import DiskLLMCache
 from arp.llm.langchain_client import _MAX_NETWORK_RETRIES, _drop_invalid_list_items, _format_validation_errors
 from arp.platform.llm.base import LLMClient, LLMUsage, ModelTimeout, T
 
+logger = logging.getLogger(__name__)
 _MAX_OUTPUT_CAP = 65_536
 # A call that runs past its timeout raises one of these (httpx for sync calls, aiohttp/asyncio for async ones). The SDK
 # retries 408/429/5xx itself (_MAX_NETWORK_RETRIES); a timeout on the async generate path it does not, so _send does.
@@ -297,8 +299,10 @@ class GeminiClient(LLMClient):
             try:
                 raw = json.loads(text)
                 instance = output_model.model_validate(raw)
-            except json.JSONDecodeError:
-                last_error = _failure(output_model, "no JSON returned")
+            except json.JSONDecodeError as exc:
+                last_error = _failure(output_model, f"no JSON returned: {exc.msg} at character {exc.pos} of {len(text)}")
+                logger.warning("%s from %s: %s (schema level %d, finish %s, %d output tokens so far), near: %r", output_model.__name__,
+                               self.model, last_error.errors()[0]["msg"], level, finish, totals["output"], text[max(0, exc.pos - 200):exc.pos + 200])
                 contents += [types.Content(role="model", parts=[types.Part.from_text(text=text)]),
                              types.Content(role="user", parts=[types.Part.from_text(text="Answer with one JSON object matching the schema. Try again.")])]
                 continue

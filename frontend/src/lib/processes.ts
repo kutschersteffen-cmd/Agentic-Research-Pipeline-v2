@@ -210,6 +210,7 @@ export const WORKSPACES: Workspace[] = [
     screens: [
       ["#/feeds", "Feeds"],
       ["#/securityMaster", "Security Master"],
+      ["#/checks", "Data Checks"],
       ["#/release", "Release"],
       ["#/library", "Data Library"],
     ],

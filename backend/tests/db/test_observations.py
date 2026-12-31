@@ -4,6 +4,7 @@ import threading
 import time
 from datetime import UTC, date, datetime
 
+import pytest
 from sqlalchemy import select, update
 
 from arp.db import models as m
@@ -310,6 +311,13 @@ def test_vote_and_theme_decisions_reach_facts(run_store, pg):
         "vote:M1:3": ("against", m.FactStatus.EDITED),
         "theme:A1": ({"verdict": "include", "exposure_estimate": "low"}, m.FactStatus.EDITED),
     }
+
+
+@pytest.mark.parametrize("tier, verdict, exposure", [("Low", "include", "minor"), ("High", "include", "pure_play"), ("None", "exclude", "none")])
+def test_theme_edit_to_a_tier_sets_verdict_and_exposure(run_store, pg, tier, verdict, exposure):
+    _ballot_and_theme(run_store, pg)
+    record_review_decision(run_store, "t1", "acme:A1", "edit", "bob", {"value": tier})
+    assert _facts(pg)["theme:A1"] == ({"verdict": verdict, "exposure_estimate": exposure}, m.FactStatus.EDITED)
 
 
 def test_human_vote_decision_has_its_own_field(run_store, pg):  # AC-193

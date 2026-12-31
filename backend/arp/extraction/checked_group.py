@@ -10,8 +10,9 @@ from dataclasses import replace
 
 from arp.config import Settings
 from arp.extraction.confirmed_reading import Confirmed, Question, read_group_until_confirmed
-from arp.extraction.extractor_agent import ExtractionDraft, extract_questions
+from arp.extraction.extractor_agent import ExtractionDraft
 from arp.extraction.field_graph import find_checked
+from arp.extraction.shared_reading import extract_questions
 from arp.job_runtime import run_trace
 from arp.job_runtime.step_tally import record_call_cost
 from arp.platform.cost_tracker import estimate_cost_usd

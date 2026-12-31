@@ -4,7 +4,7 @@ import { SchemaField } from "../../../features/transition/workbench/SchemaField"
 import { choosable } from "../../../features/transition/workbench/tables";
 import type { Arrival } from "../../../features/transition/workbench/place";
 import type { Draft } from "./draftApi";
-import { typeName } from "./names";
+import { count, typeName } from "./names";
 import type { Send } from "./GroupsView";
 
 type Row = { field_id: string; name: string; type: string; meaning: string; on: boolean; rules: number; key?: string; yours?: boolean };
@@ -22,6 +22,10 @@ function rowsOf(view: Draft): { id: string; name: string; rows: Row[] }[] {
   return view.other.length ? [...sections, { id: "", name: "Other values", rows: view.other.map((o): Row => ({ ...o, meaning: "" })) }] : sections;
 }
 
+/** The guard that the code puts in front of the instruction of every value it generates. The table leaves out exactly this text, never a part of it. */
+const GUARD = /^Extract only what the company explicitly states about this specific activity, with a verbatim quote\.\s*Never estimate, infer or compute a value\.\s*/;
+const told = (text: string) => text.replace(GUARD, "") || text;
+
 /** One table: On, Field, Type, what ARP is told, Rules. A click on a value that is on opens its field in the window of the Schema Workbench;
  * `opened` is the field another view leads to. */
 export function FieldsView({ view, opened, shown, disabled, send, own }: {
@@ -36,7 +40,7 @@ export function FieldsView({ view, opened, shown, disabled, send, own }: {
       <div className="sw-fields-table">
         {sections.map((s) => (
           <table key={s.id || "other"} className="tb-table sw-table" aria-label={s.name}>
-            <caption>{s.name}, {s.rows.filter((r) => (r.key ? shown(r.key, r.on, s.id) : r.on)).length} values on</caption>
+            <caption>{s.name}, {count(s.rows.filter((r) => (r.key ? shown(r.key, r.on, s.id) : r.on)).length, "value", "values")} on</caption>
             <thead><tr><th scope="col">On</th><th scope="col">Field</th><th scope="col">Type</th><th scope="col">What ARP is told to look for</th><th scope="col">Rules</th></tr></thead>
             <tbody>
               {s.rows.map((r) => {
@@ -44,11 +48,11 @@ export function FieldsView({ view, opened, shown, disabled, send, own }: {
                 const field = byId.get(r.field_id);
                 return (
                   <tr key={r.field_id} data-off={!on || undefined} {...(field ? choosable(picked === r.field_id, () => setPicked(r.field_id)) : {})}>
-                    <td onClick={(e) => e.stopPropagation()}><Switch on={on} label={r.name} disabled={disabled || !s.id} onChange={(v) => toggle(s.id, r, v)} /></td>
-                    <td>{r.name}{r.yours && <span className="sw-mark">Yours</span>}</td>
-                    <td>{typeName(r.type)}</td>
-                    <td className="sw-told"><div className="sw-clamp">{field?.extraction_instructions ?? r.meaning}</div></td>
-                    <td>{r.rules || ""}</td>
+                    <td className="sw-on" onClick={(e) => e.stopPropagation()}><Switch on={on} label={r.name} disabled={disabled || !s.id} onChange={(v) => toggle(s.id, r, v)} /></td>
+                    <td className="sw-name">{r.name}{r.yours && <span className="sw-mark">Yours</span>}</td>
+                    <td className="sw-type">{typeName(r.type)}</td>
+                    <td className="sw-told"><div className="sw-clamp" data-type={typeName(r.type)}>{field ? told(field.extraction_instructions) : r.meaning}</div></td>
+                    <td className="sw-rules">{r.rules || ""}</td>
                   </tr>
                 );
               })}

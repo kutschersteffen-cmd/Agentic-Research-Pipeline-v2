@@ -98,7 +98,7 @@ function CheckRatings({ theme, rows }: { theme: ThemeState; rows: CompanyRating[
   return (
     <StepPage title={TITLE} theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, noRatings)} actions={editable && <a className="button-link secondary" href={searchHref(ref, "search")}><Icon name="Back" />Back</a>}>
       <Preliminary theme={theme} />
-      {!complete && editable && <Note tone={unclear > 0 ? "warn" : undefined} action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
+      {RUN_OPEN.has(theme.run_status ?? "") && editable && <Note action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>{`${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {unclearRows.length > 0 && (
         <Note tone="warn" action={editable && <button type="button" onClick={() => pick({ kind: "correct", id: unclearRows[0].company_id })}>Choose</button>}>
           {count(unclearRows.length, "company has", "companies have")} an unclear exposure. Choose it before you submit the ratings.

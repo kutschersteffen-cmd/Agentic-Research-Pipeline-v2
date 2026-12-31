@@ -107,7 +107,7 @@ The view "Rules" of the window is the shared screen for rules, with its three le
 
 - AC-4 of `theme-lab-draft-schema` ("As today" is version 1 field by field) changes to: the same 16 ids and names in the same order, apart from "Installed capacity".
 - Rows of `theme-lab-draft-schema` and `theme-lab-values` that count the values of "Recommended" change from 23, 21, 44 and 26 to 29, 27, 56 and 33 (four calls for 29 values and one check for each). AC-18 of `theme-lab-values` has 29 fields, at most 4 reading calls and 29 checks.
-- Tests of slice 1 of `theme-lab-draft-schema` that compare whole fields of a fresh schema, or its number of rules, get the standard rules. The unit row of `theme-lab-values` about a rule that names `revenue_amount` changes to: it is not read again, and the rule is checked with the stored value. AC-55 and AC-56 of that spec stay as they are, except that the list has the standard rules too.
+- Tests of slice 1 of `theme-lab-draft-schema` that compare whole fields of a fresh schema, or its number of rules, get the standard rules. The unit row of `theme-lab-values` about a rule that names `revenue_amount` changes to: it is not read again, and the rule is checked with the stored value. AC-55 and AC-56 of `theme-lab-draft-schema` stay as they are there, except that the list has the standard rules too.
 
 ## Slices
 

@@ -168,6 +168,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/data-hub/checks": {
+    "flat": true,
+    "max_sql": 9
+  },
   "GET /api/data-hub/companies/merge-preview": {
     "skip": "needs two company ids; it runs a whole merge and rolls it back"
   },
@@ -370,6 +374,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/extraction/kinds": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/extraction/pipeline": {
     "flat": true,
     "max_sql": 0,
@@ -380,6 +388,10 @@
   "GET /api/extraction/ready-made/activity": {
     "flat": true,
     "max_sql": 0
+  },
+  "GET /api/extraction/schema-cards": {
+    "flat": true,
+    "max_sql": 2
   },
   "GET /api/extraction/schema-drafts": {
     "flat": true,

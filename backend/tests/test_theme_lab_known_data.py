@@ -20,6 +20,7 @@ from arp.domains.rd_lab.theme_builder import companies as companies_module
 from arp.domains.rd_lab.theme_builder import hits as hits_module
 from arp.domains.rd_lab.theme_builder import ratings as ratings_module
 from arp.domains.rd_lab.theme_builder.companies import Filing, Rated, ThemeCompanies, applied_entries
+from arp.domains.rd_lab.theme_builder.run_plan import WITHOUT_REPORT, cost_per_company
 from arp.domains.rd_lab.theme_builder.stages import theme_stages
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.job_runtime.job_manager import JobManager
@@ -253,6 +254,12 @@ def test_a_company_without_a_report_and_with_a_hit_waits_for_a_person_and_no_mod
     assert e["adjudicator_rationale"] == "No report to read. ARP knows from its reported segments: “Industrial robots”."
     assert (e["verdict"], e["exposure_estimate"], e["confidence"], e["citations"], e["flagged_for_review"]) == ("uncertain", "none", 0.0, [], True)
     assert len(calls(standins[2], "AdjudicatorOutput")) == 3  # B, C and D only
+
+
+def test_the_cost_of_a_company_is_that_of_one_with_a_report(standins, run_store):  # AC-19 of theme-lab-three-pages
+    run = run_store.load_manifest(known_run(standins, run_store)).model_copy(update={"estimated_cost_usd": 2.0})
+    assert run.completed_count == 6  # E and F have no report, so no model read them and they cost nothing
+    assert cost_per_company([run], run_store.count_matches_with([run.run_id], WITHOUT_REPORT)) == 0.5
 
 
 @pytest.mark.parametrize(("hit", "name"), [

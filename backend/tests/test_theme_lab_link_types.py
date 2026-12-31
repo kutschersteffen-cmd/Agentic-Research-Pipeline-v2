@@ -214,7 +214,7 @@ def test_the_export_ends_with_the_links_that_were_proven_and_leaves_them_out_whe
         return {r["company_id"]: r for r in csv.DictReader(io.StringIO(shown))}
 
     internal = rows("internal")
-    assert list(internal["A"])[-1] == "links" and internal["A"]["links"] == "Makes it" and "C" not in internal
+    assert list(internal["A"])[-2:] == ["links", "kind"] and internal["A"]["links"] == "Makes it" and "C" not in internal
     assert internal["B"]["links"] == "Supplies parts" and rows("public")["B"]["links"] == ""
 
 

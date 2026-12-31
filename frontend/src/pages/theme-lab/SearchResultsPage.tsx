@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { SendUniverse } from "../../components/SendPanel";
 import { PAGES, machineHref, searchHref, type TabId } from "../theme-builder/address";
 import { Note, StepPage, TabBarContext } from "../theme-builder/parts";
@@ -14,8 +15,17 @@ function Badge({ tab, theme }: { tab: TabDef; theme: ThemeState }) {
 /** The tabs of Search & Results as links, so each has its own address. */
 function TabBar({ theme, active }: { theme: ThemeState; active: TabId }) {
   const ref = refOf(theme);
+  const bar = useRef<HTMLElement>(null);
+  // On a phone the bar scrolls sideways: the open tab is brought into view, and the page does not move (scrollIntoView would).
+  useEffect(() => {
+    const nav = bar.current, tab = nav?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!nav || !tab) return;
+    const [at, box] = [tab.getBoundingClientRect(), nav.getBoundingClientRect()];
+    if (at.right > box.right) nav.scrollLeft += at.right - box.right + 16;
+    else if (at.left < box.left) nav.scrollLeft -= box.left - at.left + 16;
+  }, [active]);
   return (
-    <nav className="tabs" role="tablist" aria-label="Search & Results">
+    <nav ref={bar} className="tabs" role="tablist" aria-label="Search & Results">
       {TABS.filter((t) => isShown(t, theme)).map((t) => (
         <a key={t.id} role="tab" href={searchHref(ref, t.id)} aria-selected={t.id === active} aria-current={t.id === active ? "page" : undefined}>
           {t.label}<Badge tab={t} theme={theme} />

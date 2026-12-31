@@ -75,6 +75,15 @@ class OpenReview(BaseModel):
     version: int
 
 
+class FirstList(BaseModel):
+    """A list that was approved without a review, as it was: the first delivery of a theme."""
+
+    version: int
+    approved_at: str
+    count: int
+    members: list[Member]
+
+
 class ReviewInfo(BaseModel):
     """Where the theme stands with its reviews."""
 
@@ -209,11 +218,22 @@ class Reviews:
         if not source or source.get("submitted_ratings") is None or not source.get("ratified_at"):
             return None
         return ApprovedList(version=version, approved_at=source["ratified_at"], approved_by=source.get("ratified_by") or "", submitted_by=source.get("submitted_by") or "",
-                            ratings=source["submitted_ratings"])
+                            ratings=source["submitted_ratings"], values_copy=source.get("values_copy"))
 
     def base_of(self, taxonomy: Taxonomy, review: Review) -> ApprovedList:
         """The approved list the review compares with."""
         return next(a for a in self.store.get(taxonomy.taxonomy_id).approved if review.base.names(a))
+
+    def first_lists(self, taxonomy_id: str) -> list[FirstList]:
+        """The approved lists that no review made, newest first, with their members. A version that was approved twice has its newer list."""
+        newest = {a.version: a for a in self.approved(taxonomy_id) if a.review_id is None}  # oldest first: a later one replaces an earlier one
+        found = []
+        for a in sorted(newest.values(), key=lambda a: a.approved_at, reverse=True):
+            rows = (CompanyRating.model_validate(r) for r in a.ratings)
+            members = sorted((Member(company_id=r.company_id, name=r.name, status="stays", rating=r.rating, reason=r.rationale) for r in rows if r.rating in MEMBERS),
+                             key=lambda m: (m.name.casefold(), m.company_id))
+            found.append(FirstList(version=a.version, approved_at=a.approved_at, count=len(members), members=members))
+        return found
 
     def base(self, taxonomy_id: str) -> ApprovedList | None:
         return max(self.approved(taxonomy_id), key=lambda a: a.approved_at, default=None)
@@ -230,7 +250,7 @@ class Reviews:
         workspace = workspace_of(self.workspaces, taxonomy)
         entry = ApprovedList(
             version=taxonomy.version, approved_at=(workspace.ratified_at or datetime.now(UTC)).isoformat(), approved_by=workspace.ratified_by or "",
-            submitted_by=workspace.submitted_by or "", ratings=workspace.submitted_ratings or [],
+            submitted_by=workspace.submitted_by or "", ratings=workspace.submitted_ratings or [], values_copy=workspace.values_copy,
             companies=[{"company_id": c.company_id, "left_out_by": c.left_out_by} for c in applied.companies] if applied else None,
             settings={"run": run_settings(runs[0], default_passages).model_dump(mode="json") if runs else None, "links": applied.scope.links if applied else None})
 
@@ -410,7 +430,7 @@ class Reviews:
         base, workspace = self.base_of(taxonomy, review), workspace_of(self.workspaces, taxonomy)
         if base.version == taxonomy.version:
             restore_ratified(self.workspaces, workspace, ratings=base.ratings, submitted_by=base.submitted_by, ratified_by=base.approved_by,
-                             ratified_at=datetime.fromisoformat(base.approved_at), actor=user)
+                             ratified_at=datetime.fromisoformat(base.approved_at), actor=user, values_copy=base.values_copy)
             self.builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "sent_at", review.sent_at_before))
         return ended
 

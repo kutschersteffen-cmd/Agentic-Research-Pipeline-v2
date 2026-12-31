@@ -8,7 +8,7 @@ import pytest
 
 from arp.normalise.units import convert
 from arp.normalise.value import typed_value
-from arp.presets.registry import PRESETS
+from arp.presets.registry import BUILDERS
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue
 
 _TABLE = Path(__file__).parent.parent / "arp" / "normalise" / "tables" / "units_v1.csv"
@@ -140,7 +140,7 @@ _HASHES = {
 def test_ac25_the_existing_presets_keep_their_content(preset_id):
     """The content of every field as dumped on fc1dde81 (sch_transition_capex: plus the search queries of two fields):
     new keys stay out of a definition while unset."""
-    fields = PRESETS[preset_id]().fields
+    fields = BUILDERS[preset_id]().fields  # the builders; PRESETS adds the template keys (spec schema-per-extraction)
     per_field = {
         f.field_id: hashlib.sha256(json.dumps(f.model_dump(mode="json", exclude={"status", "version", "effective_from"}), sort_keys=True).encode()).hexdigest()[:16]
         for f in fields

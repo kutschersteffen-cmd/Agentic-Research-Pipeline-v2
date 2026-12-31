@@ -191,7 +191,7 @@ Kinds:
 | `Security` | `security_id` | `isin, name` | `securities` |
 | `Portfolio` | `portfolio_id` | `name` | `portfolios` |
 | `Holding` | `id` | `portfolio_id, security_id, as_of_date` | `holdings` of kind `portfolio` (an index has no `portfolios` row) |
-| `Fact` | `id` | `period_end, basis, status, valid_from, valid_to, unit, source_id` | `company_facts` joined to `field_observations` on `observation_id`; `unit` = `company_facts.canonical_unit`, `source_id` = `field_observations.source_id` |
+| `Fact` | `id` | `period_end, basis, status, valid_from, valid_to, unit, source_id, undecided` | `company_facts` joined to `field_observations` on `observation_id`; `unit` = `company_facts.canonical_unit`, `source_id` = `field_observations.source_id`, `undecided` = `uncertain` for a fact of a `theme:` field with that verdict, else null |
 | `Document` | `doc_id` | `title, doc_type` | `documents` |
 | `TransitionBarrier` | `code, region, fact` | | distinct rows of `barrier_facts` |
 | `Taxonomy` | `taxonomy_id, taxonomy_version` | `name` | `app_documents`, namespace `taxonomy_versions`, from `payload` |
@@ -248,7 +248,7 @@ queries of slice 1. Rules, in this order:
 
 | id | level | kind | Test | message |
 |---|---|---|---|---|
-| `fact_has_source` | violation | Fact | needs `CITES` or `source_id` | A fact names a document or a data source. |
+| `fact_has_source` | violation | Fact | needs `CITES`, `source_id` or `undecided` (added 2026-12-31, the owner's card "Ja, ausnehmen": a theme verdict `uncertain` decided nothing it could cite; `include` and `exclude` without a source stay violations) | A fact names a document or a data source. |
 | `fact_unit_plain` | violation | Fact | `unit` not matching `^in\s` | A unit is written without "in". |
 | `field_has_definition` | violation | Field | needs `name` | A field has a definition. |
 | `link_ends_exist` | violation | every relation entry with a query whose two kinds have queries | each end is a row of its kind's query | Both ends of a relation exist. |
@@ -359,6 +359,7 @@ with `ARP_POSTGRES_DSN` set to that database.
 | AC-36 | 3 | AC-21 | read `mapping.ttl` | the map with class `Company` has the subject template `urn:arp:data:Company:{id}`; the map with predicate `urn:arp:ontology:MEASURES` goes from `urn:arp:data:Fact:{from_id}` to `urn:arp:data:Field:{to_field_id}` | holdout |
 | AC-37 | 3 | AC-21; a graph with one `Fact` with `source_id` and a `MEASURES` link to a node without a class | validate with `pyshacl` against `rules.ttl` | exactly one result, message `Both ends of a relation exist.` | holdout |
 | AC-38 | 3 | AC-21; a graph with one `Company` with `official_id` and neither `sector` nor `IN_SECTOR` | same | exactly one result, severity `sh:Warning`, message `A company has a sector.` | holdout |
+| AC-39 | 2 | F, and A gets two facts without data source and citation in the fields `theme:a` and `theme:b` (both with a released definition), with the values `{"verdict": "uncertain"}` and `{"verdict": "exclude"}` | `arp ontology check` | `fact_has_source` counts 2: F2 and the fact with `exclude` | holdout |
 
 Must not change: the existing entries (AC-30), the theme graph vocabulary (AC-29) and its export and check (AC-31), stored
 data (AC-19).

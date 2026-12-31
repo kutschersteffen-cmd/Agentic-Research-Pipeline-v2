@@ -15,7 +15,7 @@ import { refOf, type ThemeState } from "../../theme-builder/themeApi";
 import { useMe } from "../../../lib/reviewer";
 import { draftKey, isStale, useApprove, useChange, useDiscard, useDraft, useSchemas, type Change, type Draft, type Field } from "./draftApi";
 import { FieldsView } from "./FieldsView";
-import { ruleCount, typeName } from "./names";
+import { count, ruleCount, typeName } from "./names";
 import { GroupsView } from "./GroupsView";
 import type { NewValue } from "./OwnValue";
 import { ruleAreas } from "./ruleAreas";
@@ -124,10 +124,11 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
   const workbench = data && <a className="button-link secondary" href={schemaHref(data.schema.schema_id!)}>Open in Schema Workbench</a>;
   const released = data?.schema.release_flag === true;
   const activities = data?.groups[0]?.activities.length ?? 0;
+  const values = data?.schema.fields?.length ?? 0;
   const fromSchema = data?.source === "schema";
 
   return (
-    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || !canEdit ? undefined : <Foot
+    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || !canEdit || (released && !status) ? undefined : <Foot
       status={status} released={released} approver={me?.role === "approver"} busy={approve.isPending} back={data.approved && !released ? data.approved.version : null}
       onApprove={approveNow} onBack={() => setAsking(true)} onAgain={() => { setStatus(null); void qc.invalidateQueries({ queryKey: draftKey(ref) }); }} />}>
       {draft.isPending && <Loading />}
@@ -137,7 +138,7 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
           <svg viewBox="0 0 48 48" aria-hidden="true" className="sw-check"><circle cx="24" cy="24" r="22" /><path d="M14 25l7 7 13-15" /></svg>
           <h3>Schema version {done.version} is approved</h3>
           <p>{done.by ? `By ${done.by}` : "Approved"}{done.at ? `, ${when(done.at)}` : ""}.</p>
-          <p className="muted">{done.activities} activities, {done.values} values.</p>
+          <p className="muted">{count(done.activities, "activity", "activities")}, {count(done.values, "value", "values")}.</p>
           <div className="sw-done-actions">
             <button type="button" className="secondary" onClick={onClose}>Close</button>
             <a className="button-link" href={companiesHref(ref)}>Next: Companies</a>
@@ -146,7 +147,7 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
       )}
       {data && !done && (
         <WindowPlace.Provider value={place}><div className="sw">
-          <p className="sw-line"><strong>{theme.name}</strong> <span className="muted">{activities} activities, {data.schema.fields?.length ?? 0} values</span></p>
+          <p className="sw-line"><strong>{theme.name}</strong> <span className="muted">{count(activities, "activity", "activities")}, {count(values, "value", "values")}</span></p>
           <p className="muted sw-line">Runs do not read these values yet.</p>
           <div className="sw-controls">
             <div className="sw-control"><span className="swb-label">Values come from</span>

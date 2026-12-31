@@ -45,7 +45,7 @@ test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);
   assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Progress", "Open reviews", "Run history", "Inspector", "Research Desk"]);
   assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS);
-  assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data Hub", ["Overview", "Feeds", "Security Master", "Release", "Data Library"]]]);
+  assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data Hub", ["Overview", "Feeds", "Security Master", "Data Checks", "Release", "Data Library"]]]);
   assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS);
   assert.deepEqual(RD_LAB_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "Research", "Collection", "All risks", "Similar risks", "By sector", "By company", "Theme Machine", "Companies", "Search & Results"]);
 });

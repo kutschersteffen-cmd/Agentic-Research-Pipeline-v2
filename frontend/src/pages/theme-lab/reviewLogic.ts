@@ -2,7 +2,7 @@ import { EXPOSURE } from "../theme-builder/RatingCells";
 import type { CompanyRating } from "../theme-builder/themeApi";
 
 /** The three choices above the list of Review (spec theme-lab-three-pages, slice 4). */
-export type Show = "needs" | "companies" | "all";
+export type Show = "needs" | "companies" | "values" | "all";
 
 /** A decision that is open, a level that is unclear, or a company that belongs to the theme without a level: a person has to decide. */
 export const needsYou = (r: CompanyRating) => r.decision === "open" || r.rating === "Unclear" || (r.decision === "belongs" && r.rating === "None");
@@ -11,7 +11,7 @@ export const needsYou = (r: CompanyRating) => r.decision === "open" || r.rating 
 const isCompany = (r: CompanyRating) => r.decision != null || r.correction != null || r.rating === "Unclear";
 
 export const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
-  ["needs", "Needs you", needsYou], ["companies", "Companies", isCompany], ["all", "All", () => true],
+  ["needs", "Needs you", needsYou], ["companies", "Companies", isCompany], ["values", "Values", () => false], ["all", "All", () => true],
 ];
 
 /** The level ARP proposes: a company a person left out has the level None, but ARP proposed another. */
@@ -47,7 +47,7 @@ export function nextOpen(rows: CompanyRating[], id: string): string | undefined 
 }
 
 /** The row before or after `id` in what is shown; the ends stay where they are. */
-export function neighbour(rows: CompanyRating[], id: string | undefined, step: 1 | -1): string | undefined {
+export function neighbour(rows: Pick<CompanyRating, "company_id">[], id: string | undefined, step: 1 | -1): string | undefined {
   if (rows.length === 0) return undefined;
   const at = rows.findIndex((r) => r.company_id === id);
   return rows[Math.min(rows.length - 1, Math.max(0, at < 0 ? 0 : at + step))].company_id;

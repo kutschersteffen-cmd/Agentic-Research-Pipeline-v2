@@ -20,6 +20,7 @@ from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.presets.registry import PRESETS, install_preset
 from arp.review.analytics import MONTH_PATTERN, monthly_totals
+from arp.runtime.extraction_kinds import kinds_overview
 from arp.schemas.common import JobStatus
 from arp.schemas.datapoints import DataPointSchema
 from arp.transition_data.rule_book import RuleBookNotFound
@@ -70,6 +71,14 @@ def presets_install_builtins() -> None:
     except (ClientInputError, RuleBookNotFound) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@extract_app.command("kinds")
+def extract_kinds() -> None:
+    """Every kind of extraction, the schema it reads and how much of the template that schema has filled."""
+    typer.echo("KIND  SCHEMA  VERSION  FIELDS  OPEN")
+    for row in kinds_overview(SchemaRegistry()):
+        typer.echo("  ".join("-" if row[key] is None else str(row[key]) for key in ("kind", "schema_id", "version", "fields", "open_entries")))
 
 
 def _builtin_schemas(registry: SchemaRegistry) -> Iterator[DataPointSchema]:

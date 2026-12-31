@@ -376,7 +376,7 @@ Depth comes from the ground, rail and card steps and from 1px hairlines. Nothing
 ### Named Rules
 **The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow; only the foot of a card or a window, where its commands stand, is a grey band. A fill with a frame marks one of the six `data-box` kinds, or a small card that carries the same look by its own class (`.va-card`, `.rs-card`, `.argus-ask`, `.rv-ask`); in new work use `data-box`.
 
-**The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
+**The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). The schema crate in the Schema Workbench has a frame around its cards, because it is meant as a box with cards in it (owner, 2026-12-31). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
 
 Glows are status light, not elevation: only the node that is working on Argus Progress glows, in the run colour, and the soft light round the black hole on the landing page. Nothing else glows.
 
@@ -482,7 +482,10 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Controls stay.** Every chart keeps the controls it has (Chart or Table, Edit, Export), for flexibility. Never take them away to make a page calmer.
 - A widget opens as a chart and has the same figures as a table. Each one can be exported by itself (Excel, PowerPoint or PDF); for the page as a whole there is one Export button, not several.
 - Labels are fully readable, and a filter stands with what it filters.
+- A flow from one company over its parts to an outcome (revenue by business, in Theme Lab) is drawn by `Flow` of the shared set: bars as high as their share, bands between them, `--c0`, `--c3` and `--c5`, never amber. A click keeps what a bar belongs to.
 - New charts use the shared set in `components/charts/widget`, so that they look and work the same everywhere.
+- What moves a number from one level to another is the waterfall of the shared set (`Waterfall.tsx`): grey start and end, `--c0` for a step up, `--c1` for a step down, a sign on every step, the axis at zero unless the steps would be too small to see.
+- **Reading aid.** Every line chart drawn by `WidgetChart` has one: the pointer, a finger or Left and Right pick the nearest point in time, and one line and one box show every series there with its change against the point before (`widget/reading.tsx`). Charts whose points open something keep those points as buttons and have no slider. Files and slides made with `Picture` do not show it.
 
 ### Windows
 - A long description or a form with many fields opens in a window (`Modal`) over the page, not in a narrow column beside the list. Short details of a picked row stay in the right panel. Example: a field in the Schema Workbench, whose window fills the screen on a phone.

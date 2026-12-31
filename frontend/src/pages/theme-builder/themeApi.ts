@@ -31,7 +31,7 @@ export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = 
 };
 
 const POLL_MS = 3000;
-const WAIT_MS = 15_000; // for the decision of another person
+export const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
 /** What the theme is about, without a note that only names an internal file. */
 export const aboutOf = (s: ThemeState): string => (s.description.includes("tests/golden/") ? "" : s.description);
@@ -39,6 +39,12 @@ export const refOf = (s: ThemeState): ThemeRef => ({ taxonomyId: s.taxonomy_id, 
 
 const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status === "pending";
 const inRunView = (r?: RunView | null) => r?.state === "running" || r?.state === "stopping";
+/** The values of the schema are read after the run; the page asks for news as for the run. */
+const valuesGoing = (r?: RunView | null) => r?.values?.state === "running" || r?.values?.state === "stopping";
+
+/** The rest of the page changes with these: the run ended, or the reading of its values started or ended. */
+const runMovedOn = (before: RunView | null | undefined, now: RunView | null) =>
+  before != null && ((inRunView(before) && !inRunView(now)) || before.values?.state !== now?.values?.state);
 
 /** Reads everything a page shows of a theme, except the query `seenBy` that has just been read. `underWayCounts`: a read that has
  * started is not started again. */
@@ -92,10 +98,10 @@ export const useRunView = (t: ThemeRef) =>
     queryKey: ["theme-builder", "run", t.taxonomyId, t.version],
     queryFn: async ({ client, queryKey }) => {
       const now = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t) }));
-      if (inRunView(client.getQueryData<RunView | null>(queryKey)) && !inRunView(now)) void readAgain(client, { seenBy: "run" });
+      if (runMovedOn(client.getQueryData<RunView | null>(queryKey), now)) void readAgain(client, { seenBy: "run" });
       return now;
     },
-    refetchInterval: ({ state: { data } }) => (inRunView(data) ? POLL_MS : false),
+    refetchInterval: ({ state: { data } }) => (inRunView(data) || valuesGoing(data) ? POLL_MS : data?.values?.state === "not_started" ? WAIT_MS : false), // the reading of the values starts by itself a moment after the run
   });
 
 /** `submission` belongs to the key: when the ratings are submitted again, an approver who has them open gets the new list. */
@@ -137,6 +143,21 @@ export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (resul
       done?.(result, v);
     },
     onError: readAll, // a refusal often means that another person was faster
+  });
+}
+
+/** Like `useThemeAction`, but after a success only the queries named by `reads` (the part of their key after "theme-builder") are read
+ * again, since the rest cannot have changed; a refusal still reads everything. */
+export function useThemeEdit<V, R>(action: (v: V) => Promise<R>, reads: (result: R, v: V) => string[], done?: (result: R, v: V) => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: action,
+    onSuccess: async (result, v) => {
+      const names = reads(result, v);
+      await qc.invalidateQueries({ queryKey: ["theme-builder"], predicate: (q) => names.includes(String(q.queryKey[1])) });
+      done?.(result, v);
+    },
+    onError: () => readAgain(qc),
   });
 }
 
