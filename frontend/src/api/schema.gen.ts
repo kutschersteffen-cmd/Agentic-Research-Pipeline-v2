@@ -16133,6 +16133,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/standard-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Standard Rules
+         * @description Adds the standard rules and the entries of the template that a schema from before lacks, as one draft; stores nothing when none is missing.
+         */
+        post: operations["add_standard_rules_api_theme_builder_themes__taxonomy_id___version__schema_draft_standard_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/send": {
         parameters: {
             query?: never;
@@ -25738,6 +25758,12 @@ export interface components {
             reason: string;
             /** Submission */
             submission: string;
+        };
+        /** StandardRulesAdded */
+        StandardRulesAdded: {
+            /** Added */
+            added: number;
+            draft: components["schemas"]["SchemaDraftView"];
         };
         /** StudyOpened */
         StudyOpened: {
@@ -36302,6 +36328,8 @@ export interface components {
              * @enum {string}
              */
             source: "graph" | "schema";
+            /** Standard Missing */
+            standard_missing: number;
             /** Template Missing */
             template_missing: string[];
         };
@@ -81190,6 +81218,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaDraftView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_standard_rules_api_theme_builder_themes__taxonomy_id___version__schema_draft_standard_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardRulesAdded"];
                 };
             };
             /** @description Validation Error */
