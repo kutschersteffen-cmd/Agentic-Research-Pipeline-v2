@@ -45,13 +45,13 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
         {extraction.length > 0 && (
           <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
             <table className="plain-table">
-              <thead><tr><th scope="col">Study</th><th scope="col">Status</th><th scope="col">Companies</th><th scope="col">Created</th><th scope="col">Run ID</th></tr></thead>
+              <thead><tr><th scope="col">Study</th><th scope="col">Status</th><th scope="col" className="r">Companies</th><th scope="col">Created</th><th scope="col">Run ID</th></tr></thead>
               <tbody>
                 {extraction.map((r) => (
                   <tr key={r.run_id} {...activatable(() => { window.location.hash = `#/argus/inspector/${encodeURIComponent(r.run_id)}`; })}>
                     <td><a href={`#/argus/inspector/${encodeURIComponent(r.run_id)}`}>{label(r)}</a></td>
                     <td><StatusPill status={r.status} /></td>
-                    <td className="mono">{r.company_count}</td>
+                    <td className="mono r">{r.company_count}</td>
                     <td className="mono">{when(r.created_at)}</td>
                     <td className="mono">{r.run_id}</td>
                   </tr>

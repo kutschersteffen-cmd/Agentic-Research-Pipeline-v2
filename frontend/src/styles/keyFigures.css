@@ -1,0 +1,19 @@
+/* Key figures: the name above, the figure in one size, its note below, between two hairlines */
+#main#main :is(.stat-tile-grid, .va-figures:not(.fc *), .dk-figures, .aprj-figures, .key-figures) { border-block: 1px solid var(--arp-line); padding-block: 12px; }
+#main#main .stat-tile-grid { gap: 12px 24px; }
+#main#main .stat-tile { display: grid; align-content: start; gap: 2px; padding: 0; border: 0; }
+#main#main .stat-tile .stat-label { order: 0; }
+#main .stat-tile .stat-note { order: 3; color: var(--arp-ink3); font-size: 13px; }
+#main#main .stat-tile .stat-label::first-letter { text-transform: uppercase; }
+#main#main .va-figures:not(.fc *) { gap: 12px 48px; border: 0; padding-block: 8px 0; } /* the widget draws the lines */
+#main#main .va-figures:not(.fc *) dt { order: 0; }
+#main#main .va-figures:not(.fc *) dd { order: 1; }
+#main#main .aprj-figure { margin: 0; padding: 0 14px 0 0; border: 0; }
+#main#main .dk-cats { border-top: 1px solid var(--arp-line); }
+#main#main .dk-cats > button { grid-template-rows: auto auto; padding-top: 12px; }
+#main#main .dk-cats b { order: 1; }
+#main#main :is(.stat-tile .stat-label, .va-figures:not(.fc *) dt, .aprj-figure dt, .dk-figures dt, .key-figures dt, .dk-cats > button) { color: var(--arp-ink2); font: 400 13px/1.4 var(--font-sans); letter-spacing: normal; }
+#main#main :is(.stat-tile .stat-value, .va-figures:not(.fc *) dd:not(.va-hint), .aprj-figure dd:not(.note, .muted), .dk-figures dd, .key-figures dd:not(.note), .dk-cats b) { font: 500 20px/1.3 var(--font-sans); letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+#main#main :is(.va-figures:not(.fc *) .va-hint, .key-figures .note) { order: 3; color: var(--arp-ink3); font: 400 13px/1.4 var(--font-sans); letter-spacing: normal; }
+
+#main .va .va-pages { margin-top: 0; }

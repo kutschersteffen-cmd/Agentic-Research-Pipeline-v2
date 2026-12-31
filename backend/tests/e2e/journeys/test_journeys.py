@@ -49,7 +49,7 @@ def test_argus_results_review(walk):
     def _():
         w.go("#/argus/review")
         w.close_panel()
-        state["before"] = int((re.search(r"Needs you · (\d+)", w.text()) or [0, 0])[1])
+        state["before"] = int((re.search(r"Needs you (\d+)", w.text()) or [0, 0])[1])
         row = page.locator("main#main table tbody tr.rv-row").nth(2)  # a company heading row stands over its values
         picked = _row(row)[:80]
         row.click()
@@ -76,7 +76,7 @@ def test_argus_results_review(walk):
         w.reload(2500)
         now = first_done()
         assert now > state["first_done"], f"decision not stored: items awaiting a second review {state['first_done']} -> {now}"
-        after = int((re.search(r"Needs you · (\d+)", w.text()) or [0, 0])[1])
+        after = int((re.search(r"Needs you (\d+)", w.text()) or [0, 0])[1])
         # F4-14: the item now waits for a second reviewer, so it must not count for this one any more
         assert after < state["before"], f'"Needs you" did not drop for the approver: {state["before"]} -> {after}'
         return f"stored ({state['first_done']} -> {now}); Needs you {state['before']} -> {after}"

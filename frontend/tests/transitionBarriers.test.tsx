@@ -143,8 +143,8 @@ describe("Transition Barriers", () => {
     cleanup();
     render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/transitionBarrier?tab=pathways"]}><AppEntry /></MemoryRouter></QueryClientProvider>);
     await screen.findByText("Steel");
-    expect(screen.getByRole("img", { name: "Steel: 80%" })).toBeTruthy();
-    expect(screen.getByText("Proposed 97%")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Steel: 80.0%" })).toBeTruthy();
+    expect(screen.getByText("Proposed 97.0%")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Propose change" })[0].getAttribute("href")).toBe("#/transitionBarrier/pathways/Steel");
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });

@@ -30,7 +30,7 @@ describe("the overview of Argus", () => {
   });
   it("says that a filter has no hit, and leads back to all runs", async () => {
     mount(<ArgusView search="" />, { "/api/runs": { runs: [RUN] }, "/api/argus/flows": { flows: [] } });
-    fireEvent.click(await screen.findByRole("button", { name: "Failed (0)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Failed 0" }));
     expect(screen.getByText(/No run with this status/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
     expect(screen.queryByText(/No run with this status/)).toBeNull();

@@ -1,3 +1,4 @@
+import { Count } from "../../../components/Count";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -93,7 +94,7 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
       <div className="pf-filters dk-bar">
         <DeskSearch />
         <Switch label="Lead" options={{ all: "All", mine: "Mine" }} value={leads} onChange={setLeads} />
-        {state === "open" && <Switch label="Show" options={{ all: "All", escalated: `Escalated, ${led.filter(escalated).length}`, votes: `Vote to check, ${led.filter(votes).length}` }} value={show} onChange={setShow} />}
+        {state === "open" && <Switch label="Show" options={{ all: "All", escalated: <>Escalated<Count n={led.filter(escalated).length} /></>, votes: <>Vote to check<Count n={led.filter(votes).length} /></> }} value={show} onChange={setShow} />}
         {state === "open" && <Switch label="Show the engagements as" options={{ list: "List", board: "Board" }} value={board ? "board" : "list"} onChange={setView} />}
         <span className="pf-end wg-actions"><a className="wg-button" href="#/engagements/universes">Thematic universes</a>{me?.role !== "viewer" && <a className="wg-button" href={newEngagementPath()}>New engagement</a>}</span>
       </div>

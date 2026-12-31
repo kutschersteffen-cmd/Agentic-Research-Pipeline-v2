@@ -63,9 +63,9 @@ describe("Review pills and rows", () => {
   it("AC-72: the pills count the run's open items, the head names the run", async () => {
     stub();
     mount();
-    expect(await screen.findByRole("button", { name: "Needs you · 4" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Verifier disagrees · 2" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Failed · 1" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Needs you 4" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Verifier disagrees 2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Failed 1" })).toBeTruthy();
     expect(await screen.findByText(/Climate v3/)).toBeTruthy();
     expect(screen.getByText("4 values need a decision")).toBeTruthy();
   });
@@ -73,11 +73,11 @@ describe("Review pills and rows", () => {
   it("AC-14, AC-15: one chip per reason, the counts add up to All, and a chip shows as many rows as it counts", async () => {
     stub([...ITEMS, value("e", ["extraction_failed"])]);
     mount();
-    const all = await screen.findByRole("button", { name: /^All · \d+$/ });
+    const all = await screen.findByRole("button", { name: /^All \d+$/ });
     const names = [...document.querySelectorAll(".chips button")].map((b) => b.textContent);
-    expect(names).toEqual(["All · 5", "Needs you · 5", "Failed · 2", "Verifier disagrees · 2", "Confidence is low · 1"]); // All, Needs you, then by count, equal counts by name
-    const reasons = names.slice(2).map((n) => Number(n!.split(" · ")[1]));
-    expect(reasons.reduce((a, b) => a + b, 0)).toBe(Number(all.textContent!.split(" · ")[1]));
+    expect(names).toEqual(["All 5", "Needs you 5", "Failed 2", "Verifier disagrees 2", "Confidence is low 1"]); // All, Needs you, then by count, equal counts by name
+    const reasons = names.slice(2).map((n) => Number(/\d+$/.exec(n!)![0]));
+    expect(reasons.reduce((a, b) => a + b, 0)).toBe(Number(/\d+$/.exec(all.textContent!)![0]));
     for (const [i, name] of names.slice(2).entries()) {
       fireEvent.click(screen.getByRole("button", { name: name! }));
       await waitFor(() => expect(rows()).toHaveLength(reasons[i]));
@@ -147,8 +147,8 @@ describe("Review pills and rows", () => {
     const waiting = { ...value("w", ["low_confidence"]), state: "first_done" as const, decision: { mine: true } as ReviewItem["decision"] };
     stub([...ITEMS, waiting]);
     mount();
-    expect(await screen.findByRole("button", { name: "Needs you · 4" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "All · 5" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Needs you 4" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "All 5" })).toBeTruthy();
     expect(rows()).toHaveLength(5);
   });
 
@@ -166,7 +166,7 @@ describe("Review pills and rows", () => {
     mount();
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
-    fireEvent.click(await screen.findByRole("button", { name: "All · 4" }));
+    fireEvent.click(await screen.findByRole("button", { name: "All 4" }));
     expect(await screen.findByText("You rejected it, a second person confirms")).toBeTruthy();
     expect(screen.getByText("3 values need a decision")).toBeTruthy();
   });
@@ -186,8 +186,8 @@ describe("Review pills and rows", () => {
   it("AC-73: a pill filters the table and is pressed", async () => {
     stub();
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: "Verifier disagrees · 2" }));
-    expect(screen.getByRole("button", { name: "Verifier disagrees · 2" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(await screen.findByRole("button", { name: "Verifier disagrees 2" }));
+    expect(screen.getByRole("button", { name: "Verifier disagrees 2" }).getAttribute("aria-pressed")).toBe("true");
     expect(rows()).toHaveLength(2);
   });
 
@@ -397,7 +397,7 @@ describe("Review: several values at once", () => {
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co a, Field a, a second person confirms."));
     expect(screen.queryByRole("checkbox", { name: /Field a/ })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "All · 4" }));
+    fireEvent.click(await screen.findByRole("button", { name: "All 4" }));
     expect(rows().find((r) => r.textContent!.includes("Field a"))!.textContent).toContain("You approved it, a second person confirms");
   });
 });

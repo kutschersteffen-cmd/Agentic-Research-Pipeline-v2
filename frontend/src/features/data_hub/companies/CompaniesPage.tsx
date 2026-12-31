@@ -1,3 +1,4 @@
+import { Count } from "../../../components/Count";
 import { HiddenRows } from "../../../components/ui/HiddenRows";
 import { RowsLoading } from "../../../components/ui/RowsLoading";
 import { useState } from "react";
@@ -79,10 +80,10 @@ export function CompaniesPage() {
   const end = useNearEnd(() => void list.fetchNextPage(), onServer && list.hasNextPage && !list.isFetchingNextPage);
 
   const pick = (s: Scope) => setParams((p) => { const next = new URLSearchParams(p); next.set("scope", s); next.delete("group"); return next; });
-  const radios: [Scope, string][] = [
-    ["coverage", `My coverage${groups.loaded ? ` · ${coverageCount.toLocaleString("en-US")}` : ""}`],
-    ["held", `Held${held.data ? ` · ${heldRows.length.toLocaleString("en-US")}` : ""}`],
-    ["all", `All companies${total != null ? ` · ${total.toLocaleString("en-US")}` : ""}`],
+  const radios: [Scope, string, number | null | undefined][] = [
+    ["coverage", "My coverage", groups.loaded ? coverageCount : null],
+    ["held", "Held", held.data ? heldRows.length : null],
+    ["all", "All companies", total],
   ];
   // Figures nobody has stand in no column. Company, sector and country have fixed widths, so a figure that arrives with a later page moves nothing.
   const has = filled(rows, { ticker: (r) => r.ticker, revenue: (r) => r.revenue, capex: (r) => r.capexPct, rnd: (r) => r.rndPct });
@@ -95,17 +96,17 @@ export function CompaniesPage() {
         <div className="wb-toolbar">
           <fieldset className="seg co-scope">
             <legend className="visually-hidden">Scope</legend>
-            {radios.map(([id, label]) => (
+            {radios.map(([id, label, n]) => (
               <label key={id}>
                 <input type="radio" name="scope" checked={shown === id} onChange={() => pick(id)} />
-                {label}
+                {label}<Count n={n} />
               </label>
             ))}
           </fieldset>
           <span className="wb-find">
             <Icon name="Search" />
             <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" aria-busy={list.isPlaceholderData} value={typed} onChange={(e) => setTyped(e.target.value)} />
-            {found != null && <span>{found.toLocaleString("en-US")}<i> {found === 1 ? "company" : "companies"}</i></span>}
+            {found != null && (typed || found !== radios.find(([id]) => id === shown)?.[2]) && <span>{found.toLocaleString("en-US")}<i> {found === 1 ? "company" : "companies"}</i></span>}
           </span>
           <FilterButton groups={[
             { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
@@ -129,7 +130,7 @@ export function CompaniesPage() {
             <thead>
               <tr>
                 {SORTED.map(([id, name]) => <SortHead key={id} name={name} sorted={sortedAs(by === id, sort?.desc)} onSort={() => press(id)} />)}
-                {has.has("ticker") && <th scope="col">Ticker</th>}{has.has("revenue") && <th scope="col">Revenue</th>}{has.has("capex") && <th scope="col">Capex %</th>}{has.has("rnd") && <th scope="col">R&amp;D %</th>}
+                {has.has("ticker") && <th scope="col">Ticker</th>}{has.has("revenue") && <th scope="col" className="r">Revenue</th>}{has.has("capex") && <th scope="col" className="r">Capex %</th>}{has.has("rnd") && <th scope="col" className="r">R&amp;D %</th>}
               </tr>
             </thead>
             <tbody>
@@ -140,9 +141,9 @@ export function CompaniesPage() {
                   <td>{r.country ?? "—"}</td>
                   {has.has("ticker") && <td className="mono">{r.ticker ?? "—"}</td>}
                   {/* always billions: rows load as the list scrolls, and a column that mixes m and bn is easily misread */}
-                  {has.has("revenue") && <td className="mono" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>}
-                  {has.has("capex") && <td className="mono">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>}
-                  {has.has("rnd") && <td className="mono">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>}
+                  {has.has("revenue") && <td className="mono r" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>}
+                  {has.has("capex") && <td className="mono r">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>}
+                  {has.has("rnd") && <td className="mono r">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>}
                 </tr>
               ))}
             </tbody>

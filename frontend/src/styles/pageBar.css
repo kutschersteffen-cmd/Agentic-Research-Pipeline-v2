@@ -84,3 +84,14 @@ header:has(> .page-bar) { display: contents; }
   .app-shell-list :is(.app-main:has(> .ag-pd), .ag-pd, .ag-pd-main) { overflow: visible; }
   .app-shell-list #main .page-bar { top: 44px; }
 }
+
+/* One gap under the page bar */
+#main .page-bar + .tabs, #main header:has(> .page-bar) + .tabs { margin-top: 0; }
+
+/* Phone: Back is the arrow in the title line, not a line of its own */
+@media (max-width: 759px) {
+  .app-shell-list .app-main > .wb-back { width: 44px; margin-right: 0; margin-bottom: -44px; padding: 0; overflow: hidden; justify-content: center; font-size: 0; background: none; }
+  .app-shell-list .app-main > .wb-back::before { width: 9px; height: 9px; margin-left: 6px; border: solid var(--arp-ink2); border-width: 0 0 1.5px 1.5px; content: ""; transform: rotate(45deg); }
+  .app-shell-list .app-main:has(> .ag-pd) > .wb-back { margin-bottom: -44px; }
+  .app-shell-list:has(.wb-back) #main .page-bar { top: 0; padding-left: 44px; }
+}

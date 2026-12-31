@@ -45,14 +45,14 @@ describe("Inspector page (research-workbench AC-45)", () => {
     mount([null, null, null]);
     const table = within(await screen.findByRole("region", { name: "Runs" })).getByRole("table");
     expect(within(table).getByRole("link", { name: "S" }).getAttribute("href")).toBe("#/argus/inspector/R");
-    expect(table.textContent).toContain("completed");
+    expect(table.textContent).toContain("Completed");
   });
 
   it("the whole row of a run opens its inspector", async () => {
     stub();
     mount([null, null, null]);
     window.location.hash = "";
-    fireEvent.click(await screen.findByText("completed"));
+    fireEvent.click(await screen.findByText("Completed"));
     expect(window.location.hash).toBe("#/argus/inspector/R");
   });
 

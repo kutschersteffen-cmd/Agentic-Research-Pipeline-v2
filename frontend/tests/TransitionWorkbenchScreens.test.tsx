@@ -143,7 +143,7 @@ describe("Plan Assessments", () => {
   it("filters by sector, red line, gap and search", async () => {
     renderAt("/transition/plans");
     await screen.findByText("Volt Power AG");
-    expect(screen.getByText("does, on average")).toBeTruthy();
+    expect(screen.getByText("Does, on average")).toBeTruthy();
     await pickIn(screen.getByRole("combobox", { name: "Sector" }), "Steel");
     expect(screen.queryByText("Volt Power AG")).toBeNull();
     await pickIn(screen.getByRole("combobox", { name: "Sector" }), "All sectors");
@@ -188,11 +188,11 @@ describe("Plan Assessments", () => {
     expect(cell("Unchecked Co", "Red lines").title).toBe("The report was not read for this red line yet");
     expect(cell("Ruleless Co", "Red lines").textContent).toBe("no rule");
     expect(cell("Entered Co", "Red lines").textContent).toBe("none crossed");
-    expect(cell("Checked Co", "Hard-tech abatement").textContent).toBe("0%");
+    expect(cell("Checked Co", "Hard-tech abatement").textContent).toBe("0.0%");
     expect(cell("Unchecked Co", "Hard-tech abatement").textContent).toBe("—");
     expect(cell("Unchecked Co", "Hard-tech abatement").title).toBe("The plan states no share per lever");
     expect(cell("Ruleless Co", "Hard-tech abatement").title).toBe("No levers");
-    expect(screen.getByText("red lines crossed, 2 of 3 companies checked")).toBeTruthy(); // Checked and Entered of the three with a rule or a number
+    expect(screen.getByText("2 of 3 companies checked")).toBeTruthy(); // Checked and Entered of the three with a rule or a number
   });
 
   it("explains an empty project", async () => {
@@ -272,7 +272,7 @@ describe("Transition Barriers", () => {
     cleanup();
     renderAt("/transitionBarrier?tab=pathways");
     expect(await screen.findByText("Steel")).toBeTruthy();
-    expect(screen.getByText("Proposed 45%")).toBeTruthy();
+    expect(screen.getByText("Proposed 45.0%")).toBeTruthy();
   });
 });
 
@@ -335,7 +335,7 @@ describe("Policies & Pathways, now the change pages of Transition Barriers", () 
     const input = await screen.findByLabelText(/Low-carbon capex benchmark/);
     fireEvent.change(input, { target: { value: "40" } });
     fireEvent.click(screen.getByRole("button", { name: "Save as proposal" }));
-    expect(await screen.findByText("✎ Proposed 40%")).toBeTruthy();
+    expect(await screen.findByText("✎ Proposed 40.0%")).toBeTruthy();
     expect(screen.getByText("An approver ratifies the proposal.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Draft with Pathway Research Agent" }));
     cleanup();

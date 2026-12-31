@@ -132,9 +132,9 @@ describe("Evidence & Action-Barriers, as tabs of the company page", () => {
   it("draws the walk and talk points and one bar per data set on the Overview", async () => {
     presets = { transition_plan_indicators: { pct: 56.9 }, sch_transition_capex: { pct: 6.7 }, sch_transition_plan_actions: { pct: 0 }, sch_transition_delivery_kpis: { pct: 0 }, other_set: { pct: 12 } };
     renderAt("/transition/company/iss_volt?tab=overview");
-    expect((await screen.findByRole("img", { name: "Does 40%, says 60%" })).className).toBe("ti-line");
+    expect((await screen.findByRole("img", { name: "Does 40.0%, says 60.0%" })).className).toBe("ti-line");
     const bars = screen.getAllByRole("progressbar");
-    expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual(["Plan questions: 56.9%", "Capital spending: 6.7%", "Actions: 0%", "Key figures: 0%", "other_set: 12%"]);
+    expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual(["Plan questions: 56.9%", "Capital spending: 6.7%", "Actions: 0.0%", "Key figures: 0.0%", "other_set: 12.0%"]);
     expect(screen.getByText("56.9%")).toBeTruthy();
   });
 

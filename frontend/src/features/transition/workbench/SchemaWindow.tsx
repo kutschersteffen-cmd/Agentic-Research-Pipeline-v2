@@ -17,11 +17,11 @@ export function SchemaWindow({ rows, chosen, empty, onChoose }: { rows: WindowRo
   return (
     <div className="wb-scroll wb-fixed swb-window" ref={scroller} role="region" aria-label="Schemas" style={{ "--rows": 5 } as CSSProperties}>
       <table className="plain-table">
-        <thead><tr><th scope="col">Schema</th><th scope="col">Used in</th><th scope="col">Fields</th><th scope="col">State</th></tr></thead>
+        <thead><tr><th scope="col">Schema</th><th scope="col">Used in</th><th scope="col" className="r">Fields</th><th scope="col">State</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.key} ref={r.key === chosen ? chosenRow : undefined} {...choosable(r.key === chosen, () => onChoose(r))}>
-              <td title={r.name}>{r.name}{r.technicalId && <span className="swb-id">Technical id <code>{r.technicalId}</code></span>}</td><td>{r.usedIn}</td><td>{r.fields}</td><td data-tone={r.tone}>{r.state}</td>
+              <td title={r.name}>{r.name}{r.technicalId && <span className="swb-id">Technical id <code>{r.technicalId}</code></span>}</td><td>{r.usedIn}</td><td className="r">{r.fields}</td><td data-tone={r.tone}>{r.state}</td>
             </tr>
           ))}
           {!rows.length && <tr><td colSpan={4} className="muted">{empty}</td></tr>}

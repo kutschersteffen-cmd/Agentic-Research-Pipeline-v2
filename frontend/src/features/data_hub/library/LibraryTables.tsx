@@ -7,17 +7,19 @@ const open = (href: string | null) => (e: React.MouseEvent) => {
   if (href && !(e.target as HTMLElement).closest("a")) window.location.hash = href.slice(1);
 };
 
+const FIGURES = "Companies"; // the one column of counts, right-aligned
+
 /** One kind as a table: the first cell is the link, the whole row opens it. */
 function Table({ name, heads, rows }: { name: string; heads: string[]; rows: { key: string; href: string | null; first: ReactNode; rest: ReactNode[] }[] }) {
   return (
     <table className={`co-table lib-table lib-${name.toLowerCase()}`}>
       <caption className="visually-hidden">{name}</caption>
-      <thead><tr>{heads.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+      <thead><tr>{heads.map((h) => <th key={h} scope="col" className={h === FIGURES ? "r" : undefined}>{h}</th>)}</tr></thead>
       <tbody>
         {rows.map((r) => (
           <tr key={r.key} onClick={open(r.href)} data-still={r.href ? undefined : ""}>
             <td>{r.href ? <a href={r.href}>{r.first}</a> : r.first}</td>
-            {r.rest.map((cell, i) => <td key={heads[i + 1]} data-head={heads[i + 1]}>{cell}</td>)}
+            {r.rest.map((cell, i) => <td key={heads[i + 1]} className={heads[i + 1] === FIGURES ? "r" : undefined} data-head={heads[i + 1]}>{cell}</td>)}
           </tr>
         ))}
       </tbody>

@@ -1,3 +1,4 @@
+import { Count } from "../components/Count";
 import { RunName } from "../components/argus/RunName";
 import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -415,12 +416,12 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
           <div className="rv-tools">
             <div className="chips" role="group" aria-label="Reason">
               {[{ id: "all", name: "All", n: labelled.length }, { id: "needs", name: "Needs you", n: need }, ...chips.map(([name, n]) => ({ id: name, name, n }))].map(({ id, name, n }) => (
-                <button key={id} type="button" aria-pressed={active === id} onClick={() => setChip(id)}>{name}{list.data && ` · ${n.toLocaleString("en-US")}`}</button>
+                <button key={id} type="button" aria-pressed={active === id} onClick={() => setChip(id)}>{name}<Count n={list.data && n} /></button>
               ))}
             </div>
             {search}
+            {undoLine}
           </div>
-          {undoLine}
           {list.isError && <LoadError what="Open items" error={list.error} className="rv-error" />}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
             <table className="plain-table rv-grid phone-rows">

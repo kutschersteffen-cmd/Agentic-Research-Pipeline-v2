@@ -56,11 +56,11 @@ export function SchemaVersions({ latest, mayEdit, generated, onEdit, onBack, onR
         {versions.isError && <p className="error-text" role="alert">{apiMessage(versions.error)}</p>}
         <div className="wb-scroll swb-versions">
           <table className="plain-table" aria-label="Versions">
-            <thead><tr><th scope="col">Version</th><th scope="col">State</th><th scope="col">Changes</th><th scope="col">Fields</th></tr></thead>
+            <thead><tr><th scope="col">Version</th><th scope="col">State</th><th scope="col">Changes</th><th scope="col" className="r">Fields</th></tr></thead>
             <tbody>
               {(versions.data ?? []).map((v) => (
                 <tr key={v.version} {...choosable(v.version === (picked ?? latest.version), () => setPicked(v.version))}>
-                  <td>v{v.version}</td><td>{v.state === "released" ? "Released" : "Draft"}</td><td>{changesText(v)}</td><td>{v.field_count}</td>
+                  <td>v{v.version}</td><td>{v.state === "released" ? "Released" : "Draft"}</td><td>{changesText(v)}</td><td className="r">{v.field_count}</td>
                 </tr>
               ))}
             </tbody>

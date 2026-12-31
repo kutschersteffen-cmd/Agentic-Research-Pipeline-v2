@@ -1,0 +1,13 @@
+/* Movement. Transitions, so that a second click turns them round where they stand. */
+.theme-switching, .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-back, .modal-panel { transition: opacity 180ms var(--ease-out); }
+  @media (min-width: 760px) {
+    :root:root .ui-pop { animation: none; transform-origin: var(--transform-origin); transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
+    :root:root .ui-pop[data-starting-style] { opacity: 0; transform: scale(0.96); }
+    :root:root .ui-pop[data-ending-style] { opacity: 0; transform: scale(0.98); transition-duration: 90ms; }
+    :root:root .ui-pop[data-instant] { transition: none; } /* opened or closed from the keyboard, or another menu takes its place */
+    .ctx-panel > :not(.wb-pane-grip) { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+    @starting-style { .ctx-panel > :not(.wb-pane-grip) { opacity: 0; transform: translateX(16px); } }
+  }
+}

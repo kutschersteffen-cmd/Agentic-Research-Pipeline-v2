@@ -1,4 +1,5 @@
 import { fieldTitle } from "../../lib/fieldNames";
+import { isNumeric } from "../../lib/fieldValue";
 import { objectRows, shownValue, type ObjectRow } from "../../lib/objectFacts";
 import type { ExtractedField, ExtractionRecord, ObjectFields } from "../../types";
 import { Select } from "../ui/Select";
@@ -30,6 +31,10 @@ export function ObjectResults({ records, company, onCompany, types, type, onType
   const kind = types.find((t) => t.type === type) ?? types[0];
   const rows = objectRows(company, kind.type, objectFields);
   const isPicked = (f: ExtractedField) => !!picked && f.field_id === picked.field_id && f.basis === picked.basis && f.period_end === picked.period_end;
+  const figures = new Set(kind.fieldIds.filter((id) => { // columns of numbers, right-aligned
+    const found = rows.flatMap((r) => r.facts.filter((f) => f.field_id === id && hasValue(f)));
+    return found.length > 0 && found.every((f) => isNumeric(f.value));
+  }));
   const open = (row: ObjectRow) => onPick(row.facts.find((f) => f.citations.length > 0) ?? row.facts[0]);
   return (
     <div className="object-results">
@@ -50,7 +55,7 @@ export function ObjectResults({ records, company, onCompany, types, type, onType
             <tr>
               <th scope="col">Name</th>
               {kind.dated && <th scope="col">Year</th>}
-              {kind.fieldIds.map((id) => <th key={id} scope="col">{names.get(id) ?? id}</th>)}
+              {kind.fieldIds.map((id) => <th key={id} scope="col" className={figures.has(id) ? "r" : undefined}>{names.get(id) ?? id}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -61,7 +66,7 @@ export function ObjectResults({ records, company, onCompany, types, type, onType
                 {kind.fieldIds.map((id) => {
                   const f = row.facts.find((x) => x.field_id === id);
                   return (
-                    <td key={id} data-label={names.get(id) ?? id}>
+                    <td key={id} className={figures.has(id) ? "r" : undefined} data-label={names.get(id) ?? id}>
                       {f ? (
                         <button type="button" className="link-button run-cell" aria-label={`${row.name}, ${fieldTitle(f.field_name)}`} aria-pressed={isPicked(f)} onClick={(e) => { e.stopPropagation(); onPick(f); }}>
                           {hasValue(f) ? shownValue(f) : "—"}
