@@ -26,13 +26,13 @@ const DRAW: Record<WidgetChartType, (d: Drawing) => ReactNode> = {
   diverging: (d) => <Diverging {...d} />,
 };
 
-/** The drawing alone. Memoised: the tip follows the pointer, the drawing stays. */
-export const Picture = memo(function Picture({ type: chosen, figure, width, values }: Drawing & { type: WidgetChartType }) {
+/** The drawing alone, without the reading aid unless `reading`. Memoised: the tip follows the pointer, the drawing stays. */
+export const Picture = memo(function Picture({ type: chosen, figure, width, values, reading }: Drawing & { type: WidgetChartType }) {
   const type = figure.ownScales ? "ranking" : drawable(chosen, figure);
   const drawn = asDrawn(type, figure);
   const empty = drawn.rows.every((r) => [...r.values, ...(r.dots ?? [])].every((v) => v === null));
   if (empty) return <p className="wg-note">Nothing to show.</p>;
-  return figure.ownScales ? <SideBySide figure={drawn} width={width} /> : DRAW[type]({ figure: drawn, width, values });
+  return figure.ownScales ? <SideBySide figure={drawn} width={width} /> : DRAW[type]({ figure: drawn, width, values, reading });
 });
 
 type Tip = { text: string; x: number; y: number };
@@ -77,5 +77,5 @@ export function ChartPlace({ children, scrolls = false }: { children: (width: nu
 
 /** Draws the figure of a widget: hand-drawn SVG at the real width of its place, without a chart library. The colours come from the CSS variables of `../palettes.ts`. */
 export function WidgetChart({ type, figure, values = true }: { type: WidgetChartType; figure: Figure; values?: boolean }) {
-  return <ChartPlace>{(width) => <Picture type={type} figure={figure} width={width} values={values} />}</ChartPlace>;
+  return <ChartPlace>{(width) => <Picture type={type} figure={figure} width={width} values={values} reading />}</ChartPlace>;
 }

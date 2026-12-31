@@ -104,6 +104,7 @@ class ExportRow(BaseModel):
     mnpi: bool = False
     stale: bool = False
     links: str = ""  # the names of the proven links to the theme (spec theme-lab-link-types)
+    kind: str = ""  # the Classification of the submitted list (spec theme-lab-values); empty for a list without one
     # What the company reading found (spec theme-company-reading), as the file prints it; empty without a reading.
     share_low_pct: str = ""
     share_high_pct: str = ""
@@ -136,7 +137,7 @@ def _update_from(ws: ThemeWorkspace, expected_version: int, **changes: Any) -> T
 def back_to_draft(ws: ThemeWorkspace) -> dict[str, Any]:
     """The fields that send an in-review workspace back to draft: a change after the submit must be submitted again, so a
     ratification always covers what the other person submitted."""
-    return {"lifecycle_state": "draft", "submitted_by": None, "submitted_ratings": None} if ws.lifecycle_state == "in_review" else {}
+    return {"lifecycle_state": "draft", "submitted_by": None, "submitted_ratings": None, "values_copy": None} if ws.lifecycle_state == "in_review" else {}
 
 
 def record_override(
@@ -185,6 +186,7 @@ def submit_for_review(
     *,
     actor: str,
     ratings: list[dict[str, Any]] | None = None,
+    values_copy: str | None = None,
 ) -> ThemeWorkspace:
     """Transition `draft -> in_review`; refuses 0-company themes (AC-11, AC-12)."""
     ws = store.get(taxonomy_id)
@@ -197,7 +199,7 @@ def submit_for_review(
         )
     return store.save(
         taxonomy_id,
-        _update_from(ws, req.expected_version, lifecycle_state="in_review", submitted_by=actor, submitted_ratings=ratings),
+        _update_from(ws, req.expected_version, lifecycle_state="in_review", submitted_by=actor, submitted_ratings=ratings, values_copy=values_copy),
         updated_by=actor,
     )
 
@@ -264,6 +266,7 @@ def fork_draft(
             ratified_by=None,
             ratified_at=None,
             submitted_ratings=None,
+            values_copy=None,
         ),
         updated_by=actor,
     )
@@ -271,11 +274,14 @@ def fork_draft(
 
 def restore_ratified(
     store: ThemeWorkspaceStore, ws: ThemeWorkspace, *, ratings: list[dict[str, Any]], submitted_by: str, ratified_by: str, ratified_at: datetime, actor: str,
+    values_copy: str | None = None,
 ) -> ThemeWorkspace:
     """A draft is the ratified list again, as it was approved (a cancelled review): no new snapshot, the earlier one stays."""
     return store.save(
         ws.taxonomy_id,
-        _update_from(ws, ws.version, lifecycle_state="ratified", submitted_by=submitted_by, ratified_by=ratified_by, ratified_at=ratified_at, submitted_ratings=ratings),
+        _update_from(
+            ws, ws.version, lifecycle_state="ratified", submitted_by=submitted_by, ratified_by=ratified_by, ratified_at=ratified_at, submitted_ratings=ratings,
+            values_copy=values_copy),
         updated_by=actor,
     )
 
@@ -295,6 +301,8 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                         "quote": REDACTED_MARKER,
                         "filing_url": "",
                         "links": "",
+                        "role": "",
+                        "kind": "",
                         **dict.fromkeys(READING_COLUMNS, ""),
                     }
                 )
@@ -322,6 +330,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
             "stale",
             *READING_COLUMNS,
             "links",
+            "kind",
         ]
     )
     ratified_iso = ws.ratified_at.isoformat() if ws.ratified_at else ""
@@ -344,6 +353,7 @@ def build_redacted_export(ws: ThemeWorkspace, req: RedactedExportRequest) -> Red
                 str(r.stale).lower(),
                 *(getattr(r, column) for column in READING_COLUMNS),
                 r.links,
+                r.kind,
             ])
         )
 

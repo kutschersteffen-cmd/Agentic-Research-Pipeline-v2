@@ -9,7 +9,9 @@ from pydantic import BaseModel
 from arp.db.runs import RunStore
 from arp.domains.argus.public import rule_sentence
 from arp.domains.rd_lab.theme_builder.companies import ValuesLine, run_state
+from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
 from arp.domains.rd_lab.theme_builder.values import (
+    Plan,
     Stored,
     StoredValue,
     ThemeValues,
@@ -19,6 +21,7 @@ from arp.domains.rd_lab.theme_builder.values import (
     owner_of,
     values_runs,
 )
+from arp.domains.rd_lab.theme_builder.values_decisions import ValueDoc, decision_for
 from arp.job_runtime.job_manager import COST_STOP
 from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema, ValueState
@@ -66,6 +69,8 @@ class ThemeValueRow(BaseModel):
     confidence: float | None
     reasons: list[str]
     decision: ThemeValueDecision | None = None
+    approved_by: str | None = None  # who approved this clear value, and when; null for any other
+    approved_at: str | None = None
 
 
 class ThemeValuesView(BaseModel):
@@ -110,8 +115,32 @@ def values_line(run_store: RunStore, taxonomy_id: str, version: int, switch: boo
     return ValuesLine(state=run_state(newest), done=newest.completed_count, total=newest.company_count, cost_usd=round(newest.estimated_cost_usd, 6))
 
 
-def values_view(reading: ThemeValues, switch: bool) -> ThemeValuesView:
-    """The values of the newest released schema for the companies that are in the theme now."""
+def row_of(rating: CompanyRating, value: StoredValue, judged: tuple[Status, list[str]], doc: ValueDoc) -> ThemeValueRow:
+    """One row: the answer as read, then what a person decided about it. A rejected value counts as not stated, a corrected one as clear;
+    its `text` stays what the report prints."""
+    (status, reasons), company_id = judged, rating.company_id
+    decided = decision_for(doc, company_id, value.field_id, value.read_at)
+    shown, text = value.value, value.text
+    if decided is not None and decided.state == "rejected":
+        status, reasons = "not_stated", []
+    elif decided is not None and decided.state == "corrected":
+        status, reasons, shown = "clear", [], decided.value
+    elif status in ("not_stated", "error"):
+        shown = None
+    approval = decided if status == "clear" and decided is not None and decided.state == "approved" else None  # the group "Approve all" is a decision like the others
+    blank = status in ("not_stated", "error")
+    return ThemeValueRow(
+        company_id=company_id, name=rating.name, field_id=value.field_id, status=status, value=None if blank else shown, text=None if blank else text,
+        unit=value.unit, period=value.period, quote=value.quote, title=value.title, page=value.page, url=value.url,
+        confidence=None if status == "not_stated" else value.confidence, reasons=reasons,
+        decision=ThemeValueDecision(state=decided.state, value=decided.value if decided.state == "corrected" else shown, by=decided.by, at=decided.at, note=decided.note)
+        if decided is not None else None,
+        approved_by=approval.by if approval else None, approved_at=approval.at if approval else None)
+
+
+def values_and_plan(reading: ThemeValues, switch: bool, doc: ValueDoc | None = None) -> tuple[ThemeValuesView, Plan]:
+    """The values of the newest released schema for the companies that are in the theme now, with what a person decided about them (`doc`),
+    and the plan with the companies they were made for."""
     run_store, taxonomy_id = reading.run_store, reading.taxonomy_id
     runs = values_runs(run_store, taxonomy_id)
     theme_runs = reading.runs()
@@ -128,7 +157,7 @@ def values_view(reading: ThemeValues, switch: bool) -> ThemeValuesView:
                   "done": newest.completed_count, "total": newest.company_count, "cost_usd": round(newest.estimated_cost_usd, 6),
                   "cost_limit_usd": newest.params.get("cost_limit_usd")}
     if schema is None:
-        return ThemeValuesView(**header, missing=0, schema_version=None, fields=[], rows=[])
+        return ThemeValuesView(**header, missing=0, schema_version=None, fields=[], rows=[]), Plan({}, {}, [])
     stored = Stored.of(run_store, runs)
     plan = reading.plan(schema, stored)
     names = {a.activity_id: a.name for a in reading.taxonomy.theme.activities}
@@ -144,13 +173,9 @@ def values_view(reading: ThemeValues, switch: bool) -> ThemeValuesView:
     for company_id, field_id in stored.rows:
         if field_id in order:
             by_company.setdefault(company_id, []).append(field_id)
+    doc = doc or ValueDoc()
     rows = []
     for rating in sorted(plan.ratings, key=lambda r: r.name.casefold()):
         for field_id in sorted(by_company.get(rating.company_id, ()), key=order.__getitem__):
-            value = stored.rows[(rating.company_id, field_id)]
-            status, reasons = status_of(value, threshold, rules)
-            rows.append(ThemeValueRow(
-                company_id=rating.company_id, name=rating.name, field_id=field_id, status=status, value=None if status in ("not_stated", "error") else value.value,
-                text=value.text if status != "not_stated" else None, unit=value.unit, period=value.period, quote=value.quote, title=value.title, page=value.page,
-                url=value.url, confidence=value.confidence if status != "not_stated" else None, reasons=reasons))
-    return ThemeValuesView(**header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows)
+            rows.append(row_of(rating, stored.rows[(rating.company_id, field_id)], status_of(stored.rows[(rating.company_id, field_id)], threshold, rules), doc))
+    return ThemeValuesView(**header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows), plan
