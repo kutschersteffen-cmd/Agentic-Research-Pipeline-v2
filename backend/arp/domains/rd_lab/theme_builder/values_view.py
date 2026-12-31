@@ -7,19 +7,21 @@ from typing import Literal
 from pydantic import BaseModel
 
 from arp.db.runs import RunStore
+from arp.domains.argus.public import rule_sentence
 from arp.domains.rd_lab.theme_builder.companies import ValuesLine, run_state
 from arp.domains.rd_lab.theme_builder.values import (
-    NOT_STARTED,
     Stored,
     StoredValue,
     ThemeValues,
+    at_the_limit,
     is_error,
     key_of,
     owner_of,
     values_runs,
 )
 from arp.job_runtime.job_manager import COST_STOP
-from arp.schemas.datapoints import ValueState
+from arp.schemas.common import RunManifest
+from arp.schemas.datapoints import DataPointSchema, ValueState
 
 Status = Literal["not_stated", "error", "doubtful", "clear"]
 SENTENCES = {
@@ -79,8 +81,14 @@ class ThemeValuesView(BaseModel):
     rows: list[ThemeValueRow]
 
 
-def status_of(value: StoredValue, threshold: float) -> tuple[Status, list[str]]:
-    """Whether a stored answer is not stated, failed, doubtful or clear, and why it is doubtful. Only the answer decides: the routing of the extraction plays no part."""
+def rule_names(schema: DataPointSchema) -> dict[tuple[str, str], str]:
+    """What each rule of the schema says, by its field and the id of its check. The id alone is made by the app and means nothing to a reader."""
+    return {(f.field_id, f"rule.{r.rule_id}"): rule_sentence(r, f.field_id, schema).rstrip(".") for f in schema.fields for r in f.rules}
+
+
+def status_of(value: StoredValue, threshold: float, rules: dict[tuple[str, str], str] | None = None) -> tuple[Status, list[str]]:
+    """Whether a stored answer is not stated, failed, doubtful or clear, and why it is doubtful. Only the answer decides: the routing of the extraction plays no part.
+    `rules`: `rule_names` of the schema; a rule that is not in it any more keeps its id."""
     if is_error(value):
         return "error", []
     if value.value is None or value.value is False or value.state in (ValueState.NOT_FOUND.value, ValueState.NOT_APPLICABLE.value):
@@ -88,16 +96,16 @@ def status_of(value: StoredValue, threshold: float) -> tuple[Status, list[str]]:
     reasons = [SENTENCES.get(code, OTHER) for code in value.review_reasons]
     reasons += [] if value.grounded else [SENTENCES["not_grounded"]]
     reasons += [SENTENCES["conflict"]] if value.conflicting else []
-    reasons += [f"A rule is broken: {c.check_id.removeprefix('rule.')}." if c.check_id.startswith("rule.") else OTHER for c in value.checks]
+    reasons += [f"A rule is broken: {(rules or {}).get((value.field_id, c.check_id), c.check_id.removeprefix('rule.'))}." if c.check_id.startswith("rule.") else OTHER for c in value.checks]
     reasons += [SENTENCES["low_confidence"]] if value.confidence < threshold else []
     reasons = list(dict.fromkeys(reasons))
     return ("doubtful", reasons) if reasons else ("clear", [])
 
 
-def values_line(run_store: RunStore, taxonomy_id: str, version: int, switch: bool) -> ValuesLine | None:
-    """The run of values for the page of the run: the newest one of the version; with the switch on and none yet, `not_started`."""
+def values_line(run_store: RunStore, taxonomy_id: str, version: int, switch: bool, theme_runs: list[RunManifest]) -> ValuesLine | None:
+    """The run of values for the page of the run: the newest one of the version; with the switch on and none for the newest theme run, `not_started`."""
     newest = next(iter(values_runs(run_store, taxonomy_id, version)), None)
-    if newest is None:
+    if newest is None or at_the_limit(theme_runs, newest):
         return ValuesLine(state="not_started", done=None, total=None, cost_usd=None) if switch else None
     return ValuesLine(state=run_state(newest), done=newest.completed_count, total=newest.company_count, cost_usd=round(newest.estimated_cost_usd, 6))
 
@@ -106,10 +114,13 @@ def values_view(reading: ThemeValues, switch: bool) -> ThemeValuesView:
     """The values of the newest released schema for the companies that are in the theme now."""
     run_store, taxonomy_id = reading.run_store, reading.taxonomy_id
     runs = values_runs(run_store, taxonomy_id)
-    newest, theme_runs = next(iter(runs), None), reading.runs()
+    theme_runs = reading.runs()
+    newest = next((r for r in runs if r.params.get("taxonomy_version") == reading.version), None)
+    if newest is None and runs and run_state(runs[0]) == "finished":  # read for another version of the theme, whose rows count here too; only its own page can stop or continue one
+        newest = runs[0]
     schema = reading.schema()
-    if newest is None:
-        reason = "limit" if theme_runs and theme_runs[0].params.get(NOT_STARTED) == "limit" else None
+    if newest is None or at_the_limit(theme_runs, newest):
+        reason = "limit" if at_the_limit(theme_runs, newest) else None
         header = {"state": "not_started" if switch else "off", "reason": reason, "done": None, "total": None, "cost_usd": None, "cost_limit_usd": None}
     else:
         state = run_state(newest)
@@ -128,7 +139,7 @@ def values_view(reading: ThemeValues, switch: bool) -> ThemeValuesView:
         fields.append(ThemeValueField(
             field_id=definition.field_id, key=key_of(definition.field_id, taxonomy_id, owner), name=definition.name, activity_id=owner,
             activity=names.get(owner) if owner else None, type=definition.data_type.value, unit=definition.unit))
-    threshold = reading.settings.confidence_review_threshold
+    threshold, rules = reading.settings.confidence_review_threshold, rule_names(schema)
     by_company: dict[str, list[str]] = {}
     for company_id, field_id in stored.rows:
         if field_id in order:
@@ -137,7 +148,7 @@ def values_view(reading: ThemeValues, switch: bool) -> ThemeValuesView:
     for rating in sorted(plan.ratings, key=lambda r: r.name.casefold()):
         for field_id in sorted(by_company.get(rating.company_id, ()), key=order.__getitem__):
             value = stored.rows[(rating.company_id, field_id)]
-            status, reasons = status_of(value, threshold)
+            status, reasons = status_of(value, threshold, rules)
             rows.append(ThemeValueRow(
                 company_id=rating.company_id, name=rating.name, field_id=field_id, status=status, value=None if status in ("not_stated", "error") else value.value,
                 text=value.text if status != "not_stated" else None, unit=value.unit, period=value.period, quote=value.quote, title=value.title, page=value.page,

@@ -12,6 +12,7 @@ from arp.domains.rd_lab.theme_builder.schema_draft import NOT_APPROVED
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, cancel_queued, enqueue_new_run
 from arp.orchestration.resume import restart_run
+from arp.schemas.datapoints import DataPointSchema
 
 router = APIRouter(prefix="/api/theme-builder", tags=["theme-builder"])
 BASE = "/themes/{taxonomy_id}/{version}/values"
@@ -43,6 +44,22 @@ def _list_is_free(t: ThemeBench) -> None:
         raise HTTPException(409, "The ratings are approved. A new run opens them again.")
 
 
+def _start(t: ThemeBench, reading: values.ThemeValues, schema: DataPointSchema, cost_limit_usd: float | None) -> None:
+    if values.going(t.b.runs, t.taxonomy.taxonomy_id, t.taxonomy.version) or t.b.runs_of(t.taxonomy)[0].status in values.ACTIVE:
+        raise HTTPException(409, values.RUN_GOING)
+    _list_is_free(t)
+    plan = reading.plan(schema, values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id)))
+    if not plan.wanted:
+        raise HTTPException(409, values.NOTHING_MISSING)
+    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
+    models = _mode_models(t.b.settings)[scope.models]
+    try:
+        reading.start(plan, schema, theme_run=None, cost_limit_usd=cost_limit_usd, cut_off=reading.open_cut_off(), models=scope.models,
+                      reads=models.reads, checks=models.checks, started_by=(t.b.user.user_id, t.b.user.name))
+    except RunBusy as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
 @router.get(BASE, response_model=values_view.ThemeValuesView)
 def get_values(t: ThemeBench = Depends(theme_bench)) -> values_view.ThemeValuesView:
     """The values of the newest released schema that were read for the companies of the theme, and how far the reading is."""
@@ -57,19 +74,10 @@ def start_values(body: ValuesRunIn, t: ThemeBench = Depends(theme_bench)) -> val
     if (schema := reading.schema()) is None:
         raise HTTPException(409, NOT_APPROVED)
     newest_theme = next(iter(t.b.runs_of(t.taxonomy)), None)
-    if values.going(t.b.runs, t.taxonomy.taxonomy_id, t.taxonomy.version) or (newest_theme and newest_theme.status in values.ACTIVE):
-        raise HTTPException(409, values.RUN_GOING)
-    _list_is_free(t)
-    plan = reading.plan(schema, values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id)))
-    if not plan.wanted:
+    if newest_theme is None:
         raise HTTPException(409, values.NOTHING_MISSING)
-    scope = t.b.builder.get(t.taxonomy.taxonomy_id, t.taxonomy.version).scope
-    models = _mode_models(t.b.settings)[scope.models]
-    try:
-        reading.start(plan, schema, theme_run=None, cost_limit_usd=body.cost_limit_usd, cut_off=reading.open_cut_off(), models=scope.models,
-                      reads=models.reads, checks=models.checks, started_by=(t.b.user.user_id, t.b.user.name))
-    except RunBusy as exc:
-        raise HTTPException(409, str(exc)) from exc
+    with t.b.runs.lock(newest_theme.run_id):  # two starts at once: the second one waits, and then sees the first
+        _start(t, reading, schema, body.cost_limit_usd)
     return values_view.values_view(reading, True)
 
 

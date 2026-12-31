@@ -100,9 +100,10 @@ async def _run_job(params: dict) -> None:
         raise
 
 
-async def _theme_run_job(params: dict) -> None:
-    """Kind `theme_run`: the run, then, with the switch on, the run that reads the values of the schema (spec theme-lab-values). A run that ended
-    stopped or failed starts none; a repeated job whose run is over already gets here too, and starts none twice."""
+async def _run_then_values(params: dict) -> None:
+    """Kinds `run` and `theme_run`: the run, then, for a theme run with the switch on, the run that reads the values of the schema (spec
+    theme-lab-values). A stopped theme run that is continued is a job of kind `run`. A run that ended stopped or failed starts none; a repeated job
+    whose run is over already gets here too, and starts none twice."""
     await _run_job(params)
     try:
         settings = restore_settings(params.get("settings") or {})
@@ -140,9 +141,9 @@ def register_job_kinds() -> None:
     global _registered
     if _registered:
         return
-    register_kind(JobKind("run", _run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
+    register_kind(JobKind("run", _run_then_values, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
     # Run types that `resume_run` continues take the same job as `run` (stored execution, attempts 2 and 3 resume).
-    register_kind(JobKind("theme_run", _theme_run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
+    register_kind(JobKind("theme_run", _run_then_values, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
     register_kind(JobKind("identity_run", _run_job, max_attempts=RUN_ATTEMPTS, on_fail=_run_job_gave_up))
     # One attempt: a lost worker fails the run (and what hangs on it) and the user starts it again.
     for name, body in {

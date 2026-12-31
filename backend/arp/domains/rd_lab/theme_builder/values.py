@@ -117,6 +117,11 @@ def values_runs(run_store: RunStore, taxonomy_id: str, version: int | None = Non
     return [m for m in run_store.list_runs(RUN_TYPE) if m.params.get("taxonomy_id") == taxonomy_id and (version is None or m.params.get("taxonomy_version") == version)]
 
 
+def at_the_limit(theme_runs: list[RunManifest], newest: RunManifest | None) -> bool:
+    """The newest theme run used up its limit, so its values were not read, and nobody has started a reading since."""
+    return bool(theme_runs) and theme_runs[0].params.get(NOT_STARTED) == "limit" and (newest is None or newest.created_at < theme_runs[0].created_at)
+
+
 def going(run_store: RunStore, taxonomy_id: str, version: int) -> bool:
     return any(m.status in ACTIVE for m in values_runs(run_store, taxonomy_id, version))
 
@@ -142,10 +147,13 @@ class Stored:
                         stored.rows[key] = value
         return stored
 
-    def has(self, company_id: str, definition: FieldDefinition, doc_id: str | None) -> bool:
-        """A row of this field version, from this report (any report when the rating names none), that is no error."""
+    def has(self, company_id: str, definition: FieldDefinition, doc_id: str | None, rated_by: str | None = None) -> bool:
+        """A row of this field version that is no error, from this report (any report when the rating names none). `rated_by`: when the run that
+        rated the company was created. A row read after that comes from the newest report there was, also when that is a newer one than the rating names."""
         row = self.rows.get((company_id, definition.field_id))
-        return row is not None and row.field_version == definition.version and (doc_id is None or row.doc_id == doc_id) and not is_error(row)
+        if row is None or row.field_version != definition.version or is_error(row):
+            return False
+        return doc_id is None or row.doc_id == doc_id or (rated_by is not None and row.read_at > rated_by)
 
 
 def is_error(value: StoredValue) -> bool:
@@ -266,32 +274,33 @@ class ThemeValues:
         taxonomy_id, wanted, again = self.taxonomy_id, {}, {}
         rows = self.candidates()
         activities = self.activities_of(rows)
+        created = {run.run_id: run.created_at for run in self.runs()}
         copied = (choice := choice_of_schema(self.dsn, schema.schema_id, schema.version)) is not None and choice.source == "schema"
         for rating in rows:
             fields = [f for f in schema.fields if (owner := None if copied else owner_of(f.field_id, taxonomy_id, self.activity_ids)) is None or owner in activities[rating.company_id]]
             doc = rating.report.doc_id if rating.report else None
             if rating.report is None and rating.company_id in stored.read:
                 continue
-            missing = {f.field_id for f in fields if not stored.has(rating.company_id, f, doc)}
+            missing = {f.field_id for f in fields if not stored.has(rating.company_id, f, doc, created.get(rating.run_id))}
             if missing:
                 every = connected(missing, fields)
                 wanted[rating.company_id] = [f.field_id for f in fields if f.field_id in every]
                 again[rating.company_id] = [f.field_id for f in fields if f.field_id in every - missing]
         return Plan(wanted, again, rows)
 
-    def companies(self, ids: list[str]) -> list[CompanyRef]:
-        """The refs of these companies, from the runs of the version."""
+    def companies(self, plan: Plan) -> list[CompanyRef]:
+        """The refs of the companies to read, from the runs that rated them (a review can keep a row of an older version) and those of the version."""
         known: dict[str, CompanyRef] = {}
-        for run in self.runs():
-            known |= {c.company_id: c for c in self.run_store.load_companies(run.run_id) or []}
-        return [known[c] for c in ids if c in known]
+        for run_id in dict.fromkeys([*(r.run_id for r in plan.ratings), *(run.run_id for run in self.runs())]):
+            known |= {c.company_id: c for c in self.run_store.load_companies(run_id) or []}
+        return [known[c] for c in plan.wanted if c in known]
 
     def start(
         self, plan: Plan, schema: DataPointSchema, *, theme_run: RunManifest | None, cost_limit_usd: float | None, cut_off: str | None,
         models: str, reads: str | None, checks: str | None, started_by: tuple[str, str] | None = None,
     ) -> str:
         """Creates the run of values for `plan` and queues its job; returns its run id. `reads` and `checks` are the two models of the run."""
-        refs = self.companies(list(plan.wanted))
+        refs = self.companies(plan)
         manifest = JobManager(self.run_store).create_run(
             RUN_TYPE,
             {"taxonomy_id": self.taxonomy_id, "taxonomy_version": self.version, "schema_id": schema.schema_id, "schema_version": schema.version,
@@ -310,10 +319,17 @@ def read_after_theme_run(settings: Settings, run_store: RunStore, run_id: str) -
     manifest = run_store.load_manifest(run_id)
     if manifest is None or not manifest.params.get("schema_values") or manifest.status not in (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED):
         return None
+    with run_store.lock(run_id):  # a start by hand waits, and then sees this one
+        return _read_after(settings, run_store, run_id, manifest)
+
+
+def _read_after(settings: Settings, run_store: RunStore, run_id: str, manifest: RunManifest) -> str | None:
     if any(m.params.get("theme_run_id") == run_id for m in run_store.list_runs(RUN_TYPE)):
         return None
     taxonomy = TaxonomyStore(require_dsn(settings)).get(manifest.params["taxonomy_id"], manifest.params.get("taxonomy_version"))
     if taxonomy is None:
+        return None
+    if going(run_store, taxonomy.taxonomy_id, taxonomy.version):
         return None
     reading = ThemeValues(settings, run_store, taxonomy)
     if (schema := reading.schema()) is None:
@@ -321,10 +337,8 @@ def read_after_theme_run(settings: Settings, run_store: RunStore, run_id: str) -
     limit = manifest.params.get("cost_limit_usd")
     left = None if limit is None else round(limit - manifest.estimated_cost_usd, 6)
     if left is not None and left <= 0:
-        with run_store.lock(run_id):
-            current = run_store.load_manifest(run_id)
-            current.params[NOT_STARTED] = "limit"
-            run_store.save_manifest(current)
+        manifest.params[NOT_STARTED] = "limit"
+        run_store.save_manifest(manifest)
         return None
     plan = reading.plan(schema, Stored.of(run_store, values_runs(run_store, taxonomy.taxonomy_id)))
     if not plan.wanted:

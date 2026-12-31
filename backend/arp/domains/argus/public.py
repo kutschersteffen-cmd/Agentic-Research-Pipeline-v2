@@ -6,6 +6,7 @@ from arp.argus.flows import FlowStore
 from arp.checks.modality import classify_modality
 from arp.checks.numeric import candidates as number_candidates
 from arp.checks.numeric import parse_number
+from arp.checks.rules import rule_sentence
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.domains.argus.calculations import chat as _calculation_chat
@@ -101,6 +102,7 @@ __all__ = [
     "merge_evidence",
     "whole_report_evidence",
     "request_fields",
+    "rule_sentence",
     "format_evidence",
     "list_projects",
     "project_results",

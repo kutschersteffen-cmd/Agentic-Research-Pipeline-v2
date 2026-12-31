@@ -224,7 +224,7 @@ class Bench:
             return None
         view = run_view(self.runs, runs[0], rows, self.settings.evidence_max_chunks, self.left_out(taxonomy))
         switch = view.settings.schema_values or self.builder.get(taxonomy.taxonomy_id, taxonomy.version).scope.schema_values
-        return view.model_copy(update={"values": values_view.values_line(self.runs, taxonomy.taxonomy_id, taxonomy.version, switch)})
+        return view.model_copy(update={"values": values_view.values_line(self.runs, taxonomy.taxonomy_id, taxonomy.version, switch, runs)})
 
     def layer(self, taxonomy: Taxonomy, runs: list[RunManifest] | None = None) -> Layer | None:
         """The open review of the version, to put on its list."""
@@ -639,6 +639,8 @@ async def continue_run(body: ContinueIn | None = None, t: ThemeBench = Depends(t
     newest = next(iter(t.b.runs_of(t.taxonomy)), None)
     if newest is None or run_state(newest) not in ("stopped", "failed"):
         raise HTTPException(409, "There is no stopped run to continue.")
+    if values.going(t.b.runs, t.taxonomy.taxonomy_id, t.taxonomy.version):
+        raise HTTPException(409, values.READING_VALUES)
     limit = body.cost_limit_usd if "cost_limit_usd" in body.model_fields_set else newest.params.get("cost_limit_usd")
     if limit is not None and limit <= newest.estimated_cost_usd:
         raise HTTPException(422, f"The run has already cost {newest.estimated_cost_usd:.2f} USD. Set a higher limit.")
