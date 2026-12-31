@@ -27,7 +27,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 
 # The production files this model checks (from backend/) and the commit they were last read against.
 COVERS = ("arp/domains/data_hub/checks/run.py", "arp/domains/data_hub/checks/store.py")
-SYNC = "0b611d4a"
+SYNC = "97ac2aca"
 
 ACTIVE = "status in ('queued', 'running')"
 NOTHING = {"counter": 0, "fail": False, "barrier": None}
