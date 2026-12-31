@@ -40,11 +40,8 @@ def _field(taxonomy_id: str, version: int, activity: ActivityDefinition, metric:
         instructions = (
             "Extract an EXPLICITLY stated R&D-spend-as-percentage-of-revenue figure, but only when the "
             "disclosure also names or clearly describes R&D effort specifically tied to this activity (a named "
-            "program, product line, or research focus area) -- not just a bare company-wide R&D % with no "
-            "connection to this activity. If the company discloses a company-wide R&D % alongside explicit "
-            "commentary on this activity's R&D effort, extract the company-wide % and note in raw_value_text "
-            "that it is company-wide, not activity-specific. NEVER estimate, infer, or compute a figure that "
-            "isn't explicitly stated."
+            "program, product line, or research focus area). Count R&D for this activity only: a company-wide "
+            "R&D % is not this value. NEVER estimate, infer, or compute a figure that isn't explicitly stated."
         )
         keywords = [*activity.seed_keywords, "research and development", "R&D"]
     else:
@@ -78,10 +75,11 @@ _EVIDENCE_PREFIX = (
     "Never estimate, infer or compute a value."
 )
 _AMOUNT = "The stated amount for this activity, with currency and fiscal year in raw_value_text; company-wide totals do not count."
+_SPENT = "The stated amount spent for this activity, with currency and fiscal year in raw_value_text; planned spending and company-wide totals do not count."
 # key -> (name suffix, data type, guidance, keywords); the stage is extracted per company, never preset.
 _EVIDENCE: dict[str, tuple[str, FieldDataType, str, list[str]]] = {
     "revenue_amount": ("revenue amount", FieldDataType.CURRENCY_AMOUNT, _AMOUNT, ["revenue", "sales", "turnover"]),
-    "capex_amount": ("CapEx / investment amount", FieldDataType.CURRENCY_AMOUNT, _AMOUNT,
+    "capex_amount": ("CapEx / investment amount", FieldDataType.CURRENCY_AMOUNT, _SPENT,
                      ["capital expenditure", "capex", "investment", "invested"]),
     "rd_amount": ("R&D spend amount", FieldDataType.CURRENCY_AMOUNT, _AMOUNT,
                   ["research and development", "R&D", "R&D expenses"]),
@@ -93,8 +91,8 @@ _EVIDENCE: dict[str, tuple[str, FieldDataType, str, list[str]]] = {
                   "pilot (pilot plant or line), demonstration (demonstrator, field test at scale), first_commercial (first "
                   "commercial unit, first customer delivery, FID), series_production (serial manufacturing, ongoing sales).",
                   ["prototype", "pilot", "demonstrator", "first commercial", "series production"]),
-    "capacity": ("installed or planned capacity", FieldDataType.NUMBER,
-                 "Installed or planned capacity for this activity, with its unit and whether installed or planned, in raw_value_text.",
+    "capacity": ("installed capacity", FieldDataType.NUMBER,
+                 "The capacity that is installed for this activity, with its unit and fiscal year in raw_value_text; planned capacity does not count.",
                  ["capacity", "MW", "GW", "production line", "plant"]),
     "backlog": ("orders / backlog", FieldDataType.CURRENCY_AMOUNT, _AMOUNT, ["order backlog", "order intake", "orders"]),
     "partnerships": ("partnerships, grants, offtake agreements", FieldDataType.STRING,
@@ -167,24 +165,30 @@ _V = Value
 VALUES: tuple[Value, ...] = (
     _V("revenue_pct", "business", "Revenue share", "A stated share of revenue from this activity. Never estimated."),
     _V("revenue_amount", "business", "Revenue amount", "The stated amount for this activity, with currency and year. Company totals do not count."),
+    _V("revenue_target", "business", "Revenue target", "The revenue the company aims at with this activity, with currency and target year."),
     _V("stage_commercial", "business", "On the market", "Does the company sell it? Yes only if a quote shows ongoing sales or series production."),
     _V("milestone", "early", "Most advanced milestone", "Lab, pilot, demonstration, first commercial or series production."),
     _V("stage_ideation", "early", "Research stage", "Is the company still researching this? Yes only if a quote shows research, a prototype or lab work."),
     _V("stage_innovation", "early", "Pilot stage", "Is the company trying it out? Yes only if a quote shows a pilot, a demonstrator or a first order."),
     _V("rd_programme", "early", "Named R&D programme", "Name and purpose of an R&D programme tied to this activity."),
+    _V("programmes", "early", "Named programmes and initiatives", "Name and purpose of each strategy, investment or growth programme tied to this activity."),
     _V("rd_pct", "early", "R&D intensity", "Stated R&D spend as a share of revenue, only with R&D for this activity."),
     _V("rd_amount", "early", "R&D spend amount", "The stated amount for this activity, with currency and year. Company totals do not count."),
     _V("partnerships", "early", "Partnerships, grants, offtake agreements", "Each stated partnership, grant or offtake agreement for this activity."),
     _V("news_momentum", "early", "Recent events", "Launches, investments, expansions and orders, with their date."),
     _V("backlog", "growth", "Orders / backlog", _AMOUNT_MEANING),
+    _V("backlog_change_pct", "growth", "Change of order book", "How much the order book of this activity grew or fell in the year."),
     _V("order_intake", "growth", "Order intake", "Orders won in the year for this activity, with currency and year."),
     _V("revenue_change_pct", "growth", "Change of revenue", "How much the revenue of this activity grew or fell in the year."),
-    _V("capacity", "growth", "Installed or planned capacity", "The capacity with its unit, and whether it is installed or planned."),
+    _V("capacity", "growth", "Installed capacity", "The capacity that is installed, with its unit."),
+    _V("capacity_planned", "growth", "Planned capacity", "The capacity that is planned or under construction, with its unit and the year it starts."),
     _V("capacity_change_pct", "growth", "Change of capacity", "How much the capacity for this activity grew or shrank in the year."),
     _V("volume", "growth", "Volume produced or sold", "The stated volume for this activity, with unit and year."),
     _V("volume_change_pct", "growth", "Change of volume", "How much more or less of it the company sold in the year."),
     _V("margin_change", "growth", "Change of margin", "Change of the margin of this activity in percentage points."),
-    _V("capex_amount", "growth", "CapEx / investment amount", "The stated amount for this activity, with currency and year. Company totals do not count."),
+    _V("capex_amount", "growth", "CapEx / investment amount", "The stated amount spent for this activity, with currency and year. Company totals do not count."),
+    _V("capex_change_pct", "growth", "Change of CapEx", "How much the capital expenditure for this activity grew or fell in the year."),
+    _V("capex_planned", "growth", "Planned CapEx", "The investment that is announced or approved but not spent yet, with currency and years."),
     _V("capex_pct", "growth", "CapEx share", "A stated share of capital expenditure for this activity. Never estimated."),
     _V("opex_pct", "growth", "OpEx share", "A stated share of operating expenditure for this activity. Never estimated."),
     _V("process", "technology", "Which process or technology", "Which process the company uses, in the words of the report."),
@@ -196,7 +200,8 @@ VALUE_OF = {v.key: v for v in VALUES}
 TODAY_KEYS: tuple[str, ...] = (*(f"{m}_pct" for m in METRICS), *_EVIDENCE)
 NEW_KEYS: tuple[str, ...] = (
     "order_intake", "revenue_change_pct", "capacity_change_pct", "volume", "volume_change_pct", "margin_change",
-    "process", "main_inputs", "parts", "materials")
+    "process", "main_inputs", "parts", "materials",
+    "capacity_planned", "revenue_target", "programmes", "backlog_change_pct", "capex_change_pct", "capex_planned")
 SCHEMA_ORDER: tuple[str, ...] = (*TODAY_KEYS, *NEW_KEYS)  # the order of the fields of an activity
 ONLY_WITH_GRAPH = ("parts", "materials")  # an activity has them only when the graph names parts or materials for it
 
@@ -247,12 +252,29 @@ _NEW: dict[str, tuple[str, FieldDataType, str, list[str]]] = {
     "main_inputs": ("main inputs it names", FieldDataType.STRING,
                     "Which materials, parts or energy the report names as needed for this activity, separated by \"; \".",
                     ["raw materials", "inputs", "supply", "energy"]),
+    "capacity_planned": ("planned capacity", FieldDataType.NUMBER,
+                         "The capacity that is planned or under construction for this activity, with its unit and the year it starts in raw_value_text; "
+                         "capacity that is installed already does not count.", ["planned capacity", "under construction", "expansion", "ramp-up"]),
+    "revenue_target": ("revenue target", FieldDataType.CURRENCY_AMOUNT,
+                       "The revenue the company aims at with this activity, with currency and target year in raw_value_text; "
+                       "revenue already reached does not count.", ["revenue target", "ambition", "aims", "by 2030"]),
+    "programmes": ("named programmes and initiatives", FieldDataType.STRING,
+                   "The name and purpose of each strategy, investment or growth programme tied to this activity, separated by \"; \"; "
+                   "R&D programmes do not count.", ["programme", "initiative", "strategy", "roadmap"]),
+    "backlog_change_pct": ("change of order book", FieldDataType.PERCENTAGE,
+                           "The stated change of the order book for this activity against the year before, negative when it fell.",
+                           ["order book growth", "backlog growth", "backlog decreased"]),
+    "capex_change_pct": ("change of CapEx", FieldDataType.PERCENTAGE,
+                         "The stated change of the capital expenditure for this activity against the year before, negative when it fell.",
+                         ["capex increase", "capex decreased", "investment growth"]),
+    "capex_planned": ("planned CapEx", FieldDataType.CURRENCY_AMOUNT,
+                      "The investment that is announced or approved but not spent yet for this activity, with currency and years in raw_value_text; "
+                      "spending that happened already does not count.", ["planned investment", "approved investment", "announced investment", "FID"]),
     "parts": ("parts it makes itself", FieldDataType.STRING,
               "Which of these the company makes itself: {names}. Separated by \"; \".", ["in-house", "manufactures", "components"]),
     "materials": ("materials it names", FieldDataType.STRING,
                   "Which of these the report names for this activity: {names}. Separated by \"; \".", ["raw materials", "materials", "supply"]),
 }
-_CHANGE_LIMITS = {"revenue_change_pct", "capacity_change_pct", "volume_change_pct"}  # a fall of up to 100 % and a rise above 100 %
 
 
 def _new_field(taxonomy_id: str, version: int, activity: ActivityDefinition, key: str, facts: ActivityFacts | None) -> FieldDefinition:
@@ -270,9 +292,47 @@ def _new_field(taxonomy_id: str, version: int, activity: ActivityDefinition, key
         extraction_instructions=f"{_EVIDENCE_PREFIX} {guidance}",
         required=False,
         seed_keywords=[*activity.seed_keywords, *keywords],
-        check_config=CheckConfig(min_value=-100.0, max_value=100000.0) if key in _CHANGE_LIMITS else CheckConfig(),
         version=version,
     )
+
+# --- the template (spec theme-lab-schema-rules): whose number it is, which kind, what it is measured against, its limits ------
+
+NUMERIC = (FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE)
+_TARGETS = {"revenue_target", "capacity_planned", "capex_planned"}
+_CHANGES = {"revenue_change_pct", "capacity_change_pct", "volume_change_pct", "backlog_change_pct", "capex_change_pct", "margin_change"}
+_MEASURED_AGAINST = {"revenue_pct": "total revenue", "rd_pct": "total revenue", "capex_pct": "total capital expenditure", "opex_pct": "total operating expenditure"}
+_NON_NEGATIVE = {"revenue_amount", "rd_amount", "backlog", "order_intake", "capacity", "capacity_planned", "volume", "capex_amount", "capex_planned", "revenue_target"}
+_AS_PRINTED = {"capacity", "capacity_planned", "volume", "margin_change"}  # companies print another unit; margin_change is in percentage points
+_MORE_WORDS = {"revenue_pct": ["share of revenue", "% of sales"], "capex_pct": ["share of capex", "% of capital expenditure"], "opex_pct": ["share of opex", "% of operating expenditure"]}
+ONLY_FOR_READING = frozenset(w for words in _MORE_WORDS.values() for w in words)  # they find a value in a report, not a company for the theme
+_NOT_THIS = "The company as a whole, and other businesses."
+
+
+def _limits(key: str) -> CheckConfig:
+    if key in _MEASURED_AGAINST:
+        return CheckConfig(min_value=0.0, max_value=100.0)
+    if key == "margin_change":
+        return CheckConfig(min_value=-100.0, max_value=100.0)
+    if key in _CHANGES:
+        return CheckConfig(min_value=-100.0, max_value=100000.0)
+    return CheckConfig(non_negative=True) if key in _NON_NEGATIVE else CheckConfig()
+
+
+def _with_template(field: FieldDefinition, activity: ActivityDefinition, key: str) -> FieldDefinition:
+    """The field with the entries of the template that the code knows: whose value, which kind, measured against, limits, group."""
+    number = field.data_type in NUMERIC
+    kind = "target" if key in _TARGETS else "change" if key in _CHANGES else "actual"
+    words = list(dict.fromkeys([*field.seed_keywords, *_MORE_WORDS.get(key, [])]))
+    if len(words) < 3 and activity.name not in words:  # an activity with one search word still gives three
+        words.append(activity.name)
+    check = (_limits(key) if number else CheckConfig()).model_copy(update={"prior_change_max": 0.5 if number and kind == "actual" else None})
+    return field.model_copy(update={
+        "group": activity.name[:60], "whose": "part", "part": f"{activity.name}, or the segment that is mainly this activity",
+        "part_words": list(dict.fromkeys(activity.seed_keywords)) or [activity.name],
+        "does_not_count": (activity.out_of_scope_description or "").strip() or _NOT_THIS, "seed_keywords": words,
+        "value_kind": kind if number else None, "measured_against": ("the year before" if key in _CHANGES else _MEASURED_AGAINST.get(key)) if number else None,
+        "unit_as_printed": key in _AS_PRINTED, "check_config": check,
+    })
 
 
 def generated_field(
@@ -280,10 +340,12 @@ def generated_field(
 ) -> FieldDefinition:
     """The field the code generates for one value of one activity."""
     if key.endswith("_pct") and key[:-4] in METRICS:
-        return _field(taxonomy_id, version, activity, key[:-4])
-    if key in _EVIDENCE:
-        return _evidence_field(taxonomy_id, version, activity, key)
-    return _new_field(taxonomy_id, version, activity, key, facts)
+        field = _field(taxonomy_id, version, activity, key[:-4])
+    elif key in _EVIDENCE:
+        field = _evidence_field(taxonomy_id, version, activity, key)
+    else:
+        field = _new_field(taxonomy_id, version, activity, key, facts)
+    return _with_template(field, activity, key)
 
 
 def all_fields_of(activity: ActivityDefinition, taxonomy_id: str, version: int, facts: ActivityFacts | None = None) -> list[FieldDefinition]:
@@ -304,7 +366,7 @@ def generated_fields(
 def activity_fields(activity: ActivityDefinition, taxonomy_id: str, version: int) -> list[FieldDefinition]:
     """The schema fields generated for one activity. The theme funnel reads their names and keywords too, so a
     field added here reaches it with no funnel change."""
-    return [_field(taxonomy_id, version, activity, m) for m in METRICS]
+    return [generated_field(activity, taxonomy_id, version, f"{m}_pct") for m in METRICS]
 
 
 def schema_fields_for_activity(schema: DataPointSchema, activity_id: str) -> list[FieldDefinition]:
@@ -314,8 +376,8 @@ def schema_fields_for_activity(schema: DataPointSchema, activity_id: str) -> lis
 
 
 def activity_field_set(activity: ActivityDefinition, taxonomy_id: str, version: int) -> list[FieldDefinition]:
-    """The 16 fields of one activity in schema order: the four percentage fields, then the 12 evidence fields."""
-    return [*activity_fields(activity, taxonomy_id, version), *(_evidence_field(taxonomy_id, version, activity, k) for k in EVIDENCE_KEYS)]
+    """The 16 fields of one activity in schema order: the four percentage fields, then the 12 evidence fields, filled to the template."""
+    return [generated_field(activity, taxonomy_id, version, k) for k in TODAY_KEYS]
 
 
 def _graph_extras(activity: ActivityDefinition, words: list[str]) -> list[str]:

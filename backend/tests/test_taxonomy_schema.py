@@ -21,7 +21,7 @@ from arp.orchestration.resume import NotResumable, check_resumable
 from arp.research import pipeline
 from arp.research.funnel import funnel_query
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, resolve_company_activity_exposure
-from arp.research.taxonomy_schema import EVIDENCE_KEYS, _evidence_field, activity_fields, build_taxonomy_schema
+from arp.research.taxonomy_schema import EVIDENCE_KEYS, activity_fields, build_taxonomy_schema, generated_field
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.taxonomy import DerivationMethod, Taxonomy, TaxonomyStatus
@@ -53,7 +53,7 @@ def _kpi(fid):
 
 def _expected(t):  # every per-activity field (percentages, then stage evidence from #333)
     return [f for a in t.theme.activities for f in [*activity_fields(a, t.taxonomy_id, t.version),
-            *(_evidence_field(t.taxonomy_id, t.version, a, k) for k in EVIDENCE_KEYS)]]
+            *(generated_field(a, t.taxonomy_id, t.version, k) for k in EVIDENCE_KEYS)]]
 
 
 def test_schema_without_kpis_is_activity_fields_only():  # AC-40
@@ -142,8 +142,8 @@ def test_schema_text_and_keywords():
     assert opex.description == capex.description.replace(*swap)
     assert opex.extraction_instructions == capex.extraction_instructions.replace(*swap)
     assert not any("{company" in f.description + f.extraction_instructions for f in by_id.values())
-    assert by_id["tax_a_act_1_revenue_pct"].seed_keywords == ["hvdc", "revenue"]
-    assert opex.seed_keywords == ["hvdc", "opex"]
+    assert by_id["tax_a_act_1_revenue_pct"].seed_keywords == ["hvdc", "revenue", "share of revenue", "% of sales"]  # schema-rules: two more words for a share
+    assert opex.seed_keywords == ["hvdc", "opex", "share of opex", "% of operating expenditure"]
     assert by_id["tax_a_act_1_rd_pct"].seed_keywords == ["hvdc", "research and development", "R&D"]
 
 
