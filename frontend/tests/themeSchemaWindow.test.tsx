@@ -208,7 +208,7 @@ describe("the window Draft Schema", () => {
     fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
     fireEvent.click(await win.findByRole("button", { name: "New rule" }));
     const applies = within(win.getByLabelText("Applies to"));
-    expect(applies.getAllByRole("option").map((o) => o.textContent)).toEqual(["All activities", "Makes electrolysers", "Mines platinum"]);
+    expect(applies.getAllByRole("option").map((o) => o.textContent)).toEqual(["All activities", "Across activities", "Makes electrolysers", "Mines platinum"]);
     for (const name of ["Fields", "Test", "Release"]) expect(within(win.getByRole("region", { name: "Schema" })).queryByRole("button", { name })).toBeNull();
   });
   it("says what a schema from before lacks and adds it by one click, after asking when values were read (AC-36)", async () => {
@@ -277,8 +277,10 @@ describe("the window Draft Schema", () => {
     fireEvent.click(win.getByRole("button", { name: "Add rule" }));
     expect(await win.findByText(/Added to 2 of 3 activities\. One lacks a value\./)).toBeTruthy();
     const rules = within(win.getByRole("table", { name: "Rules" }));
-    expect(rules.getByText("a1: orders is not larger than a1: revenue")).toBeTruthy();
+    expect(rules.getByText("Orders is not larger than revenue")).toBeTruthy(); // the same in both: one row
+    fireEvent.change(win.getByLabelText("Show"), { target: { value: "a2" } });
     expect(rules.getByText("a2: orders is not larger than a2: revenue")).toBeTruthy();
+    expect(rules.queryByText("a1: orders is not larger than a1: revenue")).toBeNull();
   });
   it("takes the values from a schema you have, and brings the groups back with Theme Graph", async () => {
     const copied = view({ source: "schema", copied_from: { schema_id: "sch_key", version: 1, name: "Key financials" }, groups: [{ id: "copied", name: "Key financials", question: "", for_all: [], activities: [], values: [{ field_id: "k1", key: "k1", name: "Total revenue", type: "currency_amount", meaning: "", on: true }] }], own: {} });
@@ -292,6 +294,88 @@ describe("the window Draft Schema", () => {
     fireEvent.click(win.getByRole("button", { name: "Theme Graph" }));
     expect(await sent(`PUT ${DRAFT_URL}`, 1)).toMatchObject({ source: "graph" });
     expect(await win.findByText("Business activity", { selector: "h4" })).toBeTruthy();
+  });
+});
+
+describe("the view Rules with several activities", () => {
+  const names: Record<string, string> = { a1: "Makes electrolysers", a2: "Mines platinum" };
+  const share = (a: string, max: number) => field(`t1_${a}_share`, `${names[a]}: share`, { check_config: { max_value: max } });
+  const arrange = (maxes: [number, number]) => {
+    let stored = { ...view().schema, fields: [share("a1", maxes[0]), share("a2", maxes[1])] };
+    answers[`GET ${DRAFT_URL}`] = () => view({ schema: stored, own: {} });
+    answers[LATEST] = () => stored;
+    answers["PUT /api/extraction/schemas/sch_t1_v1/draft"] = (body: { schema: typeof stored }) => (stored = body.schema);
+    return () => stored;
+  };
+  const inList = (win: ReturnType<typeof within>, text: string) => within(win.getByRole("table", { name: "Rules" })).getByText(text);
+  const rules = async () => {
+    open();
+    const win = await window_();
+    fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
+    await win.findByRole("table", { name: "Rules" });
+    return win;
+  };
+  it("shows a rule that is the same in both activities once, and each activity by itself (AC-30)", async () => {
+    arrange([100, 100]);
+    const win = await rules();
+    const table = within(await win.findByRole("table", { name: "Rules" }));
+    expect(table.getByText("Share is at most 100 %")).toBeTruthy();
+    expect(table.getAllByText(/is at most/)).toHaveLength(1);
+    expect(table.getByText("Each value").parentElement?.textContent).toContain("1");
+    fireEvent.change(win.getByLabelText("Show"), { target: { value: "a2" } });
+    expect(table.getByText("Mines platinum: share is at most 100 %")).toBeTruthy();
+  });
+  it("says that activities differ and shows one row each (AC-32)", async () => {
+    arrange([100, 90]);
+    const win = await rules();
+    const table = within(await win.findByRole("table", { name: "Rules" }));
+    expect(table.getByText("Makes electrolysers: share is at most 100 %")).toBeTruthy();
+    expect(table.getByText("Mines platinum: share is at most 90 %")).toBeTruthy();
+    expect(table.getAllByText(/2 activities differ/)).toHaveLength(2);
+    expect(table.getByText("Each value").parentElement?.textContent).toContain("1"); // counted once
+  });
+  it("changes the rule in all activities when All activities is shown, in one only when one is shown (AC-31, AC-32)", async () => {
+    const stored = arrange([100, 100]);
+    const win = await rules();
+    fireEvent.click(inList(win, "Share is at most 100 %"));
+    fireEvent.click(await win.findByRole("button", { name: "Edit rule" }));
+    expect(win.getByText(/saved in all 2 activities/i)).toBeTruthy();
+    fireEvent.change(win.getByLabelText("Highest value"), { target: { value: "90" } });
+    fireEvent.click(win.getByRole("button", { name: "Save" }));
+    expect(await win.findByText(/Saved in 2 activities/)).toBeTruthy();
+    expect(stored().fields.map((f) => (f as { check_config?: { max_value?: number } }).check_config?.max_value)).toEqual([90, 90]);
+    fireEvent.change(win.getByLabelText("Show"), { target: { value: "a1" } });
+    fireEvent.click(await waitFor(() => inList(win, "Makes electrolysers: share is at most 90 %")));
+    fireEvent.click(await win.findByRole("button", { name: "Edit rule" }));
+    fireEvent.change(win.getByLabelText("Highest value"), { target: { value: "80" } });
+    fireEvent.click(win.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(stored().fields.map((f) => (f as { check_config?: { max_value?: number } }).check_config?.max_value)).toEqual([80, 90]));
+  });
+  it("deletes in all activities and brings it back with Undo (AC-35)", async () => {
+    const stored = arrange([100, 100]);
+    const win = await rules();
+    fireEvent.click(inList(win, "Share is at most 100 %"));
+    fireEvent.click(await win.findByRole("button", { name: "Edit rule" }));
+    fireEvent.click(win.getByRole("button", { name: /Delete/ }));
+    expect(win.getByText(/deleted in all 2 activities/i)).toBeTruthy();
+    fireEvent.click(win.getByRole("button", { name: "Delete rule" }));
+    expect(await win.findByText(/Rule deleted in 2 activities/)).toBeTruthy();
+    expect(stored().fields.every((f) => !(f as { check_config?: unknown }).check_config?.max_value)).toBe(true);
+    fireEvent.click(win.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored().fields.map((f) => (f as { check_config?: { max_value?: number } }).check_config?.max_value)).toEqual([100, 100]));
+  });
+  it("writes a rule across activities once and says so (AC-34)", async () => {
+    const stored = arrange([100, 100]);
+    const win = await rules();
+    fireEvent.click(await win.findByRole("button", { name: "New rule" }));
+    fireEvent.change(win.getByLabelText("Applies to"), { target: { value: "across" } });
+    fireEvent.change(win.getByLabelText("Field"), { target: { value: "t1_a1_share" } });
+    fireEvent.change(win.getByLabelText("Other field"), { target: { value: "t1_a2_share" } });
+    fireEvent.click(win.getByRole("button", { name: "Add rule" }));
+    expect(await win.findByText("Rule added across activities.")).toBeTruthy();
+    expect(stored().fields.filter((f) => JSON.stringify(f).includes("le_of"))).toHaveLength(1);
+    fireEvent.click(within(await win.findByRole("table", { name: "Rules" })).getByText(/Makes electrolysers: share is not larger than Mines platinum: share/));
+    expect(within(win.getByRole("region", { name: "Rule" })).getByText("Across activities")).toBeTruthy();
   });
 });
 
