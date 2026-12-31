@@ -25304,10 +25304,16 @@
     "additionalProperties": false,
     "properties": {
      "again": {
-      "default": false,
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "description": "Reads all values of the companies again, also those that are not missing.",
-      "title": "Again",
-      "type": "boolean"
+      "title": "Again"
      },
      "cost_limit_usd": {
       "anyOf": [

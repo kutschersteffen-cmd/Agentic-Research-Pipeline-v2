@@ -25909,9 +25909,8 @@ export interface components {
             /**
              * Again
              * @description Reads all values of the companies again, also those that are not missing.
-             * @default false
              */
-            again: boolean;
+            again?: boolean | null;
             /**
              * Cost Limit Usd
              * @description The run stops when the companies it has finished cost this much. Empty: no limit.

@@ -27,7 +27,7 @@ NO_VALUE = "There is no value to decide."
 
 class ValuesRunIn(_Body):
     cost_limit_usd: float | None = Field(default=None, gt=0, description="The run stops when the companies it has finished cost this much. Empty: no limit.")
-    again: bool = Field(default=False, description="Reads all values of the companies again, also those that are not missing.")
+    again: bool | None = Field(default=None, description="Reads all values of the companies again, also those that are not missing.")
 
 
 class ValueDecisionIn(_Body):
@@ -140,7 +140,7 @@ def start_values(body: ValuesRunIn, t: ThemeBench = Depends(theme_bench)) -> val
     if newest_theme is None:
         raise HTTPException(409, values.NOTHING_MISSING)
     with t.b.runs.lock(newest_theme.run_id):  # two starts at once: the second one waits, and then sees the first
-        _start(t, reading, schema, body.cost_limit_usd, body.again)
+        _start(t, reading, schema, body.cost_limit_usd, bool(body.again))
     return t.b.shown_values(t.taxonomy)
 
 
