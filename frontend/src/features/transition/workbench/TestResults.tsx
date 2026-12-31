@@ -1,13 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { ReportAnswers } from "../../../components/ReportAnswers";
 import type { DataPointSchema } from "../../../types";
 import { isNoteOnly, ruleIdOf } from "../../../lib/fieldRules";
-import { schemaPath } from "../../../lib/schemaAddress";
 import { Entry } from "./FieldDetails";
 import { ResultTable, type Cell, type ResultRow } from "./ResultTable";
 import { NOTE_ONLY, adviceFor, answerState, brokenCount, brokenText, outcomeState, readingText, searchedText, type Answer, type Answers, type Outcome } from "./testTexts";
-import type { Arrival } from "./useArrival";
+import { useGo } from "./place";
 
 /** The first cell that needs a look (`tone` failed or ready), else the first one. */
 function firstCell(rows: ResultRow[]): Cell {
@@ -72,7 +70,7 @@ function OutcomeDetails({ outcome, noteOnly, state }: { outcome: Outcome; noteOn
 
 /** The answers of a test, or its rules, left as a table with one column per company, right the chosen cell. `children`: what else can be done. */
 export function TestResults({ schema, answers, mayEdit, children }: { schema: DataPointSchema; answers: Answers; mayEdit: boolean; children: ReactNode }) {
-  const navigate = useNavigate();
+  const go = useGo(schema.schema_id);
   const [showsRules, setShowsRules] = useState(false);
   const [picked, setPicked] = useState<Cell | null>(null); // null: the first cell that needs a look
   const { state, companies, fields, rules } = answers;
@@ -83,8 +81,7 @@ export function TestResults({ schema, answers, mayEdit, children }: { schema: Da
   const chosen = picked ?? firstCell(rows);
   const rule = showsRules ? rules[chosen.row] : undefined;
   const change = () => {
-    const arrival: Arrival = rule ? { ruleId: ruleIdOf(rule), edit: true } : { fieldId: fields[chosen.row].field_id, edit: true };
-    void navigate(rule ? `${schemaPath(schema.schema_id)}/rules` : schemaPath(schema.schema_id), { state: arrival });
+    if (rule) go("rules", { ruleId: ruleIdOf(rule), edit: true }); else go("", { fieldId: fields[chosen.row].field_id, edit: true });
   };
 
   const version = `${schema.name}, ${schema.release_flag ? "" : "draft "}v${schema.version}.`;

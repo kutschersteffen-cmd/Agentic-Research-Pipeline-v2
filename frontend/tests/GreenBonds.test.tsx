@@ -173,16 +173,17 @@ describe("Overview", () => {
     expect(screen.queryByText(/is not released yet/)).toBeNull();
   });
 
-  it("AC-102: a preset that is not released leads to Design Studio; one not saved yet is added as a draft", async () => {
+  it("AC-102: a preset that is not released opens in a window; one not saved yet is added as a draft first", async () => {
     const none = { covered: 0, matrix: matrix([], []) };
     open("", { ...none, overview: [{ schema_id: PRESET, latest_released_version: null }] });
     expect(await screen.findByText("The schema Green bond report is not released yet.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open Design Studio" }).getAttribute("href")).toBe(`#/transition/workbench/${PRESET}`);
     expect(screen.queryByRole("button", { name: "Add it as a draft" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open this schema" }));
+    expect((await screen.findByRole("link", { name: "Open in Schema Workbench" })).getAttribute("href")).toBe(`#/transition/workbench/${PRESET}`);
     cleanup();
     const w = open("", { ...none, overview: [] });
     fireEvent.click(await screen.findByRole("button", { name: "Add it as a draft" }));
-    await waitFor(() => expect(window.location.hash).toBe(`#/transition/workbench/${PRESET}`));
+    expect((await screen.findByRole("link", { name: "Open in Schema Workbench" })).getAttribute("href")).toBe(`#/transition/workbench/${PRESET}`);
     expect(sent(w, "POST", `/api/extraction/presets/${PRESET}/install`)).toHaveLength(1);
   });
 

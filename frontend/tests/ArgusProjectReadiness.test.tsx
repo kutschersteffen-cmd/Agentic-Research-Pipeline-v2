@@ -28,6 +28,7 @@ function mount(readiness: (addon: string | null) => Response, puts: unknown[] = 
     const url = new URL(req ? req.url : String(input), "http://x");
     const method = (req?.method ?? init?.method ?? "GET").toUpperCase();
     if (url.pathname === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
+    if (url.pathname === "/api/extraction/schemas") return json([]);
     if (url.pathname.startsWith("/api/extraction/schemas/")) return json(schema);
     if (url.pathname === "/api/argus/projects/esg/readiness") return readiness(url.searchParams.get("addon"));
     if (url.pathname === "/api/argus/projects/esg/review-rules" && method === "PUT") {

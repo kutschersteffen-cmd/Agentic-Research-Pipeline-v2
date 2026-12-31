@@ -49,11 +49,12 @@ describe("check rules", () => {
 
   it("stand in the field form in three levels, the first with its inputs", () => { // AC-15
     let form = formOf(field());
+    let noted: FieldDefinition[] | undefined;
     const other = field({ field_id: "t", name: "Total capex", check_config: { le_of: [BASE.field_id] } as FieldDefinition["check_config"] });
     function Host({ of, problem }: { of: FieldDefinition; problem: Problem | null }) {
       const [value, setValue] = useState(formOf(of));
       form = value;
-      return <CheckRules field={of} fields={[field(), other]} form={value} set={(patch: Partial<FieldForm>) => setValue({ ...value, ...patch })} problem={problem} entry={(_, input) => input} />;
+      return <CheckRules field={of} fields={noted ?? [field(), other]} form={value} set={(patch: Partial<FieldForm>) => setValue({ ...value, ...patch })} problem={problem} entry={(_, input) => input} />;
     }
     render(<Host of={other} problem={{ input: "max", text: "Enter a number, or leave it empty." }} />);
     const group = screen.getByRole("group", { name: "Check rules" });
@@ -65,6 +66,13 @@ describe("check rules", () => {
     fireEvent.click(screen.getByLabelText("Never negative"));
     expect([form.min, form.nonNegative]).toEqual(["0", true]);
     cleanup();
+    const note = { rule_id: "n", kind: "formula", test: { left: { field: BASE.field_id }, op: "<=", right: { field: "t" } }, if_broken: "note" };
+    noted = [field({ rules: [note] as FieldDefinition["rules"] }), other];
+    render(<Host of={noted[0]} problem={null} />); // a rule that only leaves a note stands under Plausibility
+    const sentence = schemaRules(noted).find((r) => r.level === 3)!.sentence;
+    expect(screen.getByText(sentence).closest(".swb-level")!.textContent).toMatch(/^Plausibility/);
+    cleanup();
+    noted = undefined;
     render(<Host of={field({ data_type: "string" })} problem={null} />); // nothing to check on a text
     expect(screen.queryByRole("group")).toBeNull();
   });

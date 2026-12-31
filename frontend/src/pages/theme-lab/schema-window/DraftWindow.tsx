@@ -4,7 +4,11 @@ import { HoldButton } from "../../../components/ui/HoldButton";
 import { Modal, Question } from "../../../components/ui/Modal";
 import { schemaHref } from "../../../lib/schemaAddress";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
+import { WindowPlace } from "../../../features/transition/workbench/place";
 import { saveDraft } from "../../../features/transition/workbench/queries";
+import { SchemaView } from "../../../features/transition/workbench/SchemaView";
+import { useWindowPlace } from "../../../features/transition/workbench/useWindowPlace";
+import "../../../features/transition/workbench/workbench.css";
 import { companiesHref } from "../../theme-builder/address";
 import { Loading } from "../../theme-builder/parts";
 import { refOf, type ThemeState } from "../../theme-builder/themeApi";
@@ -14,7 +18,7 @@ import { FieldsView } from "./FieldsView";
 import { ruleCount, typeName } from "./names";
 import { GroupsView } from "./GroupsView";
 import type { NewValue } from "./OwnValue";
-import { RulesView } from "./RulesView";
+import { ruleAreas } from "./ruleAreas";
 import { errorDetail } from "../../../lib/themeLayers";
 import "./window.css";
 
@@ -41,7 +45,14 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
   const change = useChange(ref);
   const discard = useDiscard(ref);
   const approve = useApprove(ref);
-  const [view, setView] = useState<View>("groups");
+  const { part, place, leave } = useWindowPlace();
+  const [groups, setGroups] = useState(true);
+  const view: View = groups ? "groups" : part === "rules" ? "rules" : "fields";
+  const setView = (next: View) => {
+    if (next === "groups") return leave(() => setGroups(true));
+    setGroups(false);
+    place.go(next === "rules" ? "rules" : "");
+  };
   const [picking, setPicking] = useState(false);
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [status, setStatus] = useState<Status>(null);
@@ -116,7 +127,7 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
   const fromSchema = data?.source === "schema";
 
   return (
-    <Modal title={head} wide onClose={onClose} tools={workbench} foot={!data || done || !canEdit ? undefined : <Foot
+    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || !canEdit ? undefined : <Foot
       status={status} released={released} approver={me?.role === "approver"} busy={approve.isPending} back={data.approved && !released ? data.approved.version : null}
       onApprove={approveNow} onBack={() => setAsking(true)} onAgain={() => { setStatus(null); void qc.invalidateQueries({ queryKey: draftKey(ref) }); }} />}>
       {draft.isPending && <Loading />}
@@ -134,7 +145,7 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
         </div>
       )}
       {data && !done && (
-        <div className="sw">
+        <WindowPlace.Provider value={place}><div className="sw">
           <p className="sw-line"><strong>{theme.name}</strong> <span className="muted">{activities} activities, {data.schema.fields?.length ?? 0} values</span></p>
           <p className="muted sw-line">Runs do not read these values yet.</p>
           <div className="sw-controls">
@@ -171,11 +182,15 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
           ) : (
             <>
               {view === "groups" && <GroupsView view={data} shown={shown} disabled={!canEdit} send={send} own={own} ownPending={busy} />}
-              {view === "fields" && <FieldsView view={data} shown={shown} disabled={!canEdit} send={send} own={own} />}
+              {view === "fields" && <FieldsView key={place.arrival.fieldId} view={data} opened={place.arrival} shown={shown} disabled={!canEdit} send={send} own={own} />}
             </>
           )}
-          {view === "rules" && <RulesView view={data} themeId={theme.taxonomy_id} disabled={!canEdit} save={store} />}
-        </div>
+          {view === "rules" && (
+            <div className="swb swb-modal"><div className="swb-below"><div className="swb-chosen">
+              <SchemaView schemaId={data.schema.schema_id!} part="rules" row={undefined} areas={ruleAreas(data, theme.taxonomy_id)} />
+            </div></div></div>
+          )}
+        </div></WindowPlace.Provider>
       )}
       {asking && (
         <Question title="Discard this draft?" onNo={() => setAsking(false)} foot={<>

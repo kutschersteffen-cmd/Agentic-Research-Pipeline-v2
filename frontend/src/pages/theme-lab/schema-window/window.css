@@ -43,8 +43,6 @@
 .sw-own { display: grid; gap: 8px; width: 100%; max-width: 520px; }
 .sw-own-actions { display: flex; gap: 8px; }
 
-.sw-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.sw-fields[data-open] { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); }
 .sw-fields-table { display: flex; flex-direction: column; gap: 16px; min-width: 0; overflow-x: auto; }
 .sw-table caption { padding: 4px 0; text-align: left; font-weight: 600; }
 .sw-table tbody tr[data-off] td { color: var(--arp-ink2); }
@@ -52,17 +50,6 @@
 .sw-table tbody tr[aria-selected="true"] { background: var(--arp-hover); }
 .sw-told { max-width: 460px; overflow-wrap: anywhere; }
 .sw-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.sw-builtin td { color: var(--arp-ink2); }
-.sw-detail { min-width: 0; padding: 12px 16px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); overflow-wrap: anywhere; }
-.sw-detail-head { display: flex; justify-content: space-between; gap: 8px; }
-.sw-detail h3 { margin: 0; font-size: 15px; }
-.sw-detail h4 { margin: 12px 0 2px; font-size: 13px; color: var(--arp-ink2); }
-.sw-stored { max-height: 240px; margin: 0; padding: 8px; overflow: auto; border-radius: 8px; background: var(--arp-hover); font: 12px/1.4 var(--font-mono); white-space: pre-wrap; }
-
-.sw-rules { display: flex; flex-direction: column; gap: 12px; }
-.sw-rules-bar { display: flex; gap: 8px; }
-.sw-rule-form { display: grid; gap: 12px; max-width: 640px; padding: 12px 16px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); }
-.sw-said { margin: 0; color: var(--arp-ink2); }
 
 .sw-status { flex: 1 1 auto; margin: 0; min-width: 0; color: var(--arp-ink2); }
 .sw-status[data-tone="bad"] { color: var(--arp-ink); }
@@ -80,7 +67,6 @@
 
 @media (max-width: 700px) {
   .modal-panel.modal-wide { inset: 0; width: 100%; height: 100%; border-radius: 0; }
-  .sw-fields[data-open] { grid-template-columns: minmax(0, 1fr); }
   .sw-row { grid-template-columns: auto minmax(0, 1fr); }
   .sw-marks { grid-column: 2; justify-content: flex-start; }
   .sw-table thead { display: none; }

@@ -102,6 +102,8 @@ export const projectApi = {
   compareSchema: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/schema/compare", at(id)).then((r) => unwrap(r) as SchemaComparison),
   takeSchema: (id: string, version: number, fields: string[]) =>
     typedApi.POST("/api/argus/projects/{project_id}/schema/take", { ...at(id), body: { version, source_field_ids: fields } }).then((r) => unwrap(r) as Project),
+  useSchemaVersion: (id: string, version: number) =>
+    typedApi.POST("/api/argus/projects/{project_id}/schema/version", { ...at(id), body: { version } }).then((r) => unwrap(r) as Project),
   matrix: (id: string, addon?: string) => typedApi.GET("/api/argus/projects/{project_id}/matrix", { params: { path: { project_id: id }, query: { years: 5, addon } } }).then((r) => unwrap(r) as ProjectMatrix),
   /** Stores a report of one of the project's companies; the next run reads it. */
   uploadDocument: (id: string, companyId: string, kind: Project["document_kinds"][number], file: File) => {
