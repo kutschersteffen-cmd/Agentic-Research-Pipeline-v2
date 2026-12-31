@@ -68,7 +68,7 @@ from arp.domains.rd_lab.theme_builder.coverage import Coverage, coverage
 from arp.domains.rd_lab.theme_builder.describe import Description
 from arp.domains.rd_lab.theme_builder.overview import ThemeState
 from arp.domains.rd_lab.theme_builder.review_store import Answer, LeaveRule
-from arp.domains.rd_lab.theme_builder.reviews import Layer, ReviewRow, Reviews, ReviewView
+from arp.domains.rd_lab.theme_builder.reviews import FirstList, Layer, ReviewRow, Reviews, ReviewView
 from arp.domains.rd_lab.theme_builder.run_plan import (
     NOT_READ,
     WITHOUT_REPORT,
@@ -1060,6 +1060,12 @@ def _review_view(t: ThemeBench, portfolios: PostgresPortfolioStore, review_id: s
 def list_reviews(t: ThemeBench = Depends(theme_bench)) -> list[ReviewRow]:
     """The reviews of the theme, of all versions, newest first."""
     return t.b.reviews.rows(t.taxonomy.taxonomy_id)
+
+
+@router.get("/themes/{taxonomy_id}/{version}/first-lists", response_model=list[FirstList])
+def list_first_lists(t: ThemeBench = Depends(theme_bench)) -> list[FirstList]:
+    """The lists approved without a review, newest first: the first delivery stays reachable once reviews start."""
+    return t.b.reviews.first_lists(t.taxonomy.taxonomy_id)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/reviews", status_code=201, response_model=ReviewView)

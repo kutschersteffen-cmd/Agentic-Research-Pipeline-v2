@@ -54455,6 +54455,38 @@
     "title": "BaseInfo",
     "type": "object"
    },
+   "FirstList": {
+    "description": "A list that was approved without a review, as it was: the first delivery of a theme.",
+    "properties": {
+     "approved_at": {
+      "title": "Approved At",
+      "type": "string"
+     },
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "members": {
+      "items": {
+       "$ref": "#/components/schemas/Member"
+      },
+      "title": "Members",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "approved_at",
+     "count",
+     "members"
+    ],
+    "title": "FirstList",
+    "type": "object"
+   },
    "OpenReview": {
     "properties": {
      "name": {
@@ -140581,6 +140613,62 @@
      }
     },
     "summary": "Export",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/first-lists": {
+   "get": {
+    "description": "The lists approved without a review, newest first: the first delivery stays reachable once reviews start.",
+    "operationId": "list_first_lists_api_theme_builder_themes__taxonomy_id___version__first_lists_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FirstList"
+         },
+         "title": "Response List First Lists Api Theme Builder Themes  Taxonomy Id   Version  First Lists Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List First Lists",
     "tags": [
      "theme-builder"
     ]

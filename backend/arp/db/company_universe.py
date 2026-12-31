@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from arp.db import models as m
 from arp.db import postgres_models as pm
-from arp.db.companies import company_for_ref, normalise_identifier
+from arp.db.companies import companies_for_refs, normalise_identifier
 from arp.db.models import IdScheme
 from arp.schemas.common import CompanyRef
 
@@ -68,7 +68,7 @@ def with_registry_ids(session: Session, companies: list[CompanyRef]) -> list[Com
     """The companies with the CIK, LEI and ISIN the registry holds filled in where the list gave none: the sources find
     a company's filings by them. Never the ticker, which on a foreign exchange can be another company's, and nothing at
     all from a registry company that only shares the row's id."""
-    registered = [company_for_ref(session, c) for c in companies]
+    registered = companies_for_refs(session, companies)
     known = [r for r in registered if r]
     ids = identifiers(session, known)
     names = dict(session.execute(select(m.Company.id, m.Company.name).where(m.Company.id.in_(known))).all())

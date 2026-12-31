@@ -15701,6 +15701,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/theme-builder/themes/{taxonomy_id}/{version}/first-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List First Lists
+         * @description The lists approved without a review, newest first: the first delivery stays reachable once reviews start.
+         */
+        get: operations["list_first_lists_api_theme_builder_themes__taxonomy_id___version__first_lists_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme-builder/themes/{taxonomy_id}/{version}/ratings": {
         parameters: {
             query?: never;
@@ -35942,6 +35962,20 @@ export interface components {
             approved_at: string;
             /** Count */
             count: number;
+            /** Version */
+            version: number;
+        };
+        /**
+         * FirstList
+         * @description A list that was approved without a review, as it was: the first delivery of a theme.
+         */
+        FirstList: {
+            /** Approved At */
+            approved_at: string;
+            /** Count */
+            count: number;
+            /** Members */
+            members: components["schemas"]["Member"][];
             /** Version */
             version: number;
         };
@@ -80211,6 +80245,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RedactedExportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_first_lists_api_theme_builder_themes__taxonomy_id___version__first_lists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxonomy_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirstList"][];
                 };
             };
             /** @description Validation Error */

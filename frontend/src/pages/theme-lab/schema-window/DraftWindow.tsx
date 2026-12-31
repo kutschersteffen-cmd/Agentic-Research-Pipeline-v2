@@ -15,7 +15,7 @@ import { refOf, type ThemeState } from "../../theme-builder/themeApi";
 import { useMe } from "../../../lib/reviewer";
 import { draftKey, isStale, useApprove, useChange, useDiscard, useDraft, useSchemas, type Change, type Draft, type Field } from "./draftApi";
 import { FieldsView } from "./FieldsView";
-import { ruleCount, typeName } from "./names";
+import { count, ruleCount, typeName } from "./names";
 import { GroupsView } from "./GroupsView";
 import type { NewValue } from "./OwnValue";
 import { ruleAreas } from "./ruleAreas";
@@ -204,8 +204,6 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
     </Modal>
   );
 }
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The foot: what was saved or went wrong, and for an approver the hold to approve. */
 function Foot({ status, released, approver, busy, back, onApprove, onBack, onAgain }: {

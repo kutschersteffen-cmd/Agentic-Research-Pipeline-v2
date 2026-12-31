@@ -23,6 +23,13 @@ export const useReviews = (t: ThemeRef) =>
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/reviews", { params: at(t) })),
   });
 
+/** The lists approved without a review, newest first: the first delivery, which a table of quarters keeps once reviews start. */
+export const useFirstLists = (t: ThemeRef) =>
+  useQuery({
+    queryKey: ["theme-builder", "first-lists", t.taxonomyId, t.version],
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/first-lists", { params: at(t) })),
+  });
+
 /** One review with its changes. It is reached through its own version only. */
 export const useReview = (t: ThemeRef, reviewId: string | undefined) =>
   useQuery({

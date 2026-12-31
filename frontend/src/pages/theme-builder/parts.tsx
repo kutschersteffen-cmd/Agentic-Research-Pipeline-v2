@@ -67,8 +67,8 @@ export const Field = ({ label, children }: { label: string; children: ReactNode 
 export const isLong = (rows: number) => rows > 10;
 
 /** A table over `rows`. A long one can be searched by `name` (unless `search` is false: the page has a search of its own) and keeps its size, whatever the search or a filter (`of`: the rows without it) leaves. */
-export function ListWindow<T>({ rows, of = rows.length, name, find, search = true, head, children }: {
-  rows: T[]; of?: number; name: (row: T) => string; find: string; search?: boolean; head?: ReactNode; children: (shown: T[]) => ReactNode;
+export function ListWindow<T>({ rows, of = rows.length, name, find, search = true, empty = "Nothing here.", head, children }: {
+  rows: T[]; of?: number; name: (row: T) => string; find: string; search?: boolean; empty?: string; head?: ReactNode; children: (shown: T[]) => ReactNode;
 }) {
   const [text, setText] = useState("");
   const long = isLong(of);
@@ -84,7 +84,7 @@ export function ListWindow<T>({ rows, of = rows.length, name, find, search = tru
       )}
       <div className="tb-table-wrap" data-long={long}>
         {children(shown)}
-        {long && shown.length === 0 && <p className="muted">{words ? `Nothing found for “${text.trim()}”.` : "Nothing here."}</p>}
+        {long && shown.length === 0 && <p className="muted">{words ? `Nothing found for “${text.trim()}”.` : empty}</p>}
       </div>
     </>
   );
