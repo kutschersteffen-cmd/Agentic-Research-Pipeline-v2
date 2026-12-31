@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { PanelHost } from "./PanelHost";
 import { api } from "../src/api/client";
 import { ArgusReview } from "../src/pages/ArgusReview";
@@ -676,5 +677,16 @@ describe("A run that does not exist (six-severe-ux-findings AC-16, AC-17)", () =
     expect(screen.getByRole("link", { name: "Open Run history" }).getAttribute("href")).toBe("#/argus/runs");
     expect(screen.queryByText(/need a decision/)).toBeNull();
     expect(screen.queryByRole("group", { name: "Open items" })).toBeNull();
+  });
+});
+
+describe("the search in the address (nine-medium-ux-findings, slice 2)", () => {
+  it("AC-16: an address with q fills the field and the list shows only the rows that match", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => value(`k${i}`, ["verifier_disagrees"]));
+    stub(many);
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/argus/review/R?q=k7"]}><PanelHost><ArgusReview runId="R" itemKey={null} /></PanelHost></MemoryRouter></QueryClientProvider>);
+    const field = await screen.findByRole("searchbox", { name: "Search companies and fields" });
+    expect((field as HTMLInputElement).value).toBe("k7");
+    await waitFor(() => expect(rows()).toHaveLength(1));
   });
 });

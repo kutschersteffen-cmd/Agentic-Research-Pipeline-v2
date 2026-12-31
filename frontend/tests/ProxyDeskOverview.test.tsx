@@ -216,6 +216,12 @@ describe("Audit Trail & Export", () => {
     await waitFor(() => expect(deskApi.log).toHaveBeenLastCalledWith("nucor", null));
   });
 
+  it("takes the company search from the address (nine-medium-ux-findings AC-16)", async () => {
+    mount("/proxybeacon/audit?q=nucor");
+    expect((await screen.findByLabelText("Company") as HTMLInputElement).value).toBe("nucor");
+    await waitFor(() => expect(deskApi.log).toHaveBeenLastCalledWith("nucor", null));
+  });
+
   it("shows more entries, and says when there are none", async () => {
     const log = vi.spyOn(deskApi, "log").mockResolvedValueOnce({ entries: [entry()], next: "2025-05-02T10:00:00Z" } as never).mockResolvedValue({ entries: [entry({ action: "FILINGS_LOADED", detail: "3 filings" })], next: null } as never);
     mount("/proxybeacon/audit");

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 const typed = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn(), PATCH: vi.fn(), POST: vi.fn(), DELETE: vi.fn() }));
 const files = vi.hoisted(() => ({ downloadFile: vi.fn(), saveBlob: vi.fn() }));
@@ -288,6 +289,36 @@ describe("a comparison", () => {
     expect(screen.getByText(/The volumes differ/)).toBeTruthy();
     expect(document.querySelector(".pf-page")!.getAttribute("aria-busy")).toBe("true");
     expect(screen.queryByText("Loading All portfolios…")).toBeNull();
+  });
+});
+
+describe("the search of the Holdings in the address (nine-medium-ux-findings, slice 2)", () => {
+  const Where = () => <output aria-label="address">{useLocation().search}</output>;
+  const open = (search: string) => render(
+    <QueryClientProvider client={client()}><MemoryRouter initialEntries={[`/portfolios/P1/holdings${search}`]}><Shown id="P1" view="holdings" /><Where /></MemoryRouter></QueryClientProvider>,
+  );
+  const address = () => screen.getByLabelText("address").textContent;
+
+  it("fills the field from q and shows only the companies that match", async () => {
+    open("?q=beta");
+    await loaded();
+    expect((screen.getByLabelText("Search") as HTMLInputElement).value).toBe("beta");
+    expect(tableRows().map((r) => r[0])).toEqual(["Beta Steel"]);
+  });
+
+  it("writes the typed text into the address after a pause", async () => {
+    open("");
+    await loaded();
+    choose("Search", "beta");
+    await waitFor(() => expect(address()).toBe("?q=beta"));
+  });
+
+  it("is emptied by Show all, also in the address (AC-22)", async () => {
+    open("?q=nothing");
+    expect(await screen.findByText("No holdings match.")).toBeTruthy();
+    press("Show all");
+    expect((screen.getByLabelText("Search") as HTMLInputElement).value).toBe("");
+    await waitFor(() => expect(address()).toBe(""));
   });
 });
 
