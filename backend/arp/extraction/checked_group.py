@@ -60,7 +60,8 @@ async def extract_checked_group(
     read: dict[str, Confirmed] = {}
     if len(questions) > 1:
         try:
-            read = await read_group_until_confirmed(questions, documents_by_id, settings.grounding_fuzzy_threshold, ask)
+            read = await read_group_until_confirmed(
+                questions, documents_by_id, settings.grounding_fuzzy_threshold, ask, ask_again=settings.checked_ask_again)
         except Exception as exc:  # noqa: BLE001 -- any failure: every field gets its own call, as without a group
             logger.warning("Reading %d fields together failed for %s, reading them one by one: %s", len(questions), company.company_id, exc)
     if read and settings.second_model_reads_open:
