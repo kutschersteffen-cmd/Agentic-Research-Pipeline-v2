@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from arp.api.auth import Principal
+from arp.core.rule_formula import parse
 from arp.db.fields import SchemaRegistry
 from arp.domains.rd_lab.theme_builder import standard_rules
 from arp.research.taxonomy_schema import build_taxonomy_schema
+from arp.schemas.rules import FormulaRule
 from tests import test_theme_lab_draft_schema as base
 from tests.test_theme_builder_api import ANA, BEN, at
 
@@ -135,3 +137,8 @@ def test_a_schema_copied_from_another_has_its_own_rules_and_a_viewer_adds_none(l
     lab.user = Principal(user_id="vi", name="Vi", role="viewer")
     assert post(lab, 403)
     lab.user = ANA
+
+
+def test_a_rule_of_a_person_with_the_prefix_of_ours_is_not_a_standard_rule():
+    rule = FormulaRule(rule_id="std_mine_a1", kind="formula", test=parse("1 = 1", []))
+    assert not standard_rules.is_standard(rule) and standard_rules.name_of(rule) is None

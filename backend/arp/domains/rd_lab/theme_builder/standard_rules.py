@@ -58,13 +58,13 @@ def rule_id(name: str, activity_id: str) -> str:
     return f"{PREFIX}{name}_{activity_id}"
 
 
+def name_of(rule: FormulaRule) -> str | None:
+    """"market_share" of "std_market_share_a1"; None for a rule that is not one of ours."""
+    return next((n for n in _NAMES if rule.rule_id.startswith(f"{PREFIX}{n}_")), None)
+
+
 def is_standard(rule: object) -> bool:
-    return isinstance(rule, FormulaRule) and rule.rule_id.startswith(PREFIX)
-
-
-def name_of(rule: FormulaRule) -> str:
-    """"market_share" of "std_market_share_a1"."""
-    return next(n for n in _NAMES if rule.rule_id.startswith(f"{PREFIX}{n}_"))
+    return isinstance(rule, FormulaRule) and name_of(rule) is not None
 
 
 def _make(rule_id_: str, test: str, only_if: str | None, examples: list[tuple[dict[str, object], str]], fields: list[FormulaField]) -> FormulaRule | None:
