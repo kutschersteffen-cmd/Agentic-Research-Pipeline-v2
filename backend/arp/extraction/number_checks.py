@@ -123,7 +123,7 @@ def _against(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> Iterabl
         yield "size"
     if not want.percent and n.percent and not want.rate:
         yield "unit"
-    if not want.percent and n.value == int(n.value) and 1990 <= n.value <= 2060 and "," not in n.text:
+    if not want.percent and n.value == int(n.value) and 1990 <= n.value <= 2060 and not re.search(r"\d[,. ]\d{3}", n.text):
         yield "a year"
     if not want.rate and not want.percent and _RATE.search(beside):
         yield "rate"
