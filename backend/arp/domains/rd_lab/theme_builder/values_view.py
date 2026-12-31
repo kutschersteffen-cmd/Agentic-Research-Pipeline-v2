@@ -91,6 +91,7 @@ class ThemeValuesView(BaseModel):
     rows: list[ThemeValueRow]
     profiles: list[str] = Field(default_factory=list, description="The profiles the rows were read with, by their labels.")
     profile_changed: bool = Field(default=False, description="The settings of the theme's profile differ from those of a row.")
+    read_at: str | None = Field(default=None, description="When the newest of the values was read.")
     old_rows: int = Field(default=0, description="Companies that a reading of everything, which was stopped, has not reached: their old rows count.")
 
 
@@ -202,7 +203,8 @@ def values_and_plan(reading: ThemeValues, switch: bool, doc: ValueDoc | None = N
     now = reading.chosen().run_params(reading.settings)["settings_hash"]
     return ThemeValuesView(
         **header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows, profiles=sorted({v.profile for v in read if v.profile}),
-        profile_changed=any(v.settings_hash not in (None, now) for v in read), old_rows=_old_rows(run_store, newest)), plan
+        profile_changed=any(v.settings_hash not in (None, now) for v in read), read_at=max((v.read_at for v in read), default=None),
+        old_rows=_old_rows(run_store, newest)), plan
 
 
 def _old_rows(run_store: RunStore, newest: RunManifest | None) -> int:

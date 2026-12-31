@@ -314,7 +314,7 @@ async def test_a_radar_run_names_companies_and_roles_in_its_week_ac52(setup, tmp
     _, configure, _, _, dsn, _ = setup
     configure(role_calls=100)
 
-    async def no_tags(_mention, _llm):
+    async def no_tags(_mention, _llm, _schema):
         return [], None
 
     monkeypatch.setattr(pipeline_module, "tag_mention", no_tags)

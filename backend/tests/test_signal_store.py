@@ -203,7 +203,7 @@ async def _scan(tmp_path, pg, store, sources, *, fetch: bool = True, llm=None, *
 
 
 async def test_ac9_ac29_full_scan_stores_fetched_items_and_records_scan(tmp_path, pg, store, monkeypatch):
-    async def no_tags(_mention, _llm):
+    async def no_tags(_mention, _llm, _schema):
         return [], None
 
     monkeypatch.setattr(pipeline_module, "tag_mention", no_tags)
@@ -223,7 +223,7 @@ async def test_ac9_ac29_full_scan_stores_fetched_items_and_records_scan(tmp_path
 
 
 async def test_ac10_ac10b_ac10c_full_scan_without_fetch_window_and_cap(tmp_path, pg, store, monkeypatch):
-    async def no_tags(_mention, _llm):
+    async def no_tags(_mention, _llm, _schema):
         return [], None
 
     monkeypatch.setattr(pipeline_module, "tag_mention", no_tags)
@@ -272,7 +272,7 @@ async def test_full_scan_early_returns_and_unhandled_exception(tmp_path, pg, sto
     assert scan_empty.unclustered_share is None
 
     # Return 3: ImportError from cluster_tags -> unclustered_share == 1.0
-    async def one_tag(mention, _llm):
+    async def one_tag(mention, _llm, _schema):
         return [
             ExtractedTag(
                 mention_id=mention.mention_id,
@@ -305,7 +305,7 @@ async def test_full_scan_early_returns_and_unhandled_exception(tmp_path, pg, sto
 
 
 async def test_ac34_full_scan_unclustered_share_exact(tmp_path, pg, store, monkeypatch, fake_llm):
-    async def one_tag(mention, _llm):
+    async def one_tag(mention, _llm, _schema):
         return [
             ExtractedTag(
                 mention_id=mention.mention_id,

@@ -29,7 +29,7 @@ from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.batch_runner import BatchSinks, run_batch
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.cost_tracker import estimate_cost_usd
-from arp.platform.hooks import get_theme_tracker
+from arp.platform.hooks import get_schema, get_theme_tracker
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.taxonomy_sources.corpus_synthesis import synthesize_activities_from_corpus
 from arp.schemas.common import CompanyRef, new_id, now_iso
@@ -416,7 +416,7 @@ async def execute_emerging_themes_run(
     extracted_path = run_store.run_dir(run_id) / "extracted_tags.jsonl"
 
     async def _extract_one(mention: RawMention) -> tuple[list[ExtractedTag], LLMUsage]:
-        return await tag_mention(mention, llm)
+        return await tag_mention(mention, llm, get_schema("news_topic_tags"))
 
     def _on_extract_success(_mention: RawMention, result: tuple[list[ExtractedTag], LLMUsage]) -> None:
         _tags, usage = result

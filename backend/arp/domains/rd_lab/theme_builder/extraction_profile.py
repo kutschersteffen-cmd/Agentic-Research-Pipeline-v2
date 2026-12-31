@@ -56,6 +56,7 @@ class Chosen:
     overrides: argus.ProfileOverrides
     missing_profile: str | None = None  # the profile the theme stored, which is gone
     problem: str | None = None  # why the stored choice does not fit together any more
+    base: argus.ProfileSettings | None = None  # the profile as the theme reads it, before the differences
 
     def run_settings(self, app: Settings) -> Settings:
         """The app's settings, then those of the quality, then what the profile sets."""
@@ -89,7 +90,7 @@ def resolve(profile: argus.ProfileSettings, name: str, overrides: argus.ProfileO
     """The settings of a stored choice, or ValueError (the sentence of Argus) when they do not fit together."""
     base = theme_base(profile)
     used = _fits(base, overrides)
-    return Chosen(name, f"{name} (changed)" if used != base else name, used, overrides)
+    return Chosen(name, f"{name} (changed)" if used != base else name, used, overrides, base=base)
 
 
 def choose(dsn: str, taxonomy_id: str) -> Chosen:
@@ -99,7 +100,7 @@ def choose(dsn: str, taxonomy_id: str) -> Chosen:
     stored = ChoiceStore(dsn).get(taxonomy_id)
     default = profiles.default()
     found = default if stored.profile is None else profiles.get(stored.profile)
-    plain = Chosen(default.name, default.name, theme_base(default.settings), argus.ProfileOverrides())
+    plain = Chosen(default.name, default.name, theme_base(default.settings), argus.ProfileOverrides(), base=theme_base(default.settings))
     if found is None:
         return replace(plain, missing_profile=stored.profile)
     try:
@@ -126,6 +127,7 @@ class ExtractionProfileView(BaseModel):
     profile: str
     overrides: dict[str, Any] = Field(description="Only the settings that differ from the profile.")
     settings: argus.ProfileSettings = Field(description="What counts now, with the differences on top.")
+    base: argus.ProfileSettings = Field(description="The profile as the theme reads it, without the differences.")
     label: str
     app: argus.AppSettings = Field(description="What a run uses for each key the profile leaves empty.")
     last_run: str | None = Field(description="The label of the newest reading; empty without one.")
@@ -145,7 +147,7 @@ def save(dsn: str, taxonomy_id: str, body: ProfileChoiceIn) -> None:
 def view(settings: Settings, taxonomy_id: str, newest: RunManifest | None) -> ExtractionProfileView:
     chosen = choose(require_dsn(settings), taxonomy_id)
     return ExtractionProfileView(
-        profile=chosen.name, overrides=chosen.overrides.model_dump(exclude_none=True), settings=chosen.used, label=chosen.label, app=argus.app_settings(settings, chosen.used.mode),
+        profile=chosen.name, overrides=chosen.overrides.model_dump(exclude_none=True), settings=chosen.used, base=chosen.base or chosen.used, label=chosen.label, app=argus.app_settings(settings, chosen.used.mode),
         last_run=newest.params.get("settings_profile") if newest else None, missing_profile=chosen.missing_profile, problem=chosen.problem)
 
 

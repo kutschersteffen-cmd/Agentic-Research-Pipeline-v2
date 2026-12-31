@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from arp.domains.argus.public import question_lines
 from arp.grounding import is_grounded
 from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.emerging_themes import ActionType, ContradictionType, ExtractedTag, MaterialityCategory, RawMention
 
 _SYSTEM_PROMPT = """\
@@ -15,34 +17,8 @@ engaged in. Ignore routine items with no substantive business/market \
 topic (a stock-price update, a procedural filing, an unrelated \
 announcement) -- return an empty tags list rather than inventing one.
 
-For each topic:
-- label: a short 2-5 word label for the topic ITSELF, e.g. "solid-state \
-battery commercialization" -- never a broad market category like \
-"batteries" or "energy".
-- claim: one sentence stating the specific fact this item reports.
-- entity_names: company/issuer names mentioned in connection with this \
-topic, exactly as they appear in the text.
-- action_type: what kind of concrete action the claim describes, if any --
-  capex (a capital investment, facility, or project commitment),
-  hiring (workforce/technical hiring), orders (a purchase order, backlog,
-  or contract win), capacity (a production/capacity expansion or
-  utilization change), partnership (a joint venture, alliance, or supply
-  agreement), or other (the claim doesn't describe a concrete action --
-  an opinion, a forecast, a routine mention, a regulatory announcement
-  with no company action yet). Judge only from what the claim itself
-  states; do not infer an action that isn't described.
-- materiality_category: what financial-statement line item or risk
-  category the claim links to, if any -- revenue (new sales, contracts,
-  or demand), margin (cost structure or profitability), cash_flow
-  (cash generation or spend), assets (balance-sheet items, facilities,
-  or capacity), risk (a stated or implied risk exposure), or none (no
-  such link is stated or implied). Judge only from what is stated.
-- contradiction_type: what kind of negative or counter-evidence the claim
-  describes, if any -- delay (a project, launch, or timeline pushed
-  back), cancellation (a project, order, or commitment called off),
-  impairment (a write-down or asset impairment), target_withdrawal (a
-  company withdrawing or missing a previously stated target/guidance),
-  or none (the claim doesn't describe any of these).
+For each topic, give label, claim, entity_names, action_type, materiality_category, contradiction_type and quote. What they mean (from the schema; give each under its name without the `nt_` prefix, `nt_materiality` as materiality_category and `nt_contradiction` as contradiction_type):
+{fields}
 - quote: a verbatim excerpt copied exactly from the supplied title/text \
 that backs the claim -- never a paraphrase or summary.
 
@@ -65,7 +41,7 @@ class _TagDraftList(BaseModel):
     tags: list[_TagDraft] = Field(default_factory=list)
 
 
-async def tag_mention(mention: RawMention, llm: LLMClient, fuzzy_threshold: float = 0.92) -> tuple[list[ExtractedTag], LLMUsage]:
+async def tag_mention(mention: RawMention, llm: LLMClient, schema: DataPointSchema, fuzzy_threshold: float = 0.92) -> tuple[list[ExtractedTag], LLMUsage]:
     """The Extract layer's per-mention step: one LLM call producing up to
     3 topic tags, each backed by a grounding-checked verbatim quote --
     same discipline as `portfolio/news/classifier.py`, generalized beyond
@@ -77,7 +53,7 @@ async def tag_mention(mention: RawMention, llm: LLMClient, fuzzy_threshold: floa
         return [], LLMUsage()
 
     prompt = f"Title: {mention.title}\n\nText: {mention.text}"
-    draft, usage = await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=_TagDraftList)
+    draft, usage = await llm.complete_structured(system=_SYSTEM_PROMPT.format(fields=question_lines(schema)), prompt=prompt, output_model=_TagDraftList)
 
     source_text = f"{mention.title}\n{mention.text}"
     tags: list[ExtractedTag] = []
