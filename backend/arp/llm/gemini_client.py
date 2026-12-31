@@ -153,7 +153,7 @@ class GeminiClient(LLMClient):
         self.model = model
         self.fallback_from = fallback_from
         self.thinking_level = thinking_level  # "low", "medium", ...; None keeps the model's default
-        self._schema_level: dict[str, int] = {}  # output model name -> 0 full schema, 1 relaxed, 2 schema in prompt
+        self._schema_level: dict[str, int] = {}  # a schema's JSON -> 0 full schema, 1 relaxed, 2 schema in prompt
         self.cache = DiskLLMCache(cache_dir, enabled=cache_enabled, refresh=cache_refresh)
 
     def _sdk(self, fresh: bool = False) -> genai.Client:
@@ -259,7 +259,8 @@ class GeminiClient(LLMClient):
                 thinking_config=types.ThinkingConfig(thinking_level=_sent_level(self.thinking_level)) if self.thinking_level else None,
             )
 
-        level = self._schema_level.get(output_model.__name__, 0)
+        schema_key = json.dumps(schema, sort_keys=True)  # not the name: a shared call builds a schema per set of fields, all with one name
+        level = self._schema_level.get(schema_key, 0)
         config = make_config(level, max_tokens)
         parts = [*(types.Part.from_bytes(data=b, mime_type="image/png") for b in images or []), types.Part.from_text(text=prompt)]
         contents = [types.Content(role="user", parts=parts)]
@@ -275,7 +276,7 @@ class GeminiClient(LLMClient):
                     if exc.code != 400 or "too many states" not in str(exc) or level == 2:
                         raise
                     level += 1
-                    self._schema_level[output_model.__name__] = level
+                    self._schema_level[schema_key] = level
                     config = make_config(level, config.max_output_tokens or max_tokens)
             u = response.usage_metadata
             if u is not None:
@@ -297,7 +298,7 @@ class GeminiClient(LLMClient):
                 raise _failure(output_model, f"Gemini returned no answer: {blocked or finish}")
             dropped = 0
             try:
-                raw = json.loads(text)
+                raw = json.loads(text, strict=False)  # a quote over two lines comes with a bare line break in it
                 instance = output_model.model_validate(raw)
             except json.JSONDecodeError as exc:
                 last_error = _failure(output_model, f"no JSON returned: {exc.msg} at character {exc.pos} of {len(text)}")

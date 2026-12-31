@@ -18,6 +18,8 @@ from arp.extraction.extractor_agent import (
     draft_model_for,
     format_evidence,
 )
+from arp.extraction.number_checks import NUMBER_TYPES
+from arp.normalise.locale import NUMBER, context_decimal, parse_number
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
@@ -140,9 +142,16 @@ def _draft(field: FieldDefinition, answer: dict, blocks: list[DocumentChunk], ow
         read = value["value"] if field.data_type == FieldDataType.STRING else next((q["quote"] for q in value["citations"]), None)
         return value.get("raw_value_text", read)
 
+    def number(value: dict) -> str | float | bool | None:
+        """Gemini at times gives the printed number and leaves its `value` out: then code reads it, unless the decimal mark is open."""
+        if value["value"] is not None or value["state"] != "found" or field.data_type not in NUMBER_TYPES or not value.get("raw_value_text"):
+            return value["value"]
+        read, unclear = parse_number(value["raw_value_text"], context_decimal(NUMBER.findall("\n".join(b.text for b in blocks))))
+        return None if unclear else read
+
     return draft_model_for(field).model_validate({
         "confidence": answer["confidence"], "conflicting_sources": answer["conflicting_sources"], "values": [
-            {"value": v["value"], "state": v["state"], "raw_value_text": raw(v), "unit_text": v.get("unit"), "period_text": v["period"],
+            {"value": number(v), "state": v["state"], "raw_value_text": raw(v), "unit_text": v.get("unit"), "period_text": v["period"],
              "planned_period_end": v["planned_period_end"], "basis_text": v["basis"], "citations": [citation(q) for q in v["citations"]]}
             for v in answer["values"]]})
 

@@ -230,3 +230,13 @@ async def test_one_bad_part_does_not_cost_the_shared_answer(tmp_path):
     assert list(drafts) == ["fines", "water"]  # spills is no number: it is read on its own
     assert len(drafts["fines"].values[0].citations) == 1 and drafts["water"].confidence == 1
     assert (usage.attempts, usage.dropped_items) == (1, 1)
+
+
+@pytest.mark.parametrize("raw, text, value", [
+    ("94%", "Aligned 94%", 94), ("17,628", "Revenue 17,628, of it 29.5%", 17628), ("17.628", "Umsatz 17.628, davon 29,5 %", 17628),
+    ("17,628", "Revenue 17,628", None), ("\u2014", "Aligned \u2014", None)])
+async def test_a_number_given_only_as_printed_is_read_by_code(tmp_path, raw, text, value):  # Gemini left `value` out of whole answers
+    answer = {"spills": {"values": [{"citations": [{"block": 1, "quote": text}], "raw_value_text": raw}], "confidence": 0.9}}
+    drafts, _ = await extract_questions("Acme", [(_field("spills"), [BLOCKS[0].model_copy(update={"text": text})])],
+                                        _Scripted(tmp_path, [_response(json.dumps({"fields": answer}))]))
+    assert drafts["spills"].values[0].value == value
