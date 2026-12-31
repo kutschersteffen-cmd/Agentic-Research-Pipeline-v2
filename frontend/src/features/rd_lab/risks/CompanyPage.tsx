@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WaterfallWidget } from "../../../components/charts/widget/Waterfall";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { LoadError } from "../../../components/LoadError";
 import { ScreenHead } from "../../../components/ScreenHead";
@@ -6,7 +7,7 @@ import { Select } from "../../../components/ui/Select";
 import { Failure, Loading, Note, useRights } from "../../../pages/theme-builder/parts";
 import { FOLDERS, researchCompanyRisk, useCompanyValue, useRiskAction, type Company, type CompanyValue } from "./api";
 import { closest, missing, number, percent, SORTED_BY_WORDING, type Risks } from "./model";
-import { HOME, Report, Tabs, companyHref, go, riskHref, tip } from "./parts";
+import { HOME, Report, Tabs, companyHref, go, riskHref } from "./parts";
 
 type Tab = "named" | "research" | "value";
 const TABS: [Tab, string][] = [["named", "Risks it names"], ["research", "Research"], ["value", "Effect on value"]];
@@ -97,29 +98,10 @@ function Value({ risks, company, value }: { risks: Risks; company: Company; valu
   return (
     <>
       <p className="cr-say">With {value.steps.length === 1 ? "this risk" : `these ${value.steps.length} effects`} the value of {company.name} goes from {number(value.before)} to {number(value.after)} {value.unit}, {number((value.after / value.before - 1) * 100, 1)}%.</p>
-      <Waterfall before={value.before} after={value.after} steps={value.steps} />
+      <WaterfallWidget title="Effect on value" subtitle={value.unit} say={(v) => number(v)} note="The size of a step depends a little on the order."
+        fall={{ start: ["Value today", value.before], steps: value.steps.map((s) => [s.cause, s.change]), end: ["With these risks", value.after] }} />
       {out.length > 0 && <Note><strong>Not in the value</strong>{out.map((f) => <span key={f.folder_id} className="rs-under"><a href={`#/research/${f.folder_id}`}>{f.title}</a>, {riskName(risks, f.risk)}: {f.why_not}</span>)}</Note>}
       <p className="cr-foot">A cause counts once when two folders name it in the same words. “Copper price” and “price of copper” would count twice, so compare the steps above. Figures, growth and cost of capital come from the newest folder.</p>
-    </>
-  );
-}
-
-/** From the value today to the value with the risks, one step after the other. */
-function Waterfall({ before, after, steps }: { before: number; after: number; steps: CompanyValue["steps"] }) {
-  const moves = steps.map((s, i) => { const from = steps.slice(0, i).reduce((sum, x) => sum + x.change, before); return { name: s.cause, from, to: from + s.change }; });
-  const ends = [before, after, ...moves.map((m) => m.to)], lowest = Math.min(...ends), low = lowest > 0 ? lowest * 0.96 : lowest * 1.04, high = Math.max(...ends);
-  const x = (v: number) => ((v - low) / (high - low || 1)) * 100;
-  const bar = (name: string, from: number, to: number, total: boolean, text: string, key: number) => (
-    <div key={key} {...tip(text, name)}><span>{name}</span><span className="cr-track"><i className={total ? "total" : undefined} style={{ left: `${total ? 0 : Math.min(x(from), x(to))}%`, width: `${total ? x(to) : Math.max(0.4, Math.abs(x(to) - x(from)))}%` }} /></span><span className="tb-number">{text}</span></div>
-  );
-  return (
-    <>
-      <div className="cr-fall">
-        {bar("Value today", 0, before, true, number(before), -1)}
-        {moves.map((m, i) => bar(m.name, m.from, m.to, false, number(m.to - m.from), i))}
-        {bar("With these risks", 0, after, true, number(after), -2)}
-      </div>
-      <p className="muted">The bars do not start at zero, but at {number(low)}, so that the steps can be seen. The size of a step depends a little on the order.</p>
     </>
   );
 }

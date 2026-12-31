@@ -25,6 +25,12 @@ a.wg-button { display: inline-flex; align-items: center; justify-content: center
 .wg-axis { stroke: var(--arp-line); }
 .wg-dot { stroke: var(--arp-ground); stroke-width: 1.5; }
 .wg-hit { fill: transparent; }
+.wf-join { stroke: var(--arp-segLine); stroke-dasharray: 3 3; }
+.wf-cut { stroke: var(--arp-ground); stroke-width: 5; }
+.wg-chart .wf-end { fill: var(--arp-ink); font-weight: 500; }
+.wf-bar { outline: none; }
+.wf-bar:hover > .wg-hit { fill: var(--arp-hover); }
+.wf-bar:focus-visible > .wg-hit { stroke: var(--arp-ink); stroke-width: 2; }
 .wg-chart :is(g[role="button"], g[data-opens]) { cursor: pointer; }
 .wg-chart g[role="button"]:hover > .wg-hit { fill: var(--arp-hover); }
 .wg-chart g[role="button"]:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }

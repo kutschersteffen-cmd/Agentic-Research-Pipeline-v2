@@ -483,6 +483,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - A widget opens as a chart and has the same figures as a table. Each one can be exported by itself (Excel, PowerPoint or PDF); for the page as a whole there is one Export button, not several.
 - Labels are fully readable, and a filter stands with what it filters.
 - New charts use the shared set in `components/charts/widget`, so that they look and work the same everywhere.
+- What moves a number from one level to another is the waterfall of the shared set (`Waterfall.tsx`): grey start and end, `--c0` for a step up, `--c1` for a step down, a sign on every step, the axis at zero unless the steps would be too small to see.
 - **Reading aid.** Every line chart drawn by `WidgetChart` has one: the pointer, a finger or Left and Right pick the nearest point in time, and one line and one box show every series there with its change against the point before (`widget/reading.tsx`). Charts whose points open something keep those points as buttons and have no slider. Files and slides made with `Picture` do not show it.
 
 ### Windows
