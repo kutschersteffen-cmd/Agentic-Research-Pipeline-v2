@@ -1,6 +1,6 @@
 # Reading aid, revenue flow and one waterfall chart
 
-Status: Draft, waiting for the owner
+Status: Approved by the owner on 2026-12-31
 Slug: `chart-reading-aid-flow-waterfall`
 Risk: `risk:normal`. No table, column or Alembic revision, no new dependency, no model call. One response gets one more field.
 Size: `M`, three slices, one PR each, in any order. Each PR says `Spec: chart-reading-aid-flow-waterfall` and has a line `Rows:` with its ids from "Slices".
