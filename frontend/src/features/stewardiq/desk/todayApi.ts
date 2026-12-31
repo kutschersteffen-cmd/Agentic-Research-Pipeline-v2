@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSend } from "../../../lib/useSend";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "./api";
@@ -49,7 +50,7 @@ export const readMeeting = async (body: S["MeetingToRead"]) => unwrap(await type
 /** Runs a call that stores a contact; afterwards everything that shows engagements asks again. */
 export function useStore<Body, Answer>(send: (body: Body) => Promise<Answer>) {
   const cache = useQueryClient();
-  return useMutation({
+  return useSend({
     mutationFn: send,
     onSuccess: () => { void refreshOthers(cache); void cache.invalidateQueries({ queryKey: ["ledger"] }); },
   });

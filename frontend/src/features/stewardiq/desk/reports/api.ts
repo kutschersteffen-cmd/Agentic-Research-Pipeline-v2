@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSend } from "../../../../lib/useSend";
 import { API_BASE, downloadFile } from "../../../../api/client";
 import { typedApi, unwrap } from "../../../../api/typedClient";
 import type { S } from "../../../../types";
@@ -36,7 +37,7 @@ export const send = {
 /** Runs one of `send` and shows its answer. When it was refused, the page asks for what is stored now. */
 export function useReportChange(id?: string) {
   const cache = useQueryClient();
-  return useMutation({
+  return useSend({
     mutationFn: (call: () => Promise<Report>) => call(),
     onSuccess: (report) => { cache.setQueryData(keyOf(report.id), report); void refreshOthers(cache, keyOf(report.id)); },
     onError: () => { if (id) void cache.invalidateQueries({ queryKey: keyOf(id) }); },

@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSend } from "../../../lib/useSend";
 import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { queryKeys } from "../../../lib/queryClient";
@@ -34,7 +35,7 @@ export const drafts = {
 /** Runs one of `drafts`. Afterwards the letter and everything that shows it ask again, before the page goes on. */
 export function useDraftChange() {
   const cache = useQueryClient();
-  return useMutation({
+  return useSend({
     mutationFn: (send: () => Promise<unknown>) => send(),
     onSettled: async () => {
       void cache.invalidateQueries({ queryKey: queryKeys.waiting });
@@ -99,7 +100,7 @@ export function useCampaignChange(id: string) {
 /** Answers with the id of the new campaign. */
 export function useNewCampaign() {
   const cache = useQueryClient();
-  return useMutation({ mutationFn: (send: () => Promise<S["CampaignStarted"]>) => send(), onSuccess: () => refreshOthers(cache) });
+  return useSend({ mutationFn: (send: () => Promise<S["CampaignStarted"]>) => send(), onSuccess: () => refreshOthers(cache) });
 }
 export const newCampaign = async (body: S["NewCampaign"]) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns", { body }));
 export const remind = async (id: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/remind", at(id)));

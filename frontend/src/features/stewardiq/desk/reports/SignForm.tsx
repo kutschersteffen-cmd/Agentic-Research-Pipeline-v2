@@ -3,7 +3,7 @@ import type { S } from "../../../../types";
 import { DeskForm, Field } from "../DeskForm";
 import { send } from "./api";
 import type { Change } from "./ReportSection";
-import type { Report } from "./reports";
+import { reportPath, type Report } from "./reports";
 
 const ROLES: S["Signature"]["role"][] = ["Chair", "Chief Executive", "Chief Investment Officer"];
 
@@ -12,7 +12,7 @@ export function SignForm({ report, change, onDone }: { report: Report; change: C
   const [signature, setSignature] = useState<S["Signature"]>({ body: "", approved_on: "", name: "", role: "Chair" });
   const set = (more: Partial<S["Signature"]>) => setSignature({ ...signature, ...more });
   return (
-    <DeskForm title="Record the signature" save="Save the signature" pending={change.isPending} error={null} onSave={() => change.mutate(() => send.signature(report, signature), { onSuccess: onDone })} onCancel={onDone}>
+    <DeskForm list={reportPath(report.id)} title="Record the signature" save="Save the signature" pending={change.isPending} error={null} onSave={() => change.mutate(() => send.signature(report, signature), { onSuccess: onDone })} onCancel={onDone}>
       <Field label="Approved by"><input required maxLength={200} placeholder="Governing body" value={signature.body} onChange={(e) => set({ body: e.target.value })} /></Field>
       <Field label="On"><input type="date" required value={signature.approved_on} onChange={(e) => set({ approved_on: e.target.value })} /></Field>
       <Field label="Signed by"><input required maxLength={200} placeholder="Name" value={signature.name} onChange={(e) => set({ name: e.target.value })} /></Field>

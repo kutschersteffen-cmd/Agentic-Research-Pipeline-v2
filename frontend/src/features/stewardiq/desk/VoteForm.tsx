@@ -3,7 +3,7 @@ import { dayMonth } from "../../../lib/issuer360";
 import { Choice } from "./Choice";
 import { DeskForm, Field } from "./DeskForm";
 import { voteActions, useVoteChange } from "./engagementApi";
-import type { OnePage } from "./engagements";
+import { engagementPath, type OnePage } from "./engagements";
 import { changeable, type Line } from "./voteWords";
 
 type Answer = "against" | "reason" | "other_topic";
@@ -24,7 +24,7 @@ export function VoteForm({ page, line, onDone }: { page: OnePage; line: Line; on
     { onSuccess: onDone });
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id]);
   return (
-    <DeskForm title={line.ahead ? "How we vote while the goal is open" : "Why we voted with the board"} save="Save" pending={save.isPending || (against && picked.length === 0)} error={save.error} onCancel={onDone} onSave={send}>
+    <DeskForm list={engagementPath(page.engagement_id)} title={line.ahead ? "How we vote while the goal is open" : "Why we voted with the board"} save="Save" pending={save.isPending || (against && picked.length === 0)} error={save.error} onCancel={onDone} onSave={send}>
       <div className="dk-row"><span>Goal</span><p>{page.goal}</p></div>
       <div className="dk-row"><span>Meeting</span><p>{dayMonth(line.day)}</p></div>
       <Choice<Answer> label="Our vote" options={!line.ahead ? EXPLAIN : items.length ? DECIDE : { reason: DECIDE.reason }} value={answer} onChange={setAnswer} />

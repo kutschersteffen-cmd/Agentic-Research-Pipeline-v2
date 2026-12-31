@@ -1,5 +1,5 @@
 import { actions, useEngagementChange } from "./engagementApi";
-import type { OnePage } from "./engagements";
+import { engagementPath, type OnePage } from "./engagements";
 import { DeskForm, Field } from "./DeskForm";
 import { useFields } from "./useFields";
 
@@ -10,7 +10,7 @@ export function GoalForm({ page, onDone }: { page: OnePage; onDone: () => void }
   const save = useEngagementChange();
   const changes = !!page.objective && (form.goal.trim() !== before.goal || form.until !== before.until);
   return (
-    <DeskForm title={page.purpose === "information" ? "Turn into an engagement" : "Edit goal"} save="Save" pending={save.isPending} error={save.error} onCancel={onDone}
+    <DeskForm list={engagementPath(page.engagement_id)} title={page.purpose === "information" ? "Turn into an engagement" : "Edit goal"} save="Save" pending={save.isPending} error={save.error} onCancel={onDone}
       onSave={() => save.mutate(() => actions.goal(page.engagement_id, form), { onSuccess: onDone })}>
       <Field label="What should change"><textarea rows={2} required {...bind("goal")} /></Field>
       <Field label="Measured by"><textarea rows={2} {...bind("measured_by")} /></Field>

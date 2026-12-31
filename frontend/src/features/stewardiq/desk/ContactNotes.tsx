@@ -21,6 +21,7 @@ import { ChooseFirst, ReadOrFill, Stored } from "./Stored";
 import { readNotes, useModelReady, useStore } from "./todayApi";
 import { useFields } from "./useFields";
 import { Icon } from "../../../components/Icon";
+import { NoAnswer, useNoAnswer } from "../../../components/NoAnswer";
 
 type Proposed = S["ProposedField"][];
 type Shared = { company: Company; date: string; kind: Kind; notes: string; engagementId?: string; onStored: () => void };
@@ -63,6 +64,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
     });
     return { id, contact_id };
   });
+  const { late, press } = useNoAnswer(save.isPending);
   if (save.data) {
     return (
       <Stored
@@ -79,7 +81,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
     );
   }
   return (
-    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(undefined, { onSuccess: onStored }); }}>
+    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); press(); save.mutate(undefined, { onSuccess: onStored }); }}>
       {open.length > 0 ? (
         <Field label="Engagement"><select {...bind("engagement")}>{open.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{[e.objectives[0]?.description, e.theme].filter(Boolean).join(" · ")}</option>)}</select></Field>
       ) : (
@@ -103,8 +105,9 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
       <Field label="Next step due" note={from("next_step_due")}><input type="date" {...bind("nextStepDue")} /></Field>
       <div className="dk-row"><span>Step after this</span><p>{step}</p></div>
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
+      {late && <NoAnswer list={engagementId ? engagementPath(engagementId) : "#/engagements"} />}
       <div className="dk-actions">
-        <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
+        <button type="submit" className="btn-primary" disabled={save.isPending && !late} aria-busy={save.isPending}><Icon name="Save" />{late ? "Save again" : "Save"}</button>
         <a className="wg-button" href="#/stewardiq" onClick={asking?.release}>Cancel</a>
       </div>
     </form>

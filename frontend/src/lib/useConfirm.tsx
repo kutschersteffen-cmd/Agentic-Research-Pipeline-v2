@@ -5,9 +5,6 @@ type Asked = { title: string; text: ReactNode; yes: string; no: string };
 
 export const DISCARD: Asked = { title: "Discard your changes?", text: "What you changed here is lost.", yes: "Discard", no: "Keep editing" };
 
-/** The same question for text a person typed. */
-export const DISCARD_TYPED: Asked = { ...DISCARD, text: "What you typed here is lost." };
-
 export const openUnsaved = (title: string): Asked => ({ title: "Open without saving?", text: `Your changes to “${title}” are not saved yet.`, yes: "Open without saving", no: "Cancel" });
 
 /** A question before a step that loses something, in the app's own dialog (never `window.confirm`). `ask(question, then)` opens it and
