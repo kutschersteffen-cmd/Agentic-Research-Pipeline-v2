@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Question } from "../../../components/ui/Modal";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
 import { WORKBENCH } from "../../../lib/schemaAddress";
@@ -116,9 +117,9 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
     if (!ok) return;
     const fields = withField(shown, edited, form);
     if (!(await keep(fields))) return;
-    if (arrival.forRelease && edited?.field_id === arrival.fieldId) return go("release");
     if (side === "new") setFieldId(fields[fields.length - 1].field_id);
-    show(null);
+    flushSync(() => show(null)); // closed before the way back to the release, which would ask whether to discard an open form
+    if (arrival.forRelease && edited?.field_id === arrival.fieldId) go("release");
   };
   const askDelete = () => {
     const why = field && deletionBlocked(field, shown.fields);

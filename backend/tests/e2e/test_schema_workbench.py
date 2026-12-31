@@ -179,3 +179,28 @@ def test_a_table_of_a_fixed_size_shows_its_rows_in_full(page):  # schema-workben
     window = page.get_by_role("region", name="Schemas")
     window.get_by_role("row").nth(1).wait_for()
     assert window.evaluate("el => el.clientHeight - el.querySelector('thead').offsetHeight") == 5 * 37
+
+
+def test_filling_a_gap_or_adding_examples_leads_back_to_the_release_without_a_question(page):  # schema-template AC-20
+    sid = f"sch_wb_{uuid4().hex[:8]}"
+    green, total = f"{sid}_green", f"{sid}_total"
+    kept, broken = ({"values": {green: value, total: 10}, "expect": expect} for value, expect in ((5, "kept"), (50, "broken")))
+    rule = {"rule_id": "r1", "kind": "formula", "test": {"left": {"field": green}, "op": "<=", "right": {"field": total}}, "examples": [kept]}
+    common = {"description": "d", "data_type": "currency_amount", "extraction_instructions": "i"}
+    fields = [{**common, "field_id": green, "name": "Green capex", "rules": [rule]}, {**common, "field_id": total, "name": "Total capex"}]
+    _ok(page.request.post(f"{API}/api/extraction/schemas", data={"schema_id": sid, "name": sid, "fields": fields}))
+    page.goto(f"{URL}/#/transition/workbench/{sid}/release")
+    page.get_by_role("button", name="Fill in Green capex").click()
+    page.get_by_label("What does not count").fill("Leases")
+    _press(page, "Save")
+    page.get_by_role("table", name="Before the release").wait_for()
+    assert page.get_by_role("alertdialog").count() == 0
+    assert _field(_stored(page, sid), green)["does_not_count"] == "Leases"
+    _press(page, "Add examples")
+    _press(page, "Add example")
+    page.get_by_label("Green capex, example 2").fill("50")
+    page.get_by_label("Total capex, example 2").fill("10")
+    _press(page, "Save")
+    page.get_by_role("table", name="Before the release").wait_for()
+    assert page.get_by_role("alertdialog").count() == 0
+    assert _field(_stored(page, sid), green)["rules"][0]["examples"] == [kept, broken]
