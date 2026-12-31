@@ -186,8 +186,29 @@ async def extract_group(
 
 _QUESTIONS_RULE = """
 - The evidence blocks are numbered and listed once. Each field names the blocks that were picked for it: read those for it, \
-and answer from another block only when it plainly states this field's value."""
+and answer from another block only when it plainly states this field's value.
+- `fields` has one key per field, its field_id, and the draft as the value. Answer every field, the last as carefully as the first."""
 _QUESTIONS_ANSWER_TOKENS = 32_768  # thirty answers with their quotes, and the thinking that shares the limit
+
+
+def _answers_for(field_ids: tuple[str, ...]) -> type[GroupDraft]:
+    """`GroupDraft` with a JSON schema that has one required key per field in place of a list: given a list, Gemini answered the first
+    of 30 fields and stopped. The list is read as well."""
+    answers = create_model("Answers", **{f"field_{n}": (ExtractionDraft, Field(alias=i)) for n, i in enumerate(field_ids)})
+    schema = create_model("GroupDraft", fields=(answers, ...)).model_json_schema()
+
+    class Answered(GroupDraft):
+        @field_validator("fields", mode="before")
+        @classmethod
+        def _by_key(cls, v):
+            return [{"field_id": i, "draft": draft} for i, draft in v.items()] if isinstance(v, dict) else v
+
+        @classmethod
+        def model_json_schema(cls, *_args, **_kwargs) -> dict:
+            return schema
+
+    Answered.__name__ = GroupDraft.__name__  # what the caches, traces and test stand-ins know it by
+    return Answered
 
 
 async def extract_questions(
@@ -205,7 +226,7 @@ async def extract_questions(
         specs.append(f"### field_id: {field.field_id}\n{_field_spec(field)}Evidence blocks for this field: {', '.join(own)}\n\n")
     evidence = "\n\n---\n\n".join(f"B{number} {block}" for block, number in blocks.items())
     out, usage = await llm.complete_structured(
-        system=_SYSTEM_PROMPT + _GROUP_RULE + _QUESTIONS_RULE, output_model=GroupDraft, max_tokens=_QUESTIONS_ANSWER_TOKENS,
+        system=_SYSTEM_PROMPT + _GROUP_RULE + _QUESTIONS_RULE, output_model=_answers_for(tuple(f.field_id for f, _ in questions)), max_tokens=_QUESTIONS_ANSWER_TOKENS,
         prompt=f"Company: {company_name}\n\n{_periods(planned_periods)}Evidence:\n{evidence}\n\nFields:\n\n{''.join(specs)}")
     fields = {f.field_id: f for f, _ in questions}
     drafts = {}

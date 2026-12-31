@@ -7,10 +7,11 @@ from pydantic import ValidationError
 
 from arp.config import Settings
 from arp.extraction.checked_group import bundles
-from arp.extraction.extractor_agent import FieldDraft, GroupDraft
+from arp.extraction.extractor_agent import FieldDraft, GroupDraft, extract_questions
 from arp.extraction.pipeline import _extract_company, input_settings
 from arp.extraction.steps import StepSettings
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.platform.llm.base import LLMUsage
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from tests.test_extraction_grouping import _COMPANY, _DOC, _FINES, _SPILLS, _WATER, _draft, _field
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
@@ -162,3 +163,16 @@ def test_without_a_second_model_the_extractor_may_be_the_verifier_model():
         ProfileSettings(**same)
     ProfileSettings(**{**same, "second_model": False})
     ProfileSettings(**{**same, "reading": "checked"})
+
+
+async def test_the_answer_has_a_required_key_per_field(fake_llm):  # given a list, Gemini answered the first field and stopped
+    class Client(fake_llm):
+        async def complete_structured(self, *, output_model, **kw):
+            fields = output_model.model_json_schema()["$defs"]["Answers"]
+            assert fields["required"] == list(fields["properties"]) == list(NAMES)
+            by_key = output_model.model_validate({"fields": {k: d.model_dump() for k, d in GOOD.items()}})
+            assert by_key == output_model.model_validate(answers(**GOOD).model_dump())  # the list is read as well
+            return by_key, LLMUsage()
+
+    drafts, _ = await extract_questions("Acme", [(_field(n), []) for n in NAMES], Client({}))
+    assert {k: d.values[0].value for k, d in drafts.items()} == {"spills": 7, "fines": 3, "water": 42}
