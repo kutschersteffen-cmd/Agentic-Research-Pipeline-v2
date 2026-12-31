@@ -304,6 +304,7 @@ _MEASURED_AGAINST = {"revenue_pct": "total revenue", "rd_pct": "total revenue", 
 _NON_NEGATIVE = {"revenue_amount", "rd_amount", "backlog", "order_intake", "capacity", "capacity_planned", "volume", "capex_amount", "capex_planned", "revenue_target"}
 _AS_PRINTED = {"capacity", "capacity_planned", "volume", "margin_change"}  # companies print another unit; margin_change is in percentage points
 _MORE_WORDS = {"revenue_pct": ["share of revenue", "% of sales"], "capex_pct": ["share of capex", "% of capital expenditure"], "opex_pct": ["share of opex", "% of operating expenditure"]}
+ONLY_FOR_READING = frozenset(w for words in _MORE_WORDS.values() for w in words)  # they find a value in a report, not a company for the theme
 _NOT_THIS = "The company as a whole, and other businesses."
 
 

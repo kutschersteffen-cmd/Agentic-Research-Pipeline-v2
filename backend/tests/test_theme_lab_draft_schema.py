@@ -13,10 +13,19 @@ from arp.db.fields import SchemaRegistry
 from arp.db.schema_choice import ChoiceStore, SchemaChoice
 from arp.domains.rd_lab.theme_builder.proposals import ProposedBox
 from arp.research.funnel import funnel_query
-from arp.research.taxonomy_schema import SCHEMA_ORDER, TODAY_KEYS, build_taxonomy_schema, generated_field, keys_on, schema_id_for
-from arp.schemas.datapoints import CheckOutcome, ExtractedField, FieldDefinition
+from arp.research.taxonomy_schema import (
+    SCHEMA_ORDER,
+    TODAY_KEYS,
+    ActivityFacts,
+    build_taxonomy_schema,
+    generated_field,
+    keys_on,
+    schema_id_for,
+)
+from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField, FieldDefinition
 from arp.schemas.rules import RequiresRule
 from arp.schemas.schema_template import open_entries
+from arp.schemas.thematic import ActivityDefinition
 from tests.test_theme_builder_api import ANA, BEN, VIC, Env, _Model, at, env  # noqa: F401  (fixture)
 
 BOXES = [
@@ -439,3 +448,32 @@ def test_a_stored_field_without_the_template_keys_keeps_its_content():  # AC-6
     ]
     dump = json.dumps([FieldDefinition.model_validate(f).model_dump(mode="json") for f in stored], sort_keys=True)
     assert hashlib.sha256(dump.encode()).hexdigest() == "2fa029e1c2c8f61bdc30fd35258660a03095cc33543bd8b29b90ad60937157e9"  # the same dump made by main 0a15a77c8
+
+
+@pytest.mark.parametrize("words", [["hydrogen"], ["Hydrogen"], []])
+def test_every_value_is_filled_whatever_the_search_words_are(words):  # AC-4
+    activity = ActivityDefinition(activity_id="act", name="Hydrogen", in_scope_description="", out_of_scope_description=" ", seed_keywords=words)
+    facts = ActivityFacts(parts=("stack",), materials=("iridium",))
+    assert {k: found for k in SCHEMA_ORDER if (found := open_entries(generated_field(activity, "tax", 1, k, facts)))} == {}
+
+
+def test_the_template_says_what_a_value_is_measured_against_and_what_does_not_count():
+    activity = ActivityDefinition(activity_id="act", name="Hydrogen" * 10, in_scope_description="", out_of_scope_description="Grey hydrogen.", seed_keywords=[])
+    fields = {k: generated_field(activity, "tax", 1, k) for k in SCHEMA_ORDER if k not in ("parts", "materials")}
+    against = {k: f.measured_against for k, f in fields.items() if f.measured_against}
+    changes = ("revenue_change_pct", "capacity_change_pct", "volume_change_pct", "backlog_change_pct", "capex_change_pct", "margin_change")
+    assert against == {"revenue_pct": "total revenue", "rd_pct": "total revenue", "capex_pct": "total capital expenditure",
+                       "opex_pct": "total operating expenditure", **dict.fromkeys(changes, "the year before")}
+    assert {(f.does_not_count, f.group, tuple(f.part_words)) for f in fields.values()} == {("Grey hydrogen.", activity.name[:60], (activity.name,))}
+    margin = fields["margin_change"].check_config
+    assert (margin.min_value, margin.max_value) == (-100, 100)
+    for key, words in {"capacity_planned": "installed already does not count", "capex_planned": "happened already does not count", "rd_pct": "a company-wide R&D % is not this value"}.items():
+        assert words in fields[key].extraction_instructions, key
+
+
+def test_the_words_added_for_reading_a_share_do_not_change_what_the_search_reads():
+    activity = ActivityDefinition(activity_id="act", name="Hydrogen", in_scope_description="", out_of_scope_description="", seed_keywords=["hydrogen"])
+    schema = DataPointSchema(schema_id="sch_tax_v1", name="S", fields=[generated_field(activity, "tax", 1, k) for k in TODAY_KEYS])
+    before = ["hydrogen", "revenue", "capex", "opex", "research and development", "R&D"]
+    for query in (funnel_query(None, activity), funnel_query(None, activity, schema), funnel_query(None, activity, schema, SchemaChoice(all=dict.fromkeys(TODAY_KEYS, True)))):
+        assert query.keywords[:6] == before and not {"share of revenue", "% of sales"} & set(query.keywords)
