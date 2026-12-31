@@ -500,3 +500,19 @@ describe("a quote from a table", () => {
     expect(plainTable("Plain text - with a dash")).toBe("Plain text - with a dash");
   });
 });
+
+describe("A run that does not exist (six-severe-ux-findings AC-16, AC-17)", () => {
+  it("says so, with no counts or table, and leads to the run history", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x").pathname;
+      if (path === "/api/review/items") return new Response(JSON.stringify({ detail: "Run not found" }), { status: 404, headers: { "Content-Type": "application/json" } });
+      if (path === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
+      return json({});
+    }));
+    mount("extraction_unknown");
+    expect(await screen.findByText("This run does not exist. It may have been deleted.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Run history" }).getAttribute("href")).toBe("#/argus/runs");
+    expect(screen.queryByText(/need a decision/)).toBeNull();
+    expect(screen.queryByRole("group", { name: "Open items" })).toBeNull();
+  });
+});

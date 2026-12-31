@@ -94,6 +94,12 @@ def test_voting_run_excluded(five_kinds):
     assert _items(five_kinds, run_id="vot1") == []
 
 
+def test_unknown_run_is_404_but_a_run_without_open_values_is_empty(five_kinds):  # six-severe-ux-findings AC-16
+    r = _client(five_kinds).get("/api/review/items", params={"run_id": "extraction_unknown"})
+    assert (r.status_code, r.json()["detail"]) == (404, "Run not found")
+    assert _items(five_kinds, run_id="vot1") == []
+
+
 def test_run_filter(five_kinds):
     items = _items(five_kinds, run_id="idn1")
     assert [(i["kind"], i["item_key"]) for i in items] == [("identity", "C1")]

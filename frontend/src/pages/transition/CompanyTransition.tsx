@@ -10,7 +10,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  COMPANY_TABS, PRESET_LABEL, REGIONS, REGION_SHORT, REVIEW_LABEL, VERDICT_LABEL, companyHref, companyTab, conditionHref, factCitation, fmtPct, segments, workbench,
+  COMPANY_TABS, PRESET_LABEL, REGIONS, REGION_SHORT, REVIEW_LABEL, VERDICT_LABEL, companyHref, companyTab, conditionHref, factCitation, fmtPct, redlineState, segments, workbench,
   type Citation, type CompanyDetail, type CompanyTab, type EvidenceAudit,
 } from "../../lib/transitionWorkbench";
 import { PanelShowContext, type PanelSelection } from "../../lib/contextPanel";
@@ -97,7 +97,7 @@ function Overview({ d, onTab }: { d: CompanyDetail; onTab: (t: CompanyTab) => vo
         <Tile value={fmtPct(walk)} label="does (walk)" />
         <Tile value={fmtPct(talk)} label="says (talk)" />
         <Tile value={`${answered} of ${d.walk_talk_indicators.length}`} label="questions answered" />
-        <Tile value={String(d.redlines.breached)} label="red lines crossed" />
+        <Tile value={["no rule", "not checked"].includes(redlineState(d.redlines).kind) ? "—" : String(d.redlines.breached)} label="red lines crossed" />
       </div>
       <div className="ti-compare">
         <div className="card ti-card" data-box="card">

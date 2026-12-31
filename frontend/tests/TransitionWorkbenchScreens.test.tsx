@@ -17,15 +17,15 @@ const row = (ref: string, company: string, over: Record<string, unknown> = {}) =
   issuer_ref: ref, company, sector: "Power & Utilities", region: "European Union",
   walk_talk: { walk_pct: 40, talk_pct: 60 },
   capex: { actual_pct: 55, benchmark_pct: 95, gap_pp: -40, benchmark_status: "ratified" },
-  redlines: { breached: 1, flags: 1, barrier_rating: "M" },
-  abatement_on_l_or_m_tech_pct: 60,
+  redlines: { breached: 1, rules: 1, checked: 1, entered: false, flags: 1, barrier_rating: "M" },
+  abatement_on_l_or_m_tech_pct: 60, lever_count: 3,
   coverage: { pct: 70, presets: { transition_plan_indicators: { pct: 100, missing: [] }, sch_transition_capex: { pct: 20, missing: ["a", "b", "c", "d", "e", "f", "g"] }, sch_transition_plan_actions: { pct: 0, missing: ["x"] } } },
   ...over,
 });
 const ROWS = [
   row("iss_volt", "Volt Power AG"),
-  row("iss_steel", "Nordstahl AG", { sector: "Steel", walk_talk: { walk_pct: 20, talk_pct: 70 }, redlines: { breached: 0, flags: 0, barrier_rating: null }, capex: { actual_pct: null, benchmark_pct: 30, gap_pp: null, benchmark_status: "bundled" }, abatement_on_l_or_m_tech_pct: null }),
-  row("iss_up", "Upside Co", { capex: { actual_pct: 99, benchmark_pct: 95, gap_pp: 4, benchmark_status: "bundled" }, redlines: { breached: 0, flags: 1, barrier_rating: "H" } }),
+  row("iss_steel", "Nordstahl AG", { sector: "Steel", walk_talk: { walk_pct: 20, talk_pct: 70 }, redlines: { breached: 0, rules: 1, checked: 1, entered: false, flags: 0, barrier_rating: null }, capex: { actual_pct: null, benchmark_pct: 30, gap_pp: null, benchmark_status: "bundled" }, abatement_on_l_or_m_tech_pct: null, lever_count: 0 }),
+  row("iss_up", "Upside Co", { capex: { actual_pct: 99, benchmark_pct: 95, gap_pp: 4, benchmark_status: "bundled" }, redlines: { breached: 0, rules: 1, checked: 1, entered: false, flags: 1, barrier_rating: "H" } }),
 ];
 const DETAIL = {
   ...ROWS[0],
@@ -169,6 +169,29 @@ describe("Plan Assessments", () => {
     expect(names()).toEqual(["Nordstahl AG", "Upside Co", "Volt Power AG"]);
     fireEvent.click(screen.getByRole("button", { name: "Largest gap" }));
     expect(names()[0]).toBe("Nordstahl AG");
+  });
+
+  it("does not read a missing red line check or a missing share as none or 0% (six-severe-ux-findings AC-12 to AC-15)", async () => {
+    const lines = (over: Record<string, unknown>) => ({ breached: 0, rules: 0, checked: 0, entered: false, flags: 0, barrier_rating: null, ...over });
+    analysisRows = [
+      row("iss_a", "Checked Co", { redlines: lines({ rules: 2, checked: 2 }), abatement_on_l_or_m_tech_pct: 0, lever_count: 1 }),
+      row("iss_b", "Unchecked Co", { redlines: lines({ rules: 2 }), abatement_on_l_or_m_tech_pct: null, lever_count: 2 }),
+      row("iss_c", "Ruleless Co", { redlines: lines({}), abatement_on_l_or_m_tech_pct: null, lever_count: 0 }),
+      row("iss_d", "Entered Co", { redlines: lines({ rules: 1, entered: true }) }),
+    ];
+    renderAt("/transition/plans");
+    await screen.findByText("Checked Co");
+    const cell = (company: string, label: string) => within(screen.getByText(company).closest("tr")!).getByText((_, el) => el?.closest("td")?.getAttribute("data-label") === label && el.tagName === "A", { selector: "a" });
+    expect(cell("Checked Co", "Red lines").textContent).toBe("none crossed");
+    expect(cell("Unchecked Co", "Red lines").textContent).toBe("not checked");
+    expect(cell("Unchecked Co", "Red lines").title).toBe("The report was not read for this red line yet");
+    expect(cell("Ruleless Co", "Red lines").textContent).toBe("no rule");
+    expect(cell("Entered Co", "Red lines").textContent).toBe("none crossed");
+    expect(cell("Checked Co", "Hard-tech abatement").textContent).toBe("0%");
+    expect(cell("Unchecked Co", "Hard-tech abatement").textContent).toBe("—");
+    expect(cell("Unchecked Co", "Hard-tech abatement").title).toBe("The plan states no share per lever");
+    expect(cell("Ruleless Co", "Hard-tech abatement").title).toBe("No levers");
+    expect(screen.getByText("red lines crossed, 2 of 3 companies checked")).toBeTruthy(); // Checked and Entered of the three with a rule or a number
   });
 
   it("explains an empty project", async () => {

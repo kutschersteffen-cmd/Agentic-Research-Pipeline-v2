@@ -26,6 +26,8 @@ def list_review_items(
     run_id: str | None = None, project: str | None = None, run_store: RunStore = Depends(get_run_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
+    if run_id is not None and run_store.load_manifest(run_id) is None:
+        raise HTTPException(404, "Run not found")
     return {"items": list_open_items(run_store, principal, run_id=run_id, project=project)}
 
 

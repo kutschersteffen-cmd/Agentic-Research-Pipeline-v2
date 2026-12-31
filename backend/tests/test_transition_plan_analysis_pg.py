@@ -119,3 +119,28 @@ def test_plan_analysis_and_audit_share_lever_verdicts(api):  # one D13 implement
     assert [lv["verdict"] for lv in detail["levers"]] == [lv["verdict"] for lv in audit["levers"]]
     assert [lv["matched_criterion"] for lv in detail["levers"]] == ["PWR-T1", "PWR-T2", "PWR-T2"]
     assert detail["abatement_on_l_or_m_tech_pct"] == audit["abatement_on_l_or_m_tech_pct"] == 60.0
+
+
+def test_abatement_is_missing_when_no_lever_states_a_share(api):  # six-severe-ux-findings AC-9, AC-10
+    no_share = {**AC46, "levers": [{k: v for k, v in lv.items() if k != "promised_abatement_share"} for lv in AC46["levers"]]}
+    api.as_(ANALYST).put(BASE + "/companies/iss_volt/inputs", json=no_share)
+    assert api.get(BASE + "/analysis").json()["companies"][0]["abatement_on_l_or_m_tech_pct"] is None
+    zero = {**AC46, "levers": [{**AC46["levers"][0], "promised_abatement_share": 0}]}
+    api.as_(ANALYST).put(BASE + "/companies/iss_volt/inputs", json=zero)
+    assert api.get(BASE + "/analysis").json()["companies"][0]["abatement_on_l_or_m_tech_pct"] == 0.0
+
+
+def test_redlines_count_the_rules_and_the_ones_with_data(api):  # AC-11
+    without_number = {k: v for k, v in AC46.items() if k != "redlines_breached"}
+    api.as_(ANALYST).put(BASE + "/companies/iss_volt/inputs", json=without_number)
+    body = api.get(BASE + "/analysis").json()
+    redlines = body["companies"][0]["redlines"]
+    assert (redlines["rules"], redlines["checked"], redlines["breached"]) == (1, 1, 1)  # tc_new_unabated_coal is true
+    assert body["tiles"]["redline_breaches"] == 1
+    nothing_known = {**without_number, "indicators": {"tc_lowcarbon_capex_share_pct": 55.0}}
+    api.as_(ANALYST).put(BASE + "/companies/iss_volt/inputs", json=nothing_known)
+    redlines = api.get(BASE + "/analysis").json()["companies"][0]["redlines"]
+    assert (redlines["rules"], redlines["checked"], redlines["breached"]) == (1, 0, 0)
+    entered = {**nothing_known, "redlines_breached": 0}
+    api.as_(ANALYST).put(BASE + "/companies/iss_volt/inputs", json=entered)
+    assert api.get(BASE + "/analysis").json()["companies"][0]["redlines"]["breached"] == 0

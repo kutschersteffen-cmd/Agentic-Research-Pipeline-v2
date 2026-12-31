@@ -29,6 +29,8 @@ export type FigureRow = {
   dots?: (Dot | null)[];
   /** The index of a palette colour for this row, as a part of a whole or in a ranking; without it parts take the colours in order. */
   color?: number;
+  /** The words that stand for each value instead of `format(value)`, where a number would hide that facts are missing ("1 of 3"). */
+  text?: (string | null)[];
   /** What the first value should reach: a line across the bar and "6 of 8". Only a ranking draws it. */
   target?: number;
   /** Makes the row, bar or box a button. */
@@ -154,6 +156,8 @@ export function turned({ rows, series }: Pick<Figure, "rows" | "series">): Pick<
 
 /** A value as it is written, with its target. */
 export const written = (figure: Figure, row: FigureRow, j: number): string => {
+  const own = row.text?.[j];
+  if (own != null) return own;
   const v = row.values[j];
   return v === null ? "–" : figure.format(v) + (j === 0 && row.target !== undefined ? ` of ${figure.format(row.target)}` : "");
 };
@@ -168,6 +172,6 @@ export function asDrawn(type: WidgetChartType, figure: Figure): Figure {
     return { ...figure, ...turned({ rows: withOther(byFirst), series: figure.rows.map((r) => ({ name: r.label, color: 0 })) }) };
   }
   const lines = ONE_LINE_PER_ROW.includes(type);
-  const filled = figure.rows.filter((r) => (lines && r.target !== undefined) || r.values.some((v) => v !== null && (v !== 0 || !figure.additive)));
+  const filled = figure.rows.filter((r) => (lines && (r.target !== undefined || r.text)) || r.values.some((v) => v !== null && (v !== 0 || !figure.additive)));
   return { ...figure, rows: lines ? filled.slice(0, figure.limit ?? 12) : filled };
 }
