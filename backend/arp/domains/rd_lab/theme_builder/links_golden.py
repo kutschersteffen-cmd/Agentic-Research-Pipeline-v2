@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from arp.config import Settings
 from arp.domains.rd_lab.theme_builder.reading_golden import Passage, _report_of
 from arp.platform.cost_tracker import estimate_cost_usd
+from arp.platform.hooks import get_schema
 from arp.platform.llm.base import LLMClient
 from arp.research.company_links import LinkType, read_passages
 from arp.schemas.thematic import ThemeDefinition
@@ -61,7 +62,7 @@ async def run_links(cases: list[LinksCase], llm: LLMClient, settings: Settings) 
     async def one(case: LinksCase) -> LinksResult:
         document, chunks = _report_of(case)  # the passages as one document, so their quotes can be found in it
         async with limit:
-            stored, usages = await read_passages(case.theme, case.company, chunks, {document.doc_id: document}, llm=llm, settings=settings)
+            stored, usages = await read_passages(case.theme, case.company, chunks, {document.doc_id: document}, schema=get_schema("company_link_type"), llm=llm, settings=settings)
         cost = sum(estimate_cost_usd(u.model or settings.llm_model, u) for u in usages)
         return LinksResult(company=case.company, expected=sorted(case.types), got=sorted({x.type for x in stored.links if x.evidence.found}), cost_usd=cost)
 

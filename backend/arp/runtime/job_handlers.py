@@ -29,6 +29,7 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.core.errors import NotConfigured
 from arp.db import models as m
+from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
@@ -84,6 +85,7 @@ from arp.retrieval.registry_factory import _xbrl_source, build_registry
 from arp.rfp import store as rfp_store
 from arp.run_review.agent import review_run
 from arp.run_review.store import ReviewStore
+from arp.runtime.extraction_kinds import schema_for
 from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_search_client
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
@@ -615,7 +617,9 @@ def company_risks_gave_up(params: dict, error: str) -> None:
 
 async def involvement_collect(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
-    tools = involvement.Tools(settings=settings, llm=build_llm_client(settings), store=content_store_for(settings))
+    tools = involvement.Tools(
+        settings=settings, llm=build_llm_client(settings), store=content_store_for(settings),
+        schema=schema_for("involvement_activities", SchemaRegistry()))
     await involvement.collect(UUID(params["company_id"]), tools)
 
 
@@ -676,7 +680,7 @@ async def vote_analysis(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
     dsn = require_dsn(settings)
     try:
-        await vote_analysis_job.run_job(dsn, settings, build_llm_client(settings), params["item_id"])
+        await vote_analysis_job.run_job(dsn, settings, build_llm_client(settings), params["item_id"], schema_for("ballot_questions", SchemaRegistry()))
     except Exception as exc:
         voting_analysis.fail(dsn, params["item_id"], f"{type(exc).__name__}: {exc}")
         raise

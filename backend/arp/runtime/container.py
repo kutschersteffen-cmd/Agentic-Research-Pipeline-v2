@@ -6,6 +6,7 @@ from types import ModuleType
 
 from arp import standins
 from arp.agent.skills import load_skills, set_skills
+from arp.db.fields import SchemaRegistry
 from arp.db.trace_store import PostgresTraceRecorder
 from arp.domains import DOMAINS
 from arp.orchestration.resume import register_run_type
@@ -22,11 +23,13 @@ from arp.platform.hooks import (
     register_read_context,
     register_rfp_case_studies,
     register_rfp_figures,
+    register_schema_provider,
     register_theme_tracker,
 )
 from arp.platform.semantic.actions import ActionKind, register_action_executor
 from arp.platform.semantic.registry import register_semantic_adapters
 from arp.platform.trace import register_trace_recorder
+from arp.runtime.extraction_kinds import schema_for
 from arp.runtime.job_kinds import register_job_kinds
 from arp.runtime.platform_capabilities import PLATFORM_CAPABILITIES
 
@@ -63,6 +66,7 @@ def wire() -> None:
     from arp.domains.transition import public as transition
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
+    register_schema_provider(lambda kind: schema_for(kind, SchemaRegistry()))
     register_job_kinds()
     register_run_type(rd_lab.VALUES_RUN_TYPE, rd_lab.execute_values_run)
     if (folder := standins.active_dir()) is not None:

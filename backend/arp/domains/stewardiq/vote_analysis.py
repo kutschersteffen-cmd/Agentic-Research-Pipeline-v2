@@ -16,10 +16,12 @@ from sqlalchemy import or_, select
 from arp.config import Settings
 from arp.db.postgres_models import VoteDocumentModel, VoteGovernanceFactModel, VoteItemModel
 from arp.db.session import transaction
+from arp.domains.argus.public import question_lines
 from arp.domains.stewardiq import vote_store
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.grounding import is_grounded
 from arp.platform.llm.base import LLMClient
+from arp.schemas.datapoints import DataPointSchema
 from arp.stewardship import voting_analysis, voting_rules
 
 logger = logging.getLogger(__name__)
@@ -103,11 +105,12 @@ def checked(answer: Answer, documents: list[dict]) -> dict:
     }
 
 
-async def answer_question(llm: LLMClient, question: str, item: str, documents: list[dict]) -> dict:
-    """One question answered from the documents, checked: see `checked`."""
+async def answer_question(llm: LLMClient, question: str, item: str, documents: list[dict], meaning: str = "") -> dict:
+    """One question answered from the documents, checked: see `checked`. `meaning` is the schema's text of the question, if it has one."""
     per_document = EXCERPT_CHARS // max(1, len(documents))
     blocks = [f"[document {d['document_id']}] {d['title']}\n{_excerpt(d['text'], question, per_document)}" for d in documents]
-    prompt = f"Ballot item: {item}\n\nQuestion: {question}\n\nDocuments:\n\n" + "\n\n".join(blocks)
+    what = f"\n\nWhat the question means (from the schema):\n{meaning}" if meaning else ""
+    prompt = f"Ballot item: {item}\n\nQuestion: {question}{what}\n\nDocuments:\n\n" + "\n\n".join(blocks)
     answer, _usage = await llm.complete_structured(system=SYSTEM, prompt=prompt, output_model=Answer)
     return checked(answer, documents)
 
@@ -160,7 +163,7 @@ def check_request(dsn: str, item_id: str) -> str:
     return _load(dsn, item_id)[3]
 
 
-async def run_job(dsn: str, settings: Settings, llm: LLMClient, item_id: str) -> None:
+async def run_job(dsn: str, settings: Settings, llm: LLMClient, item_id: str, schema: DataPointSchema) -> None:
     """The analysis of `item_id`: its document ends `done`, or `failed` when no question could be answered."""
     voting_analysis.start(dsn, item_id)
     asked, item, documents, _ = await asyncio.to_thread(_load, dsn, item_id)
@@ -168,7 +171,7 @@ async def run_job(dsn: str, settings: Settings, llm: LLMClient, item_id: str) ->
     for q in asked:
         try:
             answers.append(
-                {"question_id": q["id"], "question": q["question"], **await answer_question(llm, q["question"], item, documents)}
+                {"question_id": q["id"], "question": q["question"], **await answer_question(llm, q["question"], item, documents, question_lines(schema, [q["id"]]))}
             )
         except Exception as exc:  # noqa: BLE001 - a gateway error or a bad answer ends this question only
             logger.warning("Analysis of %s, question %s failed: %s: %s", item_id, q["id"], type(exc).__name__, exc)
@@ -180,12 +183,13 @@ async def run_job(dsn: str, settings: Settings, llm: LLMClient, item_id: str) ->
         voting_analysis.finish(dsn, item_id, answers, settings.llm_model)
 
 
-async def golden(llm: LLMClient, cases: list[dict]) -> list[dict]:
+async def golden(llm: LLMClient, cases: list[dict], schema: DataPointSchema) -> list[dict]:
     """Run the golden cases (`id`, `item`, `question`, `document`, `expected`); a case is correct when the answer has the expected value
-    and, for a yes or no, a quote that is in the document."""
+    and, for a yes or no, a quote that is in the document. A case with a `question_id` is asked with that field's text from the schema."""
     out = []
     for case in cases:
         documents = [{"document_id": case["id"], "title": case["id"], "text": case["document"]}]
-        got = await answer_question(llm, case["question"], case["item"], documents)
+        meaning = question_lines(schema, [case["question_id"]]) if "question_id" in case else ""
+        got = await answer_question(llm, case["question"], case["item"], documents, meaning)
         out.append({"id": case["id"], "expected": case["expected"], "got": got["value"], "correct": got["value"] == case["expected"]})
     return out

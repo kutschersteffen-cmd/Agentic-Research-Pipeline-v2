@@ -15,6 +15,7 @@ from arp.checks.runner import check_format
 from arp.checks.types import CheckContext
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField, FieldDefinition, ValueState, is_failing
+from arp.schemas.template_fill import NOTE
 
 Values = Mapping[str, str | float | bool | None]
 
@@ -48,7 +49,7 @@ def question_lines(schema: DataPointSchema, field_ids: list[str] | None = None, 
     """For each asked field its id, name and what it means (`model_instructions`); `header`: the schema's description first."""
     wanted = set(field_ids) if field_ids is not None else None
     lines = [f"- {f.field_id} ({f.name}): {f.model_instructions}" for f in schema.fields if wanted is None or f.field_id in wanted]
-    return "\n".join([schema.description, *lines] if header else lines)
+    return "\n".join([schema.description.removesuffix(NOTE).strip(), *lines] if header else lines)
 
 
 def _plain_row(f: FieldDefinition, value) -> ExtractedField:

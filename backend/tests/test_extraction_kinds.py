@@ -58,5 +58,6 @@ def test_ac52_a_released_version_is_the_one_read_else_the_built_schema(registry)
     assert schema_for("company_profile", registry).fields == built.fields
     registry.release_builtin(built.model_copy(update={"description": "released"}), released_by="test")
     assert schema_for("company_profile", registry).description == "released"
+    assert schema_for("company_link_type", registry).schema_id == "sch_company_link_type"  # nothing released: the schema its module builds
     with pytest.raises(LookupError):
-        schema_for("company_reading", registry)
+        schema_for("theme_activity_values", registry)  # the Theme Lab owns it: no schema id here

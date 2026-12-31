@@ -18,7 +18,7 @@ from arp.research.company_reading import (
     ProvenBusiness,
     ProvenItem,
     StoredReading,
-    level_of,
+    reading_level,
     share_range,
 )
 
@@ -147,7 +147,7 @@ def shares(stored: StoredReading) -> tuple[float | None, float | None]:
 
 
 def level(stored: StoredReading, settings: Settings | None = None) -> Level:
-    return level_of(*shares(stored), settings or get_settings())
+    return reading_level(stored, settings or get_settings())
 
 
 def view(stored: StoredReading) -> CompanyReading:

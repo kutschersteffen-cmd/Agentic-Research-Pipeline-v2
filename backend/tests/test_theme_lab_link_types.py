@@ -25,6 +25,7 @@ from arp.platform.llm.base import LLMUsage
 from arp.research import pipeline
 from arp.research.company_links import CompanyLinksDraft, Link, StoredLinks, _proven, link_passages, read_passages
 from arp.research.pipeline import create_theme_run, execute_theme_run
+from arp.research.reading_schemas import build_company_link_schema
 from arp.research.risk_mode import build_risk_theme
 from arp.schemas.common import CompanyRef, DocType, DocumentChunk, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, CompanyMatch, EvidenceRef, ExposureEstimate, MatchVerdict, ThemeDefinition
@@ -431,7 +432,7 @@ def test_the_call_prompt_names_the_activities_the_types_and_the_passages(stand):
     theme = ThemeDefinition(name="Hydrogen", description="Water splitting.", activities=[ActivityDefinition(
         activity_id="a0", name="Electrolysers", in_scope_description="Makes electrolysers.", out_of_scope_description="Sells gas.")])
     stand[1]("CompanyLinksDraft", {"links": []})
-    stored_links, usage = asyncio.run(read_passages(theme, "X", link_passages(matches, documents), documents, llm=build_llm_client(settings), settings=settings))
+    stored_links, usage = asyncio.run(read_passages(theme, "X", link_passages(matches, documents), documents, schema=build_company_link_schema(), llm=build_llm_client(settings), settings=settings))
     [call] = calls(root, "CompanyLinksDraft")
     assert stored_links.links == [] and len(usage) == 1
     assert "- a0: Electrolysers. Makes electrolysers." in call["system"] and "develops (Develops it)" in call["system"] and "Company: X" in call["prompt"]

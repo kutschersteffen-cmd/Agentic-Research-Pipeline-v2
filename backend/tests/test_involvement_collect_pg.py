@@ -26,6 +26,7 @@ from arp.db.session import transaction
 from arp.domains.argus.involvement import collect as involvement
 from arp.domains.argus.involvement import reading
 from arp.domains.argus.involvement.model import Evidence
+from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.job_runtime.jobs import enqueue, run_now
 from arp.platform.llm.base import LLMUsage
 from arp.retrieval import sections as sec
@@ -89,7 +90,7 @@ class World:
             record(s, [replace(fact, value=PROFILE, canonical_value=None, citations=[CitationIn(doc_id="ar", page=3, quote="steel tubes and roof tiles")])])
 
     def collect(self) -> Evidence:
-        asyncio.run(involvement.collect(self.company, involvement.Tools(self.settings, self.llm, self.store)))
+        asyncio.run(involvement.collect(self.company, involvement.Tools(self.settings, self.llm, self.store, build_involvement_schema())))
         return self.evidence()
 
     def evidence(self) -> Evidence:
