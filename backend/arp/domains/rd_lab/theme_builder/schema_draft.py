@@ -191,6 +191,16 @@ def _strip(field: FieldDefinition, ids: set[str], names: dict[str, str]) -> Fiel
                                      planned_field_id=field.planned_field_id if field.planned_field_id in ids else None)
 
 
+def _with_words_of(theme: Theme, activity: ActivityDefinition, key: str, field: FieldDefinition) -> FieldDefinition:
+    """A generated value that is taken over keeps what a person added, but its words of the activity are those the activity has now.
+    The `part_words` of a value are the words of the activity as they were generated, so they tell which of its search words came from it."""
+    now = theme.generate(activity, key)
+    if not field.part_words or set(field.part_words) == set(now.part_words):
+        return field
+    added = [w for w in field.seed_keywords if w not in field.part_words and w not in now.seed_keywords]
+    return field.model_copy(update={"part_words": now.part_words, "seed_keywords": list(dict.fromkeys([*now.seed_keywords, *added]))})
+
+
 def assemble(
     theme: Theme, choice: SchemaChoice, current: list[FieldDefinition],
 ) -> tuple[list[FieldDefinition], dict[str, dict]]:
@@ -209,9 +219,9 @@ def assemble(
             seen.add(fid)
             if effective(choice, a.activity_id, key):
                 if fid in stored:
-                    out.append(stored[fid])
+                    out.append(_with_words_of(theme, a, key, stored[fid]))
                 elif fid in parked:
-                    out.append(parked.pop(fid))
+                    out.append(_with_words_of(theme, a, key, parked.pop(fid)))
                     restored.append(out[-1])
                 else:
                     out.append(theme.generate(a, key))
