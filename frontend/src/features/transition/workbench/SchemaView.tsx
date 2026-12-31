@@ -123,9 +123,9 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
     if (label || wrong || blocked) return;
     const fields = withField(shown, edited, form);
     if (!(await keep(fields))) return;
-    if (arrival.forRelease && edited?.field_id === arrival.fieldId) return void navigate(`${schemaPath(latest.schema_id)}/release`);
     if (side === "new") setFieldId(fields[fields.length - 1].field_id);
-    show(null);
+    show(null); // before the way back to the release, which would ask whether to discard an open form
+    if (arrival.forRelease && edited?.field_id === arrival.fieldId) void navigate(`${schemaPath(latest.schema_id)}/release`);
   };
   const askDelete = () => {
     const why = field && deletionBlocked(field, shown.fields);
