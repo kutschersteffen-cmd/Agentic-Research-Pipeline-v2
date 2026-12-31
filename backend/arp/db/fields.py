@@ -234,6 +234,14 @@ class SchemaRegistry:
                 raise KeyError(schema_id)
             return DataPointSchema.model_validate(row.body)
 
+    def latest_released_many(self, schema_ids: list[str]) -> dict[str, DataPointSchema]:
+        """The highest released version of each id that has one, in one query."""
+        with transaction(self.dsn) as s:
+            rows = s.scalars(select(m.DataSchema).where(
+                m.DataSchema.schema_id.in_(schema_ids), m.DataSchema.release_flag.is_(True),
+            ).order_by(m.DataSchema.version)).all()  # ascending: the last row of an id wins
+            return {r.schema_id: DataPointSchema.model_validate(r.body) for r in rows}
+
     def list_index(self) -> list[dict]:
         with transaction(self.dsn) as s:
             rows = s.scalars(select(m.DataSchema).where(m.DataSchema.body.is_not(None)).order_by(m.DataSchema.saved_at)).all()
