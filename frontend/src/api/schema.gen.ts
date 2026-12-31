@@ -35603,6 +35603,8 @@ export interface components {
         };
         /** ReadingBusiness */
         ReadingBusiness: {
+            /** Amount */
+            amount?: number | null;
             /**
              * Matches
              * @enum {string}

@@ -257,3 +257,4 @@
 .tl-review .tb-table button.tl-pick, .tl-review .tb-table button.tl-pick:is(:hover, :focus-visible, :active) { height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tl-review .tb-table button.tl-pick:hover { text-decoration: underline; }
 .tl-review .tb-table-wrap[data-long="true"] { height: auto; max-height: clamp(360px, 100dvh - 440px, 640px); } /* a short list takes its own height */
+.tb-flow-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

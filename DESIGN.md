@@ -483,6 +483,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - A widget opens as a chart and has the same figures as a table. Each one can be exported by itself (Excel, PowerPoint or PDF); for the page as a whole there is one Export button, not several.
 - Labels are fully readable, and a filter stands with what it filters.
 - New charts use the shared set in `components/charts/widget`, so that they look and work the same everywhere.
+- A flow from one company over its parts to an outcome (revenue by business, in Theme Lab) is drawn by `Flow` of the shared set: bars as high as their share, bands between them, `--c0`, `--c3` and `--c5`, never amber. A click keeps what a bar belongs to.
 
 ### Windows
 - A long description or a form with many fields opens in a window (`Modal`) over the page, not in a narrow column beside the list. Short details of a picked row stay in the right panel. Example: a field in the Schema Workbench, whose window fills the screen on a phone.

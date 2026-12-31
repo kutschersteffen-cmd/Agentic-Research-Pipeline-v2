@@ -4,6 +4,7 @@ each quote was found, and this module decides what to show."""
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel
@@ -14,6 +15,7 @@ from arp.research.company_reading import (
     CompanyReadingCheck,
     Level,
     Proven,
+    ProvenBusiness,
     ProvenItem,
     StoredReading,
     level_of,
@@ -35,6 +37,7 @@ class ReadingBusiness(BaseModel):
     revenue: str
     matches: Literal["fully", "partly", "no"]
     source: ReadingSource | None = None  # none when the quote was not found
+    amount: float | None = None  # the number in `revenue`, only when all businesses of the reading agree with the share
 
 
 class ReadingItem(BaseModel):
@@ -64,6 +67,41 @@ class CompanyReading(BaseModel):
     risks_left_out: int
     opportunities_left_out: int
     document: ReadingDocument
+
+
+_NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
+_SHARE_TOLERANCE = 1.0  # percentage points
+
+
+def _first_number(revenue: str) -> tuple[float, str] | None:
+    """The first number of a printed revenue and the text without it; None when it has none or is negative or in brackets."""
+    found = _NUMBER.search(revenue)
+    if found is None:
+        return None
+    before = revenue[: found.start()].rstrip("$€£¥ ")
+    if before.endswith(("(", "-", "−")):
+        return None
+    rest = "".join((revenue[: found.start()] + revenue[found.end():]).split()).lower()
+    return float(found.group().replace(",", "")), rest
+
+
+def _amounts(businesses: list[ProvenBusiness], low: float | None, high: float | None) -> list[float | None]:
+    """The revenue of each business as a number, or none for all: they need the same unit and must give the share of the reading."""
+    none: list[float | None] = [None] * len(businesses)
+    if len(businesses) < 2 or low is None or high is None:
+        return none
+    numbers = [_first_number(b.revenue) for b in businesses]
+    if any(n is None for n in numbers) or len({n[1] for n in numbers if n}) != 1:
+        return none
+    amounts = [n[0] for n in numbers if n]
+    total = sum(amounts)
+    if total <= 0:
+        return none
+    fully = sum(a for a, b in zip(amounts, businesses, strict=True) if b.matches == "fully")
+    partly = sum(a for a, b in zip(amounts, businesses, strict=True) if b.matches == "partly")
+    if abs(100 * fully / total - low) > _SHARE_TOLERANCE + 1e-9 or abs(100 * (fully + partly) / total - high) > _SHARE_TOLERANCE + 1e-9:
+        return none
+    return list(amounts)
 
 
 def _source(quote: Proven | None, stored: StoredReading) -> ReadingSource | None:
@@ -119,7 +157,9 @@ def view(stored: StoredReading) -> CompanyReading:
     opportunities, opportunities_left = _items(draft.opportunities, "opportunity", stored)
     fossil = _source(draft.fossil_power_evidence, stored) if stored.check.fossil_power_supported else None
     return CompanyReading(
-        businesses=[ReadingBusiness(name=b.name, revenue=b.revenue, matches=b.matches, source=_source(b.evidence, stored)) for b in draft.businesses],
+        businesses=[
+            ReadingBusiness(name=b.name, revenue=b.revenue, matches=b.matches, source=_source(b.evidence, stored), amount=amount)
+            for b, amount in zip(draft.businesses, _amounts(draft.businesses, low, high), strict=True)],
         share_low=low, share_high=high, calculation=draft.calculation, share_note=stored.check.share_note,
         fossil_power_pct=draft.fossil_power_pct if fossil else None, fossil_power_source=fossil,
         risks=risks, opportunities=opportunities, risks_left_out=risks_left, opportunities_left_out=opportunities_left,

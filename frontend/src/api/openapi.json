@@ -53598,6 +53598,17 @@
    },
    "ReadingBusiness": {
     "properties": {
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amount"
+     },
      "matches": {
       "enum": [
        "fully",
