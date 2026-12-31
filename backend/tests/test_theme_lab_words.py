@@ -161,6 +161,20 @@ def test_a_word_taken_out_does_not_come_back_when_the_next_version_is_approved(e
     assert approved.theme.activities[0].seed_keywords == ["Electrolyser manufacturing", "cobot"]
 
 
+def test_the_values_a_new_version_takes_over_have_its_words_of_the_activity(env):  # theme-lab-known-data AC-48
+    state = env.approved_theme()
+    version = env.propose(env.call("POST", f"{at(state)}/versions", {"instruction": "More"}, 201))
+    put_words(env, version, activity_box(env, version), ["cobot"])
+    env.user = ANA
+    env.call("POST", f"{at(version)}/submit")
+    env.user = BEN
+    env.judge(version, "approve")
+    env.user = ANA
+    activity = env.taxonomies.get(version["taxonomy_id"], version["version"]).theme.activities[0]
+    own = [f for f in env.call("GET", f"{at(version)}/schema-draft")["schema"]["fields"] if f["field_id"].startswith(f"{version['taxonomy_id']}_{activity.activity_id}_") and f["part_words"]]
+    assert own and all("cobot" in f["part_words"] and "cobot" in f["seed_keywords"] for f in own)
+
+
 def test_the_words_of_a_theme_that_cannot_be_changed_are_refused(env):  # AC-50, AC-51, AC-52, AC-53, AC-54
     state = env.new_theme()
     node = activity_box(env, state)
