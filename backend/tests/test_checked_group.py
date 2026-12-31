@@ -1,5 +1,6 @@
 """`evidence_reading` "checked" with many fields in one call: which fields share it, what the prompt says, and what is asked again."""
 
+import json
 import re
 
 import pytest
@@ -15,6 +16,7 @@ from arp.platform.llm.base import LLMUsage
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from tests.test_extraction_grouping import _COMPANY, _DOC, _FINES, _SPILLS, _WATER, _draft, _field
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
+from tests.test_gemini_and_modes import _response, _Scripted
 
 NAMES = ("spills", "fines", "water")
 DOUBT = "does not contain the number"  # code's own doubt; the entity check of this short document marks every row
@@ -168,11 +170,21 @@ def test_without_a_second_model_the_extractor_may_be_the_verifier_model():
 async def test_the_answer_has_a_required_key_per_field(fake_llm):  # given a list, Gemini answered the first field and stopped
     class Client(fake_llm):
         async def complete_structured(self, *, output_model, **kw):
-            fields = output_model.model_json_schema()["$defs"]["Answers"]
+            fields = output_model.model_json_schema()["properties"]["fields"]
             assert fields["required"] == list(fields["properties"]) == list(NAMES)
             by_key = output_model.model_validate({"fields": {k: d.model_dump() for k, d in GOOD.items()}})
             assert by_key == output_model.model_validate(answers(**GOOD).model_dump())  # the list is read as well
+            assert output_model.model_validate(by_key.model_dump(mode="json")) == by_key  # as the disk cache does
             return by_key, LLMUsage()
 
     drafts, _ = await extract_questions("Acme", [(_field(n), []) for n in NAMES], Client({}))
     assert {k: d.values[0].value for k, d in drafts.items()} == {"spills": 7, "fines": 3, "water": 42}
+
+
+async def test_one_broken_citation_does_not_cost_the_shared_answer(tmp_path):
+    good = {k: d.model_dump(mode="json") for k, d in GOOD.items()}
+    good["fines"]["values"][0]["citations"].append({"quote": 5})
+    client = _Scripted(tmp_path, [_response(json.dumps({"fields": good}))])
+    drafts, usage = await extract_questions("Acme", [(_field(n), []) for n in NAMES], client)
+    assert list(drafts) == list(NAMES) and len(drafts["fines"].values[0].citations) == 1
+    assert (usage.attempts, usage.dropped_items) == (1, 1)

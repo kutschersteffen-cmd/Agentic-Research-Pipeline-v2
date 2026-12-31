@@ -2,9 +2,18 @@ from __future__ import annotations
 
 import functools
 import logging
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StrictBool, ValidationError, create_model, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    Field,
+    StrictBool,
+    ValidationError,
+    create_model,
+    field_validator,
+    model_validator,
+)
 
 from arp.extraction.page_evidence import PageChunk, image_option
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -191,24 +200,20 @@ and answer from another block only when it plainly states this field's value.
 _QUESTIONS_ANSWER_TOKENS = 32_768  # thirty answers with their quotes, and the thinking that shares the limit
 
 
-def _answers_for(field_ids: tuple[str, ...]) -> type[GroupDraft]:
-    """`GroupDraft` with a JSON schema that has one required key per field in place of a list: given a list, Gemini answered the first
-    of 30 fields and stopped. The list is read as well."""
-    answers = create_model("Answers", **{f"field_{n}": (ExtractionDraft, Field(alias=i)) for n, i in enumerate(field_ids)})
-    schema = create_model("GroupDraft", fields=(answers, ...)).model_json_schema()
+def _by_field(answers: object) -> object:
+    """The list form of the answers (`GroupDraft`, as the stand-ins write it) as one draft per field_id."""
+    return {a.field_id: a.draft for a in map(FieldDraft.model_validate, answers)} if isinstance(answers, list) else answers
 
-    class Answered(GroupDraft):
-        @field_validator("fields", mode="before")
-        @classmethod
-        def _by_key(cls, v):
-            return [{"field_id": i, "draft": draft} for i, draft in v.items()] if isinstance(v, dict) else v
 
-        @classmethod
-        def model_json_schema(cls, *_args, **_kwargs) -> dict:
-            return schema
+def _answers_for(field_ids: list[str]) -> type[BaseModel]:
+    """The answer to a shared reading: a draft per field_id. Its JSON schema has one required key per field, because Gemini, given a
+    list, answered the first of 30 fields and stopped. Only the schema requires them: a field left out is read on its own."""
+    def one_key_per_field(schema: dict) -> None:
+        draft = schema.pop("additionalProperties")
+        schema |= {"properties": {i: dict(draft) for i in field_ids}, "required": field_ids}
 
-    Answered.__name__ = GroupDraft.__name__  # what the caches, traces and test stand-ins know it by
-    return Answered
+    drafts = Annotated[dict[str, ExtractionDraft], BeforeValidator(_by_field)]
+    return create_model("GroupDraft", fields=(drafts, Field(json_schema_extra=one_key_per_field)))
 
 
 async def extract_questions(
@@ -226,14 +231,14 @@ async def extract_questions(
         specs.append(f"### field_id: {field.field_id}\n{_field_spec(field)}Evidence blocks for this field: {', '.join(own)}\n\n")
     evidence = "\n\n---\n\n".join(f"B{number} {block}" for block, number in blocks.items())
     out, usage = await llm.complete_structured(
-        system=_SYSTEM_PROMPT + _GROUP_RULE + _QUESTIONS_RULE, output_model=_answers_for(tuple(f.field_id for f, _ in questions)), max_tokens=_QUESTIONS_ANSWER_TOKENS,
-        prompt=f"Company: {company_name}\n\n{_periods(planned_periods)}Evidence:\n{evidence}\n\nFields:\n\n{''.join(specs)}")
-    fields = {f.field_id: f for f, _ in questions}
+        system=_SYSTEM_PROMPT + _GROUP_RULE + _QUESTIONS_RULE, output_model=_answers_for([f.field_id for f, _ in questions]),
+        max_tokens=_QUESTIONS_ANSWER_TOKENS, prompt=f"Company: {company_name}\n\n{_periods(planned_periods)}Evidence:\n{evidence}\n\nFields:\n\n{''.join(specs)}")
+    answers = _by_field(out.fields)
     drafts = {}
-    for answer in out.fields:
-        if field := fields.get(answer.field_id):
+    for field, _ in questions:
+        if answer := answers.get(field.field_id):
             try:
-                drafts[field.field_id] = draft_model_for(field).model_validate(answer.draft.model_dump())
+                drafts[field.field_id] = draft_model_for(field).model_validate(answer.model_dump())
             except ValidationError:
                 logger.warning("the answer for %s does not fit the field type", field.field_id)
     return drafts, usage
