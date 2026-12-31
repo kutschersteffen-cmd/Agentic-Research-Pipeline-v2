@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -20,12 +21,13 @@ from arp.normalise.period import resolve_period
 from arp.platform.llm.base import LLMUsage
 from arp.retrieval.evidence import contains_phrase
 from arp.schemas.common import DocumentChunk, SourceDocument
-from arp.schemas.datapoints import FieldDefinition
+from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 READINGS = 3  # the first and at most two more
+_DENIES = re.compile(r"\b(?:no|not(?! only)|none|never|neither|nor|without|cannot|exclud\w+|kein\w*|nicht|ohne)\b", re.IGNORECASE)
 AGAIN_CHARS = 400_000  # of evidence in one further call for many fields, about 100,000 tokens
 Read = Callable[[FieldDefinition, list[DocumentChunk]], Awaitable[tuple[ExtractionDraft, LLMUsage]]]
 ReadGroup = Callable[[list[tuple[FieldDefinition, list[DocumentChunk]]]], Awaitable[tuple[dict[str, ExtractionDraft], LLMUsage]]]
@@ -128,6 +130,8 @@ class _Reading:
         """Whether the model has to read again, once code has looked at the last answer."""
         found = await asyncio.to_thread(
             lambda: list(doubts_about(self.question.field, self._draft, self._evidence, documents_by_id, fuzzy_threshold)))
+        if len(self._usages) == 1:  # asked once only: a "no" can also rest on two figures, or on silence
+            found.extend(_unfounded_no(self.question.field, self._draft))
         if self._withdrawn:
             found.append("The model gave no value when it was asked again.")
         self._doubts = list(dict.fromkeys(found))
@@ -164,6 +168,13 @@ def doubts_about(field: FieldDefinition, draft: ExtractionDraft, evidence: list[
             yield from surrounding_doubts(field, float(pv.value), _year_names(pv), cited, documents_by_id)
         if any(contains_phrase(q, field.exclusion_keywords) for q in quotes):
             yield f"The quote for {pv.value} contains a word this field rules out: {'; '.join(field.exclusion_keywords)}."
+
+
+def _unfounded_no(field: FieldDefinition, draft: ExtractionDraft) -> Iterable[str]:
+    if field.data_type == FieldDataType.BOOLEAN:
+        for pv in draft.values:
+            if pv.value is False and pv.citations and not any(_DENIES.search(c.quote) for c in pv.citations):
+                yield "The answer is no, but no quote for it denies anything. If the quote shows that it is so, the answer is yes."
 
 
 def _year_names(pv: PeriodValue) -> frozenset[int]:

@@ -5,7 +5,7 @@ import pytest
 
 from arp.config import Settings
 from arp.extraction import checked_evidence as ce
-from arp.extraction.confirmed_reading import read_until_confirmed
+from arp.extraction.confirmed_reading import _unfounded_no, read_until_confirmed
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.field_graph import extract_one_field
 from arp.extraction.pipeline import input_settings
@@ -91,6 +91,27 @@ async def test_not_disclosed_stands_after_the_second_package():
 async def test_an_excluded_word_in_the_quote_is_a_doubt():
     done, _ = await read([GOOD] * 3, field=SCOPE1.model_copy(update={"exclusion_keywords": ["emissions were"]}))
     assert "rules out" in done.doubts[0]
+
+
+YES_NO = BOARD.model_copy(update={"data_type": FieldDataType.BOOLEAN, "name": "Scope 1 emissions fell"})
+FELL = "Scope 1 emissions were 1,200 tCO2e in 2025, and 1,350 tCO2e in 2024"
+
+
+async def test_a_no_whose_quote_denies_nothing_is_read_once_more():  # AC-60
+    done, asked = await read([answer(False, FELL), answer(True, FELL)], field=YES_NO)
+    assert "no quote for it denies anything" in asked[1][0]
+    assert (len(asked), done.draft.values[0].value, done.doubts) == (2, True, [])
+
+
+async def test_a_no_the_model_repeats_stands():  # AC-60: two figures can say no without the word
+    done, asked = await read([answer(False, FELL)] * 2, field=YES_NO)
+    assert (len(asked), done.draft.values[0].value, done.doubts) == (2, False, [])
+
+
+@pytest.mark.parametrize(("said", "quote", "doubts"), [
+    (False, "The company does not report its Scope 1 emissions", 0), (False, "Not only Scope 1 emissions fell", 1), (True, FELL, 0)])
+def test_a_no_with_a_denial_and_a_yes_are_not_doubted_for_it(said, quote, doubts):  # AC-61
+    assert len(list(_unfounded_no(YES_NO, answer(said, quote)))) == doubts
 
 
 def test_a_text_field_reads_its_best_sentence_first_and_whole_passages_later(monkeypatch):
