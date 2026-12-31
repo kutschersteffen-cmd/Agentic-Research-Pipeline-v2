@@ -148,6 +148,7 @@ describe("Layer B narrative", () => {
     const calls = stub("analyst", [], "analyst1");
     mount("b");
     await screen.findByText("No saved reports yet.");
+    expect(screen.getByRole("heading", { level: 2, name: "Outcome texts" })).toBeTruthy(); // ten-small-ux-findings AC-56: Report runs (level 3) has a level 2 above it
     await waitFor(() => expect((screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     const box = (await screen.findByDisplayValue("# FIR VOICE Stewardship Outcome Brief")) as HTMLTextAreaElement;

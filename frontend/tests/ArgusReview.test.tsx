@@ -585,6 +585,9 @@ describe("Review: open the full document", () => {
     mount();
     await waitFor(() => expect(document.querySelector("mark.rv-mark")?.textContent).toBe("Capex 2025   61.4"));
     expect(screen.getByRole("button", { name: "Passage" }).getAttribute("aria-pressed")).toBe("true");
+    const page = screen.getByRole("region", { name: "Page of the report" }); // ten-small-ux-findings AC-58, AC-79: it takes the focus and has a name
+    expect(page.getAttribute("tabindex")).toBe("0");
+    expect(page.classList.contains("rv-page")).toBe(true);
   });
 
   it("AC-27b: an item with a cited document and a flow of its run links to the item's source page", async () => {
