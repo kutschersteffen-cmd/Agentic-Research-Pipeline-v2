@@ -92,6 +92,52 @@ const startButton = async () => { const b = await screen.findByRole("button", { 
 const dialog = async () => within(await screen.findByRole("dialog", { name: "Start run" }));
 const openDialog = async () => { const b = await startButton(); await waitFor(() => expect(isOff(b)).toBe(false)); fireEvent.click(b); return dialog(); };
 
+describe("saving while the settings are saved", () => {
+  const holdPut = () => {
+    let release = () => undefined as void;
+    answers[`PUT ${T}/companies`] = (body: Scope) => new Promise((done) => { release = () => { serve(body); done(listFor(body)); }; });
+    return () => release();
+  };
+  const chooseNarrow = async () => {
+    open();
+    const narrow = await column("Narrow search");
+    await waitFor(() => expect(isOff(narrow.getAllByRole("button", { name: "Choose this search" })[0])).toBe(false));
+    fireEvent.click(narrow.getByRole("button", { name: "Choose this search" }));
+    await lastPut();
+  };
+  it("sends the name of a profile after the save of the settings, which would put the old name back", async () => {
+    const release = holdPut();
+    answers[`POST ${T}/save-profile`] = {};
+    await chooseNarrow();
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
+    fireEvent.change(screen.getByLabelText("Name of the profile"), { target: { value: "Mine" } });
+    const form = within(screen.getByRole("form", { name: "Save profile" }));
+    expect(isOff(form.getByRole("button", { name: "Save" }))).toBe(true);
+    fireEvent.submit(screen.getByRole("form", { name: "Save profile" }));
+    expect(calls.filter((c) => c.what === `POST ${T}/save-profile`)).toEqual([]);
+    release();
+    await waitFor(() => expect(isOff(form.getByRole("button", { name: "Save" }))).toBe(false));
+    fireEvent.click(form.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.find((c) => c.what === `POST ${T}/save-profile`)?.body).toEqual({ name: "Mine", replace: false }));
+    expect(calls.map((c) => c.what).indexOf(`PUT ${T}/companies`)).toBeLessThan(calls.map((c) => c.what).indexOf(`POST ${T}/save-profile`));
+  });
+  it("keeps a profile chosen in the select meanwhile, shows it at once and loads it after the save", async () => {
+    answers["GET /api/theme-builder/profiles"] = [
+      { name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SCOPE }, { name: "Wide", built_in: false, saved_at: "2026-12-01T00:00:00Z", saved_by: "ana", settings: SCOPE }];
+    answers[`POST ${T}/use-profile`] = () => listFor({ ...SCOPE, profile: "Wide" });
+    const release = holdPut();
+    await chooseNarrow();
+    const select = await screen.findByLabelText("Profile");
+    await screen.findByRole("option", { name: "Wide" });
+    fireEvent.change(select, { target: { value: "Wide" } });
+    expect((select as HTMLSelectElement).value).toBe("Wide");
+    expect(calls.filter((c) => c.what === `POST ${T}/use-profile`)).toEqual([]);
+    release();
+    await waitFor(() => expect(calls.find((c) => c.what === `POST ${T}/use-profile`)?.body).toEqual({ name: "Wide" }));
+    expect(calls.filter((c) => c.what === `POST ${T}/use-profile`)).toHaveLength(1);
+  });
+});
+
 describe("after a change", () => {
   it("reads the plan of the run again, and neither the list it just got nor what a setting cannot change", async () => {
     open();

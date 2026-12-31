@@ -72,7 +72,7 @@ export function SearchTab({ theme }: TabProps) {
           <div className="tl-bar">
             <SavedSelects theme={theme} scope={scope} disabled={disabled} busy={busy} onLoaded={() => setApplied(false)} />
             {changed && <span className="tl-undo"><button type="button" className="secondary" disabled={disabled || busy} onClick={() => undo.mutate(profileName)}>Undo changes</button></span>}
-            <SaveBar theme={theme} scope={scope} disabled={disabled} />
+            <SaveBar theme={theme} scope={scope} disabled={disabled} busy={busy} />
           </div>
           {hasIndex
             ? <SearchColumns
