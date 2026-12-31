@@ -384,10 +384,11 @@ def _source_of(b: Bench, portfolios: PostgresPortfolioStore) -> Callable[[str], 
 
 @router.get("/themes", response_model=list[ThemeState])
 def themes(b: Bench = Depends(bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> list[ThemeState]:
-    with_values = {m.params.get("taxonomy_id") for m in b.runs.list_runs(values.RUN_TYPE)}  # only a theme with a run of values has values to decide
+    everything = b.runs.list_runs_of("theme", values.RUN_TYPE)  # one statement for both
+    with_values = {m.params.get("taxonomy_id") for m in everything if m.run_type == values.RUN_TYPE}  # only a theme with a run of values has values to decide
     return overview.all_themes(
         b.taxonomies, b.builder, b.workspaces, b.runs, b.applied, b.reviews, b.settings.evidence_max_chunks, SchemaRegistry(b.dsn), _source_of(b, portfolios), ClearStore(b.dsn),
-        lambda t: b.value_counts(t) if t.taxonomy_id in with_values else (0, 0))
+        lambda t: b.value_counts(t) if t.taxonomy_id in with_values else (0, 0), [m for m in everything if m.run_type == "theme"])
 
 
 @router.post("/themes", status_code=201, response_model=ThemeState)

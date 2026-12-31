@@ -190,12 +190,12 @@ def shown_versions(taxonomies: TaxonomyStore) -> list[Taxonomy]:
 def all_themes(
     taxonomies: TaxonomyStore, builder: BuilderStore, workspaces: ThemeWorkspaceStore, run_store: RunStore, applied: AppliedStore, reviews: Reviews,
     default_passages: int, schemas: SchemaRegistry, source_of: Callable[[str], tuple[str, int | None] | None] = lambda _: None, clearing: ClearStore | None = None,
-    value_counts: Callable[[Taxonomy], tuple[int, int]] = lambda _t: (0, 0),
+    value_counts: Callable[[Taxonomy], tuple[int, int]] = lambda _t: (0, 0), theme_runs: list[RunManifest] | None = None,
 ) -> list[ThemeState]:
     """Every theme, the ones with work first: drafts someone started and approved themes, then by name.
     `source_of` gives the name and the number of companies of a chosen index or portfolio, for the list.
-    `value_counts` gives a theme's doubtful values nobody decided and its clear ones nobody approved."""
-    records, boxes, runs = builder.all(), box_counts(), run_store.list_runs("theme")
+    `value_counts` gives a theme's doubtful values nobody decided and its clear ones nobody approved; `theme_runs` are the runs of type theme when the caller read them already."""
+    records, boxes, runs = builder.all(), box_counts(), theme_runs if theme_runs is not None else run_store.list_runs("theme")
     lists = applied.all() if any(m.params.get("taxonomy_id") for m in runs) else {}  # only a theme with a run has a list
     shown = shown_versions(taxonomies)
     approvals = clearing.many([builder_key(t.taxonomy_id, t.version) for t in shown]) if clearing else {}
