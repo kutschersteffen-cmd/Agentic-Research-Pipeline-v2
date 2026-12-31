@@ -49,7 +49,7 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
     <>
       {search}
       {kind && <p className="muted">All {rows.length} indicators measure {kind}.</p>}
-      <div className="scroll-box scroll-groups">{pillars.map((p) => (
+      <div className="scroll-box scroll-groups" role="region" aria-label="Indicators" tabIndex={0}>{pillars.map((p) => (
         <div key={p}>
           <h3>{title(p)}</h3>
           <table className="co-table phone-rows">
@@ -84,7 +84,7 @@ function Barriers({ project, sector }: { project: string; sector: string | null 
   if (!matrix.data || rows.length === 0) return <p className={matrix.isPending ? "muted loading" : "muted"}>{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
   const regions = matrix.data.regions;
   return (
-    <div className="co-scroll"><table className="co-table phone-rows">
+    <div className="co-scroll" role="region" aria-label="How feasible the transition is in each region" tabIndex={0}><table className="co-table phone-rows">
       <caption className="co-caption">How feasible the transition is in each region</caption>
       <thead><tr><th scope="col">Criterion</th><th scope="col">Pillar</th>{regions.map((r) => <th key={r} scope="col">{r}</th>)}<th scope="col">Status</th></tr></thead>
       <tbody>

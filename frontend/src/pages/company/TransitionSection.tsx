@@ -204,7 +204,7 @@ export function TransitionSection({ data, error, onOpenFact, heading }: { data: 
                   <td data-label="Share" className="mono">{num(c.benchmark.value)}{c.benchmark.unit === "%" ? "%" : ` ${c.benchmark.unit}`}</td>
                   <td data-label="Basis">
                     {c.benchmark.method} ·{" "}
-                    {c.benchmark.url ? <a href={c.benchmark.url} target="_blank" rel="noopener noreferrer">{c.benchmark.citation}</a> : c.benchmark.citation}
+                    {c.benchmark.url ? <a className="in-text" href={c.benchmark.url} target="_blank" rel="noopener noreferrer">{c.benchmark.citation}</a> : c.benchmark.citation}
                   </td>
                 </tr>
               </tbody>

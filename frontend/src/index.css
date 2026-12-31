@@ -340,7 +340,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* Browser surfaces follow the palette: bare links, file pickers. :where keeps
    these at zero specificity so any component rule still wins. */
 :where(a) { color: var(--accent); text-decoration: none; }
-:where(#main p a, .ctx-body p a, .modal-panel p a) { text-decoration: underline; text-underline-offset: 2px; } /* a link in a sentence is told apart by more than its colour */
+:where(#main p a, .ctx-body p a, .modal-panel p a), a.in-text { text-decoration: underline; text-underline-offset: 2px; } /* a link in a sentence is told apart by more than its colour */
 ::file-selector-button { margin-right: var(--s-2); padding: var(--s-1) var(--s-3); border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: transparent; color: var(--arp-ink); font: inherit; font-weight: 500; cursor: pointer; }
 ::file-selector-button:hover { background: var(--hover-fill); }
 input[type="file"] { color: var(--muted); font-size: var(--text-sm); }

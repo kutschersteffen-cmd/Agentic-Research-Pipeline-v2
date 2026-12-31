@@ -44,6 +44,7 @@ export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRe
   const focusId = view === "whole" ? picked ?? "" : focus?.node_id ?? "";
   return (
     <div className="tb-graph" role="group" aria-label="Theme graph">
+      <h2 className="visually-hidden">Theme graph</h2>
       <div className="tb-graph-head">
         <NodeSearch nodes={live} onPick={pick} />
         <div className="seg" role="group" aria-label="What the graph shows">

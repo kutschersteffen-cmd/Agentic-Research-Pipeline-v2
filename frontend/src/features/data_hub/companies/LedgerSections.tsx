@@ -26,7 +26,7 @@ function Value({ row, onFact }: { row: Row; onFact: OpenFact }) {
 
 function Table({ caption, head, className, children }: { caption: string; head: string[]; className?: string; children: ReactNode }) {
   return (
-    <div className={className ? `table-wrap ${className}` : "table-wrap"}>
+    <div className={className ? `table-wrap ${className}` : "table-wrap"} role="region" aria-label={caption} tabIndex={0}>
       <table className="data-table">
         <caption className="visually-hidden">{caption}</caption>
         <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -196,7 +196,7 @@ export function TransitionValues({ rows, onFact }: { rows: Row[]; onFact: OpenFa
 }
 
 export function RiskFactors({ groups }: { groups: ReturnType<typeof risksByTheme<S["RiskFactorOut"]>> }) {
-  return <div className="scroll-box scroll-groups">{groups.map(([theme, risks]) => (
+  return <div className="scroll-box scroll-groups" role="region" aria-label="Risk factors" tabIndex={0}>{groups.map(([theme, risks]) => (
     <Section key={theme} title={`${theme} · ${risks.length}`}>
       <ul className="ledger-list">{risks.map((r) => <li key={r.risk_id}>{r.heading}</li>)}</ul>
     </Section>

@@ -34,7 +34,7 @@ export function Suggestions({ fields, found, busy, onAdd }: {
   if (!waiting) return null;
   if (!waiting.length) return <p className="swb-line" role="status">No more rules to suggest.</p>;
   return (
-    <div className="wb-scroll swb-fields swb-suggested">
+    <div className="wb-scroll swb-fields swb-suggested" role="region" aria-label="Suggested rules" tabIndex={0}>
       <table className="plain-table" aria-label="Suggested rules">
         <thead><tr><th scope="col">Suggested rule</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
         <tbody>

@@ -27,6 +27,7 @@ export function CompanyLedger({ head, onExtract, openSource, openId }: { head: S
   });
   return (
     <div className="ledger">
+      <h2 className="visually-hidden">Ledger</h2>
       {error && <p className="error-text" role="alert">Some of the ledger could not be loaded: {error}</p>}
       {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
       <LedgerBlocks key={asked} blocks={ledgerBlocks(data, openFact, openActivity, openId)} failed={data.failed} asked={asked} companyId={head.id} onExtract={onExtract} />

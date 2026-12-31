@@ -17,7 +17,7 @@ const Loading = () => <p className="muted loading" role="status">Loading…</p>;
 type Mark = (text: string) => ReactNode;
 
 function BlockView({ block, mark }: { block: Block; mark: Mark }) {
-  if (block.kind === "heading") return <h4>{mark(block.text)}</h4>;
+  if (block.kind === "heading") return <h3>{mark(block.text)}</h3>;
   if (block.kind === "text") return <p>{mark(block.text)}</p>;
   return <div className="cf-table"><table><tbody>{evenRows(block.rows).map((r, i) => <tr key={i}>{r.map((c, n) => <td key={n} colSpan={r.length === 1 ? 99 : undefined}>{mark(c)}</td>)}</tr>)}</tbody></table></div>;
 }
@@ -44,6 +44,7 @@ function Reader({ head, section, report }: { head: S["LedgerHead"]; section: Sec
   const filing = report.filing!;
   return (
     <div className="cf-reader" data-box="card">
+      <h2 className="visually-hidden">{SECTION_NAMES[section]}</h2>
       <div className="cf-bar">
         <input type="search" aria-label="Search in this section" placeholder="Search in this section" value={typed} onChange={(e) => { setTyped(e.target.value); setAt(0); }} />
         <span role="status">{typed.trim().length < 2 ? "" : found ? `${at + 1} of ${found}` : "No match"}</span>
