@@ -153,7 +153,7 @@
 .dk-choice label { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font-size: 14px; }
 .page.dk-page .dk-choice input { flex: none; height: auto; min-height: 0; margin: 0; }
 .dk-field { display: grid; gap: 4px; }
-.dk-offers { display: grid; justify-items: start; gap: 6px; }
+.dk-offers { display: grid; justify-items: start; gap: 7px; } /* each goal is 24px to press */
 .wb-page.pf-page .dk-offers .link-button { text-align: left; white-space: normal; }
 .dk-choice small { margin-left: 22px; }
 .dk-row > label { margin: 0; color: inherit; font-size: inherit; }
@@ -279,7 +279,7 @@
 .dk-fact-card dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 .dk-fact-card dt { color: var(--arp-ink2); }
 .dk-fact-card dd { margin: 0; text-align: right; }
-.dk-fact-card a { display: inline-block; margin-top: 6px; }
+.dk-fact-card a { display: inline-block; margin: 2.5px 0 -3.5px; padding-block: 3.5px; } /* 24px to press, 6px below the figures */
 
 /* The engagement ledger: the mark says whether a line may be reported (green yes, amber a person must confirm, grey no level yet). */
 .ledger-gate { display: inline-flex; align-items: center; gap: 6px; }

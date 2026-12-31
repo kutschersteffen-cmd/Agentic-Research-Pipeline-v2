@@ -39,6 +39,13 @@ test("sl_ac12_no_mono_column_head", () => {
   assert.deepEqual(found.map((r) => `${r.file}: ${r.selector}`), []);
 });
 
+// A text link gets its 24px from padding that an equal negative margin gives back, so no text moves (spec recheck-findings, slice 2).
+test("text_links_grow_without_moving_text", () => {
+  const links = RULES.filter(({ file, selector }) => file.endsWith("targets.css") && selector.includes("a:not([class])"));
+  assert.equal(links.length, 1);
+  assert.match(links[0].body, /padding-block: 3\.5px; margin-block: -3\.5px/);
+});
+
 // A flex box drops the white space between its children, so the Argus results read "1,596 EUR m2024in review".
 test("run_cell_keeps_value_and_status_apart", () => {
   const cells = RULES.filter(({ file, selector }) => file.endsWith("targets.css") && /\.run-cell\b/.test(selector));
