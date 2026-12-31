@@ -1,19 +1,18 @@
 import { HoldButton } from "../../../components/ui/HoldButton";
 import { useState, type ReactNode } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaRun } from "../../../types";
 import { formulaOf, ruleIdOf, schemaRules } from "../../../lib/fieldRules";
-import { schemaPath } from "../../../lib/schemaAddress";
 import { releaseProblem } from "./formulaForm";
 import { answersQuery, formulaQuery, keepLatest, latestKey, useRuns } from "./queries";
 import { countOf } from "./tables";
 import { brokenCount, type Answers } from "./testTexts";
-import type { Arrival } from "./useArrival";
+import { useGo, type Arrival } from "./place";
 import { useMayEdit } from "./useSchemaWork";
+import { incompleteFields } from "../../../lib/schemaTemplate";
 import { WideSplit } from "./WideSplit";
 import { Icon } from "../../../components/Icon";
 
@@ -73,7 +72,6 @@ function useWaitingRules(schema: DataPointSchema) {
 export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
   const [schema] = useState(latest); // what the page showed first: the server refuses to release anything else
   const client = useQueryClient();
-  const navigate = useNavigate();
   const me = useMe();
   const [id, version] = [schema.schema_id, schema.version ?? 1];
   const answers = useQuery(answersQuery(id, version));
@@ -82,10 +80,11 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
   const runs = useRuns(id);
   const waiting = useWaitingRules(schema);
   const mayEdit = useMayEdit(id);
+  const go = useGo(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const back = (arrival?: Arrival) => void navigate(schemaPath(id), { state: arrival ?? null });
+  const back = (arrival?: Arrival) => go("", arrival);
   async function submit() {
     setBusy(true);
     setError(null);
@@ -100,23 +99,38 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
     }
   }
 
+  const incomplete = incompleteFields(schema.fields);
   const reference = report.data?.reference;
   const read = (query: { isError: boolean; error: unknown; isPending: boolean }, text: () => string): ReactNode =>
     query.isError ? <span className="error-text">{apiMessage(query.error)}</span> : query.isPending ? <span className="loading">Loading…</span> : text();
   const rows: [string, ReactNode][] = [
     ["Fields", schema.fields.length],
+    ["Filled as the template asks", incomplete.length ? <span data-tone="ready">{schema.fields.length - incomplete.length} of {schema.fields.length}</span> : `All ${schema.fields.length}`],
     ["Rules", read(answers, () => rulesText(schema, test))],
     ["Last test", read(answers, () => testText(test))],
     ["Not found in any report", read(answers, () => neverFound(test))],
     ...(reference?.cases ? [["Reference cases", `${reference.matched_version} of ${reference.cases} match`] as [string, string]] : []),
     ["Used by", read(runs, () => usedText(runs.data ?? []))],
   ];
-  if (schema.release_flag) return <p>v{version} is released. <a href={`#${schemaPath(id)}`}>Back to the schema</a></p>;
+  if (schema.release_flag) return <p>v{version} is released. <button type="button" className="link-button" onClick={() => go("")}>Back to the schema</button></p>;
   const warn = answers.isSuccess && !waiting.rules.length ? warning(test) : null;
   return (
     <WideSplit label="Release" next="Argus View offers the schema for new runs. Older versions stay available.">
       <h2>Release {schema.name} v{version}?</h2>
       <p className="swb-line">After the release, Argus runs can use this version. A released version never changes.</p>
+      {incomplete.length > 0 && (
+        <>
+          <p className="swb-line" data-tone="ready">{countOf(incomplete.length, "field")} {incomplete.length === 1 ? "misses" : "miss"} something the template asks for.</p>
+          <div className="wb-scroll swb-fields swb-gaps">
+            <table className="plain-table" aria-label="What is missing">
+              <thead><tr><th scope="col">Field</th><th scope="col">Missing</th><th scope="col"><span className="visually-hidden">Action</span></th></tr></thead>
+              <tbody>{incomplete.map(({ field, gaps }) => (
+                <tr key={field.field_id}><td>{field.name}</td><td>{gaps.join(", ")}</td><td>{mayEdit && <button type="button" className="link-button" aria-label={`Fill in ${field.name}`} onClick={() => back({ fieldId: field.field_id, edit: true, forRelease: true })}>Fill in</button>}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </>
+      )}
       <div className="swb-steps swb-checks">
         <table className="plain-table" aria-label="Before the release">
           <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
@@ -126,7 +140,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
       {warn && <p className="swb-line" data-tone="ready">{warn}</p>}
       {waiting.rules.map((r) => (
         <p key={r.id} className="swb-line" data-tone="ready">{r.text} {mayEdit && (
-          <button type="button" className="link-button" onClick={() => void navigate(`${schemaPath(id)}/rules`, { state: { ruleId: r.id, edit: true, forRelease: true } satisfies Arrival })}>Add examples</button>
+          <button type="button" className="link-button" onClick={() => go("rules", { ruleId: r.id, edit: true, forRelease: true })}>Add examples</button>
         )}</p>
       ))}
       {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}

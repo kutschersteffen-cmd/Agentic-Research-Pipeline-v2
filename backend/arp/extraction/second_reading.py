@@ -1,5 +1,5 @@
-"""Rules that apply during extraction (spec schema-workbench-a, "During extraction"): the question about a field names the rules its
-answer must keep, and a field whose answer breaks one of them is read once more."""
+"""A broken rule of the schema goes back to the model before it goes to a person: the field is read once more (spec argus-checked-reading).
+The rules a schema lists as "during extraction" are also named in the first question."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def _by_asked(rules: list[SchemaRule]) -> dict[str, list[SchemaRule]]:
 
 
 def rules_to_keep(schema: DataPointSchema) -> dict[str, list[SchemaRule]]:
-    """The rules that apply during extraction, by the field whose answer must keep them."""
+    """The rules the first question names, by the field whose answer must keep them."""
     if not any(f.during_extraction for f in schema.fields):
         return {}
     return _by_asked([r for r in schema_rules(schema) if r.during])
@@ -73,8 +73,8 @@ def _found(row: ExtractedField) -> bool:
 
 
 def _settled(row: ExtractedField) -> bool:
-    """A value that is not read again: from a tagged filing, reused from an earlier run, or corrected."""
-    return row.method == "tagged" or row.reused_from_run is not None or bool(row.corrections)
+    """A value that is not read again: from a tagged filing, reused from an earlier run, or corrected. A period that code filled in is no correction of the value."""
+    return row.method == "tagged" or row.reused_from_run is not None or any(c.rule != "period_fill" for c in row.corrections)
 
 
 @dataclass(frozen=True)
@@ -167,10 +167,10 @@ async def read_again(ctx: CheckContext, asked: dict[str, FieldDefinition], read:
     that fails counts as one without an answer."""
     rows, by_asked, specs = ctx.record_fields, _by_asked(schema_rules(ctx.schema)), {f.field_id: f for f in ctx.schema.fields}
     for field in ctx.schema.fields:
-        if field.field_id not in asked or not any(r.during for r in by_asked.get(field.field_id, [])):
+        if field.field_id not in asked or not any(r.asked_again for r in by_asked.get(field.field_id, [])):
             continue
         rules = _FieldRules(by_asked[field.field_id], specs, ctx)
-        breaks = [b for b in rules.breaks(rows) if b.rule.during and not _settled(b.row)]
+        breaks = [b for b in rules.breaks(rows) if b.rule.asked_again and not _settled(b.row)]
         if not breaks:
             continue
         try:

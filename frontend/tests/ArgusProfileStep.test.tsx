@@ -68,25 +68,26 @@ describe("the Profile step", () => {
     await waitFor(() => expect(patch).toHaveBeenCalledWith("f1", expect.objectContaining({ schema_choice: expect.objectContaining({ schema_id: "sch2", version: 3 }) })));
   });
 
-  it("offers a saved schema only: no template, no description, no editing; the Schema Workbench is one link away", async () => {
+  it("offers a saved schema only: no template, no description, no editing; the schema opens in a window", async () => {
     profileStep();
     await screen.findByRole("table", { name: "Fields to extract" });
     expect(screen.queryByLabelText("Template")).toBeNull();
     expect(screen.queryByLabelText("What should be extracted?")).toBeNull();
     for (const name of ["Add field", "Edit as v2", "Release", "Draft fields"]) expect(screen.queryByRole("button", { name })).toBeNull();
     expect(screen.getByRole("link", { name: "New schema" }).getAttribute("href")).toBe("#/transition/workbench/new");
-    expect(screen.getByRole("link", { name: "Open this schema in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch1");
+    fireEvent.click(screen.getByRole("button", { name: "Open this schema" }));
+    expect(within(await screen.findByRole("dialog")).getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch1");
   });
 
-  it("shows each field as the Schema Workbench defines it: instructions, keywords, queries, where to look, checks", async () => {
+  it("shows each field as the Schema Workbench defines it: whose and which value, what counts, words, where to look, checks", async () => {
     const full = {
-      ...field("Green capex"), description: "Capex for clean assets.", seed_keywords: ["capex", "taxonomy"], search_queries: ["green capex 2025"],
+      ...field("Green capex"), description: "Capex for clean assets.", seed_keywords: ["capex", "taxonomy"], whose: "part", part: "The wind business", value_kind: "target",
       document_routing: { doc_types: ["annual_report"], sections: ["Investments"] }, applicability_rules: { sector_codes: ["35"], countries: ["DE"], regimes: [] },
       check_config: { non_negative: true, max_value: 100, part_of: "fld_Total capex" },
     };
     profileStep(flow(), { ...V1, fields: [...V1.fields, full] } as never);
     const row = (await screen.findByText("Green capex", { selector: ".xbrl-name" })).closest("tr")!;
-    for (const text of ["Capex for clean assets.", "Find it.", "capex, taxonomy", "green capex 2025", "Annual report", "Investments", "Electricity, gas and heat supply; DE", "Not negative.", "At most 100.", "Part of Total capex."])
+    for (const text of ["Capex for clean assets.", "Find it.", "capex, taxonomy", "A part: The wind business", "Target", "Annual report", "Investments", "Electricity, gas and heat supply; DE", "Not negative.", "At most 100.", "Part of Total capex."])
       expect(row.textContent).toContain(text);
     const plain = screen.getByText("Total capex", { selector: ".xbrl-name" }).closest("tr")!;
     expect(plain.textContent).toContain("All companies");

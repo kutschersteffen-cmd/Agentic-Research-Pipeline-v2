@@ -21,7 +21,7 @@ function useFocusBack() {
 }
 
 /** What a window and a question share: Base UI has the same parts for both, only their `Root` differs. */
-function Panel({ title, compact, soft, tools, foot, x, children }: Content & { compact?: boolean; soft?: boolean; tools?: ReactNode; x?: ReactNode }) {
+function Panel({ title, compact, wide, soft, tools, foot, x, children }: Content & { compact?: boolean; wide?: boolean; soft?: boolean; tools?: ReactNode; x?: ReactNode }) {
   const { place, portal } = useLayer();
   useFocusBack();
   return (
@@ -29,7 +29,7 @@ function Panel({ title, compact, soft, tools, foot, x, children }: Content & { c
       {place}
       <Dialog.Portal {...portal}>
         <Dialog.Backdrop className="modal-back" data-soft={soft} onMouseDown={(e) => e.preventDefault() /* else the page behind takes the focus */} />
-        <Dialog.Popup className={compact ? "modal-panel modal-compact" : "modal-panel"} data-soft={soft} aria-label={title} aria-modal="true" finalFocus={false}>
+        <Dialog.Popup className={compact ? "modal-panel modal-compact" : wide ? "modal-panel modal-wide" : "modal-panel"} data-soft={soft} aria-label={title} aria-modal="true" finalFocus={false}>
           <div className="modal-header"><h3>{title}</h3>{tools}</div>
           {children}
           {foot && <div className="modal-foot">{foot}</div>}
@@ -44,6 +44,8 @@ function Panel({ title, compact, soft, tools, foot, x, children }: Content & { c
 export function Modal({ onClose, onAskClose, soft, children, ...panel }: Content & {
   onClose: () => void;
   compact?: boolean;
+  /** Nearly the whole page, for a window with tables and a side. */
+  wide?: boolean;
   /** Rises gently and fades out again: `onClose` runs once it is gone. */
   soft?: boolean;
   /** Stands in the header, before the X. */

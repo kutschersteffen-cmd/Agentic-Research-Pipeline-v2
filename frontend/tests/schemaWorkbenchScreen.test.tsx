@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
+import { SchemaModal } from "../src/features/transition/workbench/SchemaModal";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
 import { canLeave } from "../src/lib/leaveGuard";
 import type { DataPointSchema, FieldDefinition, SchemaOverviewRow } from "../src/types";
@@ -157,7 +158,7 @@ describe("Schema Workbench: read", () => {
     role = "viewer";
     await open();
     await screen.findByText("v1 · draft · 2 fields");
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Rules", "Versions and use"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Rules", "Versions and use", "All 2", "Incomplete 2"]);
     pick("Green capex");
     expect(screen.queryByRole("button", { name: "Edit field" })).toBeNull();
   });
@@ -185,7 +186,7 @@ describe("Schema Workbench: edit a draft", () => {
     await screen.findByText("v1 · draft · 2 fields");
     pick("Green capex");
     click("Edit field");
-    type("Extraction instructions", "Use table 4.");
+    type("What counts", "Use table 4.");
     click("Save");
     expect(await screen.findByText("Saved.")).toBeTruthy();
     expect(puts[0].base).toEqual(schema(1));
@@ -204,10 +205,10 @@ describe("Schema Workbench: edit a draft", () => {
     type("Field name", "Plan end year");
     type("Type", "number");
     type("What it asks", "When");
-    type("Extraction instructions", "How");
-    click("Add to Seed keywords");
-    type("New entry in Seed keywords", "end year, horizon");
-    fireEvent.keyDown(screen.getByLabelText("New entry in Seed keywords"), { key: "Enter" });
+    type("What counts", "How");
+    click("Add to Words for the value");
+    type("New entry in Words for the value", "end year, horizon");
+    fireEvent.keyDown(screen.getByLabelText("New entry in Words for the value"), { key: "Enter" });
     click("Remove horizon");
     fireEvent.click(screen.getByLabelText("Annual report"));
     click("Add field");
@@ -235,19 +236,19 @@ describe("Schema Workbench: edit a draft", () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
     edit("Total capex");
-    type("Extraction instructions", "Mine");
+    type("What counts", "Mine");
     click("Delete field");
     fireEvent.keyDown(screen.getByRole("button", { name: "Keep it" }), { key: "Escape" });
-    expect((screen.getByLabelText("Extraction instructions") as HTMLTextAreaElement).value).toBe("Mine");
+    expect((screen.getByLabelText("What counts") as HTMLTextAreaElement).value).toBe("Mine");
   });
 
   it("takes no input while it saves, then closes the window and puts the focus on the field's row", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
     edit("Total capex");
-    type("Extraction instructions", "Mine");
+    type("What counts", "Mine");
     click("Save");
-    expect(screen.getByLabelText("Extraction instructions").matches(":disabled")).toBe(true);
+    expect(screen.getByLabelText("What counts").matches(":disabled")).toBe(true);
     click("Close"); // the save decides, so neither of these asks or leaves
     click("Next field");
     expect(screen.getAllByRole("dialog").map((d) => d.getAttribute("aria-label"))).toEqual(["Total capex"]);
@@ -314,9 +315,9 @@ describe("Schema Workbench: edit a draft", () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
     edit("Total capex");
-    click("Add to Seed keywords");
-    fireEvent.keyDown(screen.getByLabelText("New entry in Seed keywords"), { key: "Escape" });
-    expect(screen.queryByLabelText("New entry in Seed keywords")).toBeNull();
+    click("Add to Words for the value");
+    fireEvent.keyDown(screen.getByLabelText("New entry in Words for the value"), { key: "Escape" });
+    expect(screen.queryByLabelText("New entry in Words for the value")).toBeNull();
     expect(screen.getByRole("dialog", { name: "Total capex" })).toBeTruthy();
   });
 
@@ -325,10 +326,10 @@ describe("Schema Workbench: edit a draft", () => {
     await screen.findByText("v1 · draft · 2 fields");
     refuse = "Capex plan was changed since you opened it. Reload before saving.";
     edit("Total capex");
-    type("Extraction instructions", "Mine");
+    type("What counts", "Mine");
     click("Save");
     expect((await screen.findByRole("alert")).textContent).toBe(refuse);
-    expect((screen.getByLabelText("Extraction instructions") as HTMLTextAreaElement).value).toBe("Mine");
+    expect((screen.getByLabelText("What counts") as HTMLTextAreaElement).value).toBe("Mine");
     expect(screen.getByRole("region", { name: "Field" }).contains(document.activeElement)).toBe(true); // the keyboard stays in the window
   });
 });
@@ -461,5 +462,56 @@ describe("Schema Workbench: versions and use", () => {
     await screen.findByText("Versions and use");
     click("Back");
     expect(await screen.findByText("v2 · draft · 2 fields")).toBeTruthy();
+  });
+});
+
+describe("Schema Workbench: one schema in a window over another page", () => {
+  const closed = vi.fn();
+  const openWindow = async () => {
+    closed.mockClear();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const Page = () => <><output data-testid="path">{useLocation().pathname}</output><SchemaModal schemaId="sch_s" onClose={closed} /></>;
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/argus/f1/3"]}><Page /></MemoryRouter></QueryClientProvider>);
+    await screen.findByRole("dialog", { name: "Capex plan" });
+    await screen.findByText("v1 · draft · 2 fields");
+  };
+  const close = () => fireEvent.click(within(screen.getByRole("dialog", { name: "Capex plan" })).getAllByRole("button", { name: "Close" })[0]);
+
+  it("shows the other screens in the same window; the address of the page stays", async () => {
+    await openWindow();
+    click("Rules");
+    expect(await screen.findByRole("button", { name: "New rule" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_s/rules");
+    click("Fields");
+    expect(await screen.findByRole("table", { name: "Fields" })).toBeTruthy();
+    expect(screen.getByTestId("path").textContent).toBe("/argus/f1/3");
+    close();
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it("asks before it closes over a rule that is not saved, and keeps the input", async () => {
+    await openWindow();
+    click("Rules");
+    fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Value in a range" }));
+    type("Highest value", "40");
+    close();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+    expect(closed).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Highest value") as HTMLInputElement).value).toBe("40");
+    close();
+    fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(closed).toHaveBeenCalledOnce());
+  });
+
+  it("goes back to the release once a gap is filled, without a question", async () => { // spec schema-template AC-20
+    await openWindow();
+    click("Release");
+    fireEvent.click(await screen.findByRole("button", { name: "Fill in Green capex" }));
+    type("What does not count", "Leases");
+    click("Save");
+    expect(await screen.findByRole("table", { name: "Before the release" })).toBeTruthy();
+    expect(screen.queryByText("Discard your changes?")).toBeNull();
+    expect(stored[0].fields[1].does_not_count).toBe("Leases");
   });
 });

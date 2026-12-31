@@ -116,6 +116,11 @@ def test_part_of_whole_mismatched_units_not_applicable():
     assert _run(check_part_of_whole, specs["s1"], f["s1"], [f["total"]]).outcome == "not_applicable"
 
 
+def test_a_change_may_be_negative_or_above_100():
+    spec = _spec("p", FieldDataType.PERCENTAGE).model_copy(update={"value_kind": "change"})
+    assert [_run(check_percentage, spec, _field("p", v)).outcome for v in (-12, 140)] == ["not_applicable", "not_applicable"]
+
+
 def test_percentage_boundaries_and_zero_sign_pass():
     spec = _spec("p", FieldDataType.PERCENTAGE)
     assert [_run(check_percentage, spec, _field("p", v)).outcome for v in (0, 100)] == ["pass", "pass"]

@@ -180,6 +180,18 @@ class DerivedRule(BaseModel):
         return self
 
 
+WHOSE_WORDS = {
+    "company": "the whole company, never one segment, country or site",
+    "either": "the whole company or a part of it; copy the words that say which one into basis_text",
+}
+VALUE_KIND_WORDS = {
+    "actual": "the actual value the company reached or spent, never a target or a plan",
+    "base_year": "the value of the base year a target starts from",
+    "target": "the target or planned value, never what was already reached",
+    "change": "the change against an earlier value, never the level itself",
+}
+
+
 class SourceRef(BaseModel):
     """Where in a source document a field comes from (a field drafted from a standard, spec schema-from-document)."""
 
@@ -257,17 +269,40 @@ class FieldDefinition(BaseModel):
     object_type: str | None = Field(
         default=None, description="The object type (`type_id`) of the schema this field describes; it then has one value per object."
     )
+    group: str | None = Field(
+        default=None, min_length=1, max_length=60,
+        description="Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+    )
+    whose: Literal["company", "part", "either"] | None = Field(
+        default=None, description="Whose value it is; unset on a field of an object type, where the object says it.")
+    part: str | None = Field(default=None, description="With `whose` part: the business, country or site, in words.")
+    part_words: list[str] = Field(default_factory=list, description="With `whose` part: the words that name the part in a report.")
+    value_kind: Literal["actual", "base_year", "target", "change"] | None = Field(
+        default=None, description="Which value a number is; everything planned is a target.")
+    measured_against: str | None = Field(default=None, description="What a percentage, a change or a rate is measured against.")
+    does_not_count: str | None = Field(default=None, description="What is easily taken for this value and is not it.")
+    unit_as_printed: bool = Field(default=False, description="The unit differs from company to company, so the value keeps the printed one.")
     distinguish: dict[str, list[str]] = Field(
         default_factory=dict, description="What separates two values of the field for one object, with the allowed answers."
     )
 
     @property
     def model_instructions(self) -> str:
-        """The extraction instructions as every model call reads them, with the words that rule a passage out."""
-        if not self.exclusion_keywords:
-            return self.extraction_instructions
-        return (f"{self.extraction_instructions}\nNever take the value from a sentence or table row that contains: "
-                f"{'; '.join(self.exclusion_keywords)}.")
+        """The extraction instructions as every model call reads them, with the meaning of the value and the words that rule a passage out."""
+        lines = [self.extraction_instructions, *self._meaning()]
+        if self.exclusion_keywords:
+            lines.append(f"Never take the value from a sentence or table row that contains: {'; '.join(self.exclusion_keywords)}.")
+        return "\n".join(lines)
+
+    def _meaning(self) -> list[str]:
+        """What the template says the value is, one line per entry that is filled."""
+        whose = WHOSE_WORDS.get(self.whose or "")
+        if self.whose == "part":
+            named = f" (named as: {'; '.join(self.part_words)})" if self.part_words else ""
+            whose = f"only {self.part or 'a part of the company'}{named}, never the total of the company"
+        return [f"{label}: {text.rstrip('.')}." for label, text in (
+            ("Whose value", whose), ("Which value", VALUE_KIND_WORDS.get(self.value_kind or "")),
+            ("Measured against", self.measured_against), ("Does not count", self.does_not_count)) if text]
 
     @model_serializer(mode="wrap")
     def _omit_unset_keys(self, handler):
@@ -283,8 +318,9 @@ class FieldDefinition(BaseModel):
             out.pop("source_field_id", None)
         if self.object_type is None:
             out.pop("object_type", None)
-        if not self.distinguish:
-            out.pop("distinguish", None)
+        for key in ("group", "whose", "part", "part_words", "value_kind", "measured_against", "does_not_count", "unit_as_printed", "distinguish"):
+            if not getattr(self, key):
+                out.pop(key, None)
         if not self.during_extraction:
             out.pop("during_extraction", None)
         return out

@@ -250,6 +250,18 @@ export interface FieldDefinition {
   /** A field with one value per object: the type's id, and per key the answers that tell two values of one object apart. */
   object_type?: string | null;
   distinguish?: Record<string, string[]>;
+  /** Whose value is asked for; a field with an `object_type` has none, its object decides. */
+  whose?: "company" | "part" | "either" | null;
+  /** Which part, in words, and the words that name it in a report. */
+  part?: string | null;
+  part_words?: string[];
+  value_kind?: "actual" | "base_year" | "target" | "change" | null;
+  measured_against?: string | null;
+  does_not_count?: string | null;
+  /** The unit differs from company to company; the value keeps the printed one. */
+  unit_as_printed?: boolean;
+  /** Fields with the same text belong together; ARP can read them in one go. */
+  group?: string | null;
 }
 
 export type SchemaRef = S["SchemaRef"];

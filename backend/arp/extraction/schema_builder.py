@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from arp.extraction.template_draft import TEMPLATE_PROMPT, TemplateDraft
 from arp.normalise.units import lookup_unit, split_unit
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocType, new_id
@@ -26,7 +27,9 @@ together capture what was asked. For each field:
 - Never tell the extractor to convert, rescale or round a number ("convert   to millions", "$1.2 billion -> 1200"): it copies the number and its unit   exactly as printed, and the app converts afterwards.
 - Suggest 3-8 seed_keywords (including likely synonyms) that would appear \
   near this data point in text, to drive keyword-based evidence retrieval.
-- Suggest which document types are most likely to contain it."""
+- Suggest which document types are most likely to contain it.
+
+""" + TEMPLATE_PROMPT
 
 
 def _readable_unit(unit: str | None) -> str | None:
@@ -35,7 +38,7 @@ def _readable_unit(unit: str | None) -> str | None:
     return unit if unit and lookup_unit(split_unit(unit)[2]) is not None else None
 
 
-class _FieldDraft(BaseModel):
+class _FieldDraft(TemplateDraft):
     name: str
     description: str
     data_type: FieldDataType
@@ -69,6 +72,7 @@ async def draft_schema(criteria_text: str, llm: LLMClient) -> tuple[DataPointSch
             allowed_values=f.allowed_values,
             seed_keywords=f.seed_keywords,
             source_doc_types=f.source_doc_types,
+            **f.entries(f.data_type),
         )
         for f in draft.fields
     ]

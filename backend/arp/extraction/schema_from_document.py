@@ -13,6 +13,7 @@ from functools import cached_property
 from pydantic import BaseModel, Field
 
 from arp.extraction.schema_builder import _readable_unit
+from arp.extraction.template_draft import TEMPLATE_PROMPT, TemplateDraft
 from arp.platform.llm.base import LLMClient
 from arp.schemas.authority_taxonomy import merge_key
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, SourceRef
@@ -44,10 +45,12 @@ For each field:
 - quote: a sentence or phrase copied word for word from the text you are given (at most 300 characters) that \
   states the requirement. Never write a quote from memory.
 Skip definitions, recitals and anything a company report cannot answer. Propose nothing when the text has no \
-requirement. Do not repeat a requirement you have already proposed."""
+requirement. Do not repeat a requirement you have already proposed.
+
+""" + TEMPLATE_PROMPT
 
 
-class ProposedField(BaseModel):
+class ProposedField(TemplateDraft):
     name: str
     description: str
     data_type: FieldDataType
@@ -202,7 +205,7 @@ def _verified(cut: list[Window], proposed: list[list[ProposedField]], page_offse
             kept.append(FieldDefinition(
                 name=p.name, description=p.description, data_type=p.data_type, unit=_readable_unit(p.unit),
                 allowed_values=p.allowed_values, extraction_instructions=p.extraction_instructions, seed_keywords=p.seed_keywords,
-                source_refs=[SourceRef(document_id=document_id, title=title, **source)],
+                source_refs=[SourceRef(document_id=document_id, title=title, **source)], **p.entries(p.data_type),
             ))
     return kept, dropped
 
