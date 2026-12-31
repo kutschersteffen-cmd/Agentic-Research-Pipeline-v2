@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from arp.api.main import app
-from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldDefinition
+from arp.schemas.datapoints import CheckConfig, ComputedFrom, DataPointSchema, FieldDefinition
 from arp.schemas.schema_template import TEMPLATE, open_entries, template_problem
 
 FULL = {
@@ -22,7 +22,7 @@ def field(**change) -> FieldDefinition:
     return FieldDefinition(**{**FULL, **change})
 
 
-# The same cases hold for the screen: frontend/tests/schemaTemplate.test.ts.
+# The same cases hold for the screen: frontend/tests/schemaTemplate.test.tsx.
 GAPS = json.loads((Path(__file__).parent / "fixtures" / "schema_template_gaps.json").read_text(encoding="utf-8"))
 
 
@@ -30,6 +30,12 @@ GAPS = json.loads((Path(__file__).parent / "fixtures" / "schema_template_gaps.js
 def test_open_entries(case):
     keys = {k: v for k, v in {**GAPS["field"], **case["change"]}.items() if v is not None}
     assert open_entries(FieldDefinition(**keys)) == case["missing"]
+
+
+def test_a_field_of_an_object_type_needs_no_whose_and_a_made_field_nothing():
+    assert open_entries(field(whose=None, object_type="bond")) == []
+    made = FieldDefinition(name="Sum", description="", data_type="number", extraction_instructions="", computed_from=ComputedFrom(formula="sum", inputs=["a", "b"]))
+    assert open_entries(made) == []
 
 
 def test_template_problem_names_the_first_field_and_counts_the_rest():
