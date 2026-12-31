@@ -31,6 +31,7 @@ from arp.research.taxonomy_schema import (
 )
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldStatus
 from arp.schemas.rules import rule_inputs, with_new_ids
+from arp.schemas.schema_template import open_entries
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.schemas.thematic import ActivityDefinition
 
@@ -608,6 +609,7 @@ class SchemaDraftView(BaseModel):
     groups: list[DraftGroup]
     own: dict[str, list[DraftOwn]]
     other: list[DraftOwn]
+    template_missing: list[str]
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -679,4 +681,4 @@ def view(draft: Draft) -> SchemaDraftView:
         approved=DraftApproved(version=released.version, released_by=released.released_by, released_at=released.released_at) if released else None,
         source=draft.choice.source, copied_from=draft.choice.copied_from, preset=None if from_schema else _preset_of(draft.choice),
         groups=[_copied_group(draft)] if from_schema else _group_views(draft, counts), own={} if from_schema else own,
-        other=[] if from_schema else other)
+        other=[] if from_schema else other, template_missing=[f.name for f in draft.shown.fields if open_entries(f)])

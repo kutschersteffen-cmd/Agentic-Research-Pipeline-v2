@@ -35805,6 +35805,8 @@ export interface components {
              * @enum {string}
              */
             source: "graph" | "schema";
+            /** Template Missing */
+            template_missing: string[];
         };
         /**
          * SchemaSummary

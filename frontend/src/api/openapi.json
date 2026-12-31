@@ -54701,6 +54701,13 @@
       ],
       "title": "Source",
       "type": "string"
+     },
+     "template_missing": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Template Missing",
+      "type": "array"
      }
     },
     "required": [
@@ -54712,7 +54719,8 @@
      "preset",
      "groups",
      "own",
-     "other"
+     "other",
+     "template_missing"
     ],
     "title": "SchemaDraftView",
     "type": "object"

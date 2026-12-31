@@ -389,6 +389,7 @@ def _fields_of(view: dict, activity) -> dict[str, dict]:
 
 def test_a_fresh_schema_has_every_entry_of_the_template(lab):  # AC-1, AC-2, AC-3
     view = read(lab)
+    assert view["template_missing"] == []
     assert view["schema"]["fields"] and all(open_entries(FieldDefinition.model_validate(f)) == [] for f in view["schema"]["fields"])
     for activity in (lab.m, lab.p):
         fields = _fields_of(view, activity)
