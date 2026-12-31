@@ -46,6 +46,7 @@ from arp.review.context import run_field_names, run_object_fields, similar_decis
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
 from arp.runtime.extraction_kinds import kinds_overview
+from arp.runtime.schema_cards import schema_cards
 from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
@@ -211,6 +212,29 @@ class ExtractionKindRow(BaseModel):
 def extraction_kinds(registry: SchemaRegistry = Depends(_registry_for)) -> list[dict]:
     """Every kind of extraction with the schema it reads, its latest released version and the entries of the template it still misses."""
     return kinds_overview(registry)
+
+
+class SchemaCardRow(BaseModel):
+    id: str
+    kind: str | None
+    schema_id: str | None
+    name: str
+    group: Literal["standard", "domain", "research", "rulebook", "own"]
+    version: int | None
+    released: bool | None
+    fields: int | None
+    numbers: int | None
+    groups: int | None
+    level_1: int | None
+    level_2: int | None
+    level_3: int | None
+    with_gaps: int | None
+
+
+@router.get("/schema-cards", response_model=list[SchemaCardRow])
+def schema_card_rows(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
+    """Every schema as a card of the schema crate: its group, its size and how many fields each level of the check rules covers."""
+    return schema_cards(registry, lambda schema_id: _workspace(schema_id, store) == "R&D Lab")
 
 
 @router.get("/schemas/{schema_id}", response_model=DataPointSchema)
