@@ -32,7 +32,7 @@ interface RowProps {
 
 /** One page in a workspace pane, the same in every workspace: icon with the status dot, name, count at the right end. */
 export function PaneRow({ name, to, current, count, state, icon = true }: RowProps) {
-  if (!to) return <li><span className="wb-row-off" title="Opens once the work gets here">{icon && <PageIcon page={name} />}{name}</span></li>;
+  if (!to) return <li><span className="wb-row-off" title="Opens once the work gets here">{icon && <span className="wb-page-icon"><PageIcon page={name} /></span>}{name}</span></li>;
   return (
     <li>
       <a href={to} {...(state && stateProps(state))} {...(count != null && { title: undefined })} aria-description={count ? "Waiting for you" : undefined} aria-current={current || undefined}>

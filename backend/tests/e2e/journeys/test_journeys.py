@@ -180,7 +180,7 @@ def test_themelab(walk, tmp_path):
     note.write_text("Journey test authority note.\n")
     state: dict = {}
 
-    run_table = page.get_by_role("table", name="Run")  # the companies of earlier runs are in another table
+    run_table = page.get_by_role("table", name="Result by company")  # the companies of earlier runs are in another table
 
     def companies() -> list[str]:
         run_table.wait_for()

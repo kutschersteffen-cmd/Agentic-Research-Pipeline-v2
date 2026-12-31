@@ -18,6 +18,7 @@ export type CompanyRating = Schemas["CompanyRating"];
 export type Stages = Schemas["Stages"];
 export type StageCompany = Schemas["StageCompany"];
 export type CompanyReading = Schemas["CompanyReading"];
+export type RunPlan = Schemas["ThemeRunPlan"];
 
 /** Why no model read a company's report. Its rating is None because the search found nothing, not because a model judged it. */
 export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = {
@@ -182,10 +183,12 @@ export const approveSchema = async (t: ThemeRef) => {
 export const chooseCompanies = async (t: ThemeRef, body: CompanyScope) =>
   unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body }));
 
-/** `retry`: do the run again with the settings of the newest one, for the companies it could not finish; `companyReading` then stays the run's. */
-export const startRun = async (t: ThemeRef, companyIds: string[], retry?: { companyReading: boolean }) =>
+/** `retry`: do the run again with the settings of the newest one, for the companies it could not finish; `companyReading` then stays the run's.
+ * `costLimitUsd`: the run stops when the companies it has finished cost this much; null or left out: no limit. */
+export const startRun = async (t: ThemeRef, companyIds: string[], retry?: { companyReading: boolean }, costLimitUsd?: number | null) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", {
-    params: at(t), body: (retry ? { company_ids: companyIds, retry: true, company_reading: retry.companyReading } : { company_ids: companyIds }) as Schemas["RunIn"],
+    params: at(t),
+    body: { company_ids: companyIds, ...(retry ? { retry: true, company_reading: retry.companyReading } : null), ...(costLimitUsd != null ? { cost_limit_usd: costLimitUsd } : null) } as Schemas["RunIn"],
   }));
 
 /** Keeps the list the saved filters give, without a run. */
@@ -210,7 +213,7 @@ export const openStudy = async (name: string) => unwrap(await typedApi.POST("/ap
 
 export const decideCompany = async (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {
-    params: { path: { ...at(t).path, company_id: companyId } }, body: { decision },
+    params: { path: { ...at(t).path, company_id: companyId } }, body: { decision } as Schemas["AssignmentIn"], // `note` has a default on the server
   }));
 
 export const correctRating = async (t: ThemeRef, companyId: string, body: Schemas["CorrectionIn"]) =>
@@ -220,6 +223,14 @@ export const correctRating = async (t: ThemeRef, companyId: string, body: Schema
 
 export const exportRatings = async (t: ThemeRef, audience: "public" | "internal") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/export", { params: at(t), body: { audience } }));
+
+/** What the next run would read, from which companies and at what cost (spec theme-lab-three-pages, slice 1). Not asked while no index is chosen. */
+export const useRunPlan = (t: ThemeRef, enabled: boolean) =>
+  useQuery({
+    queryKey: ["theme-builder", "run-plan", t.taxonomyId, t.version],
+    enabled,
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run-plan", { params: at(t) })),
+  });
 
 // ---- Run tab of Theme Lab (spec theme-lab-three-pages, slice 3)
 
