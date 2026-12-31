@@ -336,4 +336,18 @@ describe("approving the schema", () => {
     expect(win.queryByRole("button", { name: /approve schema/i })).toBeNull();
     expect(win.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toContain("sch_t1_v1");
   });
+  it("leaves the foot out when an approved schema has nothing to say, and counts one activity as one", async () => {
+    answers[`GET ${T}`] = released();
+    answers[`GET ${DRAFT_URL}`] = view({ schema: { ...view().schema, release_flag: true }, approved: { version: 1, released_by: "boss", released_at: "2026-12-30T10:00:00Z" } });
+    open();
+    const win = await window_();
+    expect(await win.findByText("Schema, version 1", { selector: "h3" })).toBeTruthy();
+    expect(win.queryByRole("status")).toBeNull();
+    expect(win.getByText("2 activities, 4 values", { exact: false })).toBeTruthy();
+    cleanup();
+    const one = view().groups[0];
+    answers[`GET ${DRAFT_URL}`] = view({ schema: { ...view().schema, release_flag: true, fields: view().schema.fields?.slice(0, 1) }, approved: { version: 1, released_by: "boss", released_at: "2026-12-30T10:00:00Z" }, groups: [{ ...one, activities: one.activities.slice(0, 1) }] });
+    open();
+    expect(await (await window_()).findByText("1 activity, 1 value", { exact: false })).toBeTruthy();
+  });
 });
