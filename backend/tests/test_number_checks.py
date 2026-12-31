@@ -2,8 +2,10 @@
 
 from dataclasses import replace
 
+from arp.extraction import number_checks
 from arp.extraction.number_checks import check, clear, prints, rank, wanted
 from arp.extraction.printed_numbers import PrintedNumber, read_number, read_year
+from arp.presets.registry import PRESETS
 from arp.schemas.datapoints import CheckConfig, FieldDataType, FieldDefinition
 
 SCOPE1 = FieldDefinition(field_id="scope1", name="Scope 1 emissions", description="Gross Scope 1 emissions.",
@@ -93,3 +95,20 @@ def test_the_schema_says_which_value_a_number_is():
     assert all(wanted(SCOPE1.model_copy(update={"value_kind": k})).ahead for k in ("target", "base_year"))
     assert wanted(SCOPE1.model_copy(update={"value_kind": "change"})).change
     assert wanted(SCOPE1).dimensions and not wanted(SCOPE1.model_copy(update={"unit_as_printed": True})).dimensions
+
+
+def test_a_german_or_french_row_names_a_shipped_field_too():
+    rows = "Direkte Treibhausgasemissionen", "Émissions directes de GES"
+    shipped = next(f for make in PRESETS.values() for f in make().fields if f.name.lower() == "scope 1 emissions")
+    copied = shipped.model_copy(update={"field_id": "my_project__scope1", "source_field_id": shipped.field_id})
+    own = shipped.model_copy(update={"field_id": "fld_1"})  # a user's field may mean something else by the same name
+    assert all(wanted(f).label.search(row) for f in (shipped, copied) for row in rows)
+    assert not any(wanted(own).label.search(row) for row in rows)
+    assert not wanted(shipped).label.search("Wasserentnahme")
+
+
+def test_the_word_list_holds_shipped_number_fields():
+    shipped = {f.field_id for make in PRESETS.values() for f in make().fields if f.data_type in number_checks.NUMBER_TYPES}
+    listed = number_checks._field_words()
+    assert listed.keys() <= shipped
+    assert all(words and all(len(w) > 3 for w in words) for words in listed.values())
