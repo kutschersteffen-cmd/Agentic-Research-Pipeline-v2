@@ -93,3 +93,23 @@ def test_the_schema_says_which_value_a_number_is():
     assert all(wanted(SCOPE1.model_copy(update={"value_kind": k})).ahead for k in ("target", "base_year"))
     assert wanted(SCOPE1.model_copy(update={"value_kind": "change"})).change
     assert wanted(SCOPE1).dimensions and not wanted(SCOPE1.model_copy(update={"unit_as_printed": True})).dimensions
+
+
+def test_a_german_or_french_row_names_the_field_too():
+    for row in ("Direkte Treibhausgasemissionen", "Émissions directes de GES"):
+        assert "label" not in against(number("1,200", row)), row
+    assert "label" in against(number("1,200", "Wasserentnahme"))
+
+
+def test_every_entry_of_the_word_list_belongs_to_a_shipped_number_field():
+    import json
+    from pathlib import Path
+
+    from arp.extraction import number_checks
+    from arp.presets.registry import PRESETS
+
+    schemas = [make() for make in PRESETS.values()]
+    fields = [f for s in schemas for f in s.fields]
+    listed = json.loads(Path(number_checks.__file__).with_name("field_words.json").read_text(encoding="utf-8"))
+    assert listed.keys() <= {f.name.strip().lower() for f in fields if f.data_type in number_checks.NUMBER_TYPES}
+    assert all(languages.keys() <= {"en", "de", "fr"} and all(len(w) > 3 for ws in languages.values() for w in ws) for languages in listed.values())
