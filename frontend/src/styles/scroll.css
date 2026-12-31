@@ -31,7 +31,7 @@ html { overflow-y: scroll; }
   .aprj .rv-table { --scroll-h: max(360px, calc(100dvh - 334px)); } /* the project's tabs stand above it */
   .wb-lines, .pf-rules > ul, .wb-page [aria-labelledby^="sc-"] { --scroll-h: 380px; } /* several of these stand under one another */
   .scroll-page { --scroll-h: max(360px, calc(100dvh - 190px)); } /* the filter row above it is taller: with 180px the page scrolls too */
-  .scroll-page.inbox-list { --scroll-h: max(360px, calc(100dvh - 224px)); }
+  .scroll-page.inbox-list { --scroll-h: max(360px, calc(100dvh - 240px)); }
   @media (max-width: 1199px) { .scroll-page { --scroll-h: max(360px, calc(100dvh - 270px)); } } /* there the filter row breaks into up to three lines */
   .ui-hidden + .scroll-page { --scroll-h: max(360px, calc(100dvh - 238px)); } /* the line of what the filters hide takes 48px */
   @media (max-width: 1199px) { .ui-hidden + .scroll-page { --scroll-h: max(360px, calc(100dvh - 318px)); } }
