@@ -8,14 +8,14 @@ import { canLeave, setLeaveGuard } from "../src/lib/leaveGuard";
 
 afterEach(() => { cleanup(); setLeaveGuard(null); });
 
-type Demo = { onSave?: () => void; onCancel?: () => void; error?: unknown; start?: string };
+type Demo = { onSave?: () => void; onCancel?: () => void; error?: unknown; start?: string; pending?: boolean; refused?: boolean };
 /** `start`: text that the app puts in after the form opened, as the draft of a letter. */
-function Demo({ onSave = () => {}, onCancel = () => {}, error = null, start = "" }: Demo) {
+function Demo({ onSave = () => {}, onCancel = () => {}, error = null, start = "", pending = false, refused }: Demo) {
   const [text, setText] = useState("");
   useEffect(() => setText(start), [start]);
   return (
     <MemoryRouter>
-      <DeskForm title="Add expectation" save="Save" pending={false} error={error} onSave={onSave} onCancel={onCancel}>
+      <DeskForm title="Add expectation" save="Save" pending={pending} error={error} refused={refused} onSave={onSave} onCancel={onCancel}>
         <Field label="Text"><textarea value={text} onChange={(e) => setText(e.target.value)} /></Field>
         <Field label="Kind"><select defaultValue="a"><option value="a">A</option><option value="b">B</option></select></Field>
         <Field label="Day"><input type="date" /></Field>
@@ -74,15 +74,50 @@ describe("a form of the desk", () => {
     expect(leave()).toBe(true);
   });
 
-  it("does not ask after the form was sent, and asks again when the save was refused", () => {
+  it("does not ask after a save that was answered, and asks again for more text", () => {
     const onSave = vi.fn();
     const { rerender } = render(<Demo onSave={onSave} />);
     type("Text", "A goal");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalled();
+    expect(leave()).toBe(false); // nothing was answered yet
+    rerender(<Demo onSave={onSave} pending />);
+    rerender(<Demo onSave={onSave} />);
     expect(leave()).toBe(true);
-    rerender(<Demo onSave={onSave} error={new Error("No")} />);
+    type("Text", "A goal, more");
     expect(leave()).toBe(false);
+  });
+
+  it("asks again when the save was refused, also when the page shows the refusal itself", () => {
+    const { rerender } = render(<Demo />);
+    type("Text", "A goal");
+    rerender(<Demo pending />);
+    rerender(<Demo error={new Error("No")} />);
+    expect(leave()).toBe(false);
+    rerender(<Demo pending />);
+    rerender(<Demo refused />);
+    expect(leave()).toBe(false);
+  });
+
+  it("asks when a press sent nothing", () => {
+    const { rerender } = render(<Demo />);
+    type("Text", "A goal");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    rerender(<Demo />);
+    expect(leave()).toBe(false);
+  });
+
+  it("lets the move that comes with the answer go without a question", () => {
+    let moved: boolean | null = null;
+    function Page() {
+      const [saved, setSaved] = useState(false);
+      useEffect(() => { if (saved) moved = canLeave(); }, [saved]); // the app checks the guard in an effect of its own, after the form's
+      return <><Demo pending={!saved} onSave={() => {}} /><button type="button" onClick={() => setSaved(true)}>Answer</button></>;
+    }
+    render(<Page />);
+    type("Text", "A goal");
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(moved).toBe(true);
   });
 
   it("leaves a move that changes only the query alone", () => {

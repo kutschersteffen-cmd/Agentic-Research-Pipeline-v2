@@ -3,7 +3,8 @@ import { detailOf } from "../../../lib/board";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useTypedWork } from "../../../lib/useTypedWork";
 
-type Props = { title: string; save?: string; onSave: () => void; onCancel: () => void; pending: boolean; error: unknown; children: ReactNode };
+/** `refused`: the save was refused with a message that the page shows itself, so the text is still unsaved. */
+type Props = { title: string; save?: string; refused?: boolean; onSave: () => void; onCancel: () => void; pending: boolean; error: unknown; children: ReactNode };
 
 /** Runs a step that would lose what the person typed in the form around it, after the question. */
 export const LoseWork = createContext<((then: () => void) => void) | null>(null);
@@ -19,16 +20,23 @@ export function ChooseAnother({ onChoose }: { onChoose: () => void }) {
 
 /** A form in the place of the page's content: the labels stand left of their fields, the browser asks for what is missing. Leaving it by
  * another address asks first once a text or number field differs from how the form opened; Cancel and a saved form do not ask. */
-export function DeskForm({ title, save, onSave, onCancel, pending, error, children }: Props) {
+export function DeskForm({ title, save, refused, onSave, onCancel, pending, error, children }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const { typed, typedIn } = useTypedWork(form);
   const outer = useContext(AsksItself);
   const mine = useLeaveQuestion(typed && !outer, () => {}, undefined, { typed: true });
   const { release, hold } = outer ?? mine;
-  useEffect(() => { if (error) hold(); }, [error, hold]); // a refused save keeps the text, so leaving asks again
+  const sending = useRef(false);
+  useEffect(() => {
+    if (pending) { sending.current = true; return; }
+    if (!sending.current) return;
+    sending.current = false;
+    if (error || refused) hold(); // a refused save keeps the text, so leaving asks again
+    else release(); // an answered save that went on: the move that follows it needs no question
+  }, [pending, error, refused, hold, release]);
   return (
     <LoseWork.Provider value={(then) => (typedIn("form") ? mine.ask(then) : then())}>
-      <form ref={form} className="dk-add" onSubmit={(e) => { e.preventDefault(); release(); onSave(); }}>
+      <form ref={form} className="dk-add" onChange={hold} onSubmit={(e) => { e.preventDefault(); onSave(); }}>
         <h2>{title}</h2>
         {children}
         {error ? <p className="error-text" role="alert">{detailOf(error)}</p> : null}

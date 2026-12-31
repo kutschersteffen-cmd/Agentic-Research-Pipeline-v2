@@ -41,6 +41,7 @@ describe("Log contact", () => {
     await screen.findByRole("button", { name: "Fill in by hand" });
     expect(leave(true)).toBe(true);
     type("Notes", "Call with the CFO");
+    expect((screen.getByLabelText("Notes") as HTMLTextAreaElement).value).toBe("Call with the CFO");
     expect(leave(true)).toBe(false);
     expect(screen.getByText("What you typed here is lost.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
