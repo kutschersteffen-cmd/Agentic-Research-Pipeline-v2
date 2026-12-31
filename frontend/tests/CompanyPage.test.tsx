@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
+import { dayText } from "../src/lib/day";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 import { CompanyPage } from "../src/features/data_hub/companies/CompanyPage";
@@ -540,7 +541,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     renderPage("stewardship");
     await press("Log contact");
     expect([...(await screen.findByLabelText<HTMLSelectElement>("Theme")).options].map((o) => o.text)).toEqual(["Water", "Pay", "New topic"]);
-    expect(field("Date").value).toBe(field("Date").max);
+    expect(field("Date").value).toBe(dayText(new Date().toISOString().slice(0, 10)));
     expect(screen.queryByLabelText("The company answered")).toBeNull();
     type("Title", "Call with IR");
     type("Summary", "They answered.");
@@ -566,7 +567,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     renderPage("stewardship");
     await press("Log questions and statement");
     expect((await screen.findByLabelText<HTMLSelectElement>("Kind")).value).toBe("shareholder_meeting");
-    expect(field("Date").value).toBe("2026-05-20");
+    expect(field("Date").value).toBe("20 May 2026");
     type("Title", "AGM");
     type("Summary", "We asked about pay.");
     type("Our statement", "Pay must follow results.");

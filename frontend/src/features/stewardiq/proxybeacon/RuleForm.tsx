@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KINDS, LEVELS, ON_MISSING, OPS, RESULTS, ROLES, conditionText } from "./guidelines";
 import type { Condition, FactEntry, Leaf, Position, Rule, RuleTest, RulesCheck } from "./votes";
+import { DayField } from "../../../components/DayField";
 
 type Group = { all: Condition[] } | { any: Condition[] };
 const isGroup = (c: Condition): c is Group => "all" in c || "any" in c;
@@ -264,7 +265,6 @@ export function RuleForm({ rule, position, positions, facts, tests, check, canEd
   const passed = results.filter((t) => t.ok).length;
   const own = tests.filter((t) => t.rule_id === rule.rule_id);
   const setTest = (t: RuleTest, next: RuleTest | null) => onTests(tests.flatMap((x) => (x === t ? (next ? [next] : []) : [x])));
-  const date = (key: "valid_from" | "valid_to") => (e: ChangeEvent<HTMLInputElement>) => onRule({ [key]: e.target.value || null });
   return (
     <form className="pb-ruleform" onSubmit={(e) => e.preventDefault()}>
       <fieldset disabled={!canEdit}>
@@ -277,8 +277,8 @@ export function RuleForm({ rule, position, positions, facts, tests, check, canEd
         <Checks name="Roles" options={ROLES} value={rule.roles} onChange={(roles) => onRule({ roles })} />
         <Field id="rf-markets" label="Markets (ISO codes or EU)"><ListInput id="rf-markets" value={rule.markets} onValue={(markets) => onRule({ markets })} /></Field>
         <Field id="rf-sectors" label="Sectors"><ListInput id="rf-sectors" value={rule.sectors} onValue={(sectors) => onRule({ sectors })} /></Field>
-        <Field id="rf-from" label="Valid from"><input id="rf-from" type="date" value={rule.valid_from ?? ""} onChange={date("valid_from")} /></Field>
-        <Field id="rf-to" label="Valid to"><input id="rf-to" type="date" value={rule.valid_to ?? ""} onChange={date("valid_to")} /></Field>
+        <Field id="rf-from" label="Valid from"><DayField key={rule.rule_id} id="rf-from" noDayIsEmpty value={rule.valid_from ?? ""} onChange={(day) => onRule({ valid_from: day || null })} /></Field>
+        <Field id="rf-to" label="Valid to"><DayField key={rule.rule_id} id="rf-to" noDayIsEmpty value={rule.valid_to ?? ""} onChange={(day) => onRule({ valid_to: day || null })} /></Field>
         <ConditionEditor label="Applies when" value={rule.when} facts={facts} params={params} onChange={(when) => onRule({ when })} />
         <ConditionEditor label="Fires when" value={rule.fires_if} facts={facts} params={params} onChange={(fires_if) => onRule({ fires_if })} />
         {rule.level !== "exception" && (

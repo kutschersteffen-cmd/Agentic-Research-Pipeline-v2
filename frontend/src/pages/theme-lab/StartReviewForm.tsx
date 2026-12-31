@@ -3,6 +3,7 @@ import { Failure, Field } from "../theme-builder/parts";
 import { refOf, useThemeAction, type ThemeState } from "../theme-builder/themeApi";
 import { startReview, type LeaveRule } from "./reviewApi";
 import { LEAVE_RULES, day, nextQuarter } from "./reviewWords";
+import { DayField } from "../../components/DayField";
 
 /** The form that starts a review: the name is the quarter after the last approval. */
 export function StartReviewForm({ theme }: { theme: ThemeState }) {
@@ -17,8 +18,8 @@ export function StartReviewForm({ theme }: { theme: ThemeState }) {
       <h2>Start a review</h2>
       <div className="tb-fields">
         <Field label="Name"><input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Reports published until"><input type="date" value={cutOff} onChange={(e) => setCutOff(e.target.value)} /></Field>
-        <Field label="Delivery"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+        <Field label="Reports published until"><DayField value={cutOff} onChange={setCutOff} /></Field>
+        <Field label="Delivery"><DayField value={due} onChange={setDue} /></Field>
       </div>
       <fieldset className="tl-rules">
         <legend>A member leaves</legend>

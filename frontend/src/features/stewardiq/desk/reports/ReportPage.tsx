@@ -23,6 +23,7 @@ import { Drafting } from "./Drafting";
 import { Check } from "./Notes";
 import { Slides } from "./Slides";
 import { Sources } from "./Sources";
+import { DayField } from "../../../../components/DayField";
 import { Icon } from "../../../../components/Icon";
 
 function SendBack({ report, change, onDone }: { report: Report; change: Change; onDone: () => void }) {
@@ -86,8 +87,8 @@ function Download({ report, drawn }: { report: Report; drawn: Drawn }) {
 }
 
 function Due({ report, change }: { report: Report; change: Change }) {
-  const set = (due: string | null) => change.mutate(() => send.change(report, { due })); // read now: the field is back at its old value when the call runs
-  return <label className="dk-due">Due <input type="date" value={report.due ?? ""} disabled={change.isPending} onChange={(e) => set(e.target.value || null)} /></label>;
+  const save = (day: string) => change.mutate(() => send.change(report, { due: day || null }));
+  return <label className="dk-due">Due <DayField value={report.due ?? ""} disabled={change.isPending} onSave={save} /></label>;
 }
 
 /** A draft made by mistake; asked once more before it goes. */

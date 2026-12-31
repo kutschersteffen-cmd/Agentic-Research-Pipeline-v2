@@ -10,6 +10,7 @@ import { StartReviewForm } from "./StartReviewForm";
 import { PAGES, searchHref } from "../theme-builder/address";
 import { cancelReview, changeReview, decideReview, useReview, useReviews, type Answer, type LeaveRule, type ReviewChange, type ReviewView } from "./reviewApi";
 import { CHANGE_WORDS, LEAVE_RULES, causeText, day, decisions, levelText, openChanges, suggestions, toReadText, undecided } from "./reviewWords";
+import { DayField } from "../../components/DayField";
 
 /** Changes since last quarter: the new ratings against the last approved list, and the analyst decides every change. */
 export function ChangesTab({ theme }: { theme: ThemeState }) {
@@ -106,7 +107,7 @@ function ReviewBody({ theme, review }: { theme: ThemeState; review: ReviewView }
 const STATE: Record<ReviewView["state"], string> = { open: "Open", approved: "Approved", cancelled: "Cancelled" };
 const CANCEL = { title: "Cancel this review?", text: "The approved list counts again, and your decisions here are lost.", yes: "Cancel review", no: "Keep the review" };
 
-/** The cut-off, the delivery date and when a member leaves: saved as soon as they change. */
+/** The cut-off, the delivery date and when a member leaves: a day is saved when its field is left, the choice as soon as it changes. */
 function Settings({ theme, review, editable }: { theme: ThemeState; review: ReviewView; editable: boolean }) {
   const save = useThemeAction((body: { cut_off?: string | null; due?: string | null; leave_rule?: LeaveRule }) => changeReview(refOf(theme), review.review_id, body));
   if (!editable) {
@@ -115,8 +116,8 @@ function Settings({ theme, review, editable }: { theme: ThemeState; review: Revi
   }
   return (
     <div className="tb-fields tl-settings">
-      <Field label="Reports published until"><input type="date" value={review.cut_off ?? ""} onChange={(e) => save.mutate({ cut_off: e.target.value || null })} /></Field>
-      <Field label="Delivery"><input type="date" value={review.due ?? ""} onChange={(e) => save.mutate({ due: e.target.value || null })} /></Field>
+      <Field label="Reports published until"><DayField value={review.cut_off ?? ""} onSave={(day) => save.mutate({ cut_off: day || null })} /></Field>
+      <Field label="Delivery"><DayField value={review.due ?? ""} onSave={(day) => save.mutate({ due: day || null })} /></Field>
       <Field label="A member leaves">
         <select value={review.leave_rule} onChange={(e) => save.mutate({ leave_rule: e.target.value as LeaveRule })}>{LEAVE_RULES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
       </Field>
