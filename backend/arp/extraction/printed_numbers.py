@@ -49,6 +49,7 @@ MIN_ROWS = 14  # a page with fewer rows is not split into two columns of text
 @dataclass(frozen=True)
 class _Read(Word):
     value: float | None  # None: no number
+    at: int | None = None  # where it starts in the text of a report without pages
 
 
 @dataclass(frozen=True)
@@ -65,6 +66,7 @@ class PrintedNumber:
     headings: tuple[str, ...]  # nearest first
     year: int | None  # of its column; of a year such as 2025/26 the later one
     place: int  # how many numbers of the row stand before it
+    at: int | None = None  # where it starts in the text of a report without pages
 
     @property
     def percent(self) -> bool:
@@ -228,7 +230,7 @@ def _numbers_in(rows: list[list[_Read]], page: int) -> list[PrintedNumber]:
             found.append(PrintedNumber(
                 value=value, text=w.text, page=page, near=_near(row, values[i], j), left=left,
                 above=f"{line(i - 2)} {line(i - 1)}"[-170:], below=line(i + 1)[:110], right=_text(row[j + 1:j + 9])[:90],
-                column=column, headings=tuple(texts[k][:90] for k in without[max(0, at - 4):at][::-1]), year=year, place=place))
+                column=column, headings=tuple(texts[k][:90] for k in without[max(0, at - 4):at][::-1]), year=year, place=place, at=w.at))
             place += value >= 100 or bool(re.search("[.,%]", w.text))  # "Revenue 4 10,589": the 4 is a note
     return found
 
