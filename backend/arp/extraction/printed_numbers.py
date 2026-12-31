@@ -69,7 +69,7 @@ def read_year(text: str) -> int | None:
 
 def read_printed_numbers(path: str) -> tuple[PrintedNumber, ...]:
     """All numbers of the PDF, page by page. Blocking; kept for the last documents, since every field of a schema asks for them.
-    One at a time: the fields of a call ask at once, and each would read the same report."""
+    One at a time: the fields of a call ask at once, and each would read the same report; and PyMuPDF is not made for several threads."""
     with _READING:
         return _printed_numbers(path, Path(path).stat().st_mtime_ns)
 

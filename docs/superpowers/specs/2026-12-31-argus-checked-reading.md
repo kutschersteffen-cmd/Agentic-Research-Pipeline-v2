@@ -71,7 +71,7 @@ How a test sees the calls: with `ARP_STANDINS_DIR` set, every model call is one 
 call has the name `GroupDraft` (answer file `model/GroupDraft.json`), a single one `ExtractionDraft`, and the second model of today's reading
 `VerifierOutput`. The prompt of a shared call has one line `### field_id: <id>` and one line `Evidence blocks for this field: …` per
 field. The prompt of another reading has the sentence `This is another reading.` and one line per reason. A run is started with
-`POST /api/extraction/runs`, its rows are in `GET /api/extraction/runs/{run_id}/results`.
+`POST /api/extraction/start` (`profile` `custom`, `datapoint_schema`, `companies`, `step_settings`), its rows are in `GET /api/extraction/runs/{run_id}/results`.
 
 ## Slice 2: the checks come from the schema
 
@@ -84,8 +84,10 @@ field. The prompt of another reading has the sentence `This is another reading.`
   breaks. This is today's second reading of a "during extraction" rule: it asks one field on its own, finds its evidence as a single
   field does, and with `checked` it may itself read up to three times. The better answer stays, by today's rules; a rule that is still
   broken sends the value to review as today.
+- `min_value` and `max_value` are checked only here, on the converted value: from slice 2 on a percentage outside them is no reason in
+  "How a field is read" any more, so one broken limit does not cost further readings in both places.
 - Who is asked stays as today: the field that holds the rule, or the needed field for "A needs B". A tagged, computed, reused or corrected
-  value is not read again. A formula that asks a question of its own to the report stays after the reading.
+  value is not read again; a value whose period code filled in is. A formula that asks a question of its own to the report stays after the reading.
 - The values compared are the converted ones, so 5 million is 5,000,000.
 - A broken rule of level 3 causes no further model call.
 - The first question names the rules in words only where `during_extraction` lists them, as today. The stored key stays, so stored

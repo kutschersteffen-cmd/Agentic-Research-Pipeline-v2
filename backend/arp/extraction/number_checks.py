@@ -60,7 +60,9 @@ class Wanted:
     rate: bool
     ahead: bool  # the field itself asks for a target, a reduction or a base year
     change: bool  # or for a change
-    whole: bool  # its name or description says it is the figure of the whole company
+    whole: bool  # the figure of the whole company
+    part: re.Pattern | None  # the names of the part of the company it is about
+    either: bool  # the whole or a part, the answer says which
 
 
 def _phrases(words: Iterable[str]) -> re.Pattern | None:
@@ -82,7 +84,8 @@ def _is_unit(text: str) -> bool:
 
 
 def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> Wanted | None:
-    """What the schema says about the number; None for a field that asks for no number."""
+    """What the schema says about the number; None for a field that asks for no number. Where the field leaves `whose` or `value_kind`
+    open, its name and description decide."""
     if field.data_type not in NUMBER_TYPES:
         return None
     own = [w for w in (*field.seed_keywords, field.name) if not _is_unit(w)]
@@ -93,11 +96,14 @@ def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> 
               if not _is_unit(w) and not label.search(w) and not any(w.lower() in o.lower() for o in own)]
     asked = f"{field.name} {field.description}"
     unit = " ".join(filter(None, [field.unit, *(w for w in field.seed_keywords if _is_unit(w))]))
+    kind, whose = field.value_kind, field.whose
     return Wanted(field=field, label=label, others=_phrases(others), excluded=_phrases([*field.exclusion_keywords, *field.check_config.stop_words]),
-                  dimensions=frozenset(dimensions_in(unit)), money=field.data_type == FieldDataType.CURRENCY_AMOUNT,
+                  dimensions=frozenset() if field.unit_as_printed else frozenset(dimensions_in(unit)), money=field.data_type == FieldDataType.CURRENCY_AMOUNT,
                   percent=field.data_type == FieldDataType.PERCENTAGE, rate=bool(_RATE.search(f"{field.name} {field.unit or ''}")),
-                  ahead=bool(_DECLARED_AHEAD.search(field.name)), change=bool(_CHANGE.search(field.name)),
-                  whole=bool(WHOLE.search(asked)) and not PART.search(asked))
+                  ahead=kind in ("target", "base_year") if kind else bool(_DECLARED_AHEAD.search(field.name)),
+                  change=kind == "change" if kind else bool(_CHANGE.search(field.name)),
+                  whole=whose == "company" if whose else bool(WHOLE.search(asked)) and not PART.search(asked),
+                  part=_phrases([*field.part_words, field.part or ""]) if whose == "part" else None, either=whose == "either")
 
 
 def check(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> Checked:
@@ -139,8 +145,7 @@ def _points(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> float:
     if not want.ahead:
         points -= 1.5 * bool(AHEAD.search(f"{beside} {n.column}"))
     points -= not want.change and bool(_CHANGE.search(f"{n.column} {beside[-40:]}"))
-    points -= bool(PART.search(f"{near} {n.column}"))
-    points += 0.4 * bool(WHOLE.search(near))
+    points += _whose_points(n, want, near)
     this_year = fiscal_year is not None and n.year in (fiscal_year, fiscal_year + 1)  # a year to March 2026 is called 2025 or 2026
     points += this_year
     points += 0.7 if n.place == 0 else 0.0 if this_year else -0.8  # without a year the first number of a row is the current one
@@ -149,6 +154,14 @@ def _points(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> float:
     elif len(re.sub(r"\D", "", n.text).strip("0")) < 2:
         points -= 0.7
     return points
+
+
+def _whose_points(n: PrintedNumber, want: Wanted, near: str) -> float:
+    if want.either:
+        return 0.0
+    if want.part:
+        return 2.0 if want.part.search(n.around) else -1.5 * bool(WHOLE.search(f"{near} {n.column}"))
+    return 0.4 * bool(WHOLE.search(near)) - bool(PART.search(f"{near} {n.column}"))
 
 
 def _label_points(n: PrintedNumber, want: Wanted, beside: str) -> float:
