@@ -20,7 +20,7 @@ from arp.db.runs import RunStore
 from arp.db.schema_choice import choice_of_schema
 from arp.db.session import require_dsn
 from arp.domains.argus import public as argus
-from arp.domains.rd_lab.theme_builder import ratings
+from arp.domains.rd_lab.theme_builder import ratings, standard_rules
 from arp.domains.rd_lab.theme_builder.applied import AppliedStore
 from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
 from arp.domains.rd_lab.theme_builder.reviews import Reviews
@@ -203,7 +203,8 @@ def calls_per_activity(schema: DataPointSchema | None, taxonomy_id: str, activit
 def connected(missing: set[str], fields: list[FieldDefinition]) -> set[str]:
     """`missing` with every field that names one of them in a rule, check or formula, or is named by one, over any number of steps."""
     ids = {f.field_id for f in fields}
-    links = {f.field_id: set(DataPointSchema.references(f)) & ids for f in fields}
+    # A standard rule (level 2) does not tie values together: a value read alone is not checked against it until the other one is read too.
+    links = {f.field_id: set(DataPointSchema.references(f.model_copy(update={"rules": [r for r in f.rules if not standard_rules.is_standard(r)]}))) & ids for f in fields}
     for field_id, named in list(links.items()):
         for other in named:
             links[other].add(field_id)

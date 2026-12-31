@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
+import "../../../styles/flow.css";
 import { Svg } from "./marks";
 import { textWidth } from "./text";
 import { ChartPlace } from "./WidgetChart";

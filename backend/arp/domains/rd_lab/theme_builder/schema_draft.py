@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict, same_content
 from arp.db.schema_choice import ChoiceDoc, ChoiceStore, CopiedFrom, SchemaChoice
+from arp.domains.rd_lab.theme_builder import standard_rules
 from arp.domains.rd_lab.theme_graph import Conflict, Invalid, NotFound
 from arp.domains.rd_lab.theme_graph_schema import graph_facts, graph_words
 from arp.research.taxonomy_schema import (
@@ -39,6 +40,7 @@ NOT_APPROVED_YET = "The schema is not approved yet."
 NOT_APPROVED = f"{NOT_APPROVED_YET} Open it on the Theme Machine and approve it."
 FROM_A_SCHEMA = "The values come from a schema. Switch back to Theme Graph first."
 CHANGED = "was changed since you opened it. Reload before saving."
+OTHER_RULES = "The values come from another schema. It has its own rules."
 Preset = Literal["recommended", "today", "all", "none"]
 
 
@@ -77,6 +79,19 @@ class Theme:
     def is_generated(self, field_id: str) -> bool:
         owned = self.owner(field_id)
         return owned is not None and owned[1] in SCHEMA_ORDER and self.applicable(owned[0], owned[1])
+
+    @property
+    def activity_ids(self) -> list[str]:
+        return [a.activity_id for a in self.activities]
+
+    def settle(self, before: list[FieldDefinition], after: list[FieldDefinition], *, add: bool = False) -> list[FieldDefinition]:
+        """`after` with its standard rules in line with its values (see `standard_rules.settle`)."""
+        return standard_rules.settle(self.taxonomy.taxonomy_id, self.activity_ids, before, after, add=add)
+
+    def generated_now(self, field_id: str) -> tuple[str, FieldDefinition] | None:
+        """(key, the field the code writes for it now) for a generated value, else None."""
+        owned = self.owner(field_id)
+        return (owned[1], self.generate(*owned)) if owned and self.is_generated(field_id) else None
 
     def generate(self, activity: ActivityDefinition, key: str) -> FieldDefinition:
         return generated_fields(
@@ -399,6 +414,8 @@ def change(theme: Theme, registry: SchemaRegistry, body: SchemaDraftChange) -> D
             fields = current
         if not fields:
             raise Invalid("A schema needs at least one value.")
+        if choice.source == "graph":
+            fields = theme.settle(list(draft.schema.fields), fields)
         _refusal_for_missing(list(draft.schema.fields), fields)
         wanted = schema.model_copy(update={"fields": fields, "version": draft.schema.version})
         try:
@@ -446,6 +463,34 @@ def discard(theme: Theme, registry: SchemaRegistry, choice_version: int) -> Draf
 # --- the first draft and the next versions ---------------------------------------------------------------------------------------
 
 
+def add_standard_rules(theme: Theme, registry: SchemaRegistry) -> tuple[Draft, int]:
+    """Fills the template where a schema from before lacks it and adds the standard rules it lacks, in one draft.
+    Stores nothing when there is nothing to add. Answers the draft and the number of rules added."""
+    store = ChoiceStore(registry.dsn)
+    done: list[tuple[Draft, int]] = []
+
+    def edit(doc: ChoiceDoc) -> ChoiceDoc:
+        draft = Draft(theme, registry, store, doc)
+        if draft.choice.source == "schema":
+            raise Conflict(OTHER_RULES)
+        fields = list(draft.schema.fields)
+        added = standard_rules.missing(theme.taxonomy.taxonomy_id, theme.activity_ids, fields)
+        filled = theme.settle(fields, standard_rules.fill_template(fields, theme.generated_now), add=True)
+        if filled == fields:
+            done.append((draft, 0))
+            return doc
+        try:
+            saved = registry.save_draft(draft.schema, draft.schema.model_copy(update={"fields": filled}))
+        except SchemaVersionConflict as exc:
+            raise Conflict(str(exc)) from exc
+        doc = doc.model_copy(update={"choice_version": doc.choice_version + 1, "versions": {**doc.versions, str(saved.version): draft.choice}})
+        done.append((Draft(theme, registry, store, doc), added))
+        return doc
+
+    store.change(theme.taxonomy.taxonomy_id, theme.taxonomy.version, edit)
+    return done[0]
+
+
 def previous_released(taxonomies, registry: SchemaRegistry, taxonomy: Taxonomy) -> tuple[Theme, DataPointSchema] | None:
     """The newest approved version before this one that has a released schema, with that schema."""
     for before in sorted(taxonomies.list_versions(taxonomy.taxonomy_id), key=lambda t: -t.version):
@@ -481,6 +526,7 @@ def start_draft(taxonomies, registry: SchemaRegistry, taxonomy: Taxonomy) -> Dat
         fields, choice.parked = assemble(theme, choice, current)
         have = {f.field_id for f in fields}  # the theme's own KPIs are "Other values", as build_taxonomy_schema adds them
         fields += [k.model_copy(update={"version": taxonomy.version}) for k in taxonomy.theme.kpis if k.field_id not in have]
+        fields = theme.settle(current, fields, add=carried is None)
     if not fields:
         raise Invalid("A schema needs at least one value.")
     built = DataPointSchema(
@@ -508,6 +554,7 @@ def rebuild(theme: Theme, registry: SchemaRegistry) -> DataPointSchema | None:
         choice.parked = {k: v for k, v in choice.parked.items() if not theme.is_generated(k)}
         kept = [f for f in draft.schema.fields if not theme.is_generated(f.field_id)]
         fields, parked = assemble(theme, choice, kept)
+        fields = theme.settle(list(draft.schema.fields), fields, add=True)
         choice.parked = parked
         built = draft.schema.model_copy(update={"fields": fields})
         saved.append(registry.save(bump_changed_fields(built, draft.schema)))
@@ -610,6 +657,7 @@ class SchemaDraftView(BaseModel):
     own: dict[str, list[DraftOwn]]
     other: list[DraftOwn]
     template_missing: list[str]
+    standard_missing: int
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -681,4 +729,5 @@ def view(draft: Draft) -> SchemaDraftView:
         approved=DraftApproved(version=released.version, released_by=released.released_by, released_at=released.released_at) if released else None,
         source=draft.choice.source, copied_from=draft.choice.copied_from, preset=None if from_schema else _preset_of(draft.choice),
         groups=[_copied_group(draft)] if from_schema else _group_views(draft, counts), own={} if from_schema else own,
-        other=[] if from_schema else other, template_missing=[f.name for f in draft.shown.fields if open_entries(f)])
+        other=[] if from_schema else other, template_missing=[f.name for f in draft.shown.fields if open_entries(f)],
+        standard_missing=0 if from_schema else standard_rules.missing(draft.theme.taxonomy.taxonomy_id, draft.theme.activity_ids, list(draft.shown.fields)))

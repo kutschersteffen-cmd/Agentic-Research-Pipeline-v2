@@ -515,6 +515,18 @@ def discard_schema_draft(
     return schema_draft.view(schema_draft.discard(schema_draft.Theme(t.taxonomy), SchemaRegistry(t.b.dsn), body.choice_version))
 
 
+class StandardRulesAdded(_Body):
+    draft: schema_draft.SchemaDraftView
+    added: int
+
+
+@router.post("/themes/{taxonomy_id}/{version}/schema-draft/standard-rules", response_model=StandardRulesAdded)
+def add_standard_rules(t: ThemeBench = Depends(theme_bench), _: Principal = Depends(require_role("analyst"))) -> StandardRulesAdded:
+    """Adds the standard rules and the entries of the template that a schema from before lacks, as one draft; stores nothing when none is missing."""
+    draft, added = schema_draft.add_standard_rules(schema_draft.Theme(t.taxonomy), SchemaRegistry(t.b.dsn))
+    return StandardRulesAdded(draft=schema_draft.view(draft), added=added)
+
+
 # --- step 4, Companies -------------------------------------------------------------------------------------------
 
 

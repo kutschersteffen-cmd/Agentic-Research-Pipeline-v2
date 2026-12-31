@@ -1,12 +1,13 @@
 import { Switch } from "../../../components/ui/Switch";
 import type { RunSummary, ThemeCompanies } from "../../theme-builder/themeApi";
 import type { ScopeChange, ScopeNow } from "../useScope";
-import { callsText } from "./stages";
+import type { ThemeValues } from "../values/valuesApi";
+import { callsText, valueCallsText, valuesPerActivity } from "./stages";
 
 const PASSAGES = [6, 10, 12, 20, 24] as const;
 const MODELS = [["cheap", "Low cost"], ["normal", "Standard"], ["max", "Highest quality"]] as const;
 
-type Props = { list: ThemeCompanies; scope: ScopeNow; disabled: boolean; calls: number | null; lastRun: RunSummary | undefined; onChange: (patch: ScopeChange) => void };
+type Props = { list: ThemeCompanies; scope: ScopeNow; disabled: boolean; calls: number | null; lastRun: RunSummary | undefined; values: ThemeValues | undefined; onChange: (patch: ScopeChange) => void; onSchema: () => void };
 
 function Row({ name, note, children }: { name: string; note?: string; children: React.ReactNode }) {
   return (
@@ -19,10 +20,12 @@ function Row({ name, note, children }: { name: string; note?: string; children: 
 }
 
 /** Stage 4 of the chosen search: how much of a report the model reads, with which models, and what the run may cost. */
-export function Reading({ list, scope, disabled, calls, lastRun, onChange }: Props) {
+export function Reading({ list, scope, disabled, calls, lastRun, values, onChange, onSchema }: Props) {
   const revenue = scope.reported_revenue ?? list.reported_revenue_default;
   const names = list.models?.[scope.models];
   const whole = scope.whole_report;
+  const released = values?.schema_version != null;
+  const reading = scope.schema_values && (released || values === undefined); // while the values are loading, the switch stays as it was saved
   return (
     <div className="tl-ways">
       <Row name="Read per report">
@@ -52,8 +55,12 @@ export function Reading({ list, scope, disabled, calls, lastRun, onChange }: Pro
       <Row name="Read revenue share, risks and opportunities" note="For each company in the theme.">
         <Switch label="Read revenue share, risks and opportunities" on={scope.company_reading} disabled={disabled} onChange={(company_reading) => onChange({ company_reading })} />
       </Row>
+      <Row name="Read the values of the schema" note={values === undefined ? undefined : released ? `${valuesPerActivity(values.fields)} values for each activity a company is in. Schema version ${values.schema_version}.` : "The schema is not approved yet."}>
+        <Switch label="Read the values of the schema" on={reading} disabled={disabled || !released} onChange={(schema_values) => onChange({ schema_values })} />
+        {released && <button type="button" className="secondary" onClick={onSchema}>Change</button>}
+      </Row>
       <p className="tl-line">
-        {calls !== null ? `${callsText(calls)}.` : "Counting the model calls …"}
+        {calls !== null ? `${callsText(calls)}${reading ? valueCallsText(list.value_calls_per_activity) : ""}.` : "Counting the model calls …"}
         {lastRun && lastRun.search === list.search && lastRun.read > 0 ? ` Last run: the model read ${lastRun.read.toLocaleString("en-US")} ${lastRun.read === 1 ? "report" : "reports"}.` : ""}
       </p>
     </div>
