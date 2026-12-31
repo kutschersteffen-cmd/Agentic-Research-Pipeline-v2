@@ -7,12 +7,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from arp.domains.argus.involvement.model import Answer, Block, Fit, Passage, Sort
+from arp.checks.schema_answers import Row, question_lines, read_checked
+from arp.domains.argus.involvement.model import Answer, Block, Finding, Fit, Passage, Sort
 from arp.domains.argus.involvement.rules import Activity
 from arp.extraction.extractor_agent import format_evidence
 from arp.grounding import is_grounded
 from arp.platform.llm.base import LLMClient
 from arp.schemas.common import DocumentChunk
+from arp.schemas.datapoints import DataPointSchema
 
 _FIT_TOKENS = 32768  # up to some fifteen blocks times twenty-two activities
 
@@ -58,14 +60,34 @@ Rules:
   or explains with open wording such as "among other things". Give the number of its segment, the amount as printed, its unit
   (ISO currency code and scale word, e.g. "EUR million"; never convert) and the passage. Leave out the group's
   consolidation and reconciliation amounts.
-- Every `quote` is an EXACT, VERBATIM substring of the evidence. Never write a description yourself."""
+- Every `quote` is an EXACT, VERBATIM substring of the evidence. Never write a description yourself.
+
+What the answers mean (from the schema):
+{fields}"""
+
+SEGMENT_FIELDS = ["inv_segment_text", "inv_other_amount"]
 
 
-async def read_segments(company: str, segments: list[str], chunks: list[DocumentChunk], llm: LLMClient) -> SegmentsDraft:
+async def read_segments(
+    company: str, segments: list[str], chunks: list[DocumentChunk], llm: LLMClient, schema: DataPointSchema,
+) -> tuple[SegmentsDraft, list[Finding]]:
+    """The draft, asked once more when an "other" amount breaks a rule of the schema; an amount still broken is left out, its block keeps its text."""
     numbered = "\n".join(f"{n}. {name}" for n, name in enumerate(segments, 1))
     prompt = f"Company: {company}\nSegments:\n{numbered}\n\nEvidence:\n{format_evidence(chunks)}"
-    draft, _ = await llm.complete_structured(system=_SEGMENTS, prompt=prompt, output_model=SegmentsDraft)
-    return draft
+    system = _SEGMENTS.replace("{fields}", question_lines(schema, SEGMENT_FIELDS))
+    drafts: list[SegmentsDraft] = []
+
+    async def ask(broken: list[str]) -> list[Row]:
+        again = "\n\nYour last answer broke these rules; answer again:\n" + "\n".join(f"- {b}" for b in broken) if broken else ""
+        draft, _ = await llm.complete_structured(system=system, prompt=prompt + again, output_model=SegmentsDraft)
+        drafts.append(draft)
+        return [Row(f"other-{n}", {"inv_other_amount": o.value}) for n, o in enumerate(draft.others, 1)]
+
+    checked = await read_checked(schema, ask)
+    left_out = {int(key.removeprefix("other-")) for key, _ in checked.review}
+    last = drafts[-1]
+    last = last.model_copy(update={"others": [o.model_copy(update={"value": None, "unit": None}) if n in left_out else o for n, o in enumerate(last.others, 1)]})
+    return last, [Finding(row=x.row, field_id=x.field_id, rule=x.rule, level=x.level, sentence=x.sentence) for x in checked.findings]
 
 
 # Words that can stand around a segment's name without saying anything about what it does
@@ -100,16 +122,10 @@ class FitDraft(BaseModel):
 
 _FIT = """\
 You judge whether a business activity can be part of what a text about a company describes. Answer for EVERY pair of a block and
-an activity, by their ids, with one of:
-- stated: the text names the activity as something the company sells. `quote` is required.
-- denied: the text names the activity and says the company does not do it, the whole of it as defined; a denial of one part, such as
-  one fuel of several, is not enough. `quote` is required.
-- possible: the activity is not named, but it is related to the named products, or the wording leaves room for it.
-- unlikely: the activity is not named and is unrelated to every named product.
+an activity, by their ids, with one of stated, denied, possible or unlikely; `quote` is required for stated and denied.
+{meaning}
 Rules:
 - Use only the text of the block and the definition of the activity, not what you know about the company.
-- Own use and minority stakes are not sales. Silence is never a denial.
-- Making a product and trading products somebody else made are separate activities: judge each by its own definition.
 - `quote` is an EXACT, VERBATIM substring of the block's text."""
 
 _STRENGTH: tuple[Answer, ...] = ("stated", "denied", "possible", "unlikely")
@@ -134,24 +150,26 @@ def check_fits(draft: FitDraft, blocks: list[Block], activities: list[Activity])
             for b in blocks for a in activities]
 
 
-async def _ask_fits(company: str, blocks: list[Block], activities: list[Activity], llm: LLMClient, only: str = "") -> list[FitLine]:
+async def _ask_fits(
+    company: str, blocks: list[Block], activities: list[Activity], llm: LLMClient, schema: DataPointSchema, only: str = "",
+) -> list[FitLine]:
     listed = "\n".join(f"- {a.id} ({a.name}): {a.definition}" for a in activities)
     texts = "\n\n".join(f"[block={b.id}{f' | segment={b.segment}' if b.segment else ''}]\n{b.text}" for b in blocks)
     draft, _ = await llm.complete_structured(
-        system=_FIT, prompt=f"Company: {company}\n\nActivities:\n{listed}\n\nBlocks:\n{texts}{only}", output_model=FitDraft, max_tokens=_FIT_TOKENS)
+        system=_FIT.replace("{meaning}", question_lines(schema, [], header=True)), prompt=f"Company: {company}\n\nActivities:\n{listed}\n\nBlocks:\n{texts}{only}", output_model=FitDraft, max_tokens=_FIT_TOKENS)
     return draft.fits
 
 
-async def read_fits(company: str, blocks: list[Block], activities: list[Activity], llm: LLMClient) -> list[Fit]:
+async def read_fits(company: str, blocks: list[Block], activities: list[Activity], llm: LLMClient, schema: DataPointSchema) -> list[Fit]:
     """Pairs the model leaves out are asked once more; `check_fits` makes those still missing `possible`."""
     pairs = {(b.id, a.id) for b in blocks if b.text for a in activities}
     if not pairs:
         return check_fits(FitDraft(), blocks, activities)
-    lines = await _ask_fits(company, [b for b in blocks if b.text], activities, llm)
+    lines = await _ask_fits(company, [b for b in blocks if b.text], activities, llm, schema)
     if missing := pairs - {(x.block, x.activity) for x in lines}:
         left_out = {b.id: [a.id for a in activities if (b.id, a.id) in missing] for b in blocks}
         only = "\n\nAnswer only for these pairs, every one of them:\n" + "\n".join(f"- {b}: {', '.join(ids)}" for b, ids in left_out.items() if ids)
-        again = await _ask_fits(company, [b for b in blocks if left_out[b.id]], [a for a in activities if a.id in {i for _, i in missing}], llm, only)
+        again = await _ask_fits(company, [b for b in blocks if left_out[b.id]], [a for a in activities if a.id in {i for _, i in missing}], llm, schema, only)
         lines += [x for x in again if (x.block, x.activity) in missing]
     return check_fits(FitDraft(fits=lines), blocks, activities)
 
@@ -170,17 +188,13 @@ class SortDraft(BaseModel):
 
 
 _SORT = """\
-You sort passages from a company's documents by what they say about ONE business activity. For every numbered passage give one of:
-- sells: the company or a company it controls earns revenue from third parties with the activity.
-- own_use: the company uses the product or does the activity only for itself.
-- denied: the passage says the company does not do the activity, the whole of it as defined. A denial of only a part, such as one fuel
-  or one product of several, is a mention.
-- mention: anything else, such as a market report, a law, a supplier, a customer, a minority stake or another meaning of the word.
-  A passage that has nothing to do with the activity is a mention too.
+You sort passages from a company's documents by what they say about ONE business activity. For every numbered passage give one of
+sells, own_use, denied or mention.
+{meaning}
 Rules:
 - Making a product and trading products somebody else made are separate activities. A passage about the other one is a mention.
   When a passage gives no sign of who made the product, leave it out; a shop or a supplier that sells many makers' goods trades them.
-- "Not material" is never a denial. In a table of disclosure requirements it says that the report leaves a topic out: a mention.
+- In a table of disclosure requirements "not material" says that the report leaves a topic out: a mention.
   Of the activity's revenue it says that there may be some: leave the passage out.
 - Judge only what the passage says. Leave a passage out only when it may be about the company doing the activity and does not let you decide.
 - `quote` is the EXACT, VERBATIM substring of the passage that shows it."""
@@ -202,10 +216,10 @@ def _checked_sort(line: SortLine | None, p: Passage) -> Passage:
     return p.model_copy(update={"sort": sort, "quote": line.quote})
 
 
-async def sort_passages(company: str, activity: Activity, passages: list[Passage], llm: LLMClient) -> list[Passage]:
+async def sort_passages(company: str, activity: Activity, passages: list[Passage], llm: LLMClient, schema: DataPointSchema) -> list[Passage]:
     """The passages with their sort. One the model left out, or whose quote is not in it, stays without."""
     texts = "\n\n".join(f"[passage {n}]\n{p.text}" for n, p in enumerate(passages, 1))
     prompt = f"Company: {company}\nActivity: {activity.name}. {activity.definition}\n\nPassages:\n{texts}"
-    draft, _ = await llm.complete_structured(system=_SORT, prompt=prompt, output_model=SortDraft)
+    draft, _ = await llm.complete_structured(system=_SORT.replace("{meaning}", question_lines(schema, ["inv_passage_sort"])), prompt=prompt, output_model=SortDraft)
     lines = {line.number: line for line in draft.passages}
     return [_checked_sort(lines.get(n), p) for n, p in enumerate(passages, 1)]

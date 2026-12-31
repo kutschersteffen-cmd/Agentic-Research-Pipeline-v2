@@ -23,7 +23,10 @@ from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.presets.registry import PRESETS, install_preset
 from arp.transition_data.rule_book import sign_rule_book
 
-IDS = [*PRESETS, RULEBOOK_SCHEMA_ID]
+# After the rule-book mirror come the schemas built in code, in the order of `EXTRACTION_KINDS` (spec schema-per-extraction).
+BUILT_IN_CODE = ["sch_proxy_governance_facts", "sch_risk_factors_v1", "sch_climate_core_v1", "simulated_esg", "sch_involvement_activities",
+                 "sch_company_reading", "sch_company_link_type", "sch_ballot_questions"]
+IDS = [*PRESETS, RULEBOOK_SCHEMA_ID, *BUILT_IN_CODE]
 REPO_DATA = Path(__file__).resolve().parents[1] / "arp" / "transition_data" / "data" / "barrier"
 READ_ONLY = "The rule book schema is read-only; change rule_book.json and sign it."
 
@@ -124,7 +127,7 @@ def test_a_changed_fact_bumps_only_its_field(pg, registry, data_copy):  # AC-34
     version = sign_rule_book(data_copy, "tester", date(2026, 12, 6))
     result = _install()
     assert result.exit_code == 0, result.output
-    assert _lines(result)[-1] == f"{RULEBOOK_SCHEMA_ID} v2 released"
+    assert next(line for line in _lines(result) if line.startswith(RULEBOOK_SCHEMA_ID)) == f"{RULEBOOK_SCHEMA_ID} v2 released"
     v2 = registry.get(RULEBOOK_SCHEMA_ID)
     assert v2.description == f"Read-only mirror of rule_book.json v{version}"
     assert {f.field_id: f.version for f in v2.fields if f.version != 3} == {"tb_pwr_t1_re_lcoe": version}
@@ -140,7 +143,7 @@ def test_a_keyword_edit_bumps_its_field_without_a_new_signature(pg, registry, da
     from arp.domains.transition.barrier.extraction import _fact_keywords
     _fact_keywords.cache_clear()
     result = _install()
-    assert _lines(result)[-1] == f"{RULEBOOK_SCHEMA_ID} v2 released"
+    assert next(line for line in _lines(result) if line.startswith(RULEBOOK_SCHEMA_ID)) == f"{RULEBOOK_SCHEMA_ID} v2 released"
     v2 = registry.get(RULEBOOK_SCHEMA_ID)
     changed = [f for f in v2.fields if f.version != 3]
     assert [f.field_id for f in changed] == ["tb_pwr_t1_re_lcoe"] and changed[0].version == 4
@@ -222,7 +225,7 @@ def test_the_demo_pack_import_installs_the_builtins(monkeypatch, tmp_path, capsy
     demo_pack, ran = _demo_pack(monkeypatch, tmp_path, ok)
     assert demo_pack.import_pack(Settings(anthropic_api_key="unused", postgres_dsn="postgresql://x/y"), tmp_path / "pack.tgz") == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[-1] == "ok builtins: 18 schemas" and out[-2].startswith("ok companies")
+    assert out[-1] == "ok builtins: 26 schemas" and out[-2].startswith("ok companies")
     assert ["python", "-m", "arp", "extract", "presets", "install-builtins"] in ran
 
 

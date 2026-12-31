@@ -9,9 +9,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.involvement.schema import build_involvement_schema
+from arp.domains.stewardiq.vote_dossier_schema import build_ballot_schema
+from arp.domains.stewardiq.vote_facts import voting_schema
+from arp.portfolio.climate.schemas import build_climate_schema
 from arp.presets.registry import PRESETS
+from arp.research.reading_schemas import build_company_link_schema, build_company_reading_schema
+from arp.risk_view.facts_import import _schema as build_risk_schema
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.schema_template import open_entries
+from arp.schemas.showcase import build_simulated_schema
 
 
 @dataclass(frozen=True)
@@ -32,15 +39,15 @@ def _preset(schema_id: str) -> ExtractionKind:
 
 EXTRACTION_KINDS: tuple[ExtractionKind, ...] = (
     *(_preset(schema_id) for schema_id in PRESETS),
-    _arp("proxy_governance_facts", "sch_proxy_governance_facts"),
-    _arp("risk_factors_v1", "sch_risk_factors_v1"),
-    _arp("climate_core_v1", "sch_climate_core_v1"),
+    _arp("proxy_governance_facts", "sch_proxy_governance_facts", voting_schema),
+    _arp("risk_factors_v1", "sch_risk_factors_v1", build_risk_schema),
+    _arp("climate_core_v1", "sch_climate_core_v1", build_climate_schema),
     _arp("transition_rulebook", "sch_transition_rulebook"),
-    _arp("simulated_esg", "simulated_esg"),
-    _arp("involvement_activities", "sch_involvement_activities"),
-    _arp("company_reading", "sch_company_reading"),
-    _arp("company_link_type", "sch_company_link_type"),
-    _arp("ballot_questions", "sch_ballot_questions"),
+    _arp("simulated_esg", "simulated_esg", build_simulated_schema),
+    _arp("involvement_activities", "sch_involvement_activities", build_involvement_schema),
+    _arp("company_reading", "sch_company_reading", build_company_reading_schema),
+    _arp("company_link_type", "sch_company_link_type", build_company_link_schema),
+    _arp("ballot_questions", "sch_ballot_questions", build_ballot_schema),
     _arp("transition_research", "sch_transition_research"),
     _arp("news_topic_tags", "sch_news_topic_tags"),
     _arp("news_controversy", "sch_news_controversy"),

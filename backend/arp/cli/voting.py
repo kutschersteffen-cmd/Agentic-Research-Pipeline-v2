@@ -7,6 +7,7 @@ import typer
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
 from arp.db.session import require_dsn
+from arp.domains.stewardiq.vote_dossier_schema import build_ballot_schema
 
 voting_app = typer.Typer(help="Voting recommendations: proxy statements and governance facts for the demo.")
 
@@ -92,7 +93,8 @@ def analysis_golden_cmd(
     if not data:
         typer.echo("The file has no cases", err=True)
         raise typer.Exit(1)
-    results = asyncio.run(vote_analysis.golden(build_llm_client(get_settings()), data))
+    # The golden set needs no database: it checks the text of the schema the code ships.
+    results = asyncio.run(vote_analysis.golden(build_llm_client(get_settings()), data, build_ballot_schema()))
     for r in results:
         typer.echo(f"{r['id']}: expected {r['expected']}, got {r['got']}{'' if r['correct'] else '  <- wrong'}")
     share = sum(r["correct"] for r in results) / len(results)

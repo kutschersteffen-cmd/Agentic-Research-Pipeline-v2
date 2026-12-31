@@ -17,11 +17,12 @@ from pydantic import BaseModel, Field
 
 from arp.config import Settings
 from arp.db.company_universe import ANNUAL_DOC_TYPES
-from arp.domains.argus.public import document_evidence, format_evidence, merge_evidence
+from arp.domains.argus.public import Row, document_evidence, format_evidence, merge_evidence, question_lines, read_checked
 from arp.grounding import ground_citations
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.revenue_exposure.resolver import SIGNIFICANT_SHARE
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.thematic import CompanyMatch, MatchVerdict, ThemeDefinition
 
 MAX_PASSAGES = 60
@@ -106,12 +107,23 @@ class ReadDocument(BaseModel):
     url: str | None = None
 
 
+class ReadingFinding(BaseModel):
+    """A rule of the schema that the numbers of the draft broke, with the sentence it was asked again with (levels 1 and 2) or noted (level 3)."""
+
+    row: str
+    field_id: str
+    rule: str
+    level: int
+    sentence: str
+
+
 class StoredReading(BaseModel):
-    """What a result row keeps under `company_reading`."""
+    """What a result row keeps under `company_reading`; `findings` is empty for a reading made before the schema checks."""
 
     document: ReadDocument
     draft: ProvenDraft
     check: CompanyReadingCheck
+    findings: list[ReadingFinding] = Field(default_factory=list)
 
 
 def share_range(draft: CompanyReadingDraft, check: CompanyReadingCheck) -> tuple[float | None, float | None]:
@@ -132,6 +144,13 @@ def level_of(low: float | None, high: float | None, settings: Settings) -> Level
         return "Medium" if pct >= round(SIGNIFICANT_SHARE * 100, 9) else "Low"
 
     return band(low) if band(low) == band(high) else "Unclear"
+
+
+def reading_level(stored: StoredReading, settings: Settings) -> Level:
+    """`level_of` the shares, `Unclear` when a share still broke a rule of level 1 or 2 after it was asked again (the number is cut, not right)."""
+    if any(f.level < 3 and f.field_id in ("cr_share_low_pct", "cr_share_high_pct") for f in stored.findings):
+        return "Unclear"
+    return level_of(*share_range(stored.draft, stored.check), settings)
 
 
 # --- which report -------------------------------------------------------------------------------------------------------
@@ -199,6 +218,9 @@ risks and up to three opportunities of the matching business, and what the compa
 
 {theme}
 
+What the numbers mean (each line is a field of the answer, named without its `cr_` prefix):
+{fields}
+
 Rules:
 - Use only the passages. Never estimate a figure: a share comes from printed figures or it is null, and `calculation` shows the sum.
 - share_low_pct counts the fully matching businesses only; share_high_pct counts the partly matching ones in full.
@@ -249,21 +271,35 @@ def document_url(doc: SourceDocument, documents_dir: Path) -> str | None:
     return doc.source_url
 
 
+NUMBER_FIELDS = ["cr_share_low_pct", "cr_share_high_pct", "cr_fossil_power_pct"]
+
+
 async def read_passages(
     theme: ThemeDefinition, company: str, report: SourceDocument, passages: list[DocumentChunk], *,
-    llm: LLMClient, verifier_llm: LLMClient, settings: Settings,
+    schema: DataPointSchema, llm: LLMClient, verifier_llm: LLMClient, settings: Settings,
 ) -> tuple[StoredReading, list[LLMUsage]]:
-    """The two calls over given passages: the draft, then the check of the draft against the same passages."""
+    """The calls over given passages: the draft (asked once more when a rule of the schema on its numbers is broken), then the check
+    of the draft against the same passages."""
     prompt = _prompt(company, passages)
-    draft, draft_usage = await llm.complete_structured(
-        system=_READ.format(theme=_theme_text(theme)), prompt=prompt, output_model=CompanyReadingDraft, max_tokens=MAX_TOKENS)
-    draft = draft.model_copy(update={"risks": draft.risks[:MAX_ITEMS], "opportunities": draft.opportunities[:MAX_ITEMS]})
+    system = _READ.format(theme=_theme_text(theme), fields=question_lines(schema, NUMBER_FIELDS))
+    drafts: list[tuple[CompanyReadingDraft, LLMUsage]] = []
+
+    async def ask(broken: list[str]) -> list[Row]:
+        again = "\n\nYour last answer broke these rules; answer again:\n" + "\n".join(f"- {b}" for b in broken) if broken else ""
+        drafts.append(await llm.complete_structured(system=system, prompt=prompt + again, output_model=CompanyReadingDraft, max_tokens=MAX_TOKENS))
+        last = drafts[-1][0]
+        return [Row("company", {"cr_share_low_pct": last.share_low_pct, "cr_share_high_pct": last.share_high_pct, "cr_fossil_power_pct": last.fossil_power_pct})]
+
+    checked = await read_checked(schema, ask)
+    draft = drafts[-1][0].model_copy(update={"risks": drafts[-1][0].risks[:MAX_ITEMS], "opportunities": drafts[-1][0].opportunities[:MAX_ITEMS]})
     check, check_usage = await verifier_llm.complete_structured(
         system=_CHECK.format(theme=_theme_text(theme)), prompt=f"{prompt}\n\nDraft:\n{draft.model_dump_json()}",
         output_model=CompanyReadingCheck, max_tokens=MAX_TOKENS)
     proven = await asyncio.to_thread(_proven, draft, report, passages, settings.grounding_fuzzy_threshold)
-    stored = StoredReading(document=ReadDocument(doc_id=report.doc_id, title=report.title, url=document_url(report, settings.documents_dir)), draft=proven, check=check)
-    return stored, [draft_usage, check_usage]
+    stored = StoredReading(
+        document=ReadDocument(doc_id=report.doc_id, title=report.title, url=document_url(report, settings.documents_dir)), draft=proven, check=check,
+        findings=[ReadingFinding(row=x.row, field_id=x.field_id, rule=x.rule, level=x.level, sentence=x.sentence) for x in checked.findings])
+    return stored, [*(usage for _, usage in drafts), check_usage]
 
 
 def is_in_theme(matches: list[CompanyMatch]) -> bool:
@@ -273,7 +309,7 @@ def is_in_theme(matches: list[CompanyMatch]) -> bool:
 
 async def read_company(
     theme: ThemeDefinition, company: str, documents: list[SourceDocument], matches: list[CompanyMatch], *,
-    llm: LLMClient, verifier_llm: LLMClient | None, settings: Settings,
+    schema: DataPointSchema, llm: LLMClient, verifier_llm: LLMClient | None, settings: Settings,
 ) -> tuple[StoredReading | None, list[LLMUsage]]:
     """The company's reading, or None: no report, no passage, or no match that has the company in the theme."""
     report = newest_report(documents)
@@ -282,4 +318,4 @@ async def read_company(
     passages = await find_passages(theme, report, settings)
     if not passages:
         return None, []
-    return await read_passages(theme, company, report, passages, llm=llm, verifier_llm=verifier_llm or llm, settings=settings)
+    return await read_passages(theme, company, report, passages, schema=schema, llm=llm, verifier_llm=verifier_llm or llm, settings=settings)

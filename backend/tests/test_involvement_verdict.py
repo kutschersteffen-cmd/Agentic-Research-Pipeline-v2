@@ -13,6 +13,7 @@ from arp import models as local_models
 from arp.domains.argus.involvement import golden, reading
 from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, RevenueAmount, SearchRecord
 from arp.domains.argus.involvement.rules import VerdictRules, standard_rules
+from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.domains.argus.involvement.verdict import unexplained_pct, verdict_of
 from arp.platform.llm.base import LLMUsage
 
@@ -196,7 +197,7 @@ def _golden(tmp_path, monkeypatch, labels: dict[str, str], answers: dict | None 
             "passages": {"gambling": [{"chunk_id": "1", "text": "We run no casinos.", "source": {"doc_id": "ar", "doc_year": 2025}}]}}
     file = tmp_path / "cases.jsonl"
     file.write_text(json.dumps(case) + "\n\n")
-    return asyncio.run(golden.score(golden.load_cases(file), rules(use_profile=False), _Model()))
+    return asyncio.run(golden.score(golden.load_cases(file), rules(use_profile=False), _Model(), build_involvement_schema()))
 
 
 def test_the_golden_set_has_ten_companies_and_ten_denied_pairs():  # AC-58

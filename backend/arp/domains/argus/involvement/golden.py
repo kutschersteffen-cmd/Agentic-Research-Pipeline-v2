@@ -15,6 +15,7 @@ from arp.domains.argus.involvement.model import Block, Evidence, Passage, Revenu
 from arp.domains.argus.involvement.rules import VerdictRules
 from arp.domains.argus.involvement.verdict import VerdictName, verdict_of
 from arp.platform.llm.base import LLMClient
+from arp.schemas.datapoints import DataPointSchema
 
 Label = Literal["involved", "denied", "not_involved"]
 Expected = Literal["stated", "not stated", "unlikely"]
@@ -37,15 +38,15 @@ def load_cases(path: Path) -> list[Case]:
     return [Case.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-async def _read(case: Case, rules: VerdictRules, llm: LLMClient) -> tuple[dict[str, VerdictName], list[str]]:
+async def _read(case: Case, rules: VerdictRules, llm: LLMClient, schema: DataPointSchema) -> tuple[dict[str, VerdictName], list[str]]:
     """The verdict of each activity, and each answer about a text that is not the expected one."""
     activities = [a for a in rules.activities if a.id in {*case.labels, *(i for wanted in case.answers.values() for i in wanted)}]
-    fits = await reading.read_fits(case.company, case.blocks, activities, llm)
+    fits = await reading.read_fits(case.company, case.blocks, activities, llm, schema)
     fits = await asyncio.to_thread(with_entailment, fits, case.blocks, activities)
     searches = []
     for a in activities:
         found = case.passages.get(a.id, [])
-        passages = await reading.sort_passages(case.company, a, found, llm) if found else []
+        passages = await reading.sort_passages(case.company, a, found, llm, schema) if found else []
         searches.append(SearchRecord(activity=a.id, words=a.search_words, documents=1, passages=passages, search_complete=True))
     evidence = Evidence(
         company_id=case.company, year=case.year, collected_at="", group_revenue=case.group_revenue, consolidation=case.consolidation,
@@ -58,13 +59,13 @@ async def _read(case: Case, rules: VerdictRules, llm: LLMClient) -> tuple[dict[s
     return {a.id: verdict_of(evidence, a, rules).verdict for a in activities}, wrong
 
 
-async def score(cases: list[Case], rules: VerdictRules, llm: LLMClient) -> tuple[list[str], bool]:
+async def score(cases: list[Case], rules: VerdictRules, llm: LLMClient, schema: DataPointSchema) -> tuple[list[str], bool]:
     """The lines to print, and whether the run passes: no involved pair is called not involved, every text gets the expected
     answer, and at least 90 % of the denied pairs are found."""
     wrong: list[str] = []
     pairs: list[tuple[str, Label, VerdictName]] = []
     for case in cases:
-        verdicts, wrong_answers = await _read(case, rules, llm)
+        verdicts, wrong_answers = await _read(case, rules, llm, schema)
         wrong += wrong_answers
         pairs += [(f"{case.company}, {activity}", label, verdicts[activity]) for activity, label in case.labels.items()]
     wrong += [f"wrong: {name} is involved, verdict {verdict}" for name, label, verdict in pairs if label == "involved" and verdict.startswith("not_involved")]

@@ -23,6 +23,7 @@ from arp.domains.argus.involvement.facts import Published, Segment
 from arp.domains.argus.involvement.model import Block, Item, Passage, RevenueAmount, SearchRecord, TextSource
 from arp.domains.argus.involvement.overview import overview
 from arp.domains.argus.involvement.rules import newest_rules, save_rules
+from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.platform.llm.base import LLMUsage
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
@@ -65,9 +66,9 @@ class InvolvementMachine(RuleBasedStateMachine):
 
     # --- stand-ins
 
-    async def _blocks(self, *_) -> list[Block]:
-        return [Block(id="segment-1", kind="segment", segment="A", text=self.text, source=SOURCE, nace=["29.10"], amount=RevenueAmount(value=100, unit="EUR")),
-                Block(id="profile", kind="profile", text="Cars.", source=SOURCE, nace=["29.10"])]
+    async def _blocks(self, *_) -> tuple[list[Block], list]:
+        return ([Block(id="segment-1", kind="segment", segment="A", text=self.text, source=SOURCE, nace=["29.10"], amount=RevenueAmount(value=100, unit="EUR")),
+                Block(id="profile", kind="profile", text="Cars.", source=SOURCE, nace=["29.10"])], [])
 
     async def _searches(self, company, name, year, activities, llm) -> list[SearchRecord]:
         passages = [Passage(chunk_id="1", text="Casino night.", source=SOURCE, sort=self.found)] if self.found != "nothing" else []
@@ -134,7 +135,7 @@ class InvolvementMachine(RuleBasedStateMachine):
 
         self.read, self.found, self.during = {"segment-1": segment, "profile": profile}, found, during
         try:
-            asyncio.run(involvement.collect(self.company, involvement.Tools(self.settings, self, None)))
+            asyncio.run(involvement.collect(self.company, involvement.Tools(self.settings, self, None, build_involvement_schema())))
         except RuntimeError:
             assert fails, "V5: a collection failed by itself"
         with transaction(self.dsn) as s:

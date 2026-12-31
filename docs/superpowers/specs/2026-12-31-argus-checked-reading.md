@@ -58,7 +58,8 @@ type are read as today.
 3. If code cannot confirm it, or the first answer is "no value", the model reads again with the reasons and the second package (the
    other numbers and 12 passages). At most two more readings.
 4. An answer that is still not confirmed is kept, carries the reason code `check_failed` and the open reasons in `verifier_notes`,
-   and goes to review.
+   and goes to review. When a further reading gives no value for a value that code doubted, the reading ends and the doubted value is
+   kept in the same way.
 
 In a shared call each question names its own evidence blocks (`B1`, `B2`, …); a passage two fields need is sent once. Each answer is
 confirmed on its own, and the next call asks only for the open fields. A field the first call leaves out, or answers with a value
@@ -174,5 +175,6 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-42 | `value_kind` `change`, a percentage field without limits, the answer -12 is printed in the report | the run ends | no reason and no further reading | unit |
 | AC-43 | `whose` `either`, the cited row reads "of which Segment A 7" | the answer is 7 | no reason about a part | unit |
 | AC-44 | `whose` `part`, `part_words` "Segment A", two numbers with the same label, one beside "Segment A", one beside "Total" | the numbers are ranked | the one beside "Segment A" is first | unit |
+| AC-45 | the first answer 999 is not in its quote, the second reading gives no value | the reading ends | two readings, the row keeps 999 with both reasons and is in review | unit |
 
 Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

@@ -26,6 +26,24 @@ def get_extraction_runner() -> tuple[CreateExtractionFn, ExecuteExtractionFn]:
     return _extraction_runner
 
 
+SchemaProvider = Callable[[str], Any]
+
+_schema_provider: SchemaProvider | None = None
+
+
+def register_schema_provider(fn: SchemaProvider) -> None:
+    """Register `fn(kind) -> DataPointSchema`: the schema a kind of extraction reads (spec schema-per-extraction)."""
+    global _schema_provider
+    _schema_provider = fn
+
+
+def get_schema(kind: str) -> Any:
+    """The schema of an extraction kind: the latest released version, else the one its module builds."""
+    if _schema_provider is None:
+        raise RuntimeError("Schema provider not registered; call arp.runtime.container.wire() at startup.")
+    return _schema_provider(kind)
+
+
 PresetProvider = Callable[[], list]
 
 _preset_provider: PresetProvider | None = None
