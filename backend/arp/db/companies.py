@@ -153,12 +153,12 @@ def company_for_ref(session: Session, ref: CompanyRef) -> UUID | None:
 
 def companies_for_refs(session: Session, refs: list[CompanyRef]) -> list[UUID | None]:
     """`company_for_ref` of each of `refs`, in one query per kind of identifier, not three or four per company."""
-    found = [company_for(session, issuer_key=str(r.entity_id), issuer_scheme="INTERNAL") if r.entity_id else None for r in refs]
     leis = [normalise_identifier(IdScheme.LEI, r.lei or "") for r in refs]
     isins = [normalise_identifier(IdScheme.ISIN, r.isin or "") for r in refs]
     by_lei, by_isin = _stored_many(session, IdScheme.LEI, set(leis)), _stored_many(session, IdScheme.ISIN, set(isins))
-    by_id = registry_ids(session, {r.company_id for r in refs if r.company_id})
-    return [f or by_lei.get(lei) or by_id.get(r.company_id) or by_isin.get(isin) for f, r, lei, isin in zip(found, refs, leis, isins, strict=True)]
+    by_id = registry_ids(session, {r.company_id for r in refs if r.company_id} | {str(r.entity_id) for r in refs if r.entity_id})
+    return [(r.entity_id and by_id.get(str(r.entity_id))) or by_lei.get(lei) or by_id.get(r.company_id) or by_isin.get(isin)
+            for r, lei, isin in zip(refs, leis, isins, strict=True)]
 
 
 def _stored_many(session: Session, scheme: IdScheme, values: set[str]) -> dict[str, UUID]:
