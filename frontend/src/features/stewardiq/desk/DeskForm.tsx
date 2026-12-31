@@ -4,8 +4,8 @@ import { detailOf } from "../../../lib/board";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useTypedWork } from "../../../lib/useTypedWork";
 
-/** `list`: where a person sees whether the form was stored, for the case that the save gets no answer. `refused`: the save was refused with a message that the page shows itself, so the text is still unsaved. */
-type Props = { title: string; save?: string; list: string; refused?: boolean; onSave: () => void; onCancel: () => void; pending: boolean; error: unknown; children: ReactNode };
+/** `list`: where a person sees whether the form was stored, for the case that the save gets no answer. `sending`: the save's own pending state, when `pending` also holds back the button for another reason (a missing choice). `refused`: the save was refused with a message that the page shows itself, so the text is still unsaved. */
+type Props = { title: string; save?: string; list: string; sending?: boolean; refused?: boolean; onSave: () => void; onCancel: () => void; pending: boolean; error: unknown; children: ReactNode };
 
 /** Runs a step that would lose what the person typed in the form around it, after the question. */
 export const LoseWork = createContext<((then: () => void) => void) | null>(null);
@@ -21,22 +21,23 @@ export function ChooseAnother({ onChoose }: { onChoose: () => void }) {
 
 /** A form in the place of the page's content: the labels stand left of their fields, the browser asks for what is missing. Leaving it by
  * another address asks first once a text or number field differs from how the form opened; Cancel and a saved form do not ask. */
-export function DeskForm({ title, save, list, refused, onSave, onCancel, pending, error, children }: Props) {
+export function DeskForm({ title, save, list, sending, refused, onSave, onCancel, pending, error, children }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const { typed, typedIn } = useTypedWork(form);
   const outer = useContext(AsksItself);
   const mine = useLeaveQuestion(typed && !outer, () => {});
   const { release, hold } = outer ?? mine;
-  const { late, press } = useNoAnswer(pending);
-  const sending = useRef(false);
+  const own = sending ?? pending;
+  const { late, press } = useNoAnswer(own);
+  const wasSending = useRef(false);
   useEffect(() => {
     if (late) { hold(); return; } // no answer yet: the text may not be stored, so leaving asks
-    if (pending) { sending.current = true; return; }
-    if (!sending.current) return;
-    sending.current = false;
+    if (own) { wasSending.current = true; return; }
+    if (!wasSending.current) return;
+    wasSending.current = false;
     if (error || refused) hold(); // a refused save keeps the text, so leaving asks again
     else release(); // an answered save that went on: the move that follows it needs no question
-  }, [pending, late, error, refused, hold, release]);
+  }, [own, late, error, refused, hold, release]);
   return (
     <LoseWork.Provider value={(then) => (typedIn("form") ? mine.ask(then) : then())}>
       <form ref={form} className="dk-add" onChange={hold} onSubmit={(e) => { e.preventDefault(); press(); onSave(); }}>
@@ -45,7 +46,7 @@ export function DeskForm({ title, save, list, refused, onSave, onCancel, pending
         {error ? <p className="error-text" role="alert">{detailOf(error)}</p> : null}
         {late && <NoAnswer list={list} />}
         <div className="dk-actions">
-          {save && <button type="submit" className="btn-primary" disabled={pending && !late} aria-busy={pending}>{late && save === "Save" ? "Save again" : save}</button>}
+          {save && <button type="submit" className="btn-primary" disabled={pending && !late} aria-busy={own && !late}>{late && save === "Save" ? "Save again" : save}</button>}
           <button type="button" className="wg-button" onClick={() => { release(); onCancel(); }}>Cancel</button>
         </div>
       </form>

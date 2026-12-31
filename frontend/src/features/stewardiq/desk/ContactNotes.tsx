@@ -107,7 +107,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
       {late && <NoAnswer list={engagementId ? engagementPath(engagementId) : "#/engagements"} />}
       <div className="dk-actions">
-        <button type="submit" className="btn-primary" disabled={save.isPending && !late} aria-busy={save.isPending}><Icon name="Save" />{late ? "Save again" : "Save"}</button>
+        <button type="submit" className="btn-primary" disabled={save.isPending && !late} aria-busy={save.isPending && !late}><Icon name="Save" />{late ? "Save again" : "Save"}</button>
         <a className="wg-button" href="#/stewardiq" onClick={asking?.release}>Cancel</a>
       </div>
     </form>

@@ -6,15 +6,18 @@ const NO_ANSWER = "ARP did not answer";
  * begun, its body may take as long as it needs. Event streams, files and writes do not go through here. */
 export async function sendWithLimit(send: (signal: AbortSignal) => Promise<Response>, outer?: AbortSignal | null, limit = ANSWER_LIMIT_MS): Promise<Response> {
   const stop = new AbortController();
-  outer?.addEventListener("abort", () => stop.abort(outer.reason), { once: true });
+  const follow = () => stop.abort(outer?.reason);
+  if (outer?.aborted) follow();
+  else outer?.addEventListener("abort", follow, { once: true });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => { stop.abort(); reject(new Error(NO_ANSWER)); }, limit);
+    timer = setTimeout(() => { reject(new Error(NO_ANSWER)); stop.abort(); }, limit); // reject first: a real fetch rejects with the browser's own text the moment it is aborted
   });
   try {
     return await Promise.race([send(stop.signal), late]);
   } finally {
     clearTimeout(timer);
+    outer?.removeEventListener("abort", follow);
   }
 }
 

@@ -9,7 +9,7 @@ type Call<Data, Vars> = {
 };
 
 /** `useMutation` for a form that can be sent again before the first answer came. Every press keeps its own answer: the first one that is a
- * success runs the `onSuccess` of its call, once, also when a later press has taken the place of the observer; an error shows only when no press waits. */
+ * success runs the `onSuccess` of its call, once, also when a later press has taken the place of the observer; it also ends the waiting; an error shows only when no press waits. */
 export function useSend<Data, Vars>(options: UseMutationOptions<Data, Error, Vars>) {
   const base = useMutation(options);
   const [, redraw] = useState(0);
@@ -24,13 +24,15 @@ export function useSend<Data, Vars>(options: UseMutationOptions<Data, Error, Var
     base.mutateAsync(vars).then(
       (data) => {
         last.current = { data, vars };
-        settle();
-        if (!completed.current) { completed.current = true; call?.onSuccess?.(data, vars); }
+        const first = !completed.current;
+        completed.current = true;
+        settle(); // the form is no longer waiting from the first success on: its onSuccess moves on, and a press still out may answer unseen
+        if (first) call?.onSuccess?.(data, vars);
         call?.onSettled?.(data, null, vars);
       },
       (error: Error) => { settle(); call?.onError?.(error, vars); call?.onSettled?.(undefined, error, vars); },
     );
   });
-  const idle = waiting.current === 0;
+  const idle = waiting.current === 0 || completed.current;
   return { ...base, mutate, isPending: !idle, isError: idle && base.isError, error: idle ? base.error : null, data: base.data ?? last.current.data, variables: base.variables ?? last.current.vars };
 }

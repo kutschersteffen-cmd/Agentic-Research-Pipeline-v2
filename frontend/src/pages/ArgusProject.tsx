@@ -92,7 +92,7 @@ function NewProject() {
         <p className="muted">You choose its companies, settings and schema on the project's own pages.</p>
         {create.error && <p className="error-text" role="alert">{errorDetail(create.error)}</p>}
         {late && <NoAnswer list="#/argus/projects" />}
-        <button type="submit" disabled={!name.trim() || (create.isPending && !late)} aria-busy={create.isPending}><Icon name="Add" />Create project</button>
+        <button type="submit" disabled={!name.trim() || (create.isPending && !late)} aria-busy={create.isPending && !late}><Icon name="Add" />Create project</button>
       </form>
     </section>
   );

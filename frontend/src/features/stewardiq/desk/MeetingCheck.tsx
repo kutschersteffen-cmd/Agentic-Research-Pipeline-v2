@@ -125,7 +125,7 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
       {late && <NoAnswer list="#/engagements" />}
       <div className="dk-actions">
-        <button type="submit" className="btn-primary" disabled={themes.length === 0 || (save.isPending && !late)} aria-busy={save.isPending}><Icon name="Save" />{late ? "Save again" : "Save"}</button>
+        <button type="submit" className="btn-primary" disabled={themes.length === 0 || (save.isPending && !late)} aria-busy={save.isPending && !late}><Icon name="Save" />{late ? "Save again" : "Save"}</button>
         <button type="button" className="wg-button" onClick={onBack}><Icon name="Back" />Back to the texts</button>
       </div>
     </form>
