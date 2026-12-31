@@ -535,6 +535,24 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(add).toHaveBeenLastCalledWith("F", { universe_path: "runs/_universes/eu.json" }));
   });
 
+  it("a list with no company has no button with a zero: Add companies stays off (ten-small-ux-findings AC-36)", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
+    vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({
+      data: path === "/api/argus/company-lists" ? [{ kind: "portfolio", id: "portfolio:e", name: "Empty fund", companies: 0 }] : [],
+      response: new Response(),
+    })) as never);
+    mount("1");
+    fireEvent.click(await screen.findByRole("button", { name: "Portfolio or index" }));
+    const select = await screen.findByLabelText("Index, portfolio or saved universe");
+    await waitFor(() => expect(select.textContent).toBe("Choose one…"));
+    await pickIn(select, "Empty fund · 0 companies");
+    const add = screen.getByRole("button", { name: "Add companies" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Add 0/ })).toBeNull();
+  });
+
   it("the companies are confirmed first: then the documents open and the list is closed; Change companies opens it again", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
     const rows = [{ company_id: "c1", name: "Acme", problem: null, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }];
@@ -545,6 +563,9 @@ describe("New extraction setup", () => {
     expect(screen.queryByRole("table", { name: "Files" })).toBeNull();
     expect(screen.getByText("Confirm the companies first")).toBeTruthy(); // why Continue is closed
     expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
+    // ten-small-ux-findings AC-32: Continue is the blue button, Confirm is outlined
+    expect(bar.getByRole("button", { name: "Confirm 2 companies" }).classList.contains("secondary")).toBe(true);
+    expect(screen.getByRole("button", { name: "Continue to extraction profile" }).classList.contains("secondary")).toBe(false);
     fireEvent.click(bar.getByRole("button", { name: "Confirm 2 companies" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { companies_confirmed: true }));
     expect(await screen.findByRole("table", { name: "Files" })).toBeTruthy();

@@ -14,7 +14,7 @@ from arp.db.companies import merge
 from arp.db.session import transaction
 from arp.domains.stewardiq.desk.expectation_results import is_due, meets, result_of
 from arp.domains.stewardiq.desk.expectations import FactRule, ManualCheck, RecordedCheck, StoredExpectation
-from arp.domains.stewardiq.desk.voting_guidelines import _without_ids, theme_of_issue
+from arp.domains.stewardiq.desk.voting_guidelines import _guideline, _without_ids, theme_of_issue
 from arp.stewardship.config_store import PolicyStore
 from tests.test_company_stewardship import BASE as COMPANIES
 from tests.test_engagement_list import ANALYST, MONITOR, VIEWER, Y0, _add, _contact, _held, desk, x, y  # noqa: F401
@@ -82,6 +82,20 @@ def test_a_bracket_with_the_id_of_a_position_leaves_the_guideline_text():  # ten
     ids = {"stewardship.engagement_escalation"}
     assert _without_ids("A vote follows only via the escalation ladder (stewardship.engagement_escalation).", ids) == "A vote follows only via the escalation ladder."
     assert _without_ids("Vote against (see gov.unknown) if late (30 days) (gov.unknown).", ids) == "Vote against (see gov.unknown) if late (30 days) (gov.unknown)."
+
+
+def test_the_shipped_house_policy_keeps_its_ids_and_standards_shows_the_text_without_them():  # ten-small-ux-findings AC-44, AC-76
+    import json
+    from pathlib import Path
+
+    import arp.stewardship
+
+    draft = json.loads((Path(arp.stewardship.__file__).parent / "data" / "house_voting_policy_draft.json").read_text(encoding="utf-8"))
+    ids = {p["issue_id"] for p in draft["positions"]}
+    nature = next(p for p in draft["positions"] if p["rationale"].startswith("Nature laggards"))
+    assert nature["rationale"].endswith("(stewardship.engagement_escalation).")  # the stored policy stays as it is
+    shown = _guideline(nature, [], {}, ids).text
+    assert shown.endswith("only via the escalation ladder.") and "stewardship.engagement_escalation" not in shown
 
 
 @needs_pg

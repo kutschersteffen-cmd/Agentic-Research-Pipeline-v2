@@ -50,7 +50,11 @@ const card = async (name: string) => {
   return within(await screen.findByRole("region", { name }));
 };
 type Form = Awaited<ReturnType<typeof card>>;
-const button = (c: Form) => c.getByRole("button", { name: "Create report" }) as HTMLButtonElement;
+const button = (c: Form) => {
+  const b = c.getByRole("button", { name: "Create report" }) as HTMLButtonElement;
+  expect(b.classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32: Ask is the blue one
+  return b;
+};
 const create = async (c: Form, format: string) => {
   fireEvent.click(within(c.getByRole("group", { name: "File" })).getByRole("button", { name: format }));
   fireEvent.click(button(c));

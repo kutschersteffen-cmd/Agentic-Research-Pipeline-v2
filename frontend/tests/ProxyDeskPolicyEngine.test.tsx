@@ -304,6 +304,8 @@ describe("Rules", () => {
     vi.spyOn(votesApi, "version").mockResolvedValue({ positions: [], rules: [], tests: [] });
     mount();
     expect(await screen.findByText("The house policy has no rules yet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start from the draft rules" }).classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32
+    expect(screen.getByRole("button", { name: "New rule" }).classList.contains("secondary")).toBe(false);
     click("Start from the draft rules");
     expect(await screen.findByText(/3 rules changed/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Severance" })).toBeTruthy();
