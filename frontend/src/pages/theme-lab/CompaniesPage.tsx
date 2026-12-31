@@ -82,7 +82,7 @@ function ChooseCompanies({ theme }: { theme: ThemeState }) {
       {locked && <Note tone="warn">The ratings wait for approval. A new run can start after that.</Note>}
       {list.data && scope && (
         <>
-          <SavedSelects theme={theme} scope={scope} disabled={!canEdit} busy={choose.isPending} onLoaded={() => undefined} profileToo={false} />
+          <SavedSelects theme={theme} scope={scope} disabled={!canEdit} onLoaded={() => undefined} profileToo={false} />
           <SettingsTable key={`${scope.profile}|${scope.study}`} list={list.data} scope={scope} sources={sources.data ?? []} disabled={!canEdit} onChange={change} />
         </>
       )}
