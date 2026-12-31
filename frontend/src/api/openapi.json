@@ -52562,6 +52562,17 @@
      "kind": {
       "title": "Kind",
       "type": "string"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
      }
     },
     "required": [
