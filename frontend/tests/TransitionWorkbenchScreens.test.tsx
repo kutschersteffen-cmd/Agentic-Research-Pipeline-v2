@@ -112,6 +112,7 @@ beforeEach(() => {
       return json(cell);
     }
     if (u.endsWith("/history")) return json([{ origin: "bundled", previous_value: null, value: { rating: "H" }, by: null, at: "", rationale: null, approved_sources: [] }, { origin: "analyst_assessment", previous_value: null, value: { low_carbon_capex_pct: 40 }, by: "analyst1", at: "2026-11-29T07:00:00", rationale: "why", approved_sources: [] }]);
+    if (u.endsWith("/refresh/coverage")) return json({ total_sources: 4, automatable: 2, manual: 2, enabled_patterns: ["eur-lex"] }); // the real shape; `[]` made the page throw whenever this answer came before the assertions
     if (u.endsWith("/barriers/matrix")) {
       return json({ regions: ["European Union", "United States", "China"], criteria: [
         { code: "PWR-T1", sector: "Power & Utilities", category: "Technology", criterion: "LCOE", status: "bundled" },
