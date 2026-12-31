@@ -1,5 +1,5 @@
-"""Reads one field, or many in one call, until code can confirm the answer (`evidence_reading` "checked"): the quote must stand in the evidence, hold the
-value, and keep the field's rules, and nothing around the number on its page may speak against it. An answer that fails goes back to the model with the reason and more evidence, twice at most."""
+"""Reads one field, or many in one call, until code can confirm the answer (`evidence_reading` "checked"): the quote must stand in the evidence and hold the
+value, and nothing around the number on its page may speak against it. An answer that fails goes back to the model with the reason and more evidence, twice at most."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from arp.normalise.period import resolve_period
 from arp.platform.llm.base import LLMUsage
 from arp.retrieval.evidence import contains_phrase
 from arp.schemas.common import DocumentChunk, SourceDocument
-from arp.schemas.datapoints import FieldDataType, FieldDefinition
+from arp.schemas.datapoints import FieldDefinition
 
 logger = logging.getLogger(__name__)
 
@@ -145,19 +145,11 @@ def _doubts(field: FieldDefinition, draft: ExtractionDraft, evidence: list[Docum
             yield f"No quote given for {pv.value} stands word for word in the evidence."
             continue
         if field.data_type in NUMBER_TYPES:
-            yield from _number_doubts(field, pv, quotes)
+            if not any(prints(q, abs(float(pv.value))) for q in quotes):
+                yield f"The quote does not contain the number {pv.value}."
             yield from surrounding_doubts(field, float(pv.value), _year_names(pv), cited, documents_by_id)
         if any(contains_phrase(q, field.exclusion_keywords) for q in quotes):
             yield f"The quote for {pv.value} contains a word this field rules out: {'; '.join(field.exclusion_keywords)}."
-
-
-def _number_doubts(field: FieldDefinition, pv: PeriodValue, quotes: list[str]) -> Iterable[str]:
-    if not any(prints(q, abs(float(pv.value))) for q in quotes):
-        yield f"The quote does not contain the number {pv.value}."
-    limits = field.check_config
-    low, high = limits.min_value, limits.max_value
-    if field.data_type == FieldDataType.PERCENTAGE and ((low is not None and pv.value < low) or (high is not None and pv.value > high)):
-        yield f"{pv.value} is outside the range this field allows."
 
 
 def _year_names(pv: PeriodValue) -> frozenset[int]:

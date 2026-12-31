@@ -12,7 +12,7 @@ from arp.checks import plausibility
 from arp.checks.rules import evaluate_rules, format_value, rule_sentence
 from arp.checks.types import Check, CheckContext
 from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField, FieldDataType, FieldDefinition
-from arp.schemas.rules import RequiresRule, rule_inputs
+from arp.schemas.rules import FormulaRule, RequiresRule, rule_inputs
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,8 @@ class SchemaRule:
     field_id: str  # the field that holds the rule
     sentence: str
     reads: tuple[str, ...]  # the other fields it reads
-    during: bool  # it already applies while the field is extracted
+    during: bool  # the first question already names it
+    asked_again: bool  # broken, it is read again before a person sees it: not one that only warns or that asks the report itself
     asked_of: str  # the field whose answer it is about: the holder, or for "A needs B" the needed field B
 
     def key_on(self, field_id: str) -> str:
@@ -80,15 +81,16 @@ def _field_rules(field: FieldDefinition, schema: DataPointSchema, names: dict[st
     out = []
     for key in field.rule_keys():
         kind, _, target = key.partition(":")
-        asked_of = field.field_id
+        asked_of, asked_again = field.field_id, True
         if kind == "rule":
             rule = typed[target]
             sentence, reads = rule_sentence(rule, field.field_id, schema), tuple(i for i in rule_inputs(rule) if i != field.field_id)
             if isinstance(rule, RequiresRule) and rule.equals is None:
                 asked_of = rule.field
+            asked_again = not (isinstance(rule, FormulaRule) and (rule.if_broken == "note" or rule.questions()))
         else:
             sentence, reads = _check_sentence(kind, target, field, lambda i: names.get(i, i)), _check_reads(kind, target, field)
-        out.append(SchemaRule(key, field.field_id, sentence, reads, key in field.during_extraction, asked_of))
+        out.append(SchemaRule(key, field.field_id, sentence, reads, key in field.during_extraction, asked_again, asked_of))
     return out
 
 

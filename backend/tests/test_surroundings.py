@@ -79,3 +79,19 @@ def test_a_year_to_march_has_two_names():
     assert _year_names(PeriodValue()) == frozenset()
     assert _year_names(PeriodValue(planned_period_end="FY2025")) == {2025}  # not a date: the model's own spelling
     assert _year_names(PeriodValue(planned_period_end="soon")) == frozenset()
+
+
+def test_what_the_schema_says_about_the_value_decides_what_speaks_against_it(doubts):  # spec argus-checked-reading, AC-24 to AC-29, AC-43
+    def of(n, name="Scope 1 emissions", description="d", **keys):
+        return " ".join(doubts(n, field=SCOPE1.model_copy(update={"name": name, "description": description, **keys})))
+
+    segment = cell(left="Scope 1 emissions, of which Segment A")
+    assert "may be a part" in of(segment, whose="company") and "may be a part" not in of(segment)
+    assert of(segment, description="total", whose="part", part="Segment A") == ""
+    assert of(segment, description="total", whose="either") == ""
+    total = cell(left="Total Scope 1 emissions, group")
+    assert "may be the whole and not the part" in of(total, whose="part", part="Segment A")
+    ahead = cell(column="Target 2030", year=None)
+    assert of(ahead, value_kind="target") == ""
+    assert "may be a target" in of(ahead, name="Scope 1 target", value_kind="actual")
+    assert of(cell(right="MWh"), unit_as_printed=True) == ""
