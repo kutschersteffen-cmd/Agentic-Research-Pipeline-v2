@@ -287,7 +287,7 @@ export const PRESET_LABEL: Record<string, string> = {
 export function redlineState({ breached, flags, rules, checked, entered }: CompanyRow["redlines"]) {
   if (breached > 0) return { kind: "crossed" as const, text: `${breached} crossed`, tip: null };
   if (flags > 0) return { kind: "flags" as const, text: `${flags} flag${flags === 1 ? "" : "s"}`, tip: null };
-  if (entered || checked > 0) return { kind: "none" as const, text: "none crossed", tip: entered ? "Checked, not crossed" : `${checked} of ${rules} checked, none crossed` };
+  if (entered || checked > 0) return { kind: "none" as const, text: "none crossed", tip: entered || checked === rules ? "Checked, not crossed" : `${checked} of ${rules} checked, none crossed` };
   if (rules === 0) return { kind: "no rule" as const, text: "no rule", tip: "No red line applies to this sector" };
   return { kind: "not checked" as const, text: "not checked", tip: "The report was not read for this red line yet" };
 }
