@@ -377,9 +377,17 @@
       "profile": "custom"
     }
   },
+  "GET /api/extraction/ready-made/activity": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/extraction/schema-drafts": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/extraction/schema-template": {
+    "flat": true,
+    "max_sql": 0
   },
   "GET /api/extraction/schemas": {
     "flat": true,

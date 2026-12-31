@@ -23,6 +23,34 @@ from arp.storage.reporting_store import ReportingStore
 from arp.storage.taxonomy_store import TaxonomyStore
 
 
+def load_settings_or_exit() -> Settings:
+    """The settings, or one plain line per error on stderr and exit 1."""
+    from pydantic import ValidationError
+
+    try:
+        return get_settings()
+    except ValidationError as exc:
+        for error in exc.errors():
+            where = f"{'.'.join(map(str, error['loc']))}: " if error["loc"] else ""
+            typer.echo(where + error["msg"].removeprefix("Value error, "), err=True)
+        raise typer.Exit(1) from exc
+
+
+def require_database(settings: Settings, *, cutover: bool = True) -> str:
+    """Postgres is set, reachable and (unless `cutover` is False) cut over, else the reason on stderr and exit 1.
+    What the root callback checks for every command; `arp ontology` runs it itself, for `check` only."""
+    from arp.db.session import require_cutover, require_postgres
+
+    try:
+        dsn = require_postgres(settings)
+        if cutover:
+            require_cutover(settings)
+    except RuntimeError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    return dsn
+
+
 async def _and_drain(coro, own_run: str | None = None):
     """Awaits `coro`, then runs every job it enqueued (event-driven refresh runs), and the jobs those enqueue, so the
     command needs no worker; prints the runs of those jobs except `own_run`, the one the command itself started."""

@@ -10562,6 +10562,40 @@
     "title": "TrackerEntryIn",
     "type": "object"
    },
+   "ActivitySchemaRequest": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "activity",
+     "words",
+     "keys"
+    ],
+    "title": "ActivitySchemaRequest",
+    "type": "object"
+   },
    "BatchStartRequest": {
     "properties": {
      "as_of": {
@@ -10748,6 +10782,60 @@
      "criteria_text"
     ],
     "title": "DraftSchemaRequest",
+    "type": "object"
+   },
+   "ReadyGroup": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/ReadyValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "values"
+    ],
+    "title": "ReadyGroup",
+    "type": "object"
+   },
+   "ReadyValue": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "meaning": {
+      "title": "Meaning",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "recommended": {
+      "title": "Recommended",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "meaning",
+     "recommended"
+    ],
+    "title": "ReadyValue",
     "type": "object"
    },
    "ReleaseRequest": {
@@ -26677,6 +26765,10 @@
       "title": "Adjudicator Model",
       "type": "string"
      },
+     "fields_per_call": {
+      "title": "Fields Per Call",
+      "type": "integer"
+     },
      "model": {
       "title": "Model",
       "type": "string"
@@ -26694,10 +26786,24 @@
       "title": "Parser",
       "type": "string"
      },
+     "quote_match": {
+      "title": "Quote Match",
+      "type": "number"
+     },
+     "read_together": {
+      "enum": [
+       "groups",
+       "all",
+       "single"
+      ],
+      "title": "Read Together",
+      "type": "string"
+     },
      "reading": {
       "enum": [
        "passages",
-       "pages"
+       "pages",
+       "checked"
       ],
       "title": "Reading",
       "type": "string"
@@ -26724,8 +26830,27 @@
       "title": "Search",
       "type": "string"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
+     "tagged_first": {
+      "title": "Tagged First",
+      "type": "boolean"
+     },
      "verifier_model": {
       "title": "Verifier Model",
+      "type": "string"
+     },
+     "vision_model": {
+      "title": "Vision Model",
       "type": "string"
      }
     },
@@ -26738,7 +26863,13 @@
      "verifier_model",
      "adjudicator_model",
      "reading",
-     "pages_per_field"
+     "pages_per_field",
+     "read_together",
+     "fields_per_call",
+     "second_model",
+     "quote_match",
+     "tagged_first",
+     "vision_model"
     ],
     "title": "AppSettings",
     "type": "object"
@@ -26842,6 +26973,19 @@
       ],
       "title": "Cost Limit Usd"
      },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
+     },
      "mode": {
       "anyOf": [
        {
@@ -26927,12 +27071,42 @@
       ],
       "title": "Passages Per Field"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
+     },
      "reading": {
       "anyOf": [
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -26987,6 +27161,17 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "anyOf": [
        {
@@ -27000,6 +27185,17 @@
       ],
       "title": "Send Below Score"
      },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
+     },
      "verifier_model": {
       "anyOf": [
        {
@@ -27012,6 +27208,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "title": "ProfileOverrides",
@@ -27042,6 +27251,19 @@
       "exclusiveMinimum": 0.0,
       "title": "Cost Limit Usd",
       "type": "number"
+     },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
      },
      "mode": {
       "enum": [
@@ -27107,12 +27329,42 @@
       "title": "Passages Per Field",
       "type": "integer"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
+     },
      "reading": {
       "anyOf": [
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -27167,11 +27419,33 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "maximum": 1.0,
       "minimum": 0.0,
       "title": "Send Below Score",
       "type": "number"
+     },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
      },
      "verifier_model": {
       "anyOf": [
@@ -27185,6 +27459,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "required": [
@@ -40197,6 +40484,19 @@
       ],
       "title": "Cost Limit Usd"
      },
+     "fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields Per Call"
+     },
      "mode": {
       "anyOf": [
        {
@@ -40282,12 +40582,42 @@
       ],
       "title": "Passages Per Field"
      },
+     "quote_match": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote Match"
+     },
+     "read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read Together"
+     },
      "reading": {
       "anyOf": [
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -40342,6 +40672,17 @@
       ],
       "title": "Search"
      },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
+     },
      "send_below_score": {
       "anyOf": [
        {
@@ -40355,6 +40696,17 @@
       ],
       "title": "Send Below Score"
      },
+     "tagged_first": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tagged First"
+     },
      "verifier_model": {
       "anyOf": [
        {
@@ -40367,6 +40719,19 @@
        }
       ],
       "title": "Verifier Model"
+     },
+     "vision_model": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vision Model"
      }
     },
     "title": "ProjectSettings",
@@ -69059,6 +69424,18 @@
        }
       ]
      },
+     "does_not_count": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What is easily taken for this value and is not it.",
+      "title": "Does Not Count"
+     },
      "during_extraction": {
       "description": "The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
       "items": {
@@ -69112,6 +69489,20 @@
       "title": "Graph Keywords",
       "type": "array"
      },
+     "group": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+      "title": "Group"
+     },
      "high_risk": {
       "default": false,
       "title": "High Risk",
@@ -69133,6 +69524,18 @@
       "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
       "title": "Indicator Kind"
      },
+     "measured_against": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What a percentage, a change or a rate is measured against.",
+      "title": "Measured Against"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -69148,6 +69551,26 @@
       ],
       "description": "The object type (`type_id`) of the schema this field describes; it then has one value per object.",
       "title": "Object Type"
+     },
+     "part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With `whose` part: the business, country or site, in words.",
+      "title": "Part"
+     },
+     "part_words": {
+      "description": "With `whose` part: the words that name the part in a report.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Part Words",
+      "type": "array"
      },
      "planned_field_id": {
       "anyOf": [
@@ -69260,10 +69683,51 @@
       "description": "Canonical unit every value of this field is converted to, e.g. 'tCO2e', 'USD millions', '%'.",
       "title": "Unit"
      },
+     "unit_as_printed": {
+      "default": false,
+      "description": "The unit differs from company to company, so the value keeps the printed one.",
+      "title": "Unit As Printed",
+      "type": "boolean"
+     },
+     "value_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "actual",
+         "base_year",
+         "target",
+         "change"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which value a number is; everything planned is a target.",
+      "title": "Value Kind"
+     },
      "version": {
       "default": 1,
       "title": "Version",
       "type": "integer"
+     },
+     "whose": {
+      "anyOf": [
+       {
+        "enum": [
+         "company",
+         "part",
+         "either"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Whose value it is; unset on a field of an object type, where the object says it.",
+      "title": "Whose"
      },
      "xbrl_tags": {
       "description": "XBRL concepts, e.g. 'us-gaap:Revenues', tried in order before any model call.",
@@ -69364,6 +69828,35 @@
       ],
       "title": "Adjudicator Model"
      },
+     "checked_fields_per_call": {
+      "anyOf": [
+       {
+        "maximum": 40.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked Fields Per Call"
+     },
+     "checked_read_together": {
+      "anyOf": [
+       {
+        "enum": [
+         "groups",
+         "all",
+         "single"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked Read Together"
+     },
      "confidence_review_threshold": {
       "anyOf": [
        {
@@ -69436,7 +69929,8 @@
        {
         "enum": [
          "passages",
-         "pages"
+         "pages",
+         "checked"
         ],
         "type": "string"
        },
@@ -69607,6 +70101,17 @@
        }
       ],
       "title": "Rerank Model"
+     },
+     "second_model": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second Model"
      },
      "tree_summary_model": {
       "anyOf": [
@@ -79640,6 +80145,18 @@
        }
       ]
      },
+     "does_not_count": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What is easily taken for this value and is not it.",
+      "title": "Does Not Count"
+     },
      "during_extraction": {
       "description": "The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
       "items": {
@@ -79693,6 +80210,20 @@
       "title": "Graph Keywords",
       "type": "array"
      },
+     "group": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+      "title": "Group"
+     },
      "high_risk": {
       "default": false,
       "title": "High Risk",
@@ -79714,6 +80245,18 @@
       "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
       "title": "Indicator Kind"
      },
+     "measured_against": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What a percentage, a change or a rate is measured against.",
+      "title": "Measured Against"
+     },
      "name": {
       "title": "Name",
       "type": "string"
@@ -79729,6 +80272,26 @@
       ],
       "description": "The object type (`type_id`) of the schema this field describes; it then has one value per object.",
       "title": "Object Type"
+     },
+     "part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With `whose` part: the business, country or site, in words.",
+      "title": "Part"
+     },
+     "part_words": {
+      "description": "With `whose` part: the words that name the part in a report.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Part Words",
+      "type": "array"
      },
      "planned_field_id": {
       "anyOf": [
@@ -79845,10 +80408,51 @@
       "description": "Canonical unit every value of this field is converted to, e.g. 'tCO2e', 'USD millions', '%'.",
       "title": "Unit"
      },
+     "unit_as_printed": {
+      "default": false,
+      "description": "The unit differs from company to company, so the value keeps the printed one.",
+      "title": "Unit As Printed",
+      "type": "boolean"
+     },
+     "value_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "actual",
+         "base_year",
+         "target",
+         "change"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Which value a number is; everything planned is a target.",
+      "title": "Value Kind"
+     },
      "version": {
       "default": 1,
       "title": "Version",
       "type": "integer"
+     },
+     "whose": {
+      "anyOf": [
+       {
+        "enum": [
+         "company",
+         "part",
+         "either"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Whose value it is; unset on a field of an object type, where the object says it.",
+      "title": "Whose"
      },
      "xbrl_tags": {
       "description": "XBRL concepts, e.g. 'us-gaap:Revenues', tried in order before any model call.",
@@ -85174,6 +85778,58 @@
      "conditions"
     ],
     "title": "ThresholdRule",
+    "type": "object"
+   },
+   "TemplateEntry": {
+    "description": "One line of the template: an entry of a field, when it is needed, how it is filled, an example.",
+    "properties": {
+     "example": {
+      "title": "Example",
+      "type": "string"
+     },
+     "how": {
+      "title": "How",
+      "type": "string"
+     },
+     "keys": {
+      "description": "The keys of `FieldDefinition` that hold it.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "maximum": 3.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The level of a check rule; empty for the other entries.",
+      "title": "Level"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needed": {
+      "title": "Needed",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "keys",
+     "needed",
+     "how",
+     "example"
+    ],
+    "title": "TemplateEntry",
     "type": "object"
    },
    "SearchHit": {
@@ -117795,6 +118451,72 @@
     ]
    }
   },
+  "/api/extraction/ready-made/activity": {
+   "get": {
+    "description": "The values about one activity a new schema can start with, in the groups of Theme Lab.",
+    "operationId": "ready_made_values_api_extraction_ready_made_activity_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ReadyGroup"
+         },
+         "title": "Response Ready Made Values Api Extraction Ready Made Activity Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Ready Made Values",
+    "tags": [
+     "extraction"
+    ]
+   },
+   "post": {
+    "description": "A schema with one field per chosen value. It is not registered: the page saves it as v1.",
+    "operationId": "ready_made_schema_api_extraction_ready_made_activity_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActivitySchemaRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataPointSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ready Made Schema",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
   "/api/extraction/rules/formula/check": {
    "post": {
     "description": "The formula as a tree, a sentence and its results on the examples, or the one mistake to show.",
@@ -118538,6 +119260,32 @@
      }
     },
     "summary": "Mark Draft Saved",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-template": {
+   "get": {
+    "description": "The one template every schema is filled by, in the order of its entries.",
+    "operationId": "schema_template_api_extraction_schema_template_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TemplateEntry"
+         },
+         "title": "Response Schema Template Api Extraction Schema Template Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Schema Template",
     "tags": [
      "extraction"
     ]

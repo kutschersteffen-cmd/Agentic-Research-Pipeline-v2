@@ -19,17 +19,19 @@ _DOLLARS = set(_COUNTRY.values())
 _DOLLAR = (r"(?<![\w.])(?:(?P<land>U\.?\s?S\.?|United\s+States|Canadian|CDN\.?|Cdn\.?|Australian|New\s+Zealand|Hong\s+Kong|Singapore)\s*(?:[Dd]ollars?\b|\$)"
            r"|(?P<short>CA?|AU?|NZ|HK|S)\$|(?P<code>(?:US|CA|AU|NZ|HK|SG)D)\b)")
 _NAMED_DOLLAR = re.compile(_DOLLAR)
-_ANY = rf"(?:the\s+)?(?:{_DOLLAR}|(?P<other>euros?\b|pounds?\s+sterling\b|Swiss\s+francs?\b|(?:EUR|GBP|CHF|SEK|NOK|DKK|JPY|CNY|PLN|CZK|HUF)\b|[€£]))"
-_OTHER = {"pound": "GBP", "pounds": "GBP", "£": "GBP", "swiss": "CHF", "euro": "EUR", "euros": "EUR", "€": "EUR"}
+_ANY = rf"(?:the\s+)?(?:{_DOLLAR}|(?P<other>euros?\b|pounds?\s+sterling\b|Swiss\s+francs?\b|(?:EUR|GBP|CHF|SEK|NOK|DKK|JPY|CNY|PLN|CZK|HUF|INR)\b|Indian\s+rupees?\b|[€£₹]))"
+_OTHER = {"pound": "GBP", "pounds": "GBP", "£": "GBP", "swiss": "CHF", "euro": "EUR", "euros": "EUR", "€": "EUR", "indian": "INR", "₹": "INR"}
 _SCALED = r"(?:thousand|million|billion)s?"
 # Wordings that name the currency of the whole report.
 _STATEMENTS = [re.compile(p, re.IGNORECASE) for p in (
     rf"\b(?:statements?|amounts?|figures?)\b[^.;]{{0,60}}?\b(?:presented|reported|expressed|stated)\s+in\s+(?:{_SCALED}\s+of\s+)?{_ANY}",
     rf"\b(?:reporting|presentation)\s+currency\b[^.;]{{0,40}}?{_ANY}",
     rf"{_ANY}\s+is\s+[^.;]{{0,40}}?\b(?:reporting|presentation)\s+currency\b",
-    rf"(?:\$|\bdollars?\b)[^.;]{{0,60}}?\b(?:refers?\s+to|means?|denotes?|stands?\s+for)\s+{_ANY}",
     rf"\bcurrenc(?:y|ies)\s+other\s+than\s+{_ANY}",
 )]
+# What a bare "$" means: the reporting currency too, unless the report says it reports in one that is no dollar.
+_DOLLAR_MEANS = [re.compile(
+    rf"(?:\$|\bdollars?\b)[^.;]{{0,60}}?\b(?:refers?\s+to|means?|denotes?|stands?\s+for)\s+{_ANY}", re.IGNORECASE)]
 # Wordings that may stand over one table only: they count when the report names no other dollar.
 _HINTS = [re.compile(p, re.IGNORECASE) for p in (
     rf"\b(?:presented|reported|expressed|stated|shown)\s+in\s+(?:{_SCALED}\s+of\s+)?{_ANY}",
@@ -39,11 +41,12 @@ _HINTS = [re.compile(p, re.IGNORECASE) for p in (
     rf"\(\s*(?:in\s+)?{_ANY}\s*{_SCALED}\b",
 )]
 _OTHER_DOLLAR = re.compile(r"\$\s?Cdn\b|\bdollars?\s+(?:are|means?)\s+(?:Canadian|Australian)|\bcurrency\s+of\s+(?:Canada|Australia)\b", re.IGNORECASE)
+_INDIAN_SCALE = re.compile(r"\b(?:crore|lakh)s?\b", re.IGNORECASE)
 _FORM_10 = re.compile(r"\bform\s+10-[kq]", re.IGNORECASE)
 _COVER_CHARS = 5000
 _PRINTED = re.compile(r"\d[\d.,]*\d|\d")
-_SIGN = re.compile(r"((?:(?<![A-Za-z.])[A-Za-z.]{1,4})?[$€£¥])")
-_SIGN_BEFORE = re.compile(r"(?<![A-Za-z.])([A-Za-z.]{0,4}[$€£¥])\s*[(\-–−]?\s*$")
+_SIGN = re.compile(r"((?:(?<![A-Za-z.])[A-Za-z.]{1,4})?[$€£¥₹])")
+_SIGN_BEFORE = re.compile(r"(?<![A-Za-z.])([A-Za-z.]{0,4}[$€£¥₹])\s*[(\-–−]?\s*$")
 _CODE = re.compile(r"\b[A-Z]{3}\b|\beuros?\b")
 
 
@@ -64,6 +67,8 @@ def report_currency(text: str) -> str | None:
     another. A Form 10-K or 10-Q that names no other dollar is in US dollars: SEC rule S-X 3-20 has any other reporting
     currency disclosed prominently."""
     stated, hinted = _codes(_STATEMENTS, text), _codes(_HINTS, text)
+    if not stated or stated & _DOLLARS:
+        stated |= _codes(_DOLLAR_MEANS, text)
     if not stated and not hinted and _FORM_10.search(text, 0, _COVER_CHARS):
         hinted = {"USD"}
     if len(found := stated | hinted) != 1:
@@ -72,6 +77,12 @@ def report_currency(text: str) -> str | None:
     if not stated and found <= _DOLLARS and (others or _OTHER_DOLLAR.search(text)):
         return None
     return found.pop()
+
+
+@lru_cache(maxsize=32)
+def _in_rupees(text: str) -> bool:
+    """Whether a report says it reports in rupees; that it also shows single tables in dollars does not matter for crore and lakh."""
+    return "INR" in _codes(_STATEMENTS, text)
 
 
 def _sign_beside(number: str, text: str) -> str | None:
@@ -107,6 +118,8 @@ def printed_currency(
     number = _PRINTED.search(pv.raw_value_text or "")
     sign = "$" if re.search(r"\$|dollar", pv.unit_text or "", re.IGNORECASE) else next(
         (s for t in texts if number and (s := _sign_beside(number[0], t))), None)
+    if not sign and _INDIAN_SCALE.search(pv.unit_text or "") and any(_in_rupees(doc.full_text) for c in pv.citations if (doc := documents.get(c.doc_id))):
+        return "INR"  # "(I in crore)": the PDF lost the rupee sign
     if not sign and pv.unit_text:  # a unit without a currency, not a value whose unit was never read
         sign = _only_sign([
             p.text for id_, p in (passages or {}).items() for c in pv.citations if c.passage_id == id_ or (c.quote and c.quote in p.text)])

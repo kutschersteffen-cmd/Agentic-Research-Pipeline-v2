@@ -6,7 +6,6 @@ import { isNoteOnly, ruleIdOf } from "../../../lib/fieldRules";
 import { schemaPath } from "../../../lib/schemaAddress";
 import { Entry } from "./FieldDetails";
 import { ResultTable, type Cell, type ResultRow } from "./ResultTable";
-import { mayApplyDuring } from "./ruleForm";
 import { NOTE_ONLY, adviceFor, answerState, brokenCount, brokenText, outcomeState, readingText, searchedText, type Answer, type Answers, type Outcome } from "./testTexts";
 import type { Arrival } from "./useArrival";
 
@@ -45,12 +44,12 @@ function AnswerDetails({ schema, fieldId, answer, state }: { schema: DataPointSc
   );
 }
 
-function brokenAdvice(outcome: Outcome, canBeEarlier: boolean): string {
+function brokenAdvice(outcome: Outcome): string {
   if (outcome.answers.length > 0) return `Read the quote. If the answer is wrong, word the question more exactly.${outcome.values?.length ? " If a value is wrong, improve its extraction instructions." : ""}`;
-  return canBeEarlier ? "Improve the extraction instructions, or let the rule apply during extraction." : "Improve the extraction instructions.";
+  return "Improve the extraction instructions.";
 }
 
-function OutcomeDetails({ outcome, canBeEarlier, noteOnly, state }: { outcome: Outcome; canBeEarlier: boolean; noteOnly: boolean; state: Answers["state"] }) {
+function OutcomeDetails({ outcome, noteOnly, state }: { outcome: Outcome; noteOnly: boolean; state: Answers["state"] }) {
   const [text, tone] = outcomeState(outcome, state);
   return (
     <>
@@ -63,7 +62,7 @@ function OutcomeDetails({ outcome, canBeEarlier, noteOnly, state }: { outcome: O
       {outcome.outcome === "broken" && (
         <>
           <Entry label="What happens in a real run" wide>{noteOnly ? NOTE_ONLY : "The value is kept and marked. It waits in Review with this reason."}</Entry>
-          <Entry label="What you can do" wide>{brokenAdvice(outcome, canBeEarlier)}</Entry>
+          <Entry label="What you can do" wide>{brokenAdvice(outcome)}</Entry>
         </>
       )}
       {outcome.outcome === "kept" && outcome.read_twice && <Entry label="If the second reading breaks it too" wide>The value is kept, marked and sent to Review.</Entry>}
@@ -79,7 +78,7 @@ export function TestResults({ schema, answers, mayEdit, children }: { schema: Da
   const { state, companies, fields, rules } = answers;
 
   const rows: ResultRow[] = showsRules
-    ? rules.map((r) => ({ key: ruleIdOf(r), name: r.sentence, applies: r.applies === "during" ? "During" : "After", cells: r.outcomes.map((o) => outcomeState(o, state)) }))
+    ? rules.map((r) => ({ key: ruleIdOf(r), name: r.sentence, cells: r.outcomes.map((o) => outcomeState(o, state)) }))
     : fields.map((f) => ({ key: f.field_id, name: f.name, cells: f.answers.map((a) => answerState(a, state)) }));
   const chosen = picked ?? firstCell(rows);
   const rule = showsRules ? rules[chosen.row] : undefined;
@@ -111,7 +110,7 @@ export function TestResults({ schema, answers, mayEdit, children }: { schema: Da
             <p className="swb-line">{companies[chosen.column].name}</p>
             <dl className="swb-details">
               {rule
-                ? <OutcomeDetails outcome={rule.outcomes[chosen.column]} canBeEarlier={rule.applies === "after" && mayApplyDuring(rule, schema.fields)} noteOnly={isNoteOnly(rule, schema.fields)} state={state} />
+                ? <OutcomeDetails outcome={rule.outcomes[chosen.column]} noteOnly={isNoteOnly(rule, schema.fields)} state={state} />
                 : <AnswerDetails schema={schema} fieldId={fields[chosen.row].field_id} answer={fields[chosen.row].answers[chosen.column]} state={state} />}
             </dl>
           </>
