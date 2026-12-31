@@ -53722,6 +53722,10 @@
       "$ref": "#/components/schemas/AppSettings",
       "description": "What a run uses for each key the profile leaves empty."
      },
+     "base": {
+      "$ref": "#/components/schemas/ProfileSettings",
+      "description": "The profile as the theme reads it, without the differences."
+     },
      "label": {
       "title": "Label",
       "type": "string"
@@ -53779,6 +53783,7 @@
      "profile",
      "overrides",
      "settings",
+     "base",
      "label",
      "app",
      "last_run"

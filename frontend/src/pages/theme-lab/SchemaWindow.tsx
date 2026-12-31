@@ -10,8 +10,8 @@ const HANDED_OVER = [
 
 /** The window of the schema on the Theme Machine. Before the theme is approved it says what the schema will get for each activity, a preview with
  * no switch and no foot; after it, the values ARP asks for, chosen here and approved by an approver. */
-export function SchemaWindow({ theme, onClose, onApproved }: { theme: ThemeState; onClose: () => void; onApproved: (said: string) => void }) {
-  if (theme.status === "approved") return <DraftWindow theme={theme} onClose={onClose} onApproved={onApproved} />;
+export function SchemaWindow({ theme, onClose, onApproved, onProfile }: { theme: ThemeState; onClose: () => void; onApproved: (said: string) => void; onProfile?: () => void }) {
+  if (theme.status === "approved") return <DraftWindow theme={theme} onClose={onClose} onApproved={onApproved} onProfile={onProfile} />;
   return (
     <Modal title="Schema" onClose={onClose}>
       <div className="tb-table-wrap">

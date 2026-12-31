@@ -1,0 +1,9 @@
+/* The window of the Extraction Profile of a theme: the frame of the Draft Schema window, the form of Argus. Colours only through --arp-* tokens. */
+.pw { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 640px; }
+.pw-line { margin: 0; }
+.pw-changed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: var(--arp-hover); }
+.pw-changed p { margin: 0; }
+.flow-set-mark { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid var(--arp-line); border-radius: 999px; color: var(--arp-ink2); font-size: 12px; white-space: nowrap; }
+.flow-set-note { margin: -4px 0 0; font-size: 12px; }
+.pw-status { flex: 1 1 auto; margin: 0; min-width: 0; color: var(--arp-ink2); }
+.pw-status[data-tone="bad"] { color: var(--arp-ink); }

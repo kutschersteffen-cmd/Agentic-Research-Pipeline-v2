@@ -37,7 +37,7 @@ function marksOf(change: Change): Record<string, boolean> {
 }
 
 /** The window "Draft Schema" / "Schema, version N": which values ARP asks for, for all activities and for each one; changed at once, approved by an approver. */
-export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState; onClose: () => void; onApproved: (said: string) => void }) {
+export function DraftWindow({ theme, onClose, onApproved, onProfile }: { theme: ThemeState; onClose: () => void; onApproved: (said: string) => void; onProfile?: () => void }) {
   const ref = refOf(theme);
   const qc = useQueryClient();
   const me = useMe();
@@ -141,7 +141,8 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
           <p className="muted">{count(done.activities, "activity", "activities")}, {count(done.values, "value", "values")}.</p>
           <div className="sw-done-actions">
             <button type="button" className="secondary" onClick={onClose}>Close</button>
-            <a className="button-link" href={companiesHref(ref)}>Next: Companies</a>
+            {onProfile && <button type="button" onClick={onProfile}>Next: Extraction Profile</button>}
+            <a className={onProfile ? "button-link secondary" : "button-link"} href={companiesHref(ref)}>Next: Companies</a>
           </div>
         </div>
       )}

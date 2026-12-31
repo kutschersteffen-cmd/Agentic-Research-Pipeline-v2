@@ -35939,6 +35939,8 @@ export interface components {
         ExtractionProfileView: {
             /** @description What a run uses for each key the profile leaves empty. */
             app: components["schemas"]["AppSettings"];
+            /** @description The profile as the theme reads it, without the differences. */
+            base: components["schemas"]["ProfileSettings"];
             /** Label */
             label: string;
             /**

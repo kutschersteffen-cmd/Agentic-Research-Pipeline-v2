@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
 import { NO_OVERRIDES, OCR, ON_OFF, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
@@ -6,6 +6,7 @@ import { useAppSettings } from "../../lib/appSettings";
 import { useConfirm } from "../../lib/useConfirm";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
 import { WorkButton } from "../WorkButton";
+import { MarkedRows } from "./markedRows";
 import { Icon } from "../Icon";
 import { Suggest } from "../ui/Combobox";
 
@@ -49,9 +50,10 @@ function OnOff({ id, value, appSetting, app, busy, onChange }: { id: string; val
 const withCurrent = (list: number[], now: number | null | undefined) => (now == null || list.includes(now) ? list : [...list, now].sort((a, b) => a - b));
 
 function Row({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  const marked = useContext(MarkedRows);
   return (
-    <div className="flow-set-row">
-      <label htmlFor={id}>{label}</label>
+    <div className="flow-set-row" data-marked={marked.ids.has(id) || undefined}>
+      <label htmlFor={id}>{label}{marked.ids.has(id) && <span className="flow-set-mark">{marked.text}</span>}</label>
       {children}
     </div>
   );
@@ -71,9 +73,9 @@ function ModelInput({ id, label, value, app, disabled, onSave }: { id: string; l
 
 /** Every setting of an extraction profile that is not its name: what is read, how and what is checked. `now` is what counts, `own` says
  * whether the chosen template sets a key itself (then "Default" is no choice), `speed` stands with the extraction settings. */
-export function ProfileFields({ now, own, modes, busy, change, speed }: {
+export function ProfileFields({ now, own, modes, busy, change, speed, costNote }: {
   now: ArgusProfileSettings; own: (key: keyof ArgusProfileSettings) => boolean; modes: Record<string, StepSettings> | null; busy: boolean;
-  change: (patch: Partial<ArgusProfileSettings>) => void; speed?: ReactNode;
+  change: (patch: Partial<ArgusProfileSettings>) => void; speed?: ReactNode; costNote?: string;
 }) {
   const appSettings = useAppSettings(now);
   const number = (v: string) => (v === "" ? null : Number(v));
@@ -92,6 +94,7 @@ export function ProfileFields({ now, own, modes, busy, change, speed }: {
           {withCurrent(COSTS, now.cost_limit_usd).map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
       </Row>
+      {costNote && <p className="muted flow-set-note">{costNote}</p>}
 
       <h3>Documents</h3>
       <Row id="fs-parser" label="PDF reader">
@@ -196,7 +199,11 @@ export function ProfileFields({ now, own, modes, busy, change, speed }: {
 
 /** Keeps the settings as they stand under a name, makes the chosen template the default or deletes it. The name is asked in place of
  * the buttons, so nothing moves. `onChanged` gets the template the extraction uses from now on: null is the default one, nothing keeps it. */
-function TemplateActions({ picked, taken, settings, busy, onChanged }: { picked: ArgusProfile; taken: string[]; settings: ArgusProfileSettings; busy: boolean; onChanged: (use?: string | null) => Promise<void> }) {
+export function TemplateActions({ picked, taken, settings, busy, onChanged, saveOnly, replaceNote = "A template has this name. Replace changes it for everyone." }: {
+  picked: ArgusProfile; taken: string[]; settings: ArgusProfileSettings; busy: boolean; onChanged: (use?: string | null) => Promise<void>;
+  /** Without "Make default" and "Delete", which a theme leaves to Argus. */
+  saveOnly?: boolean; replaceNote?: string;
+}) {
   const [canEdit, setCanEdit] = useState(false);
   const [name, setName] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -233,15 +240,15 @@ function TemplateActions({ picked, taken, settings, busy, onChanged }: { picked:
       {name === null ? (
         <>
           <button type="button" className="secondary" disabled={off} onClick={() => setName("")}><Icon name="Save" />Save as template</button>
-          <WorkButton className="secondary" disabled={off || picked.default} onClick={() => run(() => api.makeArgusProfileDefault(picked.name))}>Make default</WorkButton>
-          <button type="button" className="secondary" disabled={off || picked.default} aria-busy={working} title={picked.default ? "Make another template the default first." : undefined} onClick={remove}><Icon name="Remove" />Delete</button>
+          {!saveOnly && <WorkButton className="secondary" disabled={off || picked.default} onClick={() => run(() => api.makeArgusProfileDefault(picked.name))}>Make default</WorkButton>}
+          {!saveOnly && <button type="button" className="secondary" disabled={off || picked.default} aria-busy={working} title={picked.default ? "Make another template the default first." : undefined} onClick={remove}><Icon name="Remove" />Delete</button>}
         </>
       ) : (
         <form aria-label="Save as template" onSubmit={save} onKeyDown={(e) => e.key === "Escape" && setName(null)}>
           <input aria-label="Name of the template" autoFocus required maxLength={60} placeholder="Name of the template" value={name} onChange={(e) => setName(e.target.value)} />
           <button type="submit" disabled={off || !clean} aria-busy={working}>{taken.includes(clean) ? "Replace" : "Save"}</button>
           <button type="button" className="secondary" onClick={() => setName(null)}>Cancel</button>
-          {taken.includes(clean) && <span className="muted" role="status">A template has this name. Replace changes it for everyone.</span>}
+          {taken.includes(clean) && <span className="muted" role="status">{replaceNote}</span>}
         </form>
       )}
       {error && <span className="error-text" role="alert">{error}</span>}

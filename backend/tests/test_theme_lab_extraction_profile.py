@@ -32,6 +32,7 @@ def test_a_theme_with_no_choice_reads_with_the_default_profile(six):  # AC-1
     shown = profile(six)
     assert (shown["profile"], shown["label"], shown["overrides"], shown["missing_profile"], shown["problem"], shown["last_run"]) == ("Standard", "Standard", {}, None, None, None)
     assert shown["settings"]["batch_size"] == 8 and shown["app"]["model"]  # a profile that reads one value per call reads eight in a theme
+    assert shown["base"] == shown["settings"]  # the page counts a difference from this, not from the profile of Argus
 
 
 def test_a_choice_counts_for_every_user_and_does_not_change_the_profile(six):  # AC-2
@@ -40,6 +41,7 @@ def test_a_choice_counts_for_every_user_and_does_not_change_the_profile(six):  #
     six.user = Principal(user_id="vic", name="Vic", role="analyst")
     shown = profile(six)
     assert (shown["label"], shown["settings"]["send_below_score"], shown["settings"]["mode"]) == ("Quick (changed)", 0.9, "cheap")
+    assert shown["base"]["send_below_score"] == standard_settings().send_below_score
     assert ProfileStore(six.dsn).get("Quick").settings.send_below_score == standard_settings().send_below_score
     six.user = ANA
 
