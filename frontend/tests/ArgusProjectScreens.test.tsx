@@ -183,6 +183,21 @@ describe("Add companies", () => {
     expect(window.location.hash).toBe("#/argus/projects/esg/setup");
   });
 
+  // Spec ten-small-ux-findings, slice 3 (AC-74, AC-75)
+  it("has no button with a zero: it reads Add companies, off, while the count is not there and for a list without a company", async () => {
+    const source = { kind: "list", id: "portfolio:P", label: "Fund P", company_ids: [], ratings: [] };
+    open("setup/companies", { current: project({ setup: { ...SETUP, sources: [source] } }), answers: {
+      "GET /api/argus/company-lists": [{ id: "portfolio:P", name: "Fund P", companies: 2, kind: "portfolio" }, { id: "portfolio:E", name: "Empty fund", companies: 0, kind: "portfolio" }],
+      [`POST ${P}/setup/preview`]: { companies: 0, duplicates: 0, without_report: 0, sources: [] },
+    } });
+    expect(((await screen.findByRole("button", { name: "Add companies" })) as HTMLButtonElement).disabled).toBe(true); // the count is not there yet
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Fund P" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Empty fund" }));
+    await waitFor(() => expect(screen.getByText(/0 without a report/)).toBeTruthy());
+    expect(button("Add companies").disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Add 0/ })).toBeNull();
+  });
+
   it("says that nothing matches only once the search has answered", () => {
     const list = (searching: boolean) => <SearchList label="Companies" items={[]} text={String} onSearch={() => {}} searching={searching}>{() => null}</SearchList>;
     const { rerender } = render(list(true));

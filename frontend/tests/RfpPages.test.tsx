@@ -50,6 +50,7 @@ it("uploads a questionnaire from the list and opens it; a refused one keeps the 
   const pickFile = () => fireEvent.change(screen.getByLabelText("Investor's questionnaire"), { target: { files: [file] } });
   pickFile();
   fireEvent.click(button("Cancel"));
+  expect(button("Upload a questionnaire").classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32
   expect(button("Upload a questionnaire")).toBeTruthy();
   pickFile();
   expect(screen.getByText("nordic.xlsx")).toBeTruthy();

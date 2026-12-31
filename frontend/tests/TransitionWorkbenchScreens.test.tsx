@@ -281,7 +281,11 @@ describe("Policies & Pathways, now the change pages of Transition Barriers", () 
     renderAt("/transition/pathways/cell/PWR-T1/European%20Union");
     await screen.findByText("Analyst assessment");
     fireEvent.change(screen.getByLabelText("Search authoritative sources"), { target: { value: "LCOE" } });
-    fireEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "Search" })); // the rail has a Search button too
+    const search = within(screen.getByRole("main")).getByRole("button", { name: "Search" }); // the rail has a Search button too
+    expect(search.classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32: Save as proposal is the blue one
+    expect(screen.getByRole("button", { name: "Draft with Barrier Research Agent" }).classList.contains("secondary")).toBe(true);
+    expect(screen.getByRole("button", { name: "Save as proposal" }).classList.contains("secondary")).toBe(false);
+    fireEvent.click(search);
     expect(await screen.findByText("IEA WEI")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Approve" })[0]);
     expect(await screen.findByRole("button", { name: "Approved" })).toBeTruthy();

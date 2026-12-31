@@ -482,6 +482,17 @@ describe("Theme Machine, the ways into a graph", () => {
     expect((await screen.findByRole("link", { name: "Version 2" })).getAttribute("href")).toBe("#/rdLab/machine/t1/2");
     expect(screen.queryByRole("link", { name: "Start version 2" })).toBeNull();
   });
+  // Spec ten-small-ux-findings, slice 3 (AC-42, AC-43)
+  it("says a graph is fixed only for an approved theme that has one", async () => {
+    answers[`GET ${T}`] = approved();
+    open("#/rdLab/machine/t1/1");
+    expect(await screen.findByText("This theme is approved, so its graph is fixed. To change it, start version 2. Version 1 and its results stay as they are.")).toBeTruthy();
+    cleanup();
+    answers["GET /api/theme-graph/t1/1"] = { nodes: [], edges: [], entries: [] };
+    open("#/rdLab/machine/t1/1");
+    expect(await screen.findByText("This theme is approved. To change it, start version 2. Version 1 and its results stay as they are.")).toBeTruthy();
+    expect(screen.queryByText(/graph is fixed/)).toBeNull();
+  });
   it("says that the graph is ready", async () => {
     answers[`GET ${T}`] = theme({ boxes: 11, boxes_open: 10 });
     open("#/rdLab/machine/t1/1");
@@ -741,7 +752,9 @@ describe("Companies and Search & Results", () => {
     answers[`GET ${T}/companies`] = list({ scope: { ...CHOSEN, source_id: null }, rows: [], total: 0 });
     open("#/rdLab/search/t1/1/search");
     expect(isOff(await button("Start run"))).toBe(true);
-    expect((await screen.findByRole("link", { name: "Go to Companies" })).getAttribute("href")).toBe("#/rdLab/companies/t1/1");
+    const toCompanies = await screen.findByRole("link", { name: "Go to Companies" });
+    expect(toCompanies.getAttribute("href")).toBe("#/rdLab/companies/t1/1");
+    expect(toCompanies.classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32: only Start run is blue
     cleanup();
     answers[`GET ${T}/companies`] = list({ scope: CHOSEN });
     answers[`POST ${T}/run`] = () => (answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }]));
@@ -841,6 +854,7 @@ describe("Companies and Search & Results", () => {
     answers[`POST ${T}/companies/c1/assignment`] = finished(); answers[`POST ${T}/companies/c3/assignment`] = finished();
     open("#/rdLab/search/t1/1/run");
     expect(isOff(await button("Next: Result"))).toBe(true);
+    expect(screen.getByRole("button", { name: "Decide" }).classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32: Next: Result is the blue one
     expect(screen.getByText(/3 of 4 companies are done\..*1 company was not read because no report was found/)).toBeTruthy();
     await press("Decide Company 1");
     expect(await screen.findByText(/We make stacks/)).toBeTruthy();
