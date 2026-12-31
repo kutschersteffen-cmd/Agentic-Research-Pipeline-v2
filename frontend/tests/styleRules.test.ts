@@ -38,3 +38,9 @@ test("sl_ac12_no_mono_column_head", () => {
   const found = RULES.filter(({ selector, body }) => /\bth\b|\bthead\b/.test(named(selector)) && /font[^;]*--font-mono/.test(body));
   assert.deepEqual(found.map((r) => `${r.file}: ${r.selector}`), []);
 });
+
+// A flex box drops the white space between its children, so the Argus results read "1,596 EUR m2024in review".
+test("run_cell_keeps_value_and_status_apart", () => {
+  const cells = RULES.filter(({ file, selector }) => file.endsWith("targets.css") && /\.run-cell\b/.test(selector));
+  assert.ok(cells.some(({ body }) => /display: inline-flex/.test(body)) && cells.some(({ body }) => /\bgap: 0\.3em/.test(body)));
+});
