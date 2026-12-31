@@ -12,6 +12,7 @@ from arp.config import REPO_ROOT, get_settings
 from arp.domains.data_hub.public import refuse_after_release
 from arp.domains.stewardiq.monthly_run import run_month
 from arp.llm.factory import build_llm_client
+from arp.platform.hooks import get_schema
 from arp.portfolio.constituent_import import NOTIONAL_EUR, import_holdings_files
 from arp.portfolio.mock_data import generate_demo_dataset
 from arp.portfolio.news.classifier import classify_article
@@ -67,7 +68,7 @@ def portfolio_classify_news() -> None:
     async def _run() -> int:
         created = 0
         for item in pending:
-            flag, _usage = await classify_article(item, llm)
+            flag, _usage = await classify_article(item, llm, get_schema("news_controversy"))
             if flag is not None:
                 store.append_flag(flag)
                 created += 1

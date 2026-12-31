@@ -1,5 +1,6 @@
 from arp.discovery.site_finder import SearchResult
 from arp.research.rd_exposure.news_scoring import _AssessmentList, _ResultAssessment, score_news_mentions
+from arp.schemas.news_schemas import build_relevance_schema
 from arp.schemas.thematic import ActivityDefinition
 
 
@@ -11,7 +12,7 @@ def _activity() -> ActivityDefinition:
 
 async def test_score_news_mentions_empty_results_no_llm_call(fake_llm):
     llm = fake_llm({})
-    score, relevant, usage = await score_news_mentions("Acme Motors", _activity(), [], llm)
+    score, relevant, usage = await score_news_mentions("Acme Motors", _activity(), [], llm, build_relevance_schema())
     assert score == 0.0
     assert relevant == []
     assert usage.input_tokens == 0
@@ -33,7 +34,7 @@ async def test_score_news_mentions_fraction_relevant(fake_llm):
     )
     llm = fake_llm({_AssessmentList.__name__: [draft]})
 
-    score, relevant, usage = await score_news_mentions("Acme Motors", _activity(), results, llm)
+    score, relevant, usage = await score_news_mentions("Acme Motors", _activity(), results, llm, build_relevance_schema())
     assert score == 2 / 3
     assert [r.url for r in relevant] == ["https://example.com/1", "https://example.com/3"]
     assert usage.input_tokens > 0
@@ -44,7 +45,7 @@ async def test_score_news_mentions_all_irrelevant(fake_llm):
     draft = _AssessmentList(assessments=[_ResultAssessment(result_index=0, relevant=False)])
     llm = fake_llm({_AssessmentList.__name__: [draft]})
 
-    score, relevant, _usage = await score_news_mentions("Acme Motors", _activity(), results, llm)
+    score, relevant, _usage = await score_news_mentions("Acme Motors", _activity(), results, llm, build_relevance_schema())
     assert score == 0.0
     assert relevant == []
 
@@ -54,6 +55,6 @@ async def test_score_news_mentions_out_of_range_index_ignored(fake_llm):
     draft = _AssessmentList(assessments=[_ResultAssessment(result_index=99, relevant=True)])
     llm = fake_llm({_AssessmentList.__name__: [draft]})
 
-    score, relevant, _usage = await score_news_mentions("Acme Motors", _activity(), results, llm)
+    score, relevant, _usage = await score_news_mentions("Acme Motors", _activity(), results, llm, build_relevance_schema())
     assert score == 0.0
     assert relevant == []

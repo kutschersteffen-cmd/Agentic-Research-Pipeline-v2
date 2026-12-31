@@ -10,6 +10,9 @@ import json
 import sqlalchemy as sa
 from sqlalchemy.sql.elements import TextClause
 
+from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldDataType, FieldDefinition
+from arp.schemas.template_fill import NOTE
+
 CAPEX_SCHEMA_ID = "sch_transition_capex_v1"
 CAPEX_FIELDS = (
     ("tp_aligned_capex_eur", "Aligned CapEx (EUR)",
@@ -25,6 +28,28 @@ IS_RESTRICTED_STATEMENTS = (
     "ALTER TABLE companies ALTER COLUMN is_restricted SET DEFAULT false",
     "ALTER TABLE companies ALTER COLUMN is_restricted SET NOT NULL",
 )
+
+
+_CAPEX_KEYS = {
+    "tp_aligned_capex_eur": {
+        "seed_keywords": ["aligned capex", "taxonomy-aligned capex", "transition plan capex", "capital expenditure plan"],
+        "does_not_count": "Capex that is only eligible, not aligned. A planned amount for a later year. A group total that includes other companies."},
+    "tp_total_capex_eur": {
+        "seed_keywords": ["total capex", "capital expenditure", "capex", "additions to property, plant and equipment"],
+        "does_not_count": "The aligned part alone. A planned amount for a later year. Depreciation or an acquisition price."}}
+
+
+def build_capex_schema() -> DataPointSchema:
+    """The seeded schema with the template keys, as version 2 (the seed stays version 1; a released field may not change under its number)."""
+    fields = [
+        FieldDefinition(
+            field_id=fid, name=name, description=text, data_type=FieldDataType.CURRENCY_AMOUNT, unit="EUR",
+            extraction_instructions="Report the amount in EUR for the fiscal year under its period_end.", version=2,
+            check_config=CheckConfig(non_negative=True), whose="company", value_kind="actual", **_CAPEX_KEYS[fid])
+        for fid, name, text in CAPEX_FIELDS]
+    return DataPointSchema(
+        schema_id=CAPEX_SCHEMA_ID, name="Transition CapEx (EUR)",
+        description=f"Aligned and total CapEx in EUR, the inputs of the aligned_capex_share metric. {NOTE}", fields=fields)
 
 
 def _field_body(field_id: str, name: str, description: str) -> dict:

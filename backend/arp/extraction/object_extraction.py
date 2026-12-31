@@ -18,6 +18,7 @@ from arp.extraction.object_reading import (
     ObjectSecondReading,
     Reading,
     object_evidence,
+    read_again_if_empty,
     read_objects,
 )
 from arp.extraction.object_rows import RowContext, compared, not_found_row, rows_of
@@ -66,6 +67,8 @@ async def extract_object_type(run: ObjectRun, object_type: ObjectType, fields: l
     async with run_trace.field_scope([f.field_id for f in fields], sent=evidence):
         async with run.limit:
             first = await read_objects(question, evidence, run.llm)
+            if run.settings.evidence_reading == "checked":
+                first = await read_again_if_empty(question, evidence, run.llm, first)
         second = Reading([], [])
         if first.answered and run.second_reader:
             async with run.limit:
