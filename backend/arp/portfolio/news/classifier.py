@@ -4,21 +4,20 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from arp.domains.argus.public import question_lines
 from arp.grounding import is_grounded
 from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.portfolio import NewsItem, NewsRiskFlag
 
 _SYSTEM_PROMPT = """\
-You screen a news article about a specific company for climate/ESG \
-controversy relevance to an investment portfolio -- things like oil \
-spills, greenwashing findings, major regulatory action on emissions, \
-climate litigation, and supply-chain sourcing controversies. Ignore \
-routine business news with no climate/ESG angle.
+You screen a news article about a specific company for climate/ESG controversy relevance to an investment portfolio.
 
-If relevant, `quote` MUST be a verbatim excerpt copied exactly from the \
-supplied headline or excerpt text -- never a paraphrase or summary. If \
-nothing in the article is climate/ESG-controversy relevant, set \
-relevant=false and leave the other fields at their defaults."""
+What the answers mean (from the schema; give each under its name without the `nc_` prefix):
+{fields}
+
+If relevant, `quote` MUST be a verbatim excerpt copied exactly from the supplied headline or excerpt text -- never a paraphrase or summary. \
+If nothing in the article is climate/ESG-controversy relevant, set relevant=false and leave the other fields at their defaults."""
 
 
 class _ClassificationOutput(BaseModel):
@@ -30,7 +29,7 @@ class _ClassificationOutput(BaseModel):
 
 
 async def classify_article(
-    article: NewsItem, llm: LLMClient, *, fuzzy_threshold: float = 0.92
+    article: NewsItem, llm: LLMClient, schema: DataPointSchema, *, fuzzy_threshold: float = 0.92
 ) -> tuple[NewsRiskFlag | None, LLMUsage]:
     """Classifies one news article for a climate/controversy risk flag.
 
@@ -45,7 +44,7 @@ async def classify_article(
         raise ValueError("classify_article requires an article already resolved to a company_id")
 
     prompt = f"Headline: {article.headline}\n\nExcerpt: {article.excerpt}\n\nClassify this article for climate/ESG controversy relevance."
-    result, usage = await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=_ClassificationOutput)
+    result, usage = await llm.complete_structured(system=_SYSTEM_PROMPT.format(fields=question_lines(schema)), prompt=prompt, output_model=_ClassificationOutput)
 
     if not result.relevant:
         return None, usage

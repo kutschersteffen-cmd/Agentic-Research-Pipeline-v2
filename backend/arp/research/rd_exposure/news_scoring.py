@@ -3,21 +3,16 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from arp.discovery.site_finder import SearchResult
+from arp.domains.argus.public import question_lines
 from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.thematic import ActivityDefinition
 
 _SYSTEM_PROMPT = """\
-You assess whether a search result indicates genuine recent momentum -- a \
-product launch, partnership, investment, capacity expansion, or executive \
-commentary -- specifically tying a company to a specific thematic \
-business activity.
+You assess search results about a company and one thematic business activity.
 
-Judge only from the title/snippet given. Do not mark a result relevant just \
-because the company name and activity keywords both appear -- they may be \
-coincidental (e.g. an unrelated announcement on the same page, a \
-directory listing, a stock-price page with no substantive content). Be \
-conservative: a result you're unsure about should be marked not relevant \
-rather than guessed as relevant."""
+What the answers mean (from the schema; `nr_relevant` goes into `relevant`, `nr_rationale` into `rationale`):
+{fields}"""
 
 
 class _ResultAssessment(BaseModel):
@@ -31,7 +26,7 @@ class _AssessmentList(BaseModel):
 
 
 async def score_news_mentions(
-    company_name: str, activity: ActivityDefinition, results: list[SearchResult], llm: LLMClient
+    company_name: str, activity: ActivityDefinition, results: list[SearchResult], llm: LLMClient, schema: DataPointSchema
 ) -> tuple[float, list[SearchResult], LLMUsage]:
     """Classifies each search result for genuine relevance to `activity`,
     returning the fraction judged relevant as a 0-1 mention-intensity
@@ -49,7 +44,7 @@ async def score_news_mentions(
         f"Activity: {activity.name} ({activity.in_scope_description})\n\n"
         f"Search results:\n{listing}"
     )
-    draft, usage = await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=_AssessmentList)
+    draft, usage = await llm.complete_structured(system=_SYSTEM_PROMPT.format(fields=question_lines(schema, ["nr_relevant", "nr_rationale"])), prompt=prompt, output_model=_AssessmentList)
 
     relevant_indices = sorted({a.result_index for a in draft.assessments if a.relevant and 0 <= a.result_index < len(results)})
     relevant_results = [results[i] for i in relevant_indices]

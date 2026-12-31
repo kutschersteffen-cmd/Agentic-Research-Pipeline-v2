@@ -106,13 +106,15 @@ def run_rule(conn: Connection, rule: Rule, examples: int = 5, accepted: tuple[st
 
 def check_ontology(dsn: str, *, examples: int = 5, accepted: dict[str, tuple[str, ...]] | None = None,
                    on_rule: Callable[[int], None] | None = None) -> list[RuleResult]:
-    """Every rule in order, in one read-only transaction. `accepted`: the keys of a rule (by rule id) that are not counted.
-    `on_rule(n)` is called before the n-th rule (1 to 6)."""
+    """Every rule in order, each in its own read-only transaction. `accepted`: the keys of a rule (by rule id) that are not counted.
+    `on_rule(n)` is called before the n-th rule (1 to 6), while no transaction is open: what it
+    writes could otherwise wait for ever behind a migration that waits for the locks of this check."""
     results = []
     with get_engine(dsn).connect() as conn:
-        conn.execute(text("set transaction read only"))
         for number, rule in enumerate(RULES, 1):
             if on_rule:
                 on_rule(number)
-            results.append(run_rule(conn, rule, examples, (accepted or {}).get(rule.id, ())))
+            with conn.begin():
+                conn.execute(text("set transaction read only"))
+                results.append(run_rule(conn, rule, examples, (accepted or {}).get(rule.id, ())))
     return results

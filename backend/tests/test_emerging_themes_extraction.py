@@ -1,5 +1,6 @@
 from arp.emerging_themes.extraction import _TagDraft, _TagDraftList, tag_mention
 from arp.schemas.emerging_themes import ContradictionType, MaterialityCategory, MentionSourceType, RawMention
+from arp.schemas.news_schemas import build_topic_tags_schema
 
 
 def _mention() -> RawMention:
@@ -24,7 +25,7 @@ async def test_grounded_quote_produces_tag(fake_llm):
     )
     llm = fake_llm({"_TagDraftList": [draft]})
 
-    tags, _usage = await tag_mention(_mention(), llm)
+    tags, _usage = await tag_mention(_mention(), llm, build_topic_tags_schema())
 
     assert len(tags) == 1
     assert tags[0].grounded is True
@@ -43,7 +44,7 @@ async def test_ungrounded_quote_is_dropped_not_just_unmarked(fake_llm):
     )
     llm = fake_llm({"_TagDraftList": [draft]})
 
-    tags, _usage = await tag_mention(_mention(), llm)
+    tags, _usage = await tag_mention(_mention(), llm, build_topic_tags_schema())
 
     assert tags == []
 
@@ -63,7 +64,7 @@ async def test_materiality_and_contradiction_classifications_pass_through(fake_l
     )
     llm = fake_llm({"_TagDraftList": [draft]})
 
-    tags, _usage = await tag_mention(_mention(), llm)
+    tags, _usage = await tag_mention(_mention(), llm, build_topic_tags_schema())
 
     assert len(tags) == 1
     assert tags[0].materiality_category == MaterialityCategory.REVENUE
@@ -83,7 +84,7 @@ async def test_materiality_and_contradiction_default_to_none(fake_llm):
     )
     llm = fake_llm({"_TagDraftList": [draft]})
 
-    tags, _usage = await tag_mention(_mention(), llm)
+    tags, _usage = await tag_mention(_mention(), llm, build_topic_tags_schema())
 
     assert tags[0].materiality_category == MaterialityCategory.NONE
     assert tags[0].contradiction_type == ContradictionType.NONE
@@ -93,7 +94,7 @@ async def test_empty_mention_text_skips_llm_call(fake_llm):
     mention = _mention().model_copy(update={"text": "  ", "title": ""})
     llm = fake_llm({})
 
-    tags, _usage = await tag_mention(mention, llm)
+    tags, _usage = await tag_mention(mention, llm, build_topic_tags_schema())
 
     assert tags == []
     assert llm.calls == []  # confirms the LLM was never actually called for empty text
