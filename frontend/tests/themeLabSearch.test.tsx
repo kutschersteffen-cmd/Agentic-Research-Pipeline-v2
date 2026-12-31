@@ -510,4 +510,29 @@ describe("what a click saves", () => {
     open();
     expect(await screen.findByText(/Last run: the model read 2 reports\./)).toBeTruthy();
   });
+  it("shows the Extraction Profile under the values of the schema and changes it in the window over the page (AC-21)", async () => {
+    chosen();
+    const view = (profile: string) => ({
+      profile, overrides: {}, label: profile, last_run: null, missing_profile: null, problem: null, app: {},
+      settings: { mode: profile === "Quick" ? "cheap" : "normal", batch_size: 8, send_below_score: 0.6, passages_per_field: 12, cost_limit_usd: 25, ocr: "auto" },
+    });
+    let now = view("Standard");
+    answers[`GET ${T}/values`] = { state: "not_started", schema_version: 1, fields: [], rows: [], missing: 0, reason: null, done: null, total: null, cost_usd: null, cost_limit_usd: null, profiles: [], profile_changed: false, old_rows: 0 };
+    answers[`GET ${T}/extraction-profile`] = () => ({ ...now, base: now.settings });
+    answers[`PUT ${T}/extraction-profile`] = (body: { profile: string }) => { now = view(body.profile); return { ...now, base: now.settings }; };
+    answers["GET /api/argus/profiles"] = { profiles: [{ name: "Standard", default: true, settings: now.settings }, { name: "Quick", default: false, settings: view("Quick").settings }] };
+    answers["GET /api/argus/profiles/app-settings"] = { normal: {}, cheap: {}, max: {} };
+    answers["GET /api/extraction/pipeline"] = { modes: {} };
+    answers["GET /api/me"] = { user_id: "ana", display_name: "Ana", role: "analyst" };
+    open();
+    expect(await screen.findByText("Extraction Profile: Standard")).toBeTruthy();
+    expect(screen.getByText("For finding companies.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change the Extraction Profile" }));
+    const win = within(await screen.findByRole("dialog", { name: "Extraction Profile" }));
+    fireEvent.change(await win.findByRole("combobox", { name: "Profile" }), { target: { value: "Quick" } });
+    await win.findByText("Saved.");
+    fireEvent.click(win.getAllByRole("button", { name: "Close" }).at(-1)!);
+    expect(await screen.findByText("Extraction Profile: Quick")).toBeTruthy();
+    expect(window.location.hash).toBe("#/rdLab/search/t1/1/search");
+  });
 });

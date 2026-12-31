@@ -11,7 +11,7 @@ import { StartRunDialog } from "../src/pages/theme-lab/search/StartRunDialog";
 import { valueCallsText, valuesPerActivity } from "../src/pages/theme-lab/search/stages";
 import { ValuesRun } from "../src/pages/theme-lab/run/ValuesRun";
 import type { ThemeValues, ValueRow } from "../src/pages/theme-lab/values/valuesApi";
-import { canDecideValue, missingText, needsValue, nextValue, touchedValue, valueDecisionWord, valueKey, valueProposal, valueWord } from "../src/pages/theme-lab/values/valuesLogic";
+import { againText, canDecideValue, missingText, needsValue, nextValue, touchedValue, valueDecisionWord, valueKey, valueProposal, valueWord, readWith } from "../src/pages/theme-lab/values/valuesLogic";
 import { Preliminary } from "../src/pages/theme-lab/FoundBy";
 import { TABS } from "../src/pages/theme-lab/tabs";
 import { openLines } from "../src/pages/theme-lab/reviewWords";
@@ -401,3 +401,62 @@ describe("the page follows the reading of the values", () => {
   });
 });
 const group = { group: "values", items: [] };
+
+
+describe("the Extraction Profile on Search and Run (spec theme-lab-extraction-profile, slice 2)", () => {
+  const ref = { taxonomyId: "t1", version: 1 };
+  const profile = { label: "Quick", settings: { mode: "cheap", batch_size: 8, send_below_score: 0.5 } } as never;
+  const list = { value_calls_per_activity: 26, reported_revenue_default: false, models: undefined } as unknown as ThemeCompanies;
+  const scope = { passages: 12, whole_report: false, models: "normal", small_models: false, company_reading: true, schema_values: true } as never;
+
+  it("names the profile under the values of the schema, opens its window by Change, and says the models are for finding companies (AC-21)", () => {
+    const open = vi.fn();
+    shell(<Reading list={list} scope={scope} disabled={false} calls={10} lastRun={undefined} values={view([])} profile={profile} onChange={vi.fn()} onSchema={vi.fn()} onProfile={open} />);
+    expect(screen.getByText("For finding companies.")).toBeTruthy();
+    expect(screen.getByText(/^Extraction Profile: Quick/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change the Extraction Profile" }));
+    expect(open).toHaveBeenCalled();
+  });
+  it("names it in the dialog Start run, only while the values are read", () => {
+    const plan = { scopes: { to_read: ["A"], all: ["A"], failed: [] }, calls_per_company: 6, cost_per_company_usd: 0.05, cost_limit_usd: null, schema_version: 1 } as never;
+    const dialog = (on: boolean) => shell(<StartRunDialog list={{ ...list, search: "wide", rows: [], left_out: [] } as unknown as ThemeCompanies} scope={{ ...(scope as object), schema_values: on, links: null, link_types: true } as never} plan={plan} coverage={undefined} ratings={[]}
+      disabled={false} pending={false} error={null} values={view([])} profile={profile} onChange={vi.fn()} onStart={vi.fn()} onApply={vi.fn()} onClose={vi.fn()} />);
+    dialog(true);
+    expect(screen.getByText(/Extraction Profile Quick/)).toBeTruthy();
+    cleanup();
+    dialog(false);
+    expect(screen.queryByText(/Extraction Profile Quick/)).toBeNull();
+  });
+  it("says what the values were read with, in the words of the page", () => {
+    expect(readWith({ profiles: ["Standard"], read_at: "2026-12-31T08:00:00Z" })).toBe("Read with Standard on 31 Dec 2026");
+    expect(readWith({ profiles: ["Standard", "Quick"], read_at: "2026-12-31T08:00:00Z" })).toBe("Read with 2 profiles");
+    expect(readWith({ profiles: [], read_at: null })).toBe("");
+    expect(readWith({ profiles: ["Quick"], read_at: null })).toBe("Read with Quick");
+    const decided = { state: "approved", by: "a", at: "t", note: null, value: 1 };
+    expect(againText(view([row("A", "A", "f_cap", { decision: decided }), row("B", "B", "f_cap"), row("B", "B", "f_rev")]))).toBe(
+      "The values of 2 companies are read again. That costs about as much as the last reading: 1.20 USD. 1 decision on values is lost and has to be made again.");
+    expect(againText(view([row("A", "A", "f_cap")], { cost_usd: null }))).toBe("The values of 1 company is read again.");
+  });
+  it("reads everything again after a question that says what it costs and loses, when the profile has changed (AC-22)", async () => {
+    const decided = { state: "approved", by: "a", at: "t", note: null, value: 1 };
+    answers[`GET ${T}/values`] = view([row("A", "A", "f_cap", { decision: decided }), row("B", "B", "f_cap")], { profiles: ["Standard"], profile_changed: true, read_at: "2026-12-31T08:00:00Z" } as never);
+    shell(<ValuesRun theme={ref} line={{ state: "finished", done: 2, total: 2, cost_usd: 1.2 } as never} editable />);
+    expect(await screen.findByText("Read with Standard on 31 Dec 2026")).toBeTruthy();
+    expect(screen.getByText(/The profile has changed since\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Read all again" }));
+    const question = within(await screen.findByRole("alertdialog", { name: "Read all again?" }));
+    expect(question.getByText("The values of 2 companies are read again. That costs about as much as the last reading: 1.20 USD. 1 decision on values is lost and has to be made again.")).toBeTruthy();
+    fireEvent.click(question.getByRole("button", { name: "Read all again" }));
+    expect(await sent(`POST ${T}/values/run`)).toEqual({ cost_limit_usd: null, again: true });
+  });
+  it("says how many companies still have the values from before after a stop, and offers nothing while it is read", async () => {
+    answers[`GET ${T}/values`] = view([row("A", "A", "f_cap"), row("B", "B", "f_cap")], { state: "stopped", old_rows: 1, profile_changed: true } as never);
+    shell(<ValuesRun theme={ref} line={{ state: "stopped", done: 1, total: 2, cost_usd: 0.3 } as never} editable />);
+    expect(await screen.findByText("1 of 2 companies still have the values from before.")).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}/values`] = view([row("A", "A", "f_cap")], { state: "running", profile_changed: true } as never);
+    shell(<ValuesRun theme={ref} line={{ state: "running", done: 0, total: 1, cost_usd: 0 } as never} editable />);
+    await screen.findByText("0 of 1 companies read");
+    expect(screen.queryByRole("button", { name: "Read all again" })).toBeNull();
+  });
+});

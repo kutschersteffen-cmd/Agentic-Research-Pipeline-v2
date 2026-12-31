@@ -74,6 +74,7 @@ def test_the_profile_is_chosen_for_the_reading_and_a_changed_profile_changes_no_
     base.execute(six, run_id)
     shown = base.view(six)
     assert shown["profiles"] == ["Standard"] and shown["profile_changed"] is False
+    assert shown["read_at"].startswith("20")  # when the newest value was read
     row = next(r for r in shown["rows"] if r["field_id"].endswith("_revenue_pct") and r["status"] != "not_stated")
     assert row["status"] == "clear"
     put(six, send_below_score=0.9)

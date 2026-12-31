@@ -45,6 +45,24 @@ export function nextValue(rows: ValueRow[], key: string): string | undefined {
   return next && valueKey(next);
 }
 
+/** "Read with Standard on 31 Dec 2026", or "Read with 2 profiles"; empty before anything was read. */
+export function readWith(view: Pick<ThemeValues, "profiles" | "read_at">): string {
+  const names = view.profiles ?? [];
+  if (names.length === 0) return "";
+  if (names.length > 1) return `Read with ${names.length} profiles`;
+  const day = view.read_at ? ` on ${new Date(view.read_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "";
+  return `Read with ${names[0]}${day}`;
+}
+
+/** The question before everything is read again: it says how many companies, what the last reading cost and what is lost. */
+export function againText(view: Pick<ThemeValues, "rows" | "cost_usd">): string {
+  const companies = new Set(view.rows.map((r) => r.company_id)).size;
+  const decisions = view.rows.filter((r) => r.decision != null).length;
+  const cost = view.cost_usd != null ? ` That costs about as much as the last reading: ${view.cost_usd.toFixed(2)} USD.` : "";
+  const lost = decisions > 0 ? ` ${decisions.toLocaleString("en-US")} ${decisions === 1 ? "decision" : "decisions"} on values ${decisions === 1 ? "is" : "are"} lost and ${decisions === 1 ? "has" : "have"} to be made again.` : "";
+  return `The values of ${companies.toLocaleString("en-US")} ${companies === 1 ? "company is" : "companies are"} read again.${cost}${lost}`;
+}
+
 export const NUMBER_TYPES = new Set(["number", "currency_amount", "percentage"]);
 export const missingText = (n: number) => `The values of ${n.toLocaleString("en-US")} ${n === 1 ? "company" : "companies"} are not read yet.`;
 

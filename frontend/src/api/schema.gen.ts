@@ -37034,6 +37034,11 @@ export interface components {
              * @description The profiles the rows were read with, by their labels.
              */
             profiles?: string[];
+            /**
+             * Read At
+             * @description When the newest of the values was read.
+             */
+            read_at?: string | null;
             /** Reason */
             reason: ("limit" | "cost") | null;
             /** Rows */

@@ -34,9 +34,9 @@ export const decideValue = async (t: ThemeRef, row: Pick<ValueRow, "company_id" 
   return unwrap(await typedApi.PUT(`${BASE}/{company_id}/{field_id}`, { params: atValue(t, row.company_id, row.field_id), body }));
 };
 
-/** Reads the values that are missing, with a limit in USD or none. */
-export const startValues = async (t: ThemeRef, costLimitUsd: number | null) =>
-  unwrap(await typedApi.POST(`${BASE}/run`, { params: at(t), body: { cost_limit_usd: costLimitUsd } }));
+/** Reads the values that are missing, with a limit in USD or none; `again` reads all of them again with the profile of now. */
+export const startValues = async (t: ThemeRef, costLimitUsd: number | null, again = false) =>
+  unwrap(await typedApi.POST(`${BASE}/run`, { params: at(t), body: again ? { cost_limit_usd: costLimitUsd, again } : { cost_limit_usd: costLimitUsd } }));
 export const stopValues = async (t: ThemeRef) => unwrap(await typedApi.POST(`${BASE}/stop`, { params: at(t) }));
 export const continueValues = async (t: ThemeRef, costLimitUsd?: number | null) =>
   unwrap(await typedApi.POST(`${BASE}/continue`, { params: at(t), body: costLimitUsd === undefined ? {} : { cost_limit_usd: costLimitUsd } }));

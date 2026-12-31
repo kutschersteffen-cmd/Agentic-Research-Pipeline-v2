@@ -57226,6 +57226,18 @@
       "title": "Profiles",
       "type": "array"
      },
+     "read_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "When the newest of the values was read.",
+      "title": "Read At"
+     },
      "reason": {
       "anyOf": [
        {

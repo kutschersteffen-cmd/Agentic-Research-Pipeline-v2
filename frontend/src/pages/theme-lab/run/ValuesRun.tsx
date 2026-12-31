@@ -3,8 +3,9 @@ import { Icon } from "../../../components/Icon";
 import { Failure, Field, Progress, Section, useRights } from "../../theme-builder/parts";
 import { useThemeAction, type RunView } from "../../theme-builder/themeApi";
 import type { ThemeRef } from "../../theme-builder/address";
+import { useConfirm } from "../../../lib/useConfirm";
 import { continueValues, startValues, stopValues, useValues } from "../values/valuesApi";
-import { missingText } from "../values/valuesLogic";
+import { againText, missingText, readWith } from "../values/valuesLogic";
 
 /** Asks for a cost limit before the values are read; none is allowed. */
 function LimitForm({ label, busy, onStart, onCancel }: { label: string; busy: boolean; onStart: (limit: number | null) => void; onCancel: () => void }) {
@@ -28,12 +29,16 @@ export function ValuesRun({ theme, line, editable }: { theme: ThemeRef; line: No
   const { canEdit } = useRights();
   const view = useValues(theme);
   const [asking, setAsking] = useState<"start" | "continue" | null>(null);
-  const action = useThemeAction((what: { kind: "start"; limit: number | null } | { kind: "stop" } | { kind: "continue"; limit?: number | null }) =>
-    what.kind === "start" ? startValues(theme, what.limit) : what.kind === "stop" ? stopValues(theme) : continueValues(theme, what.limit), () => setAsking(null));
+  const action = useThemeAction((what: { kind: "start"; limit: number | null; again?: boolean } | { kind: "stop" } | { kind: "continue"; limit?: number | null }) =>
+    what.kind === "start" ? startValues(theme, what.limit, what.again) : what.kind === "stop" ? stopValues(theme) : continueValues(theme, what.limit), () => setAsking(null));
   const going = line.state === "running" || line.state === "stopping";
   const atLimit = line.state === "not_started" && view.data?.reason === "limit";
   const missing = view.data?.missing ?? 0;
   const may = canEdit && editable;
+  const { ask, dialog } = useConfirm();
+  const read = view.data;
+  const companies = new Set(read?.rows.map((r) => r.company_id)).size;
+  const again = !!read?.profile_changed && may && !going && !asking;
   return (
     <Section title="Values">
       <Failure of={action.error ?? view.error} />
@@ -46,6 +51,12 @@ export function ValuesRun({ theme, line, editable }: { theme: ThemeRef; line: No
           {line.cost_usd != null && <span className="muted mono tl-run-cost">{line.cost_usd.toFixed(2)} USD</span>}
         </div>
       )}
+      {read && readWith(read) && <p className="muted">{readWith(read)}</p>}
+      {again && read && (
+        <p>The profile has changed since. <button type="button" className="secondary" onClick={() => ask({ title: "Read all again?", text: againText(read), yes: "Read all again", no: "Cancel" }, () => action.mutate({ kind: "start", limit: null, again: true }))}>Read all again</button></p>
+      )}
+      {!!read?.old_rows && !going && <p className="muted">{read.old_rows.toLocaleString("en-US")} of {companies.toLocaleString("en-US")} companies still have the values from before.</p>}
+      {dialog}
       {going && <Progress done={line.done ?? 0} of={line.total ?? 0} label="Companies read" />}
       <div className="tb-actions">
         {going && may && <button type="button" className="secondary" disabled={line.state === "stopping" || action.isPending} aria-busy={action.isPending} onClick={() => action.mutate({ kind: "stop" })}><Icon name="Stop" />Stop</button>}
