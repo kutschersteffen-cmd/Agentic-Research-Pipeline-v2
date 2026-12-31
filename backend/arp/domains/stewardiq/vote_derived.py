@@ -10,7 +10,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.db.models import CompanyFact, FactStatus, ReviewItem, ReviewItemObservation
+from arp.db.models import CompanyFact, FactStatus, FieldObservation, ReviewItem, ReviewItemObservation
 from arp.db.postgres_models import VoteMeetingModel
 
 PAY_FIELD, ROLE_FIELD = "fp_exec_total_pay", "fp_exec_role"
@@ -45,6 +45,15 @@ def _months_before(day: date, months: int) -> date:
     return date(year, month + 1, min(day.day, monthrange(year, month + 1)[1]))
 
 
+def _usd(fact: CompanyFact, unit: str | None) -> float | None:
+    """The amount of a pay fact in US dollars, or None. A proxy statement's bare "$" is stored without a canonical unit (which dollar only the
+    report says), and counts as US dollars here."""
+    if fact.canonical_unit == "USD" and fact.canonical_value is not None:
+        return float(fact.canonical_value)
+    number = isinstance(fact.value, int | float) and not isinstance(fact.value, bool)
+    return float(fact.value) if number and fact.canonical_unit is None and (unit or "").strip().upper() in ("$", "USD", "US$") else None
+
+
 def ceo_pay_argus(s: Session, meeting: VoteMeetingModel) -> dict | None:
     """`{run_id, item_key, value}` of the CEO's total pay as Argus read it: `value` None while the fact waits for review, else the amount in USD.
     The CEO is the person whose current role for the same period is "ceo"; the newest period within 15 months before the meeting counts, and
@@ -52,24 +61,24 @@ def ceo_pay_argus(s: Session, meeting: VoteMeetingModel) -> dict | None:
     if meeting.company_uuid is None or meeting.meeting_date is None:
         return None
     day = meeting.meeting_date.date()
-    pays = s.scalars(select(CompanyFact).where(
-        CompanyFact.company_id == meeting.company_uuid, CompanyFact.field_id == PAY_FIELD, CompanyFact.valid_to.is_(None), CompanyFact.canonical_unit == "USD",
-        CompanyFact.period_end >= _months_before(day, _PAY_MONTHS), CompanyFact.period_end <= day,
-    )).all()
+    rows = s.execute(select(CompanyFact, FieldObservation.unit).join(FieldObservation, FieldObservation.id == CompanyFact.observation_id).where(
+        CompanyFact.company_id == meeting.company_uuid, CompanyFact.field_id == PAY_FIELD, CompanyFact.valid_to.is_(None),
+        CompanyFact.period_end >= _months_before(day, _PAY_MONTHS), CompanyFact.period_end <= day)).all()
+    pays = [(f, amount) for f, unit in rows if (amount := _usd(f, unit)) is not None]
     roles = {(r.basis, r.period_end) for r in s.scalars(select(CompanyFact).where(
         CompanyFact.company_id == meeting.company_uuid, CompanyFact.field_id == ROLE_FIELD, CompanyFact.valid_to.is_(None))) if str(r.value).lower() == "ceo"}
-    ceos = [p for p in pays if (p.basis, p.period_end) in roles]
+    ceos = [(p, a) for p, a in pays if (p.basis, p.period_end) in roles]
     if not ceos:
         return None
-    newest = max(p.period_end for p in ceos)
-    ceos = [p for p in ceos if p.period_end == newest]
+    newest = max(p.period_end for p, _ in ceos)
+    ceos = [(p, a) for p, a in ceos if p.period_end == newest]
     if len(ceos) != 1:
         return None
-    fact = ceos[0]
+    fact, amount = ceos[0]
     item = s.scalar(select(ReviewItem).join(ReviewItemObservation, ReviewItemObservation.review_item_id == ReviewItem.id)
                     .where(ReviewItemObservation.observation_id == fact.observation_id).order_by(ReviewItem.id.desc()).limit(1))
     item = item or s.scalar(select(ReviewItem).where(ReviewItem.observation_id == fact.observation_id).order_by(ReviewItem.id.desc()).limit(1))
     if item is None:
         return None
-    waiting = fact.status in (FactStatus.PENDING_REVIEW, FactStatus.HELD) or fact.canonical_value is None
-    return {"run_id": item.run_id, "item_key": item.item_key, "value": None if waiting else float(fact.canonical_value)}
+    waiting = fact.status in (FactStatus.PENDING_REVIEW, FactStatus.HELD)
+    return {"run_id": item.run_id, "item_key": item.item_key, "value": None if waiting else amount}

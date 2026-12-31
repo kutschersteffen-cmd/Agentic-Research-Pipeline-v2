@@ -56,7 +56,7 @@ def test_months_before_keeps_the_day_inside_the_month():
 # --- the CEO's pay as Argus read it ------------------------------------------------------------------------------
 
 
-def pay(d, period, *, status=m.FactStatus.PENDING_REVIEW, value=14_945_471.0, role="ceo", basis="object:executive:jane-doe", run="run_x", review=True):
+def pay(d, period, *, status=m.FactStatus.PENDING_REVIEW, value=14_945_471.0, role="ceo", basis="object:executive:jane-doe", run="run_x", review=True, bare=False):
     """A pay fact and a role fact of one person for one period, with the review item the pay is decided in."""
     with transaction(dsn(d)) as s:
         if s.get(m.Run, run) is None:
@@ -68,8 +68,9 @@ def pay(d, period, *, status=m.FactStatus.PENDING_REVIEW, value=14_945_471.0, ro
                 s.add(m.FieldDefinition(field_id=field_id, version=1, name=field_id, data_type=kind, definition="t"))
                 s.flush()
         for field_id, v, unit in (("fp_exec_total_pay", value, "USD"), ("fp_exec_role", role, None)):
-            same = dict(company_id=CU1, field_id=field_id, period_end=period, basis=basis, value=v, canonical_value=v if unit else None, canonical_unit=unit)
-            obs = m.FieldObservation(**same, field_version=1, source_kind=m.SourceKind.EXTRACTION, value_state=m.ValueState.FOUND, unit=unit)
+            same = dict(company_id=CU1, field_id=field_id, period_end=period, basis=basis, value=v, canonical_value=None if bare else v if unit else None,
+                        canonical_unit=None if bare else unit)
+            obs = m.FieldObservation(**same, field_version=1, source_kind=m.SourceKind.EXTRACTION, value_state=m.ValueState.FOUND, unit="$" if bare and unit else unit)
             s.add(obs)
             s.flush()
             s.add(m.CompanyFact(**same, status=status, observation_id=obs.id))
@@ -120,6 +121,14 @@ def test_no_pay_of_argus_when_the_pay_is_old_not_the_ceos_or_of_two_ceos(db, mee
     pay(db, date(2025, 12, 31))
     with db.begin() as conn:
         conn.execute(text("UPDATE company_facts SET valid_to = now() WHERE field_id = 'fp_exec_total_pay'"))
+    assert key_figures(db)["ceo_pay_argus"] is None
+
+
+def test_a_bare_dollar_of_a_proxy_statement_counts_as_us_dollars(db, meeting):  # the demo pack stores "$" without a canonical unit
+    pay(db, date(2025, 12, 31), bare=True, status=m.FactStatus.APPROVED)
+    assert key_figures(db)["ceo_pay_argus"]["value"] == 14_945_471
+    with db.begin() as conn:
+        conn.execute(text("UPDATE field_observations SET unit = 'EUR' WHERE field_id = 'fp_exec_total_pay'"))
     assert key_figures(db)["ceo_pay_argus"] is None
 
 
