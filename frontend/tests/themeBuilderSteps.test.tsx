@@ -678,6 +678,16 @@ describe("Companies and Search & Results", () => {
     answers[`GET ${T}/companies/coverage`] = [cover("a", { reports: 2, oldest_report: { day: "2025-03-01", kind: "10-K" }, values: 12, newest_value: "2026-03-01", oldest_value: "2025-03-01" }), cover("b"), cover("c", { reports: 0, newest_report: null, fetchable: true })];
   });
 
+  it("shows the fiscal year of a report that has no day, and 'No date' only when the title says nothing", async () => {
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+    answers[`GET ${T}/companies`] = list();
+    answers[`GET ${T}/companies/coverage`] = [
+      cover("a", { reports: 2, newest_report: { day: null, year: 2025, kind: "10-K" }, oldest_report: { day: "2023-12-31", kind: "10-K" } }),
+      cover("b", { newest_report: { day: null, kind: "10-K" } })];
+    open("#/rdLab/companies/t1/1");
+    const rows = within(await screen.findByRole("table", { name: "Companies" })).getAllByRole("row").slice(1);
+    expect([rows[0].children[1].textContent, rows[0].children[2].textContent, rows[1].children[1].textContent]).toEqual(["FY 2025 10-K", "31 Dec 2023 10-K", "No date 10-K"]);
+  });
   it("chooses a portfolio and narrows it down on the page Companies", async () => {
     answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
     answers[`GET ${T}/companies`] = list({ scope: { ...SCOPE, source_id: null }, rows: [], total: 0 });

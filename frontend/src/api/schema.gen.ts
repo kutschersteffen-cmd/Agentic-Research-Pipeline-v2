@@ -35195,6 +35195,8 @@ export interface components {
             day: string | null;
             /** Kind */
             kind: string;
+            /** Year */
+            year?: number | null;
         };
         /**
          * Description
