@@ -242,6 +242,13 @@ class SchemaRegistry:
             ).order_by(m.DataSchema.version)).all()  # ascending: the last row of an id wins
             return {r.schema_id: DataPointSchema.model_validate(r.body) for r in rows}
 
+    def latest_all(self) -> list[DataPointSchema]:
+        """The latest version of every schema, in one query."""
+        with transaction(self.dsn) as s:
+            rows = s.scalars(select(m.DataSchema).where(m.DataSchema.body.is_not(None))
+                             .distinct(m.DataSchema.schema_id).order_by(m.DataSchema.schema_id, m.DataSchema.version.desc())).all()
+            return [DataPointSchema.model_validate(r.body) for r in rows]
+
     def list_index(self) -> list[dict]:
         with transaction(self.dsn) as s:
             rows = s.scalars(select(m.DataSchema).where(m.DataSchema.body.is_not(None)).order_by(m.DataSchema.saved_at)).all()

@@ -10945,6 +10945,168 @@
     "title": "ReleaseRequest",
     "type": "object"
    },
+   "SchemaCardRow": {
+    "properties": {
+     "fields": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields"
+     },
+     "group": {
+      "enum": [
+       "standard",
+       "domain",
+       "research",
+       "rulebook",
+       "own"
+      ],
+      "title": "Group",
+      "type": "string"
+     },
+     "groups": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Groups"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind"
+     },
+     "level_1": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level 1"
+     },
+     "level_2": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level 2"
+     },
+     "level_3": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level 3"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "numbers": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Numbers"
+     },
+     "released": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "with_gaps": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Gaps"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "schema_id",
+     "name",
+     "group",
+     "version",
+     "released",
+     "fields",
+     "numbers",
+     "groups",
+     "level_1",
+     "level_2",
+     "level_3",
+     "with_gaps"
+    ],
+    "title": "SchemaCardRow",
+    "type": "object"
+   },
    "SchemaOverviewRow": {
     "properties": {
      "field_count": {
@@ -120439,6 +120601,32 @@
      }
     },
     "summary": "Get Run Steps",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schema-cards": {
+   "get": {
+    "description": "Every schema as a card of the schema crate: its group, its size and how many fields each level of the check rules covers.",
+    "operationId": "schema_card_rows_api_extraction_schema_cards_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SchemaCardRow"
+         },
+         "title": "Response Schema Card Rows Api Extraction Schema Cards Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Schema Card Rows",
     "tags": [
      "extraction"
     ]

@@ -41,7 +41,7 @@ export async function keepLatest(client: QueryClient, saved: DataPointSchema): P
   await refreshSchema(client, saved.schema_id);
 }
 export const refreshSchema = (client: QueryClient, schemaId: string) =>
-  Promise.all([["schema", schemaId], ["schema-overview"], ["theme-builder"]].map((queryKey) => client.invalidateQueries({ queryKey })));
+  Promise.all([["schema", schemaId], ["schema-overview"], ["schema-cards"], ["theme-builder"]].map((queryKey) => client.invalidateQueries({ queryKey })));
 
 /** The extraction runs of any version, newest first. */
 export const useRuns = (schemaId: string) => useQuery({ queryKey: ["schema-runs", schemaId], queryFn: () => api.schemaRuns(schemaId) });
@@ -133,6 +133,9 @@ export function useThemeName(themeId: string | null): string | null {
   const versions = theme.data?.versions ?? [];
   return versions.length ? versions.reduce((a, v) => (v.version > a.version ? v : a)).name : null;
 }
+
+/** Every schema as a card of the crate. */
+export const cardsQuery = queryOptions({ queryKey: ["schema-cards"], queryFn: async () => unwrap(await typedApi.GET("/api/extraction/schema-cards")) });
 
 /** The one template every schema is filled by. It only changes with the app. */
 export const templateQuery = queryOptions({

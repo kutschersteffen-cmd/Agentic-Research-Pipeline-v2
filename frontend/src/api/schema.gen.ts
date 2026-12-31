@@ -8616,6 +8616,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schema-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schema Card Rows
+         * @description Every schema as a card of the schema crate: its group, its size and how many fields each level of the check rules covers.
+         */
+        get: operations["schema_card_rows_api_extraction_schema_cards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schema-drafts": {
         parameters: {
             query?: never;
@@ -21323,6 +21343,40 @@ export interface components {
         ReleaseRequest: {
             /** @description The version as the page shows it; 409 when other content is stored. */
             expected?: components["schemas"]["DataPointSchema"] | null;
+        };
+        /** SchemaCardRow */
+        SchemaCardRow: {
+            /** Fields */
+            fields: number | null;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "standard" | "domain" | "research" | "rulebook" | "own";
+            /** Groups */
+            groups: number | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string | null;
+            /** Level 1 */
+            level_1: number | null;
+            /** Level 2 */
+            level_2: number | null;
+            /** Level 3 */
+            level_3: number | null;
+            /** Name */
+            name: string;
+            /** Numbers */
+            numbers: number | null;
+            /** Released */
+            released: boolean | null;
+            /** Schema Id */
+            schema_id: string | null;
+            /** Version */
+            version: number | null;
+            /** With Gaps */
+            with_gaps: number | null;
         };
         /** SchemaOverviewRow */
         SchemaOverviewRow: {
@@ -67112,6 +67166,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schema_card_rows_api_extraction_schema_cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaCardRow"][];
                 };
             };
         };

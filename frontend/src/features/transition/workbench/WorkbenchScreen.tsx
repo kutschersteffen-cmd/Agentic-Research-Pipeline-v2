@@ -4,11 +4,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import type { Taxonomy } from "../../../types";
 import { ScreenHead } from "../../../components/ScreenHead";
-import { WORKBENCH } from "../../../lib/schemaAddress";
+import { crateHref, WORKBENCH } from "../../../lib/schemaAddress";
 import { taxonomyRows } from "../../../lib/workbenchInventory";
 import { DraftScreen } from "./DraftScreen";
 import { NewSchema } from "./NewSchema";
 import { useDrafts, useThemeName } from "./queries";
+import { groupOf } from "./crate";
+import { SchemaCrate } from "./SchemaCrate";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
 import { TaxonomyWindow } from "./TaxonomyWindow";
@@ -21,14 +23,16 @@ import { WideSplit } from "./WideSplit";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
 
+const LISTS = ["crate", "taxonomies", "template"] as const; // beside the schemas themselves
+
 /** `#/transition/workbench[/<schema id>[/versions|/rules|/test|/release]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
- * `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
+ * `?list=crate` shows all schemas as cards; `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
 export function WorkbenchScreen({ params: [address, part] }: { params: string[] }) {
   const navigate = useNavigate();
   const query = new URLSearchParams(useLocation().search);
   const [search, setSearch] = useState("");
   const overview = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
-  const list = query.get("list") === "taxonomies" ? "taxonomies" : query.get("list") === "template" ? "template" : "schemas";
+  const list = LISTS.find((l) => l === query.get("list")) ?? "schemas";
   const taxonomies = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as Taxonomy[], enabled: list === "taxonomies" });
   const drafts = useDrafts().data ?? [];
   const themeId = query.get("theme");
@@ -46,6 +50,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const noMatch = list === "schemas" && !!search.trim() && overview.isSuccess && !rows.length;
   const words = search.trim().toLowerCase();
   const taxonomyList = taxonomyRows(taxonomies.data ?? []).filter((r) => !words || `${r.name} ${r.status}`.toLowerCase().includes(words));
+  const find = list === "taxonomies" ? "Find a taxonomy" : "Find a schema";
   const mayEdit = useMayEdit();
   const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${WORKBENCH}/new`)}><Icon name="Add" />New schema</button>;
   return (
@@ -54,15 +59,16 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
       <div className="swb-top">
         <nav className="seg" aria-label="List">
           <a href={address && address !== "new" ? `#${WORKBENCH}/${encodeURIComponent(address)}` : `#${WORKBENCH}?list=schemas`} aria-current={list === "schemas" ? "page" : undefined}>Schemas</a>
+          <a href={crateHref(null, isNew ? null : address)} aria-current={list === "crate" ? "page" : undefined}>Crate</a>
           <a href={`#${WORKBENCH}?list=taxonomies`} aria-current={list === "taxonomies" ? "page" : undefined}>Taxonomies</a>
           <a href={`#${WORKBENCH}?list=template`} aria-current={list === "template" ? "page" : undefined}>Template</a>
         </nav>
-        {list !== "template" && <input type="search" aria-label={list === "schemas" ? "Find a schema" : "Find a taxonomy"} placeholder={list === "schemas" ? "Find a schema" : "Find a taxonomy"} value={search} onChange={(e) => setSearch(e.target.value)} />}
+        {list !== "template" && <input type="search" aria-label={find} placeholder={find} value={search} onChange={(e) => setSearch(e.target.value)} />}
         {newSchema}
       </div>
       {overview.isError && <LoadError what="The schemas" error={overview.error} />}
       {list === "taxonomies" && taxonomies.isError && <LoadError what="The taxonomies" error={taxonomies.error} />}
-      {list === "template" ? <TemplateScreen /> : list === "schemas" ? (
+      {list === "template" ? <TemplateScreen /> : list === "crate" ? <SchemaCrate search={search} group={groupOf(query.get("group"))} chosen={query.get("card")} /> : list === "schemas" ? (
         <SchemaWindow
           rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={choose}
           empty={overview.isPending ? <span className="loading">Loading…</span> : overview.isError ? "Not loaded" : search.trim() ? "No match" : "No schemas yet"}
