@@ -8,7 +8,7 @@ import { Way } from "../theme-builder/StageLists";
 import { PAGES, searchHref } from "../theme-builder/address";
 import { Failure, Field, ListWindow, Loading, Note, Section, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
 import { refOf, useRatings, useRunView, useStages, useThemeAction, type CompanyRating, type ThemeState } from "../theme-builder/themeApi";
-import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, canApprove, decisionWord, hasLevel, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
+import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, canApprove, decisionWord, hasLevel, levelOf, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
 import { decide, setClear, useClear, type ClearGroup, type Verdict } from "./reviewApi";
 
 const TITLE = PAGES[2][1];
@@ -175,7 +175,7 @@ const VERB = { approve: "Approved", reject: "Rejected", override: "Overridden" }
 
 /** The level a person chooses for a company, and why; the reason has to be given. */
 function Override({ row, busy, onSave, onCancel }: { row: CompanyRating; busy: boolean; onSave: (level: Level, reason: string) => void; onCancel: () => void }) {
-  const [level, setLevel] = useState<Level | "">(hasLevel(row) ? (row.rating as Level) : "");
+  const [level, setLevel] = useState<Level | "">(hasLevel(row) ? (levelOf(row) as Level) : "");
   const [reason, setReason] = useState("");
   return (
     <>

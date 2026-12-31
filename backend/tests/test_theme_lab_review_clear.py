@@ -190,6 +190,8 @@ def test_a_company_without_a_report_that_was_left_out_stands_under_the_filters(l
 
 def test_a_company_a_person_left_out_keeps_the_level_ARP_proposed(lab):  # AC-101
     state = the_run(lab)
+    open_row = next(r for r in lab.call("GET", f"{at(state)}/ratings") if r["company_id"] == "GHS")
+    assert (open_row["decision"], open_row["rating"], open_row["proposed"]) == ("open", "Low", "Low")  # nobody decided yet: the proposal is the level
     lab.call("POST", f"{at(state)}/companies/GHS/assignment", {"decision": "left_out"})
     row = next(r for r in lab.call("GET", f"{at(state)}/ratings") if r["company_id"] == "GHS")
     assert (row["decision"], row["rating"], row["proposed"]) == ("left_out", "None", "Low")

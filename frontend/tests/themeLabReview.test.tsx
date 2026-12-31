@@ -86,6 +86,17 @@ describe("Review", () => {
     expect(within(screen.getByRole("row", { name: /Nel ASA/ })).getByText("Approved")).toBeTruthy();
   });
 
+  it("shows the level of an open company, and lets a rejected one be approved again", async () => {
+    answers[`GET ${T}/ratings`] = [rating("GHS", "Green Hydrogen Systems", { decision: "open", rating: "Low", proposed: "None" }), rating("SUN", "Sungrow", { decision: "left_out", rating: "None", proposed: "Low" })];
+    show(theme(1, 0));
+    expect(within(await screen.findByRole("row", { name: /Green Hydrogen Systems/ })).getByText("In the theme, minor")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^All/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sungrow" }));
+    expect((await screen.findByRole("button", { name: "Approve A" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Approve A" }));
+    await waitFor(() => expect(calls.filter((c) => c.what === `POST ${T}/companies/SUN/assignment`).map((c) => (c.body as { decision: string }).decision)).toEqual(["open", "belongs"]));
+  });
+
   it("keeps Next: Result off while only clear results are open", async () => {
     answers[`GET ${T}/ratings`] = [A];
     show(theme(0, 3));
