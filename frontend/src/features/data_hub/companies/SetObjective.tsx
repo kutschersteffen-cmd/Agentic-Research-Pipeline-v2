@@ -4,6 +4,7 @@ import { setObjective } from "./api";
 import { useStewardshipChanged } from "./companyQueries";
 import type { ThemeWithoutObjective } from "./stewardshipPage";
 import "./companyPanel.css";
+import { DayField } from "../../../components/DayField";
 import { Icon } from "../../../components/Icon";
 import { apiMessage } from "../../../lib/apiError";
 
@@ -29,10 +30,10 @@ export function SetObjective({ companyId, line, onClose }: Props) {
     <form className="co-form" onSubmit={submit}>
       <label className="field-label">Theme<input readOnly value={line.theme} /></label>
       <label className="field-label">Objective<textarea required rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-      <label className="field-label">Target date<input required type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} /></label>
+      <label className="field-label">Target date<DayField required value={targetDate} onChange={setTargetDate} /></label>
       <label className="field-label">Measured by<input value={measuredBy} onChange={(e) => setMeasuredBy(e.target.value)} /></label>
       <label className="field-label">Next step<input required={!!due} value={nextStep} onChange={(e) => setNextStep(e.target.value)} /></label>
-      <label className="field-label">Due<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+      <label className="field-label">Due<DayField value={due} onChange={setDue} /></label>
       {save.isError && <p className="error-text" role="alert">{apiMessage(save.error)}</p>}
       <div className="row-actions">
         <button type="submit" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>

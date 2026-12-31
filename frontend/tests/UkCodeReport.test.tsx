@@ -82,7 +82,7 @@ describe("the report under the UK Stewardship Code", () => {
   it("asks for the number of possible votes and for no sentence", async () => {
     open("?section=p4");
     fireEvent.change(await screen.findByLabelText("Items we could have voted on"), { target: { value: "61000" } });
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getAllByRole("textbox")).toEqual([screen.getByLabelText("Due")]);
     fireEvent.click(screen.getByRole("button", { name: "Save the number" }));
     await waitFor(() => expect(sent[0]?.body).toEqual({ version: 4, sections: [], eligible_items: 61000 }));
   });
@@ -104,7 +104,7 @@ describe("the report under the UK Stewardship Code", () => {
     open();
     expect(await screen.findByText("New, please check")).toBeTruthy();
     expect(screen.getByText("Our new approach.")).toBeTruthy();
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getAllByRole("textbox")).toEqual([screen.getByLabelText("Due")]);
     fireEvent.click(screen.getByRole("button", { name: "Use this text: Approach and beliefs" }));
     await waitFor(() => expect(sent[0]?.body).toEqual({ version: 4, sections: [], checked: ["approach"] }));
   });

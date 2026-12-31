@@ -9,42 +9,47 @@ from collections.abc import Iterable
 from itertools import groupby
 from pathlib import Path
 
-from arp.extraction.number_checks import AHEAD, PART, WHOLE, Wanted, dimensions_of, prints, wanted
+from arp.extraction.number_checks import AHEAD, PART, WHOLE, Wanted, dimensions_of, prints, same_value, wanted
 from arp.extraction.printed_numbers import PrintedNumber, read_printed_numbers
 from arp.schemas.common import Citation, SourceDocument
 from arp.schemas.datapoints import FieldDefinition
 
+UNNAMED = "Neither the row nor the headings of"  # starts the doubt that speaks least: a report has its own words
 MOST_ROWS = 15  # of a table that are added up
 SMALLEST_TOTAL = 100  # below it, small numbers add up by chance
 HEADING = 30  # characters of the column, the nearest line first: what stands further up may be running text
 SENTENCE = 14  # words: a longer row is running text, not a row of a table
 _GOES_ON = re.compile(r"(?:thousand|million|billion|crore|lakh)s?\b|(?:per|in|for|of|and|as|at|by|from|to|was|were|with|compared)\b", re.IGNORECASE)
+_SAVED = re.compile(r"\bavoid\w*|\bsaved?\b|\bsavings?\b", re.IGNORECASE)
 _WORD = re.compile(r"[^\W\d_]{2,}")
 
 
 def surrounding_doubts(field: FieldDefinition, value: float, years: frozenset[int], citations: Iterable[Citation],
-                       documents_by_id: dict[str, SourceDocument]) -> list[str]:
+                       documents_by_id: dict[str, SourceDocument], row: str | None = None) -> list[str]:
     """What the surroundings of the cited number say against the answer. `years`: the names its reporting year can carry, empty when
-    unknown. One cited place without a doubt is enough; a number not found on its page (a picture, another format) raises none."""
+    unknown. `row`: the label the model gave for the row of the number. One cited place without a doubt is enough; a number not found
+    on its page (a picture, another format) raises none."""
     want = wanted(field)
     if want is None:
         return []
-    doubts = [(list(_against(n, want, _printed_as(n, years, row), c.quote)), n, page)
-              for c in citations for n, row, page in _cited(c, value, documents_by_id.get(c.doc_id))]
+    doubts = [(list(_against(n, want, _printed_as(n, years, beside), c.quote)), n, page)
+              for c in citations for n, beside, page in _cited(c, value, documents_by_id.get(c.doc_id), row)]
     fewest, n, page = min(doubts, key=lambda d: len(d[0]), default=([], None, []))
     if fewest and (total := total_of(n, page)):
         fewest.append(f"{n.text} is one of the rows that add up to {total.text}; the row of that total reads \"{_row_label(total)}\".")
     return fewest
 
 
-def _cited(citation: Citation, value: float, doc: SourceDocument | None) -> list[tuple[PrintedNumber, list[PrintedNumber], list[PrintedNumber]]]:
-    """The places on the cited page that print the number, those whose row shares most words with the quote; each with its row and
-    all numbers of its page."""
+def _cited(citation: Citation, value: float, doc: SourceDocument | None,
+           row: str | None) -> list[tuple[PrintedNumber, list[PrintedNumber], list[PrintedNumber]]]:
+    """The places on the cited page that print the number, those whose row shares most words with the quote and the named row; each with
+    its row and all numbers of its page."""
     if doc is None or citation.page is None or not (doc.local_path or "").lower().endswith(".pdf") or not Path(doc.local_path).is_file():
         return []
     page = [n for n in read_printed_numbers(doc.local_path) if n.page == citation.page]
     here = [n for n in page if prints(n.text, abs(value))]
-    quoted = set(_WORD.findall(citation.quote.lower()))
+    here = [n for n in here if same_value(n.value, abs(value))] or here  # 1.3 and not the 13 of a note, which has the same digits
+    quoted = set(_WORD.findall(f"{citation.quote} {row or ''}".lower()))
     shared = [len(quoted & set(_WORD.findall(f"{n.left} {n.right}".lower()))) for n in here]
     return [(n, [m for m in page if (m.above, m.below) == (n.above, n.below)], page) for n, s in zip(here, shared, strict=True) if s == max(shared)]
 
@@ -89,7 +94,7 @@ def _against(n: PrintedNumber, want: Wanted, years: frozenset[int], quote: str) 
     in_sentence = _in_sentence(n)  # then what stands above it is no column
     beside = want.label.sub(" ", n.near[-90:] if in_sentence else f"{n.near[-90:]} {n.column[:HEADING]}")
     if not want.label.search(f"{n.around} {quote}"):
-        yield f"Neither the row nor the headings of {n.text} name what is asked for; its row reads \"{n.left[-80:].strip()}\"."
+        yield f"{UNNAMED} {n.text} name what is asked for; its row reads \"{n.left[-80:].strip()}\"."
     if years and n.year and not in_sentence and n.year not in years:
         yield f"{n.text} stands in the column of {n.year}."
     if not want.percent and not want.rate and n.percent:
@@ -102,5 +107,5 @@ def _against(n: PrintedNumber, want: Wanted, years: frozenset[int], quote: str) 
         yield f"{n.text} may be a part and not the whole: \"{beside.strip()}\"."
     if want.part and WHOLE.search(beside) and not want.part.search(f"{n.around} {quote}"):
         yield f"{n.text} may be the whole and not the part: \"{beside.strip()}\"."
-    if not want.ahead and AHEAD.search(beside):
+    if not want.ahead and AHEAD.search(_SAVED.sub(" ", beside) if _SAVED.search(want.field.name) else beside):
         yield f"{n.text} may be a target or a base year and not the figure of the year: \"{beside.strip()}\"."

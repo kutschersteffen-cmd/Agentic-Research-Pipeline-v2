@@ -9,6 +9,7 @@ import { DeskForm, Field } from "../DeskForm";
 import { yearOf } from "../engagementList";
 import { send, useReportChange } from "./api";
 import { FOR_CLIENTS, KIND_NOTES, KINDS, reportPath, REPORTS, type Kind } from "./reports";
+import { DayField } from "../../../../components/DayField";
 
 function Portfolios({ chosen, onChange }: { chosen: string[]; onChange: (ids: string[]) => void }) {
   const portfolios = useQuery(portfoliosQuery).data;
@@ -42,7 +43,7 @@ export function NewReport() {
       <Choice label="Kind" options={sees ? { voice, client, ...others } : others} notes={KIND_NOTES} value={kind} onChange={setKind} />
       {forClient && <Portfolios chosen={portfolios} onChange={setPortfolios} />}
       <Field label="Year"><input type="number" className="dk-days" required min={2000} max={2100} value={year} onChange={(e) => setYear(e.target.value)} /></Field>
-      <Field label="Due"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+      <Field label="Due"><DayField value={due} onChange={setDue} /></Field>
       {!sees && <p className="muted">A client report needs access to holdings.</p>}
     </DeskForm>
   );

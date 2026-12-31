@@ -4,6 +4,7 @@ from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field, model_serializer, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from arp.core.rule_formula import FormulaField, Reason
 from arp.schemas.common import Citation, DocType, ProvenanceInfo, new_id, now_iso
@@ -702,3 +703,6 @@ class PeriodValue(BaseModel):
     )
     basis_text: str | None = None
     citations: list[Citation] = Field(default_factory=list)
+    # what only the shared call of the checked reading asks for a number (`shared_reading.py`); its checks use it, nothing stores it
+    row_text: SkipJsonSchema[str | None] = Field(default=None, exclude=True)
+    covers: SkipJsonSchema[str | None] = Field(default=None, exclude=True)

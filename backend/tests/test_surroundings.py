@@ -26,9 +26,9 @@ def doubts(monkeypatch, tmp_path):
     pdf.touch()
     doc = SourceDocument(doc_id="d", company_id="c", doc_type=DocType.SUSTAINABILITY_REPORT, title="t", full_text="", local_path=str(pdf))
 
-    def of(*cells, value=1200, years=(2025,), field=SCOPE1, quote=CITED.quote):
+    def of(*cells, value=1200, years=(2025,), field=SCOPE1, quote=CITED.quote, row=None):
         monkeypatch.setattr(surroundings, "read_printed_numbers", lambda _: cells)
-        return surrounding_doubts(field, value, frozenset(years), [CITED.model_copy(update={"quote": quote})], {"d": doc})
+        return surrounding_doubts(field, value, frozenset(years), [CITED.model_copy(update={"quote": quote})], {"d": doc}, row=row)
 
     return of
 
@@ -55,6 +55,24 @@ def test_a_field_that_does_not_ask_for_the_whole_company_may_be_a_part(doubts):
 
 def test_a_row_that_names_something_else(doubts):
     assert "name what is asked for" in doubts(cell(left="Energy use"), quote="Energy use 1,200")[0]
+
+
+def test_avoided_emissions_are_no_target_of_a_field_that_asks_for_them(doubts):
+    avoided = cell(left="Scope 1 emissions, avoided by our products")
+    assert "may be a target" in " ".join(doubts(avoided))
+    asked = SCOPE1.model_copy(update={"name": "Avoided emissions", "value_kind": "actual"})
+    assert doubts(avoided, field=asked) == []
+
+
+def test_the_row_the_model_names_decides_between_two_places(doubts):
+    places = cell(left="Scope 1 emissions before offsets", column="2024", year=2024), cell(left="Scope 1 emissions net", above="x")
+    assert doubts(*places, quote="emissions 1,200") == []  # either row can be meant, one speaks for the answer
+    assert "column of 2024" in " ".join(doubts(*places, quote="emissions 1,200", row="Scope 1 emissions before offsets"))
+
+
+def test_a_note_with_the_same_digits_is_not_the_number(doubts):
+    note = cell("13", left="Scope 1 emissions (see note")
+    assert "column of 2024" in " ".join(doubts(note, cell("1.3", column="2024", year=2024), value=1.3, quote="Scope 1 emissions 1.3"))
 
 
 def _table(total="899.5"):

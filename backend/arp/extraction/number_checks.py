@@ -32,6 +32,7 @@ WHOLE = re.compile(r"\btotal\b|\bgroup\b|\bgross\b|\bconsolidated\b|\boverall\b"
 _TOTAL_WORDS = re.compile(r"\b(?:total|sub-?total|grand|group|sum|in|of|metric|tonn?e?s?|gigajoules?|kilolit\w+|\w{1,3})\b|[\W\d_]", re.IGNORECASE)
 _BARE = re.compile(r"\W*\d{1,2}\W*")  # a day, a note or the number of a chapter, unless a unit stands behind it
 _LOWERED = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+_PERCENT = re.compile(r"\s*%")
 _DECLARED_AHEAD = re.compile(r"target|goal|reduc|planned|baseline|base year|avoid|saving", re.IGNORECASE)
 
 
@@ -115,6 +116,12 @@ def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> 
                   change=kind == "change" if kind else bool(_CHANGE.search(field.name)),
                   whole=whose == "company" if whose else bool(WHOLE.search(asked)) and not PART.search(asked),
                   part=_phrases([*field.part_words, field.part or ""]) if whose == "part" else None, either=whose == "either")
+
+
+def asks_for_the_company(field: FieldDefinition) -> bool:
+    """Whether the number has to be the one of the whole company: the schema says so, or names no part. A field of an object (a plant,
+    a project, an executive) without a word on it belongs to that object."""
+    return field.whose == "company" or (field.whose is None and not field.object_type and not PART.search(f"{field.name} {field.description}"))
 
 
 def check(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> Checked:
@@ -203,9 +210,25 @@ def dimensions_of(text: str) -> frozenset[str]:
 
 
 def prints(text: str, value: float) -> bool:
-    """Whether the text prints this number: its digits, whatever the separators and the scale (1,200 and 1.2 thousand)."""
-    runs = re.findall(r"\d(?:[\d.,'’\u00a0\u202f ]*\d)?", text)
-    return _digits(f"{value:.12g}") in {_digits(part) for run in runs for part in (run, *run.split())}
+    """Whether the text prints this number: its digits, whatever the separators and the scale (1,200 and 1.2 thousand). A percentage has
+    no scale: 70% is not 70,000, but may be stored as 0.7."""
+    digits = _digits(f"{value:.12g}")
+    for run in re.finditer(r"\d(?:[\d.,'’\u00a0\u202f ]*\d)?", text):
+        parts = [run[0], *run[0].split()]
+        if _PERCENT.match(text, run.end()):
+            last = parts.pop()  # "2025 70%": only the number at the sign
+            if any(math.isclose(read, v) for read in _readings(last) for v in (value, 100 * value)):
+                return True
+            parts = parts[1:]
+        if digits in map(_digits, parts):
+            return True
+    return False
+
+
+def _readings(number: str) -> list[float]:
+    """A number with a point and with a comma as its decimal mark, where the text allows it."""
+    texts = (number.replace(",", ""), number.replace(".", "").replace(",", "."))
+    return [float(t) for t in texts if re.fullmatch(r"\d+(?:\.\d+)?", t)]
 
 
 def _digits(text: str) -> str:

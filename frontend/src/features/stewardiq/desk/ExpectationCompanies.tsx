@@ -12,6 +12,7 @@ import { engagementPath } from "./engagements";
 import { StageDots } from "./StageDots";
 import { guidelinePath, RESULTS, valueText, type CompanyResult, type Expectation, type Result } from "./standards";
 import { standards, useExpectationCompanies, useStandardsChange } from "./standardsApi";
+import { DayField } from "../../../components/DayField";
 import { Icon } from "../../../components/Icon";
 
 const ROWS_DRAWN = 300; // of the many held companies; the search brings up the rest
@@ -32,7 +33,7 @@ function RecordResult({ expectation, company, onClose }: { expectation: Expectat
           {(["met", "not_met"] as const).map((r) => <label key={r}><input type="radio" name="result" required checked={r === result} onChange={() => setResult(r)} />{RESULTS[r]}</label>)}
         </fieldset>
         <label className="field-label">What was found<textarea rows={3} required value={found} onChange={(e) => setFound(e.target.value)} /></label>
-        <label className="field-label">Checked on<input type="date" required max={today()} value={checked_on} onChange={(e) => setDay(e.target.value)} /></label>
+        <label className="field-label">Checked on<DayField required max={today()} value={checked_on} onChange={setDay} /></label>
         {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
         <div className="row-actions">
           <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>

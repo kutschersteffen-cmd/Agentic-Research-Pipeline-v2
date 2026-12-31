@@ -3,6 +3,7 @@ import { apiMessage } from "../../../../lib/apiError";
 import type { components } from "../../../../api/schema.gen";
 import { downloadTemplate, TEMPLATE_URL, uploadSource } from "./api";
 import { Labeled } from "./Labeled";
+import { DayField } from "../../../../components/DayField";
 import { Icon } from "../../../../components/Icon";
 
 type View = components["schemas"]["BenchmarkView"];
@@ -56,7 +57,7 @@ export function SourceStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
         </Labeled>
         <Labeled label="Period end (if the file has none)">
           {(id) => (
-            <input id={id} type="date" value={periodEnd} disabled={!canEdit || busy} onChange={(e) => setPeriodEnd(e.target.value)} />
+            <DayField id={id} value={periodEnd} disabled={!canEdit || busy} onChange={setPeriodEnd} />
           )}
         </Labeled>
         {canEdit && <button type="submit" disabled={busy || !file} aria-busy={busy}><Icon name="Upload" />Upload</button>}

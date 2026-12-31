@@ -173,6 +173,35 @@ describe("Changes", () => {
     expect(screen.getByRole("button", { name: "Start next review" })).toBeTruthy();
   });
 
+  it("saves the delivery date once, when the field is left (recheck-findings AC-37)", async () => {
+    answers[`GET ${T}/reviews/q1`] = review({ due: "2027-02-01" });
+    answers[`PUT ${T}/reviews/q1`] = review({ due: "2027-03-01" });
+    show(<ChangesTab theme={open()} />);
+    const field = await screen.findByLabelText<HTMLInputElement>("Delivery");
+    expect(field.value).toBe("1 Feb 2027");
+    for (let n = 1; n <= "1 Mar 2027".length; n++) fireEvent.change(field, { target: { value: "1 Mar 2027".slice(0, n) } });
+    expect(calls).toEqual([]);
+    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.blur(field);
+    await waitFor(() => expect(calls).toEqual([{ what: `PUT ${T}/reviews/q1`, body: { due: "2027-03-01" } }]));
+  });
+
+  it("saves an emptied date as none, and no text that is no day (recheck-findings AC-38)", async () => {
+    answers[`GET ${T}/reviews/q1`] = review({ due: "2027-02-01" });
+    answers[`PUT ${T}/reviews/q1`] = () => { answers[`GET ${T}/reviews/q1`] = review(); return review(); };
+    show(<ChangesTab theme={open()} />);
+    const field = await screen.findByLabelText<HTMLInputElement>("Delivery");
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.blur(field);
+    await waitFor(() => expect(calls).toEqual([{ what: `PUT ${T}/reviews/q1`, body: { due: null } }]));
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "soon" } });
+    fireEvent.blur(field);
+    expect(await screen.findByText("Write the date as 31 Dec 2026.")).toBeTruthy();
+    expect(field.value).toBe("soon");
+    expect(calls).toHaveLength(1);
+  });
+
   it("sends a review of another version to its own page", () => {
     show(<ChangesTab theme={theme({ version: 1, reviews: "open", open_review: { review_id: "q1", name: "Q1 2027", version: 2 } })} />);
     expect(screen.getByText(/works on version 2/)).toBeTruthy();

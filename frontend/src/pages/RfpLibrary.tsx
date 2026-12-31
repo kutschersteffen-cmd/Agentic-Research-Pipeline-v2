@@ -6,6 +6,7 @@ import { importingLine, importResultLine } from "../lib/progress";
 import { useMe } from "../lib/reviewer";
 import { errorDetail } from "../lib/themeLayers";
 import type { RfpDocument, RfpLibraryEntry } from "../types";
+import { DayField } from "../components/DayField";
 import { Icon } from "../components/Icon";
 import { apiMessage } from "../lib/apiError";
 
@@ -103,6 +104,7 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
   const [documents, setDocuments] = useState<RfpDocument[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploads, setUploads] = useState(0); // a new day field after an upload: the reset of the form does not reach it
   const heading = useRef<HTMLHeadingElement>(null);
   const running = useRef(false);
   // a failed reload never hides the error of the action before it
@@ -135,6 +137,7 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
       await api.uploadRfpDocument(form.get("file") as File, title, String(form.get("document_date")),
         Number(form.get("priority")), replaces ? Number(replaces) : null);
       formEl.reset();
+      setUploads((n) => n + 1);
       return `Uploaded ${title}`;
     });
   }
@@ -160,7 +163,7 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
         <form className="inline-fields" onSubmit={upload}>
           <label className="field-label">File<input id="rfp-document-file" name="file" type="file" accept=".pdf,.docx" required /></label>
           <label className="field-label">Title<input id="rfp-document-title" name="title" required /></label>
-          <label className="field-label">Document date<input id="rfp-document-date" name="document_date" type="date" required /></label>
+          <label className="field-label">Document date<DayField key={uploads} id="rfp-document-date" name="document_date" required /></label>
           <label className="field-label">Priority (1 = first)<input id="rfp-document-priority" name="priority" type="number" min={1} step={1} defaultValue={1} required /></label>
           <label className="field-label">Replaces
             <select id="rfp-document-replaces" name="replaces" defaultValue="">

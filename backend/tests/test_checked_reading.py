@@ -5,12 +5,14 @@ import pytest
 
 from arp.config import Settings
 from arp.extraction import checked_evidence as ce
+from arp.extraction import confirmed_reading
 from arp.extraction.confirmed_reading import _unfounded_no, read_until_confirmed
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.field_graph import extract_one_field
 from arp.extraction.number_checks import Checked
 from arp.extraction.pipeline import input_settings
 from arp.extraction.printed_numbers import PrintedNumber
+from arp.extraction.surroundings import UNNAMED
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import CheckConfig, FieldDataType, FieldDefinition
@@ -75,6 +77,49 @@ async def test_a_doubted_value_the_model_withdraws_is_kept_for_a_person():
     done, asked = await read([doubted, answer(None)], rest=[passage(0, 500)])
     assert (len(asked), done.draft, len(done.usages)) == (2, doubted, 2)
     assert "does not contain the number 999" in done.doubts[0] and "gave no value when it was asked again" in done.doubts[1]
+
+
+@pytest.fixture
+def around(monkeypatch):
+    """What the page says against a value, by value."""
+    against: dict[float, list[str]] = {}
+    monkeypatch.setattr(confirmed_reading, "surrounding_doubts", lambda _field, value, *_, **__: list(against.get(value, [])))
+    return against
+
+
+NOW, BEFORE = answer(1200, "Scope 1 emissions were 1,200 tCO2e"), answer(1350, "1,350 tCO2e in 2024")
+
+
+async def test_another_number_replaces_the_first_only_when_it_is_better_founded(around):  # AC-65
+    around |= {1200: ["may be a part"], 1350: ["may be a target"]}
+    done, asked = await read([NOW, BEFORE])
+    assert (len(asked), done.draft) == (2, NOW)
+    assert done.doubts == ["may be a part", "Asked again, the model answered 1350.0, which is no better founded."]
+    around[1350] = [f"{UNNAMED} 1,350 name what is asked for."]
+    done, _ = await read([NOW, BEFORE])
+    assert (done.draft, done.doubts) == (BEFORE, around[1350])
+
+
+async def test_a_number_that_stands_in_its_quote_is_better_founded_than_one_that_does_not(around):  # AC-65
+    around[1200] = ["may be a part", "may be a target"]
+    done, _ = await read([answer(999, "Scope 1 emissions were 1,200 tCO2e"), NOW, NOW])
+    assert done.draft == NOW
+
+
+async def test_a_row_in_other_words_alone_is_not_asked_again(around):  # AC-64
+    around[1200] = [f"{UNNAMED} 1,200 name what is asked for."]
+    done, asked = await read([NOW], rest=[passage(0, 500)])
+    assert (len(asked), done.doubts) == (1, around[1200])
+
+
+@pytest.mark.parametrize(("schema", "covers", "doubted"), [
+    ({}, "part", True), ({}, "company", False), ({}, "not stated", False), ({"whose": "company"}, "part", True), ({"whose": "either"}, "part", False),
+    ({"description": "Of one segment."}, "part", False), ({"object_type": "plant"}, "part", False),
+    ({"object_type": "plant", "whose": "company"}, "part", True)])
+def test_an_answer_for_a_part_of_the_company_is_doubted(around, schema, covers, doubted):  # AC-66
+    draft = NOW.model_copy(update={"values": [NOW.values[0].model_copy(update={"covers": covers})]})
+    found = list(confirmed_reading.doubts_about(SCOPE1.model_copy(update=schema), draft, [END], {DOC.doc_id: DOC}, 0.92))
+    assert any("covers a part of the company" in d for d in found) is doubted
 
 
 async def test_a_limit_of_the_field_is_no_reason_here():  # the rules of the schema are checked once, by `second_reading.py`

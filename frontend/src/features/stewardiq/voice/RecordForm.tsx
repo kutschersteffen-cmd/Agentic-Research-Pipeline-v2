@@ -5,6 +5,7 @@ import { Field } from "../desk/DeskForm";
 import { changes, type NewRecord } from "./api";
 import type { Change } from "./GoalRecords";
 import { ADDED_VALUES, DOCUMENTS, RECORDS, type RecordKind } from "./records";
+import { DayField } from "../../../components/DayField";
 
 const EMPTY = { text: "", request: "", terms: "", proven: "1", total: "1", value: "", document: "", date: "", quote: "", source: "" };
 type Form = typeof EMPTY;
@@ -64,7 +65,7 @@ export function RecordForm({ change, requests, again, onAdded }: { change: Chang
           </>
         )}
         {documents && <Field label="Document" note={NOTES[kind]}><select {...bind("document")}>{choose("Choose a document", documents)}</select></Field>}
-        {documents && <Field label="Date of the document"><input type="date" max={today()} {...bind("date")} /></Field>}
+        {documents && <Field label="Date of the document"><DayField key={kind} required max={today()} value={form.date} onChange={(date) => setForm({ ...form, date })} /></Field>}
         {kind === "recognition" && <Field label="Quote"><textarea rows={3} maxLength={2000} {...bind("quote")} /></Field>}
         {kind && kind !== "request" && <Field label="Source" note="A link, or a document with its page."><input maxLength={500} {...bind("source")} /></Field>}
         {kind && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={pending} aria-busy={pending}>Add</button></div>}

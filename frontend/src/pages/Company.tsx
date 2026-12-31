@@ -11,6 +11,7 @@ import { SimulatedEsg } from "./company/SimulatedEsg";
 import { RiskFactorsSection } from "./company/RiskFactorsSection";
 import { TransitionSection } from "./company/TransitionSection";
 import { apiMessage } from "../lib/apiError";
+import { DayField } from "../components/DayField";
 
 // ponytail: one page of 500 facts (the API maximum); add paging when a company carries more.
 const LIMIT = 500;
@@ -24,6 +25,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   const [company, setCompany] = useState<CompanySummary | null>(null);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<FactFilters>({});
+  const [cleared, setCleared] = useState(0); // new day fields, so that a text that is no day goes too
   const [rows, setRows] = useState<CompanyFactRow[] | null>(null);
   const [rowsError, setRowsError] = useState("");
   const [fieldIds, setFieldIds] = useState<string[]>([]);
@@ -218,14 +220,14 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           </label>
           <label className="field-label inline-label">
             Period end
-            <input type="date" value={filters.periodEnd ?? ""} onChange={(e) => set({ periodEnd: e.target.value })} />
+            <DayField key={cleared} value={filters.periodEnd ?? ""} onChange={(periodEnd) => set({ periodEnd })} />
           </label>
           <label className="field-label inline-label">
             As of
-            <input type="date" value={filters.asOf ?? ""} onChange={(e) => set({ asOf: e.target.value })} />
+            <DayField key={cleared} value={filters.asOf ?? ""} onChange={(asOf) => set({ asOf })} />
           </label>
           {Object.values(filters).some(Boolean) && (
-            <button type="button" className="link-button" onClick={() => setFilters({})}>Clear filters</button>
+            <button type="button" className="link-button" onClick={() => { setFilters({}); setCleared((n) => n + 1); }}>Clear filters</button>
           )}
         </form>
         <p className="muted" role="status">

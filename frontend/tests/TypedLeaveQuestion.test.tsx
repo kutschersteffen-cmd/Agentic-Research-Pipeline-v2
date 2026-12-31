@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { DeskForm, Field } from "../src/features/stewardiq/desk/DeskForm";
+import { DayField } from "../src/components/DayField";
 import { canLeave, setLeaveGuard } from "../src/lib/leaveGuard";
 
 afterEach(() => { cleanup(); setLeaveGuard(null); });
@@ -18,7 +19,7 @@ function Demo({ onSave = () => {}, onCancel = () => {}, error = null, start = ""
       <DeskForm title="Add expectation" save="Save" pending={pending} error={error} refused={refused} onSave={onSave} onCancel={onCancel}>
         <Field label="Text"><textarea value={text} onChange={(e) => setText(e.target.value)} /></Field>
         <Field label="Kind"><select defaultValue="a"><option value="a">A</option><option value="b">B</option></select></Field>
-        <Field label="Day"><input type="date" /></Field>
+        <Field label="Day"><DayField /></Field>
       </DeskForm>
     </MemoryRouter>
   );

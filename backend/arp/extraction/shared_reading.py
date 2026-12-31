@@ -42,6 +42,9 @@ field is not disclosed. NEVER estimate, infer, or compute a value that is not ex
 ("$2.0 billion" -> value 2.0, unit "$ billion"), even when the instructions ask for a conversion. The app converts.
 - Copy `unit`, `period` and `basis` (what the value covers, e.g. "market-based") verbatim from the evidence, a scale word from \
 a table header (e.g. "in thousands") included. null where nothing is printed.
+- For a number, `row` is the printed label of the row it stands in, or the words that name it in a sentence, verbatim. `covers` is \
+"company" when the evidence shows that the number is for the whole company or group, "part" when it is for one segment, country, site, \
+product, subsidiary or investment of it, and "not stated" when neither can be seen.
 - `state` is "zero" only when the document states the value is zero, and "not_applicable" only when it states the item does not \
 apply. Otherwise "found".
 - If blocks from different documents contradict each other for a field, set conflicting_sources to true, answer with the most \
@@ -79,6 +82,11 @@ class Printed(Value):  # what a number or a date needs on top; a text or a choic
     unit: str | None = None
 
 
+class LabelledNumber(Printed):
+    row: str | None = None
+    covers: Literal["company", "part", "not stated"] = "not stated"
+
+
 class Answer(_Part):
     values: list[Value] = Field(default_factory=list)
     conflicting_sources: bool = False
@@ -97,7 +105,7 @@ def _answer_of_type(data_type: FieldDataType, allowed: tuple[str, ...]) -> type[
     if data_type == FieldDataType.BOOLEAN:
         name, typed = "YesNo", {"type": "boolean"}
     elif data_type in (FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE):
-        name, base, typed = "Number", Printed, {"type": "number"}
+        name, base, typed = "Number", LabelledNumber, {"type": "number"}
     elif data_type == FieldDataType.DATE:
         name, base = "Date", Printed
     elif data_type == FieldDataType.ENUM and allowed:
@@ -155,7 +163,8 @@ def _draft(field: FieldDefinition, answer: dict, blocks: list[DocumentChunk], ow
     return draft_model_for(field).model_validate({
         "confidence": answer["confidence"], "conflicting_sources": answer["conflicting_sources"], "values": [
             {"value": number(v), "state": v["state"], "raw_value_text": raw(v), "unit_text": v.get("unit"), "period_text": v["period"],
-             "planned_period_end": v["planned_period_end"], "basis_text": v["basis"], "citations": [citation(q) for q in v["citations"]]}
+             "planned_period_end": v["planned_period_end"], "basis_text": v["basis"],
+             "row_text": v.get("row"), "covers": v.get("covers"), "citations": [citation(q) for q in v["citations"]]}
             for v in answer["values"]]})
 
 

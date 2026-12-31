@@ -2,6 +2,8 @@
 
 from dataclasses import replace
 
+import pytest
+
 from arp.extraction import number_checks
 from arp.extraction.number_checks import check, clear, prints, rank, wanted
 from arp.extraction.printed_numbers import PrintedNumber, read_number, read_year
@@ -63,6 +65,13 @@ def test_a_quote_prints_a_number_in_any_notation():
     quote = "Scope 1: 1,200 t, revenue $10.6bn, up 7%, 1.234,5 GJ and 12 345 MWh"
     assert all(prints(quote, n) for n in (1200, 10.6, 7, 1234.5, 12345, 1.2))
     assert not any(prints(quote, n) for n in (999, 1300, 45.6))
+
+
+@pytest.mark.parametrize(("quote", "value", "printed"), [
+    ("cut by 70 %", 70, True), ("cut by 70%", 0.7, True), ("12,50 % in 2025", 12.5, True), ("in 2025 70% of it", 70, True),
+    ("in 2025 70% of it", 2025, True), ("cut by 70%", 70_000, False), ("a stake of 10%", 1, False), ("70", 70_000, True)])
+def test_a_percentage_is_no_number_of_another_scale(quote, value, printed):
+    assert prints(quote, value) is printed
 
 
 def test_a_change_may_exceed_100_percent_and_loses_no_points_for_being_one():

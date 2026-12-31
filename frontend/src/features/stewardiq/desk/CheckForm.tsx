@@ -5,6 +5,7 @@ import type { S } from "../../../types";
 import { Choice } from "./Choice";
 import { DeskForm, Field } from "./DeskForm";
 import { actions, useEngagementChange } from "./engagementApi";
+import { DayField } from "../../../components/DayField";
 
 type Kept = S["CheckIn"]["kept"];
 const KEPT: Record<Kept, string> = { yes: "Yes", partly: "Partly", no: "No" };
@@ -25,7 +26,7 @@ export function CheckForm({ engagementId, promise, onDone }: { engagementId: str
       <Choice label="Is it kept?" options={KEPT} notes={NOTES} value={kept} onChange={setKept} />
       <Field label="Evidence"><textarea rows={2} required placeholder="Where it can be seen, with the page" value={evidence} onChange={(e) => setEvidence(e.target.value)} /></Field>
       {kept === "partly" && <Field label="What is missing"><textarea rows={2} required value={rest} onChange={(e) => setRest(e.target.value)} /></Field>}
-      {kept === "partly" && <Field label="New date"><input type="date" required value={due} onChange={(e) => setDue(e.target.value)} /></Field>}
+      {kept === "partly" && <Field label="New date"><DayField required value={due} onChange={setDue} /></Field>}
     </DeskForm>
   );
 }
