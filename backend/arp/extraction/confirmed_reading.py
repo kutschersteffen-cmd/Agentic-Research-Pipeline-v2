@@ -14,8 +14,8 @@ from typing import TypeVar
 from pydantic import ValidationError
 
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
-from arp.extraction.number_checks import NUMBER_TYPES, prints
-from arp.extraction.surroundings import surrounding_doubts
+from arp.extraction.number_checks import NUMBER_TYPES, asks_for_the_company, prints
+from arp.extraction.surroundings import UNNAMED, surrounding_doubts
 from arp.grounding import ground_citations
 from arp.normalise.period import resolve_period
 from arp.platform.llm.base import LLMUsage
@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 READINGS = 3  # the first and at most two more
+NO_QUOTE, NOT_PRINTED = "No quote given for", "The quote does not contain the number"  # these doubts weigh more than any other
 _DENIES = re.compile(r"\b(?:no|not(?! only)|none|never|neither|nor|without|cannot|exclud\w+|kein\w*|nicht|ohne)\b", re.IGNORECASE)
 AGAIN_CHARS = 400_000  # of evidence in one further call for many fields, about 100,000 tokens
 Read = Callable[[FieldDefinition, list[DocumentChunk]], Awaitable[tuple[ExtractionDraft, LLMUsage]]]
@@ -118,16 +119,19 @@ class _Reading:
         self._usages: list[LLMUsage] = []
         self._doubts: list[str] = []
         self._withdrawn = False
+        self._before = (self._draft, self._doubts)
 
     def take(self, draft: ExtractionDraft, usage: LLMUsage) -> None:
         """A doubted value that the next reading no longer gives stays with its doubts, for a person: it can be right."""
         self._usages.append(usage)
+        self._before = (self._draft, self._doubts)
         self._withdrawn = has_value(self._draft) and not has_value(draft)
         if not self._withdrawn:
             self._draft = draft
 
     async def is_open(self, documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float) -> bool:
-        """Whether the model has to read again, once code has looked at the last answer."""
+        """Whether the model has to read again, once code has looked at the last answer. Another number that is no better founded than the
+        one before it does not replace it: asked again for a right number, a model also gives a wrong one."""
         found = await asyncio.to_thread(
             lambda: list(doubts_about(self.question.field, self._draft, self._evidence, documents_by_id, fuzzy_threshold)))
         if len(self._usages) == 1:  # asked once only: a "no" can also rest on two figures, or on silence
@@ -135,9 +139,14 @@ class _Reading:
         if self._withdrawn:
             found.append("The model gave no value when it was asked again.")
         self._doubts = list(dict.fromkeys(found))
+        draft, doubts = self._before
+        changed = self.question.field.data_type in NUMBER_TYPES and has_value(draft) and _latest(draft) != _latest(self._draft)
+        if changed and _weight(self._doubts) >= _weight(doubts):
+            self._draft, self._doubts = draft, [*doubts, f"Asked again, the model answered {_latest(self._draft)}, which is no better founded."]
+            return False
         # "not disclosed" is confirmed once the model has read the second package too
         unread = not self._draft.values and len(self._usages) == 1 and self.question.rest
-        return not self._withdrawn and len(self._usages) < READINGS and bool(self._doubts or unread)
+        return not self._withdrawn and len(self._usages) < READINGS and bool(unread or any(not d.startswith(UNNAMED) for d in self._doubts))
 
     def next_question(self) -> tuple[FieldDefinition, list[DocumentChunk]]:
         self._evidence = [*self.question.first, *self.question.rest]
@@ -147,8 +156,17 @@ class _Reading:
         return Confirmed(self._draft, self._evidence, self._usages, self._doubts)
 
 
+def _latest(draft: ExtractionDraft) -> str | float | bool | None:
+    return next((pv.value for pv in draft.values if pv.value is not None), None)
+
+
+def _weight(doubts: list[str]) -> tuple[int, int]:
+    """How much speaks against an answer. That its row has other words than the field does not count."""
+    return sum(d.startswith((NO_QUOTE, NOT_PRINTED)) for d in doubts), sum(not d.startswith(UNNAMED) for d in doubts)
+
+
 def has_value(draft: ExtractionDraft) -> bool:
-    return any(pv.value is not None for pv in draft.values)
+    return _latest(draft) is not None
 
 
 def doubts_about(field: FieldDefinition, draft: ExtractionDraft, evidence: list[DocumentChunk], documents_by_id: dict[str, SourceDocument],
@@ -160,12 +178,14 @@ def doubts_about(field: FieldDefinition, draft: ExtractionDraft, evidence: list[
         cited = [c for c in ground_citations(pv.citations, documents_by_id, fuzzy_threshold, passages=passages) if c.grounded]
         quotes = [c.quote for c in cited]
         if not quotes:
-            yield f"No quote given for {pv.value} stands word for word in the evidence."
+            yield f"{NO_QUOTE} {pv.value} stands word for word in the evidence."
             continue
         if field.data_type in NUMBER_TYPES:
             if not any(prints(q, abs(float(pv.value))) for q in quotes):
-                yield f"The quote does not contain the number {pv.value}."
-            yield from surrounding_doubts(field, float(pv.value), _year_names(pv), cited, documents_by_id)
+                yield f"{NOT_PRINTED} {pv.value}."
+            if pv.covers == "part" and asks_for_the_company(field):
+                yield f"By the answer itself {pv.value} covers a part of the company; the field asks for the whole company."
+            yield from surrounding_doubts(field, float(pv.value), _year_names(pv), cited, documents_by_id, row=pv.row_text)
         if any(contains_phrase(q, field.exclusion_keywords) for q in quotes):
             yield f"The quote for {pv.value} contains a word this field rules out: {'; '.join(field.exclusion_keywords)}."
 

@@ -346,3 +346,17 @@ def test_large_numbers_that_differ_only_at_the_end_are_two_values():
 
     assert _values(_draft(44_017_123.0, "q")) != _values(_draft(44_017_124.0, "q"))
     assert _values(_draft(7, "q")) == _values(_draft(7.0, "q"))
+
+
+async def test_a_number_says_its_row_and_whom_it_covers(fake_llm):  # AC-67
+    said = {"citations": [{"block": 1, "quote": "Spills: 7 incidents"}], "value": 7, "period": None, "planned_period_end": None, "basis": None,
+            "state": "found", "raw_value_text": "7", "unit": None, "row": "Spills", "covers": "part"}
+    asked_for = answer_model([_field("spills")])
+    llm = fake_llm({"GroupDraft": [asked_for.model_validate({"fields": {"spills": {"values": [said], "conflicting_sources": False, "confidence": 1}}})]})
+    block = DocumentChunk(chunk_id="p", doc_id=_DOC.doc_id, company_id="c", doc_type=_DOC.doc_type, text="Spills: 7 incidents", char_start=0, char_end=19)
+    drafts, _ = await extract_questions("C", [(_field("spills"), [block])], llm)
+    value = drafts["spills"].values[0]
+    assert (value.row_text, value.covers) == ("Spills", "part")
+    assert not {"row_text", "covers"} & value.model_dump().keys()  # stored answers stay as they are
+    schema = json.dumps(asked_for.model_json_schema())
+    assert '"not stated"' in schema and "row_text" not in json.dumps(ExtractionDraft.model_json_schema())
