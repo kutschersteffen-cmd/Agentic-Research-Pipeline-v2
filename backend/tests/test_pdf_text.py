@@ -11,13 +11,15 @@ from pypdf import PageObject, PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from reportlab.pdfgen import canvas
 
-from arp.core.pdf_text import page_text, pymupdf_page_text
+from arp.core.pdf_text import digits_are_coded, page_text, pymupdf_page_text
 from arp.core.whole_numbers import spaced_thousands
 from arp.discovery.doc_check import check_document
 from arp.domains.transition.barrier.facts import FactRefused, UploadMeta, check_fact, pdf_pages
-from arp.ingestion.local_files import _pypdf_pages
+from arp.extraction.printed_numbers import read_printed_numbers
+from arp.ingestion import local_files
+from arp.ingestion.local_files import _pypdf_pages, parse_file_to_text_with_pages
 from arp.research.taxonomy_sources.fetch import extract_pdf_pages
-from arp.schemas.common import CompanyRef
+from arp.schemas.common import CompanyRef, TableCell, TableSpan
 from arp.themes.research import _pdf_document
 from arp.transition_data.rule_book import FactDef
 
@@ -200,3 +202,46 @@ def test_the_fueleu_regulation_writes_thousands_with_a_space(read):  # AC-25
     pages = PdfReader(path).pages if read == "pypdf" else pymupdf.open(path)
     text = "\n".join((page_text if read == "pypdf" else pymupdf_page_text)(p) for p in pages)
     assert "200 000" in text and spaced_thousands(text)
+
+
+def coded_pdf(path: Path, font_name: str = "Helvetica") -> Path:
+    """A page that shows "Revenue 9.364", whose font files 3, 6 and 4 under private codes."""
+    with pymupdf.open(stream=pdf_line([("Revenue 9.364", 12, 0)]), filetype="pdf") as pdf:
+        font = pdf[0].get_fonts()[0][0]
+        codes = pdf.get_new_xref()
+        pdf.update_object(codes, "<<>>")
+        pairs = "\n".join(f"<{ord(c):02x}> <{0xF000 + ord(c):04x}>" for c in "346")
+        plain = "\n".join(f"<{n:02x}> <{n:04x}>" for n in range(32, 127) if chr(n) not in "346")
+        pdf.update_stream(codes, f"""/CIDInit /ProcSet findresource begin begincmap
+1 begincodespacerange <00> <ff> endcodespacerange
+3 beginbfchar
+{pairs}
+endbfchar
+{plain.count(chr(10)) + 1} beginbfchar
+{plain}
+endbfchar endcmap end""".encode())
+        pdf.xref_set_key(font, "ToUnicode", f"{codes} 0 R")
+        pdf.xref_set_key(font, "BaseFont", f"/{font_name}")
+        pdf.save(path)
+    return path
+
+
+def test_digits_under_private_codes_are_read(tmp_path, monkeypatch):
+    path = coded_pdf(tmp_path / "coded.pdf")
+    raw = "Revenue 9.\uf033\uf036\uf034"
+    with pymupdf.open(path) as pdf:
+        assert raw in pdf[0].get_text() and digits_are_coded(pdf[0])
+    assert [n.text for n in read_printed_numbers(path)] == ["9.364"]
+    span = TableSpan(table_id="t", char_start=0, char_end=len(raw), caption="\uf033 years", cells=[TableCell(row_label="Line \uf034", char_start=8, char_end=13)])
+    monkeypatch.setattr(local_files, "_extract_pdf_text", lambda _path: (raw, [0], [span]))
+    text, breaks, spans = parse_file_to_text_with_pages(path)
+    assert (text, breaks) == ("Revenue 9.364", [0])
+    assert (spans[0].caption, spans[0].cells[0].row_label, spans[0].cells[0].char_start) == ("3 years", "Line 4", 8)
+
+
+def test_the_pictures_of_a_symbol_font_are_no_digits(tmp_path, monkeypatch):
+    path = coded_pdf(tmp_path / "pictures.pdf", "Wingdings")
+    with pymupdf.open(path) as pdf:
+        assert not digits_are_coded(pdf[0])
+    monkeypatch.setattr(local_files, "_extract_pdf_text", lambda _path: ("\uf033 Contact", [0], []))
+    assert parse_file_to_text_with_pages(path)[0] == "\uf033 Contact"

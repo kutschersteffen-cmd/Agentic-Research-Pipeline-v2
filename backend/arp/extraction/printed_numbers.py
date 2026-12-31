@@ -10,6 +10,7 @@ from bisect import bisect_left
 from dataclasses import dataclass
 from pathlib import Path
 
+from arp.core.pdf_text import CODED_DIGIT, DIGIT_OF_CODE, digits_are_coded
 from arp.extraction.page_layout import Word, rows_of_words
 
 _CURRENCY_CODE = r"(?:(?:US|A|C|HK|NZ|S)(?=\$)|[A-Z]{3}|Rs\.?)?[$€£¥₹`]?"
@@ -20,7 +21,8 @@ _NUMBER = re.compile(
 _MARKS = "*†‡◊^#@¹²³⁴⁵⁶⁷⁸⁹▲△✓√§"
 _YEAR = re.compile(r"\(?(?:(?:(?:2[89]|3[01])[./-]\d\d?|12/31)[./-]|(?:FY|CY)?[’']?)(20[1-4]\d)(?:[/–-](\d\d)(?!\d))?(?:\D|\d?$)|\(?(?:FY|CY)[’']?(\d\d)(?:[/–-](\d\d))?(?:\D|$)", re.IGNORECASE)
 _LOWERED = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")  # CO₂ is CO2 in a schema's keywords
-_WIDE_SPACE = re.compile(r"[\u2000-\u200b\u205f\u3000]+")
+# wide spaces and bullets that a font files under private codes; a narrow space only behind a number ("1,631 million"): it also stands inside one
+_BETWEEN_WORDS = re.compile("[\u2000-\u200b\u205f\u3000\ue000-\uf8ff]+|(?<=[\\d%])[\u00a0\u202f](?=[^\\W\\d_])")
 _WORDS = re.compile(r"[^\W\d_]{2,}")
 _ANY_VALUE = re.compile(r"(?<![\w,.])[(<~]?[$€£]?(?:\d{3,}|\d+[.,%])[\d.,]*%?\)?(?= |$)")  # not the 1 of "Scope 1"
 
@@ -121,9 +123,12 @@ def _words(page) -> list[Word]:
     import pymupdf
 
     turned = page.rotation_matrix
+    printed = page.get_text("words")
+    coded = any(CODED_DIGIT.search(w[4]) for w in printed) and digits_are_coded(page)
+    signs = _LOWERED | DIGIT_OF_CODE if coded else _LOWERED
     words = []
-    for w in page.get_text("words"):
-        box, parts = pymupdf.Rect(w[:4]) * turned, [p for p in _WIDE_SPACE.split(w[4].translate(_LOWERED)) if p]
+    for w in printed:
+        box, parts = pymupdf.Rect(w[:4]) * turned, [p for p in _BETWEEN_WORDS.split(w[4].translate(signs)) if p]
         width = (box.x1 - box.x0) / max(1, sum(map(len, parts)) + len(parts) - 1)
         at = box.x0
         for part in parts:
