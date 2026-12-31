@@ -56354,6 +56354,14 @@
       ],
       "title": "Activity Id"
      },
+     "allowed_values": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Allowed Values",
+      "type": "array"
+     },
      "field_id": {
       "title": "Field Id",
       "type": "string"

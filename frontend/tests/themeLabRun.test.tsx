@@ -254,3 +254,22 @@ describe("the tab Run", () => {
     expect(f.getAllByRole("listitem").map((li) => li.textContent)).toEqual(before);
   });
 });
+
+describe("the values under the funnel (spec theme-lab-values, slice 3)", () => {
+  const valuesLine = (state: string, over = {}) => ({ state, done: 1, total: 4, cost_usd: 0.3, ...over }) as RunView["values"];
+  it("shows how far the values are read, and Next: Review is on while it goes", async () => {
+    answers[`GET ${T}/run`] = run("finished", SIX, { values: valuesLine("running") });
+    answers[`GET ${T}/values`] = { state: "running", reason: null, done: 1, total: 4, cost_usd: 0.3, cost_limit_usd: null, missing: 0, schema_version: 1, fields: [], rows: [] };
+    open();
+    expect(await screen.findByText("1 of 4 companies read")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Next: Review" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Next: Result" })).toBeNull();
+  });
+  it("shows nothing about values for a run that has none", async () => {
+    answers[`GET ${T}/run`] = run("finished", SIX);
+    open();
+    await funnel();
+    expect(screen.queryByText(/companies read/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Next: Review" })).toBeNull();
+  });
+});

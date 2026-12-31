@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { FunnelStrip } from "../funnel/FunnelStrip";
 import type { RunPlan, RunSummary, ThemeCompanies } from "../../theme-builder/themeApi";
 import type { ScopeChange, ScopeNow } from "../useScope";
+import type { ThemeValues } from "../values/valuesApi";
 import { Preselection } from "./Preselection";
 import { Reading } from "./Reading";
 import { SEARCHES, STAGES, TEXTS, callsOf, companiesText, readableOf, type Numbers } from "./stages";
@@ -13,8 +14,8 @@ const WIDTH = 280;
 
 type Props = {
   list: ThemeCompanies; scope: ScopeNow; numbers: Numbers; coverage: Coverage[] | undefined; /** false until the reports have been counted: `numbers` then only knows the companies */ counted: boolean; plan: RunPlan | undefined; lastRun: RunSummary | undefined;
-  disabled: boolean; noSearchWord: number | null; movedTo: Search | null;
-  onChoose: (search: Search) => void; onChange: (patch: ScopeChange) => void; onWords: () => void;
+  disabled: boolean; noSearchWord: number | null; movedTo: Search | null; values: ThemeValues | undefined;
+  onChoose: (search: Search) => void; onChange: (patch: ScopeChange) => void; onWords: () => void; onSchema: () => void;
 };
 
 const NAMES: Record<Search, string> = { narrow: "a narrow search", wide: "a wide search", every: "a search of every company" };
@@ -29,7 +30,7 @@ function reportLines(n: Numbers): string[] {
 }
 
 /** Choose one of three searches: each column tells what the search does and shows the five stages with their dots. The chosen one holds the settings of stages 3 and 4. */
-export function SearchColumns({ list, scope, numbers, coverage, counted, plan, lastRun, disabled, noSearchWord, movedTo, onChoose, onChange, onWords }: Props) {
+export function SearchColumns({ list, scope, numbers, coverage, counted, plan, lastRun, disabled, noSearchWord, movedTo, values, onChoose, onChange, onWords, onSchema }: Props) {
   const chosen: Search | null = scope.search_chosen ? list.search : null;
   const lastOfThis = lastRun && lastRun.search && lastRun.search === chosen ? lastRun : undefined;
   return (
@@ -74,7 +75,7 @@ export function SearchColumns({ list, scope, numbers, coverage, counted, plan, l
                     </Fragment>
                   )}
                   {k === 3 && (mine
-                    ? <Reading list={list} scope={scope} disabled={disabled} calls={calls} lastRun={lastOfThis} onChange={onChange} />
+                    ? <Reading list={list} scope={scope} disabled={disabled} calls={calls} lastRun={lastOfThis} values={values} onChange={onChange} onSchema={onSchema} />
                     : <p className="muted">The model reads the passages of each report that are left and rates the company.</p>)}
                   {k === 4 && <p>Doubtful companies come to you, under Review.</p>}
                 </li>
