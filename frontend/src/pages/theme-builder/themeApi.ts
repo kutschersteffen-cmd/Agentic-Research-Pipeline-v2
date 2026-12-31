@@ -132,11 +132,17 @@ export const useReading = (t: ThemeRef, rating: CompanyRating | undefined) =>
 export const useCompanySources = () =>
   useQuery({ queryKey: ["rd-lab-universe-sources"], queryFn: async () => unwrap(await typedApi.GET("/api/rd-lab/universe-sources")).sources });
 
+/** Everything that writes the settings of a theme (a setting, a profile, a study, a name for them) goes out one after the other, in the order of the
+ * clicks: each answer holds all settings, so one that came late would put old ones back. `useIsMutating` with its key says whether any is under way. */
+export const settingsQueue = (t: ThemeRef) => ({ scope: { id: `theme-settings-${t.taxonomyId}-${t.version}` }, mutationKey: ["theme-settings", t.taxonomyId, t.version] });
+type Queue = ReturnType<typeof settingsQueue>;
+
 /** Runs `action`, then reads everything of the Theme Builder again before `done`. */
-export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (result: R, v: V) => void) {
+export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (result: R, v: V) => void, queue?: Queue) {
   const qc = useQueryClient();
   const readAll = () => readAgain(qc);
   return useMutation({
+    ...queue,
     mutationFn: action,
     onSuccess: async (result, v) => {
       await readAll();
@@ -148,9 +154,10 @@ export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (resul
 
 /** Like `useThemeAction`, but after a success only the queries named by `reads` (the part of their key after "theme-builder") are read
  * again, since the rest cannot have changed; a refusal still reads everything. */
-export function useThemeEdit<V, R>(action: (v: V) => Promise<R>, reads: (result: R, v: V) => string[], done?: (result: R, v: V) => void) {
+export function useThemeEdit<V, R>(action: (v: V) => Promise<R>, reads: (result: R, v: V) => string[], done?: (result: R, v: V) => void, queue?: Queue) {
   const qc = useQueryClient();
   return useMutation({
+    ...queue,
     mutationFn: action,
     onSuccess: async (result, v) => {
       const names = reads(result, v);
