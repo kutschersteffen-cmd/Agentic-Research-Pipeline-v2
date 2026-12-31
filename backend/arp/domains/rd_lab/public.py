@@ -52,6 +52,9 @@ from arp.domains.rd_lab.research_folder.watch import state_of_reading as watch_s
 from arp.domains.rd_lab.research_folder.watch_run import look_for_reports as look_for_research_reports
 from arp.domains.rd_lab.research_folder.watch_run import start as start_research_watch
 from arp.domains.rd_lab.semantic import RdLabRelationSource, RdLabThemeSource
+from arp.domains.rd_lab.theme_builder.values import RUN_TYPE as VALUES_RUN_TYPE
+from arp.domains.rd_lab.theme_builder.values import execute_values_run
+from arp.domains.rd_lab.theme_builder.values import read_after_theme_run as read_values_after_theme_run
 from arp.domains.rd_lab.theme_catalog import (
     STATUSES as CATALOG_STATUSES,
 )
@@ -160,6 +163,9 @@ from arp.storage.topic_store import TopicStateStore
 DOMAIN_NAME = "rd_lab"
 
 __all__ = [
+    "VALUES_RUN_TYPE",
+    "execute_values_run",
+    "read_values_after_theme_run",
     "Driver",
     "DriverDetail",
     "DriverImportResult",

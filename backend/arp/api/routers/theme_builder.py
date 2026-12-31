@@ -43,6 +43,8 @@ from arp.domains.rd_lab.theme_builder import (
     reading,
     review_changes,
     schema_draft,
+    values,
+    values_view,
 )
 from arp.domains.rd_lab.theme_builder.applied import AppliedStore, LeftOutBy
 from arp.domains.rd_lab.theme_builder.clear import ClearGroup, ClearStore
@@ -218,7 +220,11 @@ class Bench:
     def newest_run(self, taxonomy: Taxonomy) -> RunView | None:
         runs = self.runs_of(taxonomy)
         rows = ratings.ratings_before_filter(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy), self.links(taxonomy))
-        return run_view(self.runs, runs[0], rows, self.settings.evidence_max_chunks, self.left_out(taxonomy)) if runs else None
+        if not runs:
+            return None
+        view = run_view(self.runs, runs[0], rows, self.settings.evidence_max_chunks, self.left_out(taxonomy))
+        switch = view.settings.schema_values or self.builder.get(taxonomy.taxonomy_id, taxonomy.version).scope.schema_values
+        return view.model_copy(update={"values": values_view.values_line(self.runs, taxonomy.taxonomy_id, taxonomy.version, switch, runs)})
 
     def layer(self, taxonomy: Taxonomy, runs: list[RunManifest] | None = None) -> Layer | None:
         """The open review of the version, to put on its list."""
@@ -489,6 +495,8 @@ def _listing(t: ThemeBench, portfolios: PostgresPortfolioStore, *, required: boo
         models=_mode_models(t.b.settings), small_models_tuned=thresholds_for(t.taxonomy.theme.theme_id, t.b.settings.funnel_thresholds_path, tuned_only=True) is not None)
     if t.b.runs_of(t.taxonomy):  # a version with a run has chosen its search
         listed = listed.model_copy(update={"scope": listed.scope.model_copy(update={"search_chosen": True})})
+    activity_ids = [a.activity_id for a in t.taxonomy.theme.activities]
+    listed = listed.model_copy(update={"value_calls_per_activity": values.calls_per_activity(_released_schema(t), t.taxonomy.taxonomy_id, activity_ids)})
     return listed, rated
 
 
@@ -631,6 +639,8 @@ async def continue_run(body: ContinueIn | None = None, t: ThemeBench = Depends(t
     newest = next(iter(t.b.runs_of(t.taxonomy)), None)
     if newest is None or run_state(newest) not in ("stopped", "failed"):
         raise HTTPException(409, "There is no stopped run to continue.")
+    if values.going(t.b.runs, t.taxonomy.taxonomy_id, t.taxonomy.version):
+        raise HTTPException(409, values.READING_VALUES)
     limit = body.cost_limit_usd if "cost_limit_usd" in body.model_fields_set else newest.params.get("cost_limit_usd")
     if limit is not None and limit <= newest.estimated_cost_usd:
         raise HTTPException(422, f"The run has already cost {newest.estimated_cost_usd:.2f} USD. Set a higher limit.")
@@ -662,7 +672,8 @@ def _scope_for_run(t: ThemeBench, body: RunIn) -> CompanyScope:
         used = run_settings(runs[0], t.b.settings.evidence_max_chunks)
         scope = scope.model_copy(update={"search_words": used.search_words, "passages": used.passages, "reported_revenue": used.reported_revenue,
                                          "company_reading": used.company_reading, "link_types": used.link_types,
-                                         "models": used.models, "whole_report": used.whole_report, "find_in": used.find_in})
+                                         "models": used.models, "whole_report": used.whole_report, "find_in": used.find_in,
+                                         "schema_values": used.schema_values})
     return scope if body.company_reading is None else scope.model_copy(update={"company_reading": body.company_reading})
 
 
@@ -713,6 +724,8 @@ def _cut_off(t: ThemeBench, retry: bool) -> date | None:
 def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn) -> RunRequest:
     """Checks the choice, builds a missing schema and opens approved ratings again."""
     t.b.reviews.guard(t.taxonomy)
+    if values.going(t.b.runs, t.taxonomy.taxonomy_id, t.taxonomy.version):
+        raise HTTPException(409, values.READING_VALUES)
     taxonomy = _idle_theme(t)
     runs = t.b.runs_of(t.taxonomy)
     scope = _scope_for_run(t, body)
@@ -733,7 +746,7 @@ def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, body: RunIn)
                       companies=chosen, company_reading=scope.company_reading, link_types=scope.link_types,
                       search_words=scope.search_words, passages=scope.passages, reported_revenue=scope.reported_revenue,
                       wide_search=wide, meaning_list=refs or None, cut_off=_cut_off(t, body.retry), models=scope.models,
-                      cost_limit_usd=body.cost_limit_usd, search=_search_of_run(t, scope, body.retry))
+                      cost_limit_usd=body.cost_limit_usd, search=_search_of_run(t, scope, body.retry), schema_values=scope.schema_values)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/run", status_code=201, response_model=RunView)
@@ -831,6 +844,8 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
 @router.post("/themes/{taxonomy_id}/{version}/ratings-submit", response_model=ThemeState)
 def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     t.b.reviews.guard(t.taxonomy)
+    if values.going(t.b.runs, t.taxonomy.taxonomy_id, t.taxonomy.version):
+        raise HTTPException(409, values.READING_VALUES)
     layer = t.b.layer(t.taxonomy)
     decided = clear.decided_in(layer)
 

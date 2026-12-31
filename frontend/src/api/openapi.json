@@ -25118,6 +25118,26 @@
     "title": "TrackingOverview",
     "type": "object"
    },
+   "ValuesRunIn": {
+    "additionalProperties": false,
+    "properties": {
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The run stops when the companies it has finished cost this much. Empty: no limit.",
+      "title": "Cost Limit Usd"
+     }
+    },
+    "title": "ValuesRunIn",
+    "type": "object"
+   },
    "RiskCounts": {
     "properties": {
      "exposed_disclosed": {
@@ -25429,6 +25449,12 @@
       ],
       "description": "Server-side path to a structured revenue/capex catalogue CSV.",
       "title": "Revenue Catalogue Path"
+     },
+     "schema_values": {
+      "default": false,
+      "description": "After the run, also read the values of the schema for the companies in the theme (spec theme-lab-values); the Theme Builder sets it.",
+      "title": "Schema Values",
+      "type": "boolean"
      },
      "schema_version": {
       "anyOf": [
@@ -52126,6 +52152,10 @@
       "title": "Reported Revenue",
       "type": "boolean"
      },
+     "schema_values": {
+      "title": "Schema Values",
+      "type": "boolean"
+     },
      "search_words": {
       "title": "Search Words",
       "type": "boolean"
@@ -52160,7 +52190,8 @@
      "find_in",
      "near_words",
      "models",
-     "whole_report"
+     "whole_report",
+     "schema_values"
     ],
     "title": "RunSettingsUsed",
     "type": "object"
@@ -52294,6 +52325,16 @@
      "stopped_for_cost": {
       "title": "Stopped For Cost",
       "type": "boolean"
+     },
+     "values": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ValuesLine"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -52401,6 +52442,11 @@
      "total": {
       "title": "Total",
       "type": "integer"
+     },
+     "value_calls_per_activity": {
+      "default": 0,
+      "title": "Value Calls Per Activity",
+      "type": "integer"
      }
     },
     "required": [
@@ -52419,6 +52465,64 @@
      "search"
     ],
     "title": "ThemeCompanies",
+    "type": "object"
+   },
+   "ValuesLine": {
+    "description": "The run of values on the page of the run.",
+    "properties": {
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
+     "done": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Done"
+     },
+     "state": {
+      "enum": [
+       "not_started",
+       "running",
+       "stopping",
+       "stopped",
+       "failed",
+       "finished"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "state",
+     "done",
+     "total",
+     "cost_usd"
+    ],
+    "title": "ValuesLine",
     "type": "object"
    },
    "arp__domains__rd_lab__theme_builder__companies__Found": {
@@ -55338,6 +55442,11 @@
       ],
       "title": "Reported Revenue"
      },
+     "schema_values": {
+      "default": false,
+      "title": "Schema Values",
+      "type": "boolean"
+     },
      "search_chosen": {
       "default": false,
       "title": "Search Chosen",
@@ -55546,6 +55655,11 @@
       ],
       "title": "Reported Revenue"
      },
+     "schema_values": {
+      "default": false,
+      "title": "Schema Values",
+      "type": "boolean"
+     },
      "search_words": {
       "default": true,
       "title": "Search Words",
@@ -55590,6 +55704,421 @@
      }
     },
     "title": "RunSettings",
+    "type": "object"
+   },
+   "ThemeValueDecision": {
+    "description": "What a person decided about one value (slice 2).",
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "state": {
+      "enum": [
+       "approved",
+       "corrected",
+       "rejected"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "state",
+     "value",
+     "by",
+     "at",
+     "note"
+    ],
+    "title": "ThemeValueDecision",
+    "type": "object"
+   },
+   "ThemeValueField": {
+    "properties": {
+     "activity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activity"
+     },
+     "activity_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activity Id"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "type": {
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "key",
+     "name",
+     "activity_id",
+     "activity",
+     "type",
+     "unit"
+    ],
+    "title": "ThemeValueField",
+    "type": "object"
+   },
+   "ThemeValueRow": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "confidence": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confidence"
+     },
+     "decision": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ThemeValueDecision"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Period"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "not_stated",
+       "error",
+       "doubtful",
+       "clear"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "field_id",
+     "status",
+     "value",
+     "text",
+     "unit",
+     "period",
+     "quote",
+     "title",
+     "page",
+     "url",
+     "confidence",
+     "reasons"
+    ],
+    "title": "ThemeValueRow",
+    "type": "object"
+   },
+   "ThemeValuesView": {
+    "properties": {
+     "cost_limit_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Limit Usd"
+     },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
+     "done": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Done"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeValueField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "missing": {
+      "title": "Missing",
+      "type": "integer"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "limit",
+         "cost"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeValueRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "schema_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Version"
+     },
+     "state": {
+      "enum": [
+       "off",
+       "not_started",
+       "running",
+       "stopping",
+       "stopped",
+       "failed",
+       "finished"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "state",
+     "reason",
+     "done",
+     "total",
+     "cost_usd",
+     "cost_limit_usd",
+     "missing",
+     "schema_version",
+     "fields",
+     "rows"
+    ],
+    "title": "ThemeValuesView",
     "type": "object"
    },
    "CodeIn": {
@@ -141316,6 +141845,241 @@
      }
     },
     "summary": "Use Profile",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/values": {
+   "get": {
+    "description": "The values of the newest released schema that were read for the companies of the theme, and how far the reading is.",
+    "operationId": "get_values_api_theme_builder_themes__taxonomy_id___version__values_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeValuesView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Values",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/values/continue": {
+   "post": {
+    "description": "Goes on with the newest run of values, if it was stopped or failed: it reads the companies that are left.",
+    "operationId": "continue_values_api_theme_builder_themes__taxonomy_id___version__values_continue_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ContinueIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeValuesView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Continue Values",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/values/run": {
+   "post": {
+    "description": "Reads the values that are missing: those of a new schema version, a new report, or a company that came in. Nothing is read twice.",
+    "operationId": "start_values_api_theme_builder_themes__taxonomy_id___version__values_run_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ValuesRunIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeValuesView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Values",
+    "tags": [
+     "theme-builder"
+    ]
+   }
+  },
+  "/api/theme-builder/themes/{taxonomy_id}/{version}/values/stop": {
+   "post": {
+    "description": "Stops the run of values: no company starts, the ones being read finish. A resume reads the others.",
+    "operationId": "stop_values_api_theme_builder_themes__taxonomy_id___version__values_stop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "taxonomy_id",
+      "required": true,
+      "schema": {
+       "title": "Taxonomy Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemeValuesView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop Values",
     "tags": [
      "theme-builder"
     ]

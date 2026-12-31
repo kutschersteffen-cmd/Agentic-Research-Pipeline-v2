@@ -6,6 +6,7 @@ from arp.argus.flows import FlowStore
 from arp.checks.modality import classify_modality
 from arp.checks.numeric import candidates as number_candidates
 from arp.checks.numeric import parse_number
+from arp.checks.rules import rule_sentence
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.domains.argus.calculations import chat as _calculation_chat
@@ -21,6 +22,8 @@ from arp.domains.argus.projects.store import ProjectError as ProjectError
 from arp.domains.argus.projects.store import get_project as _get_project
 from arp.domains.argus.projects.store import list_projects
 from arp.domains.argus.projects.themes import receive_theme as add_to_project
+from arp.domains.argus.values_read import GROUP_SIZE as VALUE_GROUP_SIZE
+from arp.domains.argus.values_read import read_values
 from arp.extraction import pipeline as _extraction_pipeline
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import (
@@ -99,11 +102,14 @@ __all__ = [
     "merge_evidence",
     "whole_report_evidence",
     "request_fields",
+    "rule_sentence",
     "format_evidence",
     "list_projects",
     "project_results",
     "queue_calculations",
     "queue_for_review",
+    "VALUE_GROUP_SIZE",
+    "read_values",
     "refresh_or_run",
     "release_schema",
     "save_schema",
