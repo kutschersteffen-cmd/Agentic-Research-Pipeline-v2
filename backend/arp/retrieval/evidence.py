@@ -57,7 +57,8 @@ QUERY_ONLY_WEIGHT = 0.05  # a word of the query that is no keyword still makes a
 TABLE_HEADING_WEIGHT = 3  # how often a table's heading counts in its score: the heading names the table, its rows rarely do
 CELLS_WITHOUT_WORDS = re.compile(r"(?<=\|)(?:[^|\w]|\d)*(?=\|)")  # figures and rules: they say nothing about what a table holds
 FULLTEXT_WEIGHT = 0.5  # in the fusion; measured on the retrieval gold set, where the vector ranking is the better half
-# For a value that is a number the words are the better half: measured on 218 tagged figures of nine annual reports
+# For a value that is a number the words are the better half, in every reading: 218 tagged figures of nine annual reports,
+# 12 passages each: 184 found with 0.5, 195 with 2. The gold set asks for no number, so it says nothing about this weight.
 FULLTEXT_WEIGHT_NUMBER = 2.0
 # words every chunk has: they match everywhere and say nothing (the `simple` search configuration drops none)
 STOPWORDS = frozenset(re.findall(
