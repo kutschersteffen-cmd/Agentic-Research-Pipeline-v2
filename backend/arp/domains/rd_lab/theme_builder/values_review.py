@@ -30,19 +30,18 @@ class Snapshot(BaseModel):
 
 
 class SnapshotStore:
-    """The copy of a submitted list in `theme_lab_values`, under `<builder_key>:<submission>`; `latest:<builder_key>` names the newest one."""
+    """The copy of a submitted list in `theme_lab_values`, under `<builder_key>:<submission>`. The workspace of the list keeps this key."""
 
     def __init__(self, dsn: str) -> None:
         self._repo = JsonDocumentRepo(dsn, NAMESPACE)
 
-    def save(self, builder_key: str, submission: str, snapshot: Snapshot) -> None:
+    def save(self, builder_key: str, submission: str, snapshot: Snapshot) -> str:
         key = f"{builder_key}:{submission}"
         self._repo.put(key, snapshot.model_dump(mode="json"))
-        self._repo.put(f"latest:{builder_key}", {"key": key})
+        return key
 
-    def latest(self, builder_key: str) -> Snapshot | None:
-        pointer = self._repo.get(f"latest:{builder_key}")
-        stored = self._repo.get(pointer["key"]) if pointer else None
+    def get(self, key: str | None) -> Snapshot | None:
+        stored = self._repo.get(key) if key else None
         return Snapshot.model_validate(stored) if stored else None
 
 

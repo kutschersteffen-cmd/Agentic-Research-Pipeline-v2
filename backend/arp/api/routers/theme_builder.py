@@ -271,7 +271,7 @@ class Bench:
 
     def live_values(self, taxonomy: Taxonomy) -> tuple[values_view.ThemeValuesView, values.Plan]:
         """The values with what a person decided, and the companies they are for."""
-        doc = ValueStore(self.dsn).get(builder_key(taxonomy.taxonomy_id, taxonomy.version))
+        doc = ValueStore(self.dsn).get(taxonomy.taxonomy_id)
         return values_view.values_and_plan(self.values_reading(taxonomy), self.values_switch(taxonomy), doc)
 
     def live_classification(self, taxonomy: Taxonomy, view: values_view.ThemeValuesView, plan: values.Plan) -> ClassificationView:
@@ -284,17 +284,20 @@ class Bench:
         activities = self.values_reading(taxonomy).activities_of(plan.ratings)
         return classify(view, plan.ratings, activities, limits, waiting)
 
+    def submitted_copy(self, taxonomy: Taxonomy) -> values_review.Snapshot | None:
+        return values_review.SnapshotStore(self.dsn).get(ratings.workspace_of(self.workspaces, taxonomy).values_copy)
+
     def shown_values(self, taxonomy: Taxonomy) -> values_view.ThemeValuesView:
         """What `GET …/values` shows: the copy of the submitted list while the ratings wait or are approved, else the live values."""
         if self.locked(taxonomy):
-            copy = values_review.SnapshotStore(self.dsn).latest(builder_key(taxonomy.taxonomy_id, taxonomy.version))
+            copy = self.submitted_copy(taxonomy)
             return copy.view if copy else values_review.off_view()
         return self.live_values(taxonomy)[0]
 
     def shown_classification(self, taxonomy: Taxonomy) -> ClassificationView:
         """What `GET …/classification` shows: the copy of the submitted list while the ratings wait or are approved, else the live Classification."""
         if self.locked(taxonomy):
-            copy = values_review.SnapshotStore(self.dsn).latest(builder_key(taxonomy.taxonomy_id, taxonomy.version))
+            copy = self.submitted_copy(taxonomy)
             return copy.classification if copy else off_classification(LimitStore(self.dsn).get(taxonomy.taxonomy_id, taxonomy.version))
         return self.live_classification(taxonomy, *self.live_values(taxonomy))
 
@@ -907,17 +910,18 @@ def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     layer = t.b.layer(t.taxonomy)
     decided = clear.decided_in(layer)
     key = builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version)
-    copy = _values_copy(t) if not t.b.locked(t.taxonomy) and values.values_runs(t.b.runs, t.taxonomy.taxonomy_id) else None
-    doubtful, unapproved = values_review.open_counts(copy.view) if copy else (0, 0)
 
     def submit(approvals: clear.ClearDoc) -> None:
+        copy = _values_copy(t) if not t.b.locked(t.taxonomy) and values.values_runs(t.b.runs, t.taxonomy.taxonomy_id) else None
+        doubtful, unapproved = values_review.open_counts(copy.view) if copy else (0, 0)
+        # the values and kinds of this list, for its export and for the pages while it is submitted
+        keep = (lambda submission: values_review.SnapshotStore(t.b.dsn).save(key, submission, copy)) if copy and values_review.read_something(copy.view) else None
         ratings.submit_ratings(
             t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id, t.b.left_out(t.taxonomy), t.b.links(t.taxonomy), layer,
-            lambda rows: clear.counts(rows, "draft", approvals, decided)[0] + unapproved, doubtful)
+            lambda rows: clear.counts(rows, "draft", approvals, decided)[0] + unapproved, doubtful, keep)
 
-    ClearStore(t.b.dsn).hold(key, submit)  # nobody takes an approval back while the list is submitted
-    if copy is not None and values_review.read_something(copy.view):  # the values and kinds of this list, for its export and for the pages while it is submitted
-        values_review.SnapshotStore(t.b.dsn).save(key, ratings.submission_of(ratings.workspace_of(t.b.workspaces, t.taxonomy)) or "", copy)
+    # nobody takes an approval back or decides a value while the list is submitted
+    ValueStore(t.b.dsn).change(t.taxonomy.taxonomy_id, lambda _doc: ClearStore(t.b.dsn).hold(key, submit))
     if layer is not None:  # the changes are fixed from here on
         t.b.reviews.freeze(t.taxonomy, layer.view(None))
     return t.b.state(t.taxonomy)
@@ -985,7 +989,7 @@ def export(body: ExportIn, t: ThemeBench = Depends(theme_bench)) -> rd_lab.Redac
     rows = t.b.ratings(t.taxonomy)
     stored = {run_id: reading.stored_readings(t.b.runs, run_id) for run_id in {r.run_id for r in rows}}
     cells = {r.company_id: reading.export_cells(stored[r.run_id][r.company_id]).model_dump() for r in rows if r.company_id in stored[r.run_id]}
-    copy = values_review.SnapshotStore(t.b.dsn).latest(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version))
+    copy = t.b.submitted_copy(t.taxonomy)
     for company in copy.classification.companies if copy else []:  # the kind and role of the submitted list
         cells.setdefault(company.company_id, {}).update(kind=values_review.KIND_NAMES[company.kind], role=company.role)
     return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, rows, known, body.audience, cells)
@@ -1103,9 +1107,12 @@ def cancel_review(review_id: str, t: ThemeBench = Depends(theme_bench), portfoli
 # --- step 5, Review: the clear results ---------------------------------------------------------------------------
 
 
+CHANGED_RESULTS = "The results have changed. Look at them again."
+
+
 class ClearIn(_Body):
     company_ids: list[str] = Field(default_factory=list, max_length=5000)
-    values: list[tuple[str, str]] = Field(default_factory=list, max_length=20000, description="Clear values by company and field id (spec theme-lab-values).")
+    values: list[tuple[str, str]] = Field(default_factory=list, max_length=200_000, description="Clear values by company and field id (spec theme-lab-values).")
     approved: bool
 
     @model_validator(mode="after")
@@ -1142,29 +1149,34 @@ def approve_clear_results(body: ClearIn, t: ThemeBench = Depends(theme_bench)) -
     draft = lambda: ratings.ensure_draft(ratings.workspace_of(t.b.workspaces, t.taxonomy))  # noqa: E731
     draft()
     _, rows, decided, key = _clear_groups(t)
-    if body.values:
-        _approve_values(t, body.values, body.approved, key, draft)
+    store_values = _approve_values(t, body.values, body.approved, draft) if body.values else None  # refuses before anything is stored
     if body.company_ids:
         ClearStore(t.b.dsn).set(key, rows, body.company_ids, body.approved, t.b.user.name, decided, draft)
+    if store_values:
+        store_values()
     return _clear_all(t, _clear_groups(t)[0])
 
 
-def _approve_values(t: ThemeBench, pairs: list[tuple[str, str]], approved: bool, key: str, guard: Callable[[], None]) -> None:
-    """Approves clear values for the row they were read as, as a decision like any other; taking it back removes it. 422 for a value that was read again since."""
+def _approve_values(t: ThemeBench, pairs: list[tuple[str, str]], approved: bool, guard: Callable[[], None]) -> Callable[[], object]:
+    """Approves clear values for the row they were read as, as a decision like any other; taking it back removes it. 422 for a value that was read again
+    or decided since. Answers with the step that stores it."""
     view, _ = t.b.live_values(t.taxonomy)
     waiting = {(r.company_id, r.field_id) for r in view.rows if r.status == "clear" and r.decision is None}
     approved_now = {(r.company_id, r.field_id) for r in view.rows if r.approved_by is not None}
     if any(p not in (waiting if approved else approved_now) for p in pairs):
-        raise GovernanceError("The results have changed. Look at them again.", 422)
+        raise GovernanceError(CHANGED_RESULTS, 422)
     stored = values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id))
     at, by = now_iso(), t.b.user.name
 
     def edit(doc: ValueDoc) -> None:
         for company_id, field_id in pairs:
+            read_at = stored.rows[(company_id, field_id)].read_at
+            found = values_decisions.decision_for(doc, company_id, field_id, read_at)
+            if (found.state if found else None) != (None if approved else "approved"):  # somebody decided it in the meantime
+                raise GovernanceError(CHANGED_RESULTS, 422)
             if approved:
-                doc.decisions[values_decisions.pair(company_id, field_id)] = values_decisions.StoredDecision(
-                    state="approved", by=by, at=at, read_at=stored.rows[(company_id, field_id)].read_at)
+                doc.decisions[values_decisions.pair(company_id, field_id)] = values_decisions.StoredDecision(state="approved", by=by, at=at, read_at=read_at)
             else:
                 doc.decisions.pop(values_decisions.pair(company_id, field_id), None)
 
-    ValueStore(t.b.dsn).change(key, edit, guard)
+    return lambda: ValueStore(t.b.dsn).change(t.taxonomy.taxonomy_id, edit, guard)

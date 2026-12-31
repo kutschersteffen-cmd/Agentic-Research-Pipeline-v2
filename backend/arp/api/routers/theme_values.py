@@ -13,7 +13,6 @@ from arp.domains.rd_lab.theme_builder import ratings, values, values_decisions, 
 from arp.domains.rd_lab.theme_builder.classification import ClassificationView, Limits, LimitsIn, LimitStore
 from arp.domains.rd_lab.theme_builder.companies import run_state
 from arp.domains.rd_lab.theme_builder.schema_draft import NOT_APPROVED
-from arp.domains.rd_lab.theme_builder.store import builder_key
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, cancel_queued, enqueue_new_run
 from arp.orchestration.resume import restart_run
@@ -91,13 +90,13 @@ def decide_value(company_id: str, field_id: str, body: ValueDecisionIn, t: Theme
     schema = reading.schema()
     definition = next((f for f in schema.fields if f.field_id == field_id), None) if schema else None
     stored = values.Stored.of(t.b.runs, values.values_runs(t.b.runs, t.taxonomy.taxonomy_id)).rows.get((company_id, field_id))
-    shown = {(r.company_id, r.field_id) for r in t.b.live_values(t.taxonomy)[0].rows}
-    if definition is None or stored is None or (company_id, field_id) not in shown:
+    rating = next((r for r in reading.candidates() if r.company_id == company_id), None)
+    if schema is None or definition is None or stored is None or rating is None:
         raise HTTPException(404, "There is no such value.")
-    read = values_view.status_of(stored, reading.settings.confidence_review_threshold)[0]
-    edit = _edit(body, definition, stored, read, t.b.user.name)
-    values_decisions.ValueStore(t.b.dsn).change(builder_key(t.taxonomy.taxonomy_id, t.taxonomy.version), lambda doc: edit(doc, values_decisions.pair(company_id, field_id)), guard)
-    return next(r for r in t.b.live_values(t.taxonomy)[0].rows if (r.company_id, r.field_id) == (company_id, field_id))
+    judged = values_view.status_of(stored, reading.settings.confidence_review_threshold, values_view.rule_names(schema))
+    edit = _edit(body, definition, stored, judged[0], t.b.user.name)
+    doc = values_decisions.ValueStore(t.b.dsn).change(t.taxonomy.taxonomy_id, lambda doc: edit(doc, values_decisions.pair(company_id, field_id)), guard)
+    return values_view.row_of(rating, stored, judged, doc)
 
 
 def _edit(body: ValueDecisionIn, definition, stored: values.StoredValue, read: str, user: str):

@@ -109,6 +109,7 @@ class Facts:
     capex_share: float | None = None
     capacity_text: str | None = None
     planned: float | None = None
+    planned_text: str | None = None
 
     @property
     def sells(self) -> bool:
@@ -131,19 +132,30 @@ def _number(row: ThemeValueRow | None) -> float | None:
         return None
 
 
+def _capacity_text(row: ThemeValueRow | None) -> str | None:
+    """The capacity as the report prints it; a corrected one with the number of the person, still planned if the report says so."""
+    if row is None or row.value is None:
+        return None
+    if row.decision is None or row.decision.state != "corrected":
+        return row.text or str(row.value)
+    planned = "planned" if "planned" in (row.text or "").casefold() else None
+    return " ".join(part for part in (f"{_number(row):,.10g}", row.unit, planned) if part)
+
+
 def facts_of(rows: dict[str, ThemeValueRow], share_low: float | None = None) -> Facts:
     """`rows`: the counting rows of one activity by key. `share_low`: the lower end of the revenue share of the company reading, for a company's own activity."""
     def yes(key: str) -> bool:
         return (row := rows.get(key)) is not None and row.value is True
 
     revenue = _number(rows.get("revenue_pct"))
-    capacity, milestone = rows.get("capacity"), rows.get("milestone")
+    milestone = rows.get("milestone")
     return Facts(
         revenue_share=revenue if revenue is not None else share_low, revenue_amount=_number(rows.get("revenue_amount")), on_market=yes("stage_commercial"),
         milestone=str(milestone.value) if milestone is not None and milestone.value is not None else None, research=yes("stage_ideation"), pilot=yes("stage_innovation"),
         programme=(row := rows.get("rd_programme")) is not None and row.value is not None, revenue_change=_number(rows.get("revenue_change_pct")),
         volume_change=_number(rows.get("volume_change_pct")), capacity_change=_number(rows.get("capacity_change_pct")), capex_share=_number(rows.get("capex_pct")),
-        capacity_text=(capacity.text or str(capacity.value)) if capacity is not None and capacity.value is not None else None, planned=_number(rows.get(PLANNED_KEY)))
+        capacity_text=_capacity_text(rows.get("capacity")), planned=_number(rows.get(PLANNED_KEY)),
+        planned_text=_capacity_text(rows.get(PLANNED_KEY)))
 
 
 def _pct(value: float) -> str:
@@ -175,7 +187,7 @@ def _investing(f: Facts) -> Verdict | None:
     if f.capacity_text is not None and "planned" in f.capacity_text.casefold():
         return Verdict("investing", "capacity", f"It plans new capacity: {f.capacity_text}.")
     if f.planned is not None and f.planned > 0:
-        return Verdict("investing", "capacity", f"It plans new capacity: {f.planned:g}.")
+        return Verdict("investing", "capacity", f"It plans new capacity: {f.planned_text}.")
     return None
 
 

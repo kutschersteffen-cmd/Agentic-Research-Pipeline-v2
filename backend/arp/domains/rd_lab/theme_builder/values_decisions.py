@@ -1,7 +1,7 @@
 """What a person decided about the values of a list, and the approvals of its clear values (spec theme-lab-values, slice 2).
 
 A decision and an approval count for the row the person saw: they keep its `read_at`, so a value read again from a new report is open again.
-They stand in one document of the theme version in `theme_lab_values`, beside the limits and the submitted copy.
+They stand in one document of the theme in `theme_lab_values`: all its versions share them, as they share the rows.
 """
 
 from __future__ import annotations
@@ -47,13 +47,13 @@ class ValueStore:
         self._repo = JsonDocumentRepo(dsn, NAMESPACE)
 
     @staticmethod
-    def key(builder_key: str) -> str:
-        return f"decisions:{builder_key}"
+    def key(taxonomy_id: str) -> str:
+        return f"decisions:{taxonomy_id}"
 
-    def get(self, builder_key: str) -> ValueDoc:
-        return ValueDoc.model_validate(self._repo.get(self.key(builder_key)) or {})
+    def get(self, taxonomy_id: str) -> ValueDoc:
+        return ValueDoc.model_validate(self._repo.get(self.key(taxonomy_id)) or {})
 
-    def change(self, builder_key: str, edit: Callable[[ValueDoc], None], guard: Callable[[], None] = lambda: None) -> ValueDoc:
+    def change(self, taxonomy_id: str, edit: Callable[[ValueDoc], None], guard: Callable[[], None] = lambda: None) -> ValueDoc:
         """Edits the document while nobody else can; `guard` runs under the lock and may refuse."""
         def work(stored: dict | None) -> dict:
             guard()
@@ -61,7 +61,7 @@ class ValueStore:
             edit(doc)
             return doc.model_dump(mode="json")
 
-        return ValueDoc.model_validate(self._repo.update(self.key(builder_key), work))
+        return ValueDoc.model_validate(self._repo.update(self.key(taxonomy_id), work))
 
 
 def _number(raw: object) -> float:

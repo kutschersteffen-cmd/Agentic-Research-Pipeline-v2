@@ -24563,7 +24563,7 @@
        ],
        "type": "array"
       },
-      "maxItems": 20000,
+      "maxItems": 200000,
       "title": "Values",
       "type": "array"
      }

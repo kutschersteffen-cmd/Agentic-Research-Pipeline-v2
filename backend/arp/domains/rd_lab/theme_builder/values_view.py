@@ -115,15 +115,16 @@ def values_line(run_store: RunStore, taxonomy_id: str, version: int, switch: boo
     return ValuesLine(state=run_state(newest), done=newest.completed_count, total=newest.company_count, cost_usd=round(newest.estimated_cost_usd, 6))
 
 
-def _row(rating: CompanyRating, value: StoredValue, judged: tuple[Status, list[str]], doc: ValueDoc) -> ThemeValueRow:
-    """One row: the answer as read, then what a person decided about it. A rejected value counts as not stated, a corrected one as clear."""
+def row_of(rating: CompanyRating, value: StoredValue, judged: tuple[Status, list[str]], doc: ValueDoc) -> ThemeValueRow:
+    """One row: the answer as read, then what a person decided about it. A rejected value counts as not stated, a corrected one as clear;
+    its `text` stays what the report prints."""
     (status, reasons), company_id = judged, rating.company_id
     decided = decision_for(doc, company_id, value.field_id, value.read_at)
     shown, text = value.value, value.text
     if decided is not None and decided.state == "rejected":
         status, reasons = "not_stated", []
     elif decided is not None and decided.state == "corrected":
-        status, reasons, shown, text = "clear", [], decided.value, str(decided.value)
+        status, reasons, shown = "clear", [], decided.value
     elif status in ("not_stated", "error"):
         shown = None
     approval = decided if status == "clear" and decided is not None and decided.state == "approved" else None  # the group "Approve all" is a decision like the others
@@ -176,5 +177,5 @@ def values_and_plan(reading: ThemeValues, switch: bool, doc: ValueDoc | None = N
     rows = []
     for rating in sorted(plan.ratings, key=lambda r: r.name.casefold()):
         for field_id in sorted(by_company.get(rating.company_id, ()), key=order.__getitem__):
-            rows.append(_row(rating, stored.rows[(rating.company_id, field_id)], status_of(stored.rows[(rating.company_id, field_id)], threshold, rules), doc))
+            rows.append(row_of(rating, stored.rows[(rating.company_id, field_id)], status_of(stored.rows[(rating.company_id, field_id)], threshold, rules), doc))
     return ThemeValuesView(**header, missing=len(plan.wanted), schema_version=schema.version, fields=fields, rows=rows), plan
