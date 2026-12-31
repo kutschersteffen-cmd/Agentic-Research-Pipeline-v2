@@ -22,15 +22,9 @@ function rowsOf(view: Draft): { id: string; name: string; rows: Row[] }[] {
   return view.other.length ? [...sections, { id: "", name: "Other values", rows: view.other.map((o): Row => ({ ...o, meaning: "" })) }] : sections;
 }
 
-const sentencesOf = (text: string) => text.match(/[^.!?]+[.!?]+(\s+|$)|[^.!?]+$/g)?.map((t) => t.trim()) ?? [];
-
-/** The words that every instruction starts with, as whole sentences ("Extract only what the company explicitly states ..."): the table leaves them out. */
-function sharedStart(texts: string[]): number {
-  const all = texts.map(sentencesOf);
-  const first = all[0] ?? [];
-  const same = first.findIndex((sentence, i) => all.some((one) => one[i] !== sentence));
-  return all.length < 2 ? 0 : same === -1 ? first.length : same;
-}
+/** The guard that the code puts in front of the instruction of every value it generates. The table leaves out exactly this text, never a part of it. */
+const GUARD = /^Extract only what the company explicitly states about this specific activity, with a verbatim quote\.\s*Never estimate, infer or compute a value\.\s*/;
+const told = (text: string) => text.replace(GUARD, "") || text;
 
 /** One table: On, Field, Type, what ARP is told, Rules. A click on a value that is on opens its field in the window of the Schema Workbench;
  * `opened` is the field another view leads to. */
@@ -40,8 +34,6 @@ export function FieldsView({ view, opened, shown, disabled, send, own }: {
   const [picked, setPicked] = useState(opened.fieldId ?? null);
   const byId = new Map((view.schema.fields ?? []).map((f) => [f.field_id, f]));
   const sections = rowsOf(view);
-  const shared = sharedStart(sections.flatMap((s) => s.rows.map((r) => byId.get(r.field_id)?.extraction_instructions).filter((t): t is string => !!t)));
-  const told = (text: string) => sentencesOf(text).slice(shared).join(" ") || text;
   const toggle = (activity: string, r: Row, on: boolean) => (r.yours ? own(activity, { values: { [r.field_id]: on } }) : r.key ? send({ activity, values: { [r.key]: on } }) : undefined);
   return (
     <>
