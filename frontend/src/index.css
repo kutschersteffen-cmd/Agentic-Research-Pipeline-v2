@@ -441,9 +441,9 @@ a.nav-tab { text-decoration: none; }
   margin: var(--s-2) 0 var(--s-1);
 }
 /* A label wraps its control, which is what associates the two. */
-.field-label > :is(input, select, textarea, .ui-select, .ui-combo) { display: block; margin-top: var(--s-1); }
+.field-label > :is(input, select, textarea, .ui-select, .ui-combo, .day-field) { display: block; margin-top: var(--s-1); }
 
-input[type="text"], input[type="search"], input[type="password"], input:not([type]), input[type="number"], input[type="date"], textarea, select {
+input[type="text"], input[type="search"], input[type="password"], input:not([type]), input[type="number"], textarea, select {
   width: 100%;
   background: var(--field-fill);
   border: 1px solid var(--field-border);
@@ -454,9 +454,22 @@ input[type="text"], input[type="search"], input[type="password"], input:not([typ
   font-family: inherit;
 }
 /* One height for every field, like the buttons; a text area grows with its text. */
-input:is([type="text"], [type="search"], [type="password"], [type="number"], [type="date"], [type="month"], [type="url"], :not([type])), select:not([multiple]) { box-sizing: border-box; height: 32px; padding-block: 0; }
+input:is([type="text"], [type="search"], [type="password"], [type="number"], [type="month"], [type="url"], :not([type])), select:not([multiple]) { box-sizing: border-box; height: 32px; padding-block: 0; }
 /* Our own arrow on every select. The :not() names no element; it only outranks the fill and padding a page sets. */
 select:not([multiple], #none#none) { appearance: none; padding-right: 32px; background-image: var(--select-arrow); background-repeat: no-repeat; background-position: right 10px center; }
+
+/* A day typed as text with a calendar button (DayField). It is the same on every page: the :not() names no element, it only outranks the
+   fill, width and padding a page gives its fields. The button and the message stand in rows of a grid, so the button is as high as the field. */
+.day-field, .field-label > .day-field { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 150px; }
+.day-field > input[type="text"]:not(#none#none) { grid-area: 1 / 1; width: 100%; max-width: none; margin: 0; padding-right: 36px; }
+.day-field > .day-pick:not(#none#none) { grid-area: 1 / 1; justify-self: end; display: grid; place-items: center; width: 32px; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--arp-ink2); }
+.day-field > .day-native:not(#none#none) { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.day-field > small { margin-top: 4px; }
+@media (pointer: coarse), (max-width: 720px) {
+  .day-field, .field-label > .day-field { min-width: 180px; }
+  .day-field > input[type="text"]:not(#none#none) { padding-right: 48px; }
+  .day-field > .day-pick:not(#none#none) { width: 44px; }
+}
 
 /* Previously only inputs had a focus style, so every button, nav tab and
    clickable row was invisible to keyboard users. :where() keeps this at
@@ -1154,7 +1167,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .company-counts .awaiting { border-top: 2px solid var(--await-edge); margin-top: -2px; padding-top: var(--s-0_5); }
 .company-page h2 { font-family: var(--font-display); font-size: 1.25rem; letter-spacing: -0.02em; margin: var(--s-6) 0 var(--s-2); }
 .company-filters { margin-bottom: var(--s-2); }
-.company-filters input[type="date"] { width: auto; margin-top: 0; }
+.company-filters .day-field { margin-top: 0; }
 .company-facts td.company-value { white-space: normal; font-variant-numeric: tabular-nums; }
 .company-status { display: inline-flex; flex-wrap: wrap; gap: var(--s-1); align-items: center; }
 .company-status .proposed-tag { margin: 0; }

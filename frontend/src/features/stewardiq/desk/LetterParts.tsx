@@ -4,6 +4,7 @@ import { detailOf } from "../../../lib/board";
 import { today } from "../../data_hub/companies/stewardshipPage";
 import type { Campaign, Letter } from "./letters";
 import { useLetterText } from "./lettersApi";
+import { DayField } from "../../../components/DayField";
 import { Icon } from "../../../components/Icon";
 
 /** The small parts that one letter and the letters to many companies share. */
@@ -59,7 +60,7 @@ export function MarkAsSent({ onSent, pending }: { onSent: (day: string) => void;
   const [day, setDay] = useState(today);
   return (
     <form className="dk-inline" onSubmit={(e) => { e.preventDefault(); onSent(day); }}>
-      <label className="field-label">Sent on<input type="date" required max={today()} value={day} onChange={(e) => setDay(e.target.value)} /></label>
+      <label className="field-label">Sent on<DayField required max={today()} value={day} onChange={setDay} /></label>
       <button type="submit" className="btn-primary" disabled={pending} aria-busy={pending}>Mark as sent</button>
     </form>
   );

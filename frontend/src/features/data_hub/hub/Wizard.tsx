@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { api } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
+import { DayField } from "../../../components/DayField";
 import { Icon } from "../../../components/Icon";
 import { previousMonth } from "../../../lib/holdings";
 import { holdersQuery, portfoliosQuery } from "../portfolios/queries";
@@ -56,7 +57,7 @@ function Steps({ feed, overview }: { feed: FileFeed; overview: Overview }) {
           {feed === "holdings" && <PortfolioSource fields={fields} onChange={change} />}
           {feed === "index" && <IndexSource fields={fields} onChange={change} />}
           {feed === "esg" && <label className="pf-field">Month<input type="month" required value={fields.date.slice(0, 7)} onChange={(e) => change({ date: e.target.value })} /></label>}
-          {(feed === "holdings" || feed === "index") && <label className="pf-field">{feed === "index" ? "Constituents of" : "Holdings of"}<input type="date" aria-label="Date" required value={fields.date} onChange={(e) => change({ date: e.target.value })} /></label>}
+          {(feed === "holdings" || feed === "index") && <label className="pf-field">{feed === "index" ? "Constituents of" : "Holdings of"}<DayField aria-label="Date" required noDayIsEmpty value={fields.date} onChange={(date) => change({ date })} /></label>}
           {!asks && checkButton}
         </div>
         <DropArea feed={feed} key={picks} file={file} onFile={(picked) => { setFile(picked); setRemember(false); check.reset(); start(picked, null); }} />

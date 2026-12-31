@@ -17,6 +17,7 @@ import { useFocusAfter } from "../lib/useFocusAfter";
 import type { RfpProject, RfpProjectSummary, RfpQuestion } from "../types";
 import { RfpLibrary } from "./RfpLibrary";
 import { WorkButton } from "../components/WorkButton";
+import { DayField } from "../components/DayField";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { apiMessage } from "../lib/apiError";
@@ -183,7 +184,7 @@ function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => voi
             <>
               <p className="ag-drop-file">{file.name}</p>
               <label>Investor<input name="investor" required autoFocus autoComplete="off" /></label>
-              <label>Due date (optional)<input name="due_date" type="date" /></label>
+              <label>Due date (optional)<DayField name="due_date" /></label>
               <button type="button" className="secondary ag-btn" disabled={busy} onClick={discard}>Cancel</button>
               <button className="ag-btn" disabled={busy} aria-busy={busy}>Draft the answers</button>
             </>

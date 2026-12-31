@@ -4,6 +4,7 @@ import { SidePanel } from "../../../components/workbench/SidePanel";
 import { SCHEMES, addIdentifier, correctIdentifier, readAgain, schemeName, type Identifier, type Scheme } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { Failure } from "./Shared";
+import { DayField } from "../../../components/DayField";
 import { Icon } from "../../../components/Icon";
 
 const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
@@ -35,7 +36,7 @@ export function IdentifierPanel({ companyId, identifier, onDone, onClose }: { co
             <label><input type="radio" name="kind" checked={kind === "changed"} onChange={() => setKind("changed")} /><span>Changed on a date<small>The old value stays valid until then.</small></span></label>
           </fieldset>
         )}
-        {identifier && kind === "changed" && <label className="wg-field">New value valid from<input type="date" required max={localToday()} value={on} onChange={(e) => setOn(e.target.value)} /></label>}
+        {identifier && kind === "changed" && <label className="wg-field">New value valid from<DayField required max={localToday()} value={on} onChange={setOn} /></label>}
         <Failure error={save.error} />
         <div className="wg-actions sm-actions">
           <button type="submit" className="wg-done" disabled={!value.trim() || value.trim() === identifier?.value || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>

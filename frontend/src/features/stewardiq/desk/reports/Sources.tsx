@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DayField } from "../../../../components/DayField";
 import { Icon } from "../../../../components/Icon";
 import { detailOf } from "../../../../lib/board";
 import { dateText } from "../../../../lib/runs";
@@ -17,7 +18,7 @@ function Upload({ file, busy, onSave, onCancel }: { file: File; busy: boolean; o
       <label>What it is
         <select value={kind} onChange={(e) => setKind(e.target.value as DocumentKind)}>{Object.entries(DOCUMENT_KINDS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
       </label>
-      <label>Date of the document <input type="date" required value={day} onChange={(e) => setDay(e.target.value)} /></label>
+      <label>Date of the document <DayField required value={day} onChange={setDay} /></label>
       <span className="wg-actions"><button type="submit" className="btn-primary" disabled={busy} aria-busy={busy}><Icon name="Save" />{busy ? "Reading…" : "Add"}</button><button type="button" className="wg-button" disabled={busy} onClick={onCancel}>Cancel</button></span>
     </form>
   );
