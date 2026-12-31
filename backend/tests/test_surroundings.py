@@ -57,6 +57,29 @@ def test_a_row_that_names_something_else(doubts):
     assert "name what is asked for" in doubts(cell(left="Energy use"), quote="Energy use 1,200")[0]
 
 
+def _table(total="899.5"):
+    """Two activities and their total, each with a code before the amount and a share behind it."""
+    lines = [("Cement CCM", "890.7"), ("Recovery of waste CE", "8.8"), ("Turnover of sustainable activities", total)]
+    return [c for i, (name, amount) in enumerate(lines) for c in (
+        cell("3.7", left=name, above=f"line {i}"), cell(amount, left=f"{name} #", above=f"line {i}", place=1),
+        cell("4.2%", left=f"{name} # #", above=f"line {i}", place=2))]
+
+
+def test_a_doubted_row_of_a_table_is_told_its_total(doubts):  # AC-62
+    found = doubts(*_table(), value=8.8, quote="Recovery of waste CE 8.8")
+    assert "name what is asked for" in found[0]
+    assert found[-1] == '8.8 is one of the rows that add up to 899.5; the row of that total reads "line 2 Turnover of sustainable activities #".'
+
+
+def test_rows_that_do_not_add_up_name_no_total(doubts):  # AC-63
+    assert not any("add up" in d for d in doubts(*_table("950.0"), value=8.8, quote="Recovery of waste CE 8.8"))
+
+
+def test_a_row_of_a_total_alone_is_no_doubt(doubts):  # AC-63: Scope 1 is a row of Scope 1 and 2 too
+    rows = [cell(a, left=n, above=n) for n, a in (("Scope 1 emissions", "1,200"), ("Scope 2 emissions", "300"), ("Scope 1 and 2 emissions", "1,500"))]
+    assert doubts(*rows) == []
+
+
 def test_a_row_with_a_column_for_both_names_of_the_year_means_the_later_one(doubts):
     row = cell("1,350", column="FY 2025-26", year=2026), cell(column="FY 2024-25", year=2025, place=1)
     assert "column of 2025" in doubts(*row, years=(2025, 2026))[0]

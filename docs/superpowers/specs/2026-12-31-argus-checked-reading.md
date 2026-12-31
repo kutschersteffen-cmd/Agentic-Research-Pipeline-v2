@@ -141,7 +141,7 @@ Object types, segments and plan actions have their own reader and no second mode
 - Slice 3, the second model for open values: AC-46 to AC-51
 - Slice 4, what the first Gemini runs showed: AC-52 to AC-56
 - Slice 5, a currency printed on another page only: AC-57 to AC-59
-- Slice 6, a no whose quote says yes: AC-60, AC-61
+- Slice 6, what the model is told when it is asked again: AC-60 to AC-63
 
 ## Acceptance
 
@@ -212,5 +212,7 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-59 | an amount read with its own currency | the value is typed | the currency of another page is not used | unit |
 | AC-60 | a yes/no field in the checked reading, answered no with quotes that hold no word of denial | the first answer is looked at | the field is read once more with that reason; an answer given twice stands without a doubt | unit |
 | AC-61 | as AC-60, the quote denies ("does not report"), or the answer is yes | the answer is looked at | no further reading for this reason | unit |
+| AC-62 | a number the code doubts, from a row whose column adds up to a printed total below it | the model is asked again | the reason also names the total and its row | unit |
+| AC-63 | the rows add up to no printed number, or the number raises no doubt of its own | the answer is looked at | no total is named, and being a row of a total is no doubt | unit |
 
 Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).
