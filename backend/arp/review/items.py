@@ -115,7 +115,7 @@ def _name_currencies(run_store: RunStore, items: list[ReviewItem]) -> None:
             asks.append(item)
     if asks:
         with transaction(run_store.dsn) as session:
-            countries = countries_of(session, {i.payload["company_id"] for i in asks})
+            countries = countries_of(session, {i.payload["company_id"] for i in asks}, {i.run_id for i in asks})
         for item in asks:
             field = item.payload["field"]
             item.currency = currency_of(field["unit"], field.get("canonical_unit"), countries.get(item.payload["company_id"]))

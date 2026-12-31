@@ -123,6 +123,17 @@ describe("Review pills and rows", () => {
     expect(screen.queryByText("Nothing is waiting here.")).toBeNull();
   });
 
+  it("the Change form keeps the stored unit while the value reads in millions (spec nine-medium-ux-findings AC-71)", async () => {
+    const item = value("a", ["low_confidence"]);
+    stub([{ ...item, currency: "USD", payload: { ...item.payload, field: { ...(item.payload.field as object), value: 30734, unit: "$ In millions", canonical_unit: "USD" } } }]);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0].textContent).toContain("30,734 USD m");
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(document.querySelector("#rv-corrected-unit")?.textContent).toBe("$ In millions");
+  });
+
   it("a run's review leads on to its results; the list of all open reviews has no such button", async () => {
     mount();
     expect((await screen.findByRole("link", { name: "Continue to results" })).getAttribute("href")).toBe("#/argus/run/R");

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from arp.core.gics import sector_name
 from arp.core.regions import country_name
 from arp.db.company_merge import move_rows, refuse_unless_mergeable
-from arp.db.models import Company, CompanyIdentifier, IdScheme
+from arp.db.models import Company, CompanyIdentifier, IdScheme, RunCompany
 from arp.schemas.common import CompanyRef
 
 
@@ -118,11 +118,19 @@ def registry_ids(session: Session, keys: Collection[str]) -> dict[str, UUID]:
             for key in (own[company_id] if scheme == "own" else spellings[scheme][value])}
 
 
-def countries_of(session: Session, keys: Collection[str]) -> dict[str, str | None]:
-    """The country the register stores for each company that `keys` names (an id of the registry or an older one); a company without one maps to None."""
+def countries_of(session: Session, keys: Collection[str], run_ids: Collection[str] = ()) -> dict[str, str | None]:
+    """The country the register stores for each company that `keys` names (an id of the registry, an older one, or the id a run gave it); the country
+    a run's company list carries serves where the register has none. A company without one maps to None."""
     ids = registry_ids(session, keys)
+    ref_country: dict[str, str | None] = {}
+    if run_ids:
+        for company_id, ref in session.execute(select(RunCompany.company_id, RunCompany.ref).where(RunCompany.run_id == _any(set(run_ids), String))):
+            key = str(ref.get("company_id") or "")
+            if key in keys:
+                ids.setdefault(key, company_id)
+                ref_country[key] = ref.get("country")
     countries = dict(session.execute(select(Company.id, Company.country).where(Company.id == _any(set(ids.values()), PGUUID))).all()) if ids else {}
-    return {key: countries.get(company_id) for key, company_id in ids.items()}
+    return {key: countries.get(company_id) or ref_country.get(key) for key, company_id in ids.items()}
 
 
 def add_issuer_ids(session: Session, issuers: dict[str, list[tuple[str, str]]]) -> None:
