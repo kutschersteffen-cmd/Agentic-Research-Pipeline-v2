@@ -20,7 +20,7 @@ _ACTIVE = "select exists (select 1 from jobs where kind = 'data_check' and statu
 
 
 def run_check(dsn: str, job_id: int) -> None:
-    """The job: the six rules in one read-only transaction, then the result. A check that stops half way stores nothing."""
+    """The job: the six rules, each in its own read-only transaction, then the result. A check that stops half way stores nothing."""
     started = time.monotonic()
     accepted = {rule_id: tuple(store.accepted_gaps(dsn, rule_id)) for rule_id in ("company_has_official_id", "company_has_sector")}
     results = check_ontology(dsn, examples=0, accepted=accepted, on_rule=lambda number: store.keep_progress(dsn, job_id, number))

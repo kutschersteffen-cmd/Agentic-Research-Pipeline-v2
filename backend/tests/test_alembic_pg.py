@@ -218,6 +218,16 @@ def test_alembic_upgrade_on_fresh_database_and_idempotent_roundtrip(pg):
         assert HEAD_REV in res.output
 
 
+def test_an_upgrade_gives_up_when_the_database_is_in_use(pg, monkeypatch):
+    monkeypatch.setattr("arp.db.migrations.LOCK_TIMEOUT", "200ms")
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    with engine.begin() as busy:
+        busy.execute(text("lock table alembic_version in access exclusive mode"))
+        res = CliRunner().invoke(db_app, ["upgrade"])
+    assert res.exit_code == 1 and "The database is in use, nothing was changed." in res.output
+    assert CliRunner().invoke(db_app, ["upgrade"]).exit_code == 0
+
+
 def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):
     # Simulate an existing 0001_baseline database that does not yet have any of the 0002 tables.
     leave_stewardiq_voice(pg)

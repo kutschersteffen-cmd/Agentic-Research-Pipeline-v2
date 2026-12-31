@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from arp.domains.transition.research import draft, normalise_target
+from arp.platform.hooks import get_schema
 
 
 def load_cases(path: Path) -> list[dict]:
@@ -31,7 +32,7 @@ async def run_case(case: dict, *, llm, fuzzy_threshold: float) -> dict:
     """`{"id", "correct", "kept", "expected", "misses"}` for one case; a model error counts as nothing kept."""
     target = normalise_target(case["kind"], case["target"])
     try:
-        got = await draft(case["kind"], target, [("S1", case["source_text"])], llm=llm, fuzzy_threshold=fuzzy_threshold)
+        got = await draft(case["kind"], target, [("S1", case["source_text"])], schema=get_schema("transition_research"), llm=llm, fuzzy_threshold=fuzzy_threshold)
     except Exception as exc:  # one failing call must not hide the other cases' results
         return {"id": case["id"], "correct": 0, "kept": 0, "expected": len(case["expected"]), "misses": [str(exc)]}
     kept = {k: v for k, v in got["value"].items() if k in case["expected"]}

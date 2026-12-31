@@ -128,7 +128,7 @@ async def _scan(tmp_path, pg, store, source, *, fetch=True, **settings_kw):
 
 
 async def test_full_scan_stores_fetched_items_and_reads_them_back(tmp_path, pg, store, monkeypatch):
-    async def no_tags(mention, llm):
+    async def no_tags(mention, llm, schema):
         return [], None
 
     monkeypatch.setattr("arp.emerging_themes.pipeline.tag_mention", no_tags)
@@ -138,7 +138,7 @@ async def test_full_scan_stores_fetched_items_and_reads_them_back(tmp_path, pg, 
 
 
 async def test_full_scan_without_fetch_reads_the_window_up_to_the_cap(tmp_path, pg, store, monkeypatch):
-    async def no_tags(mention, llm):
+    async def no_tags(mention, llm, schema):
         return [], None
 
     monkeypatch.setattr("arp.emerging_themes.pipeline.tag_mention", no_tags)

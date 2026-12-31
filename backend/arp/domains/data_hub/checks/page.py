@@ -114,8 +114,9 @@ def _jobs(dsn: str) -> tuple[Checking | None, bool]:
 
 def read_state(dsn: str) -> ChecksState:
     stored = store.read_result(dsn)
+    accepted = {rule.id: tuple(store.accepted_gaps(dsn, rule.id)) for rule in RULES if rule.level == "warning"}  # before the transaction
     with _read_only(dsn) as conn:
-        fresh = {rule.id: run_rule(conn, rule, 0, tuple(store.accepted_gaps(dsn, rule.id))) for rule in RULES if rule.level == "warning"}
+        fresh = {rule.id: run_rule(conn, rule, 0, accepted[rule.id]) for rule in RULES if rule.id in accepted}
     rules = [_entry(rule, stored, (fresh[rule.id].of, fresh[rule.id].count) if rule.id in fresh else None) for rule in RULES]
     checking, failed = _jobs(dsn)
     last = stored["last"] if stored else None

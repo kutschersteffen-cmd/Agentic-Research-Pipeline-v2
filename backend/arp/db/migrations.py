@@ -13,6 +13,9 @@ from sqlalchemy import create_engine, pool
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = _BACKEND_ROOT / "alembic.ini"
 ALEMBIC_DIR = _BACKEND_ROOT / "migrations"
+# A migration that waits for a table makes every later reader of that table wait behind it, and a program that holds
+# one connection open while it uses a second one would then never end. So the migration gives up instead.
+LOCK_TIMEOUT = "10s"
 
 
 def alembic_config(dsn: str) -> Config:

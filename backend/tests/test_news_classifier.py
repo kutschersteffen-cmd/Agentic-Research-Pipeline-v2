@@ -1,4 +1,5 @@
 from arp.portfolio.news.classifier import _ClassificationOutput, classify_article
+from arp.schemas.news_schemas import build_controversy_schema
 from arp.schemas.portfolio import NewsItem
 
 
@@ -16,7 +17,7 @@ async def test_relevant_grounded_quote_produces_flag(fake_llm):
     )
     llm = fake_llm({"_ClassificationOutput": [output]})
 
-    flag, _usage = await classify_article(_article(), llm)
+    flag, _usage = await classify_article(_article(), llm, build_controversy_schema())
 
     assert flag is not None
     assert flag.category == "litigation"
@@ -31,7 +32,7 @@ async def test_ungrounded_quote_is_dropped_not_just_unmarked(fake_llm):
     )
     llm = fake_llm({"_ClassificationOutput": [output]})
 
-    flag, _usage = await classify_article(_article(), llm)
+    flag, _usage = await classify_article(_article(), llm, build_controversy_schema())
 
     assert flag is None
 
@@ -39,6 +40,6 @@ async def test_ungrounded_quote_is_dropped_not_just_unmarked(fake_llm):
 async def test_not_relevant_returns_none(fake_llm):
     llm = fake_llm({"_ClassificationOutput": [_ClassificationOutput(relevant=False)]})
 
-    flag, _usage = await classify_article(_article(), llm)
+    flag, _usage = await classify_article(_article(), llm, build_controversy_schema())
 
     assert flag is None

@@ -477,3 +477,22 @@ def test_the_words_added_for_reading_a_share_do_not_change_what_the_search_reads
     before = ["hydrogen", "revenue", "capex", "opex", "research and development", "R&D"]
     for query in (funnel_query(None, activity), funnel_query(None, activity, schema), funnel_query(None, activity, schema, SchemaChoice(all=dict.fromkeys(TODAY_KEYS, True)))):
         assert query.keywords[:6] == before and not {"share of revenue", "% of sales"} & set(query.keywords)
+
+
+def test_a_value_taken_over_by_a_new_version_has_the_words_of_the_activity_now_and_keeps_what_a_person_added(lab):  # theme-lab-known-data AC-48
+    from arp.domains.rd_lab.theme_builder.schema_draft import Theme, assemble
+
+    def theme(words: list[str]) -> Theme:
+        taxonomy = lab.taxonomies.get(lab.tid, 1).model_copy(deep=True)
+        taxonomy.theme.activities[0].seed_keywords = words
+        return Theme(taxonomy)
+
+    old, new = theme(["robot"]), theme(["cobot"])
+    choice = SchemaChoice(all=dict.fromkeys(SCHEMA_ORDER, False) | {"revenue_pct": True})
+    stored = old.generate(old.activities[0], "revenue_pct")
+    by_hand = stored.model_copy(update={"seed_keywords": [*stored.seed_keywords, "cobot arm"]})
+    [taken, *_], _ = assemble(new, choice, [by_hand])
+    assert "robot" not in taken.seed_keywords and "robot" not in taken.part_words
+    assert "cobot" in taken.seed_keywords and "cobot" in taken.part_words and "cobot arm" in taken.seed_keywords
+    [same, *_], _ = assemble(old, choice, [by_hand])
+    assert same == by_hand  # the same words: nothing is touched
