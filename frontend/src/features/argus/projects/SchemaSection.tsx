@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../../api/client";
 import { Question } from "../../../components/ui/Modal";
 import { errorDetail } from "../../../lib/barrier";
 import { MAX_ADDONS, projectApi, projectHref } from "../../../lib/argusProjects";
-import { ReleasedSelect, refOf } from "../../../pages/ArgusProjectRules";
+import { ReleasedSelect, refOf, schemaListQuery } from "../../../pages/ArgusProjectRules";
 import type { Addon, Project, SchemaRef } from "../../../types";
 import { SchemaModal } from "../../transition/workbench/SchemaModal";
 import { MAIN, type SetupDraft } from "./setupDraft";
@@ -88,15 +87,15 @@ function OwnSchema({ project, disabled, onMoved }: { project: Project; disabled:
   const [open, setOpen] = useState(false);
   const { schema_id, version } = project.schema_ref!;
   const queryClient = useQueryClient();
-  const { data } = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
-  const newest = data?.find((s) => s.schema_id === schema_id)?.latest_released_version ?? 0;
+  const { data } = useQuery(schemaListQuery);
+  const newest = Math.max(0, ...(data ?? []).filter((s) => s.schema_id === schema_id && s.release_flag).map((s) => s.version));
   const move = useMutation({ mutationFn: () => projectApi.useSchemaVersion(project.project_id, newest), onSuccess: onMoved });
   return (
     <>
       <button type="button" className="link-button" onClick={() => setOpen(true)}>Open this schema</button>
       {newest > version && <button type="button" className="link-button" disabled={disabled || move.isPending} onClick={() => move.mutate()}>Use version {newest}</button>}
       {move.isError && <p className="error-text" role="alert">{errorDetail(move.error)}</p>}
-      {open && <SchemaModal schemaId={schema_id} onClose={() => { setOpen(false); void queryClient.invalidateQueries({ queryKey: ["schema-overview"] }); }} />}
+      {open && <SchemaModal schemaId={schema_id} onClose={() => { setOpen(false); void queryClient.invalidateQueries({ queryKey: schemaListQuery.queryKey }); }} />}
     </>
   );
 }
