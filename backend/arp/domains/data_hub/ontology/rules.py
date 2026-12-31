@@ -24,7 +24,7 @@ class Rule:
 
 RULES: tuple[Rule, ...] = (
     Rule("fact_has_source", "violation", EntityKind.FACT, "A fact names a document or a data source.",
-         needs=("CITES", "source_id")),
+         needs=("CITES", "source_id", "undecided")),  # a theme verdict "uncertain" decided nothing it could cite
     Rule("fact_unit_plain", "violation", EntityKind.FACT, 'A unit is written without "in".',
          not_matching=("unit", r"^in\s")),
     Rule("field_has_definition", "violation", EntityKind.FIELD, "A field has a definition.", needs=("name",)),

@@ -218,7 +218,7 @@ class Reviews:
         if not source or source.get("submitted_ratings") is None or not source.get("ratified_at"):
             return None
         return ApprovedList(version=version, approved_at=source["ratified_at"], approved_by=source.get("ratified_by") or "", submitted_by=source.get("submitted_by") or "",
-                            ratings=source["submitted_ratings"])
+                            ratings=source["submitted_ratings"], values_copy=source.get("values_copy"))
 
     def base_of(self, taxonomy: Taxonomy, review: Review) -> ApprovedList:
         """The approved list the review compares with."""
@@ -250,7 +250,7 @@ class Reviews:
         workspace = workspace_of(self.workspaces, taxonomy)
         entry = ApprovedList(
             version=taxonomy.version, approved_at=(workspace.ratified_at or datetime.now(UTC)).isoformat(), approved_by=workspace.ratified_by or "",
-            submitted_by=workspace.submitted_by or "", ratings=workspace.submitted_ratings or [],
+            submitted_by=workspace.submitted_by or "", ratings=workspace.submitted_ratings or [], values_copy=workspace.values_copy,
             companies=[{"company_id": c.company_id, "left_out_by": c.left_out_by} for c in applied.companies] if applied else None,
             settings={"run": run_settings(runs[0], default_passages).model_dump(mode="json") if runs else None, "links": applied.scope.links if applied else None})
 
@@ -430,7 +430,7 @@ class Reviews:
         base, workspace = self.base_of(taxonomy, review), workspace_of(self.workspaces, taxonomy)
         if base.version == taxonomy.version:
             restore_ratified(self.workspaces, workspace, ratings=base.ratings, submitted_by=base.submitted_by, ratified_by=base.approved_by,
-                             ratified_at=datetime.fromisoformat(base.approved_at), actor=user)
+                             ratified_at=datetime.fromisoformat(base.approved_at), actor=user, values_copy=base.values_copy)
             self.builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "sent_at", review.sent_at_before))
         return ended
 

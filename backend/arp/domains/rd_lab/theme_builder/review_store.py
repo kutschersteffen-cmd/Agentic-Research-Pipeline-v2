@@ -26,6 +26,7 @@ class ApprovedList(BaseModel):
     companies: list[dict[str, Any]] | None = None  # `company_id` and `left_out_by` of each company of the applied list
     settings: dict[str, Any] | None = None  # the settings of the newest run and the applied `links`
     review_id: str | None = None  # the review that made it, if one did
+    values_copy: str | None = None  # the key of its values and Classification, as in its workspace
 
 
 class BaseRef(BaseModel):

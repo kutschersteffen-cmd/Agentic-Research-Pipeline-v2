@@ -67,9 +67,10 @@ KINDS: dict[EntityKind, KindStorage] = {
     E.PORTFOLIO: _kind("portfolio_id", "name", "select portfolio_id, nullif(name, '') as name from portfolios"),
     E.HOLDING: _kind("id", "portfolio_id, security_id, as_of_date", """
         select id, portfolio_id, security_id, as_of_date from holdings where kind = 'portfolio'"""),
-    E.FACT: _kind("id", "period_end, basis, status, valid_from, valid_to, unit, source_id", """
+    E.FACT: _kind("id", "period_end, basis, status, valid_from, valid_to, unit, source_id, undecided", """
         select f.id, f.period_end, nullif(f.basis, '') as basis, f.status::text as status, f.valid_from, f.valid_to,
-               nullif(f.canonical_unit, '') as unit, o.source_id
+               nullif(f.canonical_unit, '') as unit, o.source_id,
+               case when f.field_id like 'theme:%' and f.value->>'verdict' = 'uncertain' then 'uncertain' end as undecided
         from company_facts f join field_observations o on o.id = f.observation_id"""),
     E.DOCUMENT: _kind("doc_id", "title, doc_type", """
         select doc_id, nullif(title, '') as title, nullif(doc_type, '') as doc_type from documents"""),

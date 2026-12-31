@@ -48,6 +48,26 @@ class ClearGroup(BaseModel):
     companies: list[ClearCompany]
 
 
+class ClearValue(BaseModel):
+    """A clear value that waits for approval, or has it (spec theme-lab-values)."""
+
+    company_id: str
+    name: str
+    field_id: str
+    field: str
+    value: str | float | bool | None
+    unit: str | None
+    approved_by: str | None = None
+    approved_at: str | None = None
+
+
+class ClearValuesGroup(BaseModel):
+    """The values with a proven quote: `items` instead of `companies`."""
+
+    group: Literal["values"] = "values"
+    items: list[ClearValue]
+
+
 def group_of(row: CompanyRating) -> Group | None:
     """The clear group of a rating, or none if it needs a person: a decision, a correction, a kept row, or a level the model did not settle."""
     if row.decision is not None or row.correction is not None or row.kept:
