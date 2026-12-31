@@ -103,6 +103,8 @@ describe("Schema Workbench: read", () => {
     await screen.findByText("v1 · draft · 2 fields");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(within(screen.getByRole("table", { name: "Fields" })).getAllByRole("row").map((r) => r.lastElementChild!.textContent)).toEqual(["What it asks", "About Total capex", "About Green capex"]);
+    const area = screen.getByRole("region", { name: "Fields" }); // ten-small-ux-findings AC-60
+    expect([area.classList.contains("swb-fields"), area.getAttribute("tabindex")]).toEqual([true, "0"]);
   });
 
   it("goes to the next field in the window; closing it gives the focus to that field's row", async () => {

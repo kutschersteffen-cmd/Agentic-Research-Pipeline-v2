@@ -149,6 +149,7 @@ describe("company ledger", () => {
 
   it("one block per topic in a fixed order, Financials open, each closed line with a summary and a count", async () => {
     await renderLedger();
+    expect(screen.getByRole("heading", { level: 2, name: "Ledger" })).toBeTruthy(); // ten-small-ux-findings AC-56: the h3 of a section has a level 2 above it
     expect(blocks().map(titleOf)).toEqual(["Company", "Financials", "Segments and regions", "Controversial activities", "Risk factors", "Transition values", "Themes and drivers", "Engagement and votes", "Group and supply chain", "Portfolios", "Ratings", "Documents and sources"]);
     expect(openOnes()).toEqual(["Financials"]);
     expect(lineOf("Company")).toEqual(["Ireland · ISIN IE000S9YS762", ""]);

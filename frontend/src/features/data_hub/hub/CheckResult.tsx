@@ -55,7 +55,7 @@ export function Columns({ feed, columns, chosen, onChoose, children }: {
   return (
     <Section title="Columns">
       <p>ARP does not know every column of this file. Say what they hold, then check the file again.</p>
-      <div className="scroll-box dh-points-box">
+      <div className="scroll-box dh-points-box" role="region" aria-label="Columns" tabIndex={0}>
         <table className="co-table dh-table dh-columns">
           <caption className="visually-hidden">Columns</caption>
           <thead><tr><th scope="col">In the file</th><th scope="col">Example</th><th scope="col">Means</th></tr></thead>
@@ -87,7 +87,7 @@ function Errors({ feed, errors }: { feed: FileFeed; errors: Check["errors"] }) {
     <Section title={rows ? `${rows} ${rows === 1 ? "row has" : "rows have"} errors` : "The file has errors"}>
       <div role="alert"><p>Nothing was changed.</p><p>Correct the file and choose it again.</p></div>
       {search}
-      <div className="scroll-box dh-points-box">
+      <div className="scroll-box dh-points-box" role="region" aria-label="Errors in the file" tabIndex={0}>
         <table className="co-table dh-table">
           <caption className="visually-hidden">Errors in the file</caption>
           <thead><tr><th scope="col">Row</th><th scope="col">Column</th><th scope="col">Value</th><th scope="col">What is wrong</th><th scope="col">How to fix it</th></tr></thead>
@@ -119,7 +119,7 @@ function Master({ master, keepHeld, onKeepHeld }: { master: NonNullable<Check["m
       {master.rows.length > 0 && (
         <>
           {search}
-          <div className="scroll-box dh-points-box">
+          <div className="scroll-box dh-points-box" role="region" aria-label="Companies that change" tabIndex={0}>
             <table className="co-table dh-table">
               <caption className="visually-hidden">Companies that change</caption>
               <thead><tr><th scope="col">Company</th><th scope="col">What</th><th scope="col">Held in</th></tr></thead>

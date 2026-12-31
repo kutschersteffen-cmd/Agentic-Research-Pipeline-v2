@@ -1,0 +1,13 @@
+/* Things to press are at least 24px high on a laptop (spec ten-small-ux-findings, slice 4): a link or text button that stands alone in a cell, a row or a
+   line, and the picks that open a row. Text size and place stay; the row is 40px, so it does not grow. A link inside a sentence is not meant.
+   `#main#main` outranks the pages' own `height: auto; min-height: 0` for these picks. */
+@media (min-width: 700px) {
+  #main#main :is(td, th, li, dd, p) > :is(a, .link-button):only-child:not(.button-link, .btn-ghost, .wg-button, .st-ghost),
+  #main#main :is(.pb-item, .tl-pick, .pd-pick, .rq-pick, .row-pick, .run-cell, .ibx-open) {
+    display: inline-flex; align-items: center; justify-content: flex-start; box-sizing: border-box; min-height: 24px; text-align: left;
+  }
+  #main#main summary { min-height: 24px; }
+}
+
+/* A scroll area reached with Tab: the ring lies inside, so no side of it is cut off by the box around it. */
+:where(.scroll-box, .wb-scroll, .co-scroll, .rv-page, .table-wrap)[tabindex]:focus-visible { outline-offset: -3px; }

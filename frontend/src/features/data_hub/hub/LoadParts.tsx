@@ -17,7 +17,7 @@ export function Parts({ feed, parts }: { feed: FeedName; parts: Part[] }) {
   return (
     <>
       {search}
-      <div className="scroll-box dh-points-box">
+      <div className="scroll-box dh-points-box" role="region" aria-label="What the file brings" tabIndex={0}>
         <table className="co-table dh-table">
           <caption className="visually-hidden">What the file brings</caption>
           <thead>
@@ -55,7 +55,7 @@ function Changes({ parts }: { parts: Part[] }) {
   return (
     <Section title="Largest changes">
       {search}
-      <div className="scroll-box dh-points-box">
+      <div className="scroll-box dh-points-box" role="region" aria-label="Largest changes" tabIndex={0}>
         <table className="co-table dh-table">
           <caption className="visually-hidden">Largest changes</caption>
           <thead><tr><th scope="col">Company</th>{parts.length > 1 && <th scope="col">In</th>}<th scope="col">Before</th><th scope="col">Now</th><th scope="col" className="dr-bar-cell"><span className="visually-hidden">Change</span></th></tr></thead>

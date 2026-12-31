@@ -13,7 +13,7 @@ export function TemplateScreen() {
         <h2>How every field is filled</h2>
         <p className="swb-line">Every schema follows this template: in Argus View, Theme Lab and Design Studio, and in the drafts ARP writes.</p>
         {template.data ? (
-          <div className="wb-scroll swb-fields swb-fill">
+          <div className="wb-scroll swb-fields swb-fill" role="region" aria-label="Template" tabIndex={0}>
             <table className="plain-table" aria-label="Template">
               <thead><tr><th scope="col">Entry</th><th scope="col">Needed</th><th scope="col">How to fill it</th><th scope="col">Example</th></tr></thead>
               <tbody>{template.data.map((e) => (

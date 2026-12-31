@@ -51,6 +51,8 @@
 .dk-themes { margin: 0; padding: 0; border: 0; }
 .dk-themes label { display: flex; margin: 0; align-items: center; gap: 8px; color: var(--arp-ink); font-size: 14px; }
 .page.dk-page .dk-themes input { height: auto; min-height: 0; margin: 0; }
+.dk-portfolios label { min-height: 28px; } /* a row to press, not the box alone */
+@media (min-width: 760px) and (pointer: fine) { .page.dk-page .dk-portfolios input[type="checkbox"]:not(#none#none) { width: 18px; height: 18px; } }
 .dk-add > .dk-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-left: 200px; position: relative; }
 .dk-add > .dk-themes legend { position: absolute; left: -200px; padding: 0; }
 .dk-picked { display: flex; gap: 12px; }

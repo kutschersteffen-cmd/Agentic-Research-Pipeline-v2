@@ -262,6 +262,7 @@ export function LayerB() {
 
   return (
     <section aria-label="Layer B narrative">
+      <h2 className="visually-hidden">Outcome texts</h2>
       <div className="toolbar">
         <label>
           Framework{" "}
