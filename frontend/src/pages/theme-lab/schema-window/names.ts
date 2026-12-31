@@ -6,3 +6,6 @@ const TYPE_NAME: Record<string, string> = { percentage: "Percentage", currency_a
 export const typeName = (type: string) => TYPE_NAME[type] ?? type;
 
 export const ruleCount = (view: Draft) => schemaRules((view.schema.fields ?? []) as unknown as FieldDefinition[]).length;
+
+/** "1 activity", "2 activities". */
+export const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
