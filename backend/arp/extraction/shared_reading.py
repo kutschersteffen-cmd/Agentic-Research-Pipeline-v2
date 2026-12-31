@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import logging
+import re
 import zlib
 from typing import Annotated, Literal
 
@@ -25,6 +26,7 @@ from arp.schemas.common import DocumentChunk
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
 logger = logging.getLogger(__name__)
+_ONE_NUMBER = re.compile(r"\d+(?:[.,']\d+|[ \u00a0\u202f\u2009]\d{3}(?!\d))*")  # "3\u20135" and "2.5 in 2025" hold two
 _ANSWER_TOKENS = 32_768  # thirty answers with their quotes, and the thinking that shares the limit
 
 _SYSTEM_PROMPT = """\
@@ -144,9 +146,10 @@ def _draft(field: FieldDefinition, answer: dict, blocks: list[DocumentChunk], ow
 
     def number(value: dict) -> str | float | bool | None:
         """Gemini at times gives the printed number and leaves its `value` out: then code reads it, unless the decimal mark is open."""
-        if value["value"] is not None or value["state"] != "found" or field.data_type not in NUMBER_TYPES or not value.get("raw_value_text"):
+        printed = value.get("raw_value_text") or ""
+        if value["value"] is not None or value["state"] != "found" or field.data_type not in NUMBER_TYPES or len(_ONE_NUMBER.findall(printed)) != 1:
             return value["value"]
-        read, unclear = parse_number(value["raw_value_text"], context_decimal(NUMBER.findall("\n".join(b.text for b in blocks))))
+        read, unclear = parse_number(printed, context_decimal(NUMBER.findall("\n".join(b.text for b in blocks))))
         return None if unclear else read
 
     return draft_model_for(field).model_validate({
