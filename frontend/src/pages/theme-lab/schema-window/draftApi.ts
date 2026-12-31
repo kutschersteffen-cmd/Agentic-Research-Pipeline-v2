@@ -42,6 +42,15 @@ export function useChange(t: ThemeRef) {
   });
 }
 
+/** Adds the standard rules a schema from before lacks, and brings the values to the template's wording; answers with the draft and how many rules were added. */
+export function useAddStandard(t: ThemeRef) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft/standard-rules", { params: at(t) })),
+    onSuccess: (done) => keep(qc, t, done.draft),
+  });
+}
+
 export function useDiscard(t: ThemeRef) {
   const qc = useQueryClient();
   return useMutation({

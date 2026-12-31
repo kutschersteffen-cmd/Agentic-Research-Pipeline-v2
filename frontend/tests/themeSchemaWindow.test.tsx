@@ -29,7 +29,7 @@ const field = (id: string, name: string, extra: object = {}) => ({ field_id: id,
 const value = (activity: string, key: string, name: string, over: object = {}) => ({ field_id: `t1_${activity}_${key}`, key, name, type: "percentage", meaning: `${name} means.`, on: true, changed_here: false, only_here: false, rules: 0, ...over });
 const view = (over: object = {}) => ({
   schema: { schema_id: "sch_t1_v1", version: 1, name: "Draft", description: "D.", release_flag: false, fields: [field("t1_a1_rev", "Revenue share"), field("t1_a1_orders", "Orders"), field("t1_a1_own_patents", "Patents", { data_type: "string" }), field("t1_a1_stage_commercial", "Makes electrolysers: commercial-stage evidence", { data_type: "boolean" })] },
-  choice_version: 3, approved: null, source: "graph", copied_from: null, preset: "recommended",
+  choice_version: 3, approved: null, source: "graph", copied_from: null, preset: "recommended", standard_missing: 0, template_missing: [],
   groups: [
     { id: "business", name: "Business activity", question: "How big is this business today?", for_all: [{ key: "rev", name: "Revenue share", on: true, differs: 0 }, { key: "orders", name: "Orders", on: false, differs: 1 }],
       activities: [{ activity_id: "a1", name: "Makes electrolysers", values: [value("a1", "rev", "Revenue share"), value("a1", "orders", "Orders", { on: true, changed_here: true }), value("a1", "stage_commercial", "On the market", { type: "boolean" })] },
@@ -210,6 +210,45 @@ describe("the window Draft Schema", () => {
     const applies = within(win.getByLabelText("Applies to"));
     expect(applies.getAllByRole("option").map((o) => o.textContent)).toEqual(["All activities", "Makes electrolysers", "Mines platinum"]);
     for (const name of ["Fields", "Test", "Release"]) expect(within(win.getByRole("region", { name: "Schema" })).queryByRole("button", { name })).toBeNull();
+  });
+  it("says what a schema from before lacks and adds it by one click, after asking when values were read (AC-36)", async () => {
+    answers[LATEST] = view().schema;
+    answers[`GET ${DRAFT_URL}`] = view({ standard_missing: 5, template_missing: ["Orders", "Backlog"] });
+    answers[`GET ${T}/values`] = { state: "finished", fields: [], rows: [{ company_id: "A" }, { company_id: "B" }], missing: 0, schema_version: 1 };
+    answers[`POST ${DRAFT_URL}/standard-rules`] = { added: 5, draft: view() };
+    open();
+    const win = await window_();
+    fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
+    expect(await win.findByText("5 standard rules are not in this schema. 2 values do not say yet whose number they are.")).toBeTruthy();
+    await waitFor(() => expect((win.getByRole("button", { name: "Add them" }) as HTMLButtonElement).disabled).toBe(false)); // it waits for the values: whether they were read decides whether it asks
+    fireEvent.click(win.getByRole("button", { name: "Add them" }));
+    const question = within(await screen.findByRole("alertdialog", { name: "Add them?" }));
+    expect(question.getByText("The values of 2 companies will be read again with the next reading.")).toBeTruthy();
+    fireEvent.click(question.getByRole("button", { name: "Add them" }));
+    expect(await win.findByText("5 rules added.")).toBeTruthy();
+    expect(win.queryByRole("button", { name: "Add them" })).toBeNull();
+    expect(calls.filter((c) => c.what === `POST ${DRAFT_URL}/standard-rules`)).toHaveLength(1);
+  });
+  it("adds the standard rules without a question when no value was read, and shows a viewer the line without a button", async () => {
+    answers[LATEST] = view().schema;
+    answers[`GET ${DRAFT_URL}`] = view({ standard_missing: 1, template_missing: [] });
+    answers[`GET ${T}/values`] = { state: "not_started", fields: [], rows: [], missing: 6, schema_version: 1 };
+    answers[`POST ${DRAFT_URL}/standard-rules`] = { added: 1, draft: view() };
+    open();
+    const win = await window_();
+    fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
+    expect(await win.findByText("1 standard rule is not in this schema.")).toBeTruthy();
+    await waitFor(() => expect((win.getByRole("button", { name: "Add them" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(win.getByRole("button", { name: "Add them" }));
+    expect(await win.findByText("1 rule added.")).toBeTruthy();
+    cleanup();
+    setMe({ user_id: "vi", display_name: "Vi", role: "viewer" } as never);
+    answers[`GET ${DRAFT_URL}`] = view({ standard_missing: 1, template_missing: [] });
+    open();
+    const again = await window_();
+    fireEvent.click(await again.findByRole("button", { name: /^Rules/ }));
+    expect(await again.findByText("1 standard rule is not in this schema.")).toBeTruthy();
+    expect(again.queryByRole("button", { name: "Add them" })).toBeNull();
   });
   it("names the values in a rule as the window names them", async () => {
     answers[LATEST] = view().schema;
