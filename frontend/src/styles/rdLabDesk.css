@@ -55,7 +55,7 @@
 .desk-page .desk-table td { height: 60px; padding: 0 10px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font-size: 14px; line-height: 1.4; vertical-align: middle; }
 .desk-table th:first-child { width: 180px; }
 .desk-table th:last-child { width: 104px; }
-.desk-table td:last-child { color: var(--arp-ink2); font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
+.desk-table td:last-child { color: var(--arp-ink2); font-family: var(--font-mono); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .desk-table.desk-recent th:first-child { width: auto; }
 .desk-table.desk-recent th:nth-child(2) { width: 260px; }
 .desk-table.desk-recent th:last-child { width: 140px; }

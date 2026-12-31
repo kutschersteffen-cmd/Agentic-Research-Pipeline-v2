@@ -79,7 +79,7 @@ describe("the Overview", () => {
     expect(figures).toEqual(["EUR 160.0m", "2", "4.00 of 10", "333.3 tCO2e/EUR m", "12,500 tCO2e", "93.8%"]);
     expect(titles()).toEqual(["Sector allocation", "Regional allocation", "Top holdings", "Largest financed emissions"]);
     for (const widget of screen.getAllByRole("region")) expect(widget.querySelector("svg")).toBeTruthy();
-    expect(screen.getByText("AM Deutschland GmbH · Passive · Holdings of 30 Sep 2026")).toBeTruthy();
+    expect(screen.getByText("AM Deutschland GmbH Passive Holdings of 30 Sep 2026")).toBeTruthy();
     expect(screen.queryByText("ESG and climate values are simulated.")).toBeNull();
   });
 

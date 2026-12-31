@@ -1,4 +1,5 @@
 import type { components } from "../../../../api/schema.gen";
+import { GAP } from "../../../../lib/gap.ts";
 
 type S = components["schemas"];
 export type Row = S["ComparisonRow"];
@@ -66,4 +67,4 @@ export const CLASSES: [ErrorClass, string][] = [["arp_wrong", "ARP wrong"], ["pr
 export const STAGES: [Stage, string][] = [["document", "Document"], ["parsing", "Parsing"], ["ranking", "Ranking"], ["extraction", "Extraction"], ["verification", "Verification"]];
 
 export const runLabel = (r: S["RunEntry"], schemaName: string): string =>
-  `${r.reporting_year ?? "–"} · ${schemaName} v${r.schema_version ?? "?"} · ${r.profile ?? "default"}`;
+  `${r.reporting_year ?? "–"}${GAP}${schemaName} v${r.schema_version ?? "?"}${GAP}${r.profile ?? "default"}`;

@@ -4,6 +4,7 @@ import { valueLabel } from "./fieldValue";
 import type { EvidenceSpan, ExtractedField, ItemContext, ReviewItem, ReviewItemKind } from "../types";
 import { ITEM_KIND_LABEL, type Me } from "./reviewKeys";
 import { reasonSentence } from "./routeReasons";
+import { GAP } from "./gap.ts";
 
 /** Kinds that need more than approve or reject: they are decided in Needs you, so a panel only links there. */
 export const OPEN_ONLY: ReviewItemKind[] = ["conflict", "identity", "security", "barrier_cell", "no_documents", "quarantined_document"];
@@ -66,7 +67,7 @@ export function reasonChip(r: ReviewRow, decided: boolean): string {
 /** Where a row is listed: under its company, a list field's object (`Annual incentive · Nucor Corp`) under its own name; one group per run. */
 export function groupOf(r: ReviewRow): { key: string; title: string } {
   const object = (r.item.payload.field as { object_name?: string | null } | undefined)?.object_name;
-  const title = object ? `${object} · ${r.company}` : r.company;
+  const title = object ? `${object}${GAP}${r.company}` : r.company;
   return { key: `${r.item.run_id}|${title}`, title };
 }
 
@@ -102,7 +103,7 @@ export const decidedLine = (decision: string | undefined, company: string, field
 export const approvedLine = (decided: DecidedAs[]): string => `Approved ${decided.length} value${decided.length === 1 ? "" : "s"}${ending(decided.map((d) => d.state))}.`;
 
 /** The panel head of a value: `<company> · <field>` over `<period> · <value> · <reason>`. */
-export const valueHead = (r: ReviewRow) => ({ title: `${r.company} · ${r.field}`, detail: `${r.period === "—" ? "" : `${r.period} · `}${r.value} · ${r.reason}` });
+export const valueHead = (r: ReviewRow) => ({ title: `${r.company}, ${r.field}`, detail: `${r.period === "—" ? "" : `${r.period}, `}${r.value}, ${r.reason}` });
 
 /** One line of the Passages list: a quoted passage with the page, chunk and score its citation gave. */
 export interface PassageLine { page: number | null; chunk: string | null; score: number | null; evidence: EvidenceSpan }

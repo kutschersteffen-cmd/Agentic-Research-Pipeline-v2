@@ -278,7 +278,7 @@ describe("the window Draft Schema", () => {
     expect(await win.findByText(/Added to 2 of 3 activities\. One lacks a value\./)).toBeTruthy();
     const rules = within(win.getByRole("table", { name: "Rules" }));
     expect(rules.getByText("Orders is not larger than Revenue")).toBeTruthy(); // the same in both: one row
-    expect(rules.getByText("Orders is not larger than Revenue").textContent).toBe("Orders is not larger than Revenue · 2 of 3 activities");
+    expect(rules.getByText("Orders is not larger than Revenue").textContent).toBe("Orders is not larger than Revenue\u20032 of 3 activities");
     fireEvent.change(win.getByLabelText("Show"), { target: { value: "a2" } });
     expect(rules.getByText("Orders is not larger than Revenue")).toBeTruthy();
     expect(within(win.getByRole("region", { name: "Rule" })).getByText("a2")).toBeTruthy(); // "Applies to"
@@ -347,13 +347,13 @@ describe("the view Rules with several activities", () => {
     answers[LATEST] = () => stored;
     const win = await rules();
     const table = within(await win.findByRole("table", { name: "Rules" }));
-    expect(table.getByText("· 1 of 3 activities differs")).toBeTruthy();
+    expect(table.getByText("1 of 3 activities differs")).toBeTruthy();
     fireEvent.click(table.getByRole("button", { name: "Share" }));
     expect(table.getAllByText(/^a\d: Share is at most/).map((e) => e.textContent)).toEqual(["a1: Share is at most 100 %", "a2: Share is at most 100 %", "a3: Share is at most 90 %"]);
     fireEvent.click(win.getByRole("button", { name: "New rule" }));
     fireEvent.click(win.getByText("Value in a range"));
     fireEvent.change(win.getByLabelText("Applies to"), { target: { value: "a3" } });
-    expect(within(win.getByLabelText("Field")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a field", "Share · %"]);
+    expect(within(win.getByLabelText("Field")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a field", "Share, %"]);
   });
   it("changes the rule in all activities when All activities is shown, in one only when one is shown (AC-31, AC-32)", async () => {
     const stored = arrange([100, 100]);
@@ -563,7 +563,7 @@ describe("the standard rules of the view Rules, all of them formulas", () => {
     await waitFor(() => expect((win.getByLabelText("Show") as HTMLSelectElement).value).toBe("all"));
     expect(pane.getByText("Makes electrolysers: Target is at least 5 %")).toBeTruthy();
     expect(heads(table)).toEqual(["Each value 2", "Values against each other 2", "Plausibility 1"]);
-    expect(table.getAllByText("· 2 activities differ")).toHaveLength(2);
+    expect(table.getAllByText("2 activities differ")).toHaveLength(2);
     fireEvent.click(table.getByRole("button", { name: "Target" }));
     expect(table.getAllByText(/: Target is/).map((e) => e.textContent)).toEqual(["Makes electrolysers: Target is at least 5 %", "Makes electrolysers: Target is not negative", "Mines platinum: Target is not negative"]);
   });
@@ -571,7 +571,7 @@ describe("the standard rules of the view Rules, all of them formulas", () => {
     const stored = { ...view().schema, fields: [field("t1_a1_share", "Makes electrolysers: share", { check_config: { min_value: 5 } }), field("t1_a2_share", "Mines platinum: share")] };
     answers[`GET ${DRAFT_URL}`] = () => view({ schema: stored, own: {} });
     answers[LATEST] = () => stored;
-    expect((await rules()).table.getByText("· 2 activities differ")).toBeTruthy();
+    expect((await rules()).table.getByText("2 activities differ")).toBeTruthy();
   });
   it("changes a rule across activities at the value of each of them", async () => {
     const stored = arrange();

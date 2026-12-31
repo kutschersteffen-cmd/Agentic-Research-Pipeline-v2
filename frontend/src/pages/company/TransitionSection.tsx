@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { RATING_CLASS, sourceHref } from "../../lib/barrier";
 import type { BarrierRating, BarrierValue, CompanyTransition, TransitionFlag, TransitionAction, TransitionKpi, TransitionAssumption, TransitionComparison, TransitionScenario, TransitionShare } from "../../types";
 import { barrierFigure, fmtNumber as num } from "./companyQuery";
+import { GAP } from "../../lib/gap";
 
 type OpenFact = (factId: number, el: HTMLElement) => void;
 
@@ -181,7 +182,7 @@ export function TransitionSection({ data, error, onOpenFact, heading }: { data: 
       {data && c && (
         <>
           <p className="muted company-meta">
-            {[data.sector, ry != null && `reporting year ${ry}`, `benchmarks v${data.benchmarks_version}`].filter(Boolean).join(" · ")}
+            {[data.sector, ry != null && `reporting year ${ry}`, `benchmarks v${data.benchmarks_version}`].filter(Boolean).join(GAP)}
           </p>
           {data.flags_header && <ConsistencyBox header={data.flags_header} flags={data.flags} onOpenFact={onOpenFact} />}
           <p><strong>{c.headline}</strong></p>
@@ -203,7 +204,7 @@ export function TransitionSection({ data, error, onOpenFact, heading }: { data: 
                   <td data-label="Capex">Benchmark</td>
                   <td data-label="Share" className="mono">{num(c.benchmark.value)}{c.benchmark.unit === "%" ? "%" : ` ${c.benchmark.unit}`}</td>
                   <td data-label="Basis">
-                    {c.benchmark.method} ·{" "}
+                    {c.benchmark.method}{GAP}{" "}
                     {c.benchmark.url ? <a className="in-text" href={c.benchmark.url} target="_blank" rel="noopener noreferrer">{c.benchmark.citation}</a> : c.benchmark.citation}
                   </td>
                 </tr>
@@ -290,7 +291,7 @@ export function TransitionSection({ data, error, onOpenFact, heading }: { data: 
                   <table className="data-table">
                     <caption className="visually-hidden">Delivery KPIs; choose a figure to open its source</caption>
                     <thead>
-                      <tr><th scope="col">KPI</th><th scope="col">Actual</th><th scope="col">Year</th><th scope="col">Range</th><th scope="col" style={{ whiteSpace: "nowrap" }}>Action · barrier</th></tr>
+                      <tr><th scope="col">KPI</th><th scope="col">Actual</th><th scope="col">Year</th><th scope="col">Range</th><th scope="col" style={{ whiteSpace: "nowrap" }}>Action, barrier</th></tr>
                     </thead>
                     <tbody>
                       {data.delivery_kpis.map((k) => <Kpi key={k.id} k={k} actions={data.actions} onOpenFact={onOpenFact} />)}

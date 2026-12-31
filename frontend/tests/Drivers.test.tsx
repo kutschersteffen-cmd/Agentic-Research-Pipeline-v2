@@ -104,7 +104,7 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
     renderIn(<Drivers />);
     const table = await screen.findByRole("table");
     expect(rowsOf(table)).toEqual([
-      ["CBAM", "Law", "European Union", "In force", "1 approved · 1 proposed to approve · Trend: new"],
+      ["CBAM", "Law", "European Union", "In force", "1 approved\u20031 proposed to approve\u2003Trend: new"],
       ["IRA", "Policy", "European Union", "Adopted", "2 approved"],
     ]);
     expect(within(table).getByRole("link", { name: "CBAM" }).getAttribute("href")).toBe("#/drivers/drv_cbam");
@@ -193,8 +193,8 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     expect(screen.getAllByText("The levy applies from 2026.", { exact: false })).toHaveLength(3); // the source, then the evidence of each link
     expect(within(links).getAllByRole("link", { name: "Steel input" })[0].getAttribute("href")).toBe("#/rdLab/activities/T/1");
     expect(rowsOf(within(links).getByRole("table")).map((r) => [r[0].split("Reason and source")[0], ...r.slice(1, 4), r[4]?.replace(/ApproveReject/, "")])).toEqual([
-      ["Steel input Material · T", "Negative", "Cost", "Strong", "Approved"],
-      ["Scrap trade Material · T", "Positive", "Cost", "Strong", "Proposed"],
+      ["Steel input Material\u2003T", "Negative", "Cost", "Strong", "Approved"],
+      ["Scrap trade Material\u2003T", "Positive", "Cost", "Strong", "Proposed"],
     ]);
     expect(document.querySelector(".page-bar")!.textContent).toBe("Theme RadarDriversCBAM");
     expect(document.querySelector(".scr-lead")?.textContent ?? "").toContain("Law, European Union, in force");
@@ -273,7 +273,7 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     await screen.findByText("Rejected");
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(screen.getByText("· wrong")).toBeTruthy();
+    expect(screen.getByText("wrong")).toBeTruthy();
   });
 
   it("Add link posts a node link: taxonomy, version and node chosen from the graph without Theme and rejected nodes (AC-33)", async () => {

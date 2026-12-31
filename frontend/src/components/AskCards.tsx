@@ -1,13 +1,14 @@
 import type { AskResponse } from "../types";
 import { AggregationView } from "./ResultView";
 import { SmartSearchRows } from "./SmartSearchRows";
+import { GAP } from "../lib/gap";
 
 const fmt = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: 2 }));
 
 function sourceLine(r: AskResponse): string | null {
-  if (r.portfolio?.resolvable) return `Source: holdings engine · holdings as of ${String(r.portfolio.vintage.holdings_as_of ?? "—")}`;
-  if (r.smart_search?.resolvable) return `Source: Data Hub lists · ${r.answered_at.slice(0, 16).replace("T", " ")} UTC`;
-  if (r.transition_plan) return `Source: run ${r.transition_plan.run_id} · ${r.transition_plan.run_date.slice(0, 10)}`;
+  if (r.portfolio?.resolvable) return `Source: holdings engine${GAP}holdings as of ${String(r.portfolio.vintage.holdings_as_of ?? "—")}`;
+  if (r.smart_search?.resolvable) return `Source: Data Hub lists${GAP}${r.answered_at.slice(0, 16).replace("T", " ")} UTC`;
+  if (r.transition_plan) return `Source: run ${r.transition_plan.run_id}${GAP}${r.transition_plan.run_date.slice(0, 10)}`;
   return null;
 }
 
@@ -29,8 +30,8 @@ function TransitionPlan({ card }: { card: NonNullable<AskResponse["transition_pl
         ))}
       </dl>
       <p className="ask-links">
-        <a href={`#/review/${card.run_type}/${card.run_id}`}>Open run {card.run_id} →</a>
-        {card.open_review_items > 0 && <> · <a href={`#/review/${card.run_type}/${card.run_id}`}>Review the open items →</a></>}
+        <a href={`#/review/${card.run_type}/${card.run_id}`}>Open run {card.run_id}</a>
+        {card.open_review_items > 0 && <>{GAP}<a href={`#/review/${card.run_type}/${card.run_id}`}>Review the open items</a></>}
       </p>
       {card.older_runs.length > 0 && (
         <p className="muted">
@@ -54,7 +55,7 @@ export function AskCard({ response: r }: { response: AskResponse }) {
       {spec && (
         <p className="muted">
           Filters: {Object.entries(spec.security_filter).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`).join(", ") || "none"}
-          {" · "}portfolios {spec.portfolio_filter.join(", ") || "all"}
+          {GAP}portfolios {spec.portfolio_filter.join(", ") || "all"}
         </p>
       )}
       {r.portfolio?.resolvable && r.portfolio.result && <AggregationView result={r.portfolio.result} />}

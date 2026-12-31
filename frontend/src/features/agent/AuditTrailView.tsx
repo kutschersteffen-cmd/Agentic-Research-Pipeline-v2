@@ -8,6 +8,7 @@ import { API_BASE, downloadFile } from "../../api/client";
 import { apiMessage } from "../../lib/apiError";
 import { markPressed } from "../../lib/pressedButton";
 import { figureNumber } from "./answer";
+import { GAP } from "../../lib/gap";
 
 type View = components["schemas"]["AuditView"];
 type Step = components["schemas"]["AuditStep"];
@@ -62,7 +63,7 @@ function StepItem({ step: s, again }: { step: Step; again?: Again["steps"][numbe
   return (
     <li>
       <h3>{s.title}{s.status === "failed" && <span className="error-text"> (failed)</span>}</h3>
-      <p className="ag-lead">{[BY[s.by ?? "rule"], s.at && time(s.at), s.seconds != null && `${s.seconds} s`].filter(Boolean).join(" · ")}</p>
+      <p className="ag-lead">{[BY[s.by ?? "rule"], s.at && time(s.at), s.seconds != null && `${s.seconds} s`].filter(Boolean).join(GAP)}</p>
       {s.text && <p>{s.text}</p>}
       {(s.inputs ?? []).length > 0 && <dl className="ag-audit-facts">{s.inputs!.map((e, i) => <div key={i}><dt>{e.label}</dt><dd>{e.value}</dd></div>)}</dl>}
       {s.code && <pre className="mono ag-code" aria-label="The code of this step" tabIndex={0}>{s.code}</pre>}

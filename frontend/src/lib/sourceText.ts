@@ -1,4 +1,5 @@
 import type { ActiveSource } from "../components/SourcePanel";
+import { GAP } from "./gap.ts";
 /** Splits page text around a highlighted span and the line it sits on; null for an invalid span. */
 export function highlightParts(text: string, start: number, end: number) {
   if (!(start >= 0 && start < end && end <= text.length)) return null;
@@ -45,7 +46,7 @@ export function excerptView(source: ActiveSource) {
   const t = source.text;
   const page = typeof t?.page === "number" && t.page >= 1 ? t.page : null;
   const named = page !== null && new RegExp(`(^|\\s)p\\. ${page}$`).test(source.title);
-  const caption = source.title + (page !== null && !named ? ` · p. ${page}` : "");
+  const caption = source.title + (page !== null && !named ? `${GAP}p. ${page}` : "");
   // char offsets are in the document; page_text starts at page_start
   const base = t?.page_start ?? 0;
   const parts = t && t.char_start != null && t.char_end != null ? excerptParts(t.page_text, t.char_start - base, t.char_end - base) : null;

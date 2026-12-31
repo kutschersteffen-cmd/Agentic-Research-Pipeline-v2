@@ -10,6 +10,7 @@ import { reportOf, type Report } from "../lib/report";
 import { ReportFigure, ReportVotes } from "./ReportFigure";
 import { apiMessage } from "../lib/apiError";
 import { useLiveNames } from "../lib/liveNames";
+import { GAP } from "../lib/gap";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
@@ -180,9 +181,9 @@ function VoteScope({ found }: { found: Row }) {
     return issuers.length > 0 ? issuers.join(", ") : `${String(c.query)} (no match)`;
   });
   const dates = `${typeof scope.date_from === "string" ? scope.date_from : "all dates"} to ${typeof scope.date_to === "string" ? scope.date_to : "today"}`;
-  const category = typeof scope.category === "string" && scope.category ? ` · ${scope.category}` : "";
-  const by = Array.isArray(found.voted_by) && found.voted_by.length > 0 ? ` · votes of ${found.voted_by.join(" and ")}` : "";
-  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"} · ${dates}${category}${by}`}</p>;
+  const category = typeof scope.category === "string" && scope.category ? `${GAP}${scope.category}` : "";
+  const by = Array.isArray(found.voted_by) && found.voted_by.length > 0 ? `${GAP}votes of ${found.voted_by.join(" and ")}` : "";
+  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"}${GAP}${dates}${category}${by}`}</p>;
 }
 
 function Warnings({ found }: { found: Row }) {
@@ -443,7 +444,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
           <strong>{blocked ? "Export blocked — prohibited disclosure wording:" : "Disclosure wording review:"}</strong>{" "}
           {scan.findings.map((f, i) => (
             <span key={`${f.ruleId}-${i}`}>
-              {i > 0 ? " · " : ""}
+              {i > 0 ? GAP : ""}
               <code>{f.matchedText}</code> ({f.category}) — {f.suggestion}
             </span>
           ))}
@@ -457,7 +458,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
           </button>
         ))}
         <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">
-          Deck ↗
+          Deck
         </a>
         {exportErr && <span className="error-text" role="alert">{exportErr}</span>}
       </div>

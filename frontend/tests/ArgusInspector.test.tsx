@@ -120,7 +120,7 @@ describe("Inspector page (research-workbench AC-45)", () => {
     fireEvent.click(within(callsRegion).getByRole("button", { name: "Reads values" }));
     const chunksBtn = await screen.findByRole("button", { name: "Chunks (1/2)" });
     fireEvent.click(chunksBtn);
-    expect(await screen.findByText(/1 sent · 1 dropped/)).toBeTruthy();
+    expect(await screen.findByText(/1 sent 1 dropped/)).toBeTruthy();
     expect(screen.getByText("ch1")).toBeTruthy();
   });
 

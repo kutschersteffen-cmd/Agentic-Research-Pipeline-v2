@@ -22,7 +22,7 @@ function openCitation(c: FactCitation, openSource: OpenSource, noFile: () => voi
 export function PlanAlignment({ head, openSource }: { head: S["LedgerHead"]; openSource: OpenSource }) {
   const q = useQuery({ queryKey: ["transition", "plan", head.id], queryFn: () => api.getCompanyTransition(head.id), retry: false, staleTime: 60_000 });
   const showTrail = (t: FactTrail | null, error: string) => openSource({
-    title: t?.field_id ?? "Fact trail", detail: [t?.period_end, t?.basis].filter(Boolean).join(" · ") || undefined,
+    title: t?.field_id ?? "Fact trail", detail: [t?.period_end, t?.basis].filter(Boolean).join(", ") || undefined,
     node: (close) => <FactTrailPanel trail={t} error={error} onClose={close} onOpenCitation={(c) => openCitation(c, openSource, () => showTrail(t, `“${c.title}” has no stored file to open.`))} />,
   });
   const openFact = (factId: number) => {

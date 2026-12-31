@@ -1,4 +1,5 @@
 import type { S } from "../types";
+import { GAP } from "./gap.ts";
 
 export type GraphNode = S["GraphNode"];
 export type GraphEdge = S["GraphEdge"];
@@ -91,7 +92,7 @@ export function countsLine(nodes: GraphNode[], edges: GraphEdge[], showProposed:
   const n = shown(nodes);
   const e = shown(edges);
   const proposed = [...n, ...e].filter((i) => i.status === "proposed").length;
-  return `${n.length} nodes · ${e.length} edges · ${proposed} proposed`;
+  return `${n.length} nodes${GAP}${e.length} edges${GAP}${proposed} proposed`;
 }
 
 /** The Codes row of the node panel, one line per linked code: approved first, then proposed, rejected left out
@@ -102,5 +103,5 @@ export function codeLines(codes: NodeCode[], industryCodes: GraphNode["industry_
   const rank = (c: NodeCode) => (c.status === "approved" ? 0 : 1);
   return [...shown]
     .sort((a, b) => rank(a) - rank(b) || a.scheme.localeCompare(b.scheme) || a.code.localeCompare(b.code))
-    .map((c) => `${c.scheme} ${c.code}${c.label ? ` · ${c.label}` : ""}${c.match === "exact" ? "" : ` (${c.match})`}${c.status === "proposed" ? " proposed" : ""}`);
+    .map((c) => `${c.scheme} ${c.code}${c.label ? `${GAP}${c.label}` : ""}${c.match === "exact" ? "" : ` (${c.match})`}${c.status === "proposed" ? " proposed" : ""}`);
 }

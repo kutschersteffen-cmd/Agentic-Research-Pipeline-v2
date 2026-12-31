@@ -13,6 +13,7 @@ import { Fold } from "../workbench/Fold";
 import { Menu, MenuItem, MenuLink } from "../ui/Menu";
 import { useListSearch } from "../../lib/useListSearch";
 import { failedLine } from "../../lib/storing";
+import { GAP } from "../../lib/gap";
 
 const counted = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
@@ -131,7 +132,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
           ) : missing.length === 0 ? (
             <>
               <strong>Ready to start</strong>
-              <span>{counted(read.length, "company", "companies")}, {counted(kept.filter((f) => read.some((r) => r.id === f.company_id)).length, "document", "documents")}{without.length > 0 && <span className="await-text"> · {counted(without.length, "company has no document", "companies have no document")} and {without.length === 1 ? "is" : "are"} left out, because a company without a kept document is not read</span>}</span>
+              <span>{counted(read.length, "company", "companies")}, {counted(kept.filter((f) => read.some((r) => r.id === f.company_id)).length, "document", "documents")}{without.length > 0 && <span className="await-text">{GAP}{counted(without.length, "company has no document", "companies have no document")} and {without.length === 1 ? "is" : "are"} left out, because a company without a kept document is not read</span>}</span>
               {note && <span>{note}</span>}
             </>
           ) : (
@@ -145,7 +146,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
         <div className="flow-check-list">
           <div className="flow-check-head">
             <h2>Companies</h2>
-            <span className="muted">{counted(rows.length, "company", "companies")}{without.length > 0 && <> · {without.length.toLocaleString("en-US")} without a report yet</>}</span>
+            <span className="muted">{counted(rows.length, "company", "companies")}{without.length > 0 && <>{GAP}{without.length.toLocaleString("en-US")} without a report yet</>}</span>
           </div>
           <div className="flow-check-tools">
             {search}
@@ -175,7 +176,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
                     <td data-do><span className="flow-check-actions">
                       {r.before && !started && (
                         <Menu label="…" name={`Actions for ${r.name}`} className="link-button" align="right" disabled={busy}>
-                          <MenuLink href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`}>Extracted {priorDay(r.before)} · {r.before.approved} approved, {r.before.waiting} waiting</MenuLink>
+                          <MenuLink href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`}>Extracted {priorDay(r.before)}{GAP}{r.before.approved} approved, {r.before.waiting} waiting</MenuLink>
                           <MenuItem onClick={() => onRepeat(r.id, r.skipped ? "run" : "skip")}>{r.skipped ? "Run again" : "Skip"}</MenuItem>
                         </Menu>
                       )}
@@ -192,7 +193,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
           <section className="flow-check-card" data-box="card" aria-label="What to extract">
             <h2><Icon name="Settings" />What to extract</h2>
             <p className="flow-check-name">{schema ? versioned(schema.name, version) : choice ? "—" : "Not chosen yet"}</p>
-            {choice && <p className="muted">{schema ? counted(schema.fields?.length ?? 0, "field", "fields") : "—"} · Rules: {rulesLine(flow)}</p>}
+            {choice && <p className="muted">{schema ? counted(schema.fields?.length ?? 0, "field", "fields") : "—"}{GAP}Rules: {rulesLine(flow)}</p>}
             <dl className="flow-check-settings">
               {choice && <div><dt>Version</dt><dd>{version ?? "—"}{schema?.release_flag ? ", released" : ""}</dd></div>}
               <div><dt>Settings</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>

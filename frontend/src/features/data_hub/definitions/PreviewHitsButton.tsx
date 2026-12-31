@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
 import type { PreviewHits } from "../../../types";
+import { GAP } from "../../../lib/gap";
 
 const MAX_TERMS = 40; // what the endpoint takes
 const SAMPLE_CHARS = 300; // what the endpoint cuts a sample to
@@ -53,7 +54,7 @@ export function PreviewHitsButton({ schemaId, version, keywords, docTypes, exclu
           )}
           <ul className="defs-samples">
             {shown.result.samples.map((s) => (
-              <li key={`${s.doc_id}:${s.page}:${s.text}`}><small>{names.get(s.company_id) ?? s.company_id} · page {s.page}</small> {s.text}{s.text.length >= SAMPLE_CHARS && "…"}</li>
+              <li key={`${s.doc_id}:${s.page}:${s.text}`}><small>{names.get(s.company_id) ?? s.company_id}{GAP}page {s.page}</small> {s.text}{s.text.length >= SAMPLE_CHARS && "…"}</li>
             ))}
           </ul>
         </div>

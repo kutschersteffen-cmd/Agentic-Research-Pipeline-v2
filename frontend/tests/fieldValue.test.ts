@@ -83,7 +83,7 @@ test("failedChecks keeps warn and block failures only", () => {
 });
 
 test("valueText spells out a structured value instead of [object Object]", () => {
-  assert.equal(valueText({ verdict: "exclude", exposure_estimate: "none" }), "verdict: exclude · exposure estimate: none");
+  assert.equal(valueText({ verdict: "exclude", exposure_estimate: "none" }), "verdict: exclude\u2003exposure estimate: none");
   assert.equal(valueText(["a", 1]), "a, 1");
   assert.equal(valueText(12.5), "12.5");
   assert.equal(valueLabel(f({ value_state: "found", value: { verdict: "include" } })), "verdict: include");

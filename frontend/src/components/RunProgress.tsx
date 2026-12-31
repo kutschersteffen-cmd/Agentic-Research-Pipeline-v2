@@ -7,6 +7,7 @@ import { StatusPill } from "./StatusPill";
 import { QuietRun } from "./QuietRun";
 import { Icon } from "./Icon";
 import { apiMessage } from "../lib/apiError";
+import { GAP } from "../lib/gap";
 
 export function RunProgress({
   runId,
@@ -157,7 +158,7 @@ export function RunProgress({
           <span>{NO_MODEL_CALLS}</span>
         ) : (
           <>
-            <span>${manifest.estimated_cost_usd.toFixed(2)} est. cost{(manifest.batch_saved_usd ?? 0) > 0 ? ` · saved $${manifest.batch_saved_usd!.toFixed(2)} by batching` : ""}</span>
+            <span>${manifest.estimated_cost_usd.toFixed(2)} est. cost{(manifest.batch_saved_usd ?? 0) > 0 ? `${GAP}saved $${manifest.batch_saved_usd!.toFixed(2)} by batching` : ""}</span>
             <span>{(manifest.input_tokens + manifest.output_tokens).toLocaleString("en-US")} tokens</span>
           </>
         )}

@@ -116,8 +116,8 @@ describe("ArgusGlasbox", () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [{ run_id: "run-1", run_type: "extraction", status: "cancelled", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" }] } as never);
     vi.spyOn(api, "getRunProgress").mockResolvedValue({ companies: [SAMPLE_COMPANIES[0], SAMPLE_COMPANIES[3]] } as never);
     wrap(<ArgusGlasbox runId="run-1" />);
-    expect(await screen.findByText("· 1 not read")).toBeTruthy();
-    expect(screen.getByText("· 1 done")).toBeTruthy();
+    expect(await screen.findByText("1 not read")).toBeTruthy();
+    expect(screen.getByText("1 done")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Continue to review" }).getAttribute("href")).toBe("#/argus/review/run-1"); // once the run does not work any more
   });
 
@@ -147,7 +147,7 @@ describe("ArgusGlasbox", () => {
     await act(() => vi.advanceTimersByTimeAsync(20_000));
     expect(read).toHaveBeenCalledOnce();
     fireEvent.click(again);
-    expect(await screen.findByText("· 1 done")).toBeTruthy();
+    expect(await screen.findByText("1 done")).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(20_000));
     expect(read.mock.calls.length).toBeGreaterThan(2); // it reads on its interval again
   });

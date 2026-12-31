@@ -409,8 +409,8 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
   it("lists segments, regions and product lines in this order, and leaves other axes to the ledger", async () => {
     renderPage("overview");
     await screen.findByText("Grids");
-    expect([...document.querySelectorAll(".ov-bars h3")].map((h) => h.textContent)).toEqual(["By segment · FY2025", "By region · FY2025", "By product line · FY2025"]);
-    expect(screen.getByText("16.7 USD bn · 59.5%")).toBeTruthy();
+    expect([...document.querySelectorAll(".ov-bars h3")].map((h) => h.textContent)).toEqual(["By segment, FY2025", "By region, FY2025", "By product line, FY2025"]);
+    expect(screen.getByText("16.7 USD bn 59.5%")).toBeTruthy();
     expect(screen.queryByText("Service")).toBeNull();
   });
 
@@ -696,16 +696,16 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     renderPage("stewardship");
     await press("Document escalation");
     const stage = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
-    expect(["Stage 1 · Private Engagement", "Stage 3 · Escalation to Chair"].map((n) => stage(n).disabled)).toEqual([true, true]);
-    expect(stage("Stage 4 · Vote Against Management").checked).toBe(true);
+    expect(["Stage 1\u2003Private Engagement", "Stage 3\u2003Escalation to Chair"].map((n) => stage(n).disabled)).toEqual([true, true]);
+    expect(stage("Stage 4\u2003Vote Against Management").checked).toBe(true);
     expect(field("Steward owner").value).toBe("M. Test");
     expect(screen.getByText("ARP recommends a vote, it never casts one.")).toBeTruthy();
     expect(screen.getByText("No change.")).toBeTruthy();
     expect(screen.queryByLabelText(/Shareholder proposal/)).toBeNull(); // not the company's own item
-    fireEvent.click(screen.getByLabelText("Item 1 · Elect the chair"));
-    fireEvent.click(screen.getByLabelText("Item 2 · Approve pay"));
-    expect(screen.getByText("Item 1 · For → Against")).toBeTruthy();
-    expect(screen.getByText("Item 2 · Not evaluated yet → Against")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Item 1 Elect the chair"));
+    fireEvent.click(screen.getByLabelText("Item 2 Approve pay"));
+    expect(screen.getByText("Item 1 For → Against")).toBeTruthy();
+    expect(screen.getByText("Item 2 Not evaluated yet → Against")).toBeTruthy();
     type("Documented rationale & evidence", "No plan for 2030");
     await press("Record escalation");
     await waitFor(() => expect(posts).toHaveLength(1));
@@ -851,8 +851,8 @@ describe("the tabs (AC-27)", () => {
     expect(row("Goal")).toBe("Set a target");
     expect(row("Target date")).toBe("5 May 2027");
     expect(row("Measured by")).toBe("Published plan");
-    expect(row("Next step")).toBe("Call the chair · Late since 5 Jan 2026");
-    expect(row("Escalation level")).toBe("Stage 1 · Private Engagement");
+    expect(row("Next step")).toBe("Call the chair\u2003Late since 5 Jan 2026");
+    expect(row("Escalation level")).toBe("Stage 1\u2003Private Engagement");
     expect(row("Escalation log")).toBe("No escalation.");
     const promise = within(topic).getByText("Plan in spring").closest("li")!;
     expect([...promise.children].map((c) => c.textContent)).toEqual(["24 Sep 2026", "Plan in spring", "Open, due 31 Mar 2099"]);
@@ -872,14 +872,14 @@ describe("the tabs (AC-27)", () => {
     expect(folds[1].querySelector(".ui-avatar")?.getAttribute("aria-hidden")).toBe("true");
     // the card Programmes lists each programme of the war room whose state is not none (new-screens AC-44)
     const programmes = within(screen.getByRole("region", { name: "Programmes" }));
-    expect(programmes.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Climate · Engaged", "Social · Monitoring"]);
+    expect(programmes.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Climate\u2003Engaged", "Social\u2003Monitoring"]);
     expect(programmes.getByRole("button", { name: "Stage gap briefing" })).toBeTruthy();
     const lines = [...folds[0].querySelectorAll("details")];
     expect(lines.map((d) => [d.open, d.querySelector("summary")?.textContent])).toEqual([
       [false, "1 May 2099Annual general meetingupcoming"], [true, "20 May 2026Annual general meeting1 of 2 against management"], [false, "21 May 2025Shareholder meeting, from the fund filing0 for"],
     ]);
-    expect([...lines[1].querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["We voted against management · 1", "Other items · 1"]);
-    expect(within(lines[1]).getAllByRole("row")[1].textContent).toBe("2Resolution 2 · shareholder proposalNo targetforagainst");
+    expect([...lines[1].querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["We voted against management, 1", "Other items, 1"]);
+    expect(within(lines[1]).getAllByRole("row")[1].textContent).toBe("2Resolution 2\u2003shareholder proposalNo targetforagainst");
     fireEvent.click(within(lines[1]).getByRole("button", { name: "Resolution 1" }));
     expect((await screen.findByText("Our reason", { selector: "dt" })).nextSibling?.textContent).toBe("No reason stored");
 
@@ -995,9 +995,9 @@ describe("the tabs (AC-27)", () => {
     expect(next.textContent).toContain("Ballot cutoff");
     const items = [...next.querySelectorAll("li")].map((li) => li.textContent);
     expect(items).toEqual([ // those a topic touches or that are not "for" first, then by number
-      "Item 1 · Resolution i1Against · No plan · Rule Engagement escalatedProxy Desk still recommends For.",
-      "Item 2 · Resolution i2Not evaluated yet",
-      "Item 3 · Resolution i3Against · No plan · Rule Engagement escalated",
+      "Item 1\u2003Resolution i1Against\u2003No plan\u2003Rule Engagement escalatedProxy Desk still recommends For.",
+      "Item 2\u2003Resolution i2Not evaluated yet",
+      "Item 3\u2003Resolution i3Against\u2003No plan\u2003Rule Engagement escalated",
     ]);
   });
 

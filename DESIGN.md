@@ -255,7 +255,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 - Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.
 - Status colours (green / red / blue for running) describe runs and ratings, never the person-must-act state.
 - Depth from ground, rail and card steps plus hairlines; nothing on the page takes a shadow, only floating layers.
-- Geist for titles, figures, column heads and reading; Geist Mono for IDs, counts and state; a serif only for quoted source text. All fonts are self-hosted.
+- Geist for titles, figures, column heads and reading; Geist Mono for IDs, code and the figures of a table; a serif only for quoted source text. All fonts are self-hosted.
 - Home leads with what needs a decision, then the five workspaces and today's runs; everything else is reached from the rail.
 - The Orb, a black hole, stands for the agents.
 
@@ -328,7 +328,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 **Source Font:** Source Serif 4 (Georgia fallback), for quoted source text only
 All three are self-hosted (`frontend/src/assets/fonts`); no page loads a font from another host.
 
-**Character:** a report voice in one engineered sans. Titles and big figures are Geist with tight tracking; running text and controls are Geist; a monospace carries IDs, counts, step labels and state, so data never shifts width. The serif is kept for text that comes from a document, so a quotation looks quoted.
+**Character:** a report voice in one engineered sans. Titles and big figures are Geist with tight tracking; running text and controls are Geist; a monospace carries IDs, code and the figures in table cells; every other count uses Geist with `tabular-nums`, so data never shifts width. The serif is kept for text that comes from a document, so a quotation looks quoted.
 
 ### Hierarchy
 The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (15px), `--text-md` (16px), `--text-lg` (22px) and `--text-xl` (24px).
@@ -341,8 +341,8 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Content** (Geist 400, 14px): table cells, cards, intros and running text on the workbench pages.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): the base size of the page, for reading text that sets no size of its own. Help text stays at about 70ch.
 - **Rail:** a 16px icon without a name; the name is a tooltip at its right. A touch screen has no hover and keeps the names, Geist 11px under the icon; the rows of More Geist 14px, a hairline between the pages and the tools.
-- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot except the status dot on an icon; a count stands at the right end, 12px mono in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews). The first title or row stands on the line of the page bar, every row 30px under the one above. Pages in groups (`PaneRows.tsx`, Argus View and Theme Lab): first what is open now (Extraction, Theme) or the start page, `New` at the right end of the title where one can be started, a hairline between two groups. A page the work has not reached is grey, has no link and says so in its tooltip. A name that people gave (a project) stays on one line, cut with an ellipsis, with the full name in its tooltip; the count is never cut. On a phone every row and `New` are 44px high. The list of projects takes five rows at most, plus the open project: with more than five the last row is `All 27 projects`, which opens the searchable list and counts what waits in the projects not shown.
-- **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; the pane name (10.5px), the count on a badge (11px), keys, menu headings, tooltips (12px, `--text-2xs`) and meta notes (12px) are the only exceptions.
+- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot except the status dot on an icon; a count stands at the right end, 12px in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews). The first title or row stands on the line of the page bar, every row 30px under the one above. Pages in groups (`PaneRows.tsx`, Argus View and Theme Lab): first what is open now (Extraction, Theme) or the start page, `New` at the right end of the title where one can be started, a hairline between two groups. A page the work has not reached is grey, has no link and says so in its tooltip. A name that people gave (a project) stays on one line, cut with an ellipsis, with the full name in its tooltip; the count is never cut. On a phone every row and `New` are 44px high. The list of projects takes five rows at most, plus the open project: with more than five the last row is `All 27 projects`, which opens the searchable list and counts what waits in the projects not shown.
+- **Label** (500, 13px, sentence case): step labels, table meta, the small head of a list; run IDs in mono. 13px is the floor for text people must read; the count on a badge (11px), keys, menu headings, tooltips (12px, `--text-2xs`) and meta notes (12px) are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
 - **Figures stand right, text left,** head and cell alike (class `r`); a share has the same number of decimals all down its column.
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, a table of extracted values always uses millions (`8,500 EUR m`; a bare `$` reads `USD` where the server knows the report or the company's country is US, else it stays `$`: `257 $ m`; the server finds the currency, `arp/core/amounts.py`), and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
@@ -355,7 +355,9 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 **The Serif Means Source Rule.** The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.
 
-**The Mono Means Data Rule.** Mono is for IDs, labels, counts and state. Never set a sentence of prose in mono for a "technical" feel.
+**The Mono Means Data Rule.** Mono is for IDs, code and the figures in table cells. A label, a page number, a state or a sentence is never set in mono for a "technical" feel.
+
+**The No Dots, No Capitals Rule.** Facts beside each other are held apart by space, never by a middle dot: `GAP` (`src/lib/gap.ts`, an em space) inside one text, `.facts` for separate facts. In a head, an option or a name read aloud a comma stands instead. Labels are in sentence case, never in small capitals. A link says where it leads in words and carries no arrow. The browser tab keeps its dots (`Page · Workspace · ARP`).
 
 **No pixel type.** Geist Pixel Square (`--font-pixel`) is no longer used by any screen; don't bring it back without a spec.
 
@@ -442,6 +444,8 @@ Anything that waits on a person has a shape as well as a colour, so it reads in 
 The line an agent works on now has the blue wash (`--arp-run-wash`) and its time in `--arp-run` (`.ctx-trace-live`). No blinking cursor or bar.
 
 ### Evidence Paper
+
+**The source comes first.** The panel of a value starts with the figure and its year, then why it waits (amber dot, one sentence), then the sentence of the report it was read from, in serif on paper with the figure marked, then the file and page. The page of the document follows; how the value is stored and checked is folded under `Details for checking`. A company's own description of itself is set in the same serif (`.own-words`).
 Source excerpts are shown as a sheet of paper.
 - Serif on `--arp-paper` with `--arp-paper-ink`, warm in both palettes, with `--r-sm` corners: 16px / 1.6 for a page, 13 to 15px for a short quote.
 - The cited span gets the paper's highlighter mark (`--arp-paper-mark`).

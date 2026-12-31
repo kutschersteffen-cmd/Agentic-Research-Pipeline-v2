@@ -36,6 +36,7 @@ import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { NO_ANSWER } from "../lib/saveError";
 import { isUnanswered } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 /** The unit a correction is typed in; a yes/no answer or a text has none, whatever the extractor left there. */
@@ -67,8 +68,8 @@ interface Last { text: string; undo: Takeback[] | null; failed?: boolean }
 function rowOf(i: ReviewItem, me: Me | null): ReviewRow {
   const row = { ...reviewRow(i), ...(waitsForSecond(i, me) && { reason: WAITING }) };
   if (isArgusValue(i)) return row;
-  const name = typeof i.payload.name === "string" ? i.payload.name : i.item_key.split(":").map((p) => p.replace(/_/g, " ")).join(" · ");
-  return { ...row, company: name, field: `${REVIEW_KIND_LABEL[i.run_type]} · ${ITEM_KIND_LABEL[i.kind]}` };
+  const name = typeof i.payload.name === "string" ? i.payload.name : i.item_key.split(":").map((p) => p.replace(/_/g, " ")).join(GAP);
+  return { ...row, company: name, field: `${REVIEW_KIND_LABEL[i.run_type]}${GAP}${ITEM_KIND_LABEL[i.kind]}` };
 }
 
 /** Lowest confidence first, items without one last (a stable sort keeps the server's order among equals). */

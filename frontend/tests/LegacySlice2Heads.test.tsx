@@ -32,7 +32,7 @@ describe("Companies covered (Settings, tab Data)", () => {
     show();
     const pressed = await screen.findByRole("button", { name: "Synthetic sample" });
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText(/12 companies · set by Ana/)).toBeTruthy();
+    expect(screen.getByText(/12 companies set by Ana/)).toBeTruthy();
   });
 
   it("switches the universe once and shows the new choice", async () => {

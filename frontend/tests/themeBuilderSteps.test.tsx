@@ -261,7 +261,7 @@ describe("the graph in Theme Lab", () => {
     answers["GET /api/theme-graph/t1/1"] = { nodes: [...NODES, node("t", "Theme", "Hydrogen")], edges: [...EDGES, edge("use", "t")], entries: [] };
     answers[`GET ${T}`] = theme({ boxes: 4 });
     open("#/rdLab/machine/t1/1");
-    expect(await screen.findByText(new RegExp(`^4 nodes · ${EDGES.length} edges`))).toBeTruthy();
+    expect(await screen.findByText(new RegExp(`^4 nodes ${EDGES.length} edges`))).toBeTruthy();
   });
   it.each([["ana", "Proposed by ana on"], ["strata-pilot", "Proposed by ARP on"], ["system", "Proposed on"]])("says who proposed a box: for %s it reads %s", async (id, shown) => {
     answers["GET /api/theme-graph/t1/1"] = { nodes: NODES.map((n) => ({ ...n, proposer: { kind: "user", id } })), edges: EDGES, entries: [] };

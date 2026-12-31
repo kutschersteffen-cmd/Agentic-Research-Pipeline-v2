@@ -73,7 +73,7 @@ function WhatFollowed({ contact: c, engagement: e, next, companyRef }: { contact
 
 function File({ file }: { file: string | null }) {
   if (!file) return null;
-  return <section className="wb-section"><h2>File</h2><p>{/^https?:\/\//.test(file) ? <a href={file} target="_blank" rel="noopener noreferrer">Open the file ↗</a> : file}</p></section>;
+  return <section className="wb-section"><h2>File</h2><p>{/^https?:\/\//.test(file) ? <a href={file} target="_blank" rel="noopener noreferrer">Open the file</a> : file}</p></section>;
 }
 
 function ContactDetails({ contact: c, engagement: e }: { contact: Contact; engagement: Engagement }) {

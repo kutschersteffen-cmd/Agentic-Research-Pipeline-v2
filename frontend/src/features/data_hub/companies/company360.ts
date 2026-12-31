@@ -3,6 +3,7 @@ import type { S } from "../../../types";
 import { ESCALATIONS } from "../../stewardiq/desk/engagements";
 import { meetingTypeName } from "./companyStewardship";
 import { byNewestContact, isLate, kindText, summaryOf, titleOf, today, type Contact, type Engagement, type Page } from "./stewardshipPage";
+import { GAP } from "../../../lib/gap.ts";
 
 /** What the Stewardship tab (spec company-360) says about topics, the next meeting and the timeline. Nothing here reads or draws. */
 
@@ -93,7 +94,7 @@ function contactEvents(page: Page): TimelineEvent[] {
     const headline = made.length ? `Promised: ${made.join("; ")}` : titleOf(c);
     return {
       id: `contact-${c.contact_id}`, date: c.date?.slice(0, 10) ?? null, icon: CONTACT_ICON[c.kind], large: made.length > 0, headline, words: [],
-      sub: [kindText(c), c.theme].join(" · "), first: firstSentence(summaryOf(c) ?? c.notes), tags: ["engagements"],
+      sub: [kindText(c), c.theme].join(GAP), first: firstSentence(summaryOf(c) ?? c.notes), tags: ["engagements"],
       detail: { kind: "contact", contact: c, promises: made }, text: [c.title, c.summary, c.notes, c.with_whom, ...made].join(" "),
     };
   });
@@ -103,7 +104,7 @@ const escalationEvents = (page: Page): TimelineEvent[] =>
   page.engagements.flatMap((e) => e.escalation.map((entry, n) => ({
     id: `escalation-${e.engagement_id}-${n}`, date: entry.at?.slice(0, 10) ?? null, at: entry.at, icon: "escalation" as const, large: true,
     headline: `Escalated: ${ESCALATIONS[entry.step]}`, words: [{ text: `Stage ${stageNumber(entry.step)} of ${STAGES.length}` }],
-    sub: `Escalation · ${e.theme}`, first: firstSentence(entry.reason), tags: ["engagements" as const],
+    sub: `Escalation${GAP}${e.theme}`, first: firstSentence(entry.reason), tags: ["engagements" as const],
     detail: { kind: "escalation" as const, entry, theme: e.theme }, text: [ESCALATIONS[entry.step], e.theme, entry.reason, entry.owner].join(" "),
   })));
 
@@ -117,7 +118,7 @@ function voteEvents(votes: Vote[], themesOf: (ids: string[]) => string[]): Timel
     events.push({
       id: `vote-${v.meeting_id}-${v.item_id}`, date: v.date.slice(0, 10), icon: "vote", large, headline: v.description ?? `Item ${v.item_number ?? ""}`.trim(),
       words: [{ text: voteWord(v.vote) }, ...(v.link === "gap" ? [{ text: "Gap", amber: true }] : [])],
-      sub: [meetingTypeName(v.meeting_type), ...topics].join(" · "), first: firstSentence(v.rationale), tags: ["agm", ...(v.link === "gap" ? ["gaps" as const] : v.link === "aligned" ? ["aligned" as const] : [])],
+      sub: [meetingTypeName(v.meeting_type), ...topics].join(GAP), first: firstSentence(v.rationale), tags: ["agm", ...(v.link === "gap" ? ["gaps" as const] : v.link === "aligned" ? ["aligned" as const] : [])],
       detail: { kind: "vote", vote: v, topics }, text: [v.description, v.item_number, v.rationale, v.gap_reason, ...topics].join(" "),
     });
   }
@@ -133,11 +134,11 @@ function voteEvents(votes: Vote[], themesOf: (ids: string[]) => string[]): Timel
 const upcomingEvents = ({ next_meeting: next, planned }: Data360): TimelineEvent[] => [
   ...(next ? [{
     id: "coming-meeting", date: next.date.slice(0, 10), icon: "vote" as const, large: true, headline: meetingTypeName(next.meeting_type), words: [{ text: "Upcoming" }],
-    sub: `Shareholder meeting · ${plural(next.items.length, "item")}`, first: null, tags: ["agm" as const], detail: { kind: "coming" as const, meeting: next }, text: next.items.map((i) => i.description).join(" "),
+    sub: `Shareholder meeting${GAP}${plural(next.items.length, "item")}`, first: null, tags: ["agm" as const], detail: { kind: "coming" as const, meeting: next }, text: next.items.map((i) => i.description).join(" "),
   }] : []),
   ...planned.map((p) => ({
     id: `planned-${p.engagement_id}-${p.date}`, date: p.date.slice(0, 10), icon: "planned" as const, large: true, headline: p.text, words: [{ text: "Upcoming" }],
-    sub: ["Planned engagement", p.with_whom && `with ${p.with_whom}`].filter(Boolean).join(" · "), first: null, tags: ["engagements" as const], detail: { kind: "planned" as const, plan: p }, text: `${p.text} ${p.with_whom ?? ""}`,
+    sub: ["Planned engagement", p.with_whom && `with ${p.with_whom}`].filter(Boolean).join(GAP), first: null, tags: ["engagements" as const], detail: { kind: "planned" as const, plan: p }, text: `${p.text} ${p.with_whom ?? ""}`,
   })),
 ];
 

@@ -11,11 +11,12 @@ import { RuleForm } from "./RuleForm";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Rule, type RuleTest, type RulesCheck } from "./votes";
 import { LoadError } from "../../../components/LoadError";
 import { lastError } from "../../../lib/storing";
+import { GAP } from "../../../lib/gap";
 
 /** What a rule applies to, in words: kinds, roles, markets, sectors and dates. */
 const appliesTo = (r: Rule): string =>
   [r.kinds.join(", ").replaceAll("_", " "), r.roles?.length ? `role ${r.roles.join(", ")}` : "", r.markets?.length ? `markets ${r.markets.join(", ")}` : "",
-    r.sectors?.length ? `sectors ${r.sectors.join(", ")}` : "", r.valid_from || r.valid_to ? `${r.valid_from ?? "…"} to ${r.valid_to ?? "…"}` : ""].filter(Boolean).join(" · ");
+    r.sectors?.length ? `sectors ${r.sectors.join(", ")}` : "", r.valid_from || r.valid_to ? `${r.valid_from ?? "…"} to ${r.valid_to ?? "…"}` : ""].filter(Boolean).join(GAP);
 
 const uniqueId = (rules: Rule[], base: string): string => {
   const have = new Set(rules.map((r) => r.rule_id));
@@ -69,7 +70,7 @@ export function RulesView({ policy, initialVersion = null, canWrite, categories,
             <label htmlFor="pb-rules-version">Version</label>
             <select id="pb-rules-version" value={version ?? ""} onChange={(e) => pickVersion(Number(e.target.value))}>
               {version == null && <option value="">{starter ? "Draft rules, not saved" : "Pick a version"}</option>}
-              {[...versions].reverse().map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? " · active" : ""}</option>)}
+              {[...versions].reverse().map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? ", active" : ""}</option>)}
             </select>
           </div>
         )}

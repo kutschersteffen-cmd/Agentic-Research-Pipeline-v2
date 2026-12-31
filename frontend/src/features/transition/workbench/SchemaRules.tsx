@@ -18,6 +18,7 @@ import { useArrival } from "./useArrival";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
 import { Icon } from "../../../components/Icon";
+import { GAP } from "../../../lib/gap";
 
 /** What the right side shows: the chosen rule, its form, the form of a new rule, or the question before a rule is deleted. */
 type Side = "read" | "edit" | "new" | "delete" | "limit";
@@ -161,9 +162,9 @@ export function SchemaRules({ stored, row, areas }: { stored: DataPointSchema; r
   );
   /** The line of values or rules that differ between the activities: it opens to one row each. */
   const differing = (l: RuleLine | LimitLine, open: boolean) => (
-    <tr><td><button type="button" className="link-button swb-differ" aria-expanded={open} onClick={() => setOpened(open ? opened.filter((g) => g !== l.group) : [...opened, l.group])}>{l.sentence}</button> <span className="muted">· {l.note}</span></td></tr>
+    <tr><td><button type="button" className="link-button swb-differ" aria-expanded={open} onClick={() => setOpened(open ? opened.filter((g) => g !== l.group) : [...opened, l.group])}>{l.sentence}</button> <span className="muted">{GAP}{l.note}</span></td></tr>
   );
-  const noteOf = (l: { note: string }) => l.note && <span className="muted"> · {l.note}</span>;
+  const noteOf = (l: { note: string }) => l.note && <span className="muted">{GAP}{l.note}</span>;
   return (
     <div className={bare ? "swb-split swb-split-wide" : "swb-split"}>
       <section className="swb-left" aria-label="Schema">

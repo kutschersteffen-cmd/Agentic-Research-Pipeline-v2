@@ -24,6 +24,6 @@ test("our engagement never stands at another company or at an ordinary word", ()
 
 test("the search finds the tasks that wait, before the runs", () => {
   const task = taskItem({ id: "T/1", title: "Heat pumps", about: "Alpha, Beta" });
-  assert.deepEqual(task, { label: "Heat pumps", hint: "Inbox · Alpha, Beta", href: "#/inbox?task=T%2F1" });
+  assert.deepEqual(task, { label: "Heat pumps", hint: "Inbox\u2003Alpha, Beta", href: "#/inbox?task=T%2F1" });
   assert.deepEqual(paletteItems([], [{ label: "run", href: "#/r" }], [task]).slice(-2).map((i) => i.label), ["Heat pumps", "run"]);
 });

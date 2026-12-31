@@ -15,6 +15,7 @@ import { EmptyCard } from "../../../components/EmptyCard";
 import { Icon } from "../../../components/Icon";
 import { Slider } from "../../../components/ui/Slider";
 import "../../../styles/proxydesk.css";
+import { GAP } from "../../../lib/gap";
 
 type Slider = { label: string; limit: "at most" | "at least"; unit: string; issue: string; parameter: string; min: number; max: number; step: number };
 const SLIDERS: Slider[] = [
@@ -77,7 +78,7 @@ export function WhatIfBody() {
                 const base = activeValue(active, s);
                 return (
                   <div key={s.parameter} className="pb-slider">
-                    <span><span>{s.label}</span><small className="muted">{s.limit} · {base === null ? "not set in force" : `in force ${shown(base, s.step)}${s.unit}`}</small></span>
+                    <span><span>{s.label}</span><small className="muted">{s.limit}{GAP}{base === null ? "not set in force" : `in force ${shown(base, s.step)}${s.unit}`}</small></span>
                     <Slider name={s.label} min={s.min} max={s.max} step={s.step} disabled={!canSimulate} value={current(s)} onChange={(v) => setValues({ ...(values ?? {}), [s.parameter]: v })} />
                     <strong className="pb-value" data-moved={base !== current(s) || undefined}>{shown(current(s), s.step)}</strong>
                   </div>
@@ -100,7 +101,7 @@ export function WhatIfBody() {
                           <thead><tr><th>Company</th><th>Item</th><th>In force</th><th>Simulated</th><th>Because of</th></tr></thead>
                           <tbody>
                             {result.changed.map((c) => (
-                              <tr key={c.item_id}><td>{c.company_name}</td><td>{c.item_number} · {c.description}</td><td>{vote(c.from)}</td><td>{vote(c.to)}</td><td>{c.issue_ids.map(ruleName).join(", ")}</td></tr>
+                              <tr key={c.item_id}><td>{c.company_name}</td><td>{c.item_number}{GAP}{c.description}</td><td>{vote(c.from)}</td><td>{vote(c.to)}</td><td>{c.issue_ids.map(ruleName).join(", ")}</td></tr>
                             ))}
                           </tbody>
                         </table>

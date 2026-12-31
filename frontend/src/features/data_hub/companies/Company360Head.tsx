@@ -6,6 +6,7 @@ import { meetingTypeName } from "./companyStewardship";
 import { weightText } from "./ledgerFormat";
 import type { useHolders } from "./companyQueries";
 import { byNewestContact, type Page } from "./stewardshipPage";
+import { GAP } from "../../../lib/gap";
 
 type Holders = ReturnType<typeof useHolders>;
 type Topics = Page["engagements"];
@@ -37,7 +38,7 @@ export function MissingInTracker({ tracker }: { tracker: Tracker }) {
   return (
     <p className="c3-tracker">
       <b className="st-late">{n === 1 ? "1 meeting is" : `${n} meetings are`} not in the Engagement Tracker</b>
-      <span className="muted"> · {dayMonth(newest.date)} · {newest.title}</span> · <a href="#/stewardiq/tracker">Log now</a>
+      <span className="muted">{GAP}{dayMonth(newest.date)}{GAP}{newest.title}</span>{GAP}<a href="#/stewardiq/tracker">Log now</a>
     </p>
   );
 }
@@ -62,7 +63,7 @@ export function PlannedEngagement({ page, topics, planned, tracker }: { page: Pa
     <section className="c3-block" aria-labelledby="c3-planned">
       <h2 id="c3-planned">Planned engagement</h2>
       {next ? <p className="c3-when"><b>{dayMonth(next.date)}</b>{next.time && <span>{next.time}</span>}<span>{inDays(next.date)}</span></p> : <p className="muted">No engagement planned.</p>}
-      {next && <p>{next.text}{next.with_whom && <span className="muted"> · With {next.with_whom}</span>}{next.link && <> · <a href={next.link} target="_blank" rel="noreferrer">Open in Outlook</a></>}</p>}
+      {next && <p>{next.text}{next.with_whom && <span className="muted">{GAP}With {next.with_whom}</span>}{next.link && <>{GAP}<a href={next.link} target="_blank" rel="noreferrer">Open in Outlook</a></>}</p>}
       {agenda.length > 0 && (
         <>
           <h3>Agenda from open topics</h3>
@@ -79,10 +80,10 @@ function Item({ item }: { item: ExpectedItem }) {
   const reason = item.reason && (item.rule && item.because !== "escalation" ? withFactNames(item.reason) : item.reason); // only a rule's reason is renamed; a person's own words stay as written
   return (
     <li>
-      <p><b>Item {item.item_number ?? "—"}</b> · {item.description ?? "No description"}</p>
+      <p><b>Item {item.item_number ?? "—"}</b>{GAP}{item.description ?? "No description"}</p>
       <p className="c3-expected">
         <b data-against={item.expected === "against" || item.expected === "withhold" || undefined}>{item.expected ? EXPECTED_WORDS[item.expected] : "Not evaluated yet"}</b>
-        {reason && <span> · {reason}</span>}{item.rule && <span className="muted"> · Rule {ruleName(item.rule)}</span>}
+        {reason && <span>{GAP}{reason}</span>}{item.rule && <span className="muted">{GAP}Rule {ruleName(item.rule)}</span>}
       </p>
       {still && <p className="muted">Proxy Desk still recommends {still}.</p>}
     </li>
@@ -97,7 +98,7 @@ export function NextShareholderMeeting({ meeting }: { meeting: NextMeeting | nul
       {!meeting ? <p className="muted">No shareholder meeting on file.</p> : (
         <>
           <p className="c3-when"><b>{dayMonth(meeting.date)}</b><span>{inDays(meeting.date)}</span></p>
-          <p>{meetingTypeName(meeting.meeting_type)}{meeting.cutoff && <span className="muted"> · Ballot cutoff {dayMonth(meeting.cutoff)}</span>} · <a href={`#/proxybeacon?meeting=${encodeURIComponent(meeting.meeting_id)}`}>Open in Proxy Desk</a></p>
+          <p>{meetingTypeName(meeting.meeting_type)}{meeting.cutoff && <span className="muted">{GAP}Ballot cutoff {dayMonth(meeting.cutoff)}</span>}{GAP}<a href={`#/proxybeacon?meeting=${encodeURIComponent(meeting.meeting_id)}`}>Open in Proxy Desk</a></p>
           <h3>How we are likely to vote</h3>
           {items.length === 0 ? <p className="muted">No items stored.</p> : (
             <div {...(items.length > 5 ? { className: "scroll-box c3-items", tabIndex: 0, role: "region", "aria-label": "Items of the next meeting" } : {})}>

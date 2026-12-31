@@ -36,7 +36,7 @@ function Known({ of, title, src, quote, page, web }: Original & { of: OriginalRe
   const place = useQuery(placeQuery(of, quote ?? undefined, page));
   const publisher = isWeb(src) ? src : web && isWeb(web) ? web : null;
   const outside = publisher && <a href={publisher} target="_blank" rel="noopener noreferrer">Open it at the publisher</a>;
-  const open = outside || (of.kind !== "bond" && <FileLink url={src} name={title} open>Open full document ↗</FileLink>);
+  const open = outside || (of.kind !== "bond" && <FileLink url={src} name={title} open>Open full document</FileLink>);
   if (place.isPending) return <div className="orig"><p className="muted loading" role="status">Looking for the page…</p></div>;
   if (place.isError) {
     if (!(place.error as Error).message.startsWith("404:")) return <div className="orig"><LoadError what="The original page" error={place.error} onRetry={() => void place.refetch()} />{open && <p>{open}</p>}</div>;

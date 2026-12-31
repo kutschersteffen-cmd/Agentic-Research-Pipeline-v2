@@ -115,7 +115,7 @@ describe("widget charts", () => {
 
   it("shows a donut of one part as its number and name, and keeps its tip", () => {
     const { container } = render(<WidgetChart type="donut" figure={figure({ rows: [row("Europe", 80), row("Asia", 0)] })} />);
-    expect(texts(container)).toEqual(["100.0%", "Europe · 80%"]);
+    expect(texts(container)).toEqual(["100.0%", "Europe\u200380%"]);
     expect(tips(container)[0]).toContain("Europe");
   });
 
@@ -127,7 +127,7 @@ describe("widget charts", () => {
 
   it("stacks one bar per compared portfolio, cut by the rows", () => {
     const { container } = render(<WidgetChart type="stacked" figure={twoFunds()} />);
-    expect(tips(container)).toEqual(["Fund One, Utilities\n60% · 60.0%", "Fund One, Materials\n40% · 40.0%", "Fund Two, Utilities\n20% · 20.0%", "Fund Two, Materials\n80% · 80.0%"]);
+    expect(tips(container)).toEqual(["Fund One, Utilities\n60%, 60.0%", "Fund One, Materials\n40%, 40.0%", "Fund Two, Utilities\n20%, 20.0%", "Fund Two, Materials\n80%, 80.0%"]);
   });
 
   it("gives each line the colour of its legend entry", () => {
@@ -145,7 +145,7 @@ describe("widget charts", () => {
 
   it("orders the parts of two portfolios by their sum", () => {
     const { container } = render(<WidgetChart type="donut" figure={twoFunds()} />);
-    expect(tips(container)[1]).toBe("Materials, Fund One\n40% · 40.0%");
+    expect(tips(container)[1]).toBe("Materials, Fund One\n40%\u200340.0%");
   });
 
   it("leaves the values out when they are turned off", () => {

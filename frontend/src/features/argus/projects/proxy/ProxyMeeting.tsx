@@ -13,6 +13,7 @@ import { ItemPanel } from "./ItemPanel";
 import { PROXY, because, comparedText, count, directionText, factsHref, itemName, meetingApi, meetingQuery, providerText, standOf, standText, needsPerson, useMeetingsChanged, type Line, type MeetingPage } from "./meetings";
 import { apiMessage } from "../../../../lib/apiError";
 import { lastError, afterwards } from "../../../../lib/storing";
+import { GAP } from "../../../../lib/gap";
 
 const MIN_REOPEN = 20;
 
@@ -24,7 +25,7 @@ function Head({ page }: { page: MeetingPage }) {
   ].filter(Boolean);
   return (
     <p className="aprj-back">
-      <a href={projectHref(PROXY, "results")}>← All meetings</a><strong className="pxu-company">{page.company}</strong><span className="muted">{facts.join(" · ")}</span>
+      <a href={projectHref(PROXY, "results")}>← All meetings</a><strong className="pxu-company">{page.company}</strong><span className="muted">{facts.join(GAP)}</span>
     </p>
   );
 }

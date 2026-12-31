@@ -188,7 +188,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     expect(await screen.findByText("2 companies in progress")).toBeTruthy();
     const rows = [...screen.getByRole("table").querySelectorAll("tbody tr")].map((tr) => tr.textContent);
-    expect(rows).toEqual(["Nucor Corp Extract · 3 of 16 fields", "RWE AG Queued"]);
+    expect(rows).toEqual(["Nucor Corp Extract\u20033 of 16 fields", "RWE AG Queued"]);
     expect(screen.queryByText("No values yet.")).toBeNull();
   });
 
@@ -248,6 +248,17 @@ describe("the run page (AC-41, AC-42)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Company c1, Field f1" }));
     await waitFor(() => expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("No source document is cited"));
     expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("No passage in the reports matches this field");
+  });
+
+  it("the Value tab starts with the figure, why it waits and the quoted sentence; only the whole figure is marked in it", async () => {
+    const waiting = { ...field("f0", 5), raw_value_text: "5", unit: "EUR m", value_state: "found", period_end: "2025-12-31", route: "review", review_reasons: ["verifier_disagrees"],
+      citations: [{ doc_id: "d", page: 7, quote: "In 2025 we spent 5 million.", company_id: "c1", doc_type: "annual_report", source_filename: "ACME_report.pdf" }] };
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": { total: 1, results: [{ ...record("c1", []), fields: [waiting] }] } });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.querySelector(".ev")?.textContent).toBe("5 EUR m2025The verifier disagrees with the extracted value.In 2025 we spent 5 million.ACME report, page 7");
+    expect(tab.querySelector("mark")?.previousSibling?.textContent).toBe("In 2025 we spent ");
+    expect(within(tab).getByText("Details for checking").closest("details")?.open).toBe(false);
   });
 
   it("the Value tab shows a broken rule that only leaves a note as a note, not as a failed check", async () => { // spec rule-formulas, AC-59c

@@ -66,7 +66,7 @@ def three_kinds():
 
 
 # What the Field column of each seeded Argus Review item reads.
-FIELD = {"Conflict": "Data-point extraction · Conflict", "Value": "Green capex"}
+FIELD = {"Conflict": "Data-point extraction Conflict", "Value": "Green capex"}
 
 
 def _rows(page, label):

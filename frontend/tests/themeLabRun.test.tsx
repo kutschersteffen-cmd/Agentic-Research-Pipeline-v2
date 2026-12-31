@@ -182,7 +182,7 @@ describe("the tab Run", () => {
     await press("Model calls");
     const table = within(await screen.findByRole("table", { name: "Model calls" }));
     expect(table.getAllByRole("row")).toHaveLength(3);
-    expect(table.getAllByText("1200 in · 80 out")).toHaveLength(2);
+    expect(table.getAllByText("1200 in 80 out")).toHaveLength(2);
     expect(table.getAllByText("gemini-3.8-flash")).toHaveLength(2);
     fireEvent.click(table.getAllByText("gemini-3.8-flash")[0]); // a click anywhere in the row opens the call
     expect(await screen.findByText(/Is it electrolysers\?/)).toBeTruthy();

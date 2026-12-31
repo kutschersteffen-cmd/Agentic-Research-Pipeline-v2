@@ -1,5 +1,6 @@
 import type { ReviewItem, RunManifest } from "../types";
 import { runTypeLabel, when } from "./runs.ts";
+import { GAP } from "./gap.ts";
 
 // The Argus start page (#/argus), derived from /api/runs and /api/review/items.
 
@@ -48,7 +49,7 @@ export function label(r: Pick<RunManifest, "run_id" | "run_type" | "params">): s
 }
 
 /** A run's name with the time it was started, for a page about that one run: two runs of one schema differ only in it. */
-export const runHeadline = (r: Pick<RunManifest, "run_id" | "run_type" | "params" | "created_at">): string => `${label(r)} · ${when(r.created_at)}`;
+export const runHeadline = (r: Pick<RunManifest, "run_id" | "run_type" | "params" | "created_at">): string => `${label(r)}${GAP}${when(r.created_at)}`;
 
 /** `mineOf` is the signed-in user's id when Only mine is on; runs with no recorded starter are then hidden. */
 export function filterRows(rows: ArgusRow[], f: { step: number | null; mineOf: string | null }): ArgusRow[] {

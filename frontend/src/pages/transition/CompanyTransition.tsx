@@ -19,6 +19,7 @@ import { useListSearch } from "../../lib/useListSearch";
 import { RatingMark, SegBar, StatusMark } from "./marks";
 import { apiMessage, isNotFound } from "../../lib/apiError";
 import "../../styles/barriersPlans.css";
+import { GAP } from "../../lib/gap";
 
 /** The company page of Plan Assessments (`#/transition/company/<ref>?tab=<key>`): one company across five tabs. The old tab ids
  * (`walk-talk`, `coverage`, `capex`) open the tab that took their place. */
@@ -147,7 +148,7 @@ function Questions({ d, audit, auditError }: { d: CompanyDetail; audit: Evidence
     const cite = a ? factCitation(a.evidence) : null;
     return {
       title: row.question,
-      detail: `${d.company} · ${row.category}`,
+      detail: `${d.company}, ${row.category}`,
       clearOnEscape: () => setPicked(null),
       tabs: {},
       panes: [{
@@ -175,7 +176,7 @@ function Questions({ d, audit, auditError }: { d: CompanyDetail; audit: Evidence
     <>
       <div className="toolbar ti-filters">
         <label className="ti-check">Answered only <Switch on={onlyAnswered} label="Answered only" onChange={setOnlyAnswered} /></label>
-        <span className="muted">{d.walk_talk_indicators.filter((i) => i.answer != null).length} of {d.walk_talk_indicators.length} answered{kind ? ` · all count as ${kind}` : ""}</span>
+        <span className="muted">{d.walk_talk_indicators.filter((i) => i.answer != null).length} of {d.walk_talk_indicators.length} answered{kind ? `${GAP}all count as ${kind}` : ""}</span>
       </div>
       {search}
       {auditError && <p className="error-text" role="alert">{auditError}</p>}
@@ -275,7 +276,7 @@ function Redlines({ d }: { d: CompanyDetail }) {
       <div className="card ti-card">
         <h2>Internal carbon price vs. IEA WEO 2024</h2>
         <p><span className="ti-figure ti-figure-sm">{d.internal_carbon_price == null ? "—" : `${d.internal_carbon_price}`}</span> <span className="muted">USD/t assumed by the company</span></p>
-        {prices && <p className="muted mono">{prices.group}: {Object.entries(prices.prices).map(([y, v]) => `${y} ${v}`).join(" · ")} USD/t</p>}
+        {prices && <p className="muted mono">{prices.group}: {Object.entries(prices.prices).map(([y, v]) => `${y} ${v}`).join(GAP)} USD/t</p>}
       </div>
       <div className="card ti-card">
         <h2>Regional barrier exposure <span className="muted ti-sub">live, ratified ratings</span></h2>
@@ -363,7 +364,7 @@ function Coverage({ d }: { d: CompanyDetail }) {
   const company = new URLSearchParams({ name: d.company, ...(d.issuer_ref.startsWith("isin_") && { isin: d.issuer_ref.slice(5) }) });
   return (
     <>
-      <p><span className="ti-figure ti-figure-sm">{fmtPct(d.coverage.pct)}</span> <span className="muted">overall coverage{d.coverage.pct < 50 ? " · provisional below 50%" : ""}</span></p>
+      <p><span className="ti-figure ti-figure-sm">{fmtPct(d.coverage.pct)}</span> <span className="muted">overall coverage{d.coverage.pct < 50 ? `${GAP}provisional below 50%` : ""}</span></p>
       <div className="ti-cov-grid">
         {Object.entries(d.coverage.presets).map(([id, p]) => (
           <div key={id} className="card ti-card">
@@ -371,7 +372,7 @@ function Coverage({ d }: { d: CompanyDetail }) {
             <p className="muted">{fmtPct(p.pct)} covered</p>
             <SegBar lit={segments(p.pct)} />
             {p.missing.length > 0 && <p className="muted ti-sub">{p.missing.length} missing: <span className="mono ti-wrap">{p.missing.slice(0, 6).join(", ")}{p.missing.length > 6 ? " …" : ""}</span></p>}
-            {p.missing.length > 0 && <a href={`#/argus/new/${encodeURIComponent(id)}?${company}`}>Extract Missing in Argus →</a>}
+            {p.missing.length > 0 && <a href={`#/argus/new/${encodeURIComponent(id)}?${company}`}>Extract Missing in Argus</a>}
           </div>
         ))}
       </div>

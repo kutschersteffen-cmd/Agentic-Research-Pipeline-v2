@@ -47,7 +47,7 @@ test("sourceLabel names the primary cited document and page", () => {
 test("sourceLabel names a provider by its load date", () => {
   assert.equal(
     sourceLabel(version({ load: { source_name: "MSCI ESG", fetched_at: "2026-09-30T08:15:00Z", payload_uri: null } })),
-    "MSCI ESG · 2026-09-30",
+    "MSCI ESG\u20032026-09-30",
   );
 });
 

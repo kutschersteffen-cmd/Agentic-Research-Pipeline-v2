@@ -1,3 +1,4 @@
+import { spaced } from "../lib/gap";
 import type { DataIssue, FeedRow, OutputItem, SmartSearchAnswer } from "../types";
 
 /** Where an open data problem is put right. */
@@ -19,8 +20,8 @@ export function SmartSearchRows({ answer: a }: { answer: SmartSearchAnswer }) {
             <tbody>
               {(a.rows as unknown as DataIssue[]).map((i) => (
                 <tr key={i.ref}>
-                  <td>{i.title}</td><td>{i.severity === "block" ? "Blocking" : "Warning"}</td><td>{i.detail}</td>
-                  <td><a href={fixHref(i)}>{i.source === "check" ? "Review →" : "Fix →"}</a></td>
+                  <td>{spaced(i.title)}</td><td>{i.severity === "block" ? "Blocking" : "Warning"}</td><td>{i.detail}</td>
+                  <td><a href={fixHref(i)}>{i.source === "check" ? "Review" : "Fix"}</a></td>
                 </tr>
               ))}
             </tbody>
@@ -46,7 +47,7 @@ export function SmartSearchRows({ answer: a }: { answer: SmartSearchAnswer }) {
               {(a.rows as unknown as FeedRow[]).map((f) => (
                 <tr key={`${f.feed}/${f.source_id}`}>
                   <td>{f.feed}</td><td>{f.source_id}</td><td>{f.last_load ? f.last_load.status : "—"}</td>
-                  <td>{f.stale ? "Behind" : "Current"}</td><td><a href="#/feeds">Feeds →</a></td>
+                  <td>{f.stale ? "Behind" : "Current"}</td><td><a href="#/feeds">Feeds</a></td>
                 </tr>
               ))}
             </tbody>

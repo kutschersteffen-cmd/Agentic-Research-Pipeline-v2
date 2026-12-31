@@ -48,8 +48,8 @@ describe("trace layout helpers", () => {
 
   it("counts like the spec: rejected never, proposed only when shown", () => {
     const nodes = [...NODES, node("r", "Ruthenium", "InputMaterial", "rejected")];
-    expect(countsLine(nodes as never, EDGES as never, true)).toBe("5 nodes · 5 edges · 3 proposed");
-    expect(countsLine(nodes as never, EDGES as never, false)).toBe("4 nodes · 3 edges · 0 proposed");
+    expect(countsLine(nodes as never, EDGES as never, true)).toBe("5 nodes\u20035 edges\u20033 proposed");
+    expect(countsLine(nodes as never, EDGES as never, false)).toBe("4 nodes\u20033 edges\u20030 proposed");
     expect(graphUrl("tax e", 2)).toBe("#/rdLab/activities/tax%20e/2");
   });
 });

@@ -20,6 +20,7 @@ import type { S } from "../types";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { storing } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 type Link = S["DriverLink"];
 type Evidence = Record<string, unknown>;
@@ -31,7 +32,7 @@ function Quote({ source, short = false }: { source: Evidence; short?: boolean })
   return (
     <blockquote className="drv-quote">
       {String(source.quote ?? "")}
-      <cite>{String(source.location ?? "")} · <a href={url} target="_blank" rel="noreferrer">{short ? host : url}</a></cite>
+      <cite>{String(source.location ?? "")}{GAP}<a href={url} target="_blank" rel="noreferrer">{short ? host : url}</a></cite>
     </blockquote>
   );
 }
@@ -70,7 +71,7 @@ export function DriverPage({ driverId }: { driverId: string }) {
 /** The activity a link points at: its name, then what it is and where it comes from. */
 const targetCell = (l: Link) =>
   l.target === "node"
-    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0)}>{l.node_name ?? l.node_id}</a> <small className="muted">{[nodeKindText(l.node_kind), themeText(l.taxonomy_id ?? "")].filter(Boolean).join(" · ")}</small></div>
+    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0)}>{l.node_name ?? l.node_id}</a> <small className="muted">{[nodeKindText(l.node_kind), themeText(l.taxonomy_id ?? "")].filter(Boolean).join(GAP)}</small></div>
     : <div className="drv-target"><b>{l.code_label ?? l.code}</b> <small className="muted">{l.scheme} {l.code}</small></div>;
 
 const mostly = (words: string[]): string => (words.length === 0 ? "" : new Set(words).size === 1 ? cap(words[0]) : "Mixed");
@@ -117,7 +118,7 @@ function LinksSection({ driverId, links, me }: { driverId: string; links: Link[]
                   <td data-label="Strength">{cap(l.band)}</td>
                   <td data-label="Status"><div>
                     <span className={l.status === "proposed" ? "drv-wait" : "drv-word"}>{cap(l.status)}</span>
-                    {l.status === "rejected" && l.review_reason && <span className="muted"> · {l.review_reason}</span>}
+                    {l.status === "rejected" && l.review_reason && <span className="muted">{GAP}{l.review_reason}</span>}
                     {l.status === "proposed" && me?.role === "approver" && <Review driverId={driverId} link={l} me={me} />}
                   </div></td>
                 </tr>

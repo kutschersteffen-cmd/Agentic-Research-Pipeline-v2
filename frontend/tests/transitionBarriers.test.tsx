@@ -87,11 +87,11 @@ describe("Transition Barriers", () => {
     PROJECT_MATRIX.cells["CEM-R1"]["European Union"] = rated("CEM-R1", "European Union", "L", { proposed: { rating: "M", origin: "analyst_assessment", by: "analyst1", rationale: "r" } });
     try {
       await open();
-      expect(screen.getByText("2 of 2 · 1 open proposal")).toBeTruthy();
+      expect(screen.getByText("2 of 2 1 open proposal")).toBeTruthy();
       cleanup();
       PROJECT_MATRIX.cells["STL-T1"]["European Union"] = rated("STL-T1", "European Union", "H", { proposed: { rating: "M", origin: "analyst_assessment", by: "analyst1", rationale: "r" } });
       await open();
-      expect(screen.getByText("2 of 2 · 2 open proposals")).toBeTruthy();
+      expect(screen.getByText("2 of 2 2 open proposals")).toBeTruthy();
     } finally {
       PROJECT_MATRIX.cells["CEM-R1"]["European Union"] = rated("CEM-R1", "European Union", "L");
       PROJECT_MATRIX.cells["STL-T1"]["European Union"] = rated("STL-T1", "European Union", "H");

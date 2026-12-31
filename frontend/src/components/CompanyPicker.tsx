@@ -119,7 +119,7 @@ function CompanyLists({ busy, onAddList, onUniverse }: { busy: boolean; onAddLis
         <Select id="argus-company-list" value={pick} disabled={busy} onChange={setPick} options={[
           { value: "", label: loading ? "Loading…" : "Choose one…" },
           ...groups.flatMap(({ label: group, items }) => (items.length || loading
-            ? items.map((x) => ({ value: x.value, label: `${x.name}${x.count !== null && !x.name.includes("compan") ? ` · ${counted(x.count)}` : ""}`, group }))
+            ? items.map((x) => ({ value: x.value, label: `${x.name}${x.count !== null && !x.name.includes("compan") ? `, ${counted(x.count)}` : ""}`, group }))
             : [{ value: `none:${group}`, label: "None yet", disabled: true, group }])),
         ]} />
         <button

@@ -1,4 +1,5 @@
 import type { CheckResult, ExtractedField } from "../types";
+import { GAP } from "./gap.ts";
 
 /** A number, or text that reads as one ("1,596"); true, false and words like "cash_flow" are not. */
 export const isNumeric = (v: unknown): boolean =>
@@ -7,7 +8,7 @@ export const isNumeric = (v: unknown): boolean =>
 /** A raw value as text: true and false as Yes and No, a structured one (a theme verdict like {verdict, exposure_estimate}) as "key: value" pairs, not "[object Object]". */
 export const valueText = (v: unknown): string =>
   v !== null && typeof v === "object"
-    ? Array.isArray(v) ? v.map(valueText).join(", ") : Object.entries(v).map(([k, x]) => `${k.replace(/_/g, " ")}: ${valueText(x)}`).join(" · ")
+    ? Array.isArray(v) ? v.map(valueText).join(", ") : Object.entries(v).map(([k, x]) => `${k.replace(/_/g, " ")}: ${valueText(x)}`).join(GAP)
     : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
 
 /** A value that is missing while excluded keywords left passages out: not the same as "not disclosed". */

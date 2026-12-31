@@ -17,13 +17,14 @@ import { LeadPick } from "./LeadPick";
 import { engagementPath, goalText, newEngagementPath, OUR_PARTS, RESULTS, type Row, type State } from "./engagements";
 import { StageDots } from "./StageDots";
 import { failedLine } from "../../../lib/storing";
+import { GAP } from "../../../lib/gap";
 
 type Leads = "all" | "mine";
 type Shown = "all" | "escalated" | "votes";
 
 function Marks({ escalated, vote }: { escalated: boolean; vote: boolean }) {
   if (!escalated && !vote) return null;
-  return <small>{escalated && "Escalated"}{escalated && vote && " · "}{vote && <span className="dk-amber">Vote to check</span>}</small>;
+  return <small>{escalated && "Escalated"}{escalated && vote && GAP}{vote && <span className="dk-amber">Vote to check</span>}</small>;
 }
 
 /** `data-none` marks a cell without a value: a phone has no column heads, so the bare dash is left out there. */

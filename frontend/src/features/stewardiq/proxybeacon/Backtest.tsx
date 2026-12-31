@@ -132,13 +132,13 @@ export function BacktestView({ policy, canWrite }: { policy: PolicyState; canWri
       <div className="pb-bar2">
         <div className="pb-field"><label htmlFor="bt-version">Version</label>
           <select id="bt-version" value={version} onChange={(e) => { setVersion(Number(e.target.value)); setPicked(null); if (e.target.value === baseline) setBaseline(UNSET); }}>
-            {versions.map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? " · active" : ""}</option>)}
+            {versions.map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? ", active" : ""}</option>)}
           </select>
         </div>
         <div className="pb-field"><label htmlFor="bt-baseline">Baseline</label>
           <select id="bt-baseline" value={baseline} onChange={(e) => setBaseline(e.target.value)}>
             <option value={UNSET}>No baseline</option>
-            {versions.filter((v) => v !== version).map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? " · active" : ""}</option>)}
+            {versions.filter((v) => v !== version).map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? ", active" : ""}</option>)}
           </select>
         </div>
         <div className="pb-field"><label htmlFor="bt-seasons">Seasons</label><input id="bt-seasons" value={seasons} onChange={(e) => setSeasons(e.target.value)} placeholder="2024, 2025" /></div>
@@ -164,7 +164,7 @@ export function BacktestView({ policy, canWrite }: { policy: PolicyState; canWri
       {(past.data?.length ?? 0) > 0 && (
         <div className="pb-field"><label htmlFor="bt-past">Earlier backtests of version {version}</label>
           <select id="bt-past" value={id ?? ""} onChange={(e) => setPicked(e.target.value)}>
-            {past.data!.map((b) => <option key={b.backtest_id} value={b.backtest_id}>{dateTimeText(b.created_at)} · seasons {b.years.join(", ")} · {b.status}</option>)}
+            {past.data!.map((b) => <option key={b.backtest_id} value={b.backtest_id}>{dateTimeText(b.created_at)}, seasons {b.years.join(", ")}, {b.status}</option>)}
           </select>
         </div>
       )}

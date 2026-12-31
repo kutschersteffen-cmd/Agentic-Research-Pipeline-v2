@@ -21,6 +21,6 @@ describe("names a person reads instead of stored codes", () => {
     const run = (run_type: string, params: Record<string, unknown>) => ({ run_id: "r_0123456789", run_type, params, created_at: "2026-11-29T21:59:00" });
     expect(label(run("theme", { theme_name: "Electrolyser makers" }))).toBe("Electrolyser makers");
     expect(label(run("emerging_themes", {}))).toBe("Emerging themes");
-    expect(runHeadline(run("extraction", { schema_name: "Plan", schema_version: "s:v2" }))).toBe("Plan v2 · 29 Nov 2026, 21:59");
+    expect(runHeadline(run("extraction", { schema_name: "Plan", schema_version: "s:v2" }))).toBe("Plan v2\u200329 Nov 2026, 21:59");
   });
 });

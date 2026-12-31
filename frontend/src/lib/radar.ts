@@ -1,5 +1,6 @@
 // Theme Radar helpers (spec theme-radar-screen): the words, the filters and the chart geometry. Pure, so tests can reach them.
 import type { RadarFlag, RadarStatus, RadarTheme } from "../types";
+import { GAP } from "./gap.ts";
 
 export const FLAGS: { id: RadarFlag; label: string }[] = [
   { id: "accelerating", label: "Accelerating" },
@@ -37,16 +38,16 @@ export function countBy<K extends string>(themes: RadarTheme[], key: (t: RadarTh
 const SOURCE_ORDER = ["news", "filings", "regulators", "research", "jobs"];
 /** "news 10 · filings 6": the non-zero source counts in the API's key order. */
 export const sourceMixText = (mix: Record<string, number>): string =>
-  SOURCE_ORDER.filter((k) => (mix[k] ?? 0) > 0).map((k) => `${k} ${mix[k]}`).join(" · ");
+  SOURCE_ORDER.filter((k) => (mix[k] ?? 0) > 0).map((k) => `${k} ${mix[k]}`).join(GAP);
 
-export const historyText = (t: RadarTheme): string => t.history.map((h) => h.mention_count).join(" · ");
+export const historyText = (t: RadarTheme): string => t.history.map((h) => h.mention_count).join(GAP);
 export const one = (n: number): string => n.toFixed(1);
 export const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
 
 /** The flag line of the side panel. */
 export function flagLine(t: RadarTheme): string {
   if (t.flag === "new") return "New this scan: no growth rate until its second scan.";
-  return `${flagLabel(t.flag)} · jump ${one(t.burst)} · share ${percent(t.share)} vs ${percent(t.baseline_share)} baseline`;
+  return `${flagLabel(t.flag)}${GAP}jump ${one(t.burst)}${GAP}share ${percent(t.share)} vs ${percent(t.baseline_share)} baseline`;
 }
 
 // --- chart geometry ---

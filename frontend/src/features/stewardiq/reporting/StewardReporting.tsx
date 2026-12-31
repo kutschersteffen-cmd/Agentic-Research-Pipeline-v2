@@ -10,6 +10,7 @@ import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
 import { apiMessage } from "../../../lib/apiError";
 import { storing } from "../../../lib/storing";
+import { GAP } from "../../../lib/gap";
 
 type Audience = "external" | "internal_audit";
 type Framework = "fir_voice" | "uksc" | "srd2" | "sfdr";
@@ -86,7 +87,7 @@ export function LayerA() {
         </div>
         {d && (
           <span className="muted" role="status">
-            {d.row_count} rows, {d.column_count} columns in the file{heldBack > 0 && ` · ${heldBack} held back`}{d.excluded_dialogues_count > 0 && ` · ${d.excluded_dialogues_count} ${d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} left out`}
+            {d.row_count} rows, {d.column_count} columns in the file{heldBack > 0 && `${GAP}${heldBack} held back`}{d.excluded_dialogues_count > 0 && `${GAP}${d.excluded_dialogues_count} ${d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} left out`}
           </span>
         )}
         <button className="secondary rep-csv" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
@@ -232,8 +233,8 @@ export function LayerB() {
   const selection = useMemo<PanelSelection | null>(() => {
     if (!run) return null;
     return {
-      title: `${frameworkLabel(run.framework)} · ${run.created_at?.slice(0, 16).replace("T", " ") ?? ""}`,
-      detail: `${run.status} · written by ${run.generated_by}`,
+      title: `${frameworkLabel(run.framework)}, ${run.created_at?.slice(0, 16).replace("T", " ") ?? ""}`,
+      detail: `${run.status}, written by ${run.generated_by}`,
       panes: [{
         id: "ratify",
         label: "Ratify",

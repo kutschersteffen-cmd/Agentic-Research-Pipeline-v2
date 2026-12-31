@@ -11,6 +11,7 @@ import { BacktestView } from "./Backtest";
 import { RulesView } from "./Rules";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Position } from "./votes";
 import { LoadError } from "../../../components/LoadError";
+import { GAP } from "../../../lib/gap";
 
 /** Whether a rule reads the parameter, or one inside it (`markets_with_higher_threshold.EU`). */
 const isUsed = (used: Set<string>, issue: string, name: string) => [...used].some((u) => u === `${issue}.${name}` || u.startsWith(`${issue}.${name}.`));
@@ -164,7 +165,7 @@ function PolicyPane({ policy, position, base, title, canEdit, onChange, preview,
             const isActive = v.version === policy.active_version;
             return (
               <li key={v.version}>
-                <span>Version {v.version} · {v.version === 0 ? "bundled draft" : `saved by ${v.created_by}`} · {isActive ? "active" : "not active"}</span>
+                <span>Version {v.version}{GAP}{v.version === 0 ? "bundled draft" : `saved by ${v.created_by}`}{GAP}{isActive ? "active" : "not active"}</span>
                 {!isActive && (
                   <>
                     <button type="button" className="secondary" disabled={!mayActivateFor(v.created_by) || activating} aria-busy={activating} onClick={() => onActivate(v.version)}>Activate</button>
@@ -185,7 +186,7 @@ function PositionDetail({ position, base, canEdit, onChange, words, unused }: { 
   const params = Object.entries(position.parameters);
   return (
     <div className="pb-position">
-      <p>{voteText(position.action, position.vote_target)}{CHECKED.has(position.issue_id) && <> · <span className="pb-checked"><Icon name="Done" />By rule</span></>}</p>
+      <p>{voteText(position.action, position.vote_target)}{CHECKED.has(position.issue_id) && <>{GAP}<span className="pb-checked"><Icon name="Done" />By rule</span></>}</p>
       <p className="muted">{position.rationale}</p>
       {!canEdit && params.length > 0 && (
         <ul className="pb-limits">{params.map(([name, value]) => <li key={name}>{parameterText(name, value, words?.[name])}{unused(name) ? <span className="muted"> (Not used by a rule)</span> : null}</li>)}</ul>

@@ -39,7 +39,7 @@ describe("source page", () => {
     await setup();
     const list = screen.getByRole("complementary", { name: "Passages found" });
     expect(list.querySelector("h2")?.textContent).toBe("Passages found 4");
-    expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual(["p. 102 · score 0.91 · used", "p. 101 · score 0.74", "p. 54 · score 0.52", "p. 309 · score 0.41"]);
+    expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual(["p. 102\u2003score 0.91\u2003used", "p. 101\u2003score 0.74", "p. 54\u2003score 0.52", "p. 309\u2003score 0.41"]);
     expect(await screen.findByText("p. 102 / 309")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Previous page" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Next page" })).toBeTruthy();
@@ -73,7 +73,7 @@ describe("source page", () => {
 
   it("picking a passage shows its page and no button that leads to the unrouted Detail page", async () => {
     await setup();
-    fireEvent.click(screen.getByRole("button", { name: "p. 101 · score 0.74" }));
+    fireEvent.click(screen.getByRole("button", { name: "p. 101\u2003score 0.74" }));
     expect(await screen.findByText("p. 101 / 309")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Use this passage instead" })).toBeNull();
   });

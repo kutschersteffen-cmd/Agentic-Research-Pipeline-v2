@@ -29,6 +29,7 @@ import { isActive } from "../lib/runTrace";
 import { timeGroup } from "../lib/timeGroups";
 import { runEndText } from "../lib/useRunWatch";
 import type { RunManifest } from "../types";
+import { GAP } from "../lib/gap";
 
 type Tab = "you" | "waiting" | "info" | "done";
 const TABS: Tab[] = ["you", "waiting", "info", "done"];
@@ -100,7 +101,7 @@ const runRow = (r: RunManifest): Row => {
   ] };
 };
 
-const named = (t: InboxTask) => <span className="ibx-task"><Icon name={taskIcon(t.id)} /><span><b>{t.title}</b><small>{t.about && <span>{t.about} · </span>}{t.why}</small></span></span>;
+const named = (t: InboxTask) => <span className="ibx-task"><Icon name={taskIcon(t.id)} /><span><b>{t.title}</b><small>{t.about && <span>{t.about}{GAP}</span>}{t.why}</small></span></span>;
 
 /** A decision of the person, with the way back where there is one. */
 function useDonePanel(row: DoneRow | null, onGone: () => void): PanelSelection | null {

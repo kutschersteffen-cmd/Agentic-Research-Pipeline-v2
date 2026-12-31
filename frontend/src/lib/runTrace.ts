@@ -1,4 +1,5 @@
 import type { RunManifest } from "../types";
+import { GAP } from "./gap.ts";
 
 // The run trace as the Monitor and the Inspector read it (spec argus-run-backend, slice 1): hand-typed here, like the other
 // `request<T>()` bodies; src/api/contract.ts holds the line that fails `tsc -b` when the backend's models drift.
@@ -85,7 +86,7 @@ export const isActive = (r: RunManifest | undefined): boolean => r?.status === "
 
 /** Why a run that is over did not finish as planned (stopped, failed, or with failed companies), else null: its reason and error as the server stored them. */
 export function runEndLine(r: Pick<RunManifest, "status" | "params" | "error" | "failed_count" | "company_count">): string | null {
-  const detail = [r.params?.stop_reason, r.error].filter((x): x is string => typeof x === "string" && x !== "").join(" · ");
+  const detail = [r.params?.stop_reason, r.error].filter((x): x is string => typeof x === "string" && x !== "").join(GAP);
   const head = r.status === "cancelled" ? "Stopped" : r.status === "failed" ? "Failed"
     : r.status === "partially_completed" ? `${r.failed_count} of ${r.company_count} companies failed` : null;
   return head && (detail ? `${head}: ${detail}` : head);

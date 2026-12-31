@@ -4,6 +4,7 @@ import { StepDetail } from "../../../components/StepDetail";
 import { timeText, STAGE_LABEL } from "../../../lib/runTrace";
 import { Failure, Loading, Section, SidePanel, usePick } from "../../theme-builder/parts";
 import type { RunView } from "../../theme-builder/themeApi";
+import { GAP } from "../../../lib/gap";
 
 const POLL_MS = 3000;
 const stageName = (s: string) => (STAGE_LABEL as Record<string, string>)[s] ?? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
@@ -28,8 +29,8 @@ export function ModelCalls({ run, live, onClose }: { run: RunView; live: boolean
                   <td><button type="button" className="link" aria-label={`Open the call for ${names.get(c.company_id) ?? c.company_id}, ${stageName(c.stage)}`} onClick={() => pick(c.call_id)}>{names.get(c.company_id) ?? c.company_id}</button></td>
                   <td data-label="Stage">{stageName(c.stage)}</td>
                   <td data-label="Model">{c.model}</td>
-                  <td data-label="Tokens" className="mono">{c.input_tokens} in · {c.output_tokens} out{c.error && <span className="error-text"> failed</span>}</td>
-                  <td data-label="Time" className="mono">{c.seconds.toFixed(1)} s · {timeText(c.created_at)}</td>
+                  <td data-label="Tokens" className="mono">{c.input_tokens} in{GAP}{c.output_tokens} out{c.error && <span className="error-text"> failed</span>}</td>
+                  <td data-label="Time" className="mono">{c.seconds.toFixed(1)} s{GAP}{timeText(c.created_at)}</td>
                 </tr>
               ))}
             </tbody>

@@ -4,6 +4,7 @@ import type { FieldDefinition, FormulaRule, FormulaTree, RuleScalar, S } from ".
 import { countOf } from "./tables";
 import type { ReadyRule } from "./readyRules";
 import { isMade } from "./ruleForm";
+import { GAP } from "../../../lib/gap.ts";
 
 // The tab `Formula` of the rule editor without React (spec rule-formulas, "The editor"): what it holds, how a ready-made rule and a
 // chosen field get into it, and the rule it becomes. The server reads the formula; nothing here does.
@@ -42,7 +43,7 @@ export const inFormula = (field: FieldDefinition, fields: FieldDefinition[]) =>
 
 /** A field in a list: with its id where the formula needs the id. */
 export const listName = (field: FieldDefinition, fields: FieldDefinition[]) =>
-  inFormula(field, fields) === `[${field.name}]` ? field.name : `${field.name} · ${field.field_id}`;
+  inFormula(field, fields) === `[${field.name}]` ? field.name : `${field.name}${GAP}${field.field_id}`;
 
 /** What a list of fields says beside a name. */
 export function kindOf(field: FieldDefinition): string {

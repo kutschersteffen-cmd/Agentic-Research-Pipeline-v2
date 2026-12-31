@@ -78,7 +78,7 @@ describe("what is stored", () => {
 describe("what the lines say", () => {
   it("names two settings and counts the others", () => {
     expect(settingsLine(EMPTY_FORM)).toBe("Standard");
-    expect(settingsLine(formOf(SET))).toBe("1 XBRL tag · 1 sector · 3 more");
+    expect(settingsLine(formOf(SET))).toBe("1 XBRL tag\u20031 sector\u20033 more");
     expect(settingsLine({ ...formOf(field()), countries: ["DE", "FR"] })).toBe("2 countries");
     expect(settingsLine({ ...formOf(yes("y", "Y")), priorChange: "30" })).toBe("Standard"); // a limit that does not count for this type
   });

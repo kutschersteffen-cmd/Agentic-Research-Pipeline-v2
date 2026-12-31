@@ -39,7 +39,7 @@ it("reads nothing until the fold is opened, then finds the text by company, kind
   expect(listed).toEqual([]);
   open(screen.getByText("How ARP cut the text"));
   expect(await screen.findByText(/^2 passages/)).toBeTruthy();
-  const second = screen.getByRole("button", { name: /#2 · p\. 2 · Climate/ });
+  const second = screen.getByRole("button", { name: /#2\u2003p\. 2\u2003Climate/ });
   expect(screen.getByRole("button", { name: /#1/ }).textContent).toContain("short");
   fireEvent.click(second);
   expect(screen.getByText("Scope 3 emissions were reduced.", { exact: false })).toBeTruthy();

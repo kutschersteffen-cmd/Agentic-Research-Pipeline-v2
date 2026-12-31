@@ -90,7 +90,7 @@ describe("Layer A ledger", () => {
     stub("analyst");
     mount();
     expect(await screen.findByText("Alpha Steel")).toBeTruthy();
-    expect(screen.getByText("2 rows, 50 columns in the file · 1 held back · 1 dialogue left out")).toBeTruthy();
+    expect(screen.getByText("2 rows, 50 columns in the file 1 held back 1 dialogue left out")).toBeTruthy();
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", "Goal", "Influence level", "Our part", "May it be reported?"]);
     expect(screen.getByText("Held back")).toBeTruthy();
     expect(screen.getByRole("button", { name: "CSV" })).toBeTruthy();
@@ -107,7 +107,7 @@ describe("Layer A ledger, goals that are still open", () => {
     try {
       mount();
       expect(await screen.findByText("Echo Mining")).toBeTruthy();
-      expect(screen.getByText(/· 3 held back/)).toBeTruthy();
+      expect(screen.getByText(/3 held back/)).toBeTruthy();
       expect(screen.getByText("Goal is still open")).toBeTruthy();
       expect(screen.getByText("No level yet")).toBeTruthy();
       expect(screen.getByText("A level goes into the file once its goal is closed, as on VOICE influence.")).toBeTruthy();

@@ -366,7 +366,7 @@ def test_added_fields_get_ids_no_other_schema_or_field_has(page):
         page.get_by_role("region", name="Field").get_by_role("button", name="Add field").click()
         page.get_by_label("Field name").wait_for(state="detached")
         assert page.locator("#main").get_by_role("alert").count() == 0
-        page.get_by_text(f"v{version} · draft").first.wait_for()
+        page.get_by_text(f"v{version} draft").first.wait_for()
 
     page.goto(f"{URL}/#/transition/workbench/sch_a_{TAG}")  # AC-91, AC-92
     add("Revenue", 1)
@@ -403,7 +403,7 @@ def test_release_asks_first(page, tmp_path):
     page.get_by_role("heading", name=f"Release {s}").wait_for()  # AC-95: a page of its own says what is released first
     assert "never changes" in page.locator("#main").inner_text()
     page.get_by_role("button", name="Back to the draft").click()
-    page.get_by_text("v1 · draft").first.wait_for()  # AC-96
+    page.get_by_text("v1 draft").first.wait_for()  # AC-96
     release.click()
     page.get_by_role("heading", name=f"Release {s}").wait_for()
     page.get_by_role("button", name="Hold to release", exact=True).click(delay=1100)  # it is held, so that nobody releases by accident

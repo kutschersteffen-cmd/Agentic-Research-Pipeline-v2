@@ -11,6 +11,7 @@ import type { useHolders } from "./companyQueries";
 import type { LedgerData } from "./ledgerBlocks";
 import { dateText, isUpcoming, meetingName, sourceNote, voteSummary, type EngagementRow, type Meeting } from "./companyStewardship";
 import { exposureShareText, ledgerHref, pctText, relationText, sourceCountText, storedText, valueText, weightText, type risksByTheme } from "./ledgerFormat";
+import { GAP } from "../../../lib/gap";
 
 type Row = S["ValueRow"];
 
@@ -48,7 +49,7 @@ function TrackedThemes({ themes }: { themes: S["TrackedThemeLine"][] }) {
         {themes.map((t) => (
           <li key={t.candidate_id}>
             <strong>{t.name}</strong>{" "}
-            <span className="muted">{t.flag} · {roleText(t.role, t.in_company_search)} · {t.mention_count} {t.mention_count === 1 ? "text" : "texts"} · {t.period}</span>
+            <span className="muted">{t.flag}{GAP}{roleText(t.role, t.in_company_search)}{GAP}{t.mention_count} {t.mention_count === 1 ? "text" : "texts"}{GAP}{t.period}</span>
             <ThemeEvidenceList evidence={t.evidence} />
           </li>
         ))}
@@ -197,7 +198,7 @@ export function TransitionValues({ rows, onFact }: { rows: Row[]; onFact: OpenFa
 
 export function RiskFactors({ groups }: { groups: ReturnType<typeof risksByTheme<S["RiskFactorOut"]>> }) {
   return <div className="scroll-box scroll-groups" role="region" aria-label="Risk factors" tabIndex={0}>{groups.map(([theme, risks]) => (
-    <Section key={theme} title={`${theme} · ${risks.length}`}>
+    <Section key={theme} title={`${theme}, ${risks.length}`}>
       <ul className="ledger-list">{risks.map((r) => <li key={r.risk_id}>{r.heading}</li>)}</ul>
     </Section>
   ))}</div>;

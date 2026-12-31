@@ -16,6 +16,7 @@ import { StatusPill } from "../components/StatusPill";
 import { Icon, RunIcon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { EmptyCard } from "../components/EmptyCard";
+import { GAP } from "../lib/gap";
 
 type StatusFilter = "all" | "draft" | "running" | "failed" | "completed";
 
@@ -55,7 +56,7 @@ export function ArgusView({ search }: { search: string }) {
         {ARGUS_RUN_TYPES.includes(r.run_type) && (
           <>
             <a href={`#/argus/glasbox/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Progress of ${runHeadline(r)}`}>Progress</a>
-            {" · "}
+            {GAP}
             <a href={`#/argus/run/${encodeURIComponent(r.run_id)}`} onClick={(e) => e.stopPropagation()} aria-label={`Open run ${runHeadline(r)}`}>Open</a>
           </>
         )}

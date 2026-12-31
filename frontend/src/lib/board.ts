@@ -1,3 +1,4 @@
+import { GAP } from "./gap.ts";
 // The Board tab of the Agent screen (docs/superpowers/specs/2026-11-22-agent-board.md, slice 3). Plain functions,
 // no React: the diagram frame (src/boardDiagram.ts) imports the diagram helpers too.
 
@@ -37,7 +38,7 @@ export function unverifiedLine(nums: number[]): string | null {
 /** `Live · step <n>`, or `Live` when the pointer names no step. */
 export function liveLabel(b: Pick<BoardBlock, "live" | "live_step">): string | null {
   if (!b.live) return null;
-  return b.live_step == null ? "Live" : `Live · step ${b.live_step}`;
+  return b.live_step == null ? "Live" : `Live${GAP}step ${b.live_step}`;
 }
 
 export type MenuItem = "Edit" | "Change with agent…" | "Move up" | "Move down" | "Undo last change" | "Download" | "Delete";

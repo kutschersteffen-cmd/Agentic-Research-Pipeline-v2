@@ -90,7 +90,7 @@ describe("Review pills and rows", () => {
     stub([value("a", []), value("c", []), object]);
     mount();
     await waitFor(() => expect(rows()).toHaveLength(3));
-    expect([...document.querySelectorAll(".rv-group th")].map((g) => g.textContent)).toEqual(["Co a", "Co c", "Annual incentive · Co a"]);
+    expect([...document.querySelectorAll(".rv-group th")].map((g) => g.textContent)).toEqual(["Co a", "Co c", "Annual incentive\u2003Co a"]);
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Value of", "Reads", "Year"]);
     expect(rows()[0].textContent).toContain("Field a");
     expect(rows()[0].textContent).toContain("61.4 Mt");
@@ -498,7 +498,7 @@ describe("Review: Undo (spec six-severe-ux-findings, slice 5)", () => {
     await waitFor(() => expect(document.querySelector(".ctx-head button[data-decision=approve]")).toBeTruthy());
     fireEvent.click(document.querySelector(".ctx-head button[data-decision=approve]")!);
     fireEvent.click(await screen.findByRole("button", { name: /^(Confirm|Submit|Save|Approve)$/ }));
-    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co c, Data-point extraction · Conflict."));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co c, Data-point extraction\u2003Conflict."));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 

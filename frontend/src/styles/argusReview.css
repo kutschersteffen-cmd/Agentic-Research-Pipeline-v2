@@ -2,7 +2,7 @@
 
 /* CheckList: one line per applied check. Green passed, yellow warning, red blocking; amber only for "your decision". */
 .check-list { margin: var(--s-2) 0; }
-.check-list-head { margin: 0 0 var(--s-1_5); font: var(--text-xs) var(--font-mono); color: var(--muted); }
+.check-list-head { margin: 0 0 var(--s-1_5); font: var(--text-xs) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--muted); }
 .check-count-pass { color: var(--high); }
 .check-count-warn { color: var(--mid); }
 .check-count-block { color: var(--low); }
@@ -17,7 +17,7 @@
 .check-step-button:hover { background: var(--hover-fill); }
 .check-step[aria-current="true"] > :is(.check-step-button, .check-step-body) { background: var(--accent-tint); }
 .check-mark { text-align: center; }
-.check-category { font: var(--text-xs) var(--font-mono); color: var(--muted); letter-spacing: 0.04em; }
+.check-category { font: var(--text-xs) var(--font-sans); color: var(--muted); font-variant-numeric: tabular-nums; }
 .check-text { min-width: 0; overflow-wrap: anywhere; }
 .check-step-pass .check-mark { color: var(--high); }
 .check-step-warn .check-mark { color: var(--mid); }
@@ -67,17 +67,17 @@
 @media (max-width: 900px) { .argus-detail-bar { flex-wrap: wrap; } .argus-detail-crumb { flex-basis: 100%; order: 3; } }
 .source-pagebar { display: flex; align-items: center; gap: var(--s-2); }
 .source-pagebar > button { width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; font-size: 15px; }
-.source-pagebar-page { padding: 0 var(--s-2); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); font: var(--text-sm) var(--font-mono); line-height: 28px; }
+.source-pagebar-page { padding: 0 var(--s-2); border: 1px solid var(--panel-border-strong); border-radius: var(--r-sm); font: var(--text-sm) var(--font-sans); font-variant-numeric: tabular-nums; line-height: 28px; }
 .source-pagebar-open { margin-left: auto; }
 /* zoom (Argus Detail only): the panel keeps its size, the zoomed excerpt and page scroll inside it */
 .source-panel-zoomable .source-panel-header { flex-wrap: wrap; align-items: center; }
 .source-panel-zoomable .source-excerpt { flex: none; max-height: 9rem; overflow: auto; }
-.source-zoom { order: 3; flex-basis: 100%; display: flex; align-items: center; gap: var(--s-1); font: var(--text-xs) var(--font-mono); }
+.source-zoom { order: 3; flex-basis: 100%; display: flex; align-items: center; gap: var(--s-1); font: var(--text-xs) var(--font-sans); font-variant-numeric: tabular-nums; }
 .source-zoom > span { min-width: 3rem; text-align: center; }
 .source-zoom button { min-height: 0; height: 28px; margin: 0; }
 .source-zoom button.secondary { width: 30px; padding: 0; }
 .source-zoom button.link-button { padding: 0 var(--s-1); font: var(--text-xs) var(--font-display); }
 
-.argus-kicker { margin: 0; font: var(--text-xs) var(--font-mono); letter-spacing: 0.08em; color: var(--muted); }
+.argus-kicker { margin: 0; font: var(--text-xs) var(--font-sans); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Step 5, transition plans: disclosed indicators per company as a quiet two-column list. */

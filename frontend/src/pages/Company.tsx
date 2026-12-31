@@ -1,3 +1,4 @@
+import { GAP } from "../lib/gap";
 import { OriginalWindow, type Original } from "../components/OriginalPage";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
@@ -145,7 +146,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           <p className="muted company-meta">
             {[company.country, company.sector, company.isic_code && `ISIC ${company.isic_code}`, company.fiscal_year_end && `FY ends ${company.fiscal_year_end}`, ...company.regimes]
               .filter(Boolean)
-              .join(" · ") || "No country or sector recorded"}
+              .join(GAP) || "No country or sector recorded"}
           </p>
           <dl className="company-ids">
             {company.identifiers.filter((i) => !i.valid_to && !["MERGED_INTO", "USER", "UNIVERSE"].includes(i.scheme)).map((i) => (

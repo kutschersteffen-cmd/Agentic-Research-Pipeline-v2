@@ -1,5 +1,6 @@
 import type { Walkthrough } from "../types";
 import { isNumeric } from "./fieldValue.ts";
+import { GAP } from "./gap.ts";
 
 // The Argus walkthrough screen (#/argus/walkthrough/<run>/<company>/<item>[/<period_end>][?basis=]): its route and
 // the steps one stored row went through, built from GET /api/walkthrough (argus-walkthrough spec, "The screen").
@@ -83,7 +84,7 @@ const grounded = (cites: Obj[]) => (cites.length ? `${cites.filter((c) => c.grou
 function extractLabel(answer: unknown): string {
   const a = obj(answer);
   const values = list(a.values);
-  const read = !("values" in a) ? "" : values.length === 1 ? `${fmt(values[0].value)} · ` : values.length ? `${values.length} values · ` : "not disclosed · ";
+  const read = !("values" in a) ? "" : values.length === 1 ? `${fmt(values[0].value)}${GAP}` : values.length ? `${values.length} values${GAP}` : `not disclosed${GAP}`;
   return `${read}confidence ${conf(a.confidence)}`;
 }
 

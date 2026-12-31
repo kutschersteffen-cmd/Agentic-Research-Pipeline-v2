@@ -12,6 +12,7 @@ import { tracker, useTracker, useTrackerChange } from "./trackerApi";
 import { Icon } from "../../../components/Icon";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { Fold } from "../../../components/workbench/Fold";
+import { GAP } from "../../../lib/gap";
 
 type Open = (act: Act, meeting: Meeting) => void;
 type Change = ReturnType<typeof useTrackerChange>;
@@ -31,13 +32,13 @@ function Actions({ m, open, change }: { m: Meeting; open: Open; change: Change }
 
 /** Below the title: who was there, then what the control knows. */
 function Standing({ m, page, open, mayChange }: { m: Meeting; page: S["TrackerPage"]; open: Open; mayChange: boolean }) {
-  if (m.state === "in_tracker" && m.entry) return <small>{[m.entry.subject || null, m.entry.id, m.entry.linked_by ? `linked by ${m.entry.linked_by}` : `entered ${dayMonth(m.entry.day)}`].filter(Boolean).join(" · ")}</small>;
-  if (m.state === "dismissed" && m.dismissed) return <small>{m.dismissed.reason} · {m.dismissed.by}, {dayMonth(m.dismissed.at)}</small>;
+  if (m.state === "in_tracker" && m.entry) return <small>{[m.entry.subject || null, m.entry.id, m.entry.linked_by ? `linked by ${m.entry.linked_by}` : `entered ${dayMonth(m.entry.day)}`].filter(Boolean).join(GAP)}</small>;
+  if (m.state === "dismissed" && m.dismissed) return <small>{m.dismissed.reason}{GAP}{m.dismissed.by}, {dayMonth(m.dismissed.at)}</small>;
   const mail = m.state === "missing" ? mailText(m, page.reminders_on, dayMonth) : "";
   return (
     <>
       {m.topics.length > 0 && m.state !== "to_check" && <small>Open topics: {m.topics.join(", ")}</small>}
-      {m.problem && <small>{m.problem}{m.state === "missing" && mayChange && <> · {page.team.length > 0 ? <button type="button" className="link-button" onClick={() => open("lead", m)}>Choose lead</button> : <a href={REMINDERS_PAGE}>Set up the team</a>}</>}</small>}
+      {m.problem && <small>{m.problem}{m.state === "missing" && mayChange && <>{GAP}{page.team.length > 0 ? <button type="button" className="link-button" onClick={() => open("lead", m)}>Choose lead</button> : <a href={REMINDERS_PAGE}>Set up the team</a>}</>}</small>}
       {m.state === "missing" && m.create_unsure && <small className="dk-amber">Not known if the entry was created. Look in Aladdin.</small>}
       {mail && <small>{mail}</small>}
     </>

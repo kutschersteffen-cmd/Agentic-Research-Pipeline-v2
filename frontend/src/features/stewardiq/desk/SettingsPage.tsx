@@ -20,6 +20,7 @@ import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
 import { Icon } from "../../../components/Icon";
 import { TargetsTab } from "./TargetsTab";
 import { Wording } from "./Wording";
+import { GAP } from "../../../lib/gap";
 
 const PAGE = "#/stewardiq/settings";
 const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["reminders", `${PAGE}/reminders`, "Reminders"], ["targets", `${PAGE}/targets`, "Targets"], ["data", `${PAGE}/data`, "Data"], ["wording", `${PAGE}/wording`, "Wording"]];
@@ -121,8 +122,8 @@ export function CompaniesCovered() {
         ))}
       </div>
       <p className="muted">
-        {info.data.issuers.toLocaleString("en-US")} companies{info.data.set_by ? ` · set by ${info.data.set_by}` : ""}
-        {!reviewer.trim() && " · enter your name under Account on the left rail to change it"}
+        {info.data.issuers.toLocaleString("en-US")} companies{info.data.set_by ? `${GAP}set by ${info.data.set_by}` : ""}
+        {!reviewer.trim() && `${GAP}enter your name under Account on the left rail to change it`}
       </p>
       {choose.isError && <p className="error-text" role="alert">{detailOf(choose.error)}</p>}
     </section>

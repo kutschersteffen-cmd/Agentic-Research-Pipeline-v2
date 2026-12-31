@@ -29,5 +29,5 @@ test("riskMeta counts risks with at least one mitigation", () => {
     filing: { doc_id: "sec-1", title: "X 10-K FY2025", source_url: "https://www.sec.gov/x.htm", period_end: "2025-12-31" },
     risks: [risk(1, "market", 3), risk(2, "other", 0)],
   };
-  assert.equal(riskMeta(data), "2 risks from the 10-K for the period ending 2025-12-31 · 1 with mitigations");
+  assert.equal(riskMeta(data), "2 risks from the 10-K for the period ending 2025-12-31\u20031 with mitigations");
 });

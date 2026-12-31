@@ -45,7 +45,7 @@ describe("Company facts page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Revenue" }));
     const ctx = await screen.findByRole("complementary", { name: "Context" });
     await waitFor(() => expect(within(ctx).getByRole("heading", { level: 2 }).textContent).toBe("Revenue"));
-    expect(ctx.textContent).toContain("2025-12-31 · annual");
+    expect(ctx.textContent).toContain("2025-12-31, annual");
     expect(await within(ctx).findByText("GAMMA-QUOTE-3")).toBeTruthy();
     expect(within(ctx).queryAllByRole("heading", { level: 2 })).toHaveLength(1);
     noSourceInPage();

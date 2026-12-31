@@ -8,6 +8,7 @@ import { api } from "../api/client";
 import { flaggedReasons } from "../lib/reviewKeys";
 import { BarrierItemFields } from "./BarrierReview";
 import type { Citation, ExtractedField, ReviewDecision, ReviewItem, ReviewItemKind, ReviewableRunKind } from "../types";
+import { GAP } from "../lib/gap";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const REVIEW_KIND_LABEL: Record<ReviewableRunKind, string> = {
@@ -32,7 +33,7 @@ const HISTORY_FNS: Partial<Record<ReviewableRunKind, (runId: string, itemKey: st
 };
 
 /** "C1:net_zero_target" reads as "C1 · net zero target" when an item carries no name. */
-const readableKey = (key: string) => key.split(":").map((p) => p.replace(/_/g, " ")).join(" · ");
+const readableKey = (key: string) => key.split(":").map((p) => p.replace(/_/g, " ")).join(GAP);
 
 
 function isCitationArray(v: unknown): v is Citation[] {
@@ -73,7 +74,7 @@ export function ReviewItemFields({ item, onOpenSource, reviewKind }: { item: Rec
       {reviewKind === "discovered_document" && (
         <p>
           <span className="mono">{String(item.url ?? "")}</span>
-          <span className="muted"> · company match: {String(item.company_match ?? "").replaceAll("_", " ")}</span>
+          <span className="muted">{GAP}company match: {String(item.company_match ?? "").replaceAll("_", " ")}</span>
         </p>
       )}
       {reviewKind === "no_documents" && (
@@ -84,7 +85,7 @@ export function ReviewItemFields({ item, onOpenSource, reviewKind }: { item: Rec
       {field?.field_name && (
         <p>
           {fieldTitle(field.field_name)}: <strong>{valueLabel({ ...field, currency: item.currency as string | null | undefined } as unknown as ExtractedField)}</strong>
-          {"period_end" in field && <span className="muted"> · {field.period_end ?? "period unspecified"}</span>}
+          {"period_end" in field && <span className="muted">{GAP}{field.period_end ?? "period unspecified"}</span>}
         </p>
       )}
       {reasons.length > 0 && <p className="muted">Flagged: {reasons.map((c) => c.replaceAll("_", " ")).join(", ")}</p>}

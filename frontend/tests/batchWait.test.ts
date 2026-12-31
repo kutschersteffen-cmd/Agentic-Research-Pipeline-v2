@@ -7,6 +7,6 @@ test("wait line", () => {
   const wait = { batch_id: "b1", request_count: 38412, submitted_at: at, status: "in_progress" };
   assert.equal(
     batchWaitText(wait),
-    "Waiting on batch · 38,412 requests · submitted 14:02 · Anthropic usually finishes within an hour",
+    "Waiting on batch\u200338,412 requests\u2003submitted 14:02\u2003Anthropic usually finishes within an hour",
   );
 });

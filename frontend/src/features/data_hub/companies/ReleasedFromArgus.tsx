@@ -6,6 +6,7 @@ import { lacksHoldingsAccess } from "../portfolios/queries";
 import { releasedValuesQuery } from "../release/api";
 import type { OpenSource } from "./CompanyPage";
 import { valueText } from "./ledgerFormat";
+import { GAP } from "../../../lib/gap";
 
 type Released = S["ReleasedValue"];
 
@@ -52,7 +53,7 @@ function Source({ value }: { value: Released }) {
     <div className="released-source">
       <p>{`${shownValue(value)}, ${value.year}`}</p>
       {value.quote && <blockquote className="released-quote">{value.quote}</blockquote>}
-      <p className="muted">{[value.page !== null && `Page ${value.page}`, `${value.project}, version ${value.version}`].filter(Boolean).join(" · ")}</p>
+      <p className="muted">{[value.page !== null && `Page ${value.page}`, `${value.project}, version ${value.version}`].filter(Boolean).join(GAP)}</p>
       <p><a href={reviewHref(value.run_id, value.item_key)}>Open in Argus View</a></p>
     </div>
   );

@@ -33,6 +33,7 @@ import { POLL_MS } from "../lib/useArgusRun";
 import type { ExtractedField, ExtractionRecord } from "../types";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { GAP } from "../lib/gap";
 
 const hasValue = (f: ExtractedField | undefined) => !!f && f.value !== null && f.value !== undefined;
 const EXCLUDED_WHY: Partial<Record<string, string>> = {
@@ -58,7 +59,7 @@ function stageText(c: CompanyProgress, stopped: boolean): string {
   const now = STAGES.filter((s) => c.stages[s]?.status === "running").pop();
   if (!now) return companyStatus(c) === "completed" ? "Saving" : stopped ? "Not read" : "Queued";
   const { done_fields: done, total_fields: total } = c.stages[now];
-  return total ? `${STAGE_LABEL[now]} · ${done} of ${total} fields` : STAGE_LABEL[now];
+  return total ? `${STAGE_LABEL[now]}${GAP}${done} of ${total} fields` : STAGE_LABEL[now];
 }
 
 const ROUTE_WORDS = { auto_accept: "Accepted automatically", review: "Sent to a reviewer", hold: "On hold" };
@@ -96,7 +97,7 @@ function olderYear(f: ExtractedField, fields: ExtractedField[]): string | null {
 }
 
 /** The panel's `Value` tab: how the picked value is stored, then its source document at the cited page. */
-function ValueDetails({ field, company, onClose, folded }: { field: ExtractedField; company: string; onClose: () => void; /** The stored attributes go below the source, in a fold. */ folded?: boolean }) {
+function ValueDetails({ field, onClose, folded }: { field: ExtractedField; onClose: () => void; /** The stored attributes go below the source, in a fold. */ folded?: boolean }) {
   const source = useMemo(() => citationSource(field.citations[0]), [field]);
   const stored = (
     <>
@@ -107,12 +108,35 @@ function ValueDetails({ field, company, onClose, folded }: { field: ExtractedFie
     </>
   );
   const cited = source ? <SourcePanel source={source} onClose={onClose} inPanel /> : <p className="muted">No source document is cited for this value.</p>;
-  return (
-    <div className="run-value">
-      {!folded && <p className="muted">{company}</p>}
-      {folded ? <>{cited}<Fold title="Details for checking">{stored}</Fold></> : <>{stored}{cited}</>}
+  const known = hasValue(field) || EXCLUDED_LABEL[field.not_found_reason ?? ""] || field.value_state === "zero" || field.value_state === "not_applicable";
+  const label = known ? valueLabel(field) : "Not found";
+  const quote = field.citations[0]?.quote;
+  const why = waits(field) ? (field.review_reasons ?? []).map(reasonSentence).join(" ") || "ARP is not sure about this value." : null;
+  const head = (
+    <div className="ev">
+      <p className="ev-value">{label[0].toUpperCase() + label.slice(1)}{field.period_end && <span>{field.period_end.slice(0, 4)}</span>}</p>
+      {why && <p className="ev-why"><i aria-hidden="true" />{why}</p>}
+      {quote && <blockquote className="ev-quote" data-box="paper"><Quoted quote={quote} value={field.raw_value_text ?? ""} />{source && <cite>{field.citations[0].source_filename?.replace(/\.\w+$/, "").replaceAll("_", " ")}{field.citations[0].page ? `, page ${field.citations[0].page}` : ""}</cite>}</blockquote>}
     </div>
   );
+  return (
+    <div className={folded ? "run-value" : "run-value run-value-ev"}>
+      {folded ? cited : <>{head}{cited}</>}
+      <Fold title="Details for checking">{stored}</Fold>
+    </div>
+  );
+}
+
+/** The sentence or table row the report says it in, with the figure marked. */
+function Quoted({ quote, value }: { quote: string; value: string }) {
+  const amount = value && quote.includes(value) ? value : /\d[\d,.]*\d|\d/.exec(value)?.[0] ?? "";
+  const mark = (t: string) => {
+    // The whole figure only: 5 is not marked inside 2025.
+    const at = amount ? t.search(new RegExp(`(?<![\\d.,])${amount.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![.,]?\\d)`)) : -1;
+    return at < 0 ? t : <>{t.slice(0, at)}<mark>{amount}</mark>{t.slice(at + amount.length)}</>;
+  };
+  const cells = quote.includes("|") ? quote.split("|").map((c) => c.trim()).filter(Boolean) : [];
+  return cells.length > 1 ? <span className="ev-row">{cells.map((c, i) => <span key={i}>{mark(c)}</span>)}</span> : <>{mark(quote)}</>;
 }
 
 /** The panel's `Value` tab for a line of a list: the object's features in that year, each one to press, `Open in review` for the picked one
@@ -130,7 +154,7 @@ function ObjectDetails({ runId, field, record, onPick, onClose }: { runId: strin
         ))}
       </dl>
       {needsReview(field) && <a className="button-link secondary" href={reviewHref(runId, fieldItemKey(record, field))}><Icon name="Review" />Open in review</a>}
-      <ValueDetails field={field} company={record.name} onClose={onClose} folded />
+      <ValueDetails field={field} onClose={onClose} folded />
     </div>
   );
 }
@@ -261,13 +285,13 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     const year = pickedDated ? pickedField?.period_end?.slice(0, 4) : null;
     return {
       title: pickedField ? (object ? pickedField.object_name! : fieldTitle(pickedField.field_name)) : "Model calls",
-      detail: pickedField ? [company, object ? year : null].filter(Boolean).join(" · ") : undefined,
+      detail: pickedField ? [company, object ? year : null].filter(Boolean).join(", ") : undefined,
       tabs: {},
       panes: pickedField ? [{
         id: "value", label: "Value",
         content: object && (fullRecord ?? pickedRecord)
           ? <ObjectDetails runId={runId} field={pickedField} record={(fullRecord ?? pickedRecord)!} onPick={(f) => setPicked({ company: pickedRecord?.company_id ?? "", field: f.field_id, fact: f })} onClose={() => setPicked(null)} />
-          : <ValueDetails field={pickedField} company={company} onClose={() => setPicked(null)} />,
+          : <ValueDetails field={pickedField} onClose={() => setPicked(null)} />,
       }, log] : [log],
     };
   }, [runId, live, pickedField, pickedDated, pickedRecord, fullRecord, progress.data, fields]);
@@ -398,7 +422,7 @@ function RunLog({ runId, live, names, fieldNames }: { runId: string; live: boole
   const calls = useQuery({ queryKey: ["run", runId, "calls"], queryFn: () => api.getRunCalls(runId), refetchInterval: live ? POLL_MS : false });
   if (calls.isError) return <p className="error-text ctx-empty" role="alert">The model calls could not be loaded.</p>;
   if (!calls.data) return <p className="muted ctx-empty loading" role="status">Loading…</p>;
-  const line = (c: CallSummary) => [timeText(c.created_at), STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, (c.field_id && fieldNames.get(c.field_id)) || c.field_id || "", c.model].filter(Boolean).join(" · ");
+  const line = (c: CallSummary) => [timeText(c.created_at), STAGE_LABEL[c.stage] ?? c.stage, names.get(c.company_id) ?? c.company_id, (c.field_id && fieldNames.get(c.field_id)) || c.field_id || "", c.model].filter(Boolean).join(GAP);
   const needle = text.trim().toLowerCase();
   const rows = [...calls.data].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "")).filter((c) => !needle || line(c).toLowerCase().includes(needle));
   return (

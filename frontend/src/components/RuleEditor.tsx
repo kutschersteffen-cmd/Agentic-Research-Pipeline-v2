@@ -3,6 +3,7 @@ import { NUMERIC } from "../lib/fieldRules";
 import { ruleInputs, ruleSentence } from "../lib/ruleSentence";
 import type { FieldDefinition, SuggestedRule, RuleScalar } from "../types";
 import { Icon } from "./Icon";
+import { GAP } from "../lib/gap";
 
 const OPS = [">=", "<=", ">", "<", "="] as const;
 const KINDS: SuggestedRule["kind"][] = ["requires", "threshold", "series", "label", "computed"];
@@ -186,7 +187,7 @@ export function RuleEditor({ fields, fieldId: fixed, rule: initial, onSave, onCa
   return (
     <>
       <div className="rules-top">
-        <span className="rules-kind">{rule.kind} · editing</span>
+        <span className="rules-kind">{rule.kind}{GAP}editing</span>
         <span className="rules-actions">
           <button type="button" disabled={!ok} onClick={() => onSave(fieldId, rule)}><Icon name="Save" />Save</button>
           <button type="button" className="secondary" onClick={onCancel}>Cancel</button>

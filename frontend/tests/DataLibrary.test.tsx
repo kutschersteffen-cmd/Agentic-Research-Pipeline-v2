@@ -96,7 +96,7 @@ describe("the search (AC-60, AC-61, AC-63)", () => {
 
   it("one kind alone asks for that kind and offers its statuses", async () => {
     open("/library?kind=values");
-    expect(await screen.findByText(/Checked by a person: 3 · Taken over by ARP: 2 · To review: 1/)).toBeTruthy();
+    expect(await screen.findByText(/Checked by a person: 3 Taken over by ARP: 2 To review: 1/)).toBeTruthy();
     expect(calls.some((c) => c.search.get("kind") === "values")).toBe(true);
     expect(screen.getAllByRole("table")).toHaveLength(1);
     fireEvent.click(screen.getByRole("radio", { name: /^Results/ }));

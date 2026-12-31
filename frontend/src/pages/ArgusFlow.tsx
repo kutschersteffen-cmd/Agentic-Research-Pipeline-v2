@@ -23,6 +23,7 @@ import { ArgusSchema } from "./ArgusSchema";
 import type { ArgusDraft, ArgusFlow as Flow, ArgusProfileOverrides, DataPointSchema, RunManifest } from "../types";
 import { Icon } from "../components/Icon";
 import { failedLine } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 /** Rows of the companies table in the page at first; more load when it is scrolled to its end (spec new-screens, Many companies). */
 const ROWS_AT_FIRST = 200;
@@ -457,7 +458,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                           <span className="xbrl-name">{r.name}</span>
                           {r.central_id && <span className="xbrl-sub mono stp-central" title={r.central_id}>Central ID {r.central_id}</span>}
                           {/* shown in place of the Sector and Country columns where the table is narrow (argusSetup.css) */}
-                          <span className="stp-where">{[r.sector, r.country].filter(Boolean).join(" · ")}</span>
+                          <span className="stp-where">{[r.sector, r.country].filter(Boolean).join(GAP)}</span>
                         </div>
                       </td>
                       <td data-label="Matched" className={r.problem ? "await-text" : undefined}>{matchedText(r.problem)}</td>

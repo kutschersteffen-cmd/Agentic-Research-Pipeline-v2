@@ -12,6 +12,7 @@ import { Icon } from "../../components/Icon";
 import { apiMessage } from "../../lib/apiError";
 import { useLeaveQuestion } from "../../lib/useLeaveQuestion";
 import { SaveFailed, useNoAnswer } from "../../components/NoAnswer";
+import { GAP } from "../../lib/gap";
 
 const KEYS = { matrix: ["transition", "matrix"], pathways: ["transition", "pathways"] } as const;
 
@@ -43,8 +44,8 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
   return (
     <FocusLayout
       above={[{ label: "Transition Barriers", href: "#/transitionBarrier" }]}
-      kicker={`${crit?.sector ?? ""} · ${region}`}
-      title={`${code}${crit ? ` · ${crit.criterion}` : ""}`}
+      kicker={`${crit?.sector ?? ""}${GAP}${region}`}
+      title={`${code}${crit ? `, ${crit.criterion}` : ""}`}
     >
       {matrix.isError && <p className="error-text" role="alert">{apiMessage(matrix.error)}</p>}
       {matrix.data && !cell && <p className="error-text" role="alert">No cell {code} / {region} in this project.</p>}
@@ -59,7 +60,7 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
             {cell.proposed && (
               <div className="ti-await-box">
                 <span className="proposed-tag ti-proposed-mark">✎ Proposed {cell.proposed.rating}</span>
-                <span className="muted ti-sub">by {cell.proposed.by} · {cell.proposed.origin === "agent_draft" ? "agent draft" : "analyst"}</span>
+                <span className="muted ti-sub">by {cell.proposed.by}{GAP}{cell.proposed.origin === "agent_draft" ? "agent draft" : "analyst"}</span>
               </div>
             )}
           </div>
@@ -70,7 +71,7 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
                 {cited.map((c, i) => (
                   <li key={i}>
                     <button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button>
-                    <span className="muted ti-sub"> {c.title} · p. {c.page}</span>
+                    <span className="muted ti-sub"> {c.title}{GAP}p. {c.page}</span>
                   </li>
                 ))}
               </ul>
@@ -155,7 +156,7 @@ function History({ entries }: { entries: { origin: string; value: Record<string,
             <span className={`ti-origin ti-origin-${h.origin}`}>{ORIGIN_LABEL[h.origin] ?? h.origin}</span>
             {h.value && "rating" in h.value && <RatingMark rating={h.value.rating as Rating} />}
             {h.value && "low_carbon_capex_pct" in h.value && <span className="mono">{fmtPct(h.value.low_carbon_capex_pct as number)}</span>}
-            <span className="muted ti-sub">{h.by ?? "bundled data"}{h.at ? ` · ${h.at.slice(0, 16).replace("T", " ")}` : ""}{h.rationale ? ` · ${h.rationale}` : ""}</span>
+            <span className="muted ti-sub">{h.by ?? "bundled data"}{h.at ? `${GAP}${h.at.slice(0, 16).replace("T", " ")}` : ""}{h.rationale ? `${GAP}${h.rationale}` : ""}</span>
           </li>
         ))}
       </ol>
@@ -190,7 +191,7 @@ export function SectorWorkbench({ sector }: { sector: string }) {
             <div className="card ti-card">
               <h2>Cited figures</h2>
               <ul className="ti-cited">
-                {cited.map((c, i) => <li key={i}><button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button><span className="muted ti-sub"> {c.title} · p. {c.page}</span></li>)}
+                {cited.map((c, i) => <li key={i}><button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button><span className="muted ti-sub"> {c.title}{GAP}p. {c.page}</span></li>)}
               </ul>
             </div>
           )}
@@ -203,7 +204,7 @@ export function SectorWorkbench({ sector }: { sector: string }) {
             <h3>R&amp;D tests</h3>
             {p.rd_tests.length ? <ul>{p.rd_tests.map((t) => <li key={t.id}>{t.label} <span className="mono">{t.value}%</span></li>)}</ul> : <p className="muted">None.</p>}
             <h3>Delivery KPIs</h3>
-            {p.delivery_kpis.length ? <ul>{p.delivery_kpis.map((k) => <li key={k.id}>{k.label} <span className="mono muted">{k.points.map((x) => `${x.year ?? "—"}: ${x.value}`).join(" · ")}</span></li>)}</ul> : <p className="muted">None.</p>}
+            {p.delivery_kpis.length ? <ul>{p.delivery_kpis.map((k) => <li key={k.id}>{k.label} <span className="mono muted">{k.points.map((x) => `${x.year ?? "—"}: ${x.value}`).join(GAP)}</span></li>)}</ul> : <p className="muted">None.</p>}
           </div>
         </>
       )}

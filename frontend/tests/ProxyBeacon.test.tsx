@@ -51,7 +51,7 @@ describe("Find missing facts", () => {
       { fact_key: "targets_disclosed", director: null, status: "not_found", documents: [] },
       { fact_key: "attendance_pct", director: "Anna Berg", status: "error", documents: [] },
     ] }));
-    const done = await screen.findByText("Search done · 1 found · 1 not disclosed · 1 check by hand", {}, { timeout: 5000 });
+    const done = await screen.findByText("Search done, 1 found, 1 not disclosed, 1 check by hand", {}, { timeout: 5000 });
     expect(done.getAttribute("role")).toBe("status");  // the counts come first, the keys behind them
     expect(screen.getByText("Check by hand: Meeting attendance (Anna Berg)")).toBeTruthy();
     expect(screen.getByText("Found: Audit opinion is qualified")).toBeTruthy();

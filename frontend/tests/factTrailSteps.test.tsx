@@ -35,7 +35,7 @@ describe("model steps", () => {
   it("one line per call, named by its role", () => {
     show({ calls_state: "linked", calls: ["gate", "extractor", "verifier", "adjudicator", "vision"].map((role, i) => call(i + 1, role)) });
     expect(screen.getAllByRole("button", { expanded: false }).map((b) => b.textContent)).toEqual(
-      ["Evidence gate", "Extractor", "Verifier", "Adjudicator", "Page check"].map((role) => `${role} · m1 · 14 Dec 2026, 10:42`));
+      ["Evidence gate", "Extractor", "Verifier", "Adjudicator", "Page check"].map((role) => `${role}\u2003m1\u200314 Dec 2026, 10:42`));
   });
 
   it("a click opens the prompt and the answer, a second click closes them", async () => {
@@ -67,7 +67,7 @@ describe("published", () => {
   it("one line per version, with restored and withdrawn", () => {
     show({ published: [release(1), release(2, { withdrawn_at: "2026-12-16T09:00:00" }), release(3, { restored: true })] });
     expect(screen.getAllByRole("listitem").slice(1).map((li) => li.textContent)).toEqual([
-      "Version 1 · 15 Dec 2026", "Version 2 · 15 Dec 2026, withdrawn 16 Dec 2026", "Version 3 · 15 Dec 2026, restored"]);
+      "Version 1\u200315 Dec 2026", "Version 2\u200315 Dec 2026, withdrawn 16 Dec 2026", "Version 3\u200315 Dec 2026, restored"]);
   });
 
   it("comes last: source, model steps, decision, release", () => {

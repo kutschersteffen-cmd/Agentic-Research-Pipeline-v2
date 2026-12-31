@@ -70,8 +70,8 @@ describe("Argus step 2", () => {
     stub(two, (step) => (step === 2 ? assist : { message: "", template: "", issues: 0, actions: [] }));
     render(<ArgusFlow flowId="f1" param="1" />);
     const table = await screen.findByRole("table", { name: "Files" });
-    expect(within(table).getByText("Uploaded · scanned, 34 pages need OCR")).toBeTruthy();
-    expect(within(table).getByText("Uploaded · born-digital")).toBeTruthy();
+    expect(within(table).getByText("Uploaded scanned, 34 pages need OCR")).toBeTruthy();
+    expect(within(table).getByText("Uploaded born-digital")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Ask these documents first" })).toBeNull(); // no reference to the Research Desk on this page
     fireEvent.click(await screen.findByRole("button", { name: "Find documents for Nucor Corp" }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith("/documents/find"))?.body).toBe(JSON.stringify({ company_id: "nuc" })));
@@ -80,7 +80,7 @@ describe("Argus step 2", () => {
   it("says 1 page needs OCR for a single scanned page, and lists the companies without files", async () => {
     stub({ ...two, files: [file("eon", "E.ON SE", { scanned_pages: 1 })] }, { message: "", template: "", issues: 0, actions: [] });
     const { unmount } = render(<ArgusFlow flowId="f1" param="1" />);
-    expect(await screen.findByText("Uploaded · scanned, 1 page needs OCR")).toBeTruthy();
+    expect(await screen.findByText("Uploaded scanned, 1 page needs OCR")).toBeTruthy();
     unmount();
     stub({ ...two, files: [] }, { message: "", template: "", issues: 0, actions: [] });
     render(<ArgusFlow flowId="f1" param="1" />);

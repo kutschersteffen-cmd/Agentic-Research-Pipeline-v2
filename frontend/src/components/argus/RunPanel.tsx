@@ -17,6 +17,7 @@ import { runPercent } from "../../lib/runTrace";
 import { useOpenInRun } from "../../lib/useInbox";
 import { useResume } from "../../lib/useResume";
 import type { RunManifest } from "../../types";
+import { GAP } from "../../lib/gap";
 
 /** The run types with a table of results; the others show their results on pages of their own. */
 const RUNS_WITH_FILES: ReadonlySet<string> = new Set(["extraction", "theme", "transition_plan", "transition_barrier_refresh", "discovery"]);
@@ -41,7 +42,7 @@ export function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifes
         <div><dt>Type</dt><dd>{runTypeLabel(run.run_type)}{isTrialRun(run) && <> <span title={TRIAL_TITLE}>(trial)</span></>}</dd></div>
         <div><dt>Status</dt><dd>{run.status.replace(/_/g, " ")}</dd></div>
         <div><dt>Scope</dt><dd>{run.company_count} {run.company_count === 1 ? "company" : "companies"}</dd></div>
-        <div><dt>Progress</dt><dd>{run.completed_count + run.failed_count} of {run.company_count} · {runPercent(run)}%{run.failed_count > 0 && ` · ${run.failed_count} failed`}</dd></div>
+        <div><dt>Progress</dt><dd>{run.completed_count + run.failed_count} of {run.company_count}{GAP}{runPercent(run)}%{run.failed_count > 0 && `${GAP}${run.failed_count} failed`}</dd></div>
         <div><dt>Needs you</dt><dd>{open ?? "—"}</dd></div>
         <div><dt>Cost</dt><dd>{run.estimated_cost_usd > 0 ? dollars(run.estimated_cost_usd) : "—"}</dd></div>
         <div><dt>Started</dt><dd>{when(run.created_at)}</dd></div>
@@ -78,7 +79,7 @@ export function useRunSelection(run: RunManifest | null, full = false) {
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const selection = useMemo<PanelSelection | null>(() => run ? {
     title: label(run),
-    detail: `${when(run.created_at)} · ${run.status.replace(/_/g, " ")}`,
+    detail: `${when(run.created_at)}, ${run.status.replace(/_/g, " ")}`,
     tabs: ARGUS_RUN_TYPES.includes(run.run_type) ? { trace: <CallTrace key={run.run_id} runId={run.run_id} last={20} live={run.status === "running"} /> } : {},
     panes: [{ id: "run", label: "Run", content: <RunTab key={run.run_id} run={run} full={full} skipped={skipped.has(run.run_id)} onSkip={() => setSkipped((s) => new Set(s).add(run.run_id))} /> }],
   } : null, [run, full, skipped]);
