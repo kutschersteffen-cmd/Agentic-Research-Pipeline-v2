@@ -497,6 +497,9 @@ describe("the Extraction Profile on Search and Run (spec theme-lab-extraction-pr
     shell(<ValuesRun theme={ref} line={{ state: "running", done: 0, total: 1, cost_usd: 0 } as never} editable />);
     await screen.findByText("0 of 1 companies read");
     expect(screen.queryByRole("button", { name: "Read all again" })).toBeNull();
+  });
+});
+
 describe("warnings on values (spec theme-lab-schema-rules, slice 3)", () => {
   const WORD = "70 % more than the year before (100 to 170).";
   it("puts a warning in grey under a value that needs a person, and says how many clear values have one (AC-39)", async () => {
