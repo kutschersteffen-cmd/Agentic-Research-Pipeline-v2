@@ -313,3 +313,4 @@
 .day-field .day-pick { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 32px; height: 100%; padding: 0; border: 0; background: transparent; color: var(--arp-ink2); }
 .day-field .day-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .day-field > small { display: block; margin-top: 4px; }
+@media (pointer: coarse), (max-width: 720px) { .day-field .day-pick { width: 44px; } .day-field > input[type="text"] { padding-right: 48px; } }

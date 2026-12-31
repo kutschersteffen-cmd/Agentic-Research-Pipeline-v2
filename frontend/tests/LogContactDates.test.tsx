@@ -102,6 +102,16 @@ describe("Log contact: days are typed", () => {
     await waitFor(() => expect(posts.some((p) => p.path.endsWith("/contacts"))).toBe(true));
     expect(posts.find((p) => p.path.endsWith("/contacts"))?.body).toMatchObject({ next_step: { due: "2026-12-31" } });
   });
+  it("sends 1 Sept 2026 as 2026-09-01 (AC-79)", async () => {
+    open();
+    await byHand();
+    type("What was said", "Call"); type("Next step", "Send"); type("Next step due", "1 Sept 2026");
+    fireEvent.blur(field("Next step due"));
+    expect(field("Next step due").value).toBe("1 Sep 2026");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(posts.some((p) => p.path.endsWith("/contacts"))).toBe(true));
+    expect(posts.find((p) => p.path.endsWith("/contacts"))?.body).toMatchObject({ next_step: { due: "2026-09-01" } });
+  });
   it.each(["01/02/2026", "31 Feb 2026", "soon"])("keeps %s as typed, says how to write it and sends nothing", async (text) => {
     open();
     await byHand();
