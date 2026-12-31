@@ -322,9 +322,8 @@ def _with_template(field: FieldDefinition, activity: ActivityDefinition, key: st
     number = field.data_type in NUMERIC
     kind = "target" if key in _TARGETS else "change" if key in _CHANGES else "actual"
     words = list(dict.fromkeys([*field.seed_keywords, *_MORE_WORDS.get(key, [])]))
-    for word in (activity.name,):  # an activity with one search word still gives three
-        if len(words) < 3 and word not in words:
-            words.append(word)
+    if len(words) < 3 and activity.name not in words:  # an activity with one search word still gives three
+        words.append(activity.name)
     check = (_limits(key) if number else CheckConfig()).model_copy(update={"prior_change_max": 0.5 if number and kind == "actual" else None})
     return field.model_copy(update={
         "group": activity.name[:60], "whose": "part", "part": f"{activity.name}, or the segment that is mainly this activity",

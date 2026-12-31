@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import random
 
 import pytest
@@ -432,3 +434,8 @@ def test_a_stored_field_without_the_template_keys_keeps_its_content():  # AC-6
     old = {"field_id": "f1", "name": "Revenue", "description": "D.", "data_type": "currency_amount", "extraction_instructions": "Find it.", "seed_keywords": ["revenue"]}
     again = FieldDefinition.model_validate(old).model_dump()
     assert all(key not in again for key in ("group", "whose", "part", "part_words", "value_kind", "measured_against", "does_not_count", "unit_as_printed"))
+    stored = [
+        old, {"field_id": "f2", "name": "Share", "description": "S.", "data_type": "percentage", "extraction_instructions": "Find it.", "seed_keywords": ["share"], "check_config": {"min_value": 0, "max_value": 100}},
+    ]
+    dump = json.dumps([FieldDefinition.model_validate(f).model_dump(mode="json") for f in stored], sort_keys=True)
+    assert hashlib.sha256(dump.encode()).hexdigest() == "2fa029e1c2c8f61bdc30fd35258660a03095cc33543bd8b29b90ad60937157e9"  # the same dump made by main 0a15a77c8
