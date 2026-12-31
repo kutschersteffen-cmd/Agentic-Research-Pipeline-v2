@@ -170,8 +170,9 @@ function App() {
       return;
     }
     // Any change of path remounts a guarded screen (its key is its params), so even a link to the same tab asks. The Schema Workbench
-    // asks by itself before a move inside its query.
-    if ((location.pathname !== agreed.current.pathname || active === "proxybeacon") && !canLeave()) {
+    // asks by itself before a move inside its query; a form that the new query would reset says so when it registers.
+    const queryOnly = location.pathname === agreed.current.pathname && active !== "proxybeacon";
+    if (!canLeave(queryOnly)) {
       // A refused Back or Forward steps back to the shown page: replacing its entry would lose the page it led to. An address that
       // replaced the shown entry (`location.replace`) stays on its place, and stepping by 0 would reload the page.
       if (navigationType === "POP" && index !== undefined && shownIndex.current !== undefined && index !== shownIndex.current) routerNavigate(shownIndex.current - index);

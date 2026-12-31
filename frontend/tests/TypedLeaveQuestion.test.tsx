@@ -1,0 +1,93 @@
+// Spec six-severe-ux-findings, slice 3: a form asks before typed text is lost.
+import { useEffect, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { DeskForm, Field } from "../src/features/stewardiq/desk/DeskForm";
+import { canLeave, setLeaveGuard } from "../src/lib/leaveGuard";
+
+afterEach(() => { cleanup(); setLeaveGuard(null); });
+
+type Demo = { onSave?: () => void; onCancel?: () => void; error?: unknown; start?: string };
+/** `start`: text that the app puts in after the form opened, as the draft of a letter. */
+function Demo({ onSave = () => {}, onCancel = () => {}, error = null, start = "" }: Demo) {
+  const [text, setText] = useState("");
+  useEffect(() => setText(start), [start]);
+  return (
+    <MemoryRouter>
+      <DeskForm title="Add expectation" save="Save" pending={false} error={error} onSave={onSave} onCancel={onCancel}>
+        <Field label="Text"><textarea value={text} onChange={(e) => setText(e.target.value)} /></Field>
+        <Field label="Kind"><select defaultValue="a"><option value="a">A</option><option value="b">B</option></select></Field>
+        <Field label="Day"><input type="date" /></Field>
+      </DeskForm>
+    </MemoryRouter>
+  );
+}
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const leave = (queryOnly = false) => { let ok = true; act(() => { ok = canLeave(queryOnly); }); return ok; };
+
+describe("a form of the desk", () => {
+  it("lets the person go while nothing is typed", () => {
+    render(<Demo />);
+    expect(leave()).toBe(true);
+  });
+
+  it("asks once a text field differs, and keeps the text on Keep editing", () => {
+    render(<Demo />);
+    type("Text", "A goal");
+    expect(leave()).toBe(false);
+    expect(screen.getByRole("heading", { name: "Discard your changes?" })).toBeTruthy();
+    expect(screen.getByText("What you typed here is lost.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByText("Discard your changes?")).toBeNull();
+    expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("A goal");
+  });
+
+  it("does not ask when the text is back as it opened", () => {
+    render(<Demo />);
+    type("Text", "A goal");
+    type("Text", "");
+    expect(leave()).toBe(true);
+  });
+
+  it("does not count a choice or a date", () => {
+    render(<Demo />);
+    type("Kind", "b");
+    type("Day", "2026-05-01");
+    expect(leave()).toBe(true);
+  });
+
+  it("does not count text that the app put in", () => {
+    render(<Demo start="Dear Sir" />);
+    expect((screen.getByLabelText("Text") as HTMLTextAreaElement).value).toBe("Dear Sir");
+    expect(leave()).toBe(true);
+    type("Text", "Dear Madam");
+    expect(leave()).toBe(false);
+  });
+
+  it("does not ask after Cancel", () => {
+    const onCancel = vi.fn();
+    render(<Demo onCancel={onCancel} />);
+    type("Text", "A goal");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalled();
+    expect(leave()).toBe(true);
+  });
+
+  it("does not ask after the form was sent, and asks again when the save was refused", () => {
+    const onSave = vi.fn();
+    const { rerender } = render(<Demo onSave={onSave} />);
+    type("Text", "A goal");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalled();
+    expect(leave()).toBe(true);
+    rerender(<Demo onSave={onSave} error={new Error("No")} />);
+    expect(leave()).toBe(false);
+  });
+
+  it("leaves a move that changes only the query alone", () => {
+    render(<Demo />);
+    type("Text", "A goal");
+    expect(leave(true)).toBe(true); // a plain form is not reset by another query
+  });
+});

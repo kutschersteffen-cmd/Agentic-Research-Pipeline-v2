@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../../api/client";
 import { Icon } from "../../../components/Icon";
 import type { BlocklistEntry } from "../../../types";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { VersionsPanel, usePolicy, useActor } from "../../../pages/steward/common";
 
 /** The categories of a phrase, with the words the screen says for each. */
@@ -32,8 +33,9 @@ export function Wording() {
     input.focus();
     setFocusLast(false);
   }, [focusLast, list]);
+  const dirty = !!info && !!list && JSON.stringify(list) !== JSON.stringify(info.active);
+  const { question } = useLeaveQuestion(dirty || fresh.trim() !== "", () => {}, undefined, { typed: true });
   if (!info || !list) return <p className={error ? "status-text" : "status-text loading"}>{error ?? "Loading…"}</p>;
-  const dirty = JSON.stringify(list) !== JSON.stringify(info.active);
   const setEntry = (i: number, patch: Partial<BlocklistEntry>) => setList({ ...list, phrases: list.phrases.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
   const matching = (phrases: BlocklistEntry[], text: string, cat: string) => {
     const q = text.trim().toLowerCase();
@@ -50,6 +52,7 @@ export function Wording() {
   };
   return (
     <>
+      {question}
       <p className="muted wd-note">These phrases are marked in letters and in texts for clients. A person rewrites them, nothing is removed by itself.</p>
       <div className="wd-bar">
         <input type="search" className="wd-find" placeholder="Search phrase" aria-label="Search phrase" value={search} onChange={(e) => filter(e.target.value, category)} />

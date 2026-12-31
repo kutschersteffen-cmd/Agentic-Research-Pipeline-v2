@@ -216,6 +216,16 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon/policy");
   });
 
+  it("asks before a move inside the query when the form says the new query would reset it", async () => {
+    const guard = vi.fn(() => false);
+    renderEntry(["/transition/workbench/new?theme=t1"], <><NavButton to="/transition/workbench/new" label="Plain" /><Address /></>);
+    await waitFor(() => expect(document.title).toContain("Schema Workbench"));
+    setLeaveGuard(guard, { query: true });
+    fireEvent.click(screen.getByText("Plain", { selector: "button.nav" }));
+    await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+    expect(screen.getByLabelText("address").textContent).toBe("/transition/workbench/new?theme=t1");
+  });
+
   it("leaves a move inside the query of another screen to that screen", async () => {
     const guard = vi.fn(() => false);
     renderEntry(["/transition/workbench/new"], <><NavButton to="/transition/workbench/new?draft=d1" label="Draft" /><Address /></>);
