@@ -9,10 +9,11 @@ import { textWidth } from "../../../../components/charts/widget/text";
 import { Widget, WidgetFrame, ShowSwitch, type WidgetShow } from "../../../../components/charts/widget/Widget";
 import { ChartPlace } from "../../../../components/charts/widget/WidgetChart";
 import { Modal } from "../../../../components/ui/Modal";
+import { reviewHref } from "../../../../lib/argusFlow";
 import { toCsv } from "../../../../lib/board";
 import { useChartStyle } from "../../voting/useChartStyle";
 import type { MeetingProfile } from "../deskApi";
-import type { TraceEntry } from "../votes";
+import type { MeetingFact, TraceEntry } from "../votes";
 import { measured } from "./BallotTable";
 import { Filings } from "./Filings";
 import { billions, millions, pct, signedPct, years } from "./format";
@@ -88,7 +89,17 @@ function Table({ columns, rows }: { columns: string[]; rows: string[][] }) {
 type Id = "governance" | "pay" | "return";
 const TYPES: Record<Id, WidgetChartType[]> = { governance: ["ranking", "lollipop"], pay: ["bar", "line"], return: ["bar", "line"] };
 
-export function FactCharts({ profile, meetingId, canWrite, traces }: { profile: MeetingProfile; meetingId: string; canWrite: boolean; traces: TraceEntry[] }) {
+/** The CEO's pay as Argus read it: a link to the value in Argus Review; its amount only once somebody has checked it. */
+function ArgusPay({ pay }: { pay: NonNullable<MeetingProfile["key_figures"]["ceo_pay_argus"]> }) {
+  const href = reviewHref(pay.run_id, pay.item_key);
+  return pay.value === null
+    ? <Key label="CEO pay" value={<a href={href}>In review</a>} hint="Read, not checked yet" />
+    : <Key label="CEO pay" value={millions(pay.value)} hint={<a href={href}>Checked in Argus</a>} />;
+}
+
+export function FactCharts({ profile, meetingId, canWrite, traces, chairFact, onOpenFact }: {
+  profile: MeetingProfile; meetingId: string; canWrite: boolean; traces: TraceEntry[]; chairFact: MeetingFact | null; onOpenFact: (fact: MeetingFact) => void;
+}) {
   const [style] = useChartStyle();
   const [show, setShow] = useState<Record<Id, WidgetShow>>({ governance: "chart", pay: "chart", return: "chart" });
   const [type, setType] = useState<Record<Id, WidgetChartType>>({ governance: "ranking", pay: "bar", return: "bar" });
@@ -98,10 +109,16 @@ export function FactCharts({ profile, meetingId, canWrite, traces }: { profile: 
   const series = f?.series ?? [];
   const governance = governanceRows(profile, traces);
   const newest = series.at(-1);
+  const argus = k.ceo_pay === null ? k.ceo_pay_argus : null;
   const missing = (value: (s: (typeof series)[number]) => number | null) => {
     const gone = series.filter((s) => value(s) === null).map((s) => s.year);
     return gone.length ? `Not found for ${gone.join(", ")}.` : undefined;
   };
+  const payNote = argus
+    ? argus.value === null
+      ? <><a href={reviewHref(argus.run_id, argus.item_key)}>In review</a>: read, not checked yet.</>
+      : <>{millions(argus.value)}, <a href={reviewHref(argus.run_id, argus.item_key)}>checked in Argus</a>.</>
+    : missing((s) => s.ceo_pay);
   const pay: Figure = { title: "CEO pay", overTime: true, rows: series.map((s) => ({ key: `${s.year}`, label: `${s.year}`, values: [s.ceo_pay] })), series: [{ name: "CEO pay", color: 0 }], format: dollars };
   const returns: Figure = {
     title: "Shareholder return", overTime: true, rows: series.map((s) => ({ key: `${s.year}`, label: `${s.year}`, values: [s.tsr_pct, s.peer_tsr_pct] })),
@@ -121,8 +138,8 @@ export function FactCharts({ profile, meetingId, canWrite, traces }: { profile: 
   return (
     <div className="fc" style={paletteStyle(style.palette)}>
       <dl className="va-figures">
-        {series.length === 0 && <Key label="CEO pay" value={k.ceo_pay != null ? millions(k.ceo_pay) : null} hint={k.ceo_pay_change_pct != null ? signedPct(k.ceo_pay_change_pct) : null} />}
-        <Key label="Chair and CEO" value={k.chair_ceo_combined == null ? null : k.chair_ceo_combined ? "Combined" : "Separate"} />
+        {series.length === 0 && (argus ? <ArgusPay pay={argus} /> : <Key label="CEO pay" value={k.ceo_pay != null ? millions(k.ceo_pay) : null} hint={k.ceo_pay_change_pct != null ? signedPct(k.ceo_pay_change_pct) : null} />)}
+        <Key label="Chair and CEO" value={k.chair_ceo_combined == null ? null : k.chair_ceo_combined ? "Combined" : "Separate"} hint={chairFact && <button type="button" className="link-button" onClick={() => onOpenFact(chairFact)}>{sourceOf(chairFact, profile)}</button>} />
         <Key label="CEO pay to median employee" value={k.ceo_pay_ratio != null ? `${k.ceo_pay_ratio}:1` : null} />
         {f && <Key label={`Revenue ${f.fiscal_year ?? ""}`} value={f.revenue != null ? billions(f.revenue) : null} hint={f.revenue_change_pct != null ? `${signedPct(f.revenue_change_pct)} on the year` : null} />}
         {f && <Key label="Operating income" value={f.operating_income != null ? billions(f.operating_income) : null} />}
@@ -133,7 +150,7 @@ export function FactCharts({ profile, meetingId, canWrite, traces }: { profile: 
         <WidgetFrame title={g.title} subtitle={k.auditor ? `Auditor: ${k.auditor.replace(/ LLP$/, "")}` : "Against the voting policy"} editing={g.editing} controls={<Buttons {...g} />}>
           {show.governance === "table" ? g.table : <ChartPlace>{(width) => <Governance rows={governance} width={width} dots={type.governance === "lollipop"} />}</ChartPlace>}
         </WidgetFrame>
-        {series.length > 0 && <Widget {...controls("pay")} subtitle={newest && newest.ceo_pay !== null ? `${newest.year}: ${dollars(newest.ceo_pay)}${k.ceo_pay_change_pct != null ? `, ${signedPct(k.ceo_pay_change_pct)}` : ""}` : undefined} chart={type.pay} figure={pay} note={missing((s) => s.ceo_pay)} />}
+        {series.length > 0 && <Widget {...controls("pay")} subtitle={newest && newest.ceo_pay !== null ? `${newest.year}: ${dollars(newest.ceo_pay)}${k.ceo_pay_change_pct != null ? `, ${signedPct(k.ceo_pay_change_pct)}` : ""}` : undefined} chart={type.pay} figure={pay} note={payNote} />}
         {series.length > 0 && <Widget {...controls("return")} subtitle={newest && newest.tsr_pct !== null ? `${newest.year}: ${pct(newest.tsr_pct)}, peer group ${pct(newest.peer_tsr_pct)}` : undefined} chart={type.return} figure={returns} values={type.return === "bar"} note={missing((s) => s.tsr_pct)} />}
       </div>
       <div className="fc-filings"><Filings profile={profile} meetingId={meetingId} canWrite={canWrite} /></div>
@@ -161,6 +178,12 @@ function Buttons({ show, onShow, onExport, onEdit, editing }: { show: WidgetShow
   );
 }
 
-function Key({ label, value, hint }: { label: string; value: string | null; hint?: string | null }) {
+/** Where a derived value was read: the document and the page of its quote. */
+function sourceOf(fact: MeetingFact, { filings }: MeetingProfile): string {
+  const form = filings.find((f) => f.document_id === fact.document_id)?.form;
+  return `${form === undefined || form === "DEF 14A" ? "Proxy statement" : "Filing"}${fact.page != null ? `, p. ${fact.page}` : ""}`;
+}
+
+function Key({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
   return <div><dt>{label}</dt><dd data-missing={value === null || undefined}>{value ?? "Not found"}</dd>{hint && <dd className="va-hint">{hint}</dd>}</div>;
 }

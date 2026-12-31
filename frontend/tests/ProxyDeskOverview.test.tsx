@@ -24,7 +24,7 @@ const M2 = { ...M, meeting_id: "M2", company_name: "Other Co", meeting_date: "20
 const PROFILE = {
   cik: "123", company: "Test Corp", ticker: "TC", sector: null, summary: null, meeting_date: M.meeting_date, record_date: null, filings: [], later_filings: [], kept: [], unplaced: [],
   figures: { fiscal_year: 2025, revenue: 12e9, revenue_change_pct: 4, operating_income: null, net_income: null, quarter: null, series: [], tsr_pct: 8, peer_tsr_pct: null },
-  key_figures: { auditor: null, auditor_tenure_years: null, ceo_pay: 56e6, ceo_pay_change_pct: null, ceo_pay_ratio: 420, chair_ceo_combined: null, independence_pct: 75, non_audit_fee_pct: null, prior_say_on_pay_support_pct: null, women_pct: null },
+  key_figures: { auditor: null, auditor_tenure_years: null, ceo_pay: 56e6, ceo_pay_argus: null, ceo_pay_change_pct: null, ceo_pay_ratio: 420, chair_ceo_combined: null, chair_ceo_fact_id: null, independence_pct: 75, non_audit_fee_pct: null, prior_say_on_pay_support_pct: null, women_pct: null },
 } as MeetingProfile;
 const HOUSE = { version: 1, name: "House policy", description: null, rules_on: 3, rules_total: 3, example: false, status: "active", author: "system", created_at: null, changed_limits: [], numbers: null } as VotingPolicy;
 const load = (over: Partial<FilingsLog> = {}): FilingsLog => ({

@@ -55,10 +55,10 @@ const PROFILE: MeetingProfile = {
   cik: "123", company: "Test Corp", ticker: "TC", sector: "Industrials", summary: "A summary of the filings.", meeting_date: "2025-05-14T00:00:00Z", record_date: null,
   figures: { fiscal_year: 2025, revenue: 12e9, revenue_change_pct: 4, operating_income: 2e9, net_income: 1e9, quarter: null, series: [], tsr_pct: 8, peer_tsr_pct: 3 },
   filings: [{ document_id: "D1", filed_at: "2025-04-01T00:00:00Z", form: "DEF 14A", title: "Test Corp proxy statement" }],
-  key_figures: { auditor: "KPMG", auditor_tenure_years: 12, ceo_pay: 56e6, ceo_pay_change_pct: 3, ceo_pay_ratio: 420, chair_ceo_combined: false, independence_pct: 75, non_audit_fee_pct: null, prior_say_on_pay_support_pct: 90, women_pct: 30 },
+  key_figures: { auditor: "KPMG", auditor_tenure_years: 12, ceo_pay: 56e6, ceo_pay_argus: null, ceo_pay_change_pct: 3, ceo_pay_ratio: 420, chair_ceo_combined: false, chair_ceo_fact_id: null, independence_pct: 75, non_audit_fee_pct: null, prior_say_on_pay_support_pct: 90, women_pct: 30 },
   later_filings: [LATER], kept: [], unplaced: [],
 };
-const YEARS: MeetingProfile = { ...PROFILE, figures: { ...PROFILE.figures!, series: [{ year: 2024, ceo_pay: null, tsr_pct: -12, peer_tsr_pct: 5 }, { year: 2025, ceo_pay: 56e6, tsr_pct: 8, peer_tsr_pct: 3 }] } };
+const YEARS: MeetingProfile = { ...PROFILE, figures: { ...PROFILE.figures!, series: [{ year: 2024, ceo_pay: null, tsr_pct: -12, peer_tsr_pct: 5 }, { year: 2025, ceo_pay: 56e6, ceo_pay_argus: null, tsr_pct: 8, peer_tsr_pct: 3 }] } };
 
 function Where() {
   const l = useLocation();
@@ -242,6 +242,37 @@ describe("Research & Ballot", () => {
     expect(screen.queryByRole("region", { name: "CEO pay" })).toBeNull();
     expect(screen.getByText("$56m").previousElementSibling?.textContent).toBe("CEO pay");
     expect(screen.getByText("peer group 3%")).toBeTruthy();
+  });
+
+  it("says what ARP has already read: Combined with its page, and the CEO pay in review as a link into Argus", async () => {  // six-severe-ux-findings AC-59
+    const key = { ...PROFILE.key_figures, ceo_pay: null, ceo_pay_ratio: null, chair_ceo_combined: true, chair_ceo_fact_id: "F7", ceo_pay_argus: { run_id: "run_1", item_key: "TC1:fp_exec_total_pay:2025-12-31", value: null } };
+    const roles = fact({ fact_id: "F7", fact_key: "roles", director_name: "Carl Dahl", value_num: null, value_text: "board_chair", page: 17, quote: "combined positions of Chair of the Board and CEO" });
+    mount({ sub: "research", search: OPEN, profile: { ...PROFILE, key_figures: key }, meeting: { ...MEETING, facts: [fact(), roles] } as MeetingDetail });
+    await research();
+    expect(screen.getByText("Combined")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "In review" }).getAttribute("href")).toBe("#/argus/review/run_1/TC1%3Afp_exec_total_pay%3A2025-12-31");
+    expect(screen.getByText("Read, not checked yet")).toBeTruthy();
+    expect(screen.getByText("CEO pay to median employee").nextElementSibling?.textContent).toBe("Not found");
+    fireEvent.click(screen.getByRole("button", { name: "Proxy statement, p. 17" }));
+    await screen.findByRole("heading", { name: "Chair and CEO" });
+    expect(screen.getByText(/Page 17, /)).toBeTruthy();
+  });
+
+  it("shows the amount of a CEO pay that was checked in Argus, and no amount before", async () => {  // AC-72
+    const key = { ...PROFILE.key_figures, ceo_pay: null, ceo_pay_argus: { run_id: "run_1", item_key: "k1", value: 14_945_471 } };
+    mount({ sub: "research", search: OPEN, profile: { ...PROFILE, key_figures: key } });
+    await research();
+    expect(screen.getByText("$14.9m")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Checked in Argus" }).getAttribute("href")).toBe("#/argus/review/run_1/k1");
+    expect(screen.queryByText("In review")).toBeNull();
+  });
+
+  it("puts the Argus pay in place of 'Not found for <year>' when the filing has a table of years", async () => {
+    const key = { ...YEARS.key_figures, ceo_pay_argus: { run_id: "run_1", item_key: "k1", value: null }, ceo_pay: null };
+    mount({ sub: "research", search: OPEN, profile: { ...YEARS, key_figures: key } });
+    await research();
+    expect(screen.queryByText("Not found for 2024.")).toBeNull();
+    expect(screen.getByRole("link", { name: "In review" })).toBeTruthy();
   });
 
   it("filters the ballot by what the answer is", async () => {
