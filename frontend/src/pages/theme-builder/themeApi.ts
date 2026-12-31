@@ -140,6 +140,21 @@ export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (resul
   });
 }
 
+/** Like `useThemeAction`, but after a success only the queries named by `reads` (the part of their key after "theme-builder") are read
+ * again, since the rest cannot have changed; a refusal still reads everything. */
+export function useThemeEdit<V, R>(action: (v: V) => Promise<R>, reads: (result: R, v: V) => string[], done?: (result: R, v: V) => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: action,
+    onSuccess: async (result, v) => {
+      const names = reads(result, v);
+      await qc.invalidateQueries({ queryKey: ["theme-builder"], predicate: (q) => names.includes(String(q.queryKey[1])) });
+      done?.(result, v);
+    },
+    onError: () => readAgain(qc),
+  });
+}
+
 /** The steps of a theme that take nothing but the theme itself. */
 export type PlainAction = "submit" | "take-back" | "ratings-submit" | "ratings-take-back" | "send";
 export const act = async (t: ThemeRef, action: PlainAction) =>

@@ -49,11 +49,13 @@ const planFor = (l: ThemeCompanies, over = {}) => ({
 type Handler = unknown | ((body: never) => unknown);
 let answers: Record<string, Handler>;
 let calls: { what: string; body: unknown }[];
+let reads: string[];
 let current: Scope;
 const serve = (scope: Scope) => { current = scope; answers[`GET ${T}/companies`] = () => listFor(current); answers[`GET ${T}/run-plan`] = () => planFor(listFor(current)); };
 
 beforeEach(() => {
   calls = [];
+  reads = [];
   answers = {
     "GET /api/theme-builder/profiles": [{ name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SCOPE }], "GET /api/theme-builder/studies": [],
     [`GET ${T}`]: approved(), [`GET ${T}/run`]: null, [`GET ${T}/runs`]: [], [`GET ${T}/ratings`]: [], [`GET ${T}/stages`]: null, "GET /api/theme-builder/themes": [],
@@ -69,7 +71,7 @@ beforeEach(() => {
     const what = `${request.method} ${new URL(request.url).pathname}`;
     const text = request.method === "GET" ? "" : await request.text();
     const body = text.startsWith("{") ? JSON.parse(text) : undefined;
-    if (request.method !== "GET") calls.push({ what, body });
+    if (request.method !== "GET") calls.push({ what, body }); else reads.push(what);
     const answer = answers[what];
     const value = await (typeof answer === "function" ? answer(body) : answer);
     if (value === undefined) return Response.json({ detail: `no answer for ${what}` }, { status: 404 });
@@ -89,6 +91,20 @@ const isOff = (el: HTMLElement) => (el as HTMLButtonElement).disabled;
 const startButton = async () => { const b = await screen.findByRole("button", { name: "Start run" }); return b; };
 const dialog = async () => within(await screen.findByRole("dialog", { name: "Start run" }));
 const openDialog = async () => { const b = await startButton(); await waitFor(() => expect(isOff(b)).toBe(false)); fireEvent.click(b); return dialog(); };
+
+describe("after a change", () => {
+  it("reads the plan of the run again, and neither the list it just got nor what a setting cannot change", async () => {
+    open();
+    const narrow = await column("Narrow search");
+    await waitFor(() => expect(isOff(narrow.getAllByRole("button", { name: "Choose this search" })[0])).toBe(false));
+    reads = [];
+    fireEvent.click(narrow.getByRole("button", { name: "Choose this search" }));
+    await lastPut();
+    await waitFor(() => expect(reads).toContain(`GET ${T}/run-plan`));
+    await waitFor(() => expect(isOff(screen.getByRole("button", { name: "Start run" }))).toBe(false));
+    for (const unchanged of [`GET ${T}/companies`, `GET ${T}/companies/coverage`, `GET ${T}/runs`, `GET ${T}/ratings`, "GET /api/theme-builder/profiles", "GET /api/theme-builder/studies"]) expect(reads).not.toContain(unchanged);
+  });
+});
 
 describe("the three searches", () => {
   it("shows three columns, none of them chosen, and no run can start (AC-53)", async () => {
