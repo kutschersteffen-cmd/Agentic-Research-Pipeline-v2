@@ -48,10 +48,10 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     expect(screen.getAllByRole("progressbar").map((b) => [b.getAttribute("aria-valuenow"), b.closest("td")?.textContent])[0]).toEqual(["33", "1/3"]);
   });
 
-  it("a run without companies shows its count and no bar", async () => {
+  it("a run without companies shows a dash and no bar", async () => {
     stub([run("rA", { company_count: 0, completed_count: 0 })]);
     mount(<ArgusView search="" />);
-    expect(await screen.findByRole("cell", { name: "0/0" })).toBeTruthy();
+    expect(await screen.findByRole("cell", { name: "—" })).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
@@ -68,8 +68,8 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     const draft = (id: string, names: string[], run_id: string | null = null) => ({ flow_id: id, run_id, created_at: "2026-12-14T10:00:00Z", companies: names.map((name) => ({ company_id: name, name })) });
     stub(runs, { "GET /api/argus/flows": { flows: [draft("d1", ["RWE AG", "SAP SE"]), draft("empty", []), draft("done", ["BASF SE"], "rA")] } });
     mount(<ArgusView search="" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Drafts (1)" }));
-    const counts = screen.getAllByRole("button", { name: /\(\d+\)$/ }).map((b) => Number(/\((\d+)\)/.exec(b.textContent ?? "")![1]));
+    fireEvent.click(await screen.findByRole("button", { name: "Drafts 1" }));
+    const counts = screen.getAllByRole("button", { name: / \d+$/ }).map((b) => Number(/ (\d+)$/.exec(b.textContent ?? "")![1]));
     expect(counts[0]).toBe(runs.length + 1); // All lists the drafts, so it counts them
     expect(screen.getAllByRole("row")).toHaveLength(2); // head + the draft
     expect(screen.getByRole("link", { name: /Continue RWE AG/ }).getAttribute("href")).toBe("#/argus/d1/1");
@@ -438,7 +438,7 @@ describe("Run History (AC-44)", () => {
   it("Awaiting decision is — while the open items are not counted", async () => {
     stub([run("rA", { review_count: 188 })]);
     mount(<RunHistory search="" />);
-    await screen.findByText("completed");
+    await screen.findByText("Completed");
     expect(document.querySelector('td[data-label="Awaiting decision"]')!.textContent).toBe("—");
   });
 });

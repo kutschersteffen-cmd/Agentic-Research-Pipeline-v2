@@ -65,8 +65,8 @@ export function OverviewPage() {
   const signals = flaggedFirst(radar.data?.themes ?? []);
   return (
     <div className="tb-page">
-      <ScreenHead title="Overview" aside={<a className="button-link" href={graphHref("choose")}><Icon name="Add" />New theme</a>} />
-      <Section title="Your themes">
+      <ScreenHead title="Overview" />
+      <Section title="Your themes" actions={<a className="button-link" href={graphHref("choose")}><Icon name="Add" />New theme</a>}>
         {themes.isError && <LoadError what="The themes" error={themes.error} />}
         {themes.isPending && <Loading />}
         {themes.data?.length === 0 && <p className="muted">No themes yet. New theme starts the first one.</p>}

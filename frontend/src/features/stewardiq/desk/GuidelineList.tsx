@@ -1,3 +1,4 @@
+import { Count } from "../../../components/Count";
 import { useContext, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PanelHideContext } from "../../../lib/contextPanel";
@@ -60,7 +61,7 @@ export function GuidelineList({ guidelines }: { guidelines: Guidelines }) {
   return (
     <>
       <div className="pf-filters dk-bar">
-        <Switch label="Kind" options={{ all: `All, ${rows.length}`, voting: `Voting guidelines, ${count("voting")}`, expectation: `Engagement expectations, ${count("expectation")}`, unlinked: `Not linked, ${rows.filter((r) => !r.checkedWith).length}` }} value={kind} onChange={setKind} />
+        <Switch label="Kind" options={{ all: <>All<Count n={rows.length} /></>, voting: <>Voting guidelines<Count n={count("voting")} /></>, expectation: <>Engagement expectations<Count n={count("expectation")} /></>, unlinked: <>Not linked<Count n={rows.filter((r) => !r.checkedWith).length} /></> }} value={kind} onChange={setKind} />
         <span className="pf-end wg-actions">{mayChange && <a className="wg-button" href={`${GUIDELINES}/new`}>Add expectation</a>}</span>
       </div>
       <GuidelineTable rows={rows.filter((r) => kind === "all" || (kind === "unlinked" ? !r.checkedWith : r.kind === kind))} openId={voting || expectation ? openId : null} onOpen={open} />

@@ -41,11 +41,11 @@ export function PlanAnalysis() {
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {t && (
         <div className="stat-tile-grid">
-          <Tile value={String(t.in_scope)} label="companies" />
-          <Tile value={fmtPct(t.avg_walk_pct)} label="does, on average" />
-          <Tile value={fmtPct(t.avg_talk_pct)} label="says, on average" />
-          <Tile value={String(t.redline_breaches)} label={covered.checked < covered.known ? `red lines crossed, ${covered.checked} of ${covered.known} companies checked` : "red lines crossed"} />
-          <Tile value={fmtPct(t.avg_coverage_pct)} label="of the questions answered" />
+          <Tile value={String(t.in_scope)} label="Companies" />
+          <Tile value={fmtPct(t.avg_walk_pct)} label="Does, on average" />
+          <Tile value={fmtPct(t.avg_talk_pct)} label="Says, on average" />
+          <Tile value={String(t.redline_breaches)} label="Red lines crossed" note={covered.checked < covered.known ? `${covered.checked} of ${covered.known} companies checked` : undefined} />
+          <Tile value={fmtPct(t.avg_coverage_pct)} label="Questions answered" />
         </div>
       )}
       {q.data && (q.data.companies.length === 0 ? (
@@ -95,11 +95,12 @@ export function PlanAnalysis() {
   );
 }
 
-function Tile({ value, label }: { value: string; label: string }) {
+function Tile({ value, label, note }: { value: string; label: string; note?: string }) {
   return (
     <div className="stat-tile">
       <span className="stat-value">{value}</span>
       <span className="stat-label">{label}</span>
+      {note && <span className="stat-note">{note}</span>}
     </div>
   );
 }

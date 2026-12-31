@@ -296,4 +296,4 @@ export function redlineCoverage(rows: CompanyRow[]) {
   const known = rows.filter((r) => r.redlines.rules > 0 || r.redlines.entered);
   return { checked: known.filter((r) => r.redlines.entered || r.redlines.checked > 0).length, known: known.length };
 }
-export const fmtPct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 10) / 10}%`);
+export const fmtPct = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(1)}%`);

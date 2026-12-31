@@ -237,7 +237,7 @@ describe("Runs", () => {
     const w = open("runs?run=r1", { answers: { "GET /api/runs": { runs: [run({ status: "cancelled" })] }, [`GET ${P}/runs/r1/companies`]: { companies: [company("c1", "not_read"), company("gone", "not_read")] }, [`POST ${P}/runs`]: { run_id: "r2" } } });
     fireEvent.click(await screen.findByRole("button", { name: "Run 1 again" }));
     expect(screen.getByText("Not in the project any more, or without a document: Co gone")).toBeTruthy();
-    expect(screen.getAllByText("not read")).toHaveLength(2);
+    expect(screen.getAllByText("Not read")).toHaveLength(2);
     await waitFor(() => expect(sent(w, "POST", `${P}/runs`)).toEqual([{ scope: "all", company_ids: ["c1"], addon_id: null }]));
   });
 

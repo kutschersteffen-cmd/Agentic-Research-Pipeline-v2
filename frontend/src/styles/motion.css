@@ -1,0 +1,14 @@
+/* Movement. Transitions, so that a second click turns them round where they stand. */
+.theme-switching, .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .modal-back, .modal-panel { transition: opacity 180ms var(--ease-out); }
+  @media (min-width: 760px) {
+    :root:root .ui-pop { animation: none; transform-origin: var(--transform-origin); transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
+    :root:root .ui-pop[data-starting-style] { opacity: 0; transform: scale(0.96); }
+    :root:root .ui-pop[data-ending-style] { transition: none; } /* gone at once, so that two menus never stand open together */
+    :root:root .ui-pop[data-instant] { transition: none; } /* opened or closed from the keyboard, or another menu takes its place */
+    /* From the right edge by size, not by place: moved to the right, it would widen the page while it moves. */
+    .ctx-panel > :not(.wb-pane-grip) { transform-origin: right center; transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+    @starting-style { .ctx-panel > :not(.wb-pane-grip) { opacity: 0; transform: scale(0.97); } }
+  }
+}

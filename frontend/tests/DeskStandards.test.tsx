@@ -60,7 +60,7 @@ it("lists both kinds and changes a voting guideline only in the Proxy Desk (AC-6
   expect((await screen.findByRole("link", { name: "Open in Proxy Desk" })).getAttribute("href")).toBe("#/proxybeacon/policy");
   expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
   expect(screen.getAllByText("Meeting attendance")).toHaveLength(2);
-  press(/^Engagement expectations, 1$/);
+  press(/^Engagement expectations 1$/);
   expect(screen.queryByRole("button", { name: "Directors attend" })).toBeNull();
   expect(screen.getByText("Not linked yet")).toBeTruthy();
   expect(await screen.findByRole("cell", { name: "Climate transition" })).toBeTruthy();

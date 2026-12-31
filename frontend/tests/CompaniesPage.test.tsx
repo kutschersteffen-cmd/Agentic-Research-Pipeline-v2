@@ -57,10 +57,10 @@ const rowsOf = () => within(screen.getByRole("table")).getAllByRole("row").slice
 void client;
 
 describe("the company list (AC-21..24)", () => {
-  it("AC-24: no coverage group: My coverage · 0, and All companies is selected", async () => {
+  it("AC-24: no coverage group: My coverage 0, and All companies is selected", async () => {
     renderPage();
-    expect(await screen.findByRole("radio", { name: "All companies · 250" })).toHaveProperty("checked", true);
-    expect(screen.getByRole("radio", { name: "My coverage · 0" })).toHaveProperty("checked", false);
+    expect(await screen.findByRole("radio", { name: "All companies 250" })).toHaveProperty("checked", true);
+    expect(screen.getByRole("radio", { name: "My coverage 0" })).toHaveProperty("checked", false);
     expect(rowsOf()).toHaveLength(100);
     expect(listCalls()[0].search.get("offset")).toBe("0");
     expect(listCalls()[0].search.get("limit")).toBe("100");
@@ -156,7 +156,7 @@ describe("the company list (AC-21..24)", () => {
   it("My coverage is loaded whole from the group's ledger heads, and search runs on it without a request", async () => {
     groups = [{ group_id: "g1", name: "My coverage", kind: "companies", members: ["c-1", "c-2"] }];
     renderPage();
-    expect(await screen.findByRole("radio", { name: "My coverage · 2" })).toHaveProperty("checked", true);
+    expect(await screen.findByRole("radio", { name: "My coverage 2" })).toHaveProperty("checked", true);
     await waitFor(() => expect(rowsOf()).toHaveLength(2));
     expect(listCalls()).toHaveLength(0);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search companies" }), { target: { value: "alp" } });
@@ -166,7 +166,7 @@ describe("the company list (AC-21..24)", () => {
 
   it("Held lists the issuers the portfolios hold", async () => {
     renderPage("/companies?scope=held");
-    expect(await screen.findByRole("radio", { name: "Held · 1" })).toHaveProperty("checked", true);
+    expect(await screen.findByRole("radio", { name: "Held 1" })).toHaveProperty("checked", true);
     expect(rowsOf()[0].textContent).toContain("Held One");
     expect(rowsOf()[0].querySelector("a")!.getAttribute("href")).toBe("#/companies/h-1");
   });
