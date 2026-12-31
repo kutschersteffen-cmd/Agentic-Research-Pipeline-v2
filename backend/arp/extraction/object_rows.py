@@ -198,8 +198,8 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
     if spec.data_type == FieldDataType.CURRENCY_AMOUNT and typed.canonical_value is not None and not _is_money(typed.canonical_unit):
         typed = replace(typed, canonical_value=None, canonical_unit=None, reasons=[*typed.reasons, ReasonCode.CHECK_FAILED],
                         notes=[*typed.notes, "No currency was read."])  # 52 without "USD m" would count as 52
-    if borrowed:
-        typed = replace(typed, notes=[*typed.notes, f"The page prints no currency; {borrowed[0]} stands at \"{borrowed[1]}\" elsewhere in the report."])
+    if borrowed:  # a person confirms it: another page says what this one leaves open
+        typed = replace(typed, reasons=list(dict.fromkeys([*typed.reasons, ReasonCode.CHECK_FAILED])), notes=[*typed.notes, f"The page prints no currency; {borrowed[0]} stands at \"{borrowed[1]}\" elsewhere in the report."])
     given = draft.answers.model_dump() if draft.answers else {}
     return Fact(
         field=spec, object_name=obj.name, slug=slug_of(obj.name, obj.same_as, ctx.known),

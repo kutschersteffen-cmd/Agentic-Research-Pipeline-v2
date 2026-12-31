@@ -48,6 +48,8 @@ _PRINTED = re.compile(r"\d[\d.,]*\d|\d")
 _SIGN = re.compile(r"((?:(?<![A-Za-z.])[A-Za-z.]{1,4})?[$€£¥₹])")
 _SIGN_BEFORE = re.compile(r"(?<![A-Za-z.])([A-Za-z.]{0,4}[$€£¥₹])\s*[(\-–−]?\s*$")
 _CODE = re.compile(r"\b[A-Z]{3}\b|\beuros?\b")
+_AMOUNT = re.compile(r"(?:\b[A-Z]{3}|[$€£¥₹])\s?\d[\d.,]*\s?[A-Za-z]{0,8}\b|\b\d[\d.,]*\s?(?:[A-Za-z]{1,8}\s)?(?:[A-Z]{3}\b|[€£¥₹])")  # "EUR 500m", "500 million EUR"
+_WORDS = re.compile(r"[^\W\d]{2,}")
 # "Total allocated proceeds (USDm)": a label of three words or more, as "net proceeds" also stands in sentences
 _LABEL_WITH_UNIT = re.compile(r"(?:(?P<label>[^\W\d]+(?:[ \t][^\W\d]+){2,})[ \t]*)?\((?:in )?(?P<unit>[^()\d]{1,16})\)")
 _AMOUNT_UNIT = re.compile(r"(?P<before>[A-Z]{3}|[A-Z]{0,2}[$€£¥₹])?\s*(?P<scale>[A-Za-z]+)?\s*(?P<after>[A-Z]{3}|[€£¥₹])?")
@@ -138,14 +140,19 @@ def printed_currency(
 
 def unit_of_same_label(report: str, page: str) -> tuple[str, str] | None:
     """(unit, label) for an amount whose page prints no unit: a label on that page stands elsewhere in the report with the unit
-    in brackets, "Total allocated proceeds (USDm)". Only when the report prints one such unit throughout and the page none."""
-    if _money_labels(page):
-        return None
+    in brackets, "Total allocated proceeds (USDm)". Only when the report prints one such unit throughout and the page names no
+    currency or scale of its own, beside whole amounts such as "EUR 500m"."""
     labels = _money_labels(report)
-    if len({"".join(unit.split()).casefold() for _, unit in labels}) != 1:
+    if len({"".join(unit.split()).casefold() for _, unit in labels}) != 1 or _names_a_unit(page):
         return None
     words = f" {_plain(page)} "
-    return next(((unit, label) for label, unit in labels if label and f" {_plain(label)} " in words), None)
+    return next(((unit, label) for label, unit in labels if label and re.search(rf" {re.escape(_plain(label))} (?![(\[])", words)), None)
+
+
+def _names_a_unit(page: str) -> bool:
+    rest = _AMOUNT.sub(" ", page)
+    return bool(_SIGN.search(rest) or _codes([re.compile(_ANY, re.IGNORECASE)], rest)
+                or any(lookup_scale(w) or _is_money(w) for w in _WORDS.findall(rest)))
 
 
 @lru_cache(maxsize=32)

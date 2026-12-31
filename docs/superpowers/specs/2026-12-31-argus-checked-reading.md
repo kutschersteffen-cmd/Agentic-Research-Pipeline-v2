@@ -206,7 +206,7 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-54 | as AC-52, the first answer lists an object | the reading ends | no further call for the list | unit |
 | AC-55 | as AC-52, `evidence_reading` `passages` | the reading runs | the list is not asked for again | unit |
 | AC-56 | the segment reader, with any reading | the answer format a model receives | every amount asks for its whole printed line as a required quote; an answer without one is still taken, unconfirmed | unit |
-| AC-57 | an amount of money a list reader read without a unit; its page prints none in brackets, and one of its labels of three words or more stands on another page with one, "Total allocated proceeds (USDm)" | the value is typed | it takes that unit, and its note names the unit and the label | unit |
+| AC-57 | an amount of money a list reader read without a unit; its page names no currency or scale but in whole amounts such as "EUR 500m", and one of its labels of three words or more stands on another page with one, "Total allocated proceeds (USDm)" | the value is typed | it takes that unit, its note names the unit and the label, and it waits for a person (`check_failed`) | unit |
 | AC-58 | as AC-57, but no such label, or the report prints two different units of money in brackets | the value is typed | no comparable amount, reason `check_failed`, as before | unit |
 | AC-59 | an amount read with its own currency | the value is typed | the currency of another page is not used | unit |
 
