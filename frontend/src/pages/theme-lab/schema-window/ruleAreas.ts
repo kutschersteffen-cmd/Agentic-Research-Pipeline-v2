@@ -53,10 +53,14 @@ export function ruleAreas(view: Draft, themeId: string): RuleAreas {
         groups.set(group, [...(groups.get(group) ?? []), r]);
       }
       return [...groups].flatMap(([group, members]) => {
-        const sentences = new Set(members.map((m) => plain(m.sentence)));
+        const versions = new Map<string, SchemaRule[]>();
+        for (const m of members) versions.set(plain(m.sentence), [...(versions.get(plain(m.sentence)) ?? []), m]);
         if (members.length === 1) return [one(members[0], members, group)];
-        if (sentences.size === 1) return [{ ...one(members[0], members, group), sentence: plain(members[0].sentence) }];
-        return members.map((m) => one(m, [m], group, differ(members.length)));
+        if (versions.size === 1) return [{ ...one(members[0], members, group), sentence: plain(members[0].sentence) }];
+        // Rules that read the same are one row; every other one stands by itself, with its activity.
+        return [...versions].flatMap(([sentence, same]) => same.length > 1
+          ? [{ ...one(same[0], same, group, `${same.length} of ${members.length} activities`), sentence }]
+          : [one(same[0], same, group, versions.size === members.length ? differ(members.length) : "differs from the others")]);
       });
     },
     limits: (show, fields) => {

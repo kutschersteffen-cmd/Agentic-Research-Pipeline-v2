@@ -334,6 +334,18 @@ describe("the view Rules with several activities", () => {
     expect(table.getAllByText(/2 activities differ/)).toHaveLength(2);
     expect(table.getByText("Each value").parentElement?.textContent).toContain("1"); // counted once
   });
+  it("puts activities that read the same in one row and the odd one beside it", async () => {
+    const three = ["a1", "a2", "a3"].map((id) => ({ activity_id: id, name: id, values: [] }));
+    const stored = { ...view().schema, fields: [["a1", 100], ["a2", 100], ["a3", 90]].map(([a, max]) => field(`t1_${a}_share`, `${a}: share`, { check_config: { max_value: max } })) };
+    answers[`GET ${DRAFT_URL}`] = () => view({ schema: stored, own: {}, groups: [{ ...view().groups[0], activities: three }] });
+    answers[LATEST] = () => stored;
+    const win = await rules();
+    const table = within(await win.findByRole("table", { name: "Rules" }));
+    expect(table.getByText("Share is at most 100 %")).toBeTruthy();
+    expect(table.getByText(/2 of 3 activities/)).toBeTruthy();
+    expect(table.getByText("a3: share is at most 90 %")).toBeTruthy();
+    expect(table.getByText(/differs from the others/)).toBeTruthy();
+  });
   it("changes the rule in all activities when All activities is shown, in one only when one is shown (AC-31, AC-32)", async () => {
     const stored = arrange([100, 100]);
     const win = await rules();
