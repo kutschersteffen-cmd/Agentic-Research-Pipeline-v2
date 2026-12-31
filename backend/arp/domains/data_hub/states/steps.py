@@ -13,6 +13,7 @@ from arp.core.errors import ClientInputError
 from arp.db.change_journal import InTheWay, undo
 from arp.db.session import transaction
 from arp.db.source_loads import LoadRecord, record_load
+from arp.domains.data_hub.checks.run import start_check
 from arp.domains.data_hub.states import views
 from arp.domains.data_hub.states.apply import ReleaseStore, write_state
 from arp.domains.data_hub.states.compare import figures_of, store_figures
@@ -165,6 +166,16 @@ def apply_release(dsn: str, state_id: str, today: date) -> None:
         fail_release(dsn, state_id, str(exc) if isinstance(exc, ClientInputError) else f"The data could not be written ({type(exc).__name__}). Nothing was changed.")
         if not isinstance(exc, ClientInputError):
             raise
+    else:
+        _check_the_new_data(dsn)
+
+
+def _check_the_new_data(dsn: str) -> None:
+    """The state is in use: ARP checks the rules again (spec data-checks). A check that cannot be queued does not undo a release."""
+    try:
+        start_check(dsn)
+    except Exception:  # noqa: BLE001
+        logger.exception("could not queue a data check after a release")
 
 
 def _put_in_use(session: Session, state: State) -> None:

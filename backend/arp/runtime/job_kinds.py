@@ -172,6 +172,7 @@ def register_job_kinds() -> None:
                           on_fail=lambda p, _e: desk_turn.fail_turn(p["turn_id"]), sweep=desk_turn.sweep))
     register_kind(JobKind(data_hub.RELEASE_JOB, job_handlers.data_state_release, timeout_s=DATA_STATE_TIMEOUT_S,
                           on_fail=job_handlers.data_state_release_gave_up, sweep=data_hub.fail_interrupted_releases))
+    register_kind(JobKind(data_hub.DATA_CHECK_JOB, job_handlers.data_check, timeout_s=data_hub.DATA_CHECK_TIMEOUT_S))
     register_kind(JobKind("agent_turn", job_handlers.agent_turn, timeout_s=AGENT_TURN_TIMEOUT_S,
                           on_fail=job_handlers.agent_turn_gave_up, sweep=job_handlers.sweep_agent_turns))
     register_kind(JobKind("run_review", job_handlers.run_review, timeout_s=REVIEW_TIMEOUT_S,

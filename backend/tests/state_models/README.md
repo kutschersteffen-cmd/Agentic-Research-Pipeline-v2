@@ -49,6 +49,7 @@ break: it is not a proof.
 | `test_research_folders.py` | a research folder and its watch: steps saved, approved and outdated, old versions, the agent started, stopped and late, figures from a person, reports read and decided on | RF1..RF5 |
 | `test_involvement.py` | the controversial activities of a company: collections that run, fail or are asked for twice, items added and rejected, fits corrected and corrections dropped, rules saved, verdicts confirmed | V1..V5 |
 | `test_calculations.py` | a project's stored calculations: inputs and a printed value stored and decided, versions released, the step run, queued twice or run by two workers at once; one company's cases saved and decided by two people who sign in | C1..C8 |
+| `test_data_checks.py` | a check of the ontology rules (Data Checks page): queued by a request, a release or the worker's clock, also two requests at once; runs, fails, times out or loses its worker | DC1, DC2 |
 
 ## Run
 

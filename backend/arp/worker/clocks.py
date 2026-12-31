@@ -15,7 +15,7 @@ from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, require_postgres
 from arp.db.trace_store import delete_expired_calls
-from arp.domains.data_hub.public import start_due_releases
+from arp.domains.data_hub.public import start_due_releases, start_nightly_data_check
 from arp.domains.rd_lab import public as rd_lab
 from arp.domains.stewardiq.tracker.control import run_check, set_up
 from arp.domains.stewardiq.tracker.store import TrackerStore
@@ -80,6 +80,11 @@ async def data_states(settings: Settings) -> None:
     await asyncio.to_thread(start_due_releases, require_postgres(settings), datetime.now(UTC).date())
 
 
+async def data_checks(settings: Settings) -> None:
+    """Starts a check of the ontology rules when none was started since the last 01:00 UTC (spec data-checks)."""
+    await asyncio.to_thread(start_nightly_data_check, require_postgres(settings), datetime.now(UTC))
+
+
 async def research_watch(settings: Settings) -> None:
     """Looks for new SEC reports of the companies whose research is watched (spec thesis-watch). It calls no model: a
     person starts the reading."""
@@ -95,6 +100,7 @@ CLOCKS = (
     Clock("VDS autoload", DAY, vds_autoload),
     Clock("tracker control", HOUR, tracker_control),
     Clock("data states", 5 * MINUTE, data_states),
+    Clock("data checks", 15 * MINUTE, data_checks),
     Clock("research watch", DAY, research_watch),
 )
 

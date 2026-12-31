@@ -7027,6 +7027,37 @@
     "title": "MergePreview",
     "type": "object"
    },
+   "AcceptIn": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "reason"
+    ],
+    "title": "AcceptIn",
+    "type": "object"
+   },
+   "arp__api__routers__data_hub_checks__ReopenIn": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "ReopenIn",
+    "type": "object"
+   },
    "CompanyChanges": {
     "properties": {
      "changes": {
@@ -43673,6 +43704,221 @@
     "title": "Tally",
     "type": "object"
    },
+   "Checking": {
+    "properties": {
+     "rule": {
+      "title": "Rule",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rule"
+    ],
+    "title": "Checking",
+    "type": "object"
+   },
+   "ChecksState": {
+    "properties": {
+     "checking": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Checking"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "errors": {
+      "title": "Errors",
+      "type": "integer"
+     },
+     "failed": {
+      "title": "Failed",
+      "type": "boolean"
+     },
+     "last": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Last"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "model": {
+      "$ref": "#/components/schemas/ModelSize"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/RuleEntry"
+      },
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "checking",
+     "failed",
+     "last",
+     "errors",
+     "rules",
+     "model"
+    ],
+    "title": "ChecksState",
+    "type": "object"
+   },
+   "Last": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "took_s": {
+      "title": "Took S",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "at",
+     "took_s"
+    ],
+    "title": "Last",
+    "type": "object"
+   },
+   "ModelSize": {
+    "properties": {
+     "kinds": {
+      "title": "Kinds",
+      "type": "integer"
+     },
+     "relations": {
+      "title": "Relations",
+      "type": "integer"
+     },
+     "rules": {
+      "title": "Rules",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kinds",
+     "relations",
+     "rules"
+    ],
+    "title": "ModelSize",
+    "type": "object"
+   },
+   "RuleEntry": {
+    "description": "`of` rows were looked at and `count` of them break the rule; `before` is `count` in the result before the last one.",
+    "properties": {
+     "before": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before"
+     },
+     "count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Count"
+     },
+     "counted": {
+      "title": "Counted",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "level": {
+      "enum": [
+       "error",
+       "gap"
+      ],
+      "title": "Level",
+      "type": "string"
+     },
+     "of": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Of"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "counted",
+     "why",
+     "level",
+     "of",
+     "count",
+     "before"
+    ],
+    "title": "RuleEntry",
+    "type": "object"
+   },
+   "RulePage": {
+    "properties": {
+     "accepted": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Accepted",
+      "type": "array"
+     },
+     "hits": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Hits",
+      "type": "array"
+     },
+     "rule": {
+      "$ref": "#/components/schemas/RuleEntry"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rule",
+     "total",
+     "hits",
+     "accepted"
+    ],
+    "title": "RulePage",
+    "type": "object"
+   },
    "CompanyGraph": {
     "properties": {
      "company_id": {
@@ -45296,6 +45542,19 @@
      "value"
     ],
     "title": "NewIdentifier",
+    "type": "object"
+   },
+   "NewSector": {
+    "properties": {
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sector"
+    ],
+    "title": "NewSector",
     "type": "object"
    },
    "MatchSuggestion": {
@@ -107362,6 +107621,229 @@
     ]
    }
   },
+  "/api/data-hub/checks": {
+   "get": {
+    "operationId": "read_checks_api_data_hub_checks_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChecksState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Read Checks",
+    "tags": [
+     "data-hub"
+    ]
+   },
+   "post": {
+    "description": "Queues a check unless one is queued or running.",
+    "operationId": "start_check_api_data_hub_checks_post",
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChecksState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Start Check",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/checks/model/{file}": {
+   "get": {
+    "description": "`ontology.ttl`, `mapping.ttl` or `rules.ttl`, written from the code as `arp ontology export` writes them.",
+    "operationId": "download_model_api_data_hub_checks_model__file__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "file",
+      "required": true,
+      "schema": {
+       "title": "File",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Download Model",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/checks/{rule_id}": {
+   "get": {
+    "operationId": "read_rule_api_data_hub_checks__rule_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rule_id",
+      "required": true,
+      "schema": {
+       "title": "Rule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RulePage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Rule",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/checks/{rule_id}/accept": {
+   "post": {
+    "operationId": "accept_gap_api_data_hub_checks__rule_id__accept_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rule_id",
+      "required": true,
+      "schema": {
+       "title": "Rule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcceptIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Accept Gap Api Data Hub Checks  Rule Id  Accept Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Accept Gap",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/checks/{rule_id}/reopen": {
+   "post": {
+    "operationId": "reopen_gap_api_data_hub_checks__rule_id__reopen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rule_id",
+      "required": true,
+      "schema": {
+       "title": "Rule Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__routers__data_hub_checks__ReopenIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reopen Gap",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
   "/api/data-hub/companies/merge": {
    "post": {
     "description": "Moves everything of `drop` to `keep`. Can be undone.",
@@ -108937,6 +109419,60 @@
      }
     },
     "summary": "Correct Identifier",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}/sector": {
+   "post": {
+    "description": "The sector of the company, one of the 11 GICS sectors.",
+    "operationId": "set_sector_api_data_hub_master_companies__company_id__sector_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewSector"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Sector",
     "tags": [
      "data-hub"
     ]

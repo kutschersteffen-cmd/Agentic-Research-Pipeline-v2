@@ -143,6 +143,13 @@ def add_identifier(company_id: UUID, body: companies.NewIdentifier, user: Analys
         return DataChangeOut.of(companies.add_identifier(session, company_id, body, user))
 
 
+@router.post("/companies/{company_id}/sector", status_code=201)
+def set_sector(company_id: UUID, body: companies.NewSector, user: Analyst, dsn: Dsn) -> DataChangeOut:
+    """The sector of the company, one of the 11 GICS sectors."""
+    with transaction(dsn) as session:
+        return DataChangeOut.of(companies.set_sector(session, company_id, body.sector, user))
+
+
 @router.post("/companies/{company_id}/identifiers/{identifier_id}/correct", status_code=201)
 def correct_identifier(company_id: UUID, identifier_id: int, body: companies.IdentifierCorrection, user: Analyst, dsn: Dsn) -> DataChangeOut:
     """A typing error is replaced; a value that changed ends on its day and the new one starts there."""

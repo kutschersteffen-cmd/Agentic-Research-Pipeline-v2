@@ -54,11 +54,15 @@ def _node_kind(kind: EntityKind) -> KindStorage:
 # An activity of a taxonomy that has no theme graph is not in the BusinessActivity query: the activities live in the
 # taxonomy document, and the graph is where they have a key of their own.
 KINDS: dict[EntityKind, KindStorage] = {
-    E.COMPANY: _kind("id", "name, country, sector, official_id", f"""
-        select c.id, nullif(c.name, '') as name, nullif(c.country, '') as country, nullif(c.sector, '') as sector,
+    E.COMPANY: _kind("id", "name, country, sector, official_id, merged_into", f"""
+        select c.id, nullif(c.name, '') as name, nullif(c.country, '') as country,
+               case when lower(btrim(c.sector)) in ('unknown', 'unclassified') then null else nullif(c.sector, '') end as sector,
                (select i.value from company_identifiers i
                 where i.company_id = c.id and i.valid_to is null and i.scheme in ({_OFFICIAL_SCHEMES})
-                order by array_position(array[{_OFFICIAL_SCHEMES}], i.scheme::text), i.value limit 1) as official_id
+                order by array_position(array[{_OFFICIAL_SCHEMES}], i.scheme::text), i.value limit 1) as official_id,
+               (select m.company_id from company_identifiers m
+                where m.scheme = 'MERGED_INTO' and m.valid_to is null and m.value = upper(c.id::text)
+                  and m.company_id <> c.id limit 1) as merged_into
         from companies c"""),
     E.SECTOR: _kind("scheme, code", "", """
         select scheme, code from backbone_codes union select scheme, code from company_classifications"""),
@@ -67,10 +71,11 @@ KINDS: dict[EntityKind, KindStorage] = {
     E.PORTFOLIO: _kind("portfolio_id", "name", "select portfolio_id, nullif(name, '') as name from portfolios"),
     E.HOLDING: _kind("id", "portfolio_id, security_id, as_of_date", """
         select id, portfolio_id, security_id, as_of_date from holdings where kind = 'portfolio'"""),
-    E.FACT: _kind("id", "period_end, basis, status, valid_from, valid_to, unit, source_id, undecided", """
+    E.FACT: _kind("id", "period_end, basis, status, valid_from, valid_to, unit, source_id, undecided, decided", """
         select f.id, f.period_end, nullif(f.basis, '') as basis, f.status::text as status, f.valid_from, f.valid_to,
                nullif(f.canonical_unit, '') as unit, o.source_id,
-               case when f.field_id like 'theme:%' and f.value->>'verdict' = 'uncertain' then 'uncertain' end as undecided
+               case when f.field_id like 'theme:%' and f.value->>'verdict' = 'uncertain' then 'uncertain' end as undecided,
+               case when f.status in ('approved', 'edited') and f.decision_id is not null then 'decided' end as decided
         from company_facts f join field_observations o on o.id = f.observation_id"""),
     E.DOCUMENT: _kind("doc_id", "title, doc_type", """
         select doc_id, nullif(title, '') as title, nullif(doc_type, '') as doc_type from documents"""),

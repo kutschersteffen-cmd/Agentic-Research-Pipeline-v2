@@ -521,6 +521,10 @@ async def data_state_release(params: dict) -> None:
     await asyncio.to_thread(data_hub.apply_release, require_dsn(get_settings()), params["state_id"], datetime.now(UTC).date())
 
 
+async def data_check(params: dict) -> None:
+    await asyncio.to_thread(data_hub.run_data_check, require_dsn(get_settings()), params["_job_id"])
+
+
 def data_state_release_gave_up(params: dict, error: str) -> None:
     del error  # a timeout or a lost worker; the approver reads what it means for the data
     data_hub.fail_release(require_dsn(get_settings()), params["state_id"], data_hub.RELEASE_STOPPED)
