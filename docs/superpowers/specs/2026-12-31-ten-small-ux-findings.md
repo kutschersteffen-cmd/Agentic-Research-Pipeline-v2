@@ -1,6 +1,6 @@
 # Ten small findings of the screen review: true counts, one main button, targets that can be hit
 
-Status: Draft
+Status: Approved (2026-12-31)
 Slug: `ten-small-ux-findings`
 Risk: `risk:normal`. No table, column or Alembic revision, no new dependency, no model call.
 Size: `M`, four slices, one PR each. Each PR says `Spec: ten-small-ux-findings` and has a line `Rows:` with its ids from "Slices".
