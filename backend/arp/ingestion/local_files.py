@@ -21,7 +21,7 @@ from typing import Literal
 
 import arp.compute_client as compute_client
 from arp.config import Settings, get_settings
-from arp.core.pdf_text import PAGE_TEXT_VERSION, page_text, pymupdf_page_text
+from arp.core.pdf_text import CODED_DIGIT, DIGIT_OF_CODE, PAGE_TEXT_VERSION, digits_are_coded, page_text, pymupdf_page_text
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.core.zip_guard import check_zip
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
@@ -717,6 +717,30 @@ def _extract_xlsx_text(path: Path) -> str:
     return "\n\n".join(sections)
 
 
+def _with_coded_digits(path: Path, text: str, page_breaks: list[int], spans: list[TableSpan]) -> tuple[str, list[int], list[TableSpan]]:
+    """The reading with the digits that a font files under private codes; every place in the text stays the same. Only when each page
+    with such codes holds digits there, no pictures."""
+    if not CODED_DIGIT.search(text) or not _pymupdf_importable():
+        return text, page_breaks, spans
+    import pymupdf
+
+    with pymupdf.open(str(path)) as pdf:
+        coded = [digits_are_coded(page) for page in pdf if CODED_DIGIT.search(page.get_text())]
+    if not coded or not all(coded):
+        return text, page_breaks, spans
+    read = [TableSpan.model_validate(_translated(span.model_dump())) for span in spans]
+    return text.translate(DIGIT_OF_CODE), page_breaks, read
+
+
+def _translated(value):
+    """The same value with every text in it read as in `_with_coded_digits`."""
+    if isinstance(value, str):
+        return value.translate(DIGIT_OF_CODE)
+    if isinstance(value, dict):
+        return {k: _translated(v) for k, v in value.items()}
+    return [_translated(v) for v in value] if isinstance(value, list) else value
+
+
 def parse_file_to_text_with_pages(path: Path, settings: Settings | None = None) -> tuple[str, list[int], list[TableSpan]]:
     """Like parse_file_to_text, but also returns PDF page-start char
     offsets (empty for every other format) -- the raw material for
@@ -724,7 +748,7 @@ def parse_file_to_text_with_pages(path: Path, settings: Settings | None = None) 
     and the Docling table spans (PDF and DOCX only). `settings`: the run's, for its PDF reader (None: the app's)."""
     suffix = path.suffix.lower()
     if suffix in _PDF_SUFFIXES:
-        return _extract_pdf_text(path) if settings is None else _extract_pdf_text(path, settings)
+        return _with_coded_digits(path, *(_extract_pdf_text(path) if settings is None else _extract_pdf_text(path, settings)))
     if suffix in _HTML_SUFFIXES:
         text = _extract_html_text(path)
         return text, [], extract_markdown_table_spans(text)

@@ -8,6 +8,7 @@ plain text of a page reads it through here.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -106,6 +107,20 @@ def pymupdf_blocks(page: pymupdf.Page) -> list[str]:
             parts.append("\n")
         blocks.append("".join(parts))
     return blocks
+
+
+CODED_DIGIT = re.compile("[\uf030-\uf039]")
+DIGIT_OF_CODE = {0xF030 + n: str(n) for n in range(10)}
+_PICTURE_FONT = re.compile("dings|symbol|icon|awesome|bullet", re.I)  # there the same codes are little pictures
+
+
+def digits_are_coded(page: pymupdf.Page) -> bool:
+    """Whether the page holds digits that its font files under private codes: the page shows "9.364", its text says "9." and three
+    unreadable signs. `text.translate(DIGIT_OF_CODE)` reads them, at the same length."""
+    if not CODED_DIGIT.search(page.get_text()):
+        return False
+    spans = [s for b in page.get_text("dict")["blocks"] for line in b.get("lines", []) for s in line["spans"] if CODED_DIGIT.search(s["text"])]
+    return not any(_PICTURE_FONT.search(s["font"]) for s in spans)
 
 
 def _with_restated_font(operations: list) -> Iterator[tuple]:

@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pymupdf
 import pytest
 
-from arp.extraction.printed_numbers import read_number, read_printed_numbers, read_year
+from arp.extraction.printed_numbers import _BETWEEN_WORDS, read_number, read_printed_numbers, read_year
 
 
 def pdf(path, *cells) -> str:
@@ -89,6 +89,11 @@ def test_a_space_between_thousands_makes_one_number(tmp_path):
                    (50, 115, "Chiffre d'affaires"), (300, 115, "71 234"), (380, 115, "69 012,5"),
                    (50, 130, "Résultat net"), (300, 130, "(1 234 567)"), (380, 130, "890"))
     assert found == {"71 234": (71234, 2025), "69 012,5": (69012.5, 2024), "(1 234 567)": (1234567, 2025), "890": (890, 2024)}
+
+
+def test_a_narrow_space_or_a_bullet_does_not_hide_a_number():  # PDFs join them to one word
+    assert [_BETWEEN_WORDS.split(w) for w in ("€1,631\u202fmillion", "12\u00a0%", "71\u202f944", "\uf0b7€5,750m")] == [
+        ["€1,631", "million"], ["12\u00a0%"], ["71\u202f944"], ["", "€5,750m"]]
 
 
 def test_the_number_of_a_scope_is_not_joined_with_the_value(tmp_path):
