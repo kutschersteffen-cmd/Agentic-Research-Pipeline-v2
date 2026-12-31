@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
 from arp.db.fields import SchemaRegistry
+from tests.schema_filled import filled
 from tests.test_rule_formulas import AT_MOST_THREE, BROKEN, KEPT, NAME, _schema
 
 URL = "/api/extraction/rules/formula/check"
@@ -76,6 +77,9 @@ def test_a_release_without_fitting_examples_is_refused(client):  # AC-28, AC-30
     assert (r.status_code, r.json()["detail"]) == (422, f"{NAME} needs one example that is kept and one that is broken.")
     assert not registry.get(saved.schema_id, saved.version).release_flag
     registry.save_draft(registry.get(saved.schema_id), _draft(_schema(examples=[KEPT, BROKEN])))
+    r = client.post(url)
+    assert r.status_code == 422 and r.json()["detail"].startswith("“Green capex” is not filled yet: Whose value, ")  # the examples come first, then the template
+    registry.save_draft(registry.get(saved.schema_id), _draft(filled(_schema(examples=[KEPT, BROKEN]))))
     assert client.post(url).status_code == 200
 
 

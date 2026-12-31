@@ -15,6 +15,7 @@ from arp.db.runs import RunStore
 from arp.extraction.pipeline import UnreleasedFieldError, create_extraction_run
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, FieldStatus
+from tests.schema_filled import filled
 
 ACME = CompanyRef(company_id="c1", name="Acme")
 
@@ -114,7 +115,7 @@ def test_start_unreleased_custom_run_is_400(settings, monkeypatch, pg):
 def test_release_route_requires_approver(pg, settings, monkeypatch):
     store = RunStore(pg, settings.runs_dir)
     reg = SchemaRegistry(pg)
-    s = reg.save(_schema())
+    s = reg.save(filled(_schema()))
     url = f"/api/extraction/schemas/{s.schema_id}/versions/1/release"
     assert _client(settings, store, "analyst", monkeypatch).post(url).status_code == 403
     ok = _client(settings, store, "approver", monkeypatch).post(url, json={"released_by": "mallory"})

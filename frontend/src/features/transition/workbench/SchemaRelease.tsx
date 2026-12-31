@@ -113,14 +113,14 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
     ["Used by", read(runs, () => usedText(runs.data ?? []))],
   ];
   if (schema.release_flag) return <p>v{version} is released. <button type="button" className="link-button" onClick={() => go("")}>Back to the schema</button></p>;
-  const warn = answers.isSuccess && !waiting.rules.length ? warning(test) : null;
+  const warn = answers.isSuccess && !waiting.rules.length && !incomplete.length ? warning(test) : null;
   return (
     <WideSplit label="Release" next="Argus View offers the schema for new runs. Older versions stay available.">
       <h2>Release {schema.name} v{version}?</h2>
       <p className="swb-line">After the release, Argus runs can use this version. A released version never changes.</p>
       {incomplete.length > 0 && (
         <>
-          <p className="swb-line" data-tone="ready">{countOf(incomplete.length, "field")} {incomplete.length === 1 ? "misses" : "miss"} something the template asks for.</p>
+          <p className="swb-line" data-tone="ready">{countOf(incomplete.length, "field")} {incomplete.length === 1 ? "misses" : "miss"} something the template asks for. Fill it in before the release.</p>
           <div className="wb-scroll swb-fields swb-gaps">
             <table className="plain-table" aria-label="What is missing">
               <thead><tr><th scope="col">Field</th><th scope="col">Missing</th><th scope="col"><span className="visually-hidden">Action</span></th></tr></thead>
@@ -146,7 +146,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
       {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="toolbar">
-        {me?.role === "approver" && <HoldButton disabled={busy || waiting.reading || waiting.rules.length > 0} aria-busy={busy} onHold={() => void submit()}>Release</HoldButton>}
+        {me?.role === "approver" && <HoldButton disabled={busy || waiting.reading || waiting.rules.length > 0 || incomplete.length > 0} aria-busy={busy} onHold={() => void submit()}>Release</HoldButton>}
         <button type="button" className="secondary" disabled={busy} onClick={() => back()}><Icon name="Back" />Back to the draft</button>
       </div>
     </WideSplit>

@@ -100,6 +100,7 @@ def test_a_new_field_has_the_type_and_unit_asked_for(p, kind, unit, expect):
     ref = r.json()["schema_ref"]
     field = next(f for f in SchemaRegistry(p.settings.postgres_dsn).get(ref["schema_id"], ref["version"]).fields if f.field_id == r.json()["field_id"])
     assert field.unit == expect
+    assert (field.whose, field.value_kind, field.seed_keywords) == ("company", None if kind == "text" else "actual", ["Another"])  # schema-template AC-44
 
 
 def test_a_name_the_schema_has_is_refused_and_the_version_stays(p):

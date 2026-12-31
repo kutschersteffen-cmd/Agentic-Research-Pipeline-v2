@@ -284,7 +284,7 @@ def release_schema(
     principal: Principal = Depends(require_role("approver")),
 ) -> DataPointSchema:
     try:
-        return registry.release(schema_id, version, released_by=principal.user_id, expected=body and body.expected)
+        return registry.release(schema_id, version, released_by=principal.user_id, expected=body and body.expected, filled=True)
     except KeyError:
         raise HTTPException(404, "Schema not found") from None
     except SchemaVersionConflict as exc:

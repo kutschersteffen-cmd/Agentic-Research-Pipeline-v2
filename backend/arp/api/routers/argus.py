@@ -72,6 +72,7 @@ from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.discovery import RegisterNote
+from arp.schemas.schema_template import NUMERIC
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.xbrl_store import XbrlStore
@@ -367,6 +368,7 @@ def flow_from_desk(
     def schema(keep_ids: bool) -> DataPointSchema:
         return DataPointSchema(name=title, fields=[
             FieldDefinition(**({"field_id": f.field_id} if keep_ids else {}), name=f.name, description=f.description, data_type=f.type, unit=f.unit,
+                            whose="company", value_kind="actual" if f.type in NUMERIC else None, seed_keywords=[f.name],
                             extraction_instructions=f.description or f"Find {f.name} in the report.")
             for f in req.fields])
 

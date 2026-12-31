@@ -282,7 +282,7 @@ def test_switching_a_value_off_never_changes_the_search_words(lab):  # AC-25, AC
 def test_the_next_version_of_a_theme_starts_from_the_choice_of_the_version_before(lab):  # AC-44
     view = put(lab, read(lab), all={"backlog": False})
     view = put(lab, view, activity=lab.m.activity_id, values={"backlog": True})
-    own = FieldDefinition(field_id="own_x", name="Own value", data_type="string", description="D.", extraction_instructions="Find it.", seed_keywords=["x"])
+    own = FieldDefinition(field_id="own_x", name="Own value", data_type="string", description="D.", extraction_instructions="Find it.", seed_keywords=["x", "y", "z"], whose="company")
     sid = view["schema"]["schema_id"]
     lab.http.put(f"/api/extraction/schemas/{sid}/draft", json={"base": view["schema"], "schema": {**view["schema"], "fields": [*view["schema"]["fields"], own.model_dump(mode="json")]}})
     approve(lab, read(lab))

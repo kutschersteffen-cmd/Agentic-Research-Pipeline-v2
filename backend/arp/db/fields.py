@@ -21,6 +21,7 @@ from arp.db.schema_versions import FIELD_LIFECYCLE, version_rows, with_field_ver
 from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldQuality, FieldStatus
+from arp.schemas.schema_template import template_problem
 
 _REGISTRY_LOCK = 7243001  # pg_advisory_xact_lock key serialising schema saves/releases
 
@@ -400,14 +401,18 @@ class SchemaRegistry:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
             return _content(DataPointSchema.model_validate(self._row(s, read.schema_id, read.version).body)) != _content(read)
 
-    def release(self, schema_id: str, version: int, released_by: str | None = None, *, expected: DataPointSchema | None = None) -> DataPointSchema:
-        """Releases the version; with `expected`, the content the person saw, only when that is what is stored."""
+    def release(self, schema_id: str, version: int, released_by: str | None = None, *, expected: DataPointSchema | None = None,
+                filled: bool = False) -> DataPointSchema:
+        """Releases the version; with `expected`, the content the person saw, only when that is what is stored; with `filled`, only when no
+        field misses an entry of the schema template."""
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
             schema = DataPointSchema.model_validate(self._row(s, schema_id, version).body)
             if expected is not None and _content(expected) != _content(schema):
                 raise SchemaVersionConflict(f"{schema.name} was changed since you opened it. Reload before releasing.")
             if problem := schema.release_problem():
+                raise ReleaseRefused(problem)
+            if filled and (problem := template_problem(schema)):
                 raise ReleaseRefused(problem)
             today = date.today()
             since = {key: row.effective_from for key, row in _released_rows(s, schema).items()}  # another schema released the field first

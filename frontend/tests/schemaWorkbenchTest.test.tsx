@@ -1,4 +1,5 @@
 // The test and the release of a schema in the Schema Workbench (spec schema-workbench-a, slice 4).
+import { FILLED } from "./filledField";
 import { holdOn } from "./hold";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -253,6 +254,17 @@ describe("Schema Workbench: test", () => {
 });
 
 describe("Schema Workbench: release", () => {
+  beforeEach(() => { stored = { ...stored, fields: stored.fields.map((f) => ({ ...f, ...FILLED, check_config: { ...f.check_config!, max_value: 1e12 } })) }; });
+
+  it("cannot release while an entry of the template is missing", async () => { // spec schema-template AC-39
+    role = "approver";
+    stored = { ...stored, fields: stored.fields.map((f) => (f.field_id === "b" ? { ...f, whose: null } : f)) };
+    await open("/release", "1 field misses something the template asks for. Fill it in before the release.");
+    expect(table("What is missing").map((r) => r.slice(0, 2))).toEqual([["Green capex", "Whose value"]]);
+    expect(button(/^Hold to release$/)!.disabled).toBe(true);
+    expect(screen.queryByText(/You can still release/)).toBeNull();
+  });
+
   it("releases what the page shows", async () => { // AC-77
     role = "approver";
     answers = done();
@@ -261,7 +273,7 @@ describe("Schema Workbench: release", () => {
     const shown = stored;
     await open("/release", "1 of 1 match");
     expect(table("Before the release")).toEqual([
-      ["Fields", "2"], ["Filled as the template asks", "0 of 2"], ["Rules", "1, 1 broken in the last test"], ["Last test", "5 of 6 answers found"], ["Not found in any report", "None"], ["Reference cases", "1 of 1 match"], ["Used by", "1 run"],
+      ["Fields", "2"], ["Filled as the template asks", "All 2"], ["Rules", "3, 1 broken in the last test"], ["Last test", "5 of 6 answers found"], ["Not found in any report", "None"], ["Reference cases", "1 of 1 match"], ["Used by", "1 run"],
     ]);
     expect(screen.getByText("1 answer was not found in the test. You can still release.")).toBeTruthy();
     await holdOn("Release");
@@ -275,7 +287,7 @@ describe("Schema Workbench: release", () => {
     role = "approver";
     released = { status: 409, detail: "Capex plan was changed since you opened it. Reload before releasing." };
     await open("/release", "No test for this version. You can still release.");
-    expect(table("Before the release").slice(2)).toEqual([["Rules", "1"], ["Last test", "No test yet"], ["Not found in any report", "—"], ["Used by", "No run yet"]]);
+    expect(table("Before the release").slice(2)).toEqual([["Rules", "3"], ["Last test", "No test yet"], ["Not found in any report", "—"], ["Used by", "No run yet"]]);
     await holdOn("Release");
     await screen.findByText(released.detail);
     expect(button(/^Hold to release$/)!.disabled).toBe(false);

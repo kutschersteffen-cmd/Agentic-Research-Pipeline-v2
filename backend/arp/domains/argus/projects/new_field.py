@@ -15,6 +15,7 @@ from arp.domains.argus.projects.schema_copy import field_prefix
 from arp.domains.argus.projects.store import Conflict, Invalid
 from arp.schemas.common import new_id
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, SchemaRef
+from arp.schemas.schema_template import NUMERIC
 
 _KINDS = {"number": FieldDataType.NUMBER, "amount": FieldDataType.CURRENCY_AMOUNT, "percentage": FieldDataType.PERCENTAGE, "text": FieldDataType.STRING}
 
@@ -39,6 +40,7 @@ def _definition(project: Project, body: NewSchemaField) -> FieldDefinition:
     unit = body.unit or ("%" if body.data_type == "percentage" else None)
     return FieldDefinition(
         field_id=prefix + new_id("fld"), name=body.name, description=body.description, data_type=_KINDS[body.data_type], unit=unit, required=False,
+        whose="company", value_kind="actual" if _KINDS[body.data_type] in NUMERIC else None, seed_keywords=[body.name],
         extraction_instructions=f"Read {body.name} where the report prints it. Never calculate it from other values; leave it empty when it is not printed.")
 
 
