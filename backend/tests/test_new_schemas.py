@@ -10,6 +10,7 @@ from arp.domains.argus.involvement import schema as involvement_schema
 from arp.domains.argus.involvement.rules import standard_rules
 from arp.domains.stewardiq import vote_analysis
 from arp.domains.stewardiq.vote_dossier_schema import ANSWERS, build_ballot_schema
+from arp.domains.transition.barrier.register_mirror import mirror_from_data_dir
 from arp.platform.llm.base import LLMUsage
 from arp.research.company_links import LINK_TYPES
 from arp.research.reading_schemas import build_company_link_schema, build_company_reading_schema
@@ -23,6 +24,12 @@ def test_every_new_schema_has_no_open_template_entry():  # AC-19
         schema = build()
         assert [f.field_id for f in schema.fields if open_entries(f)] == [], schema.schema_id
         assert schema.description.endswith("Template keys drafted by ARP, not yet checked by a person.")  # AC-27
+
+
+def test_the_rule_book_mirror_has_no_open_template_entry():  # AC-19: the fifth of B
+    schema = mirror_from_data_dir(None)
+    assert len(schema.fields) == 96 and [f.field_id for f in schema.fields if open_entries(f)] == []
+    assert schema.description.startswith("Read-only mirror of rule_book.json v")  # AC-27: not the drafted-by-ARP line
 
 
 def test_the_involvement_schema_has_a_choice_and_a_share_for_each_activity():  # AC-20
@@ -48,6 +55,8 @@ def test_the_ballot_schema_has_one_field_per_question():  # AC-22
     questions = [q for kind in QUESTIONS.values() for q in kind]
     assert [f.field_id for f in schema.fields] == [q["id"] for q in questions]
     assert len(schema.fields) == 40 and all(f.description == q["question"] and len(f.seed_keywords) >= 3 for f, q in zip(schema.fields, questions, strict=True))
+    for f, q in zip(schema.fields, questions, strict=True):  # the words of the id, the name of the kind and "proxy statement"
+        assert q["id"].replace("_", " ") in f.seed_keywords and "proxy statement" in f.seed_keywords
 
 
 def test_the_choices_of_the_readers_without_a_number_equal_the_schema():  # AC-23, AC-24, AC-50
@@ -61,10 +70,13 @@ def test_the_choices_of_the_readers_without_a_number_equal_the_schema():  # AC-2
 
 def test_the_company_reading_schema_has_thirteen_fields_in_groups():  # AC-25
     schema = build_company_reading_schema()
-    assert len(schema.fields) == 13 and all(f.group for f in schema.fields)
+    assert [f.field_id for f in schema.fields] == [
+        "cr_share_low_pct", "cr_share_high_pct", "cr_fossil_power_pct", "cr_calculation", "cr_business_name", "cr_business_revenue", "cr_business_match",
+        "cr_risk_title", "cr_risk", "cr_risk_management", "cr_opportunity_title", "cr_opportunity", "cr_opportunity_management"]
+    assert all(f.group for f in schema.fields)
     low = next(f for f in schema.fields if f.field_id == "cr_share_low_pct")
     assert (low.whose, low.value_kind, low.check_config.min_value, low.check_config.max_value, low.check_config.le_of) == ("part", "actual", 0.0, 100.0, ["cr_share_high_pct"])
-    assert "total revenue" in low.measured_against
+    assert low.measured_against == "total revenue"
     assert next(f for f in schema.fields if f.field_id == "cr_business_match").allowed_values == ["fully", "partly", "no"]
 
 

@@ -21,9 +21,10 @@ _NOT_FORECAST = "A target, a forecast, a plan or a share of another year."
 
 def _share(field_id: str, name: str, description: str, instructions: str, seed: list[str], le_of: list[str] | None = None) -> FieldDefinition:
     return FieldDefinition(
-        field_id=field_id, name=name, data_type=FieldDataType.PERCENTAGE, description=description, extraction_instructions=instructions,
+        field_id=field_id, name=name, data_type=FieldDataType.PERCENTAGE, description=description,
+        extraction_instructions=f"{instructions} Of the latest full year in the report, no outlook.",
         seed_keywords=seed, whose="part", part=_THEME, part_words=["segment", "business", "division", "product line"], value_kind="actual",
-        measured_against="the company's total revenue of the latest full year", does_not_count=_NOT_FORECAST,
+        measured_against="total revenue", does_not_count=_NOT_FORECAST,
         check_config=CheckConfig(min_value=0.0, max_value=100.0, le_of=le_of or []), group="Share of revenue")
 
 
@@ -63,7 +64,7 @@ def build_company_reading_schema() -> DataPointSchema:
         fields += [
             _text(f"cr_{kind}_title", f"{kind.capitalize()}: title", f"A {kind} of {_THEME}, in at most 12 words.",
                   f"At most 12 words; at most 3 {plural.lower()}; it concerns the matching business, not the company in general.", [kind, f"{kind}s", "outlook"], plural),
-            _text(f"cr_{kind}_text", f"{kind.capitalize()}: what the report says", f"What the report says about the {kind}, one or two sentences.",
+            _text(f"cr_{kind}", f"{kind.capitalize()}: what the report says", f"What the report says about the {kind}, one or two sentences.",
                   "One or two sentences, stated in the passages; copy the quote word for word.", [kind, "uncertainties", "factors"], plural),
             _text(f"cr_{kind}_management", f"{kind.capitalize()}: what the company does", f"What the company says it does about the {kind}.",
                   "What the company says it does about it; null when the passages are silent.", ["management", "mitigation", "measures"], plural)]
