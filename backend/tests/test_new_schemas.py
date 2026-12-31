@@ -167,3 +167,45 @@ def test_the_seeded_capex_schema_has_no_open_template_entry_and_a_new_version():
     assert [f.field_id for f in schema.fields] == [f[0] for f in CAPEX_FIELDS]
     assert [f.field_id for f in schema.fields if open_entries(f)] == []
     assert {f.version for f in schema.fields} == {2}  # the migration seeded v1, and a released field may not change under its number
+
+
+class _BenchmarkLLM:
+    """A stand-in model that answers the benchmark question with one number and the quote that carries it."""
+
+    def __init__(self, *answers: float):
+        self.answers, self.prompts = list(answers), []
+
+    async def complete_structured(self, *, system, prompt, output_model):
+        from arp.domains.transition.research import TransitionResearchDraft
+
+        self.prompts.append(prompt)
+        return TransitionResearchDraft(values={"low_carbon_capex_pct": self.answers.pop(0)}, quotes={"low_carbon_capex_pct": "capex share 120"}), None
+
+
+def _draft_benchmark(llm, schema):
+    from arp.domains.transition.research import draft
+
+    target = {"sector": "steel"}
+    return asyncio.run(draft("benchmark", target, [("S1", "The capex share 120 of the sector.")], schema=schema, llm=llm, fuzzy_threshold=0.8))
+
+
+def test_a_research_value_over_its_limit_is_asked_again_and_then_left_out():  # AC-53
+    from arp.domains.transition.research_schema import build_transition_research_schema
+
+    llm = _BenchmarkLLM(120, 120)
+    result = _draft_benchmark(llm, build_transition_research_schema())
+    assert len(llm.prompts) == 2 and "Your last answer broke these rules" in llm.prompts[1]
+    assert result["value"] == {} and result["ungrounded"] == ["low_carbon_capex_pct"]
+    assert [(x["field_id"], x["rule"], x["level"]) for x in result["findings"]] == [("tr_benchmark_low_carbon_capex_pct", "range", 1)]
+
+
+def test_a_research_value_within_a_wider_limit_is_asked_once():  # AC-55
+    from arp.domains.transition.research_schema import build_transition_research_schema
+
+    schema = build_transition_research_schema()
+    for f in schema.fields:
+        if f.field_id == "tr_benchmark_low_carbon_capex_pct":
+            f.check_config.max_value = 200.0
+    llm = _BenchmarkLLM(120)
+    result = _draft_benchmark(llm, schema)
+    assert len(llm.prompts) == 1 and result["findings"] == [] and result["value"] == {"low_carbon_capex_pct": 120}

@@ -21,7 +21,7 @@ from arp.config import Settings, get_settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import ResearchSessionModel
 from arp.db.session import require_dsn
-from arp.domains.argus.public import question_lines
+from arp.domains.argus.public import Row, question_lines, read_checked
 from arp.domains.transition.barrier.dataset import load_criteria
 from arp.domains.transition.barrier.facts import pdf_pages
 from arp.domains.transition.overlays import (
@@ -37,7 +37,8 @@ from arp.domains.transition.projects import get_project
 from arp.domains.transition.store import Invalid, NotFound, Unsupported, now, tx
 from arp.grounding import is_grounded
 from arp.platform.hooks import get_schema
-from arp.schemas.datapoints import DataPointSchema
+from arp.schemas.datapoints import DataPointSchema, FieldDataType
+from arp.schemas.schema_template import NUMERIC
 from arp.schemas.transition_barrier import Region
 from arp.transition_data.benchmarks import load_benchmarks
 from arp.transition_data.indicators import load_indicators
@@ -143,22 +144,34 @@ def _kept(kind: Kind, key: str, value: Any) -> tuple[bool, Any]:
 
 async def draft(kind: Kind, target: dict, sources: list[tuple[str, str]], *, schema: DataPointSchema, llm, fuzzy_threshold: float,
                 ground_texts: list[str] | None = None) -> dict:
-    """One model call; `{"value", "ungrounded", "quotes"}` with only the fields whose quote is found in one of
-    `ground_texts` (default: the sources shown). A field of the wrong type counts as ungrounded too."""
+    """The model is asked once, and once more with the sentences of the broken rules of the schema; `{"value", "ungrounded", "quotes",
+    "findings"}` with only the fields whose quote is found in one of `ground_texts` (default: the sources shown) and whose rules hold.
+    A field of the wrong type counts as ungrounded too."""
     texts = ground_texts if ground_texts is not None else [t for _, t in sources]
-    out, _ = await llm.complete_structured(system=SYSTEM, prompt=_prompt(kind, target, sources, schema),
-                                           output_model=TransitionResearchDraft)
+    prompt = _prompt(kind, target, sources, schema)
+    answer: dict[str, TransitionResearchDraft] = {}
+    checked_ids = {f.field_id for f in schema.fields if f.data_type in (*NUMERIC, FieldDataType.ENUM)}
+
+    async def ask(broken: list[str]) -> list[Row]:
+        again = "\n\nYour last answer broke these rules; answer again and keep them:\n" + "\n".join(f"- {b}" for b in broken) if broken else ""
+        answer["last"], _ = await llm.complete_structured(system=SYSTEM, prompt=prompt + again, output_model=TransitionResearchDraft)
+        values = {f"tr_{kind}_{key}": value for key, value in answer["last"].values.items()}
+        return [Row(kind, {fid: v for fid, v in values.items() if fid in checked_ids})]  # the lists and texts have no rule to keep
+
+    checked = await read_checked(schema, ask)
+    out, broken = answer["last"], {field_id for _, field_id in checked.review}
     value, quotes, ungrounded = {}, {}, []
     for key in FIELDS[kind]:
         if key not in out.values:
             continue
         quote = (out.quotes.get(key) or "").strip()
         ok, typed = _kept(kind, key, out.values[key])
-        if ok and quote and any(is_grounded(quote, t, fuzzy_threshold) for t in texts):
+        if ok and quote and f"tr_{kind}_{key}" not in broken and any(is_grounded(quote, t, fuzzy_threshold) for t in texts):
             value[key], quotes[key] = typed, quote
         else:
             ungrounded.append(key)
-    return {"value": value, "ungrounded": ungrounded, "quotes": quotes}
+    findings = [{"field_id": x.field_id, "rule": x.rule, "level": x.level, "sentence": x.sentence} for x in checked.findings]
+    return {"value": value, "ungrounded": ungrounded, "quotes": quotes, "findings": findings}
 
 
 # --- sessions and sources ----------------------------------------------------------------------------------
@@ -386,7 +399,7 @@ async def draft_for_session(project_id: str, kind: Kind, session_id: str, source
             sources = [c for c in sources if c["field"] != "rules"]
             ungrounded.append("rules")
             proposal = _store(project_id, kind, target, value, by, sources) if value else None
-    return {"value": value, "ungrounded": ungrounded, "quotes": result["quotes"], "proposal": proposal}
+    return {"value": value, "ungrounded": ungrounded, "quotes": result["quotes"], "findings": result["findings"], "proposal": proposal}
 
 
 # --- uploads and the document stream -----------------------------------------------------------------------
