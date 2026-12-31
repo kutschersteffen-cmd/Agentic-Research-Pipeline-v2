@@ -322,6 +322,12 @@ describe("the old and the new value of a part", () => {
   });
 });
 
+it("a line of the report that is a code reads as words, or is left out (spec nine-medium-ux-findings AC-65, AC-66)", () => {
+  const sections = [{ title: "From the report", lines: ["object:pay_component:base-salary", "object:pay_component:r10", "Total: net of hedges"] }];
+  render(<PartBody part={{ title: "Acme", href: "", sections }} fromReport={false} />);
+  expect([...document.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["Base salary", "Total: net of hedges"]);
+});
+
 it("a value in a row is changed there", async () => {
   const change = vi.fn();
   render(<Select quiet name="Lead" value="Ana" options={[{ value: "Ana", label: "Ana" }, { value: "Ben", label: "Ben" }]} onChange={change} />);

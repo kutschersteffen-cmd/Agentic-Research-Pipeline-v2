@@ -83,7 +83,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
     setChecked(new Set());
     const text = [
       skipped ? `${skipped} ${skipped === 1 ? "has" : "have"} no level and stay${skipped === 1 ? "s" : ""} open.` : "",
-      corrected ? `${corrected} ${corrected === 1 ? "value was" : "values were"} overridden and stay${corrected === 1 ? "s" : ""} so.` : "",
+      corrected ? `${corrected} ${corrected === 1 ? "value was" : "values were"} changed and stay${corrected === 1 ? "s" : ""} so.` : "",
     ].filter(Boolean).join(" ");
     setSaid(text ? { text, lasting: true } : null);
   });
@@ -189,7 +189,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
 
       {decisions === 0 && clearOpen === 0 && (
         <table className="tb-table" aria-label="What you decided">
-          <thead><tr><th>Approved</th><th>Overridden</th><th>Rejected</th></tr></thead>
+          <thead><tr><th>Approved</th><th>Changed</th><th>Rejected</th></tr></thead>
           <tbody><tr><td>{done.approved}</td><td>{done.overridden}</td><td>{done.rejected}</td></tr></tbody>
         </table>
       )}
@@ -198,7 +198,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
         <SidePanel title={row.name} onClose={() => { close(); setOverriding(false); setNote(""); }}>
           <p>ARP proposes: {proposal(row)}.{hasConfidence(row) && ` Confidence ${Math.round(row.confidence * 100)}%.`}</p>
           {row.decided_by && <p>{row.decision === "left_out" ? "Rejected" : "Approved"} by {row.decided_by}{row.note ? `: “${row.note}”` : "."}</p>}
-          {row.correction && <p>Overridden by {row.correction.by}: from {EXPOSURE[row.correction.before]} to {EXPOSURE[row.rating]}. Reason: “{row.correction.reason}”</p>}
+          {row.correction && <p>Changed by {row.correction.by}: from {EXPOSURE[row.correction.before]} to {EXPOSURE[row.rating]}. Reason: “{row.correction.reason}”</p>}
           <RatingEvidence rating={row} reason="Why it is here" />
           <HowLinked rating={row} />
           {way && <><h3>Steps</h3><Way company={way} withFilters={entries.some((c) => c.stopped_at === "filters")} /></>}
@@ -209,7 +209,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
               {!hasLevel(row) && <p className="muted">{NO_LEVEL}</p>}
               <div className="tb-actions">
                 <button type="button" disabled={busy || !canApprove(row)} aria-keyshortcuts="A" onClick={() => verdict("approve")}><Icon name="Approve" />Approve <kbd>A</kbd></button>
-                <button type="button" className="secondary" disabled={busy} aria-keyshortcuts="E" onClick={() => setOverriding(true)}><Icon name="Edit" />Override <kbd>E</kbd></button>
+                <button type="button" className="secondary" disabled={busy} aria-keyshortcuts="E" onClick={() => setOverriding(true)}><Icon name="Edit" />Change <kbd>E</kbd></button>
                 <button type="button" className="secondary" disabled={busy} aria-keyshortcuts="R" onClick={() => verdict("reject")}><Icon name="Reject" />Reject <kbd>R</kbd></button>
               </div>
             </>)}
@@ -225,8 +225,8 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
   );
 }
 
-const VERB = { approve: "Approved", reject: "Rejected", override: "Overridden" } as const;
-const VALUE_VERB = { approve: "Approved", reject: "Rejected", correct: "Overridden" } as const;
+const VERB = { approve: "Approved", reject: "Rejected", override: "Changed" } as const;
+const VALUE_VERB = { approve: "Approved", reject: "Rejected", correct: "Changed" } as const;
 
 /** The level a person chooses for a company, and why; the reason has to be given. */
 function Override({ row, busy, onSave, onCancel }: { row: CompanyRating; busy: boolean; onSave: (level: Level, reason: string) => void; onCancel: () => void }) {
@@ -242,7 +242,7 @@ function Override({ row, busy, onSave, onCancel }: { row: CompanyRating; busy: b
       </Field>
       <Field label="Why?"><textarea rows={3} value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} /></Field>
       <div className="tb-actions">
-        <button type="button" disabled={busy || !level || !reason.trim()} aria-busy={busy} onClick={() => level && onSave(level, reason.trim())}><Icon name="Save" />Save override</button>
+        <button type="button" disabled={busy || !level || !reason.trim()} aria-busy={busy} onClick={() => level && onSave(level, reason.trim())}><Icon name="Save" />Save change</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </div>
     </>

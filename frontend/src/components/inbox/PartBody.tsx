@@ -1,4 +1,5 @@
 import type { InboxPart } from "../../lib/inbox";
+import { entryWords } from "../../features/data_hub/library/format";
 import { reasonSentence } from "../../lib/routeReasons";
 
 const WAITS = "Why it waits";
@@ -41,7 +42,7 @@ export function PartBody({ part, fromReport }: { part: InboxPart; fromReport: bo
   const sections = part.sections ?? [];
   const linesOf = (title: string) => sections.filter((s) => s.title === title).flatMap((s) => s.lines);
   const waits = [...(part.reasons ?? []).map(reasonSentence), ...linesOf(WAITS)];
-  const report = linesOf(REPORT);
+  const report = linesOf(REPORT).map((l) => (l.startsWith("object:") ? entryWords(l) : l)).filter(Boolean); // a code of the report reads as words, or is left out
   const quotes = part.quotes ?? [];
   const change = changeOf(part.facts ?? []);
   const facts = change?.rest ?? part.facts ?? [];

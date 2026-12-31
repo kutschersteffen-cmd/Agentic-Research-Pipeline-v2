@@ -37,7 +37,7 @@ function decisionLabel(d: ReviewDecision): string {
     return `corrected${c !== undefined && c !== null ? ` → ${c}` : ""}`;
   }
   const v = d.edited_value?.value;
-  return `overridden${v !== undefined && v !== null ? ` → ${v}` : ""}`;
+  return `changed${v !== undefined && v !== null ? ` → ${v}` : ""}`;
 }
 
 /** A passage picked on the full-page source viewer, offered as the source of a correction. */
@@ -122,7 +122,7 @@ export function ReviewControls({
       setOverrideValue("");
       setShowOverrideInput(false);
       setHistory(null);
-      announce(`${decision === "approve" ? "Approved" : decision === "edit" ? "Overridden" : "Rejected"}; recorded against ${signedIn}.`);
+      announce(`${decision === "approve" ? "Approved" : decision === "edit" ? "Changed" : "Rejected"}; recorded against ${signedIn}.`);
       onDone({ ...recorded, reviewer: signedIn, role: me?.role, mine: true, decided_at: new Date().toISOString() });
     } catch (err) {
       setError(apiMessage(err));

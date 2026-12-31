@@ -145,6 +145,17 @@ def test_a_second_person_confirms_the_correction_they_see(env):  # AC-10e  # noq
     assert (second["step"], second["decision"], second["corrected_value"]["value"]) == ("second", "correct", 1100)
 
 
+def test_an_amount_reads_in_millions_with_its_currency(env):  # AC-67, AC-96, spec nine-medium-ux-findings  # noqa: F811
+    rs = env[0]
+    item = next(i for i in rs.read_review_queue("ext1") if i["item_key"] == KEY)
+    rs.append_review_item("ext1", {**item, "field": {**item["field"], "value": 30734, "unit": "$ In millions", "canonical_unit": "USD"}})
+    env[2].second_review_sample_rate = 1.0
+    assert _facts(_part(ALICE))["Value"] == "30,734 USD m"
+    out = _post(ALICE, "change", value="1100", reason="Wrong column", quote="Scope 1  1,234  1,100")
+    assert out.status_code == 200, out.text
+    assert _facts(_part(BOB))["Changed to"] == "1,100 USD m"
+
+
 def test_a_second_person_sees_the_first_decision(env):  # noqa: F811
     env[2].second_review_sample_rate = 1.0
     assert _post(ALICE, "approve").json()["waiting"] is True

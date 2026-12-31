@@ -6,7 +6,7 @@ import { itemTitle } from "./itemTitle";
 import type { DecidedAs } from "./reviewRows";
 import type { ItemContext, ItemDecisionBody, ReviewItem } from "../types";
 
-const SPOKEN = { approve: "Approved", reject: "Rejected", correct: "Corrected", escalate: "Escalated" };
+const SPOKEN = { approve: "Approved", reject: "Rejected", correct: "Changed", escalate: "Escalated" };
 
 /** What the server refuses, as the person who typed the value reads it. */
 const REFUSED = {

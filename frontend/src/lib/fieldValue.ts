@@ -25,25 +25,30 @@ const MILLIONS: Record<string, number> = { thousand: 0.001, thousands: 0.001, k:
 const AMOUNT_UNIT = (() => {
   const either = (words: object) => Object.keys(words).map((w) => w.replace("$", "\\$")).join("|");
   const [currency, scale] = [either(CURRENCIES), either(MILLIONS)];
-  return new RegExp(`^(?:in )?(?:(${currency}) ?(?:in )?(${scale})|(${scale}) (${currency}))$`);
+  return new RegExp(`^(?:in )?(?:(${currency}|\\$) ?(?:in )?(${scale})|(${scale}) (${currency}|\\$)|(${scale}))$`); // currency then scale, scale then currency, or a scale alone
 })();
 
 /** An amount in millions of its currency, so that one column has one unit whatever each report writes: `8.5 € billion` as `8,500 EUR m`
- * (DESIGN.md, amounts). Null for a unit that names no currency and scale; a bare "$" names none, it can be USD, CAD or AUD. Null also for an
- * amount too small to read in millions. */
-function amountText(value: unknown, unit: string | null | undefined): string | null {
+ * (DESIGN.md, amounts). Null for a unit that names no currency and scale. A bare "$" or no currency in the unit takes `currency`, which the server
+ * knows from the report or the company's country (`"$"` where it does not: it can be USD, CAD or AUD); without it they name none. Null also for an
+ * amount too small to read in millions. The server's `arp/core/amounts.py` does the same. */
+function amountText(value: unknown, unit: string | null | undefined, currency?: string | null): string | null {
   const m = AMOUNT_UNIT.exec(unit?.trim().toLowerCase() ?? "");
   if (!m || !isNumeric(value)) return null;
-  const millions = Number(String(value).replace(/,/g, "")) * MILLIONS[m[2] ?? m[3]];
+  const word = m[1] ?? m[4];
+  const label = word && word !== "$" ? CURRENCIES[word] : currency;
+  if (!label) return null;
+  const millions = Number(String(value).replace(/,/g, "")) * MILLIONS[m[2] ?? m[3] ?? m[5]];
   if (millions !== 0 && Math.abs(millions) < 0.1) return null;
-  return `${grouped(String(Number(millions.toPrecision(12))), "m")} ${CURRENCIES[m[1] ?? m[4]]} m`;
+  return `${grouped(String(Number(millions.toPrecision(12))), "m")} ${label} m`;
 }
 
-type Amount = Pick<ExtractedField, "value" | "unit"> & Partial<Pick<ExtractedField, "canonical_unit" | "scale_applied" | "fx_rate">>;
+/** `currency`: the one the server found for a value of the review (`ReviewItem.currency`). */
+type Amount = Pick<ExtractedField, "value" | "unit"> & Partial<Pick<ExtractedField, "canonical_unit" | "scale_applied" | "fx_rate">> & { currency?: string | null };
 /** `amountText`, also for a unit that names a scale but no currency ("In millions", "$ million") where the backend read the currency from the report. */
 const fieldAmount = (f: Amount): string | null => {
   const scale = f.fx_rate == null ? (f.scale_applied ?? 1) : 1;
-  return amountText(f.value, f.unit) ?? (scale === 1 || !isNumeric(f.value) ? null : amountText((Number(String(f.value).replace(/,/g, "")) * scale) / 1e6, `${f.canonical_unit} million`));
+  return amountText(f.value, f.unit, f.currency) ?? (scale === 1 || !isNumeric(f.value) ? null : amountText((Number(String(f.value).replace(/,/g, "")) * scale) / 1e6, `${f.canonical_unit} million`));
 };
 
 /** A stored code as words: `cash_flow` as `Cash flow`, `eu_taxonomy` as `EU taxonomy`. */
@@ -69,7 +74,7 @@ export function valueLabel(f: Amount & Pick<ExtractedField, "value_state" | "not
   switch (f.value_state) {
     case "not_found": return EXCLUDED_LABEL[f.not_found_reason ?? ""] ?? "not disclosed";
     case "not_applicable": return "not applicable";
-    case "zero": return amountText(0, f.unit) ?? (f.unit ? `0 ${f.unit}` : "0");
+    case "zero": return amountText(0, f.unit, f.currency) ?? (f.unit ? `0 ${f.unit}` : "0");
     case "found": return fieldAmount(f) ?? withUnit(text);
     default: return f.value == null ? "not disclosed" : text;
   }

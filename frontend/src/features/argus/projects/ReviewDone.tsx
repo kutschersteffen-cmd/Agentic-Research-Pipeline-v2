@@ -21,7 +21,7 @@ export function ReviewDone({ project }: { project: Project }) {
             <thead><tr><th scope="col">Decision</th><th scope="col">Values</th></tr></thead>
             <tbody>
               <tr><td>Approved</td><td className="mono">{data.approved}</td></tr>
-              <tr><td>Overridden</td><td className="mono">{data.overridden}</td></tr>
+              <tr><td>Changed</td><td className="mono">{data.overridden}</td></tr>
               <tr><td>Rejected</td><td className="mono">{data.rejected}</td></tr>
             </tbody>
           </table>

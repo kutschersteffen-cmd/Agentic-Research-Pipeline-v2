@@ -207,7 +207,12 @@ describe("the Overview", () => {
     const signals = await screen.findByRole("table", { name: "Emerging radar signals" });
     expect(within(signals).getAllByRole("row").slice(1).map((r) => r.firstChild?.textContent)).toEqual(["Fast one", "Steady one"]);
     expect(within(signals).getByRole("link", { name: "Start, new theme from Fast one" }).getAttribute("href")).toBe("#/rdLab/machine?signal=r2");
-    expect(screen.getByRole("link", { name: "New list" }).getAttribute("href")).toBe("#/rdLab/machine");
+    expect(screen.getByRole("link", { name: "New theme" }).getAttribute("href")).toBe("#/rdLab/machine");
+    expect(within(signals).getByRole("columnheader", { name: "Jump" })).toBeTruthy(); // spec nine-medium-ux-findings AC-62, AC-95: not "Burst", no σ
+    expect(within(signals).getAllByRole("row")[1].textContent).not.toContain("σ");
+    expect(within(signals).getAllByRole("row")[1].textContent).toContain("9.0");
+    expect(screen.getByRole("columnheader", { name: "Theme" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your themes" })).toBeTruthy();
   });
   it("opens the newest version from a link without one, also when the list was read before that version", async () => {
     answers["GET /api/theme-builder/themes"] = [approved({ next_step: "companies" })];
@@ -328,7 +333,7 @@ describe("the pages of a theme", () => {
   it("says of a draft what has not started, in the row of the Overview", async () => {
     answers["GET /api/theme-builder/themes"] = [theme({ boxes: 4, boxes_open: 2 })];
     open("#/rdLab");
-    const row = within(await screen.findByRole("table", { name: "Your lists" })).getAllByRole("row")[1];
+    const row = within(await screen.findByRole("table", { name: "Your themes" })).getAllByRole("row")[1];
     expect([...row.children].map((c) => c.textContent)).toEqual(["Electrolyser makers", "2 of 4 boxes to check", "Not chosen yet", "No run yet", "Not submitted yet", "–"]);
     answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 2 });
     open("#/rdLab/machine/t1/1");
@@ -337,7 +342,7 @@ describe("the pages of a theme", () => {
   it("shows what a finished theme has sent, in the row of the Overview", async () => {
     answers["GET /api/theme-builder/themes"] = [finished({ next_step: "delivery", ratings: { rated: 2, state: "approved", sent_at: "2026-12-02T00:00:00Z", sent_count: 2 } })];
     open("#/rdLab");
-    const row = within(await screen.findByRole("table", { name: "Your lists" })).getAllByRole("row")[1];
+    const row = within(await screen.findByRole("table", { name: "Your themes" })).getAllByRole("row")[1];
     expect([...row.children].map((c) => c.textContent).slice(3, 5)).toEqual(["Reviewed", "Sent 2 Dec 2026"]);
   });
   it.each<[string, ThemeState, string[]]>([
@@ -360,7 +365,7 @@ describe("the pages of a theme", () => {
   ])("the row of the Overview, * for a cell that waits for a person: %s", async (_, t, expected) => {
     answers["GET /api/theme-builder/themes"] = [t];
     open("#/rdLab");
-    const row = within(await screen.findByRole("table", { name: "Your lists" })).getAllByRole("row")[1];
+    const row = within(await screen.findByRole("table", { name: "Your themes" })).getAllByRole("row")[1];
     expect([...row.children].slice(1).map((c) => c.textContent + (c.querySelector(".tb-warn") ? " *" : ""))).toEqual(expected);
     expect([...row.children].slice(1).map((c) => c.getAttribute("data-label"))).toEqual(["1. Theme Machine", "2. Companies", "3. Search & Results", "Delivery", "Next review"]); // the phone shows them
   });

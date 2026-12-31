@@ -118,6 +118,13 @@ def registry_ids(session: Session, keys: Collection[str]) -> dict[str, UUID]:
             for key in (own[company_id] if scheme == "own" else spellings[scheme][value])}
 
 
+def countries_of(session: Session, keys: Collection[str]) -> dict[str, str | None]:
+    """The country the register stores for each company that `keys` names (an id of the registry or an older one); a company without one maps to None."""
+    ids = registry_ids(session, keys)
+    countries = dict(session.execute(select(Company.id, Company.country).where(Company.id == _any(set(ids.values()), PGUUID))).all()) if ids else {}
+    return {key: countries.get(company_id) for key, company_id in ids.items()}
+
+
 def add_issuer_ids(session: Session, issuers: dict[str, list[tuple[str, str]]]) -> None:
     """Records the id a Security Master file gives an issuer as an older id of its company, so that files which name the issuer
     find it. `issuers`: the (scheme, value) identifiers of each. An issuer of no company, or of several, is left out."""

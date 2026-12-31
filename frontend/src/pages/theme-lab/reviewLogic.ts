@@ -31,16 +31,16 @@ export function proposal(r: CompanyRating): string {
 /** What a person decided on a company, in the words of the table of Review. */
 export function decisionWord(r: CompanyRating): string | null {
   if (r.decision === "left_out" || (r.correction != null && r.rating === "None")) return "Rejected";
-  if (r.correction != null) return "Overridden";
+  if (r.correction != null) return "Changed";
   if (r.decision === "belongs") return "Approved";
   return r.decision === "open" ? "Awaiting review" : null;
 }
 
-/** Approve needs a level: an unclear or missing level is chosen with Override. */
+/** Approve needs a level: an unclear or missing level is chosen with Change. */
 export const hasLevel = (r: CompanyRating) => levelOf(r) !== "Unclear" && levelOf(r) !== "None";
 /** Approve answers a company the run flagged, or approves the clear result of one nobody decided; a row a person corrected or the review keeps has their word already. */
 export const canApprove = (r: CompanyRating) => hasLevel(r) && (r.decision != null || (r.correction == null && !r.kept));
-export const NO_LEVEL = "ARP has no level for it. Choose one with Override.";
+export const NO_LEVEL = "ARP has no level for it. Choose one with Change.";
 
 /** The row to go to after `id` was decided: the next one that needs you, else the first one that does; none if `id` was the last. */
 export function nextOpen(rows: CompanyRating[], id: string): string | undefined {
@@ -56,7 +56,7 @@ export function neighbour(rows: Pick<CompanyRating, "company_id">[], id: string 
   return rows[Math.min(rows.length - 1, Math.max(0, at < 0 ? 0 : at + step))].company_id;
 }
 
-/** How the decisions of the person stand: approved, overridden with another level, rejected. */
+/** How the decisions of the person stand: approved, changed to another level, rejected. */
 export function tally(rows: CompanyRating[]) {
   const decided = rows.filter((r) => r.decision != null || r.correction != null);
   const rejected = decided.filter((r) => r.decision === "left_out" || (r.correction != null && r.rating === "None"));

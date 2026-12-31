@@ -68,7 +68,7 @@ type PanelProps = {
   onNote: (text: string) => void; onOverriding: (on: boolean) => void; onVerdict: (verdict: Verdict) => void; onClose: () => void;
 };
 
-/** The panel of one value: the quote with its source, why it is here, and Approve, Override and Reject. */
+/** The panel of one value: the quote with its source, why it is here, and Approve, Change and Reject. */
 export function ValuePanel({ row, view, editable, busy, overriding, note, error, onNote, onOverriding, onVerdict, onClose }: PanelProps) {
   const name = fieldOf(view, row)?.name ?? row.field_id;
   const decided = row.decision;
@@ -76,7 +76,7 @@ export function ValuePanel({ row, view, editable, busy, overriding, note, error,
     <SidePanel title={`${row.name}: ${name}`} onClose={onClose}>
       <p>ARP proposes: {valueProposal(row) || "no value"}.{row.confidence != null && ` Confidence ${Math.round(row.confidence * 100)}%.`}</p>
       <Warnings of={row} />
-      {decided && <p>{{ approved: "Approved", corrected: "Overridden", rejected: "Rejected" }[decided.state]} by {decided.by}{correctedTo(row) && `, to ${correctedTo(row)}`}{decided.note ? `: “${decided.note}”` : "."}</p>}
+      {decided && <p>{{ approved: "Approved", corrected: "Changed", rejected: "Rejected" }[decided.state]} by {decided.by}{correctedTo(row) && `, to ${correctedTo(row)}`}{decided.note ? `: “${decided.note}”` : "."}</p>}
       {row.quote
         ? <blockquote className="tl-quote">{row.quote}<footer className="muted">{[row.title, row.page != null ? `page ${row.page}` : null].filter(Boolean).join(", ") || "Source not known"}</footer></blockquote>
         : <p className="muted">No quote.</p>}
@@ -88,7 +88,7 @@ export function ValuePanel({ row, view, editable, busy, overriding, note, error,
           <Field label="Note"><textarea rows={3} value={note} maxLength={2000} onChange={(e) => onNote(e.target.value)} /></Field>
           <div className="tb-actions">
             <button type="button" disabled={busy || !canDecideValue(row)} aria-keyshortcuts="A" onClick={() => onVerdict({ kind: "approve", note: note.trim() })}><Icon name="Approve" />Approve <kbd>A</kbd></button>
-            <button type="button" className="secondary" disabled={busy} aria-keyshortcuts="E" onClick={() => onOverriding(true)}><Icon name="Edit" />Override <kbd>E</kbd></button>
+            <button type="button" className="secondary" disabled={busy} aria-keyshortcuts="E" onClick={() => onOverriding(true)}><Icon name="Edit" />Change <kbd>E</kbd></button>
             <button type="button" className="secondary" disabled={busy || !canDecideValue(row)} aria-keyshortcuts="R" onClick={() => onVerdict({ kind: "reject", note: note.trim() })}><Icon name="Reject" />Reject <kbd>R</kbd></button>
           </div>
           <p className="muted">Reject: The value is left out.</p>

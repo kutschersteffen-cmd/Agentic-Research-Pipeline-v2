@@ -41,6 +41,7 @@ from arp.api.inbox.model import (
 )
 from arp.api.review_endpoints import submit_review
 from arp.checks.numeric import NUMERIC_TYPES, parse_number
+from arp.core.amounts import amount_text
 from arp.core.auth import is_author
 from arp.job_runtime.review_queue import FINAL_STATES, live_decisions, public_decision
 from arp.review import decide as review
@@ -210,7 +211,7 @@ class _Names:
 def _cells(group: str, item: ReviewItem, names: _Names) -> list[str]:
     p = item.payload
     if group == "values":
-        return [names.company(p), _field_label(p, names), shown((p.get("field") or {}).get("value"), (p.get("field") or {}).get("unit"))]
+        return [names.company(p), _field_label(p, names), shown((p.get("field") or {}).get("value"), (p.get("field") or {}).get("unit"), item.currency)]
     if group == "restatement_candidate":
         return [names.company(p), _field_label(p, names), shown(p["new_value"])]
     if group == "theme":
@@ -236,13 +237,15 @@ def _verdict(payload: dict) -> str:
     return VERDICT.get(payload.get("verdict") or "", VERDICT["uncertain"])
 
 
-def shown(value: object, unit: str | None = None) -> str:
-    """A value as a person reads it: `1,596 million €`, `Yes`, `Not found`."""
+def shown(value: object, unit: str | None = None, currency: str | None = None) -> str:
+    """A value as a person reads it: `1,596 EUR m`, `Yes`, `Not found`. `currency`: that of an amount in millions, which the unit alone may not name."""
     if value is None or value == "":
         return "Not found"
     if isinstance(value, bool):
         return "Yes" if value else "No"
     if isinstance(value, (int, float)):
+        if text := amount_text(value, unit, currency):
+            return text
         text = f"{value:,.10g}" if abs(value) < 1e10 else f"{value:,.0f}"
         return f"{text} {unit}" if unit else text
     return str(value)
@@ -304,17 +307,18 @@ def _value_part(ctx: Context, item: ReviewItem, names: _Names) -> Part:
     bundle, p = _bundle(ctx, item, published=False), item.payload
     value, field = bundle["value"] or {}, bundle["field_definition"] or {}
     unit, period = value.get("unit"), p.get("period_end") or value.get("period_end")
+    currency = bundle["item"].get("currency")
     facts = [PartFact(label="Company", value=names.company(p))]
     facts += [PartFact(label="Year", value=period[:4])] if period else []
     conflict = item.kind.value == "conflict"
     if conflict:
-        facts.append(PartFact(label="Value now", value=shown(p["accepted"]["value"], unit)))
+        facts.append(PartFact(label="Value now", value=shown(p["accepted"]["value"], unit, currency)))
     if item.kind.value == "restatement_candidate":
-        facts.append(PartFact(label="Value before", value=shown(p["previous_value"], unit)))
-    facts.append(PartFact(label="New value" if conflict else "Value", value=shown(value.get("value"), unit)))
+        facts.append(PartFact(label="Value before", value=shown(p["previous_value"], unit, currency)))
+    facts.append(PartFact(label="New value" if conflict else "Value", value=shown(value.get("value"), unit, currency)))
     sections = [Section(title="Why it waits", lines=[c["plain"] for c in bundle["failed_checks"]])]
     if first := _to_confirm(item):
-        facts.append(PartFact(label="Changed to", value=shown(first["corrected_value"]["value"], unit)))
+        facts.append(PartFact(label="Changed to", value=shown(first["corrected_value"]["value"], unit, currency)))
         sections.append(Section(title="Reason for the change", lines=[first["comment"] or ""]))
     if (confidence := value.get("confidence")) is not None:
         facts.append(PartFact(label="Confidence", value=percent(confidence)))
@@ -531,7 +535,7 @@ def _reason(item: ReviewItem, decision: dict) -> str:
     if group_of(item) == "theme":
         value = NOT_BELONGS if new.get("value") == "None" else BELONGS
     else:
-        value = next((shown(v, new.get("unit")) for k, v in new.items() if k not in ("unit", "period_end") and v is not None), "")
+        value = next((shown(v, new.get("unit"), item.currency) for k, v in new.items() if k not in ("unit", "period_end") and v is not None), "")
     return ". ".join(t for t in (value, comment) if t)
 
 
