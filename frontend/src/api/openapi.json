@@ -42142,6 +42142,20 @@
     "title": "TakeChanges",
     "type": "object"
    },
+   "UseVersion": {
+    "additionalProperties": false,
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "UseVersion",
+    "type": "object"
+   },
    "FoundCompany": {
     "properties": {
      "company_id": {
@@ -100922,6 +100936,59 @@
      }
     },
     "summary": "Take Schema Changes",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/version": {
+   "post": {
+    "description": "The project on another released version of its own schema.",
+    "operationId": "use_schema_version_api_argus_projects__project_id__schema_version_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UseVersion"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Use Schema Version",
     "tags": [
      "argus"
     ]

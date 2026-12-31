@@ -13,6 +13,8 @@
 /* Tables: the app's plain table with a chosen row over its full width. */
 .swb .plain-table { table-layout: fixed; border-collapse: separate; }
 .swb .plain-table :is(th, td) { box-sizing: border-box; padding: 0 10px; vertical-align: middle; }
+.swb-modal { --arp-ground: var(--arp-ghost); } /* heads that stay in place take the colour of the window */
+.swb-to-page { flex: none; font-size: 13px; line-height: 20px; }
 .swb .plain-table tbody tr[tabindex]:hover > td { background: var(--arp-hover); }
 .swb .plain-table tbody tr[aria-selected="true"] > td { background: var(--arp-sel); font-weight: 400; }
 .swb-window td { overflow: hidden; text-overflow: ellipsis; }
@@ -157,7 +159,7 @@
 .swb-gaps :is(th, td):nth-child(2) { width: 50%; }
 .swb-gaps :is(th, td):nth-child(3) { width: 72px; text-align: right; }
 .swb-gaps .link-button { min-height: 0; height: auto; margin: 0; padding: 0; font-size: 13px; }
-.swb .swb-fields .plain-table tbody tr.swb-group-row > :is(th, td) { height: 34px; padding: 10px 10px 4px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font: 600 13px/20px var(--font-sans); letter-spacing: 0; text-align: left; }
+.swb .swb-fields .plain-table tbody tr.swb-group-row > :is(th, td) { height: 34px; background: none; padding: 10px 10px 4px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font: 600 13px/20px var(--font-sans); letter-spacing: 0; text-align: left; }
 .swb-standard { font-size: 13px; line-height: 20px; }
 .swb-fill :is(th, td):nth-child(1) { width: 20%; }
 .swb-fill :is(th, td):nth-child(2) { width: 16%; }
@@ -267,6 +269,7 @@
 @media (min-width: 1000px) {
   /* The panes end with the window; on a low one the page scrolls. */
   #main .swb { height: max(750px, calc(100dvh - var(--pad-y))); margin-bottom: calc(-1 * var(--pad-b)); padding-bottom: 0; }
+  .modal-body > .swb-modal.swb-modal { flex: 1 1 0; height: auto; min-height: 0; margin: 0; }
   .swb > * { flex: none; }
   .swb > .swb-below, .swb-chosen:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .swb-split { flex: 1; grid-template-rows: minmax(0, 1fr); min-height: 0; }

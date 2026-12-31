@@ -22,7 +22,9 @@ export function SchemaModal({ schemaId, onClose }: { schemaId: string; onClose: 
   return (
     <Modal wide title={name ?? "Schema"} onAskClose={close} onClose={onClose} tools={<a className="swb-to-page" href={`${schemaHref(schemaId)}${part && `/${part}`}`}>Open in Schema Workbench</a>}>
       <div className="swb swb-modal">
-        <WindowPlace.Provider value={place}><SchemaView schemaId={schemaId} part={part || undefined} row={row} /></WindowPlace.Provider>
+        <div className="swb-below"><div className="swb-chosen">
+          <WindowPlace.Provider value={place}><SchemaView schemaId={schemaId} part={part || undefined} row={row} /></WindowPlace.Provider>
+        </div></div>
       </div>
     </Modal>
   );

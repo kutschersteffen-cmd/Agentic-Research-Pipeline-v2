@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
+import { SchemaModal } from "../src/features/transition/workbench/SchemaModal";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
 import { canLeave } from "../src/lib/leaveGuard";
 import type { DataPointSchema, FieldDefinition, SchemaOverviewRow } from "../src/types";
@@ -461,5 +462,45 @@ describe("Schema Workbench: versions and use", () => {
     await screen.findByText("Versions and use");
     click("Back");
     expect(await screen.findByText("v2 · draft · 2 fields")).toBeTruthy();
+  });
+});
+
+describe("Schema Workbench: one schema in a window over another page", () => {
+  const closed = vi.fn();
+  const openWindow = async () => {
+    closed.mockClear();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const Page = () => <><output data-testid="path">{useLocation().pathname}</output><SchemaModal schemaId="sch_s" onClose={closed} /></>;
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/argus/f1/3"]}><Page /></MemoryRouter></QueryClientProvider>);
+    await screen.findByRole("dialog", { name: "Capex plan" });
+    await screen.findByText("v1 · draft · 2 fields");
+  };
+  const close = () => fireEvent.click(within(screen.getByRole("dialog", { name: "Capex plan" })).getAllByRole("button", { name: "Close" })[0]);
+
+  it("shows the other screens in the same window; the address of the page stays", async () => {
+    await openWindow();
+    click("Rules");
+    expect(await screen.findByRole("button", { name: "New rule" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_s/rules");
+    click("Fields");
+    expect(await screen.findByRole("table", { name: "Fields" })).toBeTruthy();
+    expect(screen.getByTestId("path").textContent).toBe("/argus/f1/3");
+    close();
+    expect(closed).toHaveBeenCalledOnce();
+  });
+
+  it("asks before it closes over a rule that is not saved, and keeps the input", async () => {
+    await openWindow();
+    click("Rules");
+    fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Value in a range" }));
+    type("Highest", "40");
+    close();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+    expect(closed).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Highest") as HTMLInputElement).value).toBe("40");
+    close();
+    fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(closed).toHaveBeenCalledOnce());
   });
 });

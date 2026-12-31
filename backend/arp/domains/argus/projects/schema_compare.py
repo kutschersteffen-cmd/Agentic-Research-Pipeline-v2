@@ -46,6 +46,12 @@ class TakeChanges(BaseModel):
     source_field_ids: list[str]
 
 
+class UseVersion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int
+
+
 def _source_id(f: FieldDefinition) -> str:
     """The id that names the same field in the project's copy and in its source, which may be a copy itself."""
     return f.source_field_id or f.field_id
@@ -170,10 +176,34 @@ def take(project_id: str, body: TakeChanges, by: str) -> Project:
     if chosen:
         released = _release(registry, _merged(project_id, own, source, chosen), source, chosen, by)
         ref = SchemaRef(schema_id=released.schema_id, version=released.version)
-        have = {f.field_id for f in released.fields}
+        gone = _gone(own, released)
     else:
-        have = {f.field_id for f in own.fields}
-    gone = {f.field_id for f in own.fields} - have
+        gone = set()
+    return _move(project, ref, gone, by, source=SchemaRef(schema_id=source.schema_id, version=source.version))
+
+
+def use_version(project_id: str, body: UseVersion, by: str) -> Project:
+    """The project reads by another released version of its own schema from now on."""
+    project = store.get_project(project_id)
+    if project.schema_ref is None:
+        raise Conflict("Copy a schema first.")
+    registry = SchemaRegistry()
+    own = registry.get(project.schema_ref.schema_id, project.schema_ref.version)
+    try:
+        chosen = registry.get(own.schema_id, body.version)
+    except KeyError as exc:
+        raise NotFound("Unknown version.") from exc
+    if not chosen.release_flag:
+        raise Invalid("This version is not released.")
+    return _move(project, SchemaRef(schema_id=chosen.schema_id, version=chosen.version), _gone(own, chosen), by)
+
+
+def _gone(before: DataPointSchema, after: DataPointSchema) -> set[str]:
+    return {f.field_id for f in before.fields} - {f.field_id for f in after.fields}
+
+
+def _move(project: Project, ref: SchemaRef, gone: set[str], by: str, source: SchemaRef | None = None) -> Project:
+    """The project on the schema version `ref`; its own settings forget the fields that are `gone`."""
 
     def unchanged(current: Project) -> None:
         if (current.schema_ref, current.review) != (project.schema_ref, project.review):
@@ -184,5 +214,5 @@ def take(project_id: str, body: TakeChanges, by: str) -> Project:
 
     review = project.review.model_copy(update={"always_review_fields": [i for i in project.review.always_review_fields if i not in gone]})
     return store.update_project(
-        project_id, by, schema_ref=ref, source_schema_ref=SchemaRef(schema_id=source.schema_id, version=source.version), review=review,
+        project.project_id, by, schema_ref=ref, source_schema_ref=source, review=review,
         setup=without_gone if gone else None, require=unchanged)

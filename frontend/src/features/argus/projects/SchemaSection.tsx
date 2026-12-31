@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../../api/client";
 import { Question } from "../../../components/ui/Modal";
 import { errorDetail } from "../../../lib/barrier";
 import { MAX_ADDONS, projectApi, projectHref } from "../../../lib/argusProjects";
 import { ReleasedSelect, refOf } from "../../../pages/ArgusProjectRules";
 import type { Addon, Project, SchemaRef } from "../../../types";
+import { SchemaModal } from "../../transition/workbench/SchemaModal";
 import { MAIN, type SetupDraft } from "./setupDraft";
 import { Icon } from "../../../components/Icon";
 
@@ -81,6 +83,24 @@ function AddSchema({ project, onAdded }: { project: Project; onAdded: (p: Projec
   );
 }
 
+/** The project's own schema in a window. The project reads by the version it has until someone takes the newer one. */
+function OwnSchema({ project, disabled, onMoved }: { project: Project; disabled: boolean; onMoved: (p: Project) => void }) {
+  const [open, setOpen] = useState(false);
+  const { schema_id, version } = project.schema_ref!;
+  const queryClient = useQueryClient();
+  const { data } = useQuery({ queryKey: ["schema-overview"], queryFn: () => api.schemasOverview() });
+  const newest = data?.find((s) => s.schema_id === schema_id)?.latest_released_version ?? 0;
+  const move = useMutation({ mutationFn: () => projectApi.useSchemaVersion(project.project_id, newest), onSuccess: onMoved });
+  return (
+    <>
+      <button type="button" className="link-button" onClick={() => setOpen(true)}>Open this schema</button>
+      {newest > version && <button type="button" className="link-button" disabled={disabled || move.isPending} onClick={() => move.mutate()}>Use version {newest}</button>}
+      {move.isError && <p className="error-text" role="alert">{errorDetail(move.error)}</p>}
+      {open && <SchemaModal schemaId={schema_id} onClose={() => { setOpen(false); void queryClient.invalidateQueries({ queryKey: ["schema-overview"] }); }} />}
+    </>
+  );
+}
+
 /** The project's own copies: the main schema first, then its add-ons. */
 export function SchemaSection({ draft, disabled }: { draft: SetupDraft; disabled: boolean }) {
   const { project, schemas, replace } = draft;
@@ -95,7 +115,10 @@ export function SchemaSection({ draft, disabled }: { draft: SetupDraft; disabled
             <td>{main?.name ?? "Main schema"}</td>
             <td>Version <span className="mono">{project.schema_ref.version}</span></td>
             <td className="mono">{main?.fields.length ?? ""}</td>
-            <td>{project.source_schema_ref && <a href={projectHref(project.project_id, "setup/schema")}>Compare with Design Studio</a>}</td>
+            <td><div className="aprj-schema-links">
+              <OwnSchema project={project} disabled={disabled} onMoved={replace} />
+              {project.source_schema_ref && <a href={projectHref(project.project_id, "setup/schema")}>Compare with Design Studio</a>}
+            </div></td>
           </tr>
           {project.addons.map((a) => <AddonRow key={a.addon_id} project={project} addon={a} fields={schemas[a.addon_id]?.fields.length} disabled={disabled} onRemoved={replace} />)}
         </tbody>

@@ -191,7 +191,8 @@
 .argus-flow .argus-schema-fields .data-table td { color: var(--arp-ink2); }
 .argus-flow .argus-schema-fields .data-table td:first-child { color: var(--arp-ink); }
 /* Every entry of a field in its cell: a quiet label, the text under it. */
-.argus-schema-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.argus-schema-links, .aprj-schema-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+:is(.argus-schema-links, .aprj-schema-links) > * { margin: 0; padding: 0; }
 .argus-flow .argus-schema-fields .table-wrap { --scroll-h: max(420px, calc(100dvh - 260px)); }
 .argus-flow .argus-schema-fields .data-table { table-layout: fixed; width: 100%; }
 .argus-flow .argus-schema-fields .data-table :is(th, td):nth-child(n) { min-width: 0; font-size: 13px; vertical-align: top; overflow-wrap: anywhere; white-space: normal; }
