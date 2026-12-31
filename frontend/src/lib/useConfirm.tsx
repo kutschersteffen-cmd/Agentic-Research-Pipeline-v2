@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Question } from "../components/ui/Modal";
 
-type Asked = { title: string; text: string; yes: string; no: string };
+type Asked = { title: string; text: ReactNode; yes: string; no: string };
 
 export const DISCARD: Asked = { title: "Discard your changes?", text: "What you changed here is lost.", yes: "Discard", no: "Keep editing" };
 

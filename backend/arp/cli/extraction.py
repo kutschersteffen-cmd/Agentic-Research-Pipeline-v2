@@ -12,6 +12,7 @@ from arp.cli._shared import _and_drain, _exit_if_failed, _run_store
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
 from arp.db.fields import SchemaRegistry
+from arp.db.semantic_seed import build_capex_schema
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID, mirror_from_data_dir
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.schema_builder import draft_schema
@@ -89,6 +90,7 @@ def _builtin_schemas(registry: SchemaRegistry) -> Iterator[DataPointSchema]:
         released = None
     yield mirror_from_data_dir(released)
     yield from (kind.build() for kind in EXTRACTION_KINDS if kind.build is not None and kind.schema_id not in PRESETS)
+    yield build_capex_schema()  # the seeded schema of the capex metric: not a kind of extraction, but its keys are filled too
 
 
 @extract_app.command("run")

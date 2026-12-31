@@ -37,7 +37,7 @@ function marksOf(change: Change): Record<string, boolean> {
 }
 
 /** The window "Draft Schema" / "Schema, version N": which values ARP asks for, for all activities and for each one; changed at once, approved by an approver. */
-export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState; onClose: () => void; onApproved: (said: string) => void }) {
+export function DraftWindow({ theme, onClose, onApproved, onProfile }: { theme: ThemeState; onClose: () => void; onApproved: (said: string) => void; onProfile?: () => void }) {
   const ref = refOf(theme);
   const qc = useQueryClient();
   const me = useMe();
@@ -123,13 +123,14 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
   const head = data?.schema.release_flag ? `Schema, version ${data.schema.version}` : "Draft Schema";
   const workbench = data && <a className="button-link secondary" href={schemaHref(data.schema.schema_id!)}>Open in Schema Workbench</a>;
   const released = data?.schema.release_flag === true;
+  const wayOn = onProfile && released; // also for a viewer, who changes nothing
   const activities = data?.groups[0]?.activities.length ?? 0;
   const values = data?.schema.fields?.length ?? 0;
   const fromSchema = data?.source === "schema";
 
   return (
-    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || !canEdit || (released && !status) ? undefined : <Foot
-      status={status} released={released} approver={me?.role === "approver"} busy={approve.isPending} back={data.approved && !released ? data.approved.version : null}
+    <Modal title={head} wide onAskClose={() => leave(onClose)} onClose={onClose} tools={workbench} foot={!data || done || (!wayOn && (!canEdit || (released && !status))) ? undefined : <Foot
+      next={wayOn ? { onProfile, companies: companiesHref(ref) } : undefined} status={status} released={released} approver={me?.role === "approver"} busy={approve.isPending} back={data.approved && !released ? data.approved.version : null}
       onApprove={approveNow} onBack={() => setAsking(true)} onAgain={() => { setStatus(null); void qc.invalidateQueries({ queryKey: draftKey(ref) }); }} />}>
       {draft.isPending && <Loading />}
       {draft.error && <p className="tb-failure" role="alert">{errorDetail(draft.error)}</p>}
@@ -141,7 +142,8 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
           <p className="muted">{count(done.activities, "activity", "activities")}, {count(done.values, "value", "values")}.</p>
           <div className="sw-done-actions">
             <button type="button" className="secondary" onClick={onClose}>Close</button>
-            <a className="button-link" href={companiesHref(ref)}>Next: Companies</a>
+            {onProfile && <button type="button" onClick={onProfile}>Next: Extraction Profile</button>}
+            <a className={onProfile ? "button-link secondary" : "button-link"} href={companiesHref(ref)}>Next: Companies</a>
           </div>
         </div>
       )}
@@ -206,18 +208,20 @@ export function DraftWindow({ theme, onClose, onApproved }: { theme: ThemeState;
 }
 
 /** The foot: what was saved or went wrong, and for an approver the hold to approve. */
-function Foot({ status, released, approver, busy, back, onApprove, onBack, onAgain }: {
-  status: Status; released: boolean; approver: boolean; busy: boolean; back: number | null; onApprove: () => void; onBack: () => void; onAgain: () => void;
+function Foot({ next, status, released, approver, busy, back, onApprove, onBack, onAgain }: {
+  next?: { onProfile: () => void; companies: string }; status: Status; released: boolean; approver: boolean; busy: boolean; back: number | null; onApprove: () => void; onBack: () => void; onAgain: () => void;
 }) {
   return (
     <>
-      <p className="sw-status" role="status" data-tone={status?.kind === "saved" ? undefined : status ? "bad" : undefined}>
+      {(!released || status) && <p className="sw-status" role="status" data-tone={status?.kind === "saved" ? undefined : status ? "bad" : undefined}>
         {status?.kind === "saved" && status.text}
         {status?.kind === "error" && <>{status.text} <button type="button" className="link-button" onClick={status.retry}>Try again</button></>}
         {status?.kind === "stale" && <>Someone changed this schema. Load it again. <button type="button" className="link-button" onClick={onAgain}>Load again</button></>}
-      </p>
+      </p>}
       {!released && !approver && <span className="sw-waits">An approver has to approve this schema.</span>}
       {back !== null && <button type="button" className="secondary" onClick={onBack}>Back to version {back}</button>}
+      {next && <button type="button" onClick={next.onProfile}>Next: Extraction Profile</button>}
+      {next && <a className="button-link secondary" href={next.companies}>Next: Companies</a>}
       {!released && approver && <HoldButton disabled={busy} aria-busy={busy} onHold={onApprove}>Approve schema</HoldButton>}
     </>
   );

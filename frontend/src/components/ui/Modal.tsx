@@ -15,8 +15,12 @@ type Content = {
 /** Once the window is gone, what had the focus before gets it back, unless the page gave it to something else. */
 function useFocusBack() {
   const [opener] = useState(() => document.activeElement);
-  useEffect(() => () => {
-    if (document.activeElement === document.body && opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+  useEffect(() => {
+    // Opened by a button of a window that this one replaces: that one has just given the focus back to its own button, so this one does the same.
+    const back = opener?.isConnected ? opener : document.activeElement;
+    return () => {
+      if (document.activeElement === document.body && back instanceof HTMLElement) back.focus({ preventScroll: true });
+    };
   }, [opener]);
 }
 

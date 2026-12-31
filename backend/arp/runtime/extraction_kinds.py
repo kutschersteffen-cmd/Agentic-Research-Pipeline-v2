@@ -12,11 +12,13 @@ from arp.db.fields import SchemaRegistry
 from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.domains.stewardiq.vote_dossier_schema import build_ballot_schema
 from arp.domains.stewardiq.vote_facts import voting_schema
+from arp.domains.transition.research_schema import build_transition_research_schema
 from arp.portfolio.climate.schemas import build_climate_schema
 from arp.presets.registry import PRESETS
 from arp.research.reading_schemas import build_company_link_schema, build_company_reading_schema
 from arp.risk_view.facts_import import _schema as build_risk_schema
 from arp.schemas.datapoints import DataPointSchema
+from arp.schemas.news_schemas import build_controversy_schema, build_relevance_schema, build_topic_tags_schema
 from arp.schemas.schema_template import open_entries
 from arp.schemas.showcase import build_simulated_schema
 
@@ -48,10 +50,10 @@ EXTRACTION_KINDS: tuple[ExtractionKind, ...] = (
     _arp("company_reading", "sch_company_reading", build_company_reading_schema),
     _arp("company_link_type", "sch_company_link_type", build_company_link_schema),
     _arp("ballot_questions", "sch_ballot_questions", build_ballot_schema),
-    _arp("transition_research", "sch_transition_research"),
-    _arp("news_topic_tags", "sch_news_topic_tags"),
-    _arp("news_controversy", "sch_news_controversy"),
-    _arp("news_relevance", "sch_news_relevance"),
+    _arp("transition_research", "sch_transition_research", build_transition_research_schema),
+    _arp("news_topic_tags", "sch_news_topic_tags", build_topic_tags_schema),
+    _arp("news_controversy", "sch_news_controversy", build_controversy_schema),
+    _arp("news_relevance", "sch_news_relevance", build_relevance_schema),
     ExtractionKind("theme_activity_values", None, "theme-lab", None),
 )
 

@@ -9,8 +9,9 @@ import type { TabProps } from "../tabs";
 import { shortName, valueText } from "./kinds";
 import { NotRead } from "./NotRead";
 import { Reading } from "./Reading";
+import { ReadWith } from "./ReadWith";
 import { ValuePanel } from "./ValuePanel";
-import { nothingRead, valueKey } from "./valuesLogic";
+import { isReading, nothingRead, valueKey } from "./valuesLogic";
 import { downloadValues, useValues, type ValueField, type ValueRow, type ThemeValues } from "./valuesApi";
 
 const OTHER = "other";
@@ -27,7 +28,7 @@ export function ValuesTab({ theme }: TabProps) {
       {values.isPending && <Loading />}
       {values.data && (nothingRead(values.data)
         ? <NotRead theme={theme} released={values.data.schema_version !== null} editable={editable} />
-        : <><Reading view={values.data} /><Values theme={theme} view={values.data} editable={editable} /></>)}
+        : <><Reading view={values.data} /><ReadWith theme={refOf(theme)} view={values.data} may={editable} going={isReading(values.data)} /><Values theme={theme} view={values.data} editable={editable} /></>)}
     </StepPage>
   );
 }

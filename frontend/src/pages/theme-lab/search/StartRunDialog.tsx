@@ -7,6 +7,7 @@ import { AS_THEME_SAYS, LINK_NAMES, LINK_TYPES, clickedLink, leftOutByLinks } fr
 import type { CompanyRating, RunPlan, ThemeCompanies } from "../../theme-builder/themeApi";
 import type { ScopeChange, ScopeNow } from "../useScope";
 import type { Coverage } from "../coverage";
+import type { ThemeProfile } from "../profile-window/profileApi";
 import type { ThemeValues } from "../values/valuesApi";
 import { TEXTS, callsText, companiesText, readableOf, valueCallsText } from "./stages";
 
@@ -16,7 +17,7 @@ const MODEL_NAMES = { cheap: "Low cost", normal: "Standard", max: "Highest quali
 
 type Props = {
   list: ThemeCompanies; scope: ScopeNow; plan: RunPlan; coverage: Coverage[] | undefined; ratings: CompanyRating[] | undefined; disabled: boolean;
-  pending: boolean; error: unknown; values: ThemeValues | undefined;
+  pending: boolean; error: unknown; values: ThemeValues | undefined; profile: ThemeProfile | undefined;
   onChange: (patch: ScopeChange) => void; onStart: (ids: string[], limit: number | null) => void; onApply: () => void; onClose: () => void;
 };
 
@@ -25,7 +26,7 @@ const firstChoice = (scope: ScopeNow, plan: RunPlan): Choice =>
   scope.read_again ? "all" : CHOICES.find(([id]) => plan.scopes[id].length > 0)?.[0] ?? "to_read";
 
 /** "Start run": what the run reads, who counts as part of the theme, and what it may cost. Nothing is sent before Start. */
-export function StartRunDialog({ list, scope, plan, coverage, ratings, disabled, pending, error, values, onChange, onStart, onApply, onClose }: Props) {
+export function StartRunDialog({ list, scope, plan, coverage, ratings, disabled, pending, error, values, profile, onChange, onStart, onApply, onClose }: Props) {
   const [choice, setChoice] = useState<Choice>(() => firstChoice(scope, plan));
   const [limit, setLimit] = useState(() => (plan.cost_limit_usd == null ? "" : String(plan.cost_limit_usd)));
   /** the field holds something that is no number ("1e"): the browser then gives an empty value, which must not count as "No limit" */
@@ -45,6 +46,7 @@ export function StartRunDialog({ list, scope, plan, coverage, ratings, disabled,
   const settings = [
     TEXTS[list.search].title, scope.whole_report ? "the whole report" : `${scope.passages} passages`, `${MODEL_NAMES[scope.models]} models`,
     plan.schema_version == null ? null : `schema version ${plan.schema_version}`,
+    reading && profile ? `Extraction Profile ${profile.label}` : null,
   ].filter(Boolean).join(", ");
   return (
     <Modal title="Start run" onClose={onClose} foot={(

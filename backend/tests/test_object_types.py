@@ -100,7 +100,8 @@ class _Models:
 
         self.calls.append(output_model.__name__)
         self.prompts.append(prompt)
-        return output_model(objects=self.answer(output_model.__name__, prompt)), LLMUsage(model=output_model.__name__)
+        named = {"named_on": "page 2: Group"} if "named_on" in output_model.model_fields else {}
+        return output_model(objects=self.answer(output_model.__name__, prompt), **named), LLMUsage(model=output_model.__name__)
 
 
 async def _run(llm, schema, *documents, company=COMPANY, traces=None, **settings):
@@ -519,3 +520,41 @@ async def test_the_walkthrough_shows_both_readings(fake_llm):
     entry = traces["fields"]["fc_scope1_t"]
     assert entry["extractor"]["answer"]["objects"][0]["name"] == "Group" and entry["verifier"]["blind"]
     assert {p["page_start"] for p in entry["passages"]} == {2, 3}
+
+
+# --- An empty list (spec argus-checked-reading) ---
+
+
+async def _calls_and_values(answers: dict, **settings) -> tuple[list[str], list]:
+    llm = _Models(lambda reading, _prompt: answers[reading])
+    rows = await _run(llm, _schema(SCOPE1), **{"evidence_reading": "checked", "second_model": "off", **settings})
+    return llm.calls, [r.value for r in rows]
+
+
+async def test_an_empty_list_is_asked_for_once_more_page_by_page():  # AC-52
+    calls, values = await _calls_and_values({"ObjectReading": [], "ObjectPagesReading": [_object(_gross())]})
+    assert calls == ["ObjectReading", "ObjectPagesReading"]
+    assert values == [61.3]
+
+
+async def test_a_second_empty_list_ends_the_reading():  # AC-53
+    assert await _calls_and_values({"ObjectReading": [], "ObjectPagesReading": []}) == (["ObjectReading", "ObjectPagesReading"], [None])
+
+
+async def test_a_list_with_an_object_is_not_asked_for_again():  # AC-54
+    assert await _calls_and_values({"ObjectReading": [_object(_gross())]}) == (["ObjectReading"], [61.3])
+
+
+async def test_the_reading_by_passages_asks_no_further_time():  # AC-55
+    calls, values = await _calls_and_values({"ObjectReading": [], "ObjectSecondReading": []}, evidence_reading="passages")
+    assert "ObjectPagesReading" not in calls and values == [None]
+
+
+async def test_a_failed_second_question_is_no_silent_report():
+    def answer(reading, _prompt):
+        if reading == "ObjectPagesReading":
+            raise RuntimeError("no answer")
+        return []
+
+    row, = await _run(_Models(answer), _schema(SCOPE1), evidence_reading="checked", second_model="off", traces=(traces := {}))
+    assert (row.value, traces["fields"]["fc_scope1_t"]["not_found_reason"]) == (None, "extraction_failed")

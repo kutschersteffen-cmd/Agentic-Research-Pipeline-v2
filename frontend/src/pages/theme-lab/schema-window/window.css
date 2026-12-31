@@ -52,7 +52,7 @@
 .sw-told { max-width: 460px; overflow-wrap: anywhere; }
 .sw-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 
-.sw-status { flex: 1 1 auto; margin: 0; min-width: 0; color: var(--arp-ink2); }
+.sw-status { flex: 1 1 auto; align-self: center; margin: 0; min-width: 0; color: var(--arp-ink2); }
 .sw-status[data-tone="bad"] { color: var(--arp-ink); }
 .sw-waits { color: var(--arp-amber); }
 .sw-done { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: auto; padding: 32px 16px; text-align: center; }
