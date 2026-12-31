@@ -544,7 +544,7 @@ def start_draft(taxonomies, registry: SchemaRegistry, taxonomy: Taxonomy) -> Dat
         description=f"Generated from taxonomy {taxonomy.taxonomy_id} v{taxonomy.version}.", fields=fields)
     if choice.source == "schema" and carried is not None:
         built = built.model_copy(update={"default_applicability": carried.default_applicability, "object_types": carried.object_types})
-    saved = registry.save(built)
+    saved = registry.save(bump_changed_fields(built, carried))  # a value whose words changed is its next field version
     store.change(taxonomy.taxonomy_id, taxonomy.version, lambda doc: doc.model_copy(update={
         "choice_version": doc.choice_version + 1, "versions": {**doc.versions, str(saved.version): choice}}))
     return saved
