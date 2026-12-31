@@ -210,7 +210,7 @@ export const openStudy = async (name: string) => unwrap(await typedApi.POST("/ap
 
 export const decideCompany = async (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {
-    params: { path: { ...at(t).path, company_id: companyId } }, body: { decision },
+    params: { path: { ...at(t).path, company_id: companyId } }, body: { decision } as Schemas["AssignmentIn"], // `note` has a default on the server
   }));
 
 export const correctRating = async (t: ThemeRef, companyId: string, body: Schemas["CorrectionIn"]) =>
