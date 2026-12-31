@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import { CompaniesPage } from "../src/features/data_hub/companies/CompaniesPage";
 import { CompaniesListPane } from "../src/features/data_hub/companies/CompaniesListPane";
@@ -80,6 +80,18 @@ describe("the company list (AC-21..24)", () => {
     expect(listCalls().filter((c) => c.search.get("q") === "RWE")).toHaveLength(1);
     expect(box.parentElement?.textContent).toMatch(/^[\d,]+ compan(y|ies)$/); // how many match, inside the field
     expect(listCalls().filter((c) => c.search.get("q") && c.search.get("q") !== "RWE")).toHaveLength(0);
+  });
+
+  it("nine-medium-ux-findings AC-14, AC-15: the search stands in the address after a pause and fills the field again from it", async () => {
+    const Where = () => <output aria-label="address">{useLocation().search}</output>;
+    const { unmount } = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/companies?scope=all"]}><CompaniesPage /><Where /></MemoryRouter></QueryClientProvider>);
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search companies" }), { target: { value: "RWE" } });
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("?scope=all&q=RWE"), { timeout: 2000 });
+    unmount();
+    renderPage("/companies?scope=all&q=RWE");
+    expect((screen.getByRole("searchbox", { name: "Search companies" }) as HTMLInputElement).value).toBe("RWE");
+    await waitFor(() => expect(rowsOf()).toHaveLength(3), { timeout: 2000 });
   });
 
   it("with no company loaded it names the next step; a search without a hit says so", async () => {

@@ -117,3 +117,17 @@ describe("workbench helpers", () => {
     expect(citationsOf(slice2)).toEqual([{ doc_id: "doc_9", page: 3, quote: "LCOE of EUR 45/MWh", title: "IEA WEI 2023.pdf" }]);
   });
 });
+
+describe("Plan Assessments: the search in the address (nine-medium-ux-findings, slice 2, AC-16)", () => {
+  it("fills the field from q and lists only the companies that match", async () => {
+    renderAt("/transition/plans?q=nope");
+    const field = await screen.findByRole("searchbox", { name: "Search companies" });
+    expect((field as HTMLInputElement).value).toBe("nope");
+    expect(screen.queryByText("Volt Power AG")).toBeNull();
+    fireEvent.change(field, { target: { value: "volt" } });
+    expect(await screen.findByText("Volt Power AG")).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 600)); // the address is written; the app takes it in without touching the field
+    expect((screen.getByRole("searchbox", { name: "Search companies" }) as HTMLInputElement).value).toBe("volt");
+    expect(screen.getByText("Volt Power AG")).toBeTruthy();
+  });
+});

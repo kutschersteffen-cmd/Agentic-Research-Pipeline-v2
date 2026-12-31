@@ -17,6 +17,9 @@ export const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
 /** The level ARP proposes: a company a person left out has the level None, but ARP proposed another. */
 export const levelOf = (r: CompanyRating): CompanyRating["rating"] => (r.rating === "None" && r.proposed && r.proposed !== "None" ? r.proposed : r.rating);
 
+/** Whether the confidence of a row means something: no model read a company that has no level, and ARP has no level to be sure of. */
+export const hasConfidence = (r: CompanyRating) => !r.not_read && levelOf(r) !== "None";
+
 /** What ARP proposes for the company, in the words of the list: "In the theme, minor", "Unclear" or "No level yet". */
 export function proposal(r: CompanyRating): string {
   const level = levelOf(r);

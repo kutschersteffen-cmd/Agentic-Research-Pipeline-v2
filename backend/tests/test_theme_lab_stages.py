@@ -159,6 +159,26 @@ def test_a_region_filter_names_the_companies_no_run_read(six):  # AC-2  # noqa: 
     assert len(by) == 6 and (by["E"]["stopped_at"], by["E"]["reason"]) == ("filters", "region") and by["A"]["outcome"] == "High"
 
 
+def test_a_company_no_model_read_that_waits_for_a_person_says_why(env):  # AC-87  # noqa: F811
+    env.state = env.approved_theme()
+    seed.seed_theme_run(
+        env.runs, env.state["taxonomy_id"],
+        [match("held", "minor", flagged_for_review=True, evidence_status="no_matching_chunks"), match("read", "pure_play", evidence_status="selected")],
+        applied={"companies": [{"company_id": c, "has_report": True} for c in ("held", "read")]})
+    by = entries(env)
+    assert (by["held"]["outcome"], by["held"]["not_read"]) == ("needs_person", "no_matching_chunks")
+    assert (by["read"]["outcome"], by["read"]["not_read"]) == ("High", None)
+
+
+def test_the_list_of_themes_says_how_many_companies_the_newest_run_started_with(six):  # AC-33, AC-85, AC-86  # noqa: F811
+    def run_companies() -> int | None:
+        return six.call("GET", "/themes")[0]["run_companies"]
+
+    assert run_companies() is None
+    six.finished_run(six.state, {c: ("pure_play", False) for c in "ABCD"})
+    assert run_companies() == 4
+
+
 # --- the rules on their own ----------------------------------------------------------------------------------------
 
 
@@ -183,6 +203,11 @@ def store(pg, tmp_path):
 def _run(store: RunStore, *, results=(), failed=()):
     seeded = seed.seed_theme_run(store, "tax", list(results), failed=[{"company_id": f, "error": "x"} for f in failed])
     return store.load_manifest(seeded["run_id"])
+
+
+def test_a_rating_without_a_model_reading_keeps_why_on_the_entry(store):  # AC-87
+    answer = lab.theme_stages(store, [_run(store)], [_rating("H", rating="None", decision="belongs", not_read="known_only"), _rating("R")], None)
+    assert {c.company_id: (c.outcome, c.not_read) for c in answer.companies} == {"H": ("needs_person", "known_only"), "R": ("High", None)}
 
 
 def test_one_company_under_two_ids_is_one_entry_with_the_id_of_its_rating(store, monkeypatch):  # AC-19, AC-52

@@ -74,6 +74,7 @@ class ThemeState(BaseModel):
     new_filings: int = 0
     source_name: str | None = None  # the chosen index or portfolio, for the list; set by `all_themes`
     source_count: int | None = None  # its companies before any filter
+    run_companies: int | None = None  # the companies its newest run was started with; null without a run
     schema_: SchemaSummary = Field(alias="schema", default_factory=SchemaSummary)
     next_step: Step
     next_text: str
@@ -170,7 +171,7 @@ def theme_state(
         taxonomy_id=taxonomy.taxonomy_id, version=taxonomy.version, name=taxonomy.name, description=taxonomy.theme.description,
         submitted_by=record.sign_off.submitted_by, submission=record.sign_off.submission, approved_by=taxonomy.ratified_by, reason=record.sign_off.reason, build=record.build,
         sources=record.sources, activities=[a.name for a in taxonomy.theme.activities], not_in_theme=record.not_in_theme,
-        signal_id=record.signal_id, run_id=run.run_id if run else None, run_status=run.status if run else None, ratings=ratings,
+        signal_id=record.signal_id, run_id=run.run_id if run else None, run_status=run.status if run else None, run_companies=run.company_count if run else None, ratings=ratings,
         schema=schema, next_step=step, next_text=text, reviews=review.reviews, open_review=review.open_review, last_approved=review.last_approved, **state)
 
 

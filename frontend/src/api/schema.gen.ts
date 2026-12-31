@@ -36063,6 +36063,8 @@ export interface components {
              * @enum {string}
              */
             reviews: "none" | "can_start" | "open";
+            /** Run Companies */
+            run_companies?: number | null;
             /** Run Id */
             run_id?: string | null;
             run_status?: components["schemas"]["JobStatus"] | null;
@@ -36693,6 +36695,8 @@ export interface components {
             detail: string | null;
             /** Name */
             name: string;
+            /** Not Read */
+            not_read?: ("no_search_word" | "no_matching_chunks" | "not_found" | "no_similar_meaning" | "screened_out" | "known_only") | null;
             /** Outcome */
             outcome: ("High" | "Medium" | "Low" | "needs_person") | null;
             /** Reason */

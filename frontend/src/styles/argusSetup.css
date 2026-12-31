@@ -90,7 +90,7 @@
 /* Documents: the strip of counts, a quiet box for where the files come from, the files as lines. */
 .stp-docs .argus-docs-main { display: grid; align-content: start; gap: 14px; margin-top: 14px; }
 .stp-docs :is(.argus-year, label:has(> #argus-upload-type)) { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); font-size: 13px; }
-.stp-docs :is(.argus-year input, #argus-upload-type) { width: 68px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; font-size: var(--text-control); }
+.stp-docs :is(.argus-year input, #argus-upload-type) { width: 88px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; font-size: var(--text-control); }
 .stp-docs #argus-upload-type { width: auto; }
 @media (pointer: coarse) { .stp-docs :is(.argus-year input, #argus-upload-type) { height: 44px; } }
 .stp-docs .argus-ask.card:not([data-box]) { margin: 0; padding: 12px 16px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); box-shadow: none; }

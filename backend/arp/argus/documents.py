@@ -24,7 +24,7 @@ from arp.db.doc_identity import reporting_year
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.doc_check import _contains_name, check_document
 from arp.ingestion.local_files import stored_reading
-from arp.schemas.common import CompanyRef
+from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.discovery import DiscoveredDocument
 from arp.storage.document_store import DocumentContentStore
 
@@ -57,13 +57,18 @@ def expected_year(flow: ArgusFlow, today: date | None = None) -> int:
     return flow.reporting_year or (today or date.today()).year - 1
 
 
-def check_text(match: str, year: int | None, name: str, expected: int, period_end: str | None = None) -> tuple[str, bool]:
+def check_text(
+    match: str, year: int | None, name: str, expected: int, period_end: str | None = None, doc_type: str | None = None,
+) -> tuple[str, bool]:
     """The step 2 check line and whether the file passes it. A period that ended in January to June of the year after the
-    expected one passes too: most of that financial year lies in the expected year."""
+    expected one passes too: most of that financial year lies in the expected year. A proxy statement (`DEF-14A`) passes
+    with the year after the expected one whatever its period end: the meeting of 2026 votes on the year 2025."""
     if match in ("none", "no_text"):
         return NOT_FOUND, False
     if year is None:
         return YEAR_UNCLEAR, False
+    if doc_type == DocType.PROXY_DEF14A.value and year == expected + 1:
+        return f"✓ {name}, meeting in {year}", True
     if year != expected and not (year == expected + 1 and period_end and int(period_end[5:7]) <= 6):
         return f"Year {year}, expected {expected}", False
     return f"✓ {name}, {year}", True
@@ -148,7 +153,7 @@ def pre_read(path: Path, sha: str, checks_dir: Path, deadline: float) -> tuple[i
 def passes_check(flow: ArgusFlow, company: CompanyRef, path: Path, checks_dir: Path) -> bool:
     """Whether one stored file passes step 2's check for this flow's reporting year."""
     match, year = _inspect(path, _sha(path), company, checks_dir)
-    return check_text(match, year, company.name, expected_year(flow))[1]
+    return check_text(match, year, company.name, expected_year(flow), doc_type=path.parent.name)[1]
 
 
 def _source(url: str | None) -> Literal["upload", "filings", "web"]:
@@ -196,7 +201,7 @@ def flow_files(
                 match, year, period_end = "identifier", listed.reporting_year or reporting_year(path.name, ""), listed.period_end
             else:
                 match, year = _inspect(path, sha, company, checks_dir)
-            check, passes = check_text(match, year, company.name, expected, period_end)
+            check, passes = check_text(match, year, company.name, expected, period_end, doc_type)
             base = f"/api/documents/{cid}/{doc_type}/{path.name}"
             pages, scanned = (None, None)
             if path.suffix.lower() == ".pdf":
@@ -215,7 +220,7 @@ def flow_files(
             # shortcut: a filing fetched by the company's CIK names the company; its year comes from the title, else
             # the publication year. Upgrade when filings carry their fiscal period.
             year = reporting_year(d.title or "", "") or (int(d.published_at[:4]) if d.published_at else None)
-            check, passes = check_text("identifier", year, company.name, expected)
+            check, passes = check_text("identifier", year, company.name, expected, doc_type=d.doc_type)
             key = f"doc:{d.doc_id}"
             out.append(FlowFile(key=key, company_id=cid, company_name=company.name, doc_type=d.doc_type,
                                 filename=d.title or d.doc_id, year=year, source=_source(d.source_url), check=check,
