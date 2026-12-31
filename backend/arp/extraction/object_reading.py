@@ -177,7 +177,7 @@ async def read_again_if_empty(question: ObjectQuestion, evidence: list[DocumentC
     if first.objects or not first.answered:
         return first
     again = await read_objects(question, evidence, llm, ObjectPagesReading)
-    return Reading(again.objects, [*first.usages, *again.usages], failed=first.failed)
+    return Reading(again.objects, [*first.usages, *again.usages], failed=first.failed + again.failed)
 
 
 async def _read_part(question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[Answer]) -> Reading:

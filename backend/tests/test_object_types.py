@@ -548,3 +548,13 @@ async def test_a_list_with_an_object_is_not_asked_for_again():  # AC-54
 async def test_the_reading_by_passages_asks_no_further_time():  # AC-55
     calls, values = await _calls_and_values({"ObjectReading": [], "ObjectSecondReading": []}, evidence_reading="passages")
     assert "ObjectPagesReading" not in calls and values == [None]
+
+
+async def test_a_failed_second_question_is_no_silent_report():
+    def answer(reading, _prompt):
+        if reading == "ObjectPagesReading":
+            raise RuntimeError("no answer")
+        return []
+
+    row, = await _run(_Models(answer), _schema(SCOPE1), evidence_reading="checked", second_model="off", traces=(traces := {}))
+    assert (row.value, traces["fields"]["fc_scope1_t"]["not_found_reason"]) == (None, "extraction_failed")
