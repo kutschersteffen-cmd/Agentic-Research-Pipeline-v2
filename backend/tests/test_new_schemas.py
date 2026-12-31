@@ -56,7 +56,7 @@ def test_the_ballot_schema_has_one_field_per_question():  # AC-22
     assert [f.field_id for f in schema.fields] == [q["id"] for q in questions]
     assert len(schema.fields) == 40 and all(f.description == q["question"] and len(f.seed_keywords) >= 3 for f, q in zip(schema.fields, questions, strict=True))
     for f, q in zip(schema.fields, questions, strict=True):  # the words of the id, the name of the kind and "proxy statement"
-        assert q["id"].replace("_", " ") in f.seed_keywords and "proxy statement" in f.seed_keywords
+        assert set(q["id"].split("_")) <= set(f.seed_keywords) and "proxy statement" in f.seed_keywords
 
 
 def test_the_choices_of_the_readers_without_a_number_equal_the_schema():  # AC-23, AC-24, AC-50
@@ -71,7 +71,7 @@ def test_the_choices_of_the_readers_without_a_number_equal_the_schema():  # AC-2
 def test_the_company_reading_schema_has_thirteen_fields_in_groups():  # AC-25
     schema = build_company_reading_schema()
     assert [f.field_id for f in schema.fields] == [
-        "cr_share_low_pct", "cr_share_high_pct", "cr_fossil_power_pct", "cr_calculation", "cr_business_name", "cr_business_revenue", "cr_business_match",
+        "cr_share_low_pct", "cr_share_high_pct", "cr_fossil_power_pct", "cr_business_name", "cr_business_revenue", "cr_business_match", "cr_calculation",
         "cr_risk_title", "cr_risk", "cr_risk_management", "cr_opportunity_title", "cr_opportunity", "cr_opportunity_management"]
     assert all(f.group for f in schema.fields)
     low = next(f for f in schema.fields if f.field_id == "cr_share_low_pct")

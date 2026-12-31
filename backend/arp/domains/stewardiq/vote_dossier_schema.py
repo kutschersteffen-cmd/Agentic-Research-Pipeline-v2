@@ -27,7 +27,7 @@ def build_ballot_schema() -> DataPointSchema:
                 extraction_instructions=(
                     f"{q['question']} Answer yes or no from the company's documents, with one verbatim quote that supports the answer. "
                     "not_found when the documents do not say. Never guess."),
-                seed_keywords=[q["id"].replace("_", " "), group.lower(), "proxy statement"],
+                seed_keywords=list(dict.fromkeys([*q["id"].split("_"), q["id"].replace("_", " "), group.lower(), kind.replace("_", " "), "proxy statement"])),
                 whose="company", group=group[:60]))
     return DataPointSchema(
         schema_id=SCHEMA_ID, name="Ballot item questions", fields=fields,

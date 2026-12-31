@@ -36,7 +36,7 @@ def _share(a: Activity) -> FieldDefinition:
     return FieldDefinition(
         field_id=f"inv_{a.id}_share_pct", name=f"{a.name}: share of revenue", data_type=FieldDataType.PERCENTAGE,
         description=f"Share of the group's revenue that comes from: {a.definition} Worked out by ARP from the published segment revenue, not read by a model.",
-        extraction_instructions="Computed from published segment revenue; no model reads it.", seed_keywords=list(a.search_words[:3]),
+        extraction_instructions="Computed from published segment revenue; no model reads it.", seed_keywords=list(a.search_words),
         whose="part", part=f"the business in {a.name.lower()}", part_words=list(a.search_words[:5]), value_kind="actual",
         measured_against="the group's total revenue",
         does_not_count="A target or a forecast. A share of another year. A share of the revenue of a segment only, not of the group.",

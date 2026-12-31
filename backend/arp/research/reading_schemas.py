@@ -9,7 +9,7 @@ from arp.schemas.template_fill import NOTE
 
 READING_ID = "sch_company_reading"
 LINKS_ID = "sch_company_link_type"
-_THEME = "the business that belongs to the theme"
+_THEME = "the businesses that match the theme"
 _LINK_MEANING = {
     "makes": "makes or sells the product or service of the activity itself, also through a company it controls",
     "supplies": "makes parts, materials, machines or software that go into it",
@@ -45,11 +45,10 @@ def build_company_reading_schema() -> DataPointSchema:
             field_id="cr_fossil_power_pct", name="Share of coal and gas in generation", data_type=FieldDataType.PERCENTAGE,
             description="Power producers only: the share of coal and gas in the company's generation, as printed.",
             extraction_instructions="As printed, of the company's own generation of the latest full year. null for a company that does not generate power.",
-            seed_keywords=["generation mix", "coal", "gas-fired", "electricity generation"], whose="company", value_kind="actual",
+            seed_keywords=["generation mix", "coal", "gas-fired", "electricity generation"], whose="part", part="coal and gas generation",
+            part_words=["coal", "gas", "gas-fired", "generation"], value_kind="actual",
             measured_against="the company's total power generation", does_not_count=_NOT_FORECAST, check_config=CheckConfig(min_value=0.0, max_value=100.0),
             group="Share of revenue"),
-        _text("cr_calculation", "Calculation of the share", "The sum with the printed figures behind the share.",
-              "The sum written with the printed figures, or 'not stated'.", ["revenue", "total revenue", "segment"], "Share of revenue"),
         _text("cr_business_name", "Business that matches", "The name of one line of the revenue breakdown that matches the theme.",
               "The line as printed.", ["revenue breakdown", "segment", "business"], "Businesses"),
         _text("cr_business_revenue", "Business revenue", "The revenue of that line, as printed, with its unit.",
@@ -59,6 +58,8 @@ def build_company_reading_schema() -> DataPointSchema:
             description="Whether the line is fully, partly or not part of the theme.",
             extraction_instructions="fully: the line is the theme's activity; partly: it contains it among other things; no: it does not.",
             seed_keywords=["segment", "business", "product"], whose="part", part=_THEME, part_words=["segment", "business"], group="Businesses"),
+        _text("cr_calculation", "Calculation of the share", "The sum with the printed figures behind the share.",
+              "The sum written with the printed figures, or 'not stated'.", ["revenue", "total revenue", "segment"], "Share of revenue"),
     ]
     for kind, plural in (("risk", "Risks"), ("opportunity", "Opportunities")):
         fields += [
