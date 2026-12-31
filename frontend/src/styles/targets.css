@@ -8,6 +8,10 @@
   }
   /* A flex box drops the space between a value and the marks after it ("1,596 EUR m 2024 in review"). */
   #main#main .run-cell { gap: 0.3em; }
+  /* An agenda item is running text whose last word stands in a span with the arrow, so it must wrap as text. */
+  #main#main .pd-pick { display: inline-block; padding-block: 2px; }
+  /* Here the name of the value stands below the company, both at the left edge. */
+  #main#main .tl-pick:has(.tl-value-name) { align-items: flex-start; }
   /* The 24px link would make the row 7px taller, so its cell gives up that much padding. */
   #main#main :is(td, th):has(> :is(a, .link-button):only-child:not(.button-link, .btn-ghost, .wg-button, .st-ghost)) { padding-block: 5px; }
   #main#main summary { min-height: 24px; }
