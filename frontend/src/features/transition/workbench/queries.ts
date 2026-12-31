@@ -35,13 +35,13 @@ export async function saveDraft(base: DataPointSchema, schema: DataPointSchema):
 
 export const latestKey = (schemaId: string) => ["schema", schemaId, "latest"];
 
-/** After a write: `saved` is the latest version now, and everything else read about schemas is read again. Ends when that is read. */
+/** After a write (a theme shows its schema too): `saved` is the latest version now, and everything else read about schemas is read again. Ends when that is read. */
 export async function keepLatest(client: QueryClient, saved: DataPointSchema): Promise<void> {
   client.setQueryData(latestKey(saved.schema_id), saved);
   await refreshSchema(client, saved.schema_id);
 }
 export const refreshSchema = (client: QueryClient, schemaId: string) =>
-  Promise.all([["schema", schemaId], ["schema-overview"]].map((queryKey) => client.invalidateQueries({ queryKey })));
+  Promise.all([["schema", schemaId], ["schema-overview"], ["theme-builder"]].map((queryKey) => client.invalidateQueries({ queryKey })));
 
 /** The extraction runs of any version, newest first. */
 export const useRuns = (schemaId: string) => useQuery({ queryKey: ["schema-runs", schemaId], queryFn: () => api.schemaRuns(schemaId) });

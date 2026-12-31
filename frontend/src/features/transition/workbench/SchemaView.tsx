@@ -7,20 +7,20 @@ import { PreviewHitsButton } from "../../data_hub/definitions/PreviewHitsButton"
 import { fieldTags, schemaChanges } from "../../data_hub/definitions/schemaEdit";
 import { FieldDetails } from "./FieldDetails";
 import { FieldEditor } from "./FieldEditor";
-import { applyForm, deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField, type FieldForm } from "./fieldForm";
+import { applyForm, deletionBlocked, EMPTY_FORM, formOf, sameForm, withField } from "./fieldForm";
 import { incompleteFields, openEntries } from "../../../lib/schemaTemplate";
-import { settingsProblem, typeBlocked, type Problem } from "./fieldSettings";
 import { FieldTable } from "./FieldTable";
 import { FieldWindow } from "./FieldWindow";
 import { useEarlier, useLatest } from "./queries";
 import { NextSteps, SchemaHead } from "./SchemaHead";
 import { SchemaRelease } from "./SchemaRelease";
-import { SchemaRules } from "./SchemaRules";
+import { SchemaRules, type RuleAreas } from "./SchemaRules";
 import { SchemaTest } from "./SchemaTest";
 import { countOf } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
 import { useGo, useSchemaLeave } from "./place";
 import { useArrival } from "./useArrival";
+import { useFieldForm } from "./useFieldForm";
 import { useKeepFocus } from "./useKeepFocus";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { Icon } from "../../../components/Icon";
@@ -36,11 +36,11 @@ function workNote(latest: DataPointSchema, from: number | undefined): string {
 }
 
 /** One schema: the list of its fields; a click opens a field in a window. `part` is one of its other screens: `versions`, `rules`, `test` or `release`. */
-export function SchemaView({ schemaId, part, row }: { schemaId: string; part: string | undefined; row: SchemaOverviewRow | undefined }) {
+export function SchemaView({ schemaId, part, row, areas }: { schemaId: string; part: string | undefined; row: SchemaOverviewRow | undefined; areas?: RuleAreas }) {
   const latest = useLatest(schemaId);
   if (latest.data && part === "test") return <SchemaTest key={latest.data.version} schema={latest.data} />;
   if (latest.data && part === "release") return <SchemaRelease latest={latest.data} />;
-  if (latest.data && part === "rules") return <SchemaRules stored={latest.data} row={row} />;
+  if (latest.data && part === "rules") return <SchemaRules stored={latest.data} row={row} areas={areas} />;
   if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted loading" role="status">Loading…</p>;
   if (!isNotFound(latest.error)) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
@@ -57,9 +57,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const opens = !!asked && !!arrival.edit && mayEdit && !latest.release_flag;
   const [fieldId, setFieldId] = useState(asked?.field_id); // the field that is or was open
   const [side, setSide] = useState<Shows | null>(asked ? (opens ? "edit" : "read") : null);
-  const [form, setForm] = useState<FieldForm>(opens ? formOf(asked) : EMPTY_FORM);
-  const [missing, setMissing] = useState<string | null>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const { form, put, missing, problem, check } = useFieldForm(opens ? formOf(asked) : EMPTY_FORM);
   const left = useKeepFocus(null, !!arrival.made);
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
   if (stored !== latest && (!side || side === "read") && !work) setLatest(stored);
@@ -75,7 +73,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const formChanged = !!side && side !== "read" && !sameForm(form, side !== "new" && field ? formOf(field) : EMPTY_FORM);
   const unsaved = formChanged || !!work?.changed;
 
-  const show = (next: Shows | null, content = EMPTY_FORM) => { setSide(next); setForm(content); setMissing(null); setProblem(null); setError(null); };
+  const show = (next: Shows | null, content = EMPTY_FORM) => { setSide(next); put(content); setError(null); };
   const dropWork = () => { drop(); show(null); };
   const { ask, question } = useSchemaLeave(unsaved, dropWork);
   /** Runs `then`, after the question when the open form holds input that is not saved. Not during a save: that closes the window itself. */
@@ -113,13 +111,9 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const edited = side === "edit" && field ? field : null;
   /** Takes over the open form's content, unless an input is still empty or wrong. */
   const submit = async () => {
-    const label = missingLabel(form);
-    const wrong = label ? null : settingsProblem(form);
-    const blocked = edited && typeBlocked(edited, form, shown.fields);
-    setMissing(label);
-    setProblem(wrong);
+    const { ok, blocked } = check(edited, shown.fields);
     setError(blocked);
-    if (label || wrong || blocked) return;
+    if (!ok) return;
     const fields = withField(shown, edited, form);
     if (!(await keep(fields))) return;
     if (arrival.forRelease && edited?.field_id === arrival.fieldId) return go("release");
@@ -204,7 +198,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
             <FieldEditor
               key={side === "new" ? "new" : field?.field_id} field={edited} fields={shown.fields} item={itemName}
               gaps={edited ? openEntries(applyForm(edited, form)) : []}
-              form={form} onForm={(next) => { setForm(next); setMissing(null); setProblem(null); }} missing={missing} problem={problem} busy={busy} onSubmit={() => void submit()}
+              form={form} onForm={put} missing={missing} problem={problem} busy={busy} onSubmit={() => void submit()}
               preview={<PreviewHitsButton schemaId={latest.schema_id} version={latest.version ?? 1} keywords={form.seed_keywords} exclude={form.exclusion_keywords} docTypes={form.doc_types} />}
             >
               <div className="toolbar">

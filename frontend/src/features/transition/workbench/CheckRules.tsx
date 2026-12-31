@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
-import { LEVELS, schemaRules } from "../../../lib/fieldRules";
+import { LEVELS, schemaRules, type SchemaRule } from "../../../lib/fieldRules";
 import type { FieldDefinition } from "../../../types";
 import type { FieldForm } from "./fieldForm";
 import { isNumeric, type Problem } from "./fieldSettings";
+
+const Sentences = ({ rules }: { rules: SchemaRule[] }) => <ul>{rules.map((r) => <li key={r.key}>{r.sentence}</li>)}</ul>;
 
 /** `Check rules` of the field form, in the three levels of the template: the limits are typed here, the rules between fields are read here
  * and made under `Rules`. An input with a `problem` gets the focus. `field` is null for a new one. */
@@ -12,9 +14,11 @@ export function CheckRules({ field, fields, form, set, problem, entry }: {
 }) {
   const group = useRef<HTMLFieldSetElement>(null);
   useEffect(() => { if (problem) group.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [problem]);
-  const between = schemaRules(fields).filter((r) => field && r.field_id === field.field_id && r.level !== 1);
+  const rules = schemaRules(fields).filter((r) => field && r.field_id === field.field_id);
+  const between = rules.filter((r) => r.level === 2);
+  const notes = rules.filter((r) => r.level === 3);
   const number = isNumeric(form);
-  if (!number && !between.length) return null;
+  if (!number && !between.length && !notes.length) return null;
   const input = (name: "min" | "max" | "priorChange" | "crossSource") => (
     <input type="text" inputMode="decimal" value={form[name]} aria-invalid={problem?.input === name} onChange={(e) => set({ [name]: e.target.value })} />
   );
@@ -36,14 +40,19 @@ export function CheckRules({ field, fields, form, set, problem, entry }: {
       ))}
       <div className="swb-level">
         <p>{LEVELS[1][1]}</p>
-        {between.length ? <ul>{between.map((r) => <li key={r.key}>{r.sentence}</li>)}</ul> : <p className="muted">None yet. Add one under “Rules” of the schema.</p>}
+        {between.length ? <Sentences rules={between} /> : <p className="muted">None yet. Add one under “Rules” of the schema.</p>}
       </div>
-      {number && (
+      {(number || notes.length > 0) && (
         <div className="swb-level">
           <p>{LEVELS[2][1]}</p>
-          <label className="swb-percent"><span>Flag it when it moves by more than</span>{input("priorChange")}<span>% from the year before</span></label>
-          <label className="swb-percent"><span>Flag it when it differs by more than</span>{input("crossSource")}<span>% from another source</span></label>
-          {wrong("priorChange", "crossSource")}
+          {number && (
+            <>
+              <label className="swb-percent"><span>Flag it when it moves by more than</span>{input("priorChange")}<span>% from the year before</span></label>
+              <label className="swb-percent"><span>Flag it when it differs by more than</span>{input("crossSource")}<span>% from another source</span></label>
+              {wrong("priorChange", "crossSource")}
+            </>
+          )}
+          {notes.length > 0 && <Sentences rules={notes} />}
         </div>
       )}
       {number && <p className="muted">A value that breaks a limit or a rule is read once more, then a person decides.</p>}

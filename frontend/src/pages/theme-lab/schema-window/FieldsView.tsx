@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Switch } from "../../../components/ui/Switch";
-import { ruleIdOf, schemaRules } from "../../../lib/fieldRules";
-import type { FieldDefinition } from "../../../types";
-import type { Draft, Field } from "./draftApi";
+import { SchemaField } from "../../../features/transition/workbench/SchemaField";
+import { choosable } from "../../../features/transition/workbench/tables";
+import type { Arrival } from "../../../features/transition/workbench/place";
+import type { Draft } from "./draftApi";
 import { typeName } from "./names";
 import type { Send } from "./GroupsView";
 
@@ -21,38 +22,17 @@ function rowsOf(view: Draft): { id: string; name: string; rows: Row[] }[] {
   return view.other.length ? [...sections, { id: "", name: "Other values", rows: view.other.map((o): Row => ({ ...o, meaning: "" })) }] : sections;
 }
 
-function Detail({ row, field, fields, onClose }: { row: Row; field: Field | undefined; fields: FieldDefinition[]; onClose: () => void }) {
-  const rules = field ? schemaRules(fields).filter((r) => r.field_id === row.field_id || r.reads.includes(row.field_id)) : [];
-  return (
-    <aside className="sw-detail" aria-label={`Field ${row.name}`}>
-      <div className="sw-detail-head"><h3>{row.name}</h3><button type="button" className="secondary" onClick={onClose}>Close field</button></div>
-      {!field && <p className="muted">This value is off. {row.meaning} Switch it on to see the exact instruction.</p>}
-      {field && (
-        <>
-          <h4>What counts</h4><p>{field.description}</p>
-          <h4>What ARP is told to look for</h4><p>{field.extraction_instructions}</p>
-          <h4>Search words</h4><p>{(field.seed_keywords ?? []).join(", ") || "None"}</p>
-          <h4>Rules</h4>
-          {rules.length ? <ul>{rules.map((r) => <li key={ruleIdOf(r)}>{r.sentence}</li>)}</ul> : <p className="muted">No rules name this value.</p>}
-          <h4>As stored</h4><pre className="sw-stored">{JSON.stringify(field, null, 2)}</pre>
-        </>
-      )}
-    </aside>
-  );
-}
-
-/** One table: On, Field, Type, what ARP is told, Rules. A click on a row opens the field at the side. */
-export function FieldsView({ view, shown, disabled, send, own }: {
-  view: Draft; shown: (key: string, on: boolean, activity?: string) => boolean; disabled: boolean; send: Send; own: (activityId: string, change: { values: Record<string, boolean> }) => void;
+/** One table: On, Field, Type, what ARP is told, Rules. A click on a value that is on opens its field in the window of the Schema Workbench;
+ * `opened` is the field another view leads to. */
+export function FieldsView({ view, opened, shown, disabled, send, own }: {
+  view: Draft; opened: Arrival; shown: (key: string, on: boolean, activity?: string) => boolean; disabled: boolean; send: Send; own: (activityId: string, change: { values: Record<string, boolean> }) => void;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const fields = (view.schema.fields ?? []) as unknown as FieldDefinition[];
+  const [picked, setPicked] = useState(opened.fieldId ?? null);
   const byId = new Map((view.schema.fields ?? []).map((f) => [f.field_id, f]));
   const sections = rowsOf(view);
-  const row = sections.flatMap((s) => s.rows).find((r) => r.field_id === picked);
   const toggle = (activity: string, r: Row, on: boolean) => (r.yours ? own(activity, { values: { [r.field_id]: on } }) : r.key ? send({ activity, values: { [r.key]: on } }) : undefined);
   return (
-    <div className="sw-fields" data-open={row ? "" : undefined}>
+    <>
       <div className="sw-fields-table">
         {sections.map((s) => (
           <table key={s.id || "other"} className="tb-table sw-table" aria-label={s.name}>
@@ -63,8 +43,7 @@ export function FieldsView({ view, shown, disabled, send, own }: {
                 const on = r.key ? shown(r.key, r.on, s.id) : r.on;
                 const field = byId.get(r.field_id);
                 return (
-                  <tr key={r.field_id} data-off={!on || undefined} aria-selected={picked === r.field_id} tabIndex={0} onClick={() => setPicked(r.field_id)}
-                    onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setPicked(r.field_id); } }}>
+                  <tr key={r.field_id} data-off={!on || undefined} {...(field ? choosable(picked === r.field_id, () => setPicked(r.field_id)) : {})}>
                     <td onClick={(e) => e.stopPropagation()}><Switch on={on} label={r.name} disabled={disabled || !s.id} onChange={(v) => toggle(s.id, r, v)} /></td>
                     <td>{r.name}{r.yours && <span className="sw-mark">Yours</span>}</td>
                     <td>{typeName(r.type)}</td>
@@ -77,7 +56,7 @@ export function FieldsView({ view, shown, disabled, send, own }: {
           </table>
         ))}
       </div>
-      {row && <Detail row={row} field={byId.get(row.field_id)} fields={fields} onClose={() => setPicked(null)} />}
-    </div>
+      {picked && <SchemaField schemaId={view.schema.schema_id!} fieldId={picked} edit={opened.edit && picked === opened.fieldId} onClose={() => setPicked(null)} />}
+    </>
   );
 }

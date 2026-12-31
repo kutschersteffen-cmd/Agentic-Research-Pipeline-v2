@@ -20,12 +20,23 @@ import { Icon } from "../../../components/Icon";
 /** What the right side shows: the chosen rule, its form, the form of a new rule, or the question before a rule is deleted. */
 type Side = "read" | "edit" | "new" | "delete";
 
+/** For a schema with the same values for several activities: a new rule can go to one of them or to all. The window that shows the rules has
+ * the other views and the release itself, so their buttons are left out here. */
+export interface RuleAreas {
+  /** The first one is chosen at the start. */
+  options: { id: string; name: string }[];
+  /** The fields a new rule for `area` offers. */
+  fieldsOf: (area: string, fields: FieldDefinition[]) => FieldDefinition[];
+  /** The fields with the rule added, the id of (one of) the new rules, and what is said when it is stored. */
+  add: (area: string, fields: FieldDefinition[], form: RuleForm) => { fields: FieldDefinition[]; id: string; said: string };
+}
+
 const FIXED = "This rule can be read and deleted here, not changed.";
 const SAVED = "Saved. The rule applies from the next test.";
 
 /** `#/transition/workbench/<schema id>/rules`: the rules of a schema, left the list, right the chosen one. Every change is stored at once;
  * the first change of a released schema makes its next version. */
-export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: SchemaOverviewRow | undefined }) {
+export function SchemaRules({ stored, row, areas }: { stored: DataPointSchema; row: SchemaOverviewRow | undefined; areas?: RuleAreas }) {
   const arrival = useArrival();
   const [latest, setLatest] = useState(stored);
   const go = useGo(latest.schema_id);
@@ -43,6 +54,9 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
   if (stored !== latest && side === "read") setLatest(stored);
 
   const { fields } = latest;
+  const [area, setArea] = useState(areas?.options[0]?.id ?? "");
+  const inAreas = side === "new" && form.kind !== "formula" ? areas : undefined;
+  const offered = inAreas ? inAreas.fieldsOf(area, fields) : fields;
   const rules = schemaRules(fields);
   const chosen = rules.find((r) => ruleIdOf(r) === chosenId) ?? rules[0];
   const old = side === "new" ? null : chosen ?? null;
@@ -64,16 +78,16 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
     show("read");
     return true;
   };
-  const checked = checkForm(form, fields, old);
-  const reads = previewOf(form, fields, old);
+  const checked = checkForm(form, offered, old);
+  const reads = previewOf(form, offered, old);
   /** Stores a new or changed rule and shows it, or goes back to the release that waits for it. */
-  const keep = async (next: { fields: FieldDefinition[]; id: string }) => {
-    if (!(await save(next.fields, SAVED))) return;
+  const keep = async (next: { fields: FieldDefinition[]; id: string; said?: string }) => {
+    if (!(await save(next.fields, next.said ?? SAVED))) return;
     setChosenId(next.id);
     if (arrival.forRelease && old && ruleIdOf(old) === arrival.ruleId) go("release");
   };
   const submit = async () => {
-    if (checked.ok) await keep(withRule(fields, form, old, randomId()));
+    if (checked.ok) await keep(inAreas ? inAreas.add(area, fields, form) : withRule(fields, form, old, randomId()));
   };
   const frame = {
     submit: side === "new" ? "Add rule" : "Save", busy, error, onCancel: () => leaveForm(() => show("read")), onDelete: side === "edit" ? () => show("delete", form) : undefined,
@@ -100,8 +114,8 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
           {canEdit && <button type="button" disabled={busy} onClick={() => leaveForm(() => show("new"))}><Icon name="Add" />New rule</button>}
           {canEdit && <button type="button" className="secondary" disabled={busy || suggested.running} aria-busy={busy || suggested.running} onClick={suggested.ask}>Suggest rules</button>}
           {mayEdit && !canEdit && <button type="button" className="secondary" onClick={() => setEditing(true)}><Icon name="Edit" />Edit</button>}
-          <button type="button" className="secondary" onClick={() => go("")}>Fields</button>
-          {canEdit && <NextSteps latest={latest} quiet />}
+          {!areas && <button type="button" className="secondary" onClick={() => go("")}>Fields</button>}
+          {!areas && canEdit && <NextSteps latest={latest} quiet />}
         </SchemaHead>
         {error && (side === "read" || side === "delete") && <p className="error-text" role="alert">{error}</p>}
         {rules.length || plausibility.length ? (
@@ -173,12 +187,18 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
           <>
             <h2>{side === "new" ? "New rule" : "Edit rule"}</h2>
             {side === "new" && <KindTabs form={form} busy={busy} onForm={setForm} />}
+            {inAreas && (
+              <label><span className="swb-label">Applies to</span>
+                <select value={area} onChange={(e) => { setArea(e.target.value); setForm(newRuleForm(form.kind)); }}>
+                  {inAreas.options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select></label>
+            )}
             {form.kind === "formula" ? (
               <FormulaForm {...frame} schema={latest} old={old} form={form} onForm={setForm} onRule={(next) => void keep(next)} />
             ) : (
               <RuleFrame {...frame} ready={checked.ok} onSubmit={() => void submit()}>
-                <RuleInputs form={form} fields={fields} onForm={setForm} />
-                <p className="muted">{brokenTextOf(form, fields)}</p>
+                <RuleInputs form={form} fields={offered} onForm={setForm} />
+                <p className="muted">{brokenTextOf(form, offered)}</p>
                 {checked.problem ? <p className="error-text" role="alert">{checked.problem}</p> : (
                   <div className="swb-reads">
                     <span className="swb-label">The rule reads</span>

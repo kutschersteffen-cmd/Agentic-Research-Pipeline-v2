@@ -47,7 +47,8 @@ export function readAs(form: Pick<FieldForm, "data_type" | "unit"> & Meaning, it
   const against = form.measured_against.trim();
   if (!whom || (isNumber(asked) && !form.value_kind) || (needsMeasure(asked) && !against)) return null;
   if (!isNumber(asked)) return `an answer about ${whom}.`;
-  const by = !needsMeasure(asked) ? "" : form.value_kind === "change" ? `, against ${against}` : form.data_type === "percentage" ? `, in percent of ${against}` : `, for each ${against}`;
+  const measure = form.value_kind === "change" ? "against" : form.data_type === "percentage" ? "in percent of" : "for each";
+  const by = needsMeasure(asked) ? `, ${measure} ${against}` : "";
   return `${{ actual: "the actual value", base_year: "the value of the base year", target: "the planned value", change: "the change" }[form.value_kind!]} of ${whom}${by}.`;
 }
 

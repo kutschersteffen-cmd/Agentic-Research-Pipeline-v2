@@ -14,6 +14,7 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.
 
 const T = "/api/theme-builder/themes/t1/1";
 const DRAFT_URL = `${T}/schema-draft`;
+const LATEST = "GET /api/extraction/schemas/sch_t1_v1";
 const theme = (over: Partial<ThemeState> = {}) => ({
   taxonomy_id: "t1", version: 1, name: "Electrolyser makers", description: "D.", status: "approved", activities: ["Makes electrolysers"], not_in_theme: [], sources: [], signal_id: null, boxes: 3, boxes_open: 0,
   submitted_by: null, approved_by: "boss", reason: null, run_id: null, run_status: null, new_filings: 0, next_step: "companies", next_text: "Search companies",
@@ -24,7 +25,7 @@ const waiting = () => theme({ next_step: "machine", next_text: "The schema is no
 const released = () => theme({ schema: { approved_version: 1, approved_by: "boss", approved_at: "2026-12-30T10:00:00Z", draft_version: null } });
 const above = () => theme({ schema: { approved_version: 1, approved_by: "boss", approved_at: "2026-12-30T10:00:00Z", draft_version: 2 } });
 
-const field = (id: string, name: string, extra: object = {}) => ({ field_id: id, name, data_type: "percentage", description: `${name} counts.`, extraction_instructions: `Find ${name}.`, seed_keywords: ["electrolyser"], ...extra });
+const field = (id: string, name: string, extra: object = {}) => ({ field_id: id, name, data_type: "percentage", description: `${name} counts.`, extraction_instructions: `Find ${name}.`, seed_keywords: ["electrolyser"], source_doc_types: [], ...extra });
 const value = (activity: string, key: string, name: string, over: object = {}) => ({ field_id: `t1_${activity}_${key}`, key, name, type: "percentage", meaning: `${name} means.`, on: true, changed_here: false, only_here: false, rules: 0, ...over });
 const view = (over: object = {}) => ({
   schema: { schema_id: "sch_t1_v1", version: 1, name: "Draft", description: "D.", release_flag: false, fields: [field("t1_a1_rev", "Revenue share"), field("t1_a1_orders", "Orders"), field("t1_a1_own_patents", "Patents", { data_type: "string" }), field("t1_a1_stage_commercial", "Makes electrolysers: commercial-stage evidence", { data_type: "boolean" })] },
@@ -163,39 +164,68 @@ describe("the window Draft Schema", () => {
     const body = await sent("PUT /api/extraction/schemas/sch_t1_v1/draft") as { schema: { fields: { field_id: string; name: string }[] } };
     expect(body.schema.fields.at(-1)).toMatchObject({ field_id: "t1_a2_own_mine_depth", name: "Mine depth" });
   });
-  it("shows the fields as a table, and a click on a row opens the exact instruction", async () => {
+  it("shows the fields as a table; a value that is on opens in the field window of the Schema Workbench, and a change is stored", async () => { // schema-template AC-34
+    let stored = view().schema;
+    answers[LATEST] = () => stored;
+    answers["PUT /api/extraction/schemas/sch_t1_v1/draft"] = (body: { schema: typeof stored }) => (stored = body.schema);
     open();
     const win = await window_();
     fireEvent.click(await win.findByRole("button", { name: "Fields" }));
-    const table = win.getByRole("table", { name: "Makes electrolysers" });
-    fireEvent.click(within(table).getByText("Revenue share"));
-    const side = await win.findByRole("complementary", { name: "Field Revenue share" });
-    expect(within(side).getByText("Find Revenue share.")).toBeTruthy();
-    expect(within(side).getByText("As stored")).toBeTruthy();
-    fireEvent.click(within(side).getByRole("button", { name: "Close field" }));
-    expect(win.queryByRole("complementary")).toBeNull();
+    const off = within(win.getByRole("table", { name: "Mines platinum" })).getByText("Orders").closest("tr")!;
+    expect(off.getAttribute("tabindex")).toBeNull(); // a value that is off has no field yet
+    fireEvent.click(within(win.getByRole("table", { name: "Makes electrolysers" })).getByText("Revenue share"));
+    const field_ = within(await screen.findByRole("dialog", { name: "Revenue share" }));
+    expect(field_.getByText("Find Revenue share.")).toBeTruthy();
+    fireEvent.click(field_.getByRole("button", { name: "Edit field" }));
+    expect(field_.getByRole("group", { name: "Check rules" })).toBeTruthy();
+    fireEvent.click(field_.getByRole("radio", { name: /^A part of it/ }));
+    fireEvent.change(field_.getByLabelText("What counts"), { target: { value: "Only sales of electrolysers." } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
+    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+    fireEvent.click(field_.getByRole("button", { name: "Save" }));
+    const body = await sent("PUT /api/extraction/schemas/sch_t1_v1/draft") as { schema: { fields: object[] } };
+    expect(body.schema.fields[0]).toMatchObject({ field_id: "t1_a1_rev", extraction_instructions: "Only sales of electrolysers.", whose: "part" });
+    expect(await field_.findByText("Only sales of electrolysers.")).toBeTruthy(); // read again, no longer the form
   });
-  it("lists the rules with the two built-in checks, and opens the form for a new one", async () => {
+  it("shows the rules of the Schema Workbench in three levels, without its Test and Release", async () => { // schema-template AC-35
+    answers[LATEST] = view().schema;
     open();
     const win = await window_();
     fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
-    expect(win.getByText("Every answer has a quote")).toBeTruthy();
-    expect(win.getByText("Percentages lie between 0 and 100")).toBeTruthy();
-    fireEvent.click(win.getByRole("button", { name: "New rule" }));
-    const form = win.getByRole("form", { name: "New rule" });
-    expect(within(form).getByRole("option", { name: "All activities" })).toBeTruthy();
-    expect(within(form).getByRole("option", { name: "Mines platinum" })).toBeTruthy();
+    fireEvent.click(await win.findByRole("button", { name: "New rule" }));
+    const applies = within(win.getByLabelText("Applies to"));
+    expect(applies.getAllByRole("option").map((o) => o.textContent)).toEqual(["All activities", "Makes electrolysers", "Mines platinum"]);
+    for (const name of ["Fields", "Test", "Release"]) expect(within(win.getByRole("region", { name: "Schema" })).queryByRole("button", { name })).toBeNull();
   });
   it("names the values in a rule as the window names them", async () => {
+    answers[LATEST] = view().schema;
     open();
     const win = await window_();
     fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
-    fireEvent.click(win.getByRole("button", { name: "New rule" }));
-    const form = win.getByRole("form", { name: "New rule" });
-    fireEvent.click(within(form).getByRole("tab", { name: "Needs another field" }));
-    const needed = within(form).getByLabelText("this field needs one too");
+    fireEvent.click(await win.findByRole("button", { name: "New rule" }));
+    fireEvent.click(win.getByRole("tab", { name: "Needs another field" }));
+    const needed = win.getByLabelText("this field needs one too");
     expect(within(needed).getByRole("option", { name: /^On the market/ })).toBeTruthy();
     expect(within(needed).queryByRole("option", { name: /commercial-stage evidence/i })).toBeNull();
+  });
+  it("adds a rule for all activities to each one that has its values, and says how many lack one", async () => {
+    const amounts = (a: string) => [field(`t1_${a}_rev`, `${a}: revenue`, { data_type: "number" }), field(`t1_${a}_orders`, `${a}: orders`, { data_type: "number" })];
+    const three = ["a1", "a2", "a3"].map((id) => ({ activity_id: id, name: id, values: [] }));
+    let stored = { ...view().schema, fields: [...amounts("a1"), ...amounts("a2"), amounts("a3")[0]] };
+    answers[`GET ${DRAFT_URL}`] = () => view({ schema: stored, own: {}, groups: [{ ...view().groups[0], activities: three }] });
+    answers[LATEST] = () => stored;
+    answers["PUT /api/extraction/schemas/sch_t1_v1/draft"] = (body: { schema: typeof stored }) => (stored = body.schema);
+    open();
+    const win = await window_();
+    fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
+    fireEvent.click(await win.findByRole("button", { name: "New rule" }));
+    fireEvent.change(win.getByLabelText("Field"), { target: { value: "t1_a1_orders" } });
+    fireEvent.change(win.getByLabelText("Other field"), { target: { value: "t1_a1_rev" } });
+    fireEvent.click(win.getByRole("button", { name: "Add rule" }));
+    expect(await win.findByText(/Added to 2 of 3 activities\. One lacks a value\./)).toBeTruthy();
+    const rules = within(win.getByRole("table", { name: "Rules" }));
+    expect(rules.getByText("a1: orders is not larger than a1: revenue")).toBeTruthy();
+    expect(rules.getByText("a2: orders is not larger than a2: revenue")).toBeTruthy();
   });
   it("takes the values from a schema you have, and brings the groups back with Theme Graph", async () => {
     const copied = view({ source: "schema", copied_from: { schema_id: "sch_key", version: 1, name: "Key financials" }, groups: [{ id: "copied", name: "Key financials", question: "", for_all: [], activities: [], values: [{ field_id: "k1", key: "k1", name: "Total revenue", type: "currency_amount", meaning: "", on: true }] }], own: {} });
