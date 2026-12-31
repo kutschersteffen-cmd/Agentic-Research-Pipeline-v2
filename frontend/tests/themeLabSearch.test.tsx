@@ -92,6 +92,124 @@ const startButton = async () => { const b = await screen.findByRole("button", { 
 const dialog = async () => within(await screen.findByRole("dialog", { name: "Start run" }));
 const openDialog = async () => { const b = await startButton(); await waitFor(() => expect(isOff(b)).toBe(false)); fireEvent.click(b); return dialog(); };
 
+describe("saving while something else is saved", () => {
+  const PUT = `PUT ${T}/companies`, USE = `POST ${T}/use-profile`, NAME = `POST ${T}/save-profile`;
+  const WIDE: Scope = { ...SCOPE, passages: 24, profile: "Wide", search_chosen: true };
+  let release: () => void;
+  /** Every save of the settings waits for `release`, and answers with what the server stores then. */
+  const slow = (store: (body: never) => Scope) => (body: never) => new Promise((done) => { release = () => { const next = store(body); serve(next); done(listFor(next)); }; });
+  const writes = () => calls.map((c) => c.what);
+  const until = (n: number) => waitFor(() => expect(writes()).toHaveLength(n));
+  const profile = () => screen.getByLabelText<HTMLSelectElement>("Profile");
+  const studySelect = async () => { await screen.findByRole("option", { name: "Autumn" }); return screen.getByLabelText("Study"); };
+  const chooseWide = () => fireEvent.change(profile(), { target: { value: "Wide" } });
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const saveAs = (name: string) => {
+    press("Save profile");
+    fireEvent.change(screen.getByLabelText("Name of the profile"), { target: { value: name } });
+    fireEvent.submit(screen.getByRole("form", { name: "Save profile" }));
+  };
+  beforeEach(async () => {
+    const saved = [{ name: "Standard", built_in: true, saved_at: null, saved_by: null, settings: SCOPE }, { name: "Wide", built_in: false, saved_at: "2026-12-01T00:00:00Z", saved_by: "ana", settings: WIDE }];
+    answers["GET /api/theme-builder/profiles"] = saved;
+    answers["GET /api/theme-builder/studies"] = [{ name: "Autumn", taxonomy_id: "t1", version: 1, theme: "Electrolyser makers", source_id: "p1", check_anyway: [], profile: "Wide", settings: WIDE, saved_at: "2026-12-01T00:00:00Z", saved_by: "ana" }];
+    serve({ ...SCOPE, search_chosen: true });
+    answers[PUT] = slow((body) => body);
+    answers[USE] = slow(() => WIDE);
+    answers[NAME] = slow((body: { name: string }) => ({ ...current, profile: body.name }));
+    open();
+    await screen.findByRole("option", { name: "Wide" });
+    await waitFor(async () => expect(isOff(await startButton())).toBe(false));
+  });
+
+  it("sends the name of a profile after the save of the settings, which would put the old name back", async () => {
+    press("Low cost");
+    await until(1);
+    saveAs("Mine");
+    expect(await screen.findByRole("form", { name: "Save profile" })).toBeTruthy(); // the name stays until it is stored
+    expect(writes()).toEqual([PUT]);
+    release();
+    await until(2);
+    expect(calls[1]).toEqual({ what: NAME, body: { name: "Mine", replace: false } });
+    release();
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Save profile" })).toBeNull());
+    expect([current.profile, current.models]).toEqual(["Mine", "cheap"]);
+  });
+  it("keeps a profile chosen meanwhile, shows it at once and loads it after the save, once", async () => {
+    press("Low cost");
+    await until(1);
+    chooseWide();
+    await waitFor(() => expect(profile().value).toBe("Wide"));
+    expect(writes()).toEqual([PUT]);
+    release();
+    await until(2);
+    expect(calls[1]).toEqual({ what: USE, body: { name: "Wide" } });
+    release();
+    await waitFor(async () => expect(isOff(await startButton())).toBe(false));
+    expect([writes().length, profile().value]).toEqual([2, "Wide"]);
+  });
+  it("starts no run while a chosen profile is not stored, and changes a setting on top of that profile", async () => {
+    chooseWide();
+    await until(1);
+    expect(profile().value).toBe("Wide");
+    expect(isOff(await startButton())).toBe(true);
+    press("Low cost");
+    release();
+    await until(2);
+    expect(calls[1]).toMatchObject({ what: PUT, body: { profile: "Wide", passages: 24, models: "cheap" } });
+    release();
+    await waitFor(async () => expect(isOff(await startButton())).toBe(false));
+  });
+  it("changes a setting on top of a study that is still opening, and of changes that are being undone", async () => {
+    answers["POST /api/theme-builder/use-study"] = () => new Promise((done) => { release = () => { serve({ ...WIDE, study: "Autumn" }); done({ taxonomy_id: "t1", version: 1 }); }; });
+    fireEvent.change(await studySelect(), { target: { value: "Autumn" } });
+    await until(1);
+    press("6 passages");
+    release();
+    await until(2);
+    expect(calls[1]).toMatchObject({ what: PUT, body: { study: "Autumn", passages: 6 } });
+    release();
+    await waitFor(() => expect(isOff(screen.getByRole("button", { name: "Undo changes" }))).toBe(false));
+    press("Undo changes");
+    await until(3);
+    press("Low cost");
+    release();
+    await until(4);
+    expect(calls[3]).toMatchObject({ what: PUT, body: { passages: 24, models: "cheap" } });
+    release();
+  });
+  it("keeps the new name when a setting is changed right after it", async () => {
+    saveAs("Mine");
+    await until(1);
+    press("Low cost");
+    release();
+    await until(2);
+    expect(calls[1]).toMatchObject({ what: PUT, body: { profile: "Mine", models: "cheap" } });
+    release();
+  });
+  it("sends everything in the order of the clicks: settings join the save before a profile, not one after it", async () => {
+    press("Low cost");
+    await until(1);
+    press("6 passages");
+    fireEvent.click(screen.getByRole("switch", { name: "Read revenue share, risks and opportunities" }));
+    await waitFor(() => expect(["Low cost", "6 passages"].map((name) => screen.getByRole("button", { name }).getAttribute("aria-pressed"))).toEqual(["true", "true"]));
+    chooseWide();
+    press("Highest quality");
+    release();
+    await until(2);
+    expect(calls[1]).toMatchObject({ what: PUT, body: { models: "cheap", passages: 6, company_reading: !SCOPE.company_reading } });
+    release();
+    await until(3);
+    expect(calls[2].what).toBe(USE);
+    release();
+    await until(4);
+    expect(calls[3]).toMatchObject({ what: PUT, body: { profile: "Wide", passages: 24, models: "max" } });
+    release();
+    await waitFor(async () => expect(isOff(await startButton())).toBe(false));
+    expect(writes()).toHaveLength(4);
+  });
+});
+
 describe("after a change", () => {
   it("reads the plan of the run again, and neither the list it just got nor what a setting cannot change", async () => {
     open();
