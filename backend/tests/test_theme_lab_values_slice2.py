@@ -189,7 +189,7 @@ def test_a_submitted_list_answers_from_its_copy_and_the_export_has_the_kind_and_
     assert list(rows["A"])[-1] == "kind" and rows["A"]["kind"] == "Pure play" and rows["B"]["kind"] == "Growing" and rows["A"]["role"] in ("Not named", "Makes it")
     rows_csv = read.http.get(f"/api/theme-builder{at(read.state)}/values.csv").text
     lines = list(csv.reader(io.StringIO(rows_csv)))
-    assert lines[0] == ["Company", "Activity", "Value", "Result", "Unit", "Period", "Status", "Decided by", "Note", "Quote", "Source", "Page"]
+    assert lines[0] == ["Company", "Activity", "Value", "Result", "Unit", "Period", "Status", "Decided by", "Note", "Quote", "Source", "Page", "Warnings"]  # AC-22 of theme-lab-schema-rules: a column at the end
     assert len(lines) - 1 == len(view(read)["rows"]) and any(line[6] == "Not stated" for line in lines[1:])
 
 

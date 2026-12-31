@@ -35637,6 +35637,11 @@ export interface components {
             unit: string | null;
             /** Value */
             value: string | number | boolean | null;
+            /**
+             * Warnings
+             * @description A big change from the year before; a clear value with a warning stands first.
+             */
+            warnings?: string[];
         };
         /**
          * ClearValuesGroup
@@ -36990,6 +36995,11 @@ export interface components {
             url: string | null;
             /** Value */
             value: string | number | boolean | null;
+            /**
+             * Warnings
+             * @description Plain sentences about a big change from the year before or the report before; they do not make the value doubtful.
+             */
+            warnings?: string[];
         };
         /** ThemeValuesView */
         ThemeValuesView: {
