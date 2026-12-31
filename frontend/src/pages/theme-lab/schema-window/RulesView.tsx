@@ -45,7 +45,9 @@ export function RulesView({ view, themeId, disabled, save }: { view: Draft; them
   const have = new Set(fields.map((f) => f.field_id));
   const own = (id: string) => fields.filter((f) => f.field_id.startsWith(prefix(id)));
   const reference = applies === ALL ? activities.map((a) => a.activity_id).sort((x, y) => own(y).length - own(x).length)[0] : applies;
-  const pool = reference ? own(reference).map((f) => (applies === ALL ? { ...f, name: bare(f.name) } : f)) : [];
+  // A value reads as the window names it ("On the market", not "commercial-stage evidence"), so a rule says what the person switched.
+  const label = new Map(view.groups.flatMap((g) => g.activities.flatMap((a) => a.values)).map((v) => [String(v.field_id), String(v.name)]));
+  const pool = reference ? own(reference).map((f) => ({ ...f, name: label.get(f.field_id) ?? (applies === ALL ? bare(f.name) : f.name) })) : [];
   const checked = checkForm(form, pool, null);
   const preview = previewOf(form, pool, null);
 

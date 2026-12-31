@@ -27,11 +27,11 @@ const above = () => theme({ schema: { approved_version: 1, approved_by: "boss", 
 const field = (id: string, name: string, extra: object = {}) => ({ field_id: id, name, data_type: "percentage", description: `${name} counts.`, extraction_instructions: `Find ${name}.`, seed_keywords: ["electrolyser"], ...extra });
 const value = (activity: string, key: string, name: string, over: object = {}) => ({ field_id: `t1_${activity}_${key}`, key, name, type: "percentage", meaning: `${name} means.`, on: true, changed_here: false, only_here: false, rules: 0, ...over });
 const view = (over: object = {}) => ({
-  schema: { schema_id: "sch_t1_v1", version: 1, name: "Draft", description: "D.", release_flag: false, fields: [field("t1_a1_rev", "Revenue share"), field("t1_a1_orders", "Orders"), field("t1_a1_own_patents", "Patents", { data_type: "string" })] },
+  schema: { schema_id: "sch_t1_v1", version: 1, name: "Draft", description: "D.", release_flag: false, fields: [field("t1_a1_rev", "Revenue share"), field("t1_a1_orders", "Orders"), field("t1_a1_own_patents", "Patents", { data_type: "string" }), field("t1_a1_stage_commercial", "Makes electrolysers: commercial-stage evidence", { data_type: "boolean" })] },
   choice_version: 3, approved: null, source: "graph", copied_from: null, preset: "recommended",
   groups: [
     { id: "business", name: "Business activity", question: "How big is this business today?", for_all: [{ key: "rev", name: "Revenue share", on: true, differs: 0 }, { key: "orders", name: "Orders", on: false, differs: 1 }],
-      activities: [{ activity_id: "a1", name: "Makes electrolysers", values: [value("a1", "rev", "Revenue share"), value("a1", "orders", "Orders", { on: true, changed_here: true })] },
+      activities: [{ activity_id: "a1", name: "Makes electrolysers", values: [value("a1", "rev", "Revenue share"), value("a1", "orders", "Orders", { on: true, changed_here: true }), value("a1", "stage_commercial", "On the market", { type: "boolean" })] },
         { activity_id: "a2", name: "Mines platinum", values: [value("a2", "rev", "Revenue share"), value("a2", "orders", "Orders", { on: false })] }] },
   ],
   own: { a1: [{ field_id: "t1_a1_own_patents", name: "Patents", type: "string", on: true, rules: 0 }] }, other: [],
@@ -110,7 +110,7 @@ describe("the window Draft Schema", () => {
     answers[`PUT ${DRAFT_URL}`] = view();
     open();
     const win = await window_();
-    expect(await win.findByText("2 activities, 3 values", { exact: false })).toBeTruthy();
+    expect(await win.findByText("2 activities, 4 values", { exact: false })).toBeTruthy();
     expect(win.getByText("Runs do not read these values yet.")).toBeTruthy();
     expect(win.getByText("1 activity differs")).toBeTruthy();
     expect(win.getByText("1 of 2 on")).toBeTruthy();
@@ -185,6 +185,17 @@ describe("the window Draft Schema", () => {
     const form = win.getByRole("form", { name: "New rule" });
     expect(within(form).getByRole("option", { name: "All activities" })).toBeTruthy();
     expect(within(form).getByRole("option", { name: "Mines platinum" })).toBeTruthy();
+  });
+  it("names the values in a rule as the window names them", async () => {
+    open();
+    const win = await window_();
+    fireEvent.click(await win.findByRole("button", { name: /^Rules/ }));
+    fireEvent.click(win.getByRole("button", { name: "New rule" }));
+    const form = win.getByRole("form", { name: "New rule" });
+    fireEvent.click(within(form).getByRole("tab", { name: "Needs another field" }));
+    const needed = within(form).getByLabelText("this field needs one too");
+    expect(within(needed).getByRole("option", { name: /^On the market/ })).toBeTruthy();
+    expect(within(needed).queryByRole("option", { name: /commercial-stage evidence/i })).toBeNull();
   });
   it("takes the values from a schema you have, and brings the groups back with Theme Graph", async () => {
     const copied = view({ source: "schema", copied_from: { schema_id: "sch_key", version: 1, name: "Key financials" }, groups: [{ id: "copied", name: "Key financials", question: "", for_all: [], activities: [], values: [{ field_id: "k1", key: "k1", name: "Total revenue", type: "currency_amount", meaning: "", on: true }] }], own: {} });
