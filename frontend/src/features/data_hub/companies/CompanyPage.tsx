@@ -47,7 +47,7 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
 }
 
 type Action = "engage" | "log" | "extract" | "factSheet" | "export" | "rfp";
-const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log engagement", "Contact"], ["engage", "Start engagement", "Engagement"], ["factSheet", "Export fact sheet", "File"], ["export", "Export", "File"], ["extract", "Extract missing values", "Values"], ["rfp", "Use in RFP Q&A", "RFP"]];
+const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log contact", "Contact"], ["engage", "Start engagement", "Engagement"], ["factSheet", "Export fact sheet", "File"], ["export", "Export", "File"], ["extract", "Extract missing values", "Values"], ["rfp", "Use in RFP Q&A", "RFP"]];
 /** Every tab starts with the same two buttons and its export; Stewardship exports its page, the other tabs the fact sheet. */
 const isOn = (action: Action, tab: CompanyTab) => action === "engage" || action === "log" || (action === "rfp" || action === "export") === (tab === "stewardship");
 

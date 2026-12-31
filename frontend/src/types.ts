@@ -521,6 +521,8 @@ export interface ReviewItem {
   escalated: boolean;
   high_risk: boolean;
   decision: ReviewDecision | null;
+  /** Currency of a value that is an amount ("USD", "$" where the server does not know); null for any other item. */
+  currency?: string | null;
 }
 
 export interface EvidenceSpan {

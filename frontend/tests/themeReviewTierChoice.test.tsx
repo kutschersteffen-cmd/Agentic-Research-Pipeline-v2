@@ -19,7 +19,7 @@ describe("overriding a theme match", () => {
   it("offers the four tiers and sends the one picked", async () => {
     const onDone = vi.fn();
     render(<ItemControls q={q} reviewer="Alice" onDone={onDone} />);
-    fireEvent.click(screen.getByRole("button", { name: /Override/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Change/ }));
     const pick = screen.getByLabelText("Corrected value") as HTMLSelectElement;
     expect(pick.tagName).toBe("SELECT");
     expect([...pick.options].map((o) => o.value)).toEqual(["", "High", "Medium", "Low", "None"]);

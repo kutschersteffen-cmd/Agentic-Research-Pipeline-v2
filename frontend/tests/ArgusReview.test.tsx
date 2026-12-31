@@ -113,7 +113,7 @@ describe("Review pills and rows", () => {
     expect(rows()).toHaveLength(1);
     expect(rows()[0].getAttribute("aria-current")).toBe("true"); // the panel shows what the list shows
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Override" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(screen.getByLabelText(/Corrected value/)).toBeTruthy();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "company 7" } });
     await ready();
@@ -121,6 +121,17 @@ describe("Review pills and rows", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "nobody" } });
     expect(screen.getByText("Nothing matches.")).toBeTruthy();
     expect(screen.queryByText("Nothing is waiting here.")).toBeNull();
+  });
+
+  it("the Change form keeps the stored unit while the value reads in millions (spec nine-medium-ux-findings AC-71)", async () => {
+    const item = value("a", ["low_confidence"]);
+    stub([{ ...item, currency: "USD", payload: { ...item.payload, field: { ...(item.payload.field as object), value: 30734, unit: "$ In millions", canonical_unit: "USD" } } }]);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0].textContent).toContain("30,734 USD m");
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(document.querySelector("#rv-corrected-unit")?.textContent).toBe("$ In millions");
   });
 
   it("a run's review leads on to its results; the list of all open reviews has no such button", async () => {
@@ -165,7 +176,7 @@ describe("Review pills and rows", () => {
     vi.spyOn(api, "decideItem").mockRejectedValueOnce(new Error("422: corrected number not in the cited text"));
     mount();
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Override" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
     fireEvent.change(await screen.findByLabelText("Corrected value"), { target: { value: "42" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/^(This number is not in|The marked text has no number)/);
@@ -191,7 +202,7 @@ describe("Review pills and rows", () => {
     expect(within(chosen()).getByText("Field a")).toBeTruthy();
   });
 
-  it("app-a1b-layout AC-35, AC-36: J and K move the choice like the arrows, E opens Override, a modal dialog blocks them", async () => {
+  it("app-a1b-layout AC-35, AC-36: J and K move the choice like the arrows, E opens Change, a modal dialog blocks them", async () => {
     stub();
     mount();
     await ready();
@@ -262,7 +273,7 @@ describe("Review decisions", () => {
     expect(sent[0]).toMatchObject({ decision: "reject", reason_code: "other" });
   });
 
-  it("AC-77 (now E, spec argus-assist-review AC-40) and AC-78: E opens Override; typing a letter in it decides nothing; confirm sends the correction with its citation", async () => {
+  it("AC-77 (now E, spec argus-assist-review AC-40) and AC-78: E opens Change; typing a letter in it decides nothing; confirm sends the correction with its citation", async () => {
     const sent = stub();
     mount();
     await ready();
@@ -519,10 +530,10 @@ describe("Review: Undo (spec six-severe-ux-findings, slice 5)", () => {
     fireEvent.keyDown(chosen(), { key: "e" });
     fireEvent.change(await screen.findByLabelText("Corrected value"), { target: { value: "61.0" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Corrected: Co a, Field a."));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Changed: Co a, Field a."));
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(true));
-    for (const name of ["Approve", "Override", "Reject"]) expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+    for (const name of ["Approve", "Change", "Reject"]) expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
     answer();
     await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("1 value is open again."));
     await ready();
@@ -634,6 +645,16 @@ describe("Review with a thin context answer", () => {
 describe("Review rows", () => {
   it("a row reads company, field, period, value, confidence, verifier and the first reason", () => {
     expect(reviewRow(value("a", ["verifier_disagrees", "low_confidence"]))).toMatchObject({ company: "Co a", field: "Field a", period: "FY25", value: "61.4 Mt", confidence: "0.71", verifier: "disagrees", reason: "The verifier disagrees with the extracted value" });
+  });
+
+  it("an amount reads in millions with the currency the server found (spec nine-medium-ux-findings AC-67, AC-68, AC-69)", () => {
+    const amount = (currency: string | null): ReviewItem => {
+      const item = value("a", []);
+      return { ...item, currency, payload: { ...item.payload, field: { ...(item.payload.field as object), value: 30734, unit: "$ In millions" } } };
+    };
+    expect(reviewRow(amount("USD")).value).toBe("30,734 USD m");
+    expect(reviewRow(amount("$")).value).toBe("30,734 $ m");
+    expect(reviewRow(amount(null)).value).toBe("30,734 $ In millions");
   });
 
   it("passages take chunk and score from the value's citation on the same page", () => {

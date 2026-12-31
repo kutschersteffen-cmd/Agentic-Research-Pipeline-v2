@@ -11,7 +11,7 @@ from arp.api.inbox.model import OpenTask, Place
 from arp.db.runs import RunStore
 from arp.extraction.run_outputs import _fields
 from arp.review.analytics import monthly_totals
-from arp.schemas.common import RunManifest
+from arp.schemas.common import CompanyRef, RunManifest
 from tests.test_review_decide import (  # noqa: F401  (env is a fixture)
     ALICE,
     APPROVE,
@@ -143,6 +143,28 @@ def test_a_second_person_confirms_the_correction_they_see(env):  # AC-10e  # noq
     assert _post(BOB, "approve").json()["label"] == "Approved"
     first, second = rows(env[0])
     assert (second["step"], second["decision"], second["corrected_value"]["value"]) == ("second", "correct", 1100)
+
+
+def test_an_amount_reads_in_millions_with_its_currency(env):  # AC-67, AC-96, spec nine-medium-ux-findings  # noqa: F811
+    rs = env[0]
+    item = next(i for i in rs.read_review_queue("ext1") if i["item_key"] == KEY)
+    rs.append_review_item("ext1", {**item, "field": {**item["field"], "value": 30734, "unit": "$ In millions", "canonical_unit": "USD"}})
+    env[2].second_review_sample_rate = 1.0
+    assert _facts(_part(ALICE))["Value"] == "30,734 USD m"
+    out = _post(ALICE, "change", value="1100", reason="Wrong column", quote="Scope 1  1,234  1,100")
+    assert out.status_code == 200, out.text
+    assert _facts(_part(BOB))["Changed to"] == "1,100 USD m"
+
+
+@pytest.mark.parametrize(("country", "text"), [("US", "257 USD m"), ("United States", "257 USD m"), ("CA", "257 $ m"), (None, "257 $ m")])
+def test_a_bare_dollar_is_usd_for_a_company_in_the_united_states(env, country, text):  # AC-68, AC-69, spec nine-medium-ux-findings  # noqa: F811
+    rs = env[0]
+    rs.save_companies("ext1", [CompanyRef(company_id="C1", name="Acme", country=country)])
+    item = next(i for i in rs.read_review_queue("ext1") if i["item_key"] == KEY)
+    rs.append_review_item("ext1", {**item, "field": {**item["field"], "value": 257, "unit": "$ millions"}})
+    assert _facts(_part(ALICE))["Value"] == text
+    listed = client(ALICE).get("/api/review/items", params={"run_id": "ext1"}).json()["items"]
+    assert next(i for i in listed if i["item_key"] == KEY)["currency"] == text.removesuffix(" m").split(" ", 1)[1]
 
 
 def test_a_second_person_sees_the_first_decision(env):  # noqa: F811

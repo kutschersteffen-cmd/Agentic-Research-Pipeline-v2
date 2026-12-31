@@ -48,7 +48,7 @@ function isCitationArray(v: unknown): v is Citation[] {
 export function ReviewItemFields({ item, onOpenSource, reviewKind }: { item: Record<string, unknown>; onOpenSource?: (s: ActiveSource) => void; reviewKind?: ReviewItemKind }) {
   const barrier = reviewKind === "barrier_cell";
   const discovery = reviewKind === "discovered_document" || reviewKind === "no_documents";
-  const known = new Set([...(barrier ? ["code", "region", "kind", "current", "proposed", "values", "not_counted"] : []), "item_key", "queued_at", "company_id", "name", "ticker", "confidence", "verdict", "citations", "field", "field_id", "issuer_key", "issuer_scheme", "schema_id", "run_id", "reason_codes", "route_reasons", "adjudicator_rationale", "rationale", "failed_step_label", "error", ...(discovery ? ["url", "company_match", "homepage_used", "homepage_unreachable", "crawl_error"] : [])]);
+  const known = new Set([...(barrier ? ["code", "region", "kind", "current", "proposed", "values", "not_counted"] : []), "item_key", "currency", "queued_at", "company_id", "name", "ticker", "confidence", "verdict", "citations", "field", "field_id", "issuer_key", "issuer_scheme", "schema_id", "run_id", "reason_codes", "route_reasons", "adjudicator_rationale", "rationale", "failed_step_label", "error", ...(discovery ? ["url", "company_match", "homepage_used", "homepage_unreachable", "crawl_error"] : [])]);
   // Per-field extraction rows carry the field itself; old rows keep these at top level.
   const field = (item.field ?? null) as { field_name?: string; value?: unknown; value_state?: ExtractedField["value_state"]; unit?: string | null; period_end?: string | null; citations?: unknown; confidence?: number } | null;
   const citations = item.citations ?? field?.citations;
@@ -83,7 +83,7 @@ export function ReviewItemFields({ item, onOpenSource, reviewKind }: { item: Rec
       )}
       {field?.field_name && (
         <p>
-          {fieldTitle(field.field_name)}: <strong>{valueLabel(field as ExtractedField)}</strong>
+          {fieldTitle(field.field_name)}: <strong>{valueLabel({ ...field, currency: item.currency as string | null | undefined } as unknown as ExtractedField)}</strong>
           {"period_end" in field && <span className="muted"> · {field.period_end ?? "period unspecified"}</span>}
         </p>
       )}
@@ -120,7 +120,7 @@ export interface QueueItem {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const fromReviewItem = (r: ReviewItem): QueueItem => ({ kind: r.run_type, runId: r.run_id, item: { ...r.payload, item_key: r.item_key }, review: r });
+export const fromReviewItem = (r: ReviewItem): QueueItem => ({ kind: r.run_type, runId: r.run_id, item: { ...r.payload, item_key: r.item_key, currency: r.currency }, review: r });
 
 /** The decision controls of one queued item, with the endpoint its kind decides through; `Nothing to decide here.` when it has none. */
 export function ItemControls({ q, current, reviewer, onOpenSource, onDone }: {

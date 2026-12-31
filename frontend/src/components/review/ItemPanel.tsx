@@ -177,7 +177,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
   );
 }
 
-/** Override: type the value that is right, confirm it. `unit`: the stored one, which can differ from the unit the table shows. */
+/** Change: type the value that is right, confirm it. `unit`: the stored one, which can differ from the unit the table shows. */
 function OverrideForm({ unit, onConfirm, onCancel }: { unit: string | null; onConfirm: (value: string) => void; onCancel: () => void }) {
   const [typed, setTyped] = useState("");
   const submit = (e: FormEvent) => {
@@ -195,7 +195,7 @@ function OverrideForm({ unit, onConfirm, onCancel }: { unit: string | null; onCo
   );
 }
 
-/** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Override, Reject.
+/** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Change, Reject.
  * The note is typed here and read by `onNote`'s owner when the decision is made, so typing never re-publishes the panel. */
 export function ItemHead({ overriding, unit, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   overriding: boolean;
@@ -220,7 +220,7 @@ export function ItemHead({ overriding, unit, ready, busy, error, loadFailed, onN
       </label>
       <div className="rv-actions">
         <button type="button" disabled={!ready} aria-busy={busy} onClick={() => onDecide("approve")}><Icon name="Approve" />Approve</button>
-        <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
+        <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Change</button>
         <button type="button" className="rv-ghost rv-reject" disabled={!ready} aria-busy={busy} onClick={() => onDecide("reject")}><Icon name="Reject" />Reject</button>
       </div>
       {overriding && <OverrideForm unit={unit} onConfirm={onOverride} onCancel={onCloseOverride} />}

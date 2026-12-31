@@ -72,7 +72,7 @@ describe("Needs you is Review over every workspace", () => {
     fireEvent.click(rows()[2]);
     expect(within(chosen()).getByText("Thematic universe · Value")).toBeTruthy();
     await waitFor(() => expect([...head().querySelectorAll("button[data-decision]")].map((b) => b.getAttribute("data-decision"))).toEqual(["approve", "correct", "reject", "escalate"]));
-    expect(within(head()).queryByRole("button", { name: "Override" })).toBeNull();
+    expect(within(head()).queryByRole("button", { name: "Change" })).toBeNull();
     expect(screen.getAllByRole("tabpanel").map((t) => t.getAttribute("aria-label"))).toEqual(["checks"]);
     fireEvent.keyDown(chosen(), { key: "a" });
     expect(head().querySelector('button[data-decision="approve"]')!.getAttribute("aria-pressed")).toBe("true");
@@ -136,7 +136,7 @@ describe("An item this person decided first", () => {
 });
 
 describe("The chosen item in the panel", () => {
-  it("AC-20, AC-23: the head has the value and Approve, Override, Reject; Checks reads the context", async () => {
+  it("AC-20, AC-23: the head has the value and Approve, Change, Reject; Checks reads the context", async () => {
     stub({ b: ctxOf(ITEMS[1], {
       field_definition: { field_id: "f_b", name: "Scope 1", description: "Scope 1 emissions in t CO2e", rules: [] },
       failed_checks: [{ check_id: "u", severity: "high", plain: "Unit is not allowed", detail: "" }],
@@ -146,9 +146,9 @@ describe("The chosen item in the panel", () => {
     mount();
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(within(head()).getByRole("heading", { level: 2 }).textContent).toBe("Co b · Field b");
-    for (const name of ["Approve", "Override", "Reject"]) expect(within(head()).getByRole("button", { name })).toBeTruthy();
+    for (const name of ["Approve", "Change", "Reject"]) expect(within(head()).getByRole("button", { name })).toBeTruthy();
     const box = head().querySelector<HTMLElement>('[data-box="decision"]'); // research-workbench AC-46: the decision is the one framed box
-    for (const name of ["Approve", "Override", "Reject"]) expect(within(box!).getByRole("button", { name })).toBeTruthy();
+    for (const name of ["Approve", "Change", "Reject"]) expect(within(box!).getByRole("button", { name })).toBeTruthy();
     const checks = await waitFor(() => { const t = screen.getByRole("tabpanel", { name: "checks" }); expect(t.textContent).toContain("Unit is not allowed"); return t; });
     for (const text of ["Scope 1 emissions in t CO2e", "0.50", "0.60", "0.40", "0.80", "approve · approver"]) expect(checks.textContent).toContain(text);
   });

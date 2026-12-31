@@ -180,15 +180,15 @@ describe("Review", () => {
     answers[`GET ${T}/ratings`] = [UNCLEAR];
     show(theme(1, 0));
     fireEvent.click(await screen.findByRole("button", { name: "Sungrow" }));
-    expect(await screen.findByText("ARP has no level for it. Choose one with Override.")).toBeTruthy();
+    expect(await screen.findByText("ARP has no level for it. Choose one with Change.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Approve A" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("needs a reason for an override and sends the level", async () => {
     show(theme(1, 3));
     fireEvent.click(await screen.findByRole("button", { name: "Green Hydrogen Systems" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Override/ }));
-    const save = screen.getByRole("button", { name: /Save override/ }) as HTMLButtonElement;
+    fireEvent.click(await screen.findByRole("button", { name: /Change/ }));
+    const save = screen.getByRole("button", { name: /Save change/ }) as HTMLButtonElement;
     fireEvent.change(screen.getByLabelText("Level"), { target: { value: "Medium" } });
     expect(save.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Why?"), { target: { value: "Segment note" } });

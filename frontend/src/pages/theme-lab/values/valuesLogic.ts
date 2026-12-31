@@ -9,7 +9,7 @@ export const touchedValue = (r: ValueRow) => r.status === "doubtful" || r.decisi
 /** What a person decided on a value, in the words of the table of Review. */
 export function valueDecisionWord(r: ValueRow): string | null {
   if (r.decision?.state === "rejected") return "Rejected";
-  if (r.decision?.state === "corrected") return "Overridden";
+  if (r.decision?.state === "corrected") return "Changed";
   if (r.decision?.state === "approved") return "Approved";
   return r.status === "doubtful" ? "Awaiting review" : null;
 }

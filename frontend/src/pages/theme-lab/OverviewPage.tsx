@@ -65,15 +65,15 @@ export function OverviewPage() {
   const signals = flaggedFirst(radar.data?.themes ?? []);
   return (
     <div className="tb-page">
-      <ScreenHead title="Overview" aside={<a className="button-link" href={graphHref("choose")}><Icon name="Add" />New list</a>} />
-      <Section title="Your lists">
+      <ScreenHead title="Overview" aside={<a className="button-link" href={graphHref("choose")}><Icon name="Add" />New theme</a>} />
+      <Section title="Your themes">
         {themes.isError && <LoadError what="The themes" error={themes.error} />}
         {themes.isPending && <Loading />}
-        {themes.data?.length === 0 && <p className="muted">No lists yet. New list starts the first one.</p>}
+        {themes.data?.length === 0 && <p className="muted">No themes yet. New theme starts the first one.</p>}
         {!!themes.data?.length && (
-          <ListWindow rows={themes.data} name={(t) => t.name} find="Find a list">{(shown) => (
-            <table className="tb-table phone-rows" aria-label="Your lists">
-              <thead><tr><th>List</th><th>1. Theme Machine</th><th>2. Companies</th><th>3. Search & Results</th><th>Delivery</th><th>Next review</th></tr></thead>
+          <ListWindow rows={themes.data} name={(t) => t.name} find="Find a theme">{(shown) => (
+            <table className="tb-table phone-rows" aria-label="Your themes">
+              <thead><tr><th>Theme</th><th>1. Theme Machine</th><th>2. Companies</th><th>3. Search & Results</th><th>Delivery</th><th>Next review</th></tr></thead>
               <tbody>
                 {shown.map((t) => {
                   const ref = refOf(t);
@@ -99,12 +99,12 @@ export function OverviewPage() {
         {signals.length > 0 && (
           <ListWindow rows={signals} name={(s) => s.label} find="Find a signal">{(shown) => (
             <table className="tb-table" aria-label="Emerging radar signals">
-              <thead><tr><th>Signal</th><th className="tb-w-number">Burst</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
+              <thead><tr><th>Signal</th><th className="tb-w-number">Jump</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
               <tbody>
                 {shown.map((s) => (
                   <tr key={s.radar_id}>
                     <td>{s.label}</td>
-                    <td className="tb-number">{Number.isFinite(s.burst) ? `+${s.burst.toFixed(1)}σ` : "new"}</td>
+                    <td className="tb-number">{Number.isFinite(s.burst) ? s.burst.toFixed(1) : "new"}</td>
                     <td><a href={graphHref("choose", { signal: s.radar_id })} aria-label={`Start, new theme from ${s.label}`}>Start</a></td>
                   </tr>
                 ))}

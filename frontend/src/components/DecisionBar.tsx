@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** The one set of decision controls on every review surface: Approve is the
- * primary action, Override is secondary (and opens its own input), Reject is
+ * primary action, Change is secondary (and opens its own input), Reject is
  * an outlined danger action rather than a second solid button of equal
  * weight. Same order, same look, everywhere a person decides. */
 export function DecisionBar({
@@ -31,7 +31,7 @@ export function DecisionBar({
       </button>
       {onOverride && (
         <button className="secondary" onClick={onOverride} disabled={disabled} aria-expanded={overrideOpen}>
-          Override…
+          Change…
         </button>
       )}
       <button className="danger-outline" onClick={onReject} disabled={disabled}>

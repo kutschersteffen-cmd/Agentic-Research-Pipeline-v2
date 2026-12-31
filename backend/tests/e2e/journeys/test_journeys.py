@@ -198,7 +198,7 @@ def test_themelab(walk, tmp_path):
         w.go("#/rdLab")
         if w.phone:  # the phone starts on the list of screens
             page.get_by_role("link", name="Overview", exact=True).click()
-        page.get_by_role("table", name="Your lists").get_by_role("link", name=approved[0]["name"]).first.wait_for()
+        page.get_by_role("table", name="Your themes").get_by_role("link", name=approved[0]["name"]).first.wait_for()
         return w.text()[:120]
 
     @w.step("the tab Run lists the run of theme A, and of theme B its own")

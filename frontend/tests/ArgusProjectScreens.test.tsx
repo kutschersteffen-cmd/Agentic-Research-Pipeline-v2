@@ -228,7 +228,7 @@ describe("Review and the hand-over", () => {
     open("review", { answers: { [`GET ${P}/decisions`]: { approved: 2, overridden: 1, rejected: 0 } } });
     expect(await screen.findByText("Nothing left to review")).toBeTruthy();
     expect((await screen.findByRole("row", { name: /Approved/ })).textContent).toBe("Approved2");
-    expect(screen.getByRole("row", { name: /Overridden/ }).textContent).toBe("Overridden1");
+    expect(screen.getByRole("row", { name: /Changed/ }).textContent).toBe("Changed1");
   });
 
   it("with nothing decided yet it names the first run, not finished work", async () => {

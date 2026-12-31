@@ -538,7 +538,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
       contacts: [{ contact_id: "a1", engagement_id: "E2", theme: "Water", kind: "letter", date: "2026-05-01", title: "Letter", summary: null, with_whom: null, simulated: false, points: [] }],
     };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     expect([...(await screen.findByLabelText<HTMLSelectElement>("Theme")).options].map((o) => o.text)).toEqual(["Water", "Pay", "New topic"]);
     expect(field("Date").value).toBe(field("Date").max);
     expect(screen.queryByLabelText("The company answered")).toBeNull();
@@ -581,7 +581,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     await screen.findByLabelText("Title");
     type("Title", "Letter"); type("Summary", "We asked for a target.");
     expect(screen.queryByLabelText("We asked for an answer")).toBeNull(); // a call is an exchange by itself
@@ -595,21 +595,21 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
     const { unmount } = renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     await screen.findByLabelText("Title");
     type("Title", "Call with IR");
     type("Question 1", "When?");
     await press("Export");
     expect(screen.queryByLabelText("Title")).toBeNull();
-    await press("Log engagement");
+    await press("Log contact");
     await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
     expect(field("Question 1").value).toBe("When?");
     unmount(); // as when a contact's page is opened
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
     await press("Cancel");
-    await press("Log engagement");
+    await press("Log contact");
     expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("");
   });
 
@@ -617,7 +617,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), next_step: { text: "Call the chair", due: "2026-01-02" } }] };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     expect((await screen.findByLabelText<HTMLInputElement>("Planned step “Call the chair” is done")).checked).toBe(true);
     type("Next step", "Write");
     expect(screen.queryByLabelText(/is done$/)).toBeNull(); // the new step takes its place
@@ -632,7 +632,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     const step = (text: string) => ({ next_step: { text, due: "2999-01-02" } });
     stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), ...step("Call the chair") }, { ...engagement("E2", "Nature"), ...step("Read the plan") }] };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     const tick = await screen.findByLabelText<HTMLInputElement>(/is done$/);
     const other = field("Theme").value === "E1" ? "E2" : "E1";
     fireEvent.click(tick);
@@ -644,7 +644,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
   it("without an open topic the form starts on a new one, saves its goal first, and a refused contact does not make a second topic", async () => {
     signIn("analyst");
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     expect((await screen.findByLabelText<HTMLSelectElement>("Theme")).value).toBe("new");
     expect([...screen.getByLabelText<HTMLSelectElement>("New theme").options].map((o) => o.text)).toContain("Nature");
     type("New theme", "Nature");
@@ -668,13 +668,13 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
     const view = renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     type("Title", "Kept draft");
     expect(field("Theme").value).toBe("E1");
     view.unmount();
     stewardship = { ...stewardship, engagements: [] };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     expect((await screen.findByLabelText<HTMLSelectElement>("Theme")).value).toBe("new");
     expect(screen.getByLabelText("New theme")).toBeTruthy();
   });

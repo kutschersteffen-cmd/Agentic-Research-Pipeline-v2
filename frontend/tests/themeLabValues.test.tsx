@@ -83,7 +83,7 @@ describe("the words about values", () => {
     const corrected = row("C", "C", "f_cap", { decision: { state: "corrected", by: "ana", at: "t", note: null, value: 1 } });
     expect([CAP, decided, REV, corrected].map(needsValue)).toEqual([true, false, false, false]);
     expect([CAP, decided, REV, corrected].map(touchedValue)).toEqual([true, true, false, true]);
-    expect([valueDecisionWord(CAP), valueDecisionWord(decided), valueDecisionWord(corrected), valueDecisionWord(REV)]).toEqual(["Awaiting review", "Approved", "Overridden", null]);
+    expect([valueDecisionWord(CAP), valueDecisionWord(decided), valueDecisionWord(corrected), valueDecisionWord(REV)]).toEqual(["Awaiting review", "Approved", "Changed", null]);
   });
   it("goes to the next value that needs a person, not to the one just decided", () => {
     const other = row("B", "B", "f_cap", { status: "doubtful" });
@@ -220,7 +220,7 @@ describe("Review, the values", () => {
     fireEvent.change(await screen.findByLabelText("Value"), { target: { value: "450" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await sent(`PUT ${T}/values/NEL/f_cap`)).toEqual({ decision: "correct", value: 450, note: null });
-    const toast = (await screen.findByText("Overridden Nel ASA: Capacity.")).closest(".toast") as HTMLElement;
+    const toast = (await screen.findByText("Changed Nel ASA: Capacity.")).closest(".toast") as HTMLElement;
     fireEvent.click(within(toast).getByRole("button", { name: /Undo/ }));
     await waitFor(() => expect(calls.filter((c) => c.what === `PUT ${T}/values/NEL/f_cap`).map((c) => (c.body as { decision: unknown }).decision)).toEqual(["correct", null]));
   });
@@ -322,7 +322,7 @@ describe("Review, the values", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^All/ }));
     for (const name of ["Select Charlie", "Select Alfa: Capacity", "Select Bravo: Capacity"]) fireEvent.click(await screen.findByRole("checkbox", { name }));
     fireEvent.click(screen.getByRole("button", { name: "Approve 3" }));
-    expect(await screen.findByText("1 value was overridden and stays so.")).toBeTruthy();
+    expect(await screen.findByText("1 value was changed and stays so.")).toBeTruthy();
     expect(calls.map((c) => c.what)).toEqual([`POST ${T}/companies/C/assignment`, `PUT ${T}/values/A/f_cap`]);
   });
   it("shows the number a person put in, in the list and in the panel", async () => {
@@ -331,7 +331,7 @@ describe("Review, the values", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^All/ }));
     expect(within(await screen.findByRole("row", { name: /Alfa/ })).getByText("450 MW")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Alfa/ }));
-    expect(screen.getByText("Overridden by Ana, to 450 MW.")).toBeTruthy();
+    expect(screen.getByText("Changed by Ana, to 450 MW.")).toBeTruthy();
   });
   it("offers the answers of a value that is a choice", async () => {
     answers[`GET ${T}/values`] = view([row("A", "Alfa", "f_step", { status: "doubtful", value: "pilot", text: "a first pilot", unit: null })]);

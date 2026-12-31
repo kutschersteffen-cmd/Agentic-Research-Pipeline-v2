@@ -3,8 +3,11 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING
 
+from arp.core.amounts import currency_of, needs_country
 from arp.core.review_state import LEGACY_COSIGN, cosign_rule  # noqa: F401
+from arp.db.companies import countries_of
 from arp.db.runs import ReviewRows, RunStore
+from arp.db.session import transaction
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import (
     FINAL_STATES,
@@ -95,7 +98,27 @@ def _items(
             escalated=s.escalated, high_risk=high_risk, decision=None if blind else public_decision(row, principal),
             reviewers=[r.get("user_id") for r in s.rows], decided_at=s.rows[-1].get("decided_at") if s.rows else None,
         ))
+    _name_currencies(run_store, items)
     return items
+
+
+def _name_currencies(run_store: RunStore, items: list[ReviewItem]) -> None:
+    """Sets `currency` on the values that are amounts: the one in the unit, else the one the extraction read, else USD for a bare `$` of a company
+    in the United States and `$` for any other. The register is read once, and only for a bare `$` that nothing else explains."""
+    asks: list[ReviewItem] = []
+    for item in items:
+        field = item.payload.get("field")
+        if item.kind is not ReviewItemKind.VALUE or not isinstance(field, dict) or not field.get("unit"):
+            continue
+        item.currency = currency_of(field["unit"], field.get("canonical_unit"), None)
+        if needs_country(field["unit"], field.get("canonical_unit")) and item.payload.get("company_id"):
+            asks.append(item)
+    if asks:
+        with transaction(run_store.dsn) as session:
+            countries = countries_of(session, {i.payload["company_id"] for i in asks}, {i.run_id for i in asks})
+        for item in asks:
+            field = item.payload["field"]
+            item.currency = currency_of(field["unit"], field.get("canonical_unit"), countries.get(item.payload["company_id"]))
 
 
 def list_open_items(

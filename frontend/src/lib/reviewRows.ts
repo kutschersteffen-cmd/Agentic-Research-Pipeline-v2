@@ -39,7 +39,7 @@ export function reviewRow(item: ReviewItem): ReviewRow {
   const field = (p.field ?? {}) as Partial<ExtractedField>;
   const codes = reasonCodes(item);
   const verifier = codes.includes("extraction_failed") ? "failed" : codes.includes("verifier_disagrees") ? "disagrees" : typeof field.verifier_confidence === "number" ? "agrees" : "—";
-  const value = valueLabel(field as Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">);
+  const value = valueLabel({ ...field, currency: item.currency } as Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">);
   return {
     key: `${item.run_id}/${item.item_key}`,
     item,
@@ -85,13 +85,13 @@ export function grouped(rows: ReviewRow[]): ReviewRow[] {
 /** Approved once by the signed-in person: the second decision has to come from someone else, unless they approve their own work. */
 export const waitsForSecond = (i: ReviewItem, me: Me | null) => !me?.approves_own && i.state === "first_done" && !!i.decision?.mine;
 
-const DECIDED = { approve: "You approved it", correct: "You overrode it", reject: "You rejected it", escalate: "You escalated it" };
+const DECIDED = { approve: "You approved it", correct: "You changed it", reject: "You rejected it", escalate: "You escalated it" };
 /** `at`: the stored time of the decision, which Undo names. */
 export type DecidedAs = { decision: keyof typeof DECIDED; state: ReviewItem["state"]; at?: string | null };
 /** What the table says of an item its viewer just decided, and whether somebody else still has to confirm it. */
 export const decidedText = ({ decision, state }: DecidedAs) => `${DECIDED[decision]}${state === "first_done" ? ", a second person confirms" : state === "disagreed" ? ", the reviewers disagree" : ""}`;
 
-const VERB: Record<string, string> = { approve: "Approved", correct: "Corrected", edit: "Corrected", reject: "Rejected", escalate: "Escalated" };
+const VERB: Record<string, string> = { approve: "Approved", correct: "Changed", edit: "Changed", reject: "Rejected", escalate: "Escalated" };
 const ending = (states: ReviewItem["state"][]) => (states.includes("first_done") ? ", a second person confirms" : states.includes("disagreed") ? ", the reviewers disagree" : "");
 
 /** The line above the table after one decision: `Approved: Acme, Scope 1.`, with the ending of a value that still needs somebody. */
