@@ -304,7 +304,7 @@ def test_a_second_person_approves_the_theme_and_its_schema_is_released(env):
     assert (state["next_step"], state["next_text"], state["schema"]["approved_version"], state["schema"]["approved_by"]) == ("companies", "Choose companies", 1, "ben")
     schema = SchemaRegistry(env.dsn).latest_released(schema_id_for(state["taxonomy_id"], 1))
     # "Recommended" is 23 values; the rejected Iridium leaves no material, so "Materials it names" is not there
-    assert len(schema.fields) == 21 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
+    assert len(schema.fields) == 27 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
     assert env.call("POST", f"{at(state)}/schema")["version"] == schema.version  # nothing new to build
     assert env.call("GET", f"{at(state)}/schema")["version"] == schema.version
 

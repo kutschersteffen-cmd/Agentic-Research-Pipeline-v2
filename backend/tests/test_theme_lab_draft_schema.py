@@ -6,14 +6,15 @@ import random
 
 import pytest
 
-from arp.checks.plausibility import check_percentage
+from arp.checks.plausibility import check_percentage, check_range
 from arp.db.fields import SchemaRegistry
 from arp.db.schema_choice import ChoiceStore, SchemaChoice
 from arp.domains.rd_lab.theme_builder.proposals import ProposedBox
 from arp.research.funnel import funnel_query
-from arp.research.taxonomy_schema import SCHEMA_ORDER, TODAY_KEYS, build_taxonomy_schema, keys_on, schema_id_for
+from arp.research.taxonomy_schema import SCHEMA_ORDER, TODAY_KEYS, build_taxonomy_schema, generated_field, keys_on, schema_id_for
 from arp.schemas.datapoints import CheckOutcome, ExtractedField, FieldDefinition
 from arp.schemas.rules import RequiresRule
+from arp.schemas.schema_template import open_entries
 from tests.test_theme_builder_api import ANA, BEN, VIC, Env, _Model, at, env  # noqa: F401  (fixture)
 
 BOXES = [
@@ -78,7 +79,7 @@ def test_the_approved_theme_has_a_draft_with_recommended_values_in_four_groups(l
     assert (view["schema"]["version"], view["schema"]["release_flag"], view["approved"], view["preset"], view["source"]) == (1, False, None, "recommended", "graph")
     assert [g["id"] for g in view["groups"]] == ["business", "early", "growth", "technology"]
     m, p = ids(view, lab.m), ids(view, lab.p)
-    assert len(m) == 26 - 3 and len(p) == 26 - 3 - 2 + 0 - 0 or len(p) == 21  # M has both extra values, P has neither
+    assert len(m) == 29 and len(p) == 27  # M has both graph values (parts, materials), P has neither
     assert {"parts", "materials"} <= m and not {"parts", "materials"} & p
     assert not {"opex_pct", "rd_pct", "rd_amount"} & (m | p)
     fields = {f["field_id"].rsplit("_", 1)[-1]: f for f in view["schema"]["fields"] if f["field_id"].startswith(f"{lab.tid}_{lab.m.activity_id}_")}
@@ -243,7 +244,7 @@ def test_a_draft_theme_and_a_theme_without_a_schema_have_no_draft(lab):  # AC-41
 def test_the_three_change_values_accept_a_fall_and_a_rise_above_100(lab):  # AC-33
     view = read(lab)
     spec = next(FieldDefinition.model_validate(f) for f in view["schema"]["fields"] if f["field_id"].endswith("_revenue_change_pct"))
-    outcomes = {v: check_percentage(spec, ExtractedField(field_id=spec.field_id, field_name=spec.name, value=v, canonical_value=v, confidence=0.9), None)[0].outcome for v in (150, -40, -120)}
+    outcomes = {v: check_range(spec, ExtractedField(field_id=spec.field_id, field_name=spec.name, value=v, canonical_value=v, confidence=0.9), None)[0].outcome for v in (150, -40, -120)}  # a change has a range, not 0 to 100
     assert outcomes == {150: CheckOutcome.PASS, -40: CheckOutcome.PASS, -120: CheckOutcome.FAIL}
 
 
@@ -362,7 +363,9 @@ def test_any_order_of_changes_leaves_exactly_the_values_that_are_on_in_the_newes
     released: dict[int, dict] = {}
     view = read(lab)
     for step in range(60):
+        before = view
         what, view = _one_step(lab, view, rng, released)
+        refused = view is before  # a refusal (the last value, a rule) changes nothing, so a field that the Workbench deleted stays deleted
         for a in (lab.m, lab.p):  # the schema and what the screen says is on agree, in every group
             for group in view["groups"]:
                 for row in next(x for x in group["activities"] if x["activity_id"] == a.activity_id)["values"]:
@@ -371,6 +374,60 @@ def test_any_order_of_changes_leaves_exactly_the_values_that_are_on_in_the_newes
             assert lab.registry.get(view["schema"]["schema_id"], version).model_dump() == was, (step, what, version)
         doc = ChoiceStore(lab.dsn).get(lab.tid, 1)
         choice = doc.choice_for(view["schema"]["version"]) if doc else None
-        if choice is not None and choice.source == "graph" and what in ("all", "activity", "reset", "preset"):  # what the choice says is what the schema has
+        if choice is not None and choice.source == "graph" and not refused and what in ("all", "activity", "reset", "preset"):  # what the choice says is what the schema has
             for a in (lab.m, lab.p):
                 assert ids(view, a) == {k for k in keys_on(choice, a.activity_id) if a is lab.m or k not in ("parts", "materials")}, (step, what)
+
+
+# --- spec theme-lab-schema-rules, slice 1: the values filled to the template -----------------------------------------------------
+
+
+def _fields_of(view: dict, activity) -> dict[str, dict]:
+    prefix = f"{view['schema']['schema_id'][4:-3]}_{activity.activity_id}_"
+    return {f["field_id"].removeprefix(prefix): f for f in view["schema"]["fields"] if f["field_id"].startswith(prefix)}
+
+
+def test_a_fresh_schema_has_every_entry_of_the_template(lab):  # AC-1, AC-2, AC-3
+    view = read(lab)
+    assert view["schema"]["fields"] and all(open_entries(FieldDefinition.model_validate(f)) == [] for f in view["schema"]["fields"])
+    for activity in (lab.m, lab.p):
+        fields = _fields_of(view, activity)
+        for f in fields.values():
+            assert f["whose"] == "part" and f["group"] == activity.name[:60] and activity.name in f["part"] and f["part_words"] and f["does_not_count"]
+            assert len(f["seed_keywords"]) >= 3
+            if f["data_type"] in ("number", "currency_amount", "percentage"):
+                assert f["value_kind"] and (f["check_config"].get("non_negative") or "min_value" in f["check_config"]), f["field_id"]
+        kinds = {k: f["value_kind"] for k, f in fields.items() if f.get("value_kind")}
+        assert {k for k, v in kinds.items() if v == "target"} == {"capacity_planned", "capex_planned", "revenue_target"}
+        assert {k for k, v in kinds.items() if v == "change"} == {"revenue_change_pct", "capacity_change_pct", "volume_change_pct", "backlog_change_pct", "capex_change_pct", "margin_change"}
+        assert kinds["capacity"] == "actual"
+        for key in ("revenue_amount", "backlog", "order_intake", "capacity", "capacity_planned", "volume", "capex_amount", "capex_planned", "revenue_target"):
+            assert fields[key]["check_config"]["non_negative"], key
+        assert (fields["revenue_pct"]["check_config"]["min_value"], fields["revenue_pct"]["check_config"]["max_value"]) == (0, 100)
+        assert fields["capacity_planned"]["check_config"].get("prior_change_max") is None and fields["capacity"]["check_config"]["prior_change_max"] == 0.5
+    assert (len(_fields_of(view, lab.m)), len(_fields_of(view, lab.p))) == (29, 27)
+    assert view["groups"][0]["activities"][0]["values"][0]["key"] == "revenue_pct"
+    assert "capacity_planned" in {v["key"] for g in view["groups"] for v in g["activities"][0]["values"]}
+
+
+def test_an_activity_with_one_search_word_still_gets_a_schema_that_is_filled(lab):  # AC-4
+    taxonomy = lab.taxonomies.get(lab.tid, 1)
+    thin = taxonomy.theme.activities[0].model_copy(update={"seed_keywords": ["electrolyser"], "out_of_scope_description": ""})
+    thin_taxonomy = taxonomy.model_copy(update={"theme": taxonomy.theme.model_copy(update={"activities": [thin]})})
+    schema = build_taxonomy_schema(thin_taxonomy)
+    assert len(schema.fields) == 16 and all(open_entries(f) == [] for f in schema.fields)
+    assert {f.does_not_count for f in schema.fields} == {"The company as a whole, and other businesses."}
+    assert all(f.unit_as_printed for f in schema.fields if f.field_id.endswith(("_capacity", "_volume", "_margin_change")))
+
+
+def test_a_margin_change_of_two_and_a_half_points_is_read_as_clear(lab):  # AC-5
+    taxonomy = lab.taxonomies.get(lab.tid, 1)
+    spec = generated_field(taxonomy.theme.activities[0], lab.tid, 1, "margin_change")
+    read = ExtractedField(field_id=spec.field_id, field_name=spec.name, value=2.5, canonical_value=2.5, confidence=0.9)
+    assert [check(spec, read, None)[0].outcome for check in (check_range, check_percentage)] == [CheckOutcome.PASS, CheckOutcome.NOT_APPLICABLE]
+
+
+def test_a_stored_field_without_the_template_keys_keeps_its_content():  # AC-6
+    old = {"field_id": "f1", "name": "Revenue", "description": "D.", "data_type": "currency_amount", "extraction_instructions": "Find it.", "seed_keywords": ["revenue"]}
+    again = FieldDefinition.model_validate(old).model_dump()
+    assert all(key not in again for key in ("group", "whose", "part", "part_words", "value_kind", "measured_against", "does_not_count", "unit_as_printed"))

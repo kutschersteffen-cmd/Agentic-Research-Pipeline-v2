@@ -23,15 +23,16 @@ KEYS = [
     "partnerships", "news_momentum", "stage_ideation", "stage_innovation", "stage_commercial",
 ]
 AMOUNT = "The stated amount for this activity, with currency and fiscal year in raw_value_text; company-wide totals do not count."
+SPENT = "The stated amount spent for this activity, with currency and fiscal year in raw_value_text; planned spending and company-wide totals do not count."
 GUIDANCE = {
-    "revenue_amount": AMOUNT, "capex_amount": AMOUNT, "rd_amount": AMOUNT, "backlog": AMOUNT,
+    "revenue_amount": AMOUNT, "capex_amount": SPENT, "rd_amount": AMOUNT, "backlog": AMOUNT,
     "rd_programme": "The name and one-line purpose of an R&D programme, project or research focus tied to this activity.",
     "milestone": (
         "The most advanced stage the company states it has reached: lab (research, prototype, proof of concept), "
         "pilot (pilot plant or line), demonstration (demonstrator, field test at scale), first_commercial (first "
         "commercial unit, first customer delivery, FID), series_production (serial manufacturing, ongoing sales)."
     ),
-    "capacity": "Installed or planned capacity for this activity, with its unit and whether installed or planned, in raw_value_text.",
+    "capacity": "The capacity that is installed for this activity, with its unit and fiscal year in raw_value_text; planned capacity does not count.",
     "partnerships": "Each stated partnership, grant or offtake agreement for this activity, separated by '; '.",
     "news_momentum": (
         "Each stated recent event for this activity (launch, partnership, investment, expansion, order), with its "
@@ -58,7 +59,7 @@ KEYWORDS = {
 SUFFIX = {
     "revenue_amount": "revenue amount", "capex_amount": "CapEx / investment amount", "rd_amount": "R&D spend amount",
     "rd_programme": "named R&D programme", "milestone": "most advanced development milestone",
-    "capacity": "installed or planned capacity", "backlog": "orders / backlog",
+    "capacity": "installed capacity", "backlog": "orders / backlog",
     "partnerships": "partnerships, grants, offtake agreements", "news_momentum": "recent momentum events",
     "stage_ideation": "ideation-stage evidence", "stage_innovation": "innovation-stage evidence",
     "stage_commercial": "commercial-stage evidence",
@@ -101,10 +102,16 @@ def test_field_order():  # AC-2
         assert ids[i * 16:(i + 1) * 16] == pct + [f"tax_fx_{act}_{k}" for k in KEYS]
 
 
-def test_pct_fields_unchanged_from_main():  # AC-3
+def test_pct_fields_unchanged_from_main():  # AC-3; spec theme-lab-schema-rules adds the template keys, two search words for three shares and the R&D wording
     expected = json.loads(FIXTURE.read_text())
     got = [f.model_dump(mode="json", exclude={"created_at", "effective_from", "graph_keywords", "search_queries", "esrs_refs", "indicator_kind"}) for f in build_taxonomy_schema(_taxonomy()).fields if f.field_id.endswith("_pct")]
-    assert got == expected
+    template = {"group", "whose", "part", "part_words", "value_kind", "measured_against", "does_not_count", "unit_as_printed"}
+    assert len(got) == len(expected)
+    for new, old in zip(got, expected, strict=True):
+        assert {k: v for k, v in new.items() if k not in template | {"seed_keywords", "check_config", "extraction_instructions"}} == {k: v for k, v in old.items() if k not in {"seed_keywords", "check_config", "extraction_instructions"}}
+        assert new["seed_keywords"][:len(old["seed_keywords"])] == old["seed_keywords"]
+        if not new["field_id"].endswith("_rd_pct"):
+            assert new["extraction_instructions"] == old["extraction_instructions"]
 
 
 def test_types(fields):  # AC-4a..e
