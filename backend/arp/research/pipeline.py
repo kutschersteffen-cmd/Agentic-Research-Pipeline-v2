@@ -322,6 +322,7 @@ def create_theme_run(
     model_choice: str = "normal",
     cost_limit_usd: float | None = None,
     search: str | None = None,
+    schema_values: bool = False,
 ) -> str:
     """Creates the run manifest synchronously (fast, file-only) so an API
     caller gets a run_id back immediately; execute_theme_run does the actual
@@ -372,6 +373,7 @@ def create_theme_run(
             "llm_verifier_model": settings.llm_verifier_model,
             "cost_limit_usd": cost_limit_usd,  # the run stops when finished companies cost that much; null: no limit
             **({"search": search} if search else {}),  # the search the run was started with: every, narrow or wide
+            **({"schema_values": True} if schema_values else {}),  # its job reads the values of the schema afterwards (spec theme-lab-values)
         },
         len(companies),
         model=settings.llm_model,

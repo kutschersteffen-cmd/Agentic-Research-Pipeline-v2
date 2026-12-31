@@ -90,13 +90,13 @@ def funnel_query(
     """`choice`: what the schema's theme chose to ask (spec theme-lab-draft-schema). The names and words of the four percentage
     fields then come from the activity, not from the schema, so switching a value off never changes which companies are found."""
     # deferred: taxonomy_schema imports the storage layer
-    from arp.research.taxonomy_schema import activity_fields, schema_fields_for_activity
+    from arp.research.taxonomy_schema import ONLY_FOR_READING, activity_fields, schema_fields_for_activity
 
     raw_fields = (schema_fields_for_activity(schema, activity.activity_id) if schema is not None and choice is None
                   else activity_fields(activity, theme.theme_id if theme else "", 0))
     fields, search_queries, extra_keywords = _schema_search_additions(schema, activity, raw_fields, choice)
     keywords: list[str] = []
-    for kw in [*activity.seed_keywords, *(k for f in fields for k in f.seed_keywords), *extra_keywords, *STAGE_WORDS]:
+    for kw in [*activity.seed_keywords, *(k for f in fields for k in f.seed_keywords if k not in ONLY_FOR_READING), *extra_keywords, *STAGE_WORDS]:
         if kw.lower() not in {k.lower() for k in keywords}:
             keywords.append(kw)
     technologies = theme.technologies if theme else []

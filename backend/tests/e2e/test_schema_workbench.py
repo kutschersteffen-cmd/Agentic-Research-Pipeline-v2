@@ -129,12 +129,12 @@ def test_ready_made_values_become_a_schema_and_a_gap_is_filled(page):  # schema-
     _press(page, "Create draft")
     page.get_by_role("cell", name="Heat pumps: revenue share", exact=True).click()
     _press(page, "Edit field")
-    page.get_by_label("Highest value").fill("100")
+    page.get_by_label("Highest value").fill("90")  # the ready-made share already has 100: a changed limit is what marks the range
     page.get_by_label("Group (optional)").fill("Revenue")
     _press(page, "Save")
     page.get_by_role("dialog").wait_for(state="hidden")
     [field] = _stored(page, page.url.rsplit("/", 1)[1])["fields"]
-    assert (field["group"], field["check_config"]["max_value"]) == ("Revenue", 100) and "range" in field["during_extraction"]
+    assert (field["group"], field["check_config"]["max_value"]) == ("Revenue", 90) and "range" in field["during_extraction"]
 
 
 def test_release_from_an_old_address_and_a_change_makes_the_next_version(page):  # AC-57, schema-workbench-a AC-81

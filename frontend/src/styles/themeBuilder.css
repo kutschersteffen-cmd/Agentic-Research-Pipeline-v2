@@ -252,3 +252,8 @@
   .tb-flow { display: flex; flex-direction: column; }
   .tb-dots { height: 130px; }
 }
+.tl-review { display: flex; flex-direction: column; gap: 20px; }
+/* A company name that opens its panel: it reads as the bold name of the other lists, not as a button. */
+.tl-review .tb-table button.tl-pick, .tl-review .tb-table button.tl-pick:is(:hover, :focus-visible, :active) { height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tl-review .tb-table button.tl-pick:hover { text-decoration: underline; }
+.tl-review .tb-table-wrap[data-long="true"] { height: auto; max-height: clamp(360px, 100dvh - 440px, 640px); } /* a short list takes its own height */

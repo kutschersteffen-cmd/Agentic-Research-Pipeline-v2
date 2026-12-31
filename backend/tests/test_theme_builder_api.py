@@ -81,7 +81,16 @@ class Env:
         self.taxonomies, self.builder, self.runs = TaxonomyStore(dsn), BuilderStore(dsn), RunStore(dsn, get_settings().runs_dir)
         self.model = _Model()
 
+    def approve_clear(self, base: str) -> None:
+        """A person approves the clear results of the list; a list is submitted only after that (spec theme-lab-three-pages)."""
+        res = self.http.get(f"/api/theme-builder{base}/clear")
+        ids = [c["company_id"] for g in res.json() if res.status_code == 200 for c in g["companies"] if c["approved_by"] is None]
+        if ids:
+            self.http.put(f"/api/theme-builder{base}/clear", json={"company_ids": ids, "approved": True})
+
     def call(self, method: str, path: str, body: dict | None = None, status: int = 200):
+        if method == "POST" and path.endswith("/ratings-submit") and status == 200:
+            self.approve_clear(path.removesuffix("/ratings-submit"))
         res = self.http.request(method, f"/api/theme-builder{path}", json=body)
         assert res.status_code == status, res.text
         return res.json()
@@ -304,7 +313,7 @@ def test_a_second_person_approves_the_theme_and_its_schema_is_released(env):
     assert (state["next_step"], state["next_text"], state["schema"]["approved_version"], state["schema"]["approved_by"]) == ("companies", "Choose companies", 1, "ben")
     schema = SchemaRegistry(env.dsn).latest_released(schema_id_for(state["taxonomy_id"], 1))
     # "Recommended" is 23 values; the rejected Iridium leaves no material, so "Materials it names" is not there
-    assert len(schema.fields) == 21 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
+    assert len(schema.fields) == 27 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
     assert env.call("POST", f"{at(state)}/schema")["version"] == schema.version  # nothing new to build
     assert env.call("GET", f"{at(state)}/schema")["version"] == schema.version
 
@@ -547,7 +556,8 @@ def test_an_unclear_company_is_decided_as_a_whole_and_can_be_undone(env):
     assert [(r["company_id"], r["rating"], r["verdict"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", "include", None), ("GHS", "None", "exclude", "left_out")]
     assert env.call("POST", assignment, {"decision": "open"})["ratings"]["unclear"] == 1
     assert env.call("POST", assignment, {"decision": "belongs"})["ratings"] | {"reason": None} == {
-        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "unclear_levels": 0, "submission": None, "sent_at": None, "sent_count": 0}
+        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "unclear_levels": 0, "clear_open": 1, "points_open": 0, "submission": None, "sent_at": None,
+        "sent_count": 0}
     env.call("POST", f"{at(state)}/companies/NEL/assignment", {"decision": "belongs"}, 409)
 
 

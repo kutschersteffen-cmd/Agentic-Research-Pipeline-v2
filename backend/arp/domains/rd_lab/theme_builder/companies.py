@@ -92,6 +92,7 @@ class ThemeCompanies(BaseModel):
     search: Literal["every", "narrow", "wide"]  # which of the three searches the scope makes (spec theme-lab-three-pages)
     models: dict[str, ModeModels] = Field(default_factory=dict)  # for each of `cheap`, `normal`, `max`
     small_models_tuned: bool = False  # the thresholds of the two small models are tuned to this theme
+    value_calls_per_activity: int = 0  # the model calls reading the values of the schema costs for the activity with the most (spec theme-lab-values)
 
 
 def search_of(scope: CompanyScope) -> Literal["every", "narrow", "wide"]:
@@ -129,6 +130,16 @@ class RunSettingsUsed(BaseModel):
     near_words: bool  # words that stand a little apart counted; false for a run from before
     models: Literal["cheap", "normal", "max"]  # `normal` for a run from before
     whole_report: bool  # the model got the whole report, not passages; false for a run from before
+    schema_values: bool  # the run was to read the values of the schema after it; false for a run from before
+
+
+class ValuesLine(BaseModel):
+    """The run of values on the page of the run."""
+
+    state: Literal["not_started", "running", "stopping", "stopped", "failed", "finished"]
+    done: int | None
+    total: int | None
+    cost_usd: float | None
 
 
 class RunView(BaseModel):
@@ -149,6 +160,7 @@ class RunView(BaseModel):
     schema_version: int | None
     started_at: str
     started_by: str | None  # null for a run from before
+    values: ValuesLine | None = None  # the run of values after it (spec theme-lab-values); null with the switch off and nothing read
 
 
 _MODEL_REFUSAL = re.compile(r"[45]\d\d [\w ]+\. \{")
@@ -356,7 +368,8 @@ def run_settings(run: RunManifest, default_passages: int) -> RunSettingsUsed:
         reported_revenue=bool(params.get("theme_revenue_share")), company_reading=bool(params.get("company_reading")),
         link_types=bool(params.get("link_types")), can_find=wide.can_find, must_match=wide.must_match, meaning_top=wide.meaning_top,
         small_models=wide.small_models, code_must_match=wide.code_must_match, find_in=wide.find_in, near_words=wide.near_words,
-        models=params.get("model_choice", "normal"), whole_report=wide.whole_report)
+        models=params.get("model_choice", "normal"), whole_report=wide.whole_report,
+        schema_values=bool(params.get("schema_values")))
 
 
 def run_view(

@@ -64,6 +64,7 @@ class RunSettings(BaseModel):
     find_in: list[Place] = Field(default_factory=lambda: list(PLACES))  # what ARP already stores that the search words are also looked up in (spec theme-lab-known-data)
     near_words: bool = True  # a search word of several words is also found where its words stand a little apart
     models: Literal["cheap", "normal", "max"] = "normal"  # `normal`: the models of the app; the others the two models of the mode of that name (spec theme-lab-three-pages)
+    schema_values: bool = False  # after the run, also read the values of the schema for the companies in the theme (spec theme-lab-values)
     whole_report: bool = False  # the model gets the whole text of the company's newest usable report instead of passages
     without_report: Literal["keep", "leave_out"] = "keep"  # `leave_out`: a company with no report and no stored hit is left out, as the last filter
 

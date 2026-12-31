@@ -32,6 +32,13 @@ describe("Theme Lab's left pane", () => {
     expect(screen.getByRole("link", { current: "page" }).textContent).toBe("Overview");
   });
 
+  it("a row with a link and a row without one start at the same edge: both hold the icon slot, empty or not", () => {
+    show(null);
+    const [linked, off] = ["1. Theme Machine", "2. Companies"].map((name) => screen.getByText(name).closest("li")!);
+    expect(linked.querySelector("a > .wb-page-icon")).toBeTruthy();
+    expect(off.querySelector(".wb-row-off > .wb-page-icon")).toBeTruthy();
+  });
+
   it("a page out of reach says why, a count says what it counts", () => {
     show(theme({ boxes: 9, boxes_open: 1284 }));
     expect(screen.getByText("2. Companies").closest("li")!.firstElementChild!.getAttribute("title")).toBe("Opens once the work gets here");

@@ -8,6 +8,7 @@ from arp import standins
 from arp.agent.skills import load_skills, set_skills
 from arp.db.trace_store import PostgresTraceRecorder
 from arp.domains import DOMAINS
+from arp.orchestration.resume import register_run_type
 from arp.platform import sec_client
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
@@ -63,6 +64,7 @@ def wire() -> None:
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
     register_job_kinds()
+    register_run_type(rd_lab.VALUES_RUN_TYPE, rd_lab.execute_values_run)
     if (folder := standins.active_dir()) is not None:
         sec_client.use_stand_in(standins.StandInSec(folder))
     register_rfp_figures(stewardiq.rfp_figures)
