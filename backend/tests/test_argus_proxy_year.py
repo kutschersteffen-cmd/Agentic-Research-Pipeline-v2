@@ -1,7 +1,5 @@
 """nine-medium-ux-findings slice 7 (AC-72..AC-77, AC-97): a proxy statement of the year after the expected one passes step 2."""
 
-import pytest
-
 from arp.argus.documents import check_text
 from tests.test_argus_documents import by_name, client, fid, pdf, settings, up  # noqa: F401 - fixtures
 from tests.test_argus_edgar_year import client as edgar_client  # noqa: F401 - fixture
@@ -31,7 +29,5 @@ def test_proxy_file_passes_and_is_kept(client, fid, tmp_path):  # noqa: F811 - A
 
 def test_proxy_filing_without_file_passes(edgar_client, tmp_path, monkeypatch, pg):  # noqa: F811 - AC-76
     _, f = found(edgar_client, tmp_path, monkeypatch, pg, "DEF 14A", "2026-04-10", "2026-04-10")
-    if f["doc_type"] == "DEF-14A":
-        assert (f["check"], f["passes"]) == ("✓ Acme Corp, meeting in 2026", True)
-    else:
-        pytest.skip("EDGAR form DEF 14A is not stored as DEF-14A")
+    assert f["doc_type"] == "DEF-14A"
+    assert (f["check"], f["passes"]) == ("✓ Acme Corp, meeting in 2026", True)
