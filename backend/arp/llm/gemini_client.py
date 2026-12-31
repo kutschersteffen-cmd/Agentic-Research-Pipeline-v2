@@ -297,8 +297,8 @@ class GeminiClient(LLMClient):
             try:
                 raw = json.loads(text)
                 instance = output_model.model_validate(raw)
-            except json.JSONDecodeError:
-                last_error = _failure(output_model, "no JSON returned")
+            except json.JSONDecodeError as exc:
+                last_error = _failure(output_model, f"no JSON returned: {exc.msg} at character {exc.pos} of {len(text)}")
                 contents += [types.Content(role="model", parts=[types.Part.from_text(text=text)]),
                              types.Content(role="user", parts=[types.Part.from_text(text="Answer with one JSON object matching the schema. Try again.")])]
                 continue
