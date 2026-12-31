@@ -460,6 +460,35 @@ describe("Review: Undo (spec six-severe-ux-findings, slice 5)", () => {
     expect(rows()).toHaveLength(3); // a and c are open again, b stays decided
   });
 
+  it("AC-46: one value approved, the next rejected: Undo takes back only the last decision", async () => {
+    stub();
+    vi.spyOn(api, "decideItem").mockImplementation((_run, key) => Promise.resolve(decided(key)));
+    const sent = reopens();
+    mount();
+    await ready();
+    fireEvent.keyDown(chosen(), { key: "a" });
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co a, Field a."));
+    await ready();
+    fireEvent.keyDown(chosen(), { key: "r" });
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Rejected: Co b, Field b."));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("1 value is open again."));
+    expect(sent).toEqual([{ task: "values:R", key: "b", at: AT("b") }]);
+    expect(rows().map((r) => r.querySelector(".rv-company")?.textContent)).toEqual(["Field b", "Field c", "Field d"]); // a stays decided
+  });
+
+  it("AC-51: an item that is no value of an Argus run writes the line without Undo", async () => {
+    const conflict = { ...value("c", []), kind: "conflict" } as ReviewItem;
+    stub([conflict], (i) => ({ ...(context(i) as object), decisions: [], blind: false }));
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await waitFor(() => expect(document.querySelector(".ctx-head button[data-decision=approve]")).toBeTruthy());
+    fireEvent.click(document.querySelector(".ctx-head button[data-decision=approve]")!);
+    fireEvent.click(await screen.findByRole("button", { name: /^(Confirm|Submit|Save|Approve)$/ }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co c, Data-point extraction · Conflict."));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
   it("AC-48: a value that needs a second person says so, and is open again after Undo", async () => {
     stub();
     vi.spyOn(api, "decideItem").mockResolvedValue({ state: "first_done", snapshot_id: "s", second_reasons: ["sample"], decided_at: AT("a") } as never);

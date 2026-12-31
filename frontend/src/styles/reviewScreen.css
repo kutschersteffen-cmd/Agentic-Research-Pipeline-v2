@@ -17,7 +17,8 @@
 .rv-last { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 /* What was decided last, with Undo, above the table: its room is kept from the start, so the table does not move when it appears (spec six-severe-ux-findings, slice 5). */
 .rv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 28px; }
-.rv-line .link-button { display: inline-flex; align-items: center; gap: 6px; }
+.rv-line .link-button { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; margin: 0; padding: 0; } /* the line keeps its 28 px with Undo in it */
+.rv-line.rv-line-panel { min-height: 0; margin-bottom: 8px; }
 .rv-last[data-failed] { color: var(--arp-red); }
 .rv-line-done { padding: 16px 24px 0; }
 

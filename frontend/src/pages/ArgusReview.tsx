@@ -3,6 +3,7 @@ import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { apiMessage } from "../lib/apiError";
+import { say } from "../lib/announce";
 import { reopenPart } from "../lib/inbox";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
 import { ItemHead, itemTabs } from "../components/review/ItemPanel";
@@ -26,6 +27,7 @@ import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
 import { useListSearch } from "../lib/useListSearch";
+import { useNarrow } from "../lib/useNarrow";
 import { alsoWaiting } from "../lib/workspaceCard";
 import type { FlowAssist, Project, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 import { Icon } from "../components/Icon";
@@ -44,6 +46,14 @@ const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.in
 /** A number with its unit stays on one line. */
 const isShort = (value: string) => value.length <= 16;
 const ALL_RUNS = "all runs"; // the Show list needs a value for "every run"
+
+/** What was decided last, with Undo: above the table, and in the panel below 1101 px, where the panel covers the page. The announcer speaks the decision itself. */
+const lastLine = (last: Last | null, undoing: boolean, onUndo: () => void) => last && (
+  <>
+    <p className="rv-last" data-failed={last.failed || undefined}><Icon name={last.failed ? "Alert" : "Done"} />{last.text}</p>
+    {last.undo && <button type="button" className="link-button" disabled={undoing} aria-busy={undoing} onClick={onUndo}><Icon name="Undo" />Undo</button>}
+  </>
+);
 
 /** What can be taken back of the last action: the value's row, its run and key, and the time of its decision. */
 interface Takeback { key: string; runId: string; itemKey: string; at: string }
@@ -105,6 +115,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const [done, setDone] = useState<Map<string, DecidedAs | null>>(new Map());
   const [last, setLast] = useState<Last | null>(null); // what was decided last, said above the table
   const [undoing, setUndoing] = useState(false);
+  const covered = useNarrow("(max-width: 759px)"); // on a phone the panel covers the page, and with it the line above the table
   const [overriding, setOverriding] = useState(false);
   const [bulk, setBulk] = useState<BulkResult | null>(null);
   const [quickOnly, setQuickOnly] = useState(false);
@@ -250,9 +261,11 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       showPanel();
     }
     const failed = items.length - back.length;
-    setLast(failed
+    const result: Last = failed
       ? { text: `${failed} of ${items.length} could not be taken back: ${[...new Set(reasons.map((r) => r.replace(/\.$/, "")))].join(". ")}.`, undo: stuck.length ? stuck : null, failed: true }
-      : { text: `${back.length} value${back.length === 1 ? " is" : "s are"} open again.`, undo: null });
+      : { text: `${back.length} value${back.length === 1 ? " is" : "s are"} open again.`, undo: null };
+    setLast(result);
+    say(result.text); // a decision is spoken by the announcer already; this result is not
     setUndoing(false);
   }
 
@@ -269,8 +282,8 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   }
 
   // The panel's controls call these through one stable object, so the selection published to the panel does not change on every render.
-  const latest = useRef({ decide, finish, about: askPanel.about });
-  latest.current = { decide, finish, about: askPanel.about };
+  const latest = useRef({ decide, finish, undo, about: askPanel.about });
+  latest.current = { decide, finish, undo, about: askPanel.about };
   const act = useMemo(() => ({
     approve: () => void latest.current.decide("approve"),
     reject: () => void latest.current.decide("reject"),
@@ -334,8 +347,11 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       tabs: itemTabs(item, ctx, context.isError, argusValue),
       actionsAtFoot: argusValue, // the decision stays in view below the excerpt, under a line
       actions: argusValue ? (
+        <>
+        {covered && last && <div className="rv-line rv-line-panel">{lastLine(last, undoing, () => void latest.current.undo())}</div>}
         <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} unit={storedUnit(item)} ready={canDecide} busy={busy} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
+        </>
       ) : (
         <div className="rv-head-controls" key={chosen.key}>
           <ReviewItemFields item={q.item} reviewKind={item.kind} />
@@ -343,16 +359,11 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
         </div>
       ),
     };
-  }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, busy, error, card, quickOnly, runId, reviewer, act]);
+  }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, busy, error, card, quickOnly, runId, reviewer, act, covered, last, undoing]);
   useContextSelection(selection);
 
   // The line keeps its room from the start, so the table does not move when it appears.
-  const undoLine = (
-    <div className="rv-line" role="status">
-      {last && <p className="rv-last" data-failed={last.failed || undefined}><Icon name={last.failed ? "Alert" : "Done"} />{last.text}</p>}
-      {last?.undo && <button type="button" className="link-button" disabled={undoing} aria-busy={undoing} onClick={() => void undo()}><Icon name="Undo" />Undo</button>}
-    </div>
-  );
+  const undoLine = <div className="rv-line">{lastLine(last, undoing, () => void undo())}</div>;
   if (project && list.isSuccess && open.length === 0) return <><div className="rv-line-done">{undoLine}</div><ReviewDone project={project} /></>;
   return (
     <section className="rv" aria-label="Review">
