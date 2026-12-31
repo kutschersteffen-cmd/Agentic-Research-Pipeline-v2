@@ -47,7 +47,8 @@ Lab's own spec does that. The verifier and adjudicator model are shown, and must
 `groups`: the fields with the same `group` share a call, the fields without one share another. `all`: calls are filled up in schema
 order. `single`: one call per field. In the first two a set larger than `checked_fields_per_call` is split in schema order. Only
 fields the model has to read count: a value taken from a tagged filing and a computed value are in no call. Fields of an object
-type are read as today.
+type are read as today, with one difference: a list of objects that comes back empty is asked for once more, with the pages named
+first. Gemini Flash ended such a list at once for whole object types of green bond reports that hold them.
 
 ## How a field is read with `checked`
 
@@ -138,6 +139,7 @@ Object types, segments and plan actions have their own reader and no second mode
 - Slice 1, the reading: AC-1 to AC-17, AC-30 to AC-32, AC-34 to AC-41
 - Slice 2, the checks from the schema: AC-18 to AC-29, AC-33, AC-42 to AC-44
 - Slice 3, the second model for open values: AC-46 to AC-51
+- Slice 4, what the first Gemini runs showed: AC-52 to AC-56
 
 ## Acceptance
 
@@ -198,5 +200,10 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-49 | as AC-47, the call of the second model fails | the run ends | the row keeps 9 with its doubt | unit |
 | AC-50 | `second_model` `open`, extractor and verifier are the same model | the run ends | no call of the second model; a profile with this setting is refused | unit |
 | AC-51 | the Settings of an Argus extraction with the checked reading | the analyst sets "Second model checks" to "Only values still open" and reloads | the choice is shown again, "Verifier model" is on the screen, "Adjudicator model" is not | evaluator |
+| AC-52 | a schema with an object type, `evidence_reading` `checked`, the first answer lists no object | the reading runs | the same passages are read once more with the pages named first, and what that answer lists is taken over | unit |
+| AC-53 | as AC-52, the second answer lists nothing either | the reading ends | two calls, the fields have no value | unit |
+| AC-54 | as AC-52, the first answer lists an object | the reading ends | no further call for the list | unit |
+| AC-55 | as AC-52, `evidence_reading` `passages` | the reading runs | the list is not asked for again | unit |
+| AC-56 | the segment reader, with any reading | the answer format a model receives | every amount asks for its whole printed line as a required quote; an answer without one is still taken, unconfirmed | unit |
 
 Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

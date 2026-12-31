@@ -315,6 +315,14 @@ def test_a_current_value_a_person_decided_names_a_source(companies):  # AC-52
     assert {r.rule.id: r.count for r in check_ontology(companies)}["fact_has_source"] == 1
 
 
+def test_no_lock_is_held_while_the_progress_is_written(companies):
+    """A held read lock blocks a migration, and the write of the progress then waits behind that migration for ever."""
+    def lock_all(_number):
+        _sql(companies, "set local lock_timeout = '1s'; lock table companies, company_identifiers, company_facts in access exclusive mode")
+
+    assert len(check_ontology(companies, on_rule=lock_all)) == len(RULE_IDS)
+
+
 def test_a_closed_value_is_not_checked_and_a_merged_company_is_not_counted(companies):  # AC-1 to AC-5
     _fact(companies, C1, closed=True, unit="in €m")
     results = {r.rule.id: (r.count, r.of) for r in check_ontology(companies)}
