@@ -66,12 +66,14 @@ from arp.domains.rd_lab.theme_builder.review_store import Answer, LeaveRule
 from arp.domains.rd_lab.theme_builder.reviews import Layer, ReviewRow, Reviews, ReviewView
 from arp.domains.rd_lab.theme_builder.run_plan import (
     NOT_READ,
+    WITHOUT_REPORT,
     ThemeRunPlan,
     ThemeRunSummary,
     calls_per_company,
     cost_limit,
     cost_per_company,
     run_summary,
+    runs_that_count,
     scopes_of,
 )
 from arp.domains.rd_lab.theme_builder.saved_settings import SavedProfiles, SavedStudies, ThemeProfile, ThemeStudy
@@ -611,12 +613,13 @@ def runs(t: ThemeBench = Depends(theme_bench)) -> list[ThemeRunSummary]:
 def plan_of_run(t: ThemeBench = Depends(theme_bench), portfolios: PostgresPortfolioStore = Depends(get_portfolio_store)) -> ThemeRunPlan:
     """What the dialog "Start run" shows: the companies each choice reads, the calls and cost of a company, the limit and the schema."""
     listed, rated = _listing(t, portfolios)
-    scope, all_runs = listed.scope, t.b.runs.list_runs("theme")
+    scope = listed.scope
+    alike = runs_that_count(t.b.runs.list_runs("theme"), scope, listed.search)
     runs_here = t.b.runs_of(t.taxonomy)
     newest = run_view(t.b.runs, runs_here[0], rated.ratings, t.b.settings.evidence_max_chunks, t.b.left_out(t.taxonomy)) if runs_here else None
     return ThemeRunPlan(
         scopes=scopes_of(listed.rows, scope, rated, newest), calls_per_company=calls_per_company(listed.activities, scope),
-        cost_per_company_usd=cost_per_company(all_runs, scope, listed.search), cost_limit_usd=cost_limit(runs_here[0] if runs_here else None),
+        cost_per_company_usd=cost_per_company(alike, t.b.runs.count_matches_with([r.run_id for r in alike], WITHOUT_REPORT)), cost_limit_usd=cost_limit(runs_here[0] if runs_here else None),
         schema_version=approval.released_schema_version(t.taxonomy, SchemaRegistry(t.b.dsn)))
 
 

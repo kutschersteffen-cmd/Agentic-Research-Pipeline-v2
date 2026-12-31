@@ -14,12 +14,13 @@ DEFAULT_COST_LIMIT_USD = 25.0  # without a run, and after a run from before the 
 FINISHED_RUNS_COUNTED = 5
 CALLS_PER_ACTIVITY = 3
 NOT_READ = ("no_documents", "no_search_word", "no_matching_chunks", "not_found", "no_similar_meaning", "screened_out", "known_only", "not_assessed")
+WITHOUT_REPORT = ("no_documents", "known_only")  # the model gets nothing of these companies
 
 
 class ThemeRunPlan(BaseModel):
     scopes: dict[Literal["to_read", "all", "failed"], list[str]]  # the company ids each choice of the dialog reads
     calls_per_company: int  # the most model calls one company costs
-    cost_per_company_usd: float | None  # null: no run like this one has finished
+    cost_per_company_usd: float | None  # of a company with a report; null: no run like this one has finished
     cost_limit_usd: float | None  # what the dialog fills in; null: the newest run had none
     schema_version: int | None
 
@@ -48,12 +49,16 @@ def _same_kind(run: RunManifest, scope: CompanyScope, search: str) -> bool:
             and params.get("search") == search)
 
 
-def cost_per_company(runs: list[RunManifest], scope: CompanyScope, search: str) -> float | None:
-    """The cost of the last finished theme runs of the app that read like this one, divided by the companies they finished."""
-    counted = [r for r in runs if run_state(r) == "finished" and r.estimated_cost_usd > 0 and r.completed_count > 0
-               and _same_kind(r, scope, search)][:FINISHED_RUNS_COUNTED]
-    finished = sum(r.completed_count for r in counted)
-    return round(sum(r.estimated_cost_usd for r in counted) / finished, 6) if finished else None
+def runs_that_count(runs: list[RunManifest], scope: CompanyScope, search: str) -> list[RunManifest]:
+    """The last finished theme runs of the app that read like this one."""
+    return [r for r in runs if run_state(r) == "finished" and r.estimated_cost_usd > 0 and r.completed_count > 0
+            and _same_kind(r, scope, search)][:FINISHED_RUNS_COUNTED]
+
+
+def cost_per_company(counted: list[RunManifest], with_report: dict[str, int]) -> float | None:
+    """The cost of the runs divided by their finished companies that had a report: the page multiplies it with the companies that have one."""
+    companies = sum(with_report.get(r.run_id) or r.completed_count for r in counted)
+    return round(sum(r.estimated_cost_usd for r in counted) / companies, 6) if companies else None
 
 
 def cost_limit(newest: RunManifest | None) -> float | None:
