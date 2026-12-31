@@ -60,6 +60,11 @@ describe("the tab of the open page (AC-56 to AC-58, AC-92, AC-93)", () => {
     expect(titles.filter((t) => t.includes("· Argus View ·")).length).toBeGreaterThanOrEqual(2);
   });
 
+  it("an old address names the workspace of the page it leads to", async () => {
+    open("/themeMachine");
+    await waitFor(() => expect(document.title).toMatch(/ · Theme Lab · ARP$/));
+  });
+
   it("Home reads Home · ARP", async () => {
     open("/home");
     await waitFor(() => expect(document.title).toBe("Home · ARP"));

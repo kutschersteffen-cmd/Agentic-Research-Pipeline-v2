@@ -159,6 +159,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     const fetchBefore = fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       if (requestUrl(input).endsWith("/involvement")) return new Response("{}", { status: 404 });
+      if (requestUrl(input).endsWith("/gaps")) return new Response(JSON.stringify({ gaps: [] }), { status: 200, headers: { "Content-Type": "application/json" } }); // the answer has this shape; `[]` broke the ledger whenever it came before the assertions
       if (!requestUrl(input).includes("/ledger")) return fetchBefore(input, init);
       const head = { id: "c-1", name: "Acme Holdings", ticker: null, sector: null, country: null, identifiers: [], parent: null, latest_filing: null, revenue: null, capex: null, rnd: null, capex_pct: null, rnd_pct: null };
       const content = { risks: [], risk_count: 0, concentration: { top_segment: null } };

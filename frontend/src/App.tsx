@@ -275,7 +275,7 @@ function App() {
   const title = screenTitle ?? tabLabel;
   // The browser tab names the page and its workspace; the announcement for a screen reader says the page alone (spec nine-medium-ux-findings).
   const heading = useScreenHeading(`${shown.pathname}${shown.search}`);
-  const areaList = listOf(areaOf(`#${shown.pathname}`));
+  const areaList = listOf(areaOf(active === "notFound" ? "#/" : `#${buildPath(active, ...route.params)}`)); // the page's own address, so an old one (`#/themeMachine`) names its workspace too
   const workspaceName = areaList?.workspace ? areaList.name : null;
   const ofCompany = (active === "companies" && !!route.params[0]) || (active === "transition" && route.params[0] === "company");
   const page = active === "home" ? "Home" : active === "notFound" ? "Page not found" : ofCompany ? screenTitle ?? heading : heading ?? screenTitle;
