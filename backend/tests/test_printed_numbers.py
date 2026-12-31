@@ -96,6 +96,11 @@ def test_the_number_of_a_scope_is_not_joined_with_the_value(tmp_path):
     assert found.keys() == {"1", "345", "12 345", "67 890"}
 
 
+def test_the_number_of_a_figure_or_a_goal_is_not_joined_with_a_share(tmp_path):
+    found = values(tmp_path, (50, 100, "Goal 7 100%"), (50, 115, "Figure 3 120 sites"), (50, 130, "Part 4 100%"), (50, 145, "Total 12 345"))
+    assert found.keys() == {"7", "100%", "3", "120", "4", "12 345"}
+
+
 def test_an_english_report_stays_as_printed(tmp_path):
     found = values(tmp_path, (50, 100, "Revenue 1,234.5"), (50, 115, "Margin 12.5%"), (50, 130, "Staff 4,321"), (50, 145, "Sites 3 456"))
     assert {t: v for t, (v, _) in found.items()} == {"1,234.5": 1234.5, "12.5%": 12.5, "4,321": 4321, "3": 3, "456": 456}

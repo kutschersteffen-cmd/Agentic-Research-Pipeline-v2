@@ -30,9 +30,12 @@ _PLAIN_POINT = re.compile(r"[^\d.,]*(?:\d+\.\d{1,2}|0\.\d+)(?:[^\d.,].*|[.,])?")
 _COMMA_THOUSANDS = re.compile(r"(?<![\d,.])[1-9]\d{0,2}(?:,\d{3})+(?!\d)")
 _POINT_THOUSANDS = re.compile(r"(?<![\d,.])[1-9]\d{0,2}(?:\.\d{3})+(?!\d)")
 _COMMA_DECIMAL = re.compile(r"[(\-–−+~<>≈$€£]*\d+(?:\.\d{3})*,\d{1,2}[)%*]*")
+# "€3.1", "3.1%" and "45.2" have a decimal point; "3.1" to "31.12" alone may be a chapter or a date
 _POINT_DECIMAL = re.compile(r"[$€£]\d+\.\d{1,2}(?!\d)|(?<![\d.,])\d+\.\d{1,2}(?:%|bn|m\b)|(?<![\d.,])(?:3[2-9]|[4-9]\d|\d{3})\.\d{1,2}(?![\d.])")
-_FIRST_DIGITS, _NEXT_DIGITS = re.compile(r"[(\-–−+~<>≈$€£]*[1-9]\d{0,2}"), re.compile(r"\d{3}(?:[.,]\d+)?[%)*]*")  # the parts of "71 944,5"
-_NUMBERED = re.compile(r"(?:scopes?|categor(?:y|ies)|kategorien?|catégories?|notes?|tier)$", re.IGNORECASE)  # "Scope 1 345": the 1 is a name
+_FIRST_DIGITS, _NEXT_DIGITS = re.compile(r"[(\-–−+~<>≈$€£]*[1-9]\d{0,2}"), re.compile(r"\d{3}(?:[.,]\d+)?[)*]*")  # the parts of "71 944,5"; not "Goal 7 100%"
+_NUMBERED = re.compile(  # "Scope 1 345": the 1 is a name
+    r"(?:scopes?|categor(?:y|ies)|kategorien?|catégories?|notes?|tier|figures?|tables?|pages?|goals?|sdgs?|chapters?|sections?|abbildung|tabelle|seite|kapitel"
+    r"|tableaux?|objectifs?|odd|chapitres?)$", re.IGNORECASE)
 SAME_NUMBER = 0.42  # of the type's height: the widest space inside a number
 
 ROWS_UP = 45  # how far above a number its column heading is looked for
@@ -136,8 +139,7 @@ def _decimal_commas(pages: list[list[list[Word]]]) -> list[bool]:
 
 
 def _comma_vote(text: str) -> int:
-    """A comma with three digits behind it stands between thousands. A point speaks against the comma only where it is no date and no
-    number of a chapter such as 3.1."""
+    """1 for a decimal comma ("12,5"), -1 against it: a comma between thousands ("1,234") or a decimal point ("€3.1"), 0 for all else."""
     if _COMMA_THOUSANDS.search(text) or _POINT_DECIMAL.search(text):
         return -1
     return int(_COMMA_DECIMAL.fullmatch(text) is not None)
