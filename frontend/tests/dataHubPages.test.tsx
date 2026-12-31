@@ -292,12 +292,12 @@ describe("the words of the next step", () => {
   });
 });
 
-it("the left pane has five pages, what waits on them, and the state in use", async () => {
+it("the left pane has six pages, what waits on them, and the state in use", async () => {
   hub = { ...hub, waiting: { ...NEW, status: "waiting" }, steps: { ...(hub.steps as Row), match: step("now", "3 to match") } };
   show(<DataHubPane hash="#/feeds/holdings" onPick={() => undefined} />);
   await screen.findByText("State of 31 Oct 2026");
   expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("aria-current")])).toEqual(
-    [["Overview 2", null], ["Feeds", "true"], ["Security Master 3", null], ["Release 1", null], ["Data Library", null]]);
+    [["Overview 2", null], ["Feeds", "true"], ["Security Master 3", null], ["Data Checks", null], ["Release 1", null], ["Data Library", null]]);
 });
 
 it.each([

@@ -31,8 +31,8 @@ const Ways = ({ ways }: { ways: Way[] }) => (
 export const NoRole = () => <p className="muted">You can read the Data Hub. Loading, matching and deciding need the role analyst.</p>;
 
 /** What to do next, in one line with its buttons. */
-export function NextStep({ overview, mayPrepare }: { overview: Overview; mayPrepare: boolean }) {
-  const next = nextOf(overview);
+export function NextStep({ overview, mayPrepare, errors = 0 }: { overview: Overview; mayPrepare: boolean; errors?: number }) {
+  const next = nextOf(overview, errors);
   return (
     <div className="dr-status">
       <div><h2>{next.title}</h2><p>{next.text}</p></div>
