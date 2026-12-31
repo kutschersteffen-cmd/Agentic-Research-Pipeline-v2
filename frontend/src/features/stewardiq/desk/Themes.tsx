@@ -119,7 +119,7 @@ export function EditTheme({ theme, version }: { theme: Theme; version: number })
   const back = () => void navigate(themePath(theme.id).slice(1));
   const body = { name: form.name, covers: form.covers, pillar: (form.pillar || null) as S["EditTheme"]["pillar"], version };
   return (
-    <DeskForm title="Edit theme" save="Save" pending={save.isPending} error={save.error} onCancel={back} onSave={() => save.mutate(() => standards.theme(theme.id as ThemeId, body), { onSuccess: back })}>
+    <DeskForm list={THEMES_PAGE} title="Edit theme" save="Save" pending={save.isPending} error={save.error} onCancel={back} onSave={() => save.mutate(() => standards.theme(theme.id as ThemeId, body), { onSuccess: back })}>
       <Field label="Theme" note="The new name appears everywhere, also on the engagement lists of earlier years."><input required {...bind("name")} /></Field>
       <Field label="What it covers"><input required {...bind("covers")} /></Field>
       <Field label="In reports as"><select {...bind("pillar")}><option value="">Chosen per company</option>{Object.entries(PILLARS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></Field>

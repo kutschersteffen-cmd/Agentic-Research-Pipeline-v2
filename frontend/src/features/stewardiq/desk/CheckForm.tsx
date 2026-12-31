@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { engagementPath } from "./engagements";
 import { dayMonth } from "../../../lib/issuer360";
 import type { S } from "../../../types";
 import { Choice } from "./Choice";
@@ -18,7 +19,7 @@ export function CheckForm({ engagementId, promise, onDone }: { engagementId: str
   const save = useEngagementChange();
   const body = { evidence, ...(kept === "partly" && { rest, rest_due: due }) };
   return (
-    <DeskForm title="Check the promise" save="Save" pending={save.isPending} error={save.error} onCancel={onDone}
+    <DeskForm list={engagementPath(engagementId)} title="Check the promise" save="Save" pending={save.isPending} error={save.error} onCancel={onDone}
       onSave={() => kept && save.mutate(() => actions.check(engagementId, promise.commitment_id, { kept, ...body }), { onSuccess: onDone })}>
       <div className="dk-row"><span>Promise</span><p>{promise.text}{promise.due && <small>Due {dayMonth(promise.due)}</small>}</p></div>
       <Choice label="Is it kept?" options={KEPT} notes={NOTES} value={kept} onChange={setKept} />

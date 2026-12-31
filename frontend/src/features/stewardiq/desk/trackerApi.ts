@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSend } from "../../../lib/useSend";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "./api";
@@ -27,7 +28,7 @@ export const tracker = {
 /** Runs one of `tracker`; the answer is the new page. After an error the page asks again, since somebody else may have been first. */
 export function useTrackerChange() {
   const cache = useQueryClient();
-  return useMutation({
+  return useSend({
     mutationFn: (send: () => Promise<S["TrackerPage"]>) => send(),
     onSuccess: (page) => { cache.setQueryData(KEY, page); void refreshOthers(cache, KEY); },
     onError: () => cache.invalidateQueries({ queryKey: KEY, exact: true }),

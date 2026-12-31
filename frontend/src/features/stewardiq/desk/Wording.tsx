@@ -34,7 +34,7 @@ export function Wording() {
     setFocusLast(false);
   }, [focusLast, list]);
   const dirty = !!info && !!list && JSON.stringify(list) !== JSON.stringify(info.active);
-  const { question } = useLeaveQuestion(dirty || fresh.trim() !== "", () => {}, undefined, { typed: true });
+  const { question } = useLeaveQuestion(dirty || fresh.trim() !== "", () => {});
   if (!info || !list) return <p className={error ? "status-text" : "status-text loading"}>{error ?? "Loading…"}</p>;
   const setEntry = (i: number, patch: Partial<BlocklistEntry>) => setList({ ...list, phrases: list.phrases.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
   const matching = (phrases: BlocklistEntry[], text: string, cat: string) => {
