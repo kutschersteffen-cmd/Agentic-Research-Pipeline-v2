@@ -664,7 +664,7 @@ describe("Companies and Search & Results", () => {
     scopes: { to_read: l.rows.filter((r) => r.action === "read").map((r) => r.company_id), all: l.rows.filter((r) => r.action !== "missing").map((r) => r.company_id), failed: [] as string[] },
     calls_per_company: 3 * l.activities + 2 * Number(l.scope.company_reading) + Number(l.scope.link_types), cost_per_company_usd: null, cost_limit_usd: 25, schema_version: 1,
   });
-  const run = (state: RunView["state"], rows: Partial<RunView["rows"][number]>[], over = {}) => ({ run_id: "r1", state, error: null, earlier: [], has_results: rows.some((r) => !["no_report", "failed", "waiting"].includes(r.status ?? "done")), rows: rows.map((r, i) => ({ company_id: `c${i}`, name: `Company ${i}`, status: "done", rating: "High", confidence: 0.9, error: null, ...r })), ...over });
+  const run = (state: RunView["state"], rows: Partial<RunView["rows"][number]>[], over = {}) => ({ run_id: "r1", state, error: null, earlier: [], cost_usd: 0, cost_limit_usd: null, stopped_for_cost: false, phase: null, small_models_failed: 0, search: "narrow", schema_version: null, started_at: "2026-12-30T10:00:00Z", started_by: null, has_results: rows.some((r) => !["no_report", "failed", "waiting"].includes(r.status ?? "done")), rows: rows.map((r, i) => ({ company_id: `c${i}`, name: `Company ${i}`, status: "done", rating: "High", confidence: 0.9, error: null, ...r })), ...over });
 
   const CHOSEN = { ...SCOPE, search_chosen: true };
   const dialog = async () => within(await screen.findByRole("dialog", { name: "Start run" }));
@@ -832,7 +832,7 @@ describe("Companies and Search & Results", () => {
     answers[`GET ${T}/ratings`] = [];
     answers[`POST ${T}/companies/c2/assignment`] = () => { answers[`GET ${T}/run`] = run("finished", [{}, { status: "no_report", rating: null }, { status: "left_out" }, { status: "unclear" }]); return finished(); };
     open("#/rdLab/search/t1/1/run");
-    const names = async () => (await screen.findAllByRole("row")).slice(1).map((r) => r.querySelector("td")!.textContent);
+    const names = async () => within(await screen.findByRole("table", { name: "Result by company" })).getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent);
     expect(await names()).toEqual(["Company 2", "Company 3", "Company 1", "Company 0"]);
     await press("Decide Company 2"); await press("Leave out");
     expect(await screen.findByRole("heading", { name: "Company 3" })).toBeTruthy();
@@ -844,7 +844,7 @@ describe("Companies and Search & Results", () => {
     answers[`GET ${T}/ratings`] = [];
     answers[`POST ${T}/companies/e/assignment`] = finished();
     open("#/rdLab/search/t1/1/run");
-    expect(within(await screen.findByRole("table", { name: "Run" })).queryByText("Earlier SA")).toBeNull();
+    expect(within(await screen.findByRole("table", { name: "Result by company" })).queryByText("Earlier SA")).toBeNull();
     expect(isOff(await button("Next: Result"))).toBe(true);
     await press("Decide Earlier SA"); await press("It belongs");
     expect(await sent(`POST ${T}/companies/e/assignment`)).toEqual({ decision: "belongs" });
@@ -881,7 +881,7 @@ describe("Companies and Search & Results", () => {
     expect(await screen.findByRole("link", { name: "See results so far" })).toBeTruthy();
     await press("Continue run");
     expect(await screen.findByText("The PDF is damaged")).toBeTruthy();
-    await press("Try it again");
+    await press("Read failed companies again");
     expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["c1"], retry: true, company_reading: false }); // AC-54: the run's own setting
   });
 

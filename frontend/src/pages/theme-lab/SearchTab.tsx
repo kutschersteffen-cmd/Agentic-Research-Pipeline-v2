@@ -30,7 +30,7 @@ export function SearchTab({ theme }: TabProps) {
   const hasIndex = !!scope?.source_id;
   const coverage = useCoverage(ref, hasIndex);
   const plan = useRunPlan(ref, hasIndex);
-  const runs = useRuns(ref);
+  const runs = useRuns(ref, false);
   const start = useThemeAction(({ ids, limit }: { ids: string[]; limit: number | null }) => startRun(ref, ids, undefined, limit), () => go(searchHref(ref, "run")));
   const apply = useThemeAction(() => applyFilters(ref), () => { setApplied(true); setDialog(null); });
   const undo = useThemeAction((name: string) => loadProfile(ref, name), () => setApplied(false));

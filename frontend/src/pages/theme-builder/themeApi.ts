@@ -19,7 +19,6 @@ export type Stages = Schemas["Stages"];
 export type StageCompany = Schemas["StageCompany"];
 export type CompanyReading = Schemas["CompanyReading"];
 export type RunPlan = Schemas["ThemeRunPlan"];
-export type RunSummary = Schemas["ThemeRunSummary"];
 
 /** Why no model read a company's report. Its rating is None because the search found nothing, not because a model judged it. */
 export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = {
@@ -233,9 +232,26 @@ export const useRunPlan = (t: ThemeRef, enabled: boolean) =>
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run-plan", { params: at(t) })),
   });
 
-/** Every run of the list, the newest first. */
-export const useRuns = (t: ThemeRef) =>
+// ---- Run tab of Theme Lab (spec theme-lab-three-pages, slice 3)
+
+export type RunSummary = Schemas["ThemeRunSummary"];
+
+/** Every run of the version, newest first. Read again while a run goes, so the table of all runs follows it. */
+export const useRuns = (t: ThemeRef, live: boolean) =>
   useQuery({
     queryKey: ["theme-builder", "runs", t.taxonomyId, t.version],
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/runs", { params: at(t) })),
+    refetchInterval: live ? POLL_MS : false,
   });
+
+/** Goes on with a stopped run. `costLimit`: the new limit; left out, the limit of the run stays. */
+export const continueRun = async (t: ThemeRef, costLimit?: number | null) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run/continue", {
+    params: at(t), body: costLimit === undefined ? null : { cost_limit_usd: costLimit },
+  }));
+
+/** Reads the companies that failed again, as the newest run did, with the cost limit it had. */
+export const retryRun = async (t: ThemeRef, companyIds: string[], run: Pick<RunView, "company_reading" | "cost_limit_usd">) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", {
+    params: at(t), body: { company_ids: companyIds, retry: true, company_reading: run.company_reading, ...(run.cost_limit_usd == null ? {} : { cost_limit_usd: run.cost_limit_usd }) } as Schemas["RunIn"],
+  }));

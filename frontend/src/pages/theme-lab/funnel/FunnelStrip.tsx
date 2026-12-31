@@ -1,14 +1,12 @@
 import "./funnel.css";
+import { perDot } from "./funnelState";
 import { layDots } from "./layout";
 
-/** No picture holds more dots than this; above it a dot stands for several companies. */
-export const MAX_DOTS = 2000;
-
-/** How many companies one dot stands for. */
-export const perDot = (companies: number): number => Math.max(1, Math.ceil(companies / MAX_DOTS));
+/** No picture holds more dots than this; above it a dot stands for several companies (`perDot` of the growing funnel counts with the same number). */
+const MAX_DOTS = 2000;
 
 /** The line below a strip: what a dot is. */
-export const dotLine = (companies: number): string => {
+const dotLine = (companies: number): string => {
   const each = perDot(companies);
   return each === 1 ? "One dot is one company." : `One dot stands for ${each} companies.`;
 };
