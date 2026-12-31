@@ -83,17 +83,17 @@ def test_more_settings_are_stored_and_the_others_stay(page):  # schema-workbench
     page.get_by_role("button", name="More settings").click()
     page.get_by_label("Add a country").fill("Germany")
     page.get_by_label("Add a country").press("Enter")
-    confidence = page.get_by_label("Accept without a person from a confidence of")
-    confidence.fill("150")
+    other_source = page.get_by_label("Flag it when it differs by more than")
+    other_source.fill("150")
     _press(page, "Save")
     page.get_by_text("Enter a number from 0 to 100.").wait_for()
-    confidence.fill("95")
+    other_source.fill("5")
     _press(page, "Save")
     page.get_by_role("dialog").wait_for(state="hidden")
     after = _field(_stored(page, sid), "green")
-    assert after["applicability_rules"]["countries"] == ["DE"] and after["auto_accept_min"] == 0.95
+    assert after["applicability_rules"]["countries"] == ["DE"] and after["check_config"] == {**before["check_config"], "cross_source_tolerance": 0.05}
     # A field's version counts over all schemas that hold it, so what other tests stored decides whether it moves.
-    assert {k for k in before if before[k] != after[k]} - {"version"} == {"applicability_rules", "auto_accept_min"}
+    assert {k for k in before if before[k] != after[k]} - {"version"} == {"applicability_rules", "check_config"}
 
 
 def test_a_rule_typed_in_is_stored_and_a_deleted_one_is_not(page):  # AC-56
@@ -104,7 +104,8 @@ def test_a_rule_typed_in_is_stored_and_a_deleted_one_is_not(page):  # AC-56
     page.get_by_label("Other field").select_option("total")
     _press(page, "Add rule")
     page.get_by_role("table", name="Rules", exact=True).get_by_text("Green capex is not larger than Total capex").wait_for()
-    assert _field(_stored(page, sid), "green")["check_config"]["le_of"] == ["total"]
+    green = _field(_stored(page, sid), "green")
+    assert green["check_config"]["le_of"] == ["total"] and green["during_extraction"] == ["le_of:total"]  # schema-template AC-18
     _press(page, "Edit rule")
     _press(page, "Delete rule")
     _press(page, "Delete rule")
@@ -112,6 +113,26 @@ def test_a_rule_typed_in_is_stored_and_a_deleted_one_is_not(page):  # AC-56
     stored = _stored(page, sid)
     assert not _field(stored, "green")["check_config"]["le_of"]
     assert [f["field_id"] for f in stored["fields"]] == [f.field_id for f in schema_f().fields]
+
+
+def test_ready_made_values_become_a_schema_and_a_gap_is_filled(page):  # schema-template
+    page.goto(f"{URL}/#/transition/workbench/new")
+    page.get_by_role("radio", name="Ready-made values").check()
+    tag = uuid4().hex[:8]
+    page.get_by_label("Schema name").fill(f"Pumps {tag}")
+    page.get_by_label("Activity", exact=True).fill("Heat pumps")
+    page.get_by_label("Words for the activity").fill("heat pump, geothermal pump")
+    _press(page, "None")
+    page.get_by_role("checkbox", name="Revenue share", exact=True).check()
+    _press(page, "Create draft")
+    page.get_by_role("cell", name="Heat pumps: revenue share", exact=True).click()
+    _press(page, "Edit field")
+    page.get_by_label("Highest value").fill("100")
+    page.get_by_label("Group (optional)").fill("Revenue")
+    _press(page, "Save")
+    page.get_by_role("dialog").wait_for(state="hidden")
+    [field] = _stored(page, page.url.rsplit("/", 1)[1])["fields"]
+    assert (field["group"], field["check_config"]["max_value"]) == ("Revenue", 100) and "range" in field["during_extraction"]
 
 
 def test_release_from_an_old_address_and_a_change_makes_the_next_version(page):  # AC-57, schema-workbench-a AC-81
@@ -158,3 +179,28 @@ def test_a_table_of_a_fixed_size_shows_its_rows_in_full(page):  # schema-workben
     window = page.get_by_role("region", name="Schemas")
     window.get_by_role("row").nth(1).wait_for()
     assert window.evaluate("el => el.clientHeight - el.querySelector('thead').offsetHeight") == 5 * 37
+
+
+def test_filling_a_gap_or_adding_examples_leads_back_to_the_release_without_a_question(page):  # schema-template AC-20
+    sid = f"sch_wb_{uuid4().hex[:8]}"
+    green, total = f"{sid}_green", f"{sid}_total"
+    kept, broken = ({"values": {green: value, total: 10}, "expect": expect} for value, expect in ((5, "kept"), (50, "broken")))
+    rule = {"rule_id": "r1", "kind": "formula", "test": {"left": {"field": green}, "op": "<=", "right": {"field": total}}, "examples": [kept]}
+    common = {"description": "d", "data_type": "currency_amount", "extraction_instructions": "i"}
+    fields = [{**common, "field_id": green, "name": "Green capex", "rules": [rule]}, {**common, "field_id": total, "name": "Total capex"}]
+    _ok(page.request.post(f"{API}/api/extraction/schemas", data={"schema_id": sid, "name": sid, "fields": fields}))
+    page.goto(f"{URL}/#/transition/workbench/{sid}/release")
+    page.get_by_role("button", name="Fill in Green capex").click()
+    page.get_by_label("What does not count").fill("Leases")
+    _press(page, "Save")
+    page.get_by_role("table", name="Before the release").wait_for()
+    assert page.get_by_role("alertdialog").count() == 0
+    assert _field(_stored(page, sid), green)["does_not_count"] == "Leases"
+    _press(page, "Add examples")
+    _press(page, "Add example")
+    page.get_by_label("Green capex, example 2").fill("50")
+    page.get_by_label("Total capex, example 2").fill("10")
+    _press(page, "Save")
+    page.get_by_role("table", name="Before the release").wait_for()
+    assert page.get_by_role("alertdialog").count() == 0
+    assert _field(_stored(page, sid), green)["rules"][0]["examples"] == [kept, broken]

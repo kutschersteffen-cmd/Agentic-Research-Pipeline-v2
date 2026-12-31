@@ -78,6 +78,7 @@
 .tb-table th { position: sticky; z-index: 1; top: 0; background: var(--arp-ground); }
 .tb-table tr[aria-selected="true"] > td { background: var(--arp-sel); }
 .tb-table a:not(.button-link) { color: var(--arp-teal); }
+.tb-table a.tb-warn:not(.button-link) { color: var(--arp-amber); }
 /* A row action is lower, so the rows stay close. */
 .tb-table :is(button, a.button-link):not(.tb-link) { min-height: 28px; }
 .tb-table .tb-number, .tb-table .tb-w-number { text-align: right; font-variant-numeric: tabular-nums; }
@@ -251,3 +252,7 @@
   .tb-flow { display: flex; flex-direction: column; }
   .tb-dots { height: 130px; }
 }
+.tl-review { display: flex; flex-direction: column; gap: 20px; }
+/* A company name that opens its panel: it reads as the bold name of the other lists, not as a button. */
+button.tl-pick { height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.tl-pick:hover:not(:disabled) { background: none; text-decoration: underline; }

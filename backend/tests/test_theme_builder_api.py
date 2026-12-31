@@ -20,6 +20,7 @@ from arp.api.main import app
 from arp.api.review_endpoints import submit_review
 from arp.api.routers import theme_builder as router
 from arp.config import get_settings
+from arp.core.errors import ClientInputError
 from arp.db.companies import ensure_universe_company
 from arp.db.fields import SchemaRegistry
 from arp.db.models import CompanyIdentifier, Document
@@ -80,7 +81,16 @@ class Env:
         self.taxonomies, self.builder, self.runs = TaxonomyStore(dsn), BuilderStore(dsn), RunStore(dsn, get_settings().runs_dir)
         self.model = _Model()
 
+    def approve_clear(self, base: str) -> None:
+        """A person approves the clear results of the list; a list is submitted only after that (spec theme-lab-three-pages)."""
+        res = self.http.get(f"/api/theme-builder{base}/clear")
+        ids = [c["company_id"] for g in res.json() if res.status_code == 200 for c in g["companies"] if c["approved_by"] is None]
+        if ids:
+            self.http.put(f"/api/theme-builder{base}/clear", json={"company_ids": ids, "approved": True})
+
     def call(self, method: str, path: str, body: dict | None = None, status: int = 200):
+        if method == "POST" and path.endswith("/ratings-submit") and status == 200:
+            self.approve_clear(path.removesuffix("/ratings-submit"))
         res = self.http.request(method, f"/api/theme-builder{path}", json=body)
         assert res.status_code == status, res.text
         return res.json()
@@ -192,11 +202,11 @@ def env(pg, monkeypatch, tmp_path):
 
 def test_a_new_theme_gets_proposed_boxes_with_a_source_that_is_really_there(env):
     started = env.call("POST", "/themes", FORM, 201)
-    assert (started["build"]["state"], started["next_step"], started["next_text"]) == ("running", "graph", "The graph is being built")
+    assert (started["build"]["state"], started["next_step"], started["next_text"]) == ("running", "machine", "The graph is being built")
     assert env.call("PUT", at(started), FORM, 409)["detail"] == "The graph is being built. Wait until it is done."
 
     state = env.propose(started)
-    assert (state["boxes"], state["boxes_open"], state["next_step"], state["next_text"]) == (4, 3, "activities", "Check 3 boxes")
+    assert (state["boxes"], state["boxes_open"], state["next_step"], state["next_text"]) == (4, 3, "machine", "Check 3 boxes")
     assert "Operating electrolysers" in env.model.prompts[0] and QUOTE.split()[0] in env.model.prompts[0]
     boxes = env.boxes(state)
     assert boxes["Electrolyser manufacturing"]["status"] == "approved"  # the user named it
@@ -546,7 +556,8 @@ def test_an_unclear_company_is_decided_as_a_whole_and_can_be_undone(env):
     assert [(r["company_id"], r["rating"], r["verdict"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", "include", None), ("GHS", "None", "exclude", "left_out")]
     assert env.call("POST", assignment, {"decision": "open"})["ratings"]["unclear"] == 1
     assert env.call("POST", assignment, {"decision": "belongs"})["ratings"] | {"reason": None} == {
-        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "unclear_levels": 0, "submission": None, "sent_at": None, "sent_count": 0}
+        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "unclear_levels": 0, "clear_open": 1, "points_open": 0, "submission": None, "sent_at": None,
+        "sent_count": 0}
     env.call("POST", f"{at(state)}/companies/NEL/assignment", {"decision": "belongs"}, 409)
 
 
@@ -606,7 +617,7 @@ def test_a_run_that_read_no_company_leads_back_to_the_companies(env):
     state = env.approved_theme()
     env.finished_run(state, {"SAP": ("no_documents", False)})
     told = env.call("GET", at(state))
-    assert (told["next_step"], told["next_text"]) == ("companies", "No company has a result yet: check the run")
+    assert (told["next_step"], told["next_text"]) == ("search", "No company has a result yet: check the run")
 
 
 # --- step 5 ------------------------------------------------------------------------------------------------------
@@ -768,7 +779,7 @@ def test_an_unclear_exposure_is_chosen_before_the_ratings_are_submitted(env):  #
     state = unclear_pair(env)
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "These companies have an unclear exposure: Green Hydrogen Systems. Correct it first."
     now = env.call("GET", at(state))
-    assert (now["ratings"]["unclear_levels"], now["ratings"]["unclear"], now["next_step"], now["next_text"]) == (1, 0, "results", "Choose the exposure of 1 company")
+    assert (now["ratings"]["unclear_levels"], now["ratings"]["unclear"], now["next_step"], now["next_text"]) == (1, 0, "review", "Choose the exposure of 1 company")
     correction = f"{at(state)}/ratings/NEL/correction"
     assert env.call("POST", correction, {"rating": "Unclear", "reason": "Why"}, 422)["detail"] == "Unclear is not an exposure you can choose."
     beta = f"{at(state)}/ratings/GHS/correction"
@@ -836,3 +847,21 @@ def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):
     assert rows()["NEL"] == ("None", "left_out")
     env.call("POST", assignment, {"decision": "open"})
     assert rows()["NEL"] == ("High", "open")
+
+
+def test_an_index_that_cannot_be_read_leaves_its_cell_empty_and_the_list_of_themes_loads(env, monkeypatch):
+    env.state = env.approved_theme()
+    env.call("PUT", f"{at(env.state)}/companies", {"source_id": "index:H2"})
+    app.dependency_overrides[deps.get_portfolio_store] = lambda: SimpleNamespace(list_holders=list, list_portfolios=list)
+    monkeypatch.setattr(router.rd_lab, "collect_universe_sources", lambda *_: SimpleNamespace(sources=[SimpleNamespace(source_id="index:H2", name="Mine")]))
+
+    def index() -> list[tuple]:
+        return [(t["source_name"], t["source_count"]) for t in env.call("GET", "/themes")]
+
+    assert index() == [("Mine", len(REFS))]
+
+    def broken(*_):
+        raise ClientInputError("Row 1: company_id is required.")
+
+    monkeypatch.setattr(router, "source_companies", broken)
+    assert index() == [(None, None)]

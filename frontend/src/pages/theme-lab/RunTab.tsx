@@ -1,11 +1,23 @@
+import "./run/run.css";
+import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { stepHref } from "./address";
-import { Failure, ListWindow, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
-import { EXPOSURE, RatingCells, RatingHeads, ReviewTag } from "./RatingCells";
-import { NOT_READ, decideCompany, refOf, startRun, useRatings, useThemeAction, type CompanyRating, type RunView, type ThemeState } from "./themeApi";
-import { RatingEvidence } from "./RatingEvidence";
+import { PAGES, searchHref } from "../theme-builder/address";
+import { Failure, ListWindow, Loading, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
+import { EXPOSURE, RatingCells, RatingHeads, ReviewTag } from "../theme-builder/RatingCells";
+import { NOT_READ, continueRun, decideCompany, refOf, retryRun, useCompanyList, useRatings, useRunView, useThemeAction, type CompanyRating, type RunView, type ThemeState } from "../theme-builder/themeApi";
+import { RatingEvidence } from "../theme-builder/RatingEvidence";
 import { Icon } from "../../components/Icon";
+import { FunnelDots } from "./funnel/FunnelDots";
+import { bucketOf, fitsOrWaits, runBuckets, runNumbers, wasRead, type Bucket } from "./funnel/funnelState";
+import { AllRuns } from "./run/AllRuns";
+import { SEARCH_NAME } from "./run/names";
+import { ContinueRun } from "./run/ContinueRun";
+import { ModelCalls } from "./run/ModelCalls";
+import type { TabProps } from "./tabs";
+
+const TITLE = PAGES[2][1];
+const QUESTION = "Which companies do we check?";
 
 type Row = RunView["rows"][number];
 
@@ -36,23 +48,62 @@ function introOf(run: RunView, finished: number, unclear: number) {
   return unclear ? "The run is finished." : "The run is finished and every assignment is decided.";
 }
 
-/** The newest run, company by company, and the decision on companies it was not sure about. */
-export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeState; run: RunView; question: string; onChoose: () => void }) {
+/** The tab Run: the newest run, company by company, and the decision on companies it was not sure about. */
+export function RunTab({ theme }: TabProps) {
+  const run = useRunView(refOf(theme));
+  if (run.isPending) return <StepPage title={TITLE} theme={theme} question={QUESTION}><Loading /></StepPage>;
+  if (!run.data) {
+    return (
+      <StepPage title={TITLE} theme={theme} question={QUESTION}>
+        <Failure of={run.error} />
+        <Note action={<a className="button-link" href={searchHref(refOf(theme), "search")}>Go to Search</a>}>There is no run yet. Choose a search and start it.</Note>
+      </StepPage>
+    );
+  }
+  return <RunProgress theme={theme} run={run.data} question={QUESTION} />;
+}
+
+const BUCKET: Record<Bucket, { text: string; tone?: "good" | "warn" | "bad" }> = {
+  waiting: { text: "In progress" }, read: { text: "Done", tone: "good" }, notFound: { text: "Not read" },
+  failed: { text: "Failed", tone: "bad" }, stopped: { text: "Stopped", tone: "warn" }, noReport: { text: "No report", tone: "warn" },
+};
+const BUCKETS = Object.keys(BUCKET) as Bucket[];
+
+/** Whether each report read so far fits or needs a person: the funnel moves a dot on for each. */
+const fitsOf = (run: RunView) => new Map(run.rows.filter(wasRead).map((r) => [r.company_id, fitsOrWaits(r)]));
+
+/** The words about the small models and about the search by meaning. */
+function Phase({ run }: { run: RunView }) {
+  return (
+    <>
+      {run.phase === "meaning" && <p className="muted">Comparing the reports with the theme by meaning.</p>}
+      {run.small_models_failed > 0 && <p className="muted">Reranker and NLI did not run for {count(run.small_models_failed, "company", "companies")}. The large model read {run.small_models_failed === 1 ? "it" : "them"}.</p>}
+    </>
+  );
+}
+
+function RunProgress({ theme, run, question }: { theme: ThemeState; run: RunView; question: string }) {
   const ref = refOf(theme);
   const qc = useQueryClient();
   const { canEdit } = useRights();
   const { picked, pick, close } = usePick<string>();
+  const [limiting, setLimiting] = useState(false);
+  const [calls, setCalls] = useState(false);
+  const [show, setShow] = useState<Bucket | "all">("all");
+  const refresh = () => qc.invalidateQueries({ queryKey: ["theme-builder"] });
   const control = useMutation({
     mutationFn: async (what: "stop" | "continue") => { await (what === "stop" ? api.cancelRun(run.run_id) : api.resumeRun(run.run_id)); },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["theme-builder"] }),
+    onSuccess: refresh,
   });
-  const retry = useThemeAction((ids: string[]) => startRun(ref, ids, { companyReading: run.company_reading }));
+  const goOn = useMutation({ mutationFn: (limit: number) => continueRun(ref, limit), onSuccess: () => { setLimiting(false); return refresh(); } });
+  const retry = useThemeAction((ids: string[]) => retryRun(ref, ids, run));
   const decide = useThemeAction((d: { id: string; decision: "belongs" | "left_out" | "open" }) => decideCompany(ref, d.id, d.decision), (_, d) => {
     const next = d.decision === "open" ? undefined : unclear.find((r) => r.company_id !== d.id);
     if (next) pick(next.company_id); else close();
   });
   const going = run.state === "running" || run.state === "stopping";
   const finished = run.rows.filter((r) => FINISHED.has(r.status)).length;
+  const done = run.rows.filter((r) => r.status !== "waiting" && r.status !== "stopped").length;
   const nothingRead = run.state === "finished" && finished === 0;
   const rows = going ? run.rows : [...run.rows].sort((a, b) => rank(a) - rank(b));
   const failed = run.state === "finished" ? run.rows.filter((r) => r.status === "failed") : [];
@@ -62,32 +113,63 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   const company = unclear.find((r) => r.company_id === picked);
   const ratings = new Map(useRatings(ref, theme.ratings.submission).data?.map((r) => [r.company_id, r]));
   const table = { ratings, picked, onPick: pick, decidable: editable && !going, onUndo: editable ? (id: string) => decide.mutate({ id, decision: "open" }) : undefined, busy: decide.isPending };
+  const listed = useCompanyList(ref).data?.total ?? 0;
+  const numbers = useMemo(() => runNumbers(run, listed), [run, listed]);
+  const fits = useMemo(() => fitsOf(run), [run]);
+  const counts = runBuckets(run.rows);
+  const choice = show !== "all" && counts[show] ? show : "all";
+  const shown = choice === "all" ? rows : rows.filter((r) => bucketOf(r) === choice);
+  const costStop = run.state === "stopped" && run.stopped_for_cost && run.cost_limit_usd != null;
+  const outside = listed - run.rows.length;
   return (
-    <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
-      {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
+    <StepPage title={TITLE} theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
+      {!going && canEdit && <a className={nothingRead ? "button-link" : "button-link secondary"} href={searchHref(ref, "search")}>Change the search</a>}
       {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} aria-busy={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}><Icon name="Stop" />Stop run</button>}
-      {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} aria-busy={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
+      {(run.state === "stopped" || run.state === "failed") && canEdit && !limiting && (costStop
+        ? <button type="button" onClick={() => setLimiting(true)}>Continue run</button>
+        : <button type="button" disabled={control.isPending} aria-busy={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>)}
       {run.state === "finished" && (unclear.length > 0 || !run.has_results
-        ? <button type="button" disabled>Next: Results</button>
-        : <a className="button-link" href={stepHref("results", ref)}>Next: Results</a>)}
+        ? <button type="button" disabled>Next: Result</button>
+        : <a className="button-link" href={searchHref(ref, "result")}>Next: Result</a>)}
     </>}>
       <Failure of={control.error ?? retry.error} />
       {run.state === "failed" && run.error && <Note tone="bad">{run.error}</Note>}
+      <div className="tl-run-line">
+        <strong>{done} of {run.rows.length} done</strong>
+        <span className="muted">{going ? "You can leave this page, ARP goes on." : run.state === "stopped" ? "Stopped. What was finished is kept." : ""}</span>
+        <span className="muted mono tl-run-cost">{run.cost_usd.toFixed(2)}{run.cost_limit_usd != null && ` of ${run.cost_limit_usd}`} USD</span>
+      </div>
+      {going && <Progress done={done} of={run.rows.length} label="Companies done" />}
+      <Phase run={run} />
+      {costStop && (
+        <Note tone="warn">The run reached its limit of {run.cost_limit_usd} USD. {done} of {count(run.rows.length, "company", "companies")} {done === 1 ? "is" : "are"} done.</Note>
+      )}
+      {limiting && <ContinueRun cost={run.cost_usd} limit={run.cost_limit_usd} busy={goOn.isPending} error={goOn.error} onContinue={(limit) => goOn.mutate(limit)} onCancel={() => setLimiting(false)} />}
+      <FunnelDots runId={run.run_id} numbers={numbers} fits={fits} running={going} searchName={run.search ? SEARCH_NAME[run.search] : "This run"} />
+      {outside > 0 && <p className="muted">{outside.toLocaleString("en")} {outside === 1 ? "company is" : "companies are"} not part of this run. They keep their result or wait for a report.</p>}
       {unclear.length > 0 && !going && (
         <Note tone="warn" action={editable && <button type="button" onClick={() => pick(unclear[0].company_id)}>Decide</button>}>
           {unclear.length === 1 ? "1 assignment is unclear. Decide it" : `${unclear.length} assignments are unclear. Decide them`} before you go on.
         </Note>
       )}
       <Note action={failed.length > 0 && canEdit
-        ? <button type="button" className="secondary" disabled={retry.isPending} aria-busy={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}><Icon name="Refresh" />Try it again</button>
-        : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={stepHref("results", ref)}>See results so far</a>}
+        ? <button type="button" className="secondary" disabled={retry.isPending} aria-busy={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}><Icon name="Refresh" />Read failed companies again</button>
+        : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={searchHref(ref, "result")}>See results so far</a>}
       >
         {finished === run.rows.length && unclear.length > 0 ? `${finished} checked, ${unclear.length} to decide.` : <>{finished} of {count(run.rows.length, "company is", "companies are")} done.</>}{failed.length > 0 && ` ${count(failed.length, "filing", "filings")} could not be read.`}
-        {missing > 0 && ` ${count(missing, "company was", "companies were")} not read because no report was found. Upload reports under Choose companies.`}
+        {missing > 0 && ` ${count(missing, "company was", "companies were")} not read because no report was found.`}
       </Note>
-      {going && <Progress done={finished + missing} of={run.rows.length} label="Companies done" />}
-      <RunTable label="Run" rows={rows} {...table} />
+      {missing > 0 && canEdit && <a className="button-link secondary tl-upload" href={`#/rdLab/companies/${encodeURIComponent(ref.taxonomyId)}/${ref.version}`}><Icon name="Upload" />Upload report</a>}
+      <Section title="Result by company" actions={!calls && <button type="button" className="secondary" onClick={() => setCalls(true)}>Model calls</button>}>
+        <div className="seg" role="group" aria-label="Which companies">
+          <button type="button" aria-pressed={choice === "all"} onClick={() => setShow("all")}>All {run.rows.length}</button>
+          {BUCKETS.filter((k) => counts[k] > 0).map((k) => <button key={k} type="button" aria-pressed={choice === k} onClick={() => setShow(k)}>{BUCKET[k].text} {counts[k]}</button>)}
+        </div>
+        <RunTable label="Result by company" rows={shown} {...table} />
+      </Section>
+      {calls && <ModelCalls run={run} live={going} onClose={() => setCalls(false)} />}
       {run.earlier.length > 0 && <Section title="From earlier runs"><RunTable label="Checked before" rows={run.earlier} {...table} /></Section>}
+      <AllRuns theme={ref} live={going} />
       {company && <DecidePanel key={company.company_id} theme={theme} row={company} busy={decide.isPending} error={decide.error} onClose={close} onDecide={(decision) => decide.mutate({ id: company.company_id, decision })} />}
     </StepPage>
   );
@@ -107,7 +189,7 @@ function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUnd
               {r.left_out_by ? <td colSpan={3}>Not in Results</td>
                 : FINISHED.has(r.status) && ratings.has(r.company_id) ? <RatingCells of={ratings.get(r.company_id)!} /> : <td colSpan={3}>{STATUS[r.status].now(r)}</td>}
               <td>{r.left_out_by ? <Pill>Left out: {LEFT_OUT_BY[r.left_out_by]}</Pill>
-                : r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill>}</td>
+                : r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={BUCKET[bucketOf(r)].tone}>{BUCKET[bucketOf(r)].text}</Pill>}</td>
               <td data-do>
                 {decidable && r.status === "unclear" && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => onPick(r.company_id)}>Decide</button>}
                 {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-busy={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}><Icon name="Undo" />Undo</button>}

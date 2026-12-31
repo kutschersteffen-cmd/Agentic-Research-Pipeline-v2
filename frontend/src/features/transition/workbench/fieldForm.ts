@@ -2,6 +2,7 @@ import { DOC_KINDS } from "../../../lib/argusProjects";
 import { schemaRules } from "../../../lib/fieldRules";
 import { fieldPrefix, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import type { DataPointSchema, DocType, FieldDataType, FieldDefinition } from "../../../types";
+import { changedMeaning, meaningOf, type Meaning } from "./fieldMeaning";
 import { changedSettings, fieldsIn, readsRest, settingsOf, type FieldSettings } from "./fieldSettings";
 
 // The field editor of the Schema Workbench without React: what the form holds, how it becomes a field again, and which
@@ -12,7 +13,7 @@ export const TYPE_NAMES: Record<FieldDataType, string> = {
   number: "Number", currency_amount: "Amount", percentage: "Percent", boolean: "Yes or no", string: "Text", enum: "Choice", date: "Date",
 };
 
-export interface FieldForm extends FieldSettings {
+export interface FieldForm extends FieldSettings, Meaning {
   name: string;
   data_type: FieldDataType | "";
   unit: string;
@@ -26,7 +27,7 @@ export interface FieldForm extends FieldSettings {
 }
 
 export const EMPTY_FORM: FieldForm = {
-  name: "", data_type: "", unit: "", description: "", extraction_instructions: "", choices: [], seed_keywords: [], exclusion_keywords: [], sections: [], doc_types: [], ...settingsOf({}),
+  name: "", data_type: "", unit: "", description: "", extraction_instructions: "", choices: [], seed_keywords: [], exclusion_keywords: [], sections: [], doc_types: [], ...settingsOf({}), ...meaningOf({}),
 };
 
 /** The document types a field is read from; an empty list means all documents. */
@@ -48,6 +49,7 @@ export const formOf = (field: FieldDefinition): FieldForm => ({
   sections: field.document_routing?.sections ?? [],
   doc_types: docTypesOf(field),
   ...settingsOf(field),
+  ...meaningOf(field),
 });
 
 export const sameForm = (a: FieldForm, b: FieldForm) => JSON.stringify(a) === JSON.stringify(b);
@@ -58,7 +60,7 @@ export function missingLabel(form: FieldForm): string | null {
   if (!form.data_type) return "Type";
   if (form.data_type === "enum" && !form.choices.length) return "Choices";
   if (!form.description.trim()) return "What it asks";
-  return form.extraction_instructions.trim() ? null : "Extraction instructions";
+  return form.extraction_instructions.trim() ? null : "What counts";
 }
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -88,6 +90,7 @@ export function applyForm(field: FieldDefinition, form: FieldForm): FieldDefinit
     seed_keywords: form.seed_keywords,
     ...sources(field, form),
     ...changedSettings(field, form),
+    ...changedMeaning(field, form),
   };
   if (form.unit.trim() !== (field.unit ?? "")) changed.unit = form.unit.trim() || null;
   if (form.data_type === "enum") changed.allowed_values = form.choices;

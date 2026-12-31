@@ -35,7 +35,15 @@ describe("what is stored", () => {
     const stored = field({ check_config: checks });
     expect(saved(stored, { priorChange: "30" }).check_config).toEqual({ ...checks, prior_change_max: 0.3 });
     expect(saved(stored, { priorChange: " ", crossSource: "2,5" }).check_config).toEqual({ ...checks, prior_change_max: null, cross_source_tolerance: 0.025 });
-    expect(saved(stored, { acceptFrom: "92.5" }).auto_accept_min).toBe(0.925);
+  });
+
+  it("stores the limits of a value, which ARP then reads again when they are broken", () => { // schema-template AC-18
+    const limited = saved(field({ check_config: checks }), { min: "0", max: "1,5", nonNegative: true });
+    expect(limited.check_config).toEqual({ ...checks, min_value: 0, max_value: 1.5, non_negative: true });
+    expect(limited.during_extraction).toEqual(["range", "non_negative"]);
+    const open = saved(limited, { min: "", max: " ", nonNegative: false });
+    expect(open.check_config).toEqual({ ...checks, min_value: null, max_value: null, non_negative: false });
+    expect(open.during_extraction).toEqual([]);
   });
 
   it("stores who a field applies to, and nothing once all of it is removed", () => {
@@ -70,7 +78,7 @@ describe("what is stored", () => {
 describe("what the lines say", () => {
   it("names two settings and counts the others", () => {
     expect(settingsLine(EMPTY_FORM)).toBe("Standard");
-    expect(settingsLine(formOf(SET))).toBe("High risk · 1 XBRL tag · 5 more");
+    expect(settingsLine(formOf(SET))).toBe("1 XBRL tag · 1 sector · 3 more");
     expect(settingsLine({ ...formOf(field()), countries: ["DE", "FR"] })).toBe("2 countries");
     expect(settingsLine({ ...formOf(yes("y", "Y")), priorChange: "30" })).toBe("Standard"); // a limit that does not count for this type
   });
@@ -83,7 +91,6 @@ describe("what the lines say", () => {
       ["Sectors", "Iron and steel"],
       ["Countries", "Germany"],
       ["Reports under", "CSRD"],
-      ["Change from last year", "Never sent to review"],
       ["Review", "High risk: read twice, and a second person confirms each review\nAccepted without a person from a confidence of 95 %"],
     ]);
     const made = yes("y", "Plan exists", { derived_rule: { all_of: [], any_of: ["y1", "gone"], min_true: 2 } });
@@ -99,11 +106,12 @@ describe("what the lines say", () => {
     const form = formOf(field());
     expect(settingsProblem(form)).toBeNull();
     expect(settingsProblem({ ...form, priorChange: "" })).toBeNull();
-    expect(settingsProblem({ ...form, priorChange: "-1", acceptFrom: "x" })).toEqual({ input: "priorChange", text: "Enter a number of 0 or more." });
-    expect(settingsProblem({ ...form, acceptFrom: "x" })?.input).toBe("acceptFrom");
+    expect(settingsProblem({ ...form, priorChange: "-1", crossSource: "x" })).toEqual({ input: "priorChange", text: "Enter a number of 0 or more." });
+    expect(settingsProblem({ ...form, min: "5", max: "x" })?.input).toBe("max");
+    expect(settingsProblem({ ...form, min: "5", max: "4" })).toEqual({ input: "max", text: "The highest value is smaller than the lowest value." });
     expect(settingsProblem({ ...form, crossSource: "101" })?.input).toBe("crossSource");
     expect(settingsProblem({ ...form, data_type: "string", crossSource: "101" })).toBeNull();
-    expect(settingsProblem({ ...form, acceptFrom: "" })?.input).toBe("acceptFrom");
+    expect(settingsProblem({ ...form, crossSource: "" })?.input).toBe("crossSource");
     const made = (least: string, parts: string[]) => settingsProblem({ ...form, data_type: "boolean", derived: { when: "atLeast", least, parts } });
     expect(made("1", [])).toEqual({ input: "parts", text: "Tick at least one field." });
     for (const least of ["3", "0", "1.5", ""]) expect(made(least, ["y1", "y2"])).toEqual({ input: "least", text: "Enter a number from 1 to 2." });
@@ -175,23 +183,26 @@ describe("the form", () => {
   };
 
   it("is closed, and opens at the input with a problem", () => {
-    const refuse = show(field());
+    const refuse = show(fields[1]);
     expect(more().getAttribute("aria-expanded")).toBe("false");
-    refuse({ input: "acceptFrom", text: "Enter a number from 0 to 100." });
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole("radio", { name: /Work it out/ }));
+    fireEvent.click(more());
+    refuse({ input: "parts", text: "Tick at least one field." });
     expect(more().getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(screen.getByLabelText(/Accept without a person/));
-    expect(screen.getByRole("alert").textContent).toBe("Enter a number from 0 to 100.");
+    expect(screen.getByRole("alert").textContent).toBe("Tick at least one field.");
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Year is named" }));
   });
 
   it("shows only the groups that count for the type", () => {
     show(field());
     fireEvent.click(more());
-    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent).filter(Boolean)).toEqual(["Reading", "Applies to", "Checks", "Review"]);
+    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent).filter(Boolean)).toEqual(["Reading", "Applies to"]);
     cleanup();
     show(fields[1]);
     fireEvent.click(more());
     fireEvent.click(screen.getByRole("radio", { name: /Work it out/ }));
-    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent).filter(Boolean)).toEqual(["Where the answer comes from", "Applies to", "Review"]);
+    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent).filter(Boolean)).toEqual(["Where the answer comes from", "Applies to"]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Year is named" }));
     expect(form.derived).toEqual({ when: "all", least: "2", parts: ["y2"] });
     fireEvent.click(screen.getByRole("radio", { name: "Read it in the documents" }));

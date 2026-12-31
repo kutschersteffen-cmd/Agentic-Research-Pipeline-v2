@@ -10,9 +10,9 @@ import { FormulaText } from "./FormulaText";
 import { listName, withField, withReady, type FormulaInput, type Problem } from "./formulaForm";
 import { draftFormula } from "./queries";
 import { READY_RULES } from "./readyRules";
-import { AppliesChoice, FieldPicker } from "./RuleInputs";
+import { FieldPicker } from "./RuleInputs";
 import { RuleFrame, type FrameProps } from "./RuleFrame";
-import { isMade, NOT_DURING, typedId, withTyped, type RuleForm } from "./ruleForm";
+import { brokenText, isMade, typedId, withTyped, type RuleForm } from "./ruleForm";
 import { useFormula } from "./useFormula";
 
 const FUNCTIONS: [call: string, meaning: string][] = [
@@ -73,10 +73,9 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
     el.focus();
   };
   const madeHolder = rule.offered.some((f) => f.field_id === rule.holder && isMade(f));
-  const notDuring = rule.asks ? NOT_DURING.asks : madeHolder ? NOT_DURING.made : null;
   const submit = () => {
     const ready = rule.rule(typedId(old, randomId()));
-    if (ready) onRule(withTyped(fields, rule.holder, ready, form.during, old));
+    if (ready) onRule(withTyped(fields, rule.holder, ready, old));
   };
   return (
     <RuleFrame {...frame} ready={rule.complete} onSubmit={submit}>
@@ -135,7 +134,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
           <option value="review">Send the value to Review</option>
           <option value="note">Only show a note at the value</option>
         </select></label>
-      <AppliesChoice during={form.during} notDuring={notDuring} noteOnly={input.broken === "note"} onChange={(during) => onForm({ ...form, during })} />
+      <p className="muted">{brokenText(!rule.asks && !madeHolder, input.broken === "note")}</p>
       {(rule.problem || rule.error) && <p className="error-text" role="alert">{rule.problem ?? apiMessage(rule.error)}</p>}
     </RuleFrame>
   );

@@ -6,7 +6,7 @@ import { isicName, SECTORS } from "../../../lib/isicNames";
 import { toggledList } from "../../../lib/toggledList";
 import type { FieldDefinition } from "../../../types";
 import { docName, type FieldForm } from "./fieldForm";
-import { derivableFrom, derivedBlocked, derivedIn, HIGH_RISK, isNumeric, isRouted, readsRest, REGIMES, settingsLine, WHEN_TEXTS, type Derived, type Limit, type Problem } from "./fieldSettings";
+import { derivableFrom, derivedBlocked, derivedIn, isRouted, readsRest, REGIMES, settingsLine, WHEN_TEXTS, type Derived, type Problem } from "./fieldSettings";
 import { TagList } from "./TagList";
 import { keepFocusInGroup } from "./useKeepFocus";
 
@@ -21,7 +21,7 @@ export function MoreSettings({ field, fields, ...part }: Part & { field: FieldDe
   const content = useRef<HTMLDivElement>(null);
   if (problem !== seen) {
     setSeen(problem);
-    if (problem) setOpen(true);
+    if (problem?.input === "parts" || problem?.input === "least") setOpen(true);
   }
   useEffect(() => { if (problem) content.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [problem]);
 
@@ -38,17 +38,6 @@ export function MoreSettings({ field, fields, ...part }: Part & { field: FieldDe
         {form.data_type === "boolean" && !form.computed && <AnswerFrom {...part} field={field} fields={fields} />}
         {!derived && !form.computed && <Reading {...part} />}
         <AppliesTo {...part} />
-        {isNumeric(form) && (
-          <Group title="Checks">
-            <p className="muted">A value is sent to review when it differs by more than</p>
-            <Percent {...part} input="priorChange">from last year’s value</Percent>
-            <Percent {...part} input="crossSource">from another source</Percent>
-          </Group>
-        )}
-        <Group title="Review">
-          <Check on={form.highRisk} onChange={(highRisk) => part.set({ highRisk })}>{HIGH_RISK}</Check>
-          <Percent {...part} input="acceptFrom">Accept without a person from a confidence of</Percent>
-        </Group>
       </div>
     </section>
   );
@@ -60,19 +49,6 @@ const Check = ({ on, disabled, onChange, children }: { on: boolean; disabled?: b
   <label className="swb-check"><input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} /> <span>{children}</span></label>;
 
 const Wrong = ({ problem, input }: { problem: Problem | null; input: Problem["input"] }) => (problem?.input === input ? <p className="error-text" role="alert">{problem.text}</p> : null);
-
-function Percent({ form, set, problem, input, children }: Part & { input: Limit; children: ReactNode }) {
-  return (
-    <>
-      <label className="swb-percent">
-        <span>{children}</span>
-        <input type="text" inputMode="decimal" value={form[input]} aria-invalid={problem?.input === input} onChange={(e) => set({ [input]: e.target.value })} />
-        <span aria-hidden="true">%</span>
-      </label>
-      <Wrong problem={problem} input={input} />
-    </>
-  );
-}
 
 function AnswerFrom({ form, set, problem, field, fields }: Part & { field: FieldDefinition | null; fields: FieldDefinition[] }) {
   const name = useId();

@@ -18,6 +18,7 @@ from arp.api.deps import (
     get_taxonomy_store,
     settings_dep,
 )
+from arp.api.routers.schema_drafts import named_schema_id, refuse_taken_id
 from arp.api.saved_universe import load_saved_universe
 from arp.argus.profiles import RunParams
 from arp.argus.start_request import StartRequest
@@ -30,6 +31,7 @@ from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.run_outputs import RunOutput, page_field
 from arp.extraction.run_rules import RunRules
 from arp.extraction.schema_builder import RuleSuggestions, draft_schema, suggest_rules
+from arp.extraction.schema_drafts import field_prefix
 from arp.extraction.steps import MODES, ExtractionProfile, StepSettings, pipeline_shape
 from arp.job_runtime.batches import batch_runs, cancel_batch
 from arp.job_runtime.job_manager import BATCH_SLOT, BatchSlot, JobManager
@@ -39,12 +41,14 @@ from arp.job_runtime.step_tally import step_counts
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.platform.hooks import get_preset_provider
 from arp.presets.registry import PRESETS, install_preset
+from arp.research.ready_made import activity_schema, offered_groups
 from arp.review.context import run_field_names, run_object_fields, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
 from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
 from arp.schemas.review import BulkAcceptRequest
+from arp.schemas.schema_template import TEMPLATE, TemplateEntry
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.transition_data.presets.capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
@@ -60,6 +64,51 @@ RULEBOOK_READ_ONLY = "The rule book schema is read-only; change rule_book.json a
 def refuse_rulebook_body(schema: DataPointSchema | None) -> None:
     if schema is not None and schema.schema_id == RULEBOOK_SCHEMA_ID:
         raise HTTPException(409, RULEBOOK_READ_ONLY)
+
+
+@router.get("/schema-template", response_model=list[TemplateEntry])
+def schema_template() -> tuple[TemplateEntry, ...]:
+    """The one template every schema is filled by, in the order of its entries."""
+    return TEMPLATE
+
+
+class ReadyValue(BaseModel):
+    key: str
+    name: str
+    meaning: str
+    recommended: bool
+
+
+class ReadyGroup(BaseModel):
+    key: str
+    name: str
+    values: list[ReadyValue]
+
+
+@router.get("/ready-made/activity", response_model=list[ReadyGroup])
+def ready_made_values() -> list[ReadyGroup]:
+    """The values about one activity a new schema can start with, in the groups of Theme Lab."""
+    return [
+        ReadyGroup(key=key, name=name, values=[ReadyValue(key=v.key, name=v.name, meaning=v.meaning, recommended=v.recommended) for v in values])
+        for key, name, values in offered_groups()]
+
+
+class ActivitySchemaRequest(BaseModel):
+    name: str
+    activity: str
+    words: list[str]
+    keys: list[str]
+
+
+@router.post("/ready-made/activity", response_model=DataPointSchema)
+def ready_made_schema(
+    body: ActivitySchemaRequest, settings: Settings = Depends(settings_dep), _user: Principal = Depends(require_role("analyst")),
+) -> DataPointSchema:
+    """A schema with one field per chosen value. It is not registered: the page saves it as v1."""
+    schema_id = named_schema_id(body.name)
+    schema = activity_schema(schema_id, body.name.strip(), field_prefix(schema_id), body.activity, body.words, body.keys)
+    refuse_taken_id(settings, schema_id)
+    return schema
 
 
 class DraftSchemaRequest(BaseModel):

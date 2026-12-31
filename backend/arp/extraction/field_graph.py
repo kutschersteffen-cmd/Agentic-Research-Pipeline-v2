@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
 from typing import TypedDict
@@ -12,6 +13,8 @@ from pydantic import ValidationError
 from arp.config import Settings, get_settings
 from arp.extraction.adjudicator import AdjudicatorOutput, adjudicate, disagreement
 from arp.extraction.aggregator import build_extracted_fields, no_evidence_field
+from arp.extraction.checked_evidence import PASSAGES, CheckedEvidence, checked_evidence
+from arp.extraction.confirmed_reading import Confirmed, read_until_confirmed
 from arp.extraction.evidence_gate import GateResult, current_gate
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field
 from arp.extraction.graph_shape import build_extract_verify_graph
@@ -46,6 +49,16 @@ from arp.schemas.review import ReasonCode
 logger = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True)
+class CheckedField:
+    """One field's checked evidence, and its answer when a call for many fields has read it."""
+
+    found: CheckedEvidence
+    unranked: bool
+    explain: dict | None
+    read: Confirmed | None = None
+
+
 class FieldState(TypedDict):
     company_name: str
     field: FieldDefinition
@@ -63,6 +76,8 @@ class FieldState(TypedDict):
     confidence_review_threshold: float
     evidence: list[DocumentChunk]
     evidence_unranked: bool
+    evidence_rest: list[DocumentChunk]  # checked evidence only: what a second reading gets on top
+    doubts: list[str]  # checked evidence only: why code could not confirm the answer
     draft: ExtractionDraft | None
     verifier: VerifierOutput | None
     adjudicator: AdjudicatorOutput | None
@@ -74,6 +89,7 @@ class FieldState(TypedDict):
     needs_review: bool
     facts: FactSource | None
     grouped: tuple[ExtractionDraft, list[DocumentChunk], LLMUsage] | None  # draft, evidence and usage of a group call
+    checked: CheckedField | None  # checked evidence only: read together with other fields
     extract_failed: bool  # the answer never fit the field type: stored as not found, routed to review
     seen: dict | None  # walkthrough trace only: model answers the state does not keep (blind draft, page reading)
     explain: dict | None  # walkthrough trace only: how the evidence was ranked (select_relevant_chunks' explain)
@@ -193,6 +209,26 @@ def reading_evidence(
     return evidence
 
 
+def code_checked_evidence(
+    field: FieldDefinition, documents: list[SourceDocument], settings: Settings, planned_periods: list[str] | None,
+    on_unranked_fallback=None, explain: dict | None = None,
+) -> CheckedEvidence:
+    """What code found and checked for one field (`evidence_reading` "checked"). Blocking."""
+    wide = settings.model_copy(update={"evidence_max_chunks": PASSAGES})
+    passages = field_evidence(field, documents, wide, on_unranked_fallback, explain, best_first=True)
+    year = max(map(fiscal_year_of, planned_periods), default=None) if planned_periods else None
+    return checked_evidence(field, passages, route_documents(field, documents), year)
+
+
+def find_checked(field: FieldDefinition, documents: list[SourceDocument], settings: Settings, planned_periods: list[str] | None,
+                 explained: bool) -> CheckedField:
+    """`explained`: for the walkthrough trace, also how the passages were ranked. Blocking."""
+    unranked: list[bool] = []
+    explain: dict | None = {} if explained else None
+    found = code_checked_evidence(field, documents, settings, planned_periods, lambda: unranked.append(True), explain)
+    return CheckedField(found, bool(unranked), explain)
+
+
 def document_evidence(
     documents: list[SourceDocument], query: str, keywords: list[str], settings: Settings, explain: dict | None = None,
     *, queries: tuple[str, ...] = (), esrs_refs: tuple[str, ...] = (), spread: bool = False, best_first: bool = False,
@@ -265,11 +301,21 @@ def merge_evidence(rankings: list[list[DocumentChunk]], cap: int, source_out: di
     return list(seen.values())
 
 
+def _reads_checked(state: FieldState) -> bool:
+    return state["settings"] is not None and state["settings"].evidence_reading == "checked" and not state.get("grouped")
+
+
 async def _gather_evidence(state: FieldState) -> dict:
     gate = current_gate()
     if state.get("grouped"):
         evidence = state["grouped"][1]
         return {"evidence": evidence, "evidence_unranked": False, "gate": gate.skip(evidence, "grouped") if gate else None}
+    if _reads_checked(state):
+        checked = state["checked"] or await asyncio.to_thread(
+            find_checked, state["field"], state["documents"], state["settings"], state["planned_periods"], state.get("seen") is not None)
+        found = checked.found
+        return {"evidence": found.first, "evidence_rest": found.rest, "evidence_unranked": checked.unranked, "explain": checked.explain,
+                "gate": gate.skip(found.first, "checked") if gate else None}
     unranked: list[bool] = []
     explain = None if state.get("seen") is None else {}  # recorded only for the walkthrough trace
     evidence = await asyncio.to_thread(  # keep the CPU-bound ranking off the event loop
@@ -304,7 +350,13 @@ async def _extract(state: FieldState) -> dict:
     if state.get("grouped"):  # extracted by the group call; its usage is counted once, by the caller
         draft, _, usage = state["grouped"]
         return {"draft": draft, "extractor_usage": usage}
+    if (checked := state["checked"]) and checked.read:  # its calls asked for many fields: the caller counts them once
+        return {**_confirmed_update(state, checked.read), "usages": state["usages"]}
     try:
+        if _reads_checked(state):
+            return _confirmed_update(state, await read_until_confirmed(
+                state["field"], state["evidence"], state["evidence_rest"], state["documents_by_id"], state["fuzzy_threshold"],
+                lambda field, evidence: extract_field(state["company_name"], field, evidence, state["llm"], state["planned_periods"])))
         draft, usage = await extract_field(
             state["company_name"], state["field"], state["evidence"], state["llm"], state["planned_periods"]
         )
@@ -315,11 +367,19 @@ async def _extract(state: FieldState) -> dict:
     return {"draft": draft, "usages": state["usages"] + [usage], "extractor_usage": usage}
 
 
+def _confirmed_update(state: FieldState, read: Confirmed) -> dict:
+    run_trace.note_evidence(read.evidence, (state.get("explain") or {}).get("near_miss_chunks", []))
+    return {"draft": read.draft, "evidence": read.evidence, "doubts": read.doubts, "usages": state["usages"] + read.usages,
+            "extractor_usage": read.usages[-1].model_copy(update={"call_ids": joined_call_ids(*read.usages)})}
+
+
 async def _verify(state: FieldState) -> dict:
     seen = state["seen"]
     if state.get("extract_failed"):  # nothing to verify: the field stays not found, in review
         return {"verifier": VerifierOutput(agrees=True, confidence=0.0, notes="Not verified: the extraction failed."),
                 "verifier_usage": None}
+    if state["settings"] and not state["settings"].has_second_model:
+        return {}
     if state["field"].high_risk:  # E38: re-extract without seeing the draft
         verifier, usage = await blind_verify(
             state["company_name"], state["field"], state["evidence"], state["draft"], state["verifier_llm"],
@@ -344,7 +404,8 @@ async def _adjudicate(state: FieldState) -> dict:
 
 def _route_after_verify(state: FieldState) -> str:
     """Only a typed disagreement reaches the adjudicator."""
-    return "aggregate" if disagreement(state["verifier"]) == DisagreementType.NONE else "adjudicate"
+    verifier = state["verifier"]
+    return "aggregate" if verifier is None or disagreement(verifier) == DisagreementType.NONE else "adjudicate"
 
 
 async def _aggregate(state: FieldState) -> dict:
@@ -385,12 +446,20 @@ async def _aggregate(state: FieldState) -> dict:
     if state.get("extract_failed"):
         extracted = [f.model_copy(update={"review_reasons": [*f.review_reasons, ReasonCode.EXTRACTION_FAILED]})
                      for f in extracted]
+    if state["doubts"]:
+        extracted = [_flag_doubts(f, state["doubts"]) for f in extracted]
     usages = state["usages"]
     if state["settings"] and state["settings"].vision_fallback_enabled:
         extracted, usages = await _apply_vision_checks(state, extracted, usages)
     extracted = [_flag_excluded_quote(f, state["field"]) for f in extracted]
     extracted = _with_chunk_ids(extracted, state["settings"] or get_settings())
     return {"extracted": extracted, "needs_review": any(f.review_reasons for f in extracted), "usages": usages}
+
+
+def _flag_doubts(f: ExtractedField, doubts: list[str]) -> ExtractedField:
+    """`grounded` says whether the quote stands in the report; this says that code could not confirm it answers the question."""
+    reasons = list(dict.fromkeys([*f.review_reasons, ReasonCode.CHECK_FAILED]))
+    return f.model_copy(update={"review_reasons": reasons, "verifier_notes": " ".join(filter(None, [f.verifier_notes, *doubts]))})
 
 
 def _flag_excluded_quote(f: ExtractedField, field: FieldDefinition) -> ExtractedField:
@@ -575,6 +644,7 @@ async def extract_one_field(
     grouped: tuple[ExtractionDraft, list[DocumentChunk], LLMUsage] | None = None,
     trace_sink: dict | None = None,
     grouped_explain: dict | None = None,
+    checked: CheckedField | None = None,
 ) -> tuple[list[ExtractedField], bool, list[LLMUsage]]:
     """Runs one field's evidence-gather -> extract -> independent-verify ->
     adjudicate (typed disagreements only) -> programmatic-grounding-check -> aggregate flow as a LangGraph graph.
@@ -603,6 +673,9 @@ async def extract_one_field(
     `grouped_explain`: for a grouped field, the shared evidence's retrieval and per-passage scores (each from
     the field ranking the passage was taken from), shown in the walkthrough trace.
 
+    `checked`: the field's checked evidence, already found, and its answer when a call for many fields gave one
+    (arp/extraction/checked_group.py). The usage of that call is not added again.
+
     `trace_sink`, when supplied, gets `trace_sink[field.field_id]` = the field's walkthrough entry
     (passages and model answers), built from what the graph already holds: no extra model call.
     """
@@ -623,6 +696,8 @@ async def extract_one_field(
         "planned_periods": planned_periods,
         "evidence": [],
         "evidence_unranked": False,
+        "evidence_rest": [],
+        "doubts": [],
         "draft": None,
         "verifier": None,
         "adjudicator": None,
@@ -634,6 +709,7 @@ async def extract_one_field(
         "needs_review": False,
         "facts": facts,
         "grouped": grouped,
+        "checked": checked,
         "extract_failed": False,
         "seen": {} if trace_sink is not None or run_trace.tracing() else None,
         "explain": grouped_explain if trace_sink is not None and grouped is not None else None,
@@ -653,7 +729,7 @@ async def extract_one_field(
         final_state["extracted"] = [_not_found_because(f, reason) if f.value_state == ValueState.NOT_FOUND else f for f in rows]
     if trace_sink is not None:
         try:
-            trace_sink[field.field_id] = _trace_entry(final_state, grouped is not None)
+            trace_sink[field.field_id] = _trace_entry(final_state, grouped is not None or bool(checked and checked.read))
         except Exception:  # the trace never fails a field
             logger.warning("no trace for field %s", field.field_id, exc_info=True)
     return final_state["extracted"], final_state["needs_review"], final_state["usages"]

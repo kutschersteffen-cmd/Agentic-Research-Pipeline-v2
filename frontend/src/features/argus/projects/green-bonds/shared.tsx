@@ -1,13 +1,14 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../../api/client";
 import { errorDetail } from "../../../../lib/barrier";
 import { dayMonth } from "../../../../lib/issuer360";
 import { projectHref } from "../../../../lib/argusProjects";
-import { schemaHref, WORKBENCH } from "../../../../lib/schemaAddress";
 import type { Project } from "../../../../types";
 import { usePhone } from "../Missing";
 import { useCanEdit } from "../useCanEdit";
 import { percent, statusOf, type Followed, type Use } from "./figures";
+import { SchemaModal } from "../../../transition/workbench/SchemaModal";
 import { PRESET, usePresetState } from "./useGreenBonds";
 import { Icon } from "../../../../components/Icon";
 
@@ -45,9 +46,10 @@ export function SchemaNeeded({ project, link = true }: { project: Project; link?
   const canEdit = useCanEdit();
   const phone = usePhone();
   const preset = usePresetState();
+  const [open, setOpen] = useState(false);
   const install = useMutation({
     mutationFn: () => api.installPreset(PRESET),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["schema-overview"] }); window.location.hash = schemaHref(PRESET); },
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["schema-overview"] }); setOpen(true); },
   });
   return (
     <div className="gbo-needed">
@@ -55,10 +57,11 @@ export function SchemaNeeded({ project, link = true }: { project: Project; link?
       {preset && !preset.released && (
         <p>
           <span className="aprj-need">The schema Green bond report is not released yet.</span>{" "}
-          <a href={preset.saved ? schemaHref(PRESET) : `#${WORKBENCH}`}>Open Design Studio</a>
+          {preset.saved && <button type="button" className="link-button" onClick={() => setOpen(true)}>Open this schema</button>}
           {!preset.saved && canEdit && <> <button type="button" className="btn-ghost" disabled={install.isPending} aria-busy={install.isPending} onClick={() => install.mutate()}><Icon name="Add" />Add it as a draft</button></>}
         </p>
       )}
+      {open && <SchemaModal schemaId={PRESET} onClose={() => setOpen(false)} />}
       {install.isError && <p className="error-text" role="alert">{errorDetail(install.error)}</p>}
     </div>
   );

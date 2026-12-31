@@ -1,6 +1,6 @@
 import "../styles/argusProjectRules.css";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { SearchList } from "../features/argus/projects/SearchList";
@@ -181,8 +181,10 @@ export function ReadinessSection({ project, review, disabled, onChange }: { proj
 }
 
 /** The released schema versions a project may copy: not another project's own copy. */
+export const schemaListQuery = queryOptions({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
+
 function useReleased() {
-  const list = useQuery({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
+  const list = useQuery(schemaListQuery);
   const projects = useQuery(projectsQuery).data;
   const released = useMemo(
     () => (list.data ?? []).filter((s) => s.release_flag && ![...PROJECT_IDS, ...(projects ?? []).map((p) => p.project_id)].some((id) => s.schema_id.startsWith(`${id}__`))).sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id) || b.version - a.version),

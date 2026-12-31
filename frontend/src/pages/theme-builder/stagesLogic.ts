@@ -1,6 +1,6 @@
 import { profileChanged } from "./settingsLogic";
 import { linksText } from "./linkTypes";
-import type { FullScope, StageCompany, ThemeProfile } from "./themeApi";
+import type { FullScope, RunView, StageCompany, ThemeProfile } from "./themeApi";
 
 export type Stage = NonNullable<StageCompany["stopped_at"]>;
 export type Outcome = NonNullable<StageCompany["outcome"]>;
@@ -12,8 +12,8 @@ export const same = (a: Choice | null, b: Choice) => a?.kind === b.kind && (a.ki
 /** A second click on the same button takes the choice back. */
 export const toggled = (a: Choice | null, b: Choice): Choice | null => (same(a, b) ? null : b);
 
-const ORDER: Stage[] = ["filters", "report", "words", "theme"];
-export const STAGE_NAMES: Record<Stage, string> = { filters: "Filters", report: "Report", words: "Search words", models: "Reranker and NLI", theme: "Theme check" };
+const ORDER: Stage[] = ["filters", "report", "words", "models", "theme"];
+const STAGE_NAMES: Record<Stage, string> = { filters: "Filters", report: "Report", words: "Search words", models: "Reranker and NLI", theme: "Theme check" };
 export const OUTCOMES: Outcome[] = ["High", "Medium", "Low", "needs_person"];
 export const OUTCOME_NAMES: Record<Outcome, string> = { High: "Pure play", Medium: "Significant", Low: "Minor", needs_person: "Needs you" };
 export const REASON_NAMES: Record<Reason, string> = {
@@ -27,22 +27,39 @@ const DROPPED: Record<Stage, string> = { filters: "left out", report: "not check
 /** The words after a number: plural, then the one for a single company. */
 const WORDS: Record<string, [string, string]> = {
   list: ["companies in the list", "company in the list"], run: ["companies in the run", "company in the run"], pass: ["pass your filters", "passes your filters"],
-  report: ["have a usable report", "has a usable report"], theme: ["checked against the theme", "checked against the theme"], fit: ["fit or may fit the theme", "fits or may fit the theme"],
+  report: ["have a usable report", "has a usable report"], read: ["reach the model", "reaches the model"], theme: ["checked against the theme", "checked against the theme"], fit: ["fit or may fit the theme", "fits or may fit the theme"],
 };
 export const wordsOf = (key: string, n: number) => WORDS[key][n === 1 ? 1 : 0];
 
-export type Field = { stage: Stage; inside: StageCompany[]; out: StageCompany[]; words: string; reasons: [string, number][]; button: string };
+export type Field = { stage: Stage; name: string; inside: StageCompany[]; out: StageCompany[]; words: string; reasons: [string, number][]; button: string };
+
+/** The ways of a search, in the words of the pages (spec theme-lab-three-pages). */
+export const WAY_NAMES: Record<string, string> = {
+  words: "search words", code: "industry", meaning: "similar meaning", segments: "reported segments", chain: "supply chain", pages: "Company Page", earlier: "earlier theme results",
+};
+type Used = Pick<NonNullable<RunView["settings"]>, "search_words" | "can_find" | "must_match" | "code_must_match">;
+
+/** Whether the run searched by more than the search words: its first stage is then called "Search". */
+export const usesWays = (used: Used | null | undefined) => !!used && ((used.can_find?.length ?? 0) > 0 || (used.must_match?.length ?? 0) > 0 || !!used.code_must_match);
+
+/** What the settings line says of the search: "search words must match", or, with ways, which must match and which find. */
+export function searchClause(used: Used): string {
+  const names = (ways: string[]) => ways.map((w) => WAY_NAMES[w]).join(", ");
+  const must = [...(used.search_words ? ["words"] : []), ...(used.code_must_match ? ["code"] : []), ...used.must_match];
+  return [must.length ? `must match: ${names(must)}` : "", used.can_find.length ? `found by any of: ${names(used.can_find)}` : ""].filter(Boolean).join(", ");
+}
 
 /** The fields of the chart: Filters only if the filters left a company out; each has the companies that got that far and the ones that stopped there. */
-export function fieldsOf(companies: StageCompany[], listStored: boolean): Field[] {
+export function fieldsOf(companies: StageCompany[], listStored: boolean, ways = false): Field[] {
   const filtered = companies.some((c) => c.stopped_at === "filters");
-  return ORDER.filter((s) => s !== "filters" || filtered).map((stage) => {
+  const screened = companies.some((c) => c.stopped_at === "models");
+  return ORDER.filter((s) => (s !== "filters" || filtered) && (s !== "models" || screened)).map((stage) => {
     const before = ORDER.slice(0, ORDER.indexOf(stage));
     const inside = companies.filter((c) => !c.stopped_at || !before.includes(c.stopped_at));
     const out = inside.filter((c) => c.stopped_at === stage);
     const key = stage === "filters" ? "list" : stage === "report" ? (filtered ? "pass" : listStored ? "list" : "run") : stage === "words" ? "report" : "theme";
     const reasons = REASONS.map((r): [string, number] => [r, out.filter((c) => c.reason === r).length]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-    return { stage, inside, out, words: wordsOf(key, inside.length), reasons: reasons.map(([r, n]) => [REASON_NAMES[r as Reason], n]), button: out.length ? `${out.length.toLocaleString("en-US")} ${DROPPED[stage]}` : "None dropped out" };
+    return { stage, name: stage === "words" && ways ? "Search" : STAGE_NAMES[stage], inside, out, words: wordsOf(key, inside.length), reasons: reasons.map(([r, n]) => [REASON_NAMES[r as Reason], n]), button: out.length ? `${out.length.toLocaleString("en-US")} ${DROPPED[stage]}` : "None dropped out" };
   });
 }
 
@@ -108,6 +125,7 @@ export function wayOf(c: StageCompany, withFilters: boolean): { steps: string[];
   if (c.stopped_at === "report") return { steps, stop };
   steps.push("Has a usable report");
   if (c.stopped_at === "words") return { steps, stop };
+  if (c.stopped_at === "models") return { steps, stop };
   steps.push("Checked against the theme");
   if (c.stopped_at === "theme") return { steps, stop };
   steps.push(c.outcome === "needs_person" ? "Needs your decision" : `Fits the theme: ${OUTCOME_NAMES[c.outcome!]}`);
@@ -116,13 +134,13 @@ export function wayOf(c: StageCompany, withFilters: boolean): { steps: string[];
 
 /** The line under the heading: where the settings come from and what they are. `profile`: null while the profiles are being read (nothing is said about a change yet), undefined if it no longer exists.
  * `wordsMustMatch`: what the newest run used; null before a run. */
-export function settingsLine(scope: FullScope, profile: ThemeProfile | undefined | null, wordsMustMatch: boolean | null): string {
+export function settingsLine(scope: FullScope, profile: ThemeProfile | undefined | null, wordsMustMatch: boolean | null, used?: Used | null): string {
   const codes = scope.industry_codes.length === 0 && scope.without_code ? "all industry codes" : `industry codes: ${[...scope.industry_codes, ...(scope.without_code ? ["no code"] : [])].join(", ")}`;
   const parts = [
     scope.regions.length ? `regions: ${scope.regions.join(", ")}` : "all regions",
     scope.sectors.length ? `sectors: ${scope.sectors.join(", ")}` : "all sectors",
     codes,
-    wordsMustMatch === false ? "the model reads all reports" : "search words must match",
+    used && usesWays(used) ? searchClause(used) : wordsMustMatch === false ? "the model reads all reports" : "search words must match",
     `links: ${linksText(scope.links)}`,
   ];
   const head = scope.profile ? (profile === null || (profile && !profileChanged(scope, profile)) ? `Profile “${scope.profile}”:` : `Profile “${scope.profile}” (changed):`) : "Settings:";

@@ -35,11 +35,15 @@ NUMERIC = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PE
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 PRINTED = re.compile(r"\d[\d.,]*\d|\d")
 _RAW_SCALE = re.compile(r"\d[\d,]*(?:\.\d+)?\s*([A-Za-z']+)(?![\w²³])")
-_HEADER_FILLER = re.compile(r"[(),]|\b(?:in|of)\b", re.IGNORECASE)
-_EXCEPTION = re.compile(r"^\W*unless\b[^,]*,|\b(?:except|unless)\b.*", re.IGNORECASE | re.DOTALL)  # "in millions, except per share data"
+_HEADER_FILLER = re.compile(r"[(),]|\b(?:in|of|en|de)\b|\bd['’]", re.IGNORECASE)
+_EXCEPTION = re.compile(r"^\W*unless\b[^,]*,|\b(?:except|unless)\b.*"  # "in millions, except per share data"
+                        r"|[,;]\s*(?!per\b)[^,;]*\bper\s+(?:\w+\s+)?share\b.*", re.IGNORECASE | re.DOTALL)  # "in millions of €, earnings per share in €"
+_LOST_RUPEE = re.compile(r"(?<![\w₹$€£¥])[A-Za-z`](?=\s*(?:in\s+)?(?:crore|lakh)s?\b)", re.IGNORECASE)  # many PDFs give "₹ in crore" as "I in crore"
+_BOOKED = re.compile(r"[-−–]?\d[\d.,]*|\((?:\d[\d.,]*|\d{1,3}(?:['’]\d{3})+)\)|[-−–]?\d{1,3}(?:['’]\d{3})+(?:\.\d+)?")  # "−5.3", "(1,234)", "1'234"
 _PER = re.compile(r"/|\bper\b", re.IGNORECASE)
 _DOLLAR_NAME = re.compile(r"(?:u\.?s\.?\s+)?dollars?", re.IGNORECASE)
 _CURRENCY_NAME = re.compile(r"(?:u\.?s\.?\s+)?dollars?|euros?", re.IGNORECASE)
+_OPEN_SIGNS = {"$", "Rs", "Rs.", "rupees"}  # which dollar or rupee only the report says
 _CODES = "|".join(currency_codes())
 _SCALE_BEFORE_CURRENCY = re.compile(rf"\b([TkKmM])(?=€|(?:{_CODES})\b)")  # "TEUR", "T€", "kEUR", "MSEK"
 _SCALE_AFTER_CURRENCY = re.compile(rf"([$€£¥]|\b(?:{_CODES}))(?=(?:k|m|mn|mm|mln|bn|mio|mrd|mld)\b)", re.IGNORECASE)  # "$M", "€bn"
@@ -92,7 +96,7 @@ def _unglued(text: str) -> str:
 def _split(text: str) -> tuple[float, bool, str | None]:
     """split_unit, retried without "in"/"of"/brackets/commas and an "except" clause (a header like "USD, in thousands");
     a lone scale word gives no base unit."""
-    text = _unglued(text)
+    text = _LOST_RUPEE.sub("", _unglued(text)).strip()
     scale, amb, base = split_unit(text)
     if not is_known(base):
         cleaned = _HEADER_FILLER.sub(" ", _EXCEPTION.sub("", text)).strip()
@@ -208,7 +212,7 @@ def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
 
 def _in_currency(base: str | None, currency: str | None) -> str | None:
     """The unit with the report's currency where the unit text names none ("In millions") or not which dollar ("$")."""
-    return currency if currency and (base is None or base == "$" or _DOLLAR_NAME.fullmatch(base)) else base
+    return currency if currency and (base is None or base in _OPEN_SIGNS or _DOLLAR_NAME.fullmatch(base)) else base
 
 
 def without_year(unit_text: str) -> str:
@@ -276,6 +280,11 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     return c.value, field.unit, scale, rate
 
 
+def _number(text: str, decimal: Decimal | None) -> float | None:
+    """A number the reader returned as text, also in the spellings of a balance sheet: "(1,234)", "−5.3", "1'234"."""
+    return parse_number(text.replace("–", "-"), decimal)[0] if _BOOKED.fullmatch(text.strip()) else to_number(text, decimal=decimal)
+
+
 def typed_value(
     field: FieldDefinition, pv: PeriodValue, *, fiscal_year_end: str | None, planned: set[str] | None = None,
     decimal: Decimal | None = None, currency: str | None = None,
@@ -298,7 +307,7 @@ def typed_value(
     notes: list[str] = []
     if field.data_type in NUMERIC and isinstance(value, str):
         # A numeric field returned as text ("1,234"): parse it, or say why not -- never skip silently.
-        if (parsed := to_number(value, decimal=decimal)) is None:
+        if (parsed := _number(value, decimal)) is None:
             reasons.append(ReasonCode.CHECK_FAILED)
             notes.append(f"numeric field returned non-numeric text {value!r}")
         else:
