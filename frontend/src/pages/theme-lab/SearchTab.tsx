@@ -11,6 +11,8 @@ import { SearchColumns } from "./search/SearchColumns";
 import { StartRunDialog } from "./search/StartRunDialog";
 import { keptIn, numbersOf } from "./search/stages";
 import { WordsWindow } from "./search/WordsWindow";
+import { SchemaWindow } from "./SchemaWindow";
+import { useValues } from "./values/valuesApi";
 import type { TabProps } from "./tabs";
 import { useScope, type ScopeChange } from "./useScope";
 
@@ -24,7 +26,7 @@ export function SearchTab({ theme }: TabProps) {
   const ratings = useRatings(ref, theme.ratings.submission);
   const profiles = useProfiles();
   const [applied, setApplied] = useState(false);
-  const [dialog, setDialog] = useState<"start" | "words" | null>(null);
+  const [dialog, setDialog] = useState<"start" | "words" | "schema" | null>(null);
   const [movedFrom, setMovedFrom] = useState<Search | null>(null);
   /** the search just chosen: the page marks it while it is being saved, which takes seconds for a long list */
   const [picking, setPicking] = useState<Search | null>(null);
@@ -33,6 +35,7 @@ export function SearchTab({ theme }: TabProps) {
   const coverage = useCoverage(ref, hasIndex);
   const plan = useRunPlan(ref, hasIndex);
   const runs = useRuns(ref, false);
+  const values = useValues(ref);
   const start = useThemeAction(({ ids, limit }: { ids: string[]; limit: number | null }) => startRun(ref, ids, undefined, limit), () => go(searchHref(ref, "run")));
   const apply = useThemeAction(() => applyFilters(ref), () => { setApplied(true); setDialog(null); });
   const undo = useThemeAction((name: string) => loadProfile(ref, name), () => setApplied(false));
@@ -74,8 +77,8 @@ export function SearchTab({ theme }: TabProps) {
           {hasIndex
             ? <SearchColumns
                 list={choose.isPending && picking ? { ...list.data, search: picking } : list.data} scope={scope} numbers={numbersOf(list.data, coverage.data)} coverage={coverage.data} counted={!!coverage.data} plan={plan.data} lastRun={runs.data?.[0]} disabled={disabled} noSearchWord={noSearchWord}
-                movedTo={movedFrom !== null && movedFrom !== list.data.search ? list.data.search : null}
-                onChoose={choosePreset} onChange={settle} onWords={() => setDialog("words")} />
+                movedTo={movedFrom !== null && movedFrom !== list.data.search ? list.data.search : null} values={values.data}
+                onChoose={choosePreset} onChange={settle} onWords={() => setDialog("words")} onSchema={() => setDialog("schema")} />
             : <Note action={<a className="button-link" href={companiesHref(ref)}>Go to Companies</a>}>Choose an index or portfolio to see its companies.</Note>}
         </>
       )}
@@ -83,9 +86,10 @@ export function SearchTab({ theme }: TabProps) {
       {dialog === "start" && list.data && scope && plan.data && (
         <StartRunDialog
           list={list.data} scope={scope} plan={plan.data} coverage={coverage.data} ratings={ratings.data} disabled={!canEdit} pending={busy} error={start.error ?? apply.error}
-          onChange={save} onStart={(ids, limit) => start.mutate({ ids, limit })} onApply={() => apply.mutate()} onClose={() => setDialog(null)} />
+          values={values.data} onChange={save} onStart={(ids, limit) => start.mutate({ ids, limit })} onApply={() => apply.mutate()} onClose={() => setDialog(null)} />
       )}
       {dialog === "words" && <WordsWindow theme={theme} onClose={() => setDialog(null)} />}
+      {dialog === "schema" && <SchemaWindow theme={theme} onClose={() => setDialog(null)} onApproved={() => setDialog(null)} />}
     </StepPage>
   );
 }

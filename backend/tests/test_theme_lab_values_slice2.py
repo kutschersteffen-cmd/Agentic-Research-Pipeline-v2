@@ -104,6 +104,8 @@ def test_a_correction_has_to_fit_the_field_and_a_value_that_is_not_stated_can_be
     assert decide(read, "A", "revenue_pct", status=422, decision="correct", value="much")["detail"] == "This value has to be a number."
     assert row_of(read, "A", "revenue_pct")["decision"] is None
     assert decide(read, "A", "milestone", status=422, decision="correct", value="somewhere")["detail"].startswith("This value has to be one of: lab, pilot")
+    choices = {f["key"]: f["allowed_values"] for f in read.call("GET", f"{at(read.state)}/values")["fields"]}  # what the page offers for the field
+    assert choices["milestone"][:2] == ["lab", "pilot"] and choices["capacity"] == []
     assert decide(read, "A", "backlog", decision="correct", value=1200000)["value"] == 1200000.0
     assert decide(read, "C", "backlog", status=422, decision="approve")["detail"] == "There is no value to decide."
     assert decide(read, "A", "capacity", status=422, decision="correct")["detail"] == "A corrected value needs a value."
