@@ -65,7 +65,7 @@ _DOCX_SUFFIXES = {".docx"}
 # `cursor += len(text) + 2` page-join arithmetic in _extract_pdf_text --
 # since that silently changes what a cached page_breaks means without
 # changing any package version.
-_PARSER_LOGIC_VERSION = 4  # 4: "&", "<", ">" and "_" stay as the report prints them
+_PARSER_LOGIC_VERSION = 5  # 5: digits that a font files under private codes are read
 
 
 # Set once docling failed to load in this process: PDFs are then read with pypdf (sticky, so docling is not retried).
@@ -114,8 +114,10 @@ def parser_version(settings: Settings | None = None) -> str:
 
 # Readings made under the label part on the right stay in use under the one on the left, with their own label, so an
 # upgrade does not read every report again. Only for a pair whose readings were compared (PR 1055: no number lost;
-# logic 4 only stops writing "&" as "&amp;"). The newest step comes first.
+# logic 4 only stops writing "&" as "&amp;"; logic 5 only changes readings with coded digits, see `earlier_reading`).
+# The newest step comes first.
 _KEEPS_READINGS_OF = {
+    "logic=5|docling=": "logic=4|docling=",
     "logic=4|docling=": "logic=3|docling=",  # with "docling=": the labels of SEC filings count their logic on their own
     "|docling=2.144.0|docling-core=2.105.0|": "|docling=2.140.0|docling-core=2.101.1|",
 }
@@ -136,8 +138,10 @@ def earlier_versions(version: str) -> list[str]:
 
 
 def earlier_reading(content_store: DocumentContentStore, content_key: str, version: str) -> ParsedContent | None:
-    """The oldest reading of the document that stays in use under `version`."""
-    return next((kept for v in earlier_versions(version) if (kept := content_store.lookup(content_key, v))), None)
+    """The oldest reading of the document that stays in use under `version`. One with coded digits does not: before logic 5 they
+    were stored unread."""
+    kept = (content_store.lookup(content_key, v) for v in earlier_versions(version))
+    return next((k for k in kept if k and not CODED_DIGIT.search(k.full_text)), None)
 
 
 def stored_reading(content_store: DocumentContentStore, content_key: str, settings: Settings | None = None) -> ParsedContent | None:
@@ -719,7 +723,7 @@ def _extract_xlsx_text(path: Path) -> str:
 
 def _with_coded_digits(path: Path, text: str, page_breaks: list[int], spans: list[TableSpan]) -> tuple[str, list[int], list[TableSpan]]:
     """The reading with the digits that a font files under private codes; every place in the text stays the same. Only when each page
-    with such codes holds digits there, no pictures."""
+    with such codes holds digits there: one page with a picture font leaves the whole document as it is."""
     if not CODED_DIGIT.search(text) or not _pymupdf_importable():
         return text, page_breaks, spans
     import pymupdf

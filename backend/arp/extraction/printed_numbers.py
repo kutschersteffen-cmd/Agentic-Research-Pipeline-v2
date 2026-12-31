@@ -10,7 +10,7 @@ from bisect import bisect_left
 from dataclasses import dataclass
 from pathlib import Path
 
-from arp.core.pdf_text import DIGIT_OF_CODE, digits_are_coded
+from arp.core.pdf_text import CODED_DIGIT, DIGIT_OF_CODE, digits_are_coded
 from arp.extraction.page_layout import Word, rows_of_words
 
 _CURRENCY_CODE = r"(?:(?:US|A|C|HK|NZ|S)(?=\$)|[A-Z]{3}|Rs\.?)?[$€£¥₹`]?"
@@ -123,9 +123,11 @@ def _words(page) -> list[Word]:
     import pymupdf
 
     turned = page.rotation_matrix
-    signs = _LOWERED | DIGIT_OF_CODE if digits_are_coded(page) else _LOWERED
+    printed = page.get_text("words")
+    coded = any(CODED_DIGIT.search(w[4]) for w in printed) and digits_are_coded(page)
+    signs = _LOWERED | DIGIT_OF_CODE if coded else _LOWERED
     words = []
-    for w in page.get_text("words"):
+    for w in printed:
         box, parts = pymupdf.Rect(w[:4]) * turned, [p for p in _BETWEEN_WORDS.split(w[4].translate(signs)) if p]
         width = (box.x1 - box.x0) / max(1, sum(map(len, parts)) + len(parts) - 1)
         at = box.x0

@@ -317,4 +317,4 @@ def test_local_source_stores_report(monkeypatch, tmp_path):  # AC-41
 
 
 def test_parser_version_unchanged():  # AC-42
-    assert parser_version().startswith("logic=4|")
+    assert parser_version().startswith("logic=5|")
