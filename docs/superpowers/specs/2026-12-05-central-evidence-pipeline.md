@@ -198,7 +198,7 @@ that did not run is absent.
 3. `vector`: cosine similarity between the query, embedded with MiniLM (`embeddings.embed_texts`), and the stored
    `minilm` vectors of the candidate chunks (`settings.embed_model` is ignored by `find_evidence`). When no candidate
    has a stored vector, `vector` and `fuse` are skipped and `fallbacks` gets `vector_unavailable`.
-4. `fuse`: reciprocal-rank fusion of the `fulltext` and `vector` rankings, k = 60, the `fulltext` ranking weighing 0.5 and the `vector` ranking 1.
+4. `fuse`: reciprocal-rank fusion of the `fulltext` and `vector` rankings, k = 60, the `fulltext` ranking weighing 0.5 (2 for a field whose value is a number) and the `vector` ranking 1.
 5. `rerank` (profile `rerank` only): `arp.retrieval.rerank._score(query, texts)` on the top 30 fused chunks; the
    chunks below the top 30 follow the reranked ones in `rrf` order with `scores.rerank` null.
 
