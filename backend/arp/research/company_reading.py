@@ -146,6 +146,13 @@ def level_of(low: float | None, high: float | None, settings: Settings) -> Level
     return band(low) if band(low) == band(high) else "Unclear"
 
 
+def reading_level(stored: StoredReading, settings: Settings) -> Level:
+    """`level_of` the shares, `Unclear` when a share still broke a rule of level 1 or 2 after it was asked again (the number is cut, not right)."""
+    if any(f.level < 3 and f.field_id in ("cr_share_low_pct", "cr_share_high_pct") for f in stored.findings):
+        return "Unclear"
+    return level_of(*share_range(stored.draft, stored.check), settings)
+
+
 # --- which report -------------------------------------------------------------------------------------------------------
 
 _TITLE_PERIOD = re.compile(r"\((?:period )?(\d{4}-\d{2}-\d{2})\)\s*$")

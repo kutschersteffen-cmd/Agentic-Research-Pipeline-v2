@@ -5,7 +5,7 @@ import asyncio
 from arp.config import Settings
 from arp.platform.llm.base import LLMUsage
 from arp.research.company_links import LINK_TYPES, CompanyLinksDraft, Link
-from arp.research.company_reading import CompanyReadingCheck, CompanyReadingDraft, StoredReading, read_passages
+from arp.research.company_reading import CompanyReadingCheck, CompanyReadingDraft, StoredReading, read_passages, reading_level
 from arp.research.reading_schemas import build_company_link_schema, build_company_reading_schema
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
@@ -51,6 +51,11 @@ def test_a_share_over_the_limit_asks_the_draft_again_and_the_check_reads_the_las
 def test_a_draft_that_stays_broken_is_kept_with_its_finding():  # AC-48
     stored, _ = _read(build_company_reading_schema(), _llm(120, again_high=130))
     assert [(f.field_id, f.rule, f.level) for f in stored.findings] == [("cr_share_high_pct", "range", 1)]
+    settings = Settings(anthropic_api_key="unused")
+    stored.draft.share_low_pct, stored.check.share_low_pct, stored.check.share_high_pct = 60, 60, 70  # all shares pure-play, but the 130 was cut to 100
+    assert reading_level(stored, settings) == "Unclear"
+    stored.findings = []
+    assert reading_level(stored, settings) == "High"
 
 
 def test_a_changed_limit_in_the_schema_changes_the_reading():  # AC-49
