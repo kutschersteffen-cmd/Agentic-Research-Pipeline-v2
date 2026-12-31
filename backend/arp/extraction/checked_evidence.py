@@ -76,7 +76,8 @@ def _row(checked: Checked, doc: SourceDocument) -> DocumentChunk | None:
     lo, hi = bounds[n.page - 1], bounds[n.page]
     page = doc.full_text[lo:hi]
     words = set(_WORD.findall(f"{n.left} {n.above}".lower()))
-    spots = [m.start() for m in re.finditer(rf"(?<![\d.,]){re.escape(n.text.strip())}(?![\d])", page)]
+    printed = r"\s".join(map(re.escape, n.text.split()))
+    spots = [m.start() for m in re.finditer(rf"(?<![\d.,]){printed}(?![\d])", page)]
     if not spots:
         return None
     at = max(spots, key=lambda i: len(words & set(_WORD.findall(page[max(0, i - _BEFORE):i].lower()))))

@@ -18,16 +18,35 @@ _NUMBER = re.compile(
     r"(\d{1,3}(?:[,\u202f\u00a0 ’']\d{3})+(?:\.\d+)?|\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d+(?:\.\d+)?)"
     r"(%|bn|b|m|million|billion|k|Mt|kt|GWh|TJ|PJ|ML)?[)\],;:.*]*\d?")  # the last digit: a footnote mark
 _MARKS = "*†‡◊^#@¹²³⁴⁵⁶⁷⁸⁹▲△✓√§"
-_YEAR = re.compile(r"\(?(?:FY|CY)?[’']?(20[1-4]\d)(?:[/–-](\d\d)(?!\d))?(?:\D|\d?$)|\(?(?:FY|CY)[’']?(\d\d)(?:[/–-](\d\d))?(?:\D|$)", re.IGNORECASE)
+_YEAR = re.compile(r"\(?(?:(?:(?:2[89]|3[01])[./-]\d\d?|12/31)[./-]|(?:FY|CY)?[’']?)(20[1-4]\d)(?:[/–-](\d\d)(?!\d))?(?:\D|\d?$)|\(?(?:FY|CY)[’']?(\d\d)(?:[/–-](\d\d))?(?:\D|$)", re.IGNORECASE)
 _LOWERED = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")  # CO₂ is CO2 in a schema's keywords
 _WIDE_SPACE = re.compile(r"[\u2000-\u200b\u205f\u3000]+")
 _WORDS = re.compile(r"[^\W\d_]{2,}")
 _ANY_VALUE = re.compile(r"(?<![\w,.])[(<~]?[$€£]?(?:\d{3,}|\d+[.,%])[\d.,]*%?\)?(?= |$)")  # not the 1 of "Scope 1"
 
+_SWAPPED = str.maketrans(",.", ".,")  # 1.234,5 is 1,234.5
+_DATE = re.compile(r"\d\d?\.\d\d?\.(?:\d\d){1,2}(?!\d)")
+_PLAIN_POINT = re.compile(r"[^\d.,]*(?:\d+\.\d{1,2}|0\.\d+)(?:[^\d.,].*|[.,])?")
+_COMMA_THOUSANDS = re.compile(r"(?<![\d,.])[1-9]\d{0,2}(?:,\d{3})+(?!\d)")
+_POINT_THOUSANDS = re.compile(r"(?<![\d,.])[1-9]\d{0,2}(?:\.\d{3})+(?!\d)")
+_COMMA_DECIMAL = re.compile(r"[(\-–−+~<>≈$€£]*\d+(?:\.\d{3})*,\d{1,2}[)%*]*")
+# "€3.1", "3.1%" and "45.2" have a decimal point; "3.1" to "31.12" alone may be a chapter or a date
+_POINT_DECIMAL = re.compile(r"[$€£]\d+\.\d{1,2}(?!\d)|(?<![\d.,])\d+\.\d{1,2}(?:%|bn|m\b)|(?<![\d.,])(?:3[2-9]|[4-9]\d|\d{3})\.\d{1,2}(?![\d.])")
+_FIRST_DIGITS, _NEXT_DIGITS = re.compile(r"[(\-–−+~<>≈$€£]*[1-9]\d{0,2}"), re.compile(r"\d{3}(?:[.,]\d+)?[)*]*")  # the parts of "71 944,5"; not "Goal 7 100%"
+_NUMBERED = re.compile(  # "Scope 1 345": the 1 is a name
+    r"(?:scopes?|categor(?:y|ies)|kategorien?|catégories?|notes?|tier|figures?|tables?|pages?|goals?|sdgs?|chapters?|sections?|abbildung|tabelle|seite|kapitel"
+    r"|tableaux?|objectifs?|odd|chapitres?)$", re.IGNORECASE)
+SAME_NUMBER = 0.42  # of the type's height: the widest space inside a number
+
 ROWS_UP = 45  # how far above a number its column heading is looked for
 PROSE = 16  # words: a longer line is no heading
 _READING = threading.Lock()
 MIN_ROWS = 14  # a page with fewer rows is not split into two columns of text
+
+
+@dataclass(frozen=True)
+class _Read(Word):
+    value: float | None  # None: no number
 
 
 @dataclass(frozen=True)
@@ -54,7 +73,12 @@ class PrintedNumber:
         return " ".join((self.near, self.left, self.above, self.below, self.right, self.column, *self.headings[:2]))
 
 
-def read_number(text: str) -> float | None:
+def read_number(text: str, decimal_comma: bool = False) -> float | None:
+    if decimal_comma:
+        if _DATE.search(text):
+            return None
+        if not _PLAIN_POINT.fullmatch(text):  # 17.9 is 17.9 there too
+            text = text.translate(_SWAPPED)
     m = _NUMBER.fullmatch(text.strip(_MARKS))
     return float(re.sub(r"[^\d.]", "", m[1])) if m else None
 
@@ -80,8 +104,11 @@ def _printed_numbers(path: str, _changed: int) -> tuple[PrintedNumber, ...]:
 
     found: list[PrintedNumber] = []
     with pymupdf.open(path) as pdf:
-        for index, page in enumerate(pdf, start=1):
-            rows = rows_of_words(_words(page))
+        pages = [rows_of_words(_words(page)) for page in pdf]
+        commas = _decimal_commas(pages)
+        spaced = _spaced_thousands(pages, commas)
+        for index, (words, comma) in enumerate(zip(pages, commas, strict=True), start=1):
+            rows = [_read(_joined(row) if spaced else row, comma) for row in words]
             gutter = _gutter(rows)
             halves = [rows] if gutter is None else [
                 [part for row in rows if (part := [w for w in row if (w.x0 < gutter) is left])] for left in (True, False)]
@@ -103,6 +130,51 @@ def _words(page) -> list[Word]:
             words.append(Word(at, box.y0, at + width * len(part), box.y1, part))
             at += width * (len(part) + 1)
     return words
+
+
+def _decimal_commas(pages: list[list[list[Word]]]) -> list[bool]:
+    """For each page whether its numbers have a decimal comma: as its own numbers show, else as those of the whole report."""
+    votes = [sum(_comma_vote(w.text) for row in rows for w in row) for rows in pages]
+    return [(vote or sum(votes)) > 0 for vote in votes]
+
+
+def _comma_vote(text: str) -> int:
+    """1 for a decimal comma ("12,5"), -1 against it: a comma between thousands ("1,234") or a decimal point ("€3.1"), 0 for all else."""
+    if _COMMA_THOUSANDS.search(text) or _POINT_DECIMAL.search(text):
+        return -1
+    return int(_COMMA_DECIMAL.fullmatch(text) is not None)
+
+
+def _spaced_thousands(pages: list[list[list[Word]]], commas: list[bool]) -> bool:
+    """Whether the report puts a space between thousands, more often than a comma or a point."""
+    marked = sum(bool((_POINT_THOUSANDS if comma else _COMMA_THOUSANDS).search(w.text)) for rows, comma in zip(pages, commas, strict=True)
+                 for row in rows for w in row)
+    return sum(len(row) - len(_joined(row)) for rows in pages for row in rows) > marked
+
+
+def _joined(row: list[Word]) -> list[Word]:
+    """The row with the parts of a number such as "71 944" as one word."""
+    out: list[Word] = []
+    for w in row:
+        last = out[-1] if out else None
+        if (last and _NEXT_DIGITS.fullmatch(w.text) and w.x0 - last.x1 < SAME_NUMBER * w.height and _starts_number(out)):
+            out[-1] = Word(last.x0, min(last.y0, w.y0), w.x1, max(last.y1, w.y1), f"{last.text} {w.text}")
+        else:
+            out.append(w)
+    return out
+
+
+def _starts_number(row: list[Word]) -> bool:
+    first, *more = row[-1].text.split(" ")
+    return bool(_FIRST_DIGITS.fullmatch(first)) and all(p.isdigit() for p in more) and not (len(row) > 1 and _NUMBERED.search(row[-2].text))
+
+
+def _read(row: list[Word], comma: bool) -> list[_Read]:
+    """The words with their values; a year is none."""
+    def value(text: str) -> float | None:
+        return None if read_year(text) and not re.search("[ ,.]", text) else read_number(text, comma)
+
+    return [_Read(w.x0, w.y0, w.x1, w.y1, w.text, value(w.text)) for w in row]
 
 
 def _gutter(rows: list[list[Word]]) -> float | None:
@@ -130,10 +202,10 @@ def _text(words: list[Word]) -> str:
     return " ".join(w.text for w in words)
 
 
-def _numbers_in(rows: list[list[Word]], page: int) -> list[PrintedNumber]:
+def _numbers_in(rows: list[list[_Read]], page: int) -> list[PrintedNumber]:
     texts = [_text(row) for row in rows]
     lettered = [len(_WORDS.findall(t)) for t in texts]
-    values = [[None if read_year(w.text) and "," not in w.text and "." not in w.text else read_number(w.text) for w in row] for row in rows]
+    values = [[w.value for w in row] for row in rows]
     without = [i for i, row in enumerate(values) if lettered[i] and not any(v is not None for v in row) and len(texts[i]) < 110]
     found = []
     for i, row in enumerate(rows):
@@ -147,12 +219,12 @@ def _numbers_in(rows: list[list[Word]], page: int) -> list[PrintedNumber]:
             def line(k: int, i=i, row=row) -> str:
                 return texts[k] if 0 <= k < len(rows) and abs(rows[k][0].y0 - row[0].y0) < 46 else ""
 
-            left = _ANY_VALUE.sub("#", _text(row[max(0, j - 29):j]))[-200:]
+            left = _ANY_VALUE.sub("#", " ".join("#" if " " in w.text else w.text for w in row[max(0, j - 29):j]))[-200:]
             found.append(PrintedNumber(
                 value=value, text=w.text, page=page, near=_near(row, values[i], j), left=left,
                 above=f"{line(i - 2)} {line(i - 1)}"[-170:], below=line(i + 1)[:110], right=_text(row[j + 1:j + 9])[:90],
                 column=column, headings=tuple(texts[k][:90] for k in without[max(0, at - 4):at][::-1]), year=year, place=place))
-            place += value >= 100 or "." in w.text or "%" in w.text  # "Revenue 4 10,589": the 4 is a note
+            place += value >= 100 or bool(re.search("[.,%]", w.text))  # "Revenue 4 10,589": the 4 is a note
     return found
 
 
@@ -166,12 +238,12 @@ def _near(row: list[Word], values: list[float | None], j: int) -> str:
     return _text(words[::-1])[-160:]
 
 
-def _column(rows: list[list[Word]], lettered: list[int], i: int, place: Word) -> tuple[str, int | None]:
+def _column(rows: list[list[_Read]], lettered: list[int], i: int, place: Word) -> tuple[str, int | None]:
     """The text above a number, and the year that stands above it or nearest to it in a row of years."""
     texts: list[str] = []
     year = None
     for b in range(i - 1, max(-1, i - ROWS_UP), -1):
-        over = [w for w in rows[b] if w.x1 > place.x0 - 6 and w.x0 < place.x1 + 6 and (read_number(w.text) is None or read_year(w.text))]
+        over = [w for w in rows[b] if w.x1 > place.x0 - 6 and w.x0 < place.x1 + 6 and (w.value is None or read_year(w.text))]
         if year is None and lettered[b] <= 9:
             year = next((y for w in over if (y := read_year(w.text))), None)
         if over and len(texts) < 4 and lettered[b] < PROSE:

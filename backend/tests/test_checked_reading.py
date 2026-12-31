@@ -8,7 +8,9 @@ from arp.extraction import checked_evidence as ce
 from arp.extraction.confirmed_reading import _unfounded_no, read_until_confirmed
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.field_graph import extract_one_field
+from arp.extraction.number_checks import Checked
 from arp.extraction.pipeline import input_settings
+from arp.extraction.printed_numbers import PrintedNumber
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import CheckConfig, FieldDataType, FieldDefinition
@@ -147,3 +149,13 @@ async def test_a_run_asks_the_second_model_only_when_it_is_switched_on(fake_llm,
         fuzzy_threshold=0.9, confidence_review_threshold=0.6, planned_periods=["2025-12-31"])
     assert llm.calls == calls
     assert (rows[0].value, rows[0].grounded, rows[0].verifier_confidence) == (1200, True, 0.8 if second else None)
+
+
+@pytest.mark.parametrize("space", [" ", "\u00a0", "\u202f"])
+def test_a_number_with_a_space_between_thousands_is_found_in_the_text(space):
+    text = f"Scope 1 (tCO2e) 2024 11{space}345 2025 71{space}234 Total"
+    doc = SourceDocument(company_id="c", doc_type=DocType.SUSTAINABILITY_REPORT, title="DEU", full_text=text, page_breaks=[0])
+    number = PrintedNumber(value=71234, text="71 234", page=1, near="Scope 1", left="Scope 1", above="", below="", right="", column="", headings=(),
+                           year=2025, place=1)
+    row = ce._row(Checked(number, 1.0), doc)
+    assert row is not None and row.chunk_id.endswith(f":{text.index('71')}")

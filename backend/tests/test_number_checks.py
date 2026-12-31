@@ -1,5 +1,7 @@
 """The fixed checks on printed numbers: a contradiction puts a number last, a missing feature only moves it back."""
 
+from dataclasses import replace
+
 from arp.extraction.number_checks import check, clear, prints, rank, wanted
 from arp.extraction.printed_numbers import PrintedNumber, read_number, read_year
 from arp.schemas.datapoints import CheckConfig, FieldDataType, FieldDefinition
@@ -26,6 +28,12 @@ def test_what_contradicts_the_field():
     assert "excluded keyword" in against(number("1,200", "Scope 1 biogenic tCO2e"))
     assert "label" in against(number("1,200", "Water withdrawal"))
     assert "part of the label" in against(number("1", "Scope"))
+
+
+def test_an_amount_near_2000_with_a_thousands_mark_is_no_year():
+    assert "a year" in against(number("2000", "Scope 1 tCO2e"))
+    for text in ("2,000", "2.000", "2 000"):
+        assert "a year" not in against(replace(number(text, "Scope 1 tCO2e"), value=2000))
 
 
 def test_a_missing_year_only_moves_it_back():
