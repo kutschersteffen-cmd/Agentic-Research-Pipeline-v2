@@ -25,6 +25,8 @@ def test_the_itron_example_gets_its_numbers():
     [("$60 million", "fully")],  # one business
     [("$60 million", "fully"), ("($40 million)", "no")],  # in brackets
     [("$60 million", "fully"), ("-$40 million", "no")],  # negative
+    [("EUR 60 million", "fully"), ("(EUR 40 million)", "no")],  # a code before the number
+    [("EUR 60 million", "fully"), ("-EUR 40 million", "no")],
     [("$0 million", "fully"), ("$0 million", "no")],  # sum is 0
 ])
 def test_a_reading_that_cannot_be_compared_has_no_amounts(rows):

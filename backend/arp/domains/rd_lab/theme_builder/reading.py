@@ -78,7 +78,7 @@ def _first_number(revenue: str) -> tuple[float, str] | None:
     found = _NUMBER.search(revenue)
     if found is None:
         return None
-    before = revenue[: found.start()].rstrip("$€£¥ ")
+    before = re.sub(r"[^\d(\-−)]+$", "", revenue[: found.start()])  # a currency, a code or a word between the sign and the number does not hide it
     if before.endswith(("(", "-", "−")):
         return None
     rest = "".join((revenue[: found.start()] + revenue[found.end():]).split()).lower()
