@@ -24,7 +24,7 @@ export interface TabDef {
 export const TABS: TabDef[] = [
   { id: "search", label: "Search", shown: true, Content: SearchTab },
   { id: "run", label: "Run", shown: true, Content: RunTab },
-  { id: "review", label: "Review", shown: true, useBadge: (theme) => theme.ratings.points_open + theme.ratings.clear_open, Content: ReviewTab },
+  { id: "review", label: "Review", shown: true, useBadge: (theme) => theme.ratings.points_open, Content: ReviewTab },
   { id: "result", label: "Result", shown: true, Content: ResultTab },
   { id: "changes", label: "Changes", shown: false, Content: null },
   { id: "delivery", label: "Delivery", shown: false, Content: null },

@@ -7,6 +7,7 @@ import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { FoundBy, Preliminary } from "../src/pages/theme-lab/FoundBy";
 import { ReviewTab } from "../src/pages/theme-lab/ReviewTab";
+import { TABS } from "../src/pages/theme-lab/tabs";
 import { nextOpen, proposal, tally } from "../src/pages/theme-lab/reviewLogic";
 import { fieldsOf, searchClause, settingsLine } from "../src/pages/theme-builder/stagesLogic";
 import type { CompanyRating, StageCompany, ThemeState } from "../src/pages/theme-builder/themeApi";
@@ -74,6 +75,13 @@ describe("Review", () => {
     expect(within(row).getByText("50%")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Next: Result" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("row", { name: /Nel ASA/ })).toBeNull();
+  });
+
+  it("counts only the points on the tab, as the menu does, and puts Next: Result in the page head", async () => {
+    expect(TABS.find((t) => t.id === "review")!.useBadge!(theme(2, 9))).toBe(2);
+    show(theme(1, 3));
+    const next = await screen.findByRole("button", { name: "Next: Result" });
+    expect(next.closest(".tb-theme")).not.toBeNull();
   });
 
   it("shows a rejected company under All with what ARP proposed and the word Rejected", async () => {
