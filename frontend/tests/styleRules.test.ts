@@ -45,3 +45,16 @@ test("text_links_grow_without_moving_text", () => {
   assert.equal(links.length, 1);
   assert.match(links[0].body, /padding-block: 3\.5px; margin-block: -3\.5px/);
 });
+
+// A flex box drops the white space between its children, so the Argus results read "1,596 EUR m2024in review".
+test("run_cell_keeps_value_and_status_apart", () => {
+  const cells = RULES.filter(({ file, selector }) => file.endsWith("targets.css") && /\.run-cell\b/.test(selector));
+  assert.ok(cells.some(({ body }) => /display: inline-flex/.test(body)) && cells.some(({ body }) => /\bgap: 0\.3em/.test(body)));
+});
+
+// Same cause: "Elect Director Norma B.Clayton" on the ballot, and the company centred over its value name in the Theme Lab review.
+test("picks_keep_words_apart_and_names_left", () => {
+  const targets = RULES.filter(({ file }) => file.endsWith("targets.css"));
+  assert.ok(targets.some(({ selector, body }) => /\.pd-pick$/.test(selector.trim()) && /display: inline-block/.test(body)));
+  assert.ok(targets.some(({ selector, body }) => /\.tl-pick:has\(\.tl-value-name\)/.test(selector) && /align-items: flex-start/.test(body)));
+});
