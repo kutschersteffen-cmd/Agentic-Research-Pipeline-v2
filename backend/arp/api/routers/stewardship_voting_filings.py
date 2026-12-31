@@ -118,13 +118,21 @@ class MeetingFigures(BaseModel):
     series: list[YearFigures]
 
 
+class CeoPayArgus(BaseModel):
+    run_id: str
+    item_key: str
+    value: float | None
+
+
 class MeetingKeyFigures(BaseModel):
     independence_pct: float | None
     women_pct: float | None
     ceo_pay: float | None
+    ceo_pay_argus: CeoPayArgus | None
     ceo_pay_change_pct: float | None
     ceo_pay_ratio: float | None
     chair_ceo_combined: bool | None
+    chair_ceo_fact_id: str | None
     prior_say_on_pay_support_pct: float | None
     auditor: str | None
     auditor_tenure_years: float | None

@@ -21131,6 +21131,36 @@
     "title": "Criteria",
     "type": "object"
    },
+   "CeoPayArgus": {
+    "properties": {
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "run_id",
+     "item_key",
+     "value"
+    ],
+    "title": "CeoPayArgus",
+    "type": "object"
+   },
    "FilingDocument": {
     "properties": {
      "document_id": {
@@ -21641,6 +21671,16 @@
       ],
       "title": "Ceo Pay"
      },
+     "ceo_pay_argus": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CeoPayArgus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "ceo_pay_change_pct": {
       "anyOf": [
        {
@@ -21673,6 +21713,17 @@
        }
       ],
       "title": "Chair Ceo Combined"
+     },
+     "chair_ceo_fact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chair Ceo Fact Id"
      },
      "independence_pct": {
       "anyOf": [
@@ -21723,9 +21774,11 @@
      "independence_pct",
      "women_pct",
      "ceo_pay",
+     "ceo_pay_argus",
      "ceo_pay_change_pct",
      "ceo_pay_ratio",
      "chair_ceo_combined",
+     "chair_ceo_fact_id",
      "prior_say_on_pay_support_pct",
      "auditor",
      "auditor_tenure_years",

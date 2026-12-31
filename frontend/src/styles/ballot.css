@@ -86,6 +86,7 @@
 /* The figures as charts (FactCharts.tsx): key figures, three free-standing charts, the filings in one line. */
 .fc { display: grid; gap: 24px; }
 .fc-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
+.fc .va-figures dd > a, .fc .va-figures dd.va-hint :is(a, .link-button) { font: inherit; letter-spacing: inherit; padding: 0; } /* a link states the figure or its source in the size of the text around it */
 .fc .va-figures dd[data-missing] { color: var(--arp-ink3); font-weight: 400; font-size: 18px; line-height: 30px; }
 .wg-chart .fc-limit { fill: var(--arp-ink3); font-size: 13px; }
 .fc-table { width: 100%; border-collapse: collapse; font-size: 14px; }

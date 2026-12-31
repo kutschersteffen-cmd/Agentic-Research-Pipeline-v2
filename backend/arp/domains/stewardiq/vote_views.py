@@ -19,7 +19,16 @@ from arp.db.postgres_models import (
     VoteMeetingModel,
     VoteRecommendationModel,
 )
-from arp.domains.stewardiq import vote_builder, vote_context, vote_figures, vote_filings, vote_reviews, vote_store, vote_words
+from arp.domains.stewardiq import (
+    vote_builder,
+    vote_context,
+    vote_derived,
+    vote_figures,
+    vote_filings,
+    vote_reviews,
+    vote_store,
+    vote_words,
+)
 from arp.stewardship import voting_rules
 
 AGAINST = ("against", "withhold", "abstain")
@@ -96,13 +105,24 @@ def _non_audit_pct(facts: list[dict], audit: float | None, other: float | None) 
     return None if ratio is None else round(ratio * 100, 1)
 
 
-def _key_figures(facts: list[dict], stored: dict | None) -> dict:
+def _key_figures(s: Session, meeting: VoteMeetingModel, facts: list[dict], stored: dict | None) -> dict:
     audit, other = _stored(facts, "audit_fees"), _stored(facts, "non_audit_fees")
     rows = vote_figures.with_returns((stored or {}).get("series") or [])
-    return {"independence_pct": _stored(facts, "board_independence_pct"), "women_pct": _stored(facts, "women_on_board_pct"), "ceo_pay": _stored(facts, "ceo_total_pay"),
-            "ceo_pay_change_pct": rows[-1]["pay_change_pct"] if rows else None, "ceo_pay_ratio": _stored(facts, "ceo_pay_ratio"), "chair_ceo_combined": _stored(facts, "chair_ceo_combined"),
+    ceo_pay = _stored(facts, "ceo_total_pay")
+    combined, combined_fact = vote_derived.chair_ceo(facts)
+    return {"independence_pct": _stored(facts, "board_independence_pct"), "women_pct": _stored(facts, "women_on_board_pct"), "ceo_pay": ceo_pay,
+            "ceo_pay_argus": None if ceo_pay is not None else vote_derived.ceo_pay_argus(s, meeting),
+            "ceo_pay_change_pct": rows[-1]["pay_change_pct"] if rows else None, "ceo_pay_ratio": _stored(facts, "ceo_pay_ratio"), "chair_ceo_combined": combined, "chair_ceo_fact_id": combined_fact,
             "prior_say_on_pay_support_pct": _stored(facts, "prior_say_on_pay_support_pct"), "auditor": _stored(facts, "auditor_name"), "auditor_tenure_years": _stored(facts, "auditor_tenure_years"),
             "non_audit_fee_pct": _non_audit_pct(facts, audit, other)}  # fmt: skip
+
+
+def _pay_words(key: dict) -> str:
+    """The CEO's pay for the memo: the stored amount, else what Argus read (in review: no amount), else not found."""
+    argus = key["ceo_pay_argus"]
+    if key["ceo_pay"] is None and argus:
+        return "in review" if argus["value"] is None else f"{_money(argus['value'], 1e6, 'm')} (checked in Argus)"
+    return _money(key["ceo_pay"], 1e6, "m") or NOT_FOUND
 
 
 def _summary(company: str, figures: dict | None, key: dict) -> str | None:
@@ -118,9 +138,11 @@ def _summary(company: str, figures: dict | None, key: dict) -> str | None:
         change = f" ({_pct(key['ceo_pay_change_pct'], True)})" if key["ceo_pay_change_pct"] is not None else ""
         ratio = f", {_num(key['ceo_pay_ratio'])} times the median employee" if key["ceo_pay_ratio"] is not None else ""
         lines.append(f"The CEO received {_money(key['ceo_pay'], 1e6, 'm')}{change}{ratio}.")
+    roles = "" if key["chair_ceo_combined"] is None else f"the chair and CEO roles are {'combined' if key['chair_ceo_combined'] else 'separate'}"
     if key["independence_pct"] is not None:
-        roles = "" if key["chair_ceo_combined"] is None else f", and the chair and CEO roles are {'combined' if key['chair_ceo_combined'] else 'separate'}"
-        lines.append(f"{_pct(key['independence_pct'])} of the board is independent{roles}.")
+        lines.append(f"{_pct(key['independence_pct'])} of the board is independent{', and ' + roles if roles else ''}.")
+    elif roles:
+        lines.append(f"{roles[0].upper()}{roles[1:]}.")
     if key["auditor_tenure_years"] is not None:
         lines.append(f"The auditor has served {_num(key['auditor_tenure_years'])} years.")
     return " ".join(lines) or None
@@ -163,7 +185,7 @@ def profile(s: Session, meeting_id: str) -> dict:
     meeting = vote_store._meeting(s, meeting_id)
     facts, doc = vote_store._facts(s, meeting_id), s.get(AppDocument, (vote_figures.FIGURES, meeting_id))
     stored = doc.payload if doc else None
-    figures, key = _figures_view(stored), _key_figures(facts, stored)
+    figures, key = _figures_view(stored), _key_figures(s, meeting, facts, stored)
     log = s.get(AppDocument, (vote_filings.LOG, meeting_id))
     later = s.get(AppDocument, (vote_filings.LATER, meeting_id))
     names = company_of(s, meeting)
@@ -241,7 +263,7 @@ def memo(s: Session, meeting_id: str, content: dict, policy: str, version: int) 
              f"2. RECOMMENDATIONS TO VOTE AGAINST ({len(against)})", *(against or ["• None."]), "",
              f"3. STILL TO DECIDE ({len(open_items)})", f"• Items {', '.join(open_items)}: required values are missing or the policy asks for a case-by-case decision." if open_items else "• Nothing open.", "",
              "4. PAY AND AUDITOR",
-             f"• CEO pay: {_money(key['ceo_pay'], 1e6, 'm') or NOT_FOUND} ({_pct(key['ceo_pay_change_pct'], True) or NOT_FOUND}); pay ratio {_num(key['ceo_pay_ratio']) + ' times' if key['ceo_pay_ratio'] is not None else NOT_FOUND}",
+             f"• CEO pay: {_pay_words(key)} ({_pct(key['ceo_pay_change_pct'], True) or NOT_FOUND}); pay ratio {_num(key['ceo_pay_ratio']) + ' times' if key['ceo_pay_ratio'] is not None else NOT_FOUND}",
              f"• Say on pay support last year: {_pct(key['prior_say_on_pay_support_pct']) or NOT_FOUND}",
              f"• Auditor tenure: {_num(key['auditor_tenure_years']) + ' years' if key['auditor_tenure_years'] is not None else NOT_FOUND}; non-audit fees: {_pct(key['non_audit_fee_pct']) or NOT_FOUND} of audit fees"]  # fmt: skip
     if page["later_filings"]:

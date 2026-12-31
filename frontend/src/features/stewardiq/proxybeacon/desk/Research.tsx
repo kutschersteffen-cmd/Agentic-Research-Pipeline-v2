@@ -56,7 +56,7 @@ function Newest() {
   return <Navigate replace to={`/proxybeacon/research?meeting=${encodeURIComponent(newest.meeting_id)}`} />;
 }
 
-type Panel = { kind: "item"; itemId: string; opensOn?: string } | { kind: "committees" } | null;
+type Panel = { kind: "item"; itemId: string; opensOn?: string } | { kind: "committees" } | { kind: "fact" } | null;
 type Deciding = { item: MeetingItem; draft: Draft };
 
 function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | null }) {
@@ -129,6 +129,10 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
     if (panel?.kind === "committees") {
       return { title: "Committees", detail: data.company_name ?? undefined, tabs: {}, panes: [{ id: "committees", label: "Committees", content: <Committees meetingId={meetingId} documentId={documentId} people={people} canWrite={canWrite} /> }] };
     }
+    if (panel?.kind === "fact") {
+      const chair = data.facts.find((f) => f.fact_id === factId) ?? null;
+      return { title: "Chair and CEO", detail: data.company_name ?? undefined, tabs: {}, opensOn: "document", panes: [{ id: "document", label: "Document", content: <SourceDocument fact={chair} /> }] };
+    }
     if (!item) return null;
     const rated = ratings[item.item_id];
     const facts = itemFacts(data, item);
@@ -177,7 +181,11 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
         onMemo={async () => { await qc.prefetchQuery(memoQuery(meetingId, memoVersion)); setMemo(true); }} // written first: the window comes in its full size
         onCommittees={() => { setPanel({ kind: "committees" }); showPanel("committees"); }}
       />
-      <FactCharts profile={p} meetingId={meetingId} canWrite={canWrite} traces={allVisible ? data.items.flatMap((i) => judgement(i)?.trace ?? []) : []} />
+      <FactCharts
+        profile={p} meetingId={meetingId} canWrite={canWrite} traces={allVisible ? data.items.flatMap((i) => judgement(i)?.trace ?? []) : []}
+        chairFact={data.facts.find((f) => f.fact_id === p.key_figures.chair_ceo_fact_id) ?? null}
+        onOpenFact={(f) => { setFactId(f.fact_id); setPanel({ kind: "fact" }); showPanel("document"); }}
+      />
       {memo && allVisible && <Memo meetingId={meetingId} version={memoVersion} company={p.company} onClose={() => setMemo(false)} />}
       <Findings profile={p} names={names} />
       <section className="dk-ballot" aria-label="Ballot">

@@ -24765,6 +24765,15 @@ export interface components {
             /** Criteria */
             criteria: components["schemas"]["CriterionRow"][];
         };
+        /** CeoPayArgus */
+        CeoPayArgus: {
+            /** Item Key */
+            item_key: string;
+            /** Run Id */
+            run_id: string;
+            /** Value */
+            value: number | null;
+        };
         /** FilingDocument */
         FilingDocument: {
             /** Document Id */
@@ -24890,12 +24899,15 @@ export interface components {
             auditor_tenure_years: number | null;
             /** Ceo Pay */
             ceo_pay: number | null;
+            ceo_pay_argus: components["schemas"]["CeoPayArgus"] | null;
             /** Ceo Pay Change Pct */
             ceo_pay_change_pct: number | null;
             /** Ceo Pay Ratio */
             ceo_pay_ratio: number | null;
             /** Chair Ceo Combined */
             chair_ceo_combined: boolean | null;
+            /** Chair Ceo Fact Id */
+            chair_ceo_fact_id: string | null;
             /** Independence Pct */
             independence_pct: number | null;
             /** Non Audit Fee Pct */
