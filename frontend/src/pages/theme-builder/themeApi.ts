@@ -39,6 +39,8 @@ export const refOf = (s: ThemeState): ThemeRef => ({ taxonomyId: s.taxonomy_id, 
 
 const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status === "pending";
 const inRunView = (r?: RunView | null) => r?.state === "running" || r?.state === "stopping";
+/** The values of the schema are read after the run; the page asks for news as for the run. */
+const valuesGoing = (r?: RunView | null) => r?.values?.state === "running" || r?.values?.state === "stopping";
 
 /** Reads everything a page shows of a theme, except the query `seenBy` that has just been read. `underWayCounts`: a read that has
  * started is not started again. */
@@ -95,7 +97,7 @@ export const useRunView = (t: ThemeRef) =>
       if (inRunView(client.getQueryData<RunView | null>(queryKey)) && !inRunView(now)) void readAgain(client, { seenBy: "run" });
       return now;
     },
-    refetchInterval: ({ state: { data } }) => (inRunView(data) ? POLL_MS : false),
+    refetchInterval: ({ state: { data } }) => (inRunView(data) || valuesGoing(data) ? POLL_MS : false),
   });
 
 /** `submission` belongs to the key: when the ratings are submitted again, an approver who has them open gets the new list. */

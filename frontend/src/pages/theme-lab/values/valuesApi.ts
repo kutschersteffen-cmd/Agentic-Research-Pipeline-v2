@@ -1,0 +1,43 @@
+import { useQuery } from "@tanstack/react-query";
+import type { components } from "../../../api/schema.gen";
+import { typedApi, unwrap } from "../../../api/typedClient";
+import type { ThemeRef } from "../../theme-builder/address";
+
+type Schemas = components["schemas"];
+export type ThemeValues = Schemas["ThemeValuesView"];
+export type ValueRow = Schemas["ThemeValueRow"];
+export type ValueField = Schemas["ThemeValueField"];
+export type ClearValues = Schemas["ClearValuesGroup"];
+
+const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
+const atValue = (t: ThemeRef, companyId: string, fieldId: string) => ({ path: { ...at(t).path, company_id: companyId, field_id: fieldId } });
+const BASE = "/api/theme-builder/themes/{taxonomy_id}/{version}/values";
+
+/** The values read for the theme with what a person decided; it asks again every 3 seconds while the values are read. */
+export const useValues = (t: ThemeRef) =>
+  useQuery({
+    queryKey: ["theme-builder", "values", t.taxonomyId, t.version],
+    queryFn: async () => unwrap(await typedApi.GET(BASE, { params: at(t) })),
+    refetchInterval: (q) => (q.state.data?.state === "running" || q.state.data?.state === "stopping" ? 3000 : false),
+  });
+
+export type ValueVerdict = { kind: "approve" | "reject"; note: string } | { kind: "correct"; value: string | number | boolean; note: string } | { kind: "undo" };
+
+/** Records what a person decided on one value; `undo` takes the decision back. */
+export const decideValue = async (t: ThemeRef, row: Pick<ValueRow, "company_id" | "field_id">, verdict: ValueVerdict) => {
+  const body = verdict.kind === "undo" ? { decision: null }
+    : verdict.kind === "correct" ? { decision: "correct" as const, value: verdict.value, note: verdict.note || null }
+      : { decision: verdict.kind, note: verdict.note || null };
+  return unwrap(await typedApi.PUT(`${BASE}/{company_id}/{field_id}`, { params: atValue(t, row.company_id, row.field_id), body }));
+};
+
+/** Reads the values that are missing, with a limit in USD or none. */
+export const startValues = async (t: ThemeRef, costLimitUsd: number | null) =>
+  unwrap(await typedApi.POST(`${BASE}/run`, { params: at(t), body: { cost_limit_usd: costLimitUsd } }));
+export const stopValues = async (t: ThemeRef) => unwrap(await typedApi.POST(`${BASE}/stop`, { params: at(t) }));
+export const continueValues = async (t: ThemeRef, costLimitUsd?: number | null) =>
+  unwrap(await typedApi.POST(`${BASE}/continue`, { params: at(t), body: costLimitUsd === undefined ? {} : { cost_limit_usd: costLimitUsd } }));
+
+/** Approves these clear values, or takes the approval back. */
+export const setClearValues = async (t: ThemeRef, values: [string, string][], approved: boolean) =>
+  unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/clear", { params: at(t), body: { values, approved } }));

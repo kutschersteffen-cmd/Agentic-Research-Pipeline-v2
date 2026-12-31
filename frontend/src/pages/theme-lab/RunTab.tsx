@@ -14,6 +14,7 @@ import { AllRuns } from "./run/AllRuns";
 import { SEARCH_NAME } from "./run/names";
 import { ContinueRun } from "./run/ContinueRun";
 import { ModelCalls } from "./run/ModelCalls";
+import { ValuesRun } from "./run/ValuesRun";
 import type { TabProps } from "./tabs";
 
 const TITLE = PAGES[2][1];
@@ -128,7 +129,8 @@ function RunProgress({ theme, run, question }: { theme: ThemeState; run: RunView
       {(run.state === "stopped" || run.state === "failed") && canEdit && !limiting && (costStop
         ? <button type="button" onClick={() => setLimiting(true)}>Continue run</button>
         : <button type="button" disabled={control.isPending} aria-busy={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>)}
-      {run.state === "finished" && (unclear.length > 0 || !run.has_results
+      {run.values && run.state === "finished" && <a className="button-link" href={searchHref(ref, "review")}>Next: Review</a>}
+      {!run.values && run.state === "finished" && (unclear.length > 0 || !run.has_results
         ? <button type="button" disabled>Next: Result</button>
         : <a className="button-link" href={searchHref(ref, "result")}>Next: Result</a>)}
     </>}>
@@ -146,6 +148,7 @@ function RunProgress({ theme, run, question }: { theme: ThemeState; run: RunView
       )}
       {limiting && <ContinueRun cost={run.cost_usd} limit={run.cost_limit_usd} busy={goOn.isPending} error={goOn.error} onContinue={(limit) => goOn.mutate(limit)} onCancel={() => setLimiting(false)} />}
       <FunnelDots runId={run.run_id} numbers={numbers} fits={fits} running={going} searchName={run.search ? SEARCH_NAME[run.search] : "This run"} />
+      {run.values && <ValuesRun theme={ref} line={run.values} editable={editable} />}
       {outside > 0 && <p className="muted">{outside.toLocaleString("en")} {outside === 1 ? "company is" : "companies are"} not part of this run. They keep their result or wait for a report.</p>}
       {unclear.length > 0 && !going && (
         <Note tone="warn" action={editable && <button type="button" onClick={() => pick(unclear[0].company_id)}>Decide</button>}>
