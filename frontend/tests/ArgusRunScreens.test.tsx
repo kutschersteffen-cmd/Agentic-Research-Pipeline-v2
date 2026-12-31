@@ -153,7 +153,7 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(table.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.querySelector("aside.wb-list")).toBeNull();
   });
-  it("S1-02: a corrected value shows with its mark and a rejected one as no value", async () => {
+  it("S1-02: only a value that waits has a mark, a settled one says its state in the tooltip, a rejected one shows as no value", async () => {
     const marked = { total: 2, results: [
       { ...record("c1", [1100]), fields: [{ ...field("f0", 1100), review_status: "correct" }] },
       { ...record("c2", [5]), fields: [{ ...field("f0", null), review_status: "reject" }] },
@@ -161,9 +161,12 @@ describe("the run page (AC-41, AC-42)", () => {
     ] };
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": marked });
     mount(<ArgusRunPage runId="rA" />);
-    expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1,100 corrected");
+    const cell = await screen.findByRole("button", { name: "Company c1, Field f0" });
+    expect([cell.textContent, cell.title, cell.querySelector(".run-waits")]).toEqual(["1,100", "Corrected", null]);
     expect(screen.getByRole("button", { name: "Company c2, Field f0" }).textContent).toBe("— rejected");
-    expect(screen.getByRole("button", { name: "Company c3, Field f0" }).textContent).toBe("7 in review");
+    const open = screen.getByRole("button", { name: "Company c3, Field f0" });
+    expect([open.textContent, open.title, !!open.querySelector(".run-waits")]).toEqual(["7", "Needs review", true]);
+    expect(open.closest("td")!.className).toBe("r");
   });
   it("S1-03: a run that stopped or failed says why under its header", async () => {
     stub([run("rA", { status: "cancelled", params: { stop_reason: "Cost limit reached" } })], { "GET /api/extraction/runs/rA/results": { total: 0, results: [] } });

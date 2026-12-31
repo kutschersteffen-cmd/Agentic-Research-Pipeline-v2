@@ -315,6 +315,8 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 **The Status Is Not The Signal Rule.** Status colours describe runs and ratings. Red marks a failed run and also a Low (L) rating on Transition Barriers; that second use is a deliberate, confirmed exception, because the matrix reads as a traffic light. It never marks something waiting on a person.
 
+**Mark Only What Waits.** In a table of values (Argus Results) a cell carries no word for its state: a value that waits for a person has a 6px amber dot (`--arp-amberDot`), before a figure and after a text; a settled one is plain ink. The state in words stands in the tooltip and in the panel, and the filter for open values carries the same dot as the key. Only "rejected" stays as a word, because its dash would read as "not found" (owner, 2026-12-31).
+
 **Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (different values per palette; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never amber, because amber means a person must act.
 
 **The Icon Accent Rule.** Every sidebar icon is drawn on a 24-unit grid with 1.5 px lines: a quiet base in `--arp-ink2` and exactly one accent element in `--arp-ink`. An icon takes a colour only from a status: amber on the Inbox's accent and on the status icon Waiting. The one exception is the icon of a page in a left pane, which has the page's own muted colour (`--page-violet`, `--page-sea`, `--page-plum`, `--page-moss`, `--page-slate`, never the colour of the page above it and the same colour wherever that page stands; `pageColor` in `icons.ts`), so that a page is found faster. Its status is a 7px dot on the icon, as on a workspace: amber when something waits for the person, else the run colour on such a page while a run goes. The tooltip of the page gives the numbers. The current row shows only its selection fill. A row that shows a count itself has no tooltip. The workspaces and the tab bars stay without a colour.
@@ -487,6 +489,7 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 ### Charts
 - **Controls stay.** Every chart keeps the controls it has (Chart or Table, Edit, Export), for flexibility. Never take them away to make a page calmer.
 - A widget opens as a chart and has the same figures as a table. Each one can be exported by itself (Excel, PowerPoint or PDF); for the page as a whole there is one Export button, not several.
+- One series is drawn in the first chart colour (`--c0`), never in grey; this holds for the bars of a filter (`FacetBars`) too, with the bar beside the name, not behind it (owner, 2026-12-31).
 - Labels are fully readable, and a filter stands with what it filters.
 - A flow from one company over its parts to an outcome (revenue by business, in Theme Lab) is drawn by `Flow` of the shared set: bars as high as their share, bands between them, `--c0`, `--c3` and `--c5`, never amber. A click keeps what a bar belongs to.
 - New charts use the shared set in `components/charts/widget`, so that they look and work the same everywhere.
