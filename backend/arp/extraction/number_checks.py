@@ -7,10 +7,12 @@ the field goes to the end of the list; one whose year, unit or level is not prin
 from __future__ import annotations
 
 import functools
+import json
 import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from arp.extraction.printed_numbers import PrintedNumber
 from arp.normalise.units import dimensions_in, names_money
@@ -83,13 +85,22 @@ def _is_unit(text: str) -> bool:
     return bool(dimensions_in(text)) and len(text.split()) == 1
 
 
+@functools.lru_cache(maxsize=1)
+def _field_words() -> dict[str, list[str]]:
+    """How English, German and French reports print the value of a shipped field, by its id. Kept beside the schemas, as the glossary of
+    the search is: a word added here makes no new version of a field, so nothing is read again."""
+    listed = json.loads(Path(__file__).with_name("field_words.json").read_text(encoding="utf-8"))
+    return {field_id: [w for language in ("en", "de", "fr") for w in entry.get(language, [])]
+            for entry in listed.values() for field_id in entry["fields"]}
+
+
 def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> Wanted | None:
     """What the schema says about the number; None for a field that asks for no number. Where the field leaves `whose` or `value_kind`
     open, its name and description decide."""
     if field.data_type not in NUMBER_TYPES:
         return None
     own = [w for w in (*field.seed_keywords, field.name) if not _is_unit(w)]
-    label = _phrases(own)
+    label = _phrases([*own, *_field_words().get(field.source_field_id or field.field_id, [])])
     if label is None:
         return None
     others = [w for s in siblings if s.field_id != field.field_id and s.data_type in NUMBER_TYPES for w in s.seed_keywords

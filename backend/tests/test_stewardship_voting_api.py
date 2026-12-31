@@ -101,6 +101,12 @@ def db(head_db, monkeypatch, tmp_path):
     engine.dispose()
 
 
+def meeting_on(db, day: str) -> None:
+    """The date of M1; the fixture's 2025 date makes it a meeting that is over, which waits for nobody."""
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_meetings SET meeting_date = :d WHERE meeting_id = 'M1'"), {"d": day})
+
+
 def _as(user: str) -> TestClient:
     from arp.api.auth import authorize, current_user
     from arp.api.main import app
@@ -385,6 +391,7 @@ def test_events_record_actor_and_role(db, evaluated):
 
 
 def test_meeting_list_and_waiting_count(db):  # AC-24, AC-24b
+    meeting_on(db, "2099-05-14")
     assert _as("analyst1").get(f"{BASE}/meetings").json() == []  # no facts or recommendations yet
     all_meetings = _as("analyst1").get(f"{BASE}/meetings?status=all").json()
     assert [(m["meeting_id"], m["company_name"], m["items"], m["open_items"], m["against_items"]) for m in all_meetings] == [("M1", "Test Corp", 7, 7, 0)]

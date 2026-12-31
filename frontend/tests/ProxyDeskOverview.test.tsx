@@ -19,7 +19,7 @@ import { WithPanel } from "./panelHarness";
 
 const ANALYST = { user_id: "analyst1", name: "analyst1", role: "analyst" as const };
 const VIEWER = { user_id: "viewer1", name: "viewer1", role: "viewer" as const };
-const M = { meeting_id: "M1", company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", items: 3, for_items: 1, against_items: 1, abstain_items: 0, refer_items: 1, rated: 1, to_confirm: 1 };
+const M = { meeting_id: "M1", company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", held: false, items: 3, for_items: 1, against_items: 1, abstain_items: 0, refer_items: 1, rated: 1, to_confirm: 1 };
 const M2 = { ...M, meeting_id: "M2", company_name: "Other Co", meeting_date: "2025-06-02T00:00:00Z", items: 2, for_items: 2, against_items: 0, refer_items: 0, rated: 0, to_confirm: 2 };
 const PROFILE = {
   cik: "123", company: "Test Corp", ticker: "TC", sector: null, summary: null, meeting_date: M.meeting_date, record_date: null, filings: [], later_filings: [], kept: [], unplaced: [],
@@ -78,6 +78,24 @@ describe("Overview & Ingestion", () => {
     expect(within(row).getByText("1 open")).toBeTruthy();
     expect(screen.getByText("SEC filing sets").nextElementSibling?.textContent).toBe("2");
     expect(screen.getByText("Ballot items evaluated").nextElementSibling?.textContent).toBe("5");
+    expect(screen.getByText("Open for analysts").nextElementSibling?.textContent).toBe("1");
+    expect(screen.getByText("3 more to confirm")).toBeTruthy();
+  });
+
+  it("counts no meeting that is over as open, and says so", async () => { // AC-20, AC-21, AC-22
+    vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [{ ...M, held: true }], total_meetings: 1 });
+    mount();
+    const row = (await screen.findByText("Test Corp")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("1 / 3 against")).toBeTruthy();
+    expect(within(row).getByText("Meeting held")).toBeTruthy();
+    expect(within(row).queryByText(/open$/)).toBeNull();
+    const figure = screen.getByText("Open for analysts").nextElementSibling as HTMLElement;
+    expect(figure.textContent).toBe("0");
+    expect(screen.getByText("No meeting ahead")).toBeTruthy();
+    cleanup();
+    vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [{ ...M, held: true }, { ...M2, meeting_date: "2099-05-14T00:00:00Z", refer_items: 1, to_confirm: 3 }], total_meetings: 2 });
+    mount();
+    await screen.findByText("Other Co");
     expect(screen.getByText("Open for analysts").nextElementSibling?.textContent).toBe("1");
     expect(screen.getByText("3 more to confirm")).toBeTruthy();
   });

@@ -21,6 +21,7 @@
 .pd-vote:is([data-vote="against"], [data-vote="withhold"])::before { background: var(--arp-red); }
 .pd-vote[data-vote="refer"] { color: var(--arp-amber); }
 .pd-vote[data-vote="refer"]::before { border: 2px solid var(--arp-amber); background: none; }
+.pd-vote[data-vote="undecided"] { color: var(--arp-ink3); }
 
 .pd-scroll { position: relative; overflow: auto; border-bottom: 1px solid var(--arp-line); }
 .pd-table { width: 100%; border-collapse: collapse; font-size: 14px; }

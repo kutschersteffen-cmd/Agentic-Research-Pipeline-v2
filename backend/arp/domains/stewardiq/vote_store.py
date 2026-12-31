@@ -14,7 +14,7 @@ import statistics
 import uuid
 from datetime import UTC, date, datetime
 
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import Date, and_, cast, func, or_, select, text
 from sqlalchemy.orm import Session
 
 import arp.domains.stewardiq.vote_context as vote_context
@@ -206,7 +206,7 @@ def meeting_detail(s: Session, meeting_id: str) -> dict:
     return {
         "meeting_id": meeting_id, "company_id": meeting.company_id, "company_uuid": meeting.company_uuid,
         "company_name": company.name if company else meeting.issuer_name, "isin": meeting.isin,
-        "meeting_date": meeting.meeting_date, "meeting_type": meeting.meeting_type,
+        "meeting_date": meeting.meeting_date, "held": meeting_held(meeting.meeting_date), "meeting_type": meeting.meeting_type,
         "frozen_at": frozen_at(s, meeting_id), **meeting_dates(meeting),
         "items": sorted(items, key=_item_sort),
         "facts": [{**f, "benchmark": benchmarks.get(f["fact_id"])} for f in facts],
@@ -411,12 +411,24 @@ def verify_audit(s: Session) -> dict:
 _UNRATED = text("vote_recommendations.item_id NOT IN (SELECT doc_key FROM app_documents WHERE namespace = 'vote_reviews' AND payload ->> 'current' IS NOT NULL)")
 
 
+def meeting_held(meeting_date: datetime | None, today: date | None = None) -> bool:
+    """A meeting is over from the day after its date, by the UTC date. One without a date is not over."""
+    return meeting_date is not None and meeting_date.astimezone(UTC).date() < (today or datetime.now(UTC).date())
+
+
+def _over():
+    """SQL for `meeting_held` on `vote_meetings`."""
+    day = VoteMeetingModel.meeting_date
+    return and_(day.is_not(None), cast(func.timezone("UTC", day), Date) < datetime.now(UTC).date())
+
+
 def ballots_waiting(s: Session) -> tuple[int, int]:
-    """Recommendations that wait on a person: a requested override, or one nobody has rated in Proxy Desk yet.
+    """Recommendations that wait on a person: a requested override, or one nobody has rated in Proxy Desk yet at a meeting that is not over.
     The second number is the unrated ones the policy gives no direction: a person decides there instead of confirming."""
     status = VoteRecommendationModel.status
     to_decide = func.count().filter(status != "override_requested", VoteRecommendationModel.policy_direction == "refer")
-    q = select(func.count(), to_decide).where(status.in_(wf.OPEN_STATUSES), or_(status == "override_requested", _UNRATED))
+    q = (select(func.count(), to_decide).join(VoteMeetingModel, VoteMeetingModel.meeting_id == VoteRecommendationModel.meeting_id)
+         .where(status.in_(wf.OPEN_STATUSES), or_(status == "override_requested", and_(_UNRATED, ~_over()))))  # fmt: skip
     waiting, undecided = s.execute(q).one()
     return waiting, undecided
 
@@ -428,5 +440,5 @@ def unrated_votes(s: Session) -> list[dict]:
     q = (select(rec.meeting_id, rec.policy_direction, rec.created_at, item.item_number, item.description, meeting.meeting_date, meeting.cutoff_at, company)
          .join(item, item.item_id == rec.item_id).join(meeting, meeting.meeting_id == rec.meeting_id)
          .outerjoin(StwCompanyModel, StwCompanyModel.company_id == meeting.company_id)
-         .where(rec.status.in_(wf.OPEN_STATUSES), rec.status != "override_requested", _UNRATED))  # fmt: skip
+         .where(rec.status.in_(wf.OPEN_STATUSES), rec.status != "override_requested", _UNRATED, ~_over()))  # fmt: skip
     return sorted((dict(row) for row in s.execute(q).mappings()), key=_item_sort)

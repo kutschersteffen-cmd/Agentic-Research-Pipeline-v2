@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -331,10 +332,20 @@ def test_rated_votes_leave_the_inbox(db):  # AC-62b  # noqa: F811
     assert http.get("/api/inbox/part", params={"task": BALLOTS}).status_code == 404
 
 
-def test_a_past_day_is_no_deadline(db):  # noqa: F811
-    for day, due in (("2020-05-13", None), ("2999-05-13", "2999-05-13")):
-        with db.begin() as conn:
-            conn.exec_driver_sql(f"UPDATE vote_meetings SET meeting_date = '{day}' WHERE meeting_id = 'M1'")
-        http = _as("approver2")
-        assert _tasks(http)[BALLOTS]["due"] == due
-        assert _facts(_part(http, BALLOTS))["Meeting"] == f"13 May {day[:4]}"
+def _meeting_on(engine, day: str):
+    with engine.begin() as conn:
+        conn.exec_driver_sql(f"UPDATE vote_meetings SET meeting_date = '{day}' WHERE meeting_id = 'M1'")
+    return _as("approver2")
+
+
+def test_a_meeting_that_is_over_has_no_task(db):  # AC-18, AC-70  # noqa: F811
+    http = _meeting_on(db, "2020-05-13")
+    assert BALLOTS not in _tasks(http)
+    assert http.get("/api/inbox/part", params={"task": BALLOTS}).status_code == 404
+
+
+def test_a_meeting_ahead_keeps_its_task_and_due_day(db):  # AC-16  # noqa: F811
+    http = _meeting_on(db, "2999-05-13")
+    assert _tasks(http)[BALLOTS]["due"] == "2999-05-13"
+    assert _facts(_part(http, BALLOTS))["Meeting"] == "13 May 2999"
+    assert BALLOTS in _tasks(_meeting_on(db, datetime.now(UTC).strftime("%Y-%m-%d")))  # today is not over

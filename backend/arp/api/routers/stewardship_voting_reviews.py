@@ -81,6 +81,7 @@ class ResearchedMeeting(BaseModel):
     meeting_id: str
     company_name: str | None
     meeting_date: datetime | None
+    held: bool  # the meeting's day has passed (UTC)
     items: int
     for_items: int
     against_items: int

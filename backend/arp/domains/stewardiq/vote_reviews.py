@@ -231,7 +231,8 @@ def corrections(dsn: str) -> list[dict]:
 
 # The counts are of the final direction of each item, as the ballot shows it: a person's rating when there is one, else the policy's.
 _RESEARCHED = """
-SELECT m.meeting_id, COALESCE(c.name, sc.name, m.issuer_name) AS company_name, m.meeting_date, count(i.item_id) AS items,
+SELECT m.meeting_id, COALESCE(c.name, sc.name, m.issuer_name) AS company_name, m.meeting_date,
+  (m.meeting_date IS NOT NULL AND timezone('UTC', m.meeting_date)::date < :today) AS held, count(i.item_id) AS items,
   count(*) FILTER (WHERE d.final = 'for') AS for_items,
   count(*) FILTER (WHERE d.final IN ('against', 'withhold')) AS against_items,
   count(*) FILTER (WHERE d.final = 'abstain') AS abstain_items,
@@ -255,7 +256,7 @@ LIMIT :limit
 
 def researched_meetings(s: Session) -> dict:
     """The newest meetings that carry research, and how many meetings we voted at in all."""
-    rows = s.execute(text(_RESEARCHED), {"limit": MAX_MEETINGS, "unrated_states": [x for x in OPEN_STATUSES if x != "override_requested"]}).mappings().all()
+    rows = s.execute(text(_RESEARCHED), {"limit": MAX_MEETINGS, "today": datetime.now(UTC).date(), "unrated_states": [x for x in OPEN_STATUSES if x != "override_requested"]}).mappings().all()
     total = s.scalar(text("SELECT count(*) FROM vote_meetings WHERE source = 'vds'"))
     return {"meetings": [dict(r) for r in rows], "total_meetings": total}
 

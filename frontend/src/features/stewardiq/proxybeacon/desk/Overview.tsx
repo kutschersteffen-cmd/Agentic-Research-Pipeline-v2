@@ -24,15 +24,16 @@ export function Overview() {
   const open = total((c) => c.open);
   const known = (n: number) => (meetings.data ? String(n) : "—"); // a figure nobody received is unknown, never zero
   const ratings = rows.reduce((n, m) => n + m.rated, 0);
-  // Only the house policy is confirmed.
-  const toConfirm = judged ? 0 : rows.reduce((n, m) => n + (m.to_confirm ?? 0), 0);
+  // Only the house policy is confirmed, and a meeting that is over asks for no decision.
+  const toConfirm = judged ? 0 : rows.reduce((n, m) => n + (m.held ? 0 : m.to_confirm ?? 0), 0);
+  const noneAhead = rows.length > 0 && rows.every((m) => m.held);
   return (
     <div className="dk-page">
       <div className="dk-metrics">
         <Metric label="SEC filing sets" value={known(rows.length)} note="DEF 14A + 10-K + 10-Q" icon="Document" />
         <Metric label="Ballot items evaluated" value={known(total((c) => c.items))} note={`Policy: ${viewed.name}`} icon="Rule" />
         <Metric label="Against management" value={known(total((c) => c.against))} note="Recommendations against management" icon="Alert" />
-        <Metric label="Open for analysts" value={known(open)} note={toConfirm > 0 ? `${toConfirm} more to confirm` : meetings.data ? `${ratings} rating${ratings === 1 ? "" : "s"} by people` : "Waiting for a decision"} icon="Edit" warn={open > 0} />
+        <Metric label="Open for analysts" value={known(open)} note={toConfirm > 0 ? `${toConfirm} more to confirm` : noneAhead ? "No meeting ahead" : meetings.data ? `${ratings} rating${ratings === 1 ? "" : "s"} by people` : "Waiting for a decision"} icon="Edit" warn={open > 0} />
       </div>
       <LoadFilings />
       <MeetingTable meetings={rows} counts={counts} pending={meetings.isPending} error={meetings.isError ? errorDetail(meetings.error) : null} onRetry={() => void meetings.refetch()} />
@@ -44,9 +45,9 @@ type Counts = { items: number; against: number; open: number };
 
 /** The items of a meeting by the policy being viewed: the stored recommendations for the house policy, else the engine's answer. */
 function countOf(m: ResearchedMeeting, judged: Map<string, Judged> | null): Counts {
-  if (!judged) return { items: m.items, against: m.against_items + m.abstain_items, open: m.refer_items };
+  if (!judged) return { items: m.items, against: m.against_items + m.abstain_items, open: m.held ? 0 : m.refer_items };
   const mine = [...judged.values()].filter((j) => j.meeting_id === m.meeting_id);
-  return { items: m.items, against: mine.filter((j) => isAgainst(j.direction)).length, open: mine.filter((j) => j.direction === "refer").length };
+  return { items: m.items, against: mine.filter((j) => isAgainst(j.direction)).length, open: m.held ? 0 : mine.filter((j) => j.direction === "refer").length };
 }
 
 function MeetingTable({ meetings, counts, pending, error, onRetry }: { meetings: ResearchedMeeting[]; counts: Counts[]; pending: boolean; error: string | null; onRetry: () => void }) {
@@ -85,7 +86,7 @@ function MeetingTable({ meetings, counts, pending, error, onRetry }: { meetings:
                   <td data-label="CEO pay">{millions(p?.key_figures.ceo_pay)}{p?.key_figures.ceo_pay_ratio != null && <span className="pd-quiet"> ({p.key_figures.ceo_pay_ratio}:1)</span>}</td>
                   <td data-label="Status">
                     <span className="dk-pill" data-against={c.against > 0 || undefined}>{c.against} / {c.items} against</span>
-                    {c.open > 0 && <span className="pd-need dk-open"> {c.open} open</span>}
+                    {m.held ? <span className="pd-quiet"> Meeting held</span> : c.open > 0 && <span className="pd-need dk-open"> {c.open} open</span>}
                   </td>
                 </tr>
               );
