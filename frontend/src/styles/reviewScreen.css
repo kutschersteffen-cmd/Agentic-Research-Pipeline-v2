@@ -11,11 +11,15 @@
 .rv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 16px 24px 24px; }
 .rv-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .rv-tools .list-search { flex: 0 1 420px; margin: 0; }
-#main .rv-tools .list-search + .rv-last { height: auto; } /* scroll.css gives the element after a search the height of a list window */
 .ag-pd-main p.rv-refused { margin: 0; color: var(--arp-red); }
 .rv-tools .chips { min-width: 0; max-width: 100%; }
 :root:root:root .rv-tools .chips > button { height: auto; max-width: 100%; padding-block: 5px; white-space: normal; text-align: left; } /* a long reason wraps in its chip */
 .rv-last { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
+/* What was decided last, with Undo, above the table: its room is kept from the start, so the table does not move when it appears (spec six-severe-ux-findings, slice 5). */
+.rv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 28px; }
+.rv-line .link-button { display: inline-flex; align-items: center; gap: 6px; }
+.rv-last[data-failed] { color: var(--arp-red); }
+.rv-line-done { padding: 16px 24px 0; }
 
 /* The table scrolls sideways when narrow; its lines and rules come from .plain-table. */
 .rv-table { overflow-x: auto; }
@@ -117,6 +121,8 @@
 /* Phone: the page head gives way to the phone bar. */
 @media (max-width: 640px) {
   .rv-main { padding-inline: 16px; }
+  .rv-line { min-height: 44px; } /* two lines: a long name with Undo wraps */
+  .rv-line-done { padding-inline: 16px; }
   .ag-pd-main table.plain-table.rv-grid td { white-space: normal; overflow-wrap: anywhere; }
   .ag-pd-main table.plain-table.rv-grid td.rv-num { overflow-wrap: break-word; } /* a number stays whole */
   .rv-tools .list-search { flex: 1 0 100%; }

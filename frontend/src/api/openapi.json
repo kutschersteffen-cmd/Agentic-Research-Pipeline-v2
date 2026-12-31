@@ -86012,6 +86012,44 @@
     "title": "DecisionReason",
     "type": "string"
    },
+   "ItemDecisionOut": {
+    "description": "The answer to one decision: the item's new state, and `decided_at`, the stored time of the decision (what Undo names).",
+    "properties": {
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "second_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Second Reasons",
+      "type": "array"
+     },
+     "snapshot_id": {
+      "title": "Snapshot Id",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "snapshot_id",
+     "second_reasons"
+    ],
+    "title": "ItemDecisionOut",
+    "type": "object"
+   },
    "ItemDecisionRequest": {
     "properties": {
      "comment": {
@@ -129087,9 +129125,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Post Item Decision Api Review Runs  Run Id  Items  Item Key  Decision Post",
-         "type": "object"
+         "$ref": "#/components/schemas/ItemDecisionOut"
         }
        }
       },

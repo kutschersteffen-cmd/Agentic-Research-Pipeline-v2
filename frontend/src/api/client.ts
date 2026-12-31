@@ -59,7 +59,7 @@ import type {
 } from "../types";
 import type { PresentationIn, PresentationRow, PresentationSources, S } from "../types";
 import type { RadarResponse, RunFailure } from "../types";
-import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision } from "../types";
+import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemDecisionResult, ItemSource, PageBox, ReviewItem, SimilarDecision } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
@@ -414,7 +414,7 @@ export const api = {
       `/api/review/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/source?doc_id=${encodeURIComponent(docId)}&page=${page}`,
     ),
   decideItem: (runId: string, itemKey: string, body: ItemDecisionBody) =>
-    request<{ state: ItemState; snapshot_id: string; second_reasons: string[] }>(
+    request<ItemDecisionResult>(
       `/api/review/runs/${encodeURIComponent(runId)}/items/${encodeURIComponent(itemKey)}/decision`,
       { method: "POST", body: JSON.stringify(body) },
     ),

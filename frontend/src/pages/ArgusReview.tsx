@@ -3,6 +3,7 @@ import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { apiMessage } from "../lib/apiError";
+import { reopenPart } from "../lib/inbox";
 import { BarrierBulkAccept, BulkAcceptResult, type BulkResult } from "../components/BarrierReview";
 import { ItemHead, itemTabs } from "../components/review/ItemPanel";
 import { ItemControls, REVIEW_KIND_LABEL, ReviewItemFields, fromReviewItem } from "../components/RunReviewList";
@@ -20,7 +21,7 @@ import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
 import { approveValue, useItemDecision } from "../lib/useItemDecision";
 import { ITEM_KIND_LABEL, type Me } from "../lib/reviewKeys";
-import { WAITING, decidedText, groupOf, grouped, reasonChip, reviewRow, valueHead, waitsForSecond, type DecidedAs, type ReviewRow } from "../lib/reviewRows";
+import { WAITING, approvedLine, decidedLine, decidedText, groupOf, grouped, reasonChip, reviewRow, valueHead, waitsForSecond, type DecidedAs, type ReviewRow } from "../lib/reviewRows";
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
@@ -43,6 +44,13 @@ const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.in
 /** A number with its unit stays on one line. */
 const isShort = (value: string) => value.length <= 16;
 const ALL_RUNS = "all runs"; // the Show list needs a value for "every run"
+
+/** What can be taken back of the last action: the value's row, its run and key, and the time of its decision. */
+interface Takeback { key: string; runId: string; itemKey: string; at: string }
+/** The line above the table: what was decided last; `undo` is what the button takes back, `failed` marks a text that says something went wrong. */
+interface Last { text: string; undo: Takeback[] | null; failed?: boolean }
+/** The server answered, so the decision was refused; any other error got no answer. */
+const answered = (err: unknown) => err instanceof Error && /^\d{3}\b/.test(err.message);
 
 function rowOf(i: ReviewItem, me: Me | null): ReviewRow {
   const row = { ...reviewRow(i), ...(waitsForSecond(i, me) && { reason: WAITING }) };
@@ -95,7 +103,8 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
   const [done, setDone] = useState<Map<string, DecidedAs | null>>(new Map());
-  const [last, setLast] = useState<string | null>(null); // what was decided last, said above the table
+  const [last, setLast] = useState<Last | null>(null); // what was decided last, said above the table
+  const [undoing, setUndoing] = useState(false);
   const [overriding, setOverriding] = useState(false);
   const [bulk, setBulk] = useState<BulkResult | null>(null);
   const [quickOnly, setQuickOnly] = useState(false);
@@ -156,6 +165,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const at = outside ? -1 : Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = outside ? byKeyRow : rows[at] ?? null;
   const chosenKey = chosen?.key;
+  useEffect(() => setLast(null), [runId, project?.project_id, all]); // leaving the page ends the line; the Inbox, Done, takes a decision back after that
   useEffect(() => setOverriding(false), [chosenKey]); // a correction belongs to one value: the search can choose another while it is open
   const showPanel = useOpenPanel(!!chosen, undefined, true); // the decision box is in the panel: from 1101 px it opens with the first row, below it on the first pick
   const argusValue = !!chosen && isArgusValue(chosen.item);
@@ -167,7 +177,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   });
   const ctx = context.data;
   const { busy, error, setError, note, decide } = useItemDecision(chosen?.item ?? null, ctx, finish);
-  const canDecide = !!chosen && !!ctx && !busy && !approving && argusValue && !waitsForSecond(chosen.item, me);
+  const canDecide = !!chosen && !!ctx && !busy && !approving && !undoing && argusValue && !waitsForSecond(chosen.item, me);
 
   // Several at once: a checkbox on each value `Approve` is offered on; the ticked ones are approved one after the other, in the order of the list.
   const canTick = (r: ReviewRow) => isArgusValue(r.item) && !done.has(r.key) && !waitsForSecond(r.item, me);
@@ -180,11 +190,15 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     setRefused(null);
     const reasons: string[] = [];
     const approved: DecidedAs[] = [];
+    const taken: Takeback[] = [];
+    const okRows: ReviewRow[] = [];
     for (const [at, r] of picks.entries()) {
       setProgress([at + 1, picks.length]);
       try {
         const as = await approveValue(r.item);
         approved.push(as);
+        okRows.push(r);
+        if (as.at) taken.push({ key: r.key, runId: r.item.run_id, itemKey: r.item.item_key, at: as.at });
         setDone((d) => new Map(d).set(r.key, as));
         tick(r.key, false);
       } catch (err) {
@@ -193,7 +207,9 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     }
     setProgress(null);
     if (reasons.length) setRefused(`${reasons.length} of ${picks.length} could not be approved: ${[...new Set(reasons)].join(" ")}`);
-    if (approved.length) setLast(`You approved ${approved.length} value${approved.length === 1 ? "" : "s"}${approved.some((a) => a.state === "first_done") ? ", a second person confirms" : ""}`);
+    if (approved.length) {
+      setLast({ text: approved.length === 1 ? decidedLine("approve", okRows[0].company, okRows[0].field, approved[0].state) : approvedLine(approved), undo: taken.length ? taken : null });
+    }
     requestAnimationFrame(() => table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus()); // the button that had the focus is gone
   }
 
@@ -206,12 +222,47 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     showPanel();
   }
 
+  /** Takes back everything of the last action, one value after the other; what the server refuses stays decided. While it runs nothing else is decided. */
+  async function undo() {
+    const items = last?.undo;
+    if (!items || undoing) return;
+    setUndoing(true);
+    const back: string[] = [];
+    const stuck: Takeback[] = [];
+    const reasons: string[] = [];
+    for (const u of items) {
+      try {
+        await reopenPart(`values:${u.runId}`, u.itemKey, u.at);
+        back.push(u.key);
+      } catch (err) {
+        if (!answered(err)) stuck.push(u); // no answer: it may still be taken back
+        reasons.push(answered(err) ? apiMessage(err) : "ARP did not answer.");
+      }
+    }
+    if (back.length) {
+      setDone((d) => { const next = new Map(d); back.forEach((k) => next.delete(k)); return next; });
+      // The value is read again before anything can be decided on it: its etag changed with the decision that was taken back.
+      await Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems }), queryClient.invalidateQueries({ queryKey: ["review", "context"] })]);
+      setPicked(back[0]);
+      setOverriding(false);
+      setError(null);
+      focusChosen.current = true;
+      showPanel();
+    }
+    const failed = items.length - back.length;
+    setLast(failed
+      ? { text: `${failed} of ${items.length} could not be taken back: ${[...new Set(reasons.map((r) => r.replace(/\.$/, "")))].join(". ")}.`, undo: stuck.length ? stuck : null, failed: true }
+      : { text: `${back.length} value${back.length === 1 ? " is" : "s are"} open again.`, undo: null });
+    setUndoing(false);
+  }
+
   /** The chosen item is decided: it leaves the table and the next row is chosen. */
-  function finish(as?: DecidedAs) {
+  function finish(as?: DecidedAs, other?: string) {
     if (!chosen) return;
     const next = neighbour(rows, at);
     setDone((d) => new Map(d).set(chosen.key, as ?? null));
-    setLast(`${as ? decidedText(as) : "Decided"}: ${chosen.company}, ${chosen.field}`);
+    const undo = as?.at && isArgusValue(chosen.item) ? [{ key: chosen.key, runId: chosen.item.run_id, itemKey: chosen.item.item_key, at: as.at }] : null;
+    setLast({ text: decidedLine(as?.decision ?? other, chosen.company, chosen.field, as?.state), undo });
     setPicked(next?.key ?? null);
     setOverriding(false);
     focusChosen.current = !!next;
@@ -224,7 +275,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     approve: () => void latest.current.decide("approve"),
     reject: () => void latest.current.decide("reject"),
     override: (value: string) => void latest.current.decide("correct", { corrected_value: { value } }),
-    finish: () => latest.current.finish(),
+    finish: (recorded?: { decision: string }) => latest.current.finish(undefined, recorded?.decision),
     openOverride: () => setOverriding(true),
     closeOverride: () => setOverriding(false),
     note: (text: string) => { note.current = text; },
@@ -295,7 +346,14 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   }, [chosen, argusValue, ctx, context.isError, overriding, canDecide, busy, error, card, quickOnly, runId, reviewer, act]);
   useContextSelection(selection);
 
-  if (project && list.isSuccess && open.length === 0) return <ReviewDone project={project} />;
+  // The line keeps its room from the start, so the table does not move when it appears.
+  const undoLine = (
+    <div className="rv-line" role="status">
+      {last && <p className="rv-last" data-failed={last.failed || undefined}><Icon name={last.failed ? "Alert" : "Done"} />{last.text}</p>}
+      {last?.undo && <button type="button" className="link-button" disabled={undoing} aria-busy={undoing} onClick={() => void undo()}><Icon name="Undo" />Undo</button>}
+    </div>
+  );
+  if (project && list.isSuccess && open.length === 0) return <><div className="rv-line-done">{undoLine}</div><ReviewDone project={project} /></>;
   return (
     <section className="rv" aria-label="Review">
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
@@ -307,7 +365,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
               {runId && <RunName runId={runId} />}
             </p>
             {(picks.length > 0 || approving || runId) && <div className="scr-actions">
-              {(picks.length > 0 || approving) && <button type="button" onClick={() => void approveSelected()} disabled={approving} aria-busy={approving}><Icon name="Approve" />{progress ? `Approving ${progress[0]} of ${progress[1]}` : `Approve ${picks.length} selected`}</button>}
+              {(picks.length > 0 || approving) && <button type="button" onClick={() => void approveSelected()} disabled={approving || undoing} aria-busy={approving}><Icon name="Approve" />{progress ? `Approving ${progress[0]} of ${progress[1]}` : `Approve ${picks.length} selected`}</button>}
               {runId && <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a>}
             </div>}
           </div>
@@ -341,8 +399,8 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
               ))}
             </div>
             {search}
-            {last && <p className="rv-last"><Icon name="Done" />{last}</p>}
           </div>
+          {undoLine}
           {list.isError && <LoadError what="Open items" error={list.error} className="rv-error" />}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
             <table className="plain-table rv-grid phone-rows">

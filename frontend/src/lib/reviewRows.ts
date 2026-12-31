@@ -86,9 +86,20 @@ export function grouped(rows: ReviewRow[]): ReviewRow[] {
 export const waitsForSecond = (i: ReviewItem, me: Me | null) => !me?.approves_own && i.state === "first_done" && !!i.decision?.mine;
 
 const DECIDED = { approve: "You approved it", correct: "You overrode it", reject: "You rejected it", escalate: "You escalated it" };
-export type DecidedAs = { decision: keyof typeof DECIDED; state: ReviewItem["state"] };
+/** `at`: the stored time of the decision, which Undo names. */
+export type DecidedAs = { decision: keyof typeof DECIDED; state: ReviewItem["state"]; at?: string | null };
 /** What the table says of an item its viewer just decided, and whether somebody else still has to confirm it. */
 export const decidedText = ({ decision, state }: DecidedAs) => `${DECIDED[decision]}${state === "first_done" ? ", a second person confirms" : state === "disagreed" ? ", the reviewers disagree" : ""}`;
+
+const VERB: Record<string, string> = { approve: "Approved", correct: "Corrected", edit: "Corrected", reject: "Rejected", escalate: "Escalated" };
+const ending = (states: ReviewItem["state"][]) => (states.includes("first_done") ? ", a second person confirms" : states.includes("disagreed") ? ", the reviewers disagree" : "");
+
+/** The line above the table after one decision: `Approved: Acme, Scope 1.`, with the ending of a value that still needs somebody. */
+export const decidedLine = (decision: string | undefined, company: string, field: string, state?: ReviewItem["state"]): string =>
+  `${(decision && VERB[decision]) ?? "Decided"}: ${company}, ${field}${ending(state ? [state] : [])}.`;
+
+/** The line after several values were approved at once: `Approved 3 values.` */
+export const approvedLine = (decided: DecidedAs[]): string => `Approved ${decided.length} value${decided.length === 1 ? "" : "s"}${ending(decided.map((d) => d.state))}.`;
 
 /** The panel head of a value: `<company> · <field>` over `<period> · <value> · <reason>`. */
 export const valueHead = (r: ReviewRow) => ({ title: `${r.company} · ${r.field}`, detail: `${r.period === "—" ? "" : `${r.period} · `}${r.value} · ${r.reason}` });
