@@ -1,0 +1,180 @@
+"""Reads one field, or many in one call, until code can confirm the answer (`evidence_reading` "checked"): the quote must stand in the evidence, hold the
+value, and keep the field's rules, and nothing around the number on its page may speak against it. An answer that fails goes back to the model with the reason and more evidence, twice at most."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass
+from datetime import date
+
+from pydantic import ValidationError
+
+from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
+from arp.extraction.number_checks import NUMBER_TYPES, prints
+from arp.extraction.surroundings import surrounding_doubts
+from arp.grounding import ground_citations
+from arp.normalise.period import resolve_period
+from arp.platform.llm.base import LLMUsage
+from arp.retrieval.evidence import contains_phrase
+from arp.schemas.common import DocumentChunk, SourceDocument
+from arp.schemas.datapoints import FieldDataType, FieldDefinition
+
+logger = logging.getLogger(__name__)
+
+READINGS = 3  # the first and at most two more
+AGAIN_CHARS = 400_000  # of evidence in one further call for many fields, about 100,000 tokens
+Read = Callable[[FieldDefinition, list[DocumentChunk]], Awaitable[tuple[ExtractionDraft, LLMUsage]]]
+ReadGroup = Callable[[list[tuple[FieldDefinition, list[DocumentChunk]]]], Awaitable[tuple[dict[str, ExtractionDraft], LLMUsage]]]
+
+
+@dataclass(frozen=True)
+class Confirmed:
+    draft: ExtractionDraft
+    evidence: list[DocumentChunk]  # all the model was shown
+    usages: list[LLMUsage]
+    doubts: list[str]  # why code could not confirm the last answer; empty when it did
+
+
+@dataclass(frozen=True)
+class Question:
+    field: FieldDefinition
+    first: list[DocumentChunk]  # what the first reading gets
+    rest: list[DocumentChunk]  # what a second one gets on top
+
+
+async def read_until_confirmed(field: FieldDefinition, first: list[DocumentChunk], rest: list[DocumentChunk],
+                               documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float, read: Read) -> Confirmed:
+    """A first answer that does not fit the field type raises its ValidationError; a later one leaves the answer before it standing."""
+    reading = _Reading(Question(field, first, rest))
+    reading.take(*await read(field, first))
+    while await reading.is_open(documents_by_id, fuzzy_threshold):
+        try:
+            reading.take(*await read(*reading.next_question()))
+        except ValidationError:
+            logger.warning("another reading of %s did not fit the field type", field.field_id)
+            break
+    return reading.done()
+
+
+async def read_group_until_confirmed(questions: list[Question], documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float,
+                                     read: ReadGroup) -> dict[str, Confirmed]:
+    """The same for many fields at once: one call asks them all, code confirms each answer on its own, and the next call asks only for
+    those still open. A field without an answer in the first call is missing in the result; one that a later call leaves out, or
+    whose call fails, keeps the answer before it with its doubts. A first call that fails raises."""
+    drafts, usage = await read([(q.field, q.first) for q in questions])
+    readings = [_Reading(q) for q in questions if q.field.field_id in drafts]
+    for r in readings:
+        r.take(drafts[r.field_id], usage)
+    still = readings
+    while still := [r for r, is_open in zip(still, await asyncio.gather(
+            *(r.is_open(documents_by_id, fuzzy_threshold) for r in still)), strict=True) if is_open]:
+        answered = []
+        for asked in _calls(still):
+            try:
+                drafts, usage = await read([r.next_question() for r in asked])
+            except Exception as exc:  # noqa: BLE001 -- the answers so far stand
+                logger.warning("another reading of %d fields failed: %s", len(asked), exc)
+                continue
+            for r in asked:
+                if r.field_id in drafts:
+                    r.take(drafts[r.field_id], usage)
+                    answered.append(r)
+        still = answered
+    return {r.field_id: r.done() for r in readings}
+
+
+def _calls(readings: list[_Reading]) -> list[list[_Reading]]:
+    """The open fields, as many to a call as their evidence allows: a second package can hold every number of the report."""
+    calls: list[list[_Reading]] = [[]]
+    size = 0
+    for r in readings:
+        size += r.next_size
+        if size > AGAIN_CHARS and calls[-1]:
+            calls.append([])
+            size = r.next_size
+        calls[-1].append(r)
+    return calls
+
+
+class _Reading:
+    """Where the reading of one field stands."""
+
+    def __init__(self, question: Question) -> None:
+        self._question, self._evidence = question, question.first
+        self.field_id = question.field.field_id
+        self._draft = ExtractionDraft(confidence=0.0)
+        self._usages: list[LLMUsage] = []
+        self._doubts: list[str] = []
+
+    def take(self, draft: ExtractionDraft, usage: LLMUsage) -> None:
+        self._draft = draft
+        self._usages.append(usage)
+
+    async def is_open(self, documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float) -> bool:
+        """Whether the model has to read again, once code has looked at the last answer."""
+        found = await asyncio.to_thread(
+            lambda: list(_doubts(self._question.field, self._draft, self._evidence, documents_by_id, fuzzy_threshold)))
+        self._doubts = list(dict.fromkeys(found))
+        # "not disclosed" is confirmed once the model has read the second package too
+        unread = not self._draft.values and len(self._usages) == 1 and self._question.rest
+        return len(self._usages) < READINGS and bool(self._doubts or unread)
+
+    def next_question(self) -> tuple[FieldDefinition, list[DocumentChunk]]:
+        self._evidence = [*self._question.first, *self._question.rest]
+        return _asked_again(self._question.field, self._draft, self._doubts), self._evidence
+
+    @property
+    def next_size(self) -> int:
+        return sum(len(c.text) for c in (*self._question.first, *self._question.rest))
+
+    def done(self) -> Confirmed:
+        return Confirmed(self._draft, self._evidence, self._usages, self._doubts)
+
+
+def _doubts(field: FieldDefinition, draft: ExtractionDraft, evidence: list[DocumentChunk], documents_by_id: dict[str, SourceDocument],
+            fuzzy_threshold: float) -> Iterable[str]:
+    passages = {c.chunk_id: c for c in evidence}
+    for pv in draft.values:
+        if pv.value is None:
+            continue
+        cited = [c for c in ground_citations(pv.citations, documents_by_id, fuzzy_threshold, passages=passages) if c.grounded]
+        quotes = [c.quote for c in cited]
+        if not quotes:
+            yield f"No quote given for {pv.value} stands word for word in the evidence."
+            continue
+        if field.data_type in NUMBER_TYPES:
+            yield from _number_doubts(field, pv, quotes)
+            yield from surrounding_doubts(field, float(pv.value), _year_names(pv), cited, documents_by_id)
+        if any(contains_phrase(q, field.exclusion_keywords) for q in quotes):
+            yield f"The quote for {pv.value} contains a word this field rules out: {'; '.join(field.exclusion_keywords)}."
+
+
+def _number_doubts(field: FieldDefinition, pv: PeriodValue, quotes: list[str]) -> Iterable[str]:
+    if not any(prints(q, abs(float(pv.value))) for q in quotes):
+        yield f"The quote does not contain the number {pv.value}."
+    limits = field.check_config
+    low, high = limits.min_value, limits.max_value
+    if field.data_type == FieldDataType.PERCENTAGE and ((low is not None and pv.value < low) or (high is not None and pv.value > high)):
+        yield f"{pv.value} is outside the range this field allows."
+
+
+def _year_names(pv: PeriodValue) -> frozenset[int]:
+    """What a report can call the year of the value: a year to March 2026 is its 2026 or its 2025."""
+    try:
+        end = date.fromisoformat(pv.planned_period_end or "")
+    except ValueError:  # none, or in the model's own spelling
+        end = resolve_period(pv.planned_period_end or pv.period_text, fiscal_year_end=None).end
+    if end is None:
+        return frozenset()
+    return frozenset({end.year, end.year - 1} if end.month <= 6 else {end.year})
+
+
+def _asked_again(field: FieldDefinition, draft: ExtractionDraft, doubts: list[str]) -> FieldDefinition:
+    answer = ", ".join(f"{pv.value}{f' {pv.unit_text}' if pv.unit_text else ''}" for pv in draft.values) or "not disclosed"
+    why = "\n".join(f"- {d}" for d in doubts) or "- More evidence of the report is given now."
+    text = (f"{field.extraction_instructions}\n\nThis is another reading. The answer before was: {answer}\nWhy you are asked again:\n{why}\n"
+            "Read the evidence again and answer with what it says; keep the answer if it is right. Never change a value only to pass a "
+            "check, and return no value when the evidence does not state it.")
+    return field.model_copy(update={"extraction_instructions": text})

@@ -45,8 +45,8 @@ class ObjectRun:
 
     @property
     def second_reader(self) -> LLMClient | None:
-        """None when both roles run on one model: its second reading would confirm its own mistakes."""
-        return None if self.settings.llm_verifier_model == self.settings.llm_model else self.verifier_llm
+        """None without a second model, and when both roles run on one model: its second reading would confirm its own mistakes."""
+        return None if not self.settings.has_second_model or self.settings.llm_verifier_model == self.settings.llm_model else self.verifier_llm
 
 
 @dataclass(frozen=True)
