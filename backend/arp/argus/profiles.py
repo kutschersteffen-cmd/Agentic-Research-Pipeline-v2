@@ -21,6 +21,7 @@ Reading = Literal["passages", "pages", "checked"]
 ReadTogether = Literal["groups", "all", "single"]
 Search = Literal["words", "words_and_meaning"]
 Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert"]
+SecondModel = Literal["open"] | bool  # open: only the fields without a confirmed value
 ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
 NAMESPACE = "argus_profiles"
@@ -47,7 +48,7 @@ class ProfileSettings(BaseModel):
     adjudicator_model: ModelName | None = None
     read_together: ReadTogether | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
-    second_model: bool | None = None
+    second_model: SecondModel | None = None
     quote_match: float | None = Field(default=None, ge=0.5, le=1)
     tagged_first: bool | None = None
     vision_model: ModelName | None = None
@@ -79,7 +80,7 @@ class ProfileOverrides(BaseModel):
     adjudicator_model: ModelName | None = None
     read_together: ReadTogether | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
-    second_model: bool | None = None
+    second_model: SecondModel | None = None
     quote_match: float | None = Field(default=None, ge=0.5, le=1)
     tagged_first: bool | None = None
     vision_model: ModelName | None = None
@@ -152,7 +153,7 @@ class AppSettings(BaseModel):
     pages_per_field: int
     read_together: ReadTogether
     fields_per_call: int
-    second_model: bool | None  # null: on, but off when the model reads what code checked
+    second_model: SecondModel | None  # null: on, but off when the model reads what code checked
     quote_match: float
     tagged_first: bool
     vision_model: str

@@ -414,10 +414,11 @@ class Settings(BaseSettings):
         "on, each as text and image (arp/extraction/page_evidence.py). Or checked: the numbers and sentences that code found, "
         "checked and ranked first (arp/extraction/checked_evidence.py).",
     )
-    second_model: bool | None = Field(
+    second_model: Literal["open"] | bool | None = Field(
         default=None,
         description="Whether a second model verifies every answer, with an adjudicator on a disagreement. Unset: it does, "
-        "except when evidence_reading is checked, where code confirms the answer (arp/extraction/confirmed_reading.py).",
+        "except when evidence_reading is checked, where code confirms the answer (arp/extraction/confirmed_reading.py). open: "
+        "there it only reads the fields without a confirmed value (arp/extraction/second_opinion.py); with another reading, as true.",
     )
     evidence_max_pages: int = Field(default=6, ge=1, le=20, description="Pages per field when evidence_reading is pages.")
     evidence_profile: Literal["fulltext", "lean", "rerank"] = Field(
@@ -779,7 +780,13 @@ class Settings(BaseSettings):
 
     @property
     def has_second_model(self) -> bool:
-        return self.evidence_reading != "checked" if self.second_model is None else self.second_model
+        """Whether a second model checks every answer."""
+        return self.second_model is True or (self.evidence_reading != "checked" and self.second_model is not False)
+
+    @property
+    def second_model_reads_open(self) -> bool:
+        """Whether it reads only what stayed open. Never on the extractor's own model: that would repeat its mistakes."""
+        return self.evidence_reading == "checked" and self.second_model == "open" and self.llm_verifier_model != self.llm_model
 
     @property
     def gemini_available(self) -> bool:
