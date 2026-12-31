@@ -38,6 +38,7 @@ class Confirmed:
     usages: list[LLMUsage]
     doubts: list[str]  # why code could not confirm the last answer; empty when it did
     second: LLMUsage | None = None  # the call of the second model, when it read the field too
+    from_second: bool = False  # the draft is the second model's
 
 
 @dataclass(frozen=True)

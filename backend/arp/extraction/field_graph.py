@@ -385,8 +385,9 @@ async def _read_checked(state: FieldState) -> Confirmed:
 
 def _confirmed_update(state: FieldState, read: Confirmed) -> dict:
     run_trace.note_evidence(read.evidence, (state.get("explain") or {}).get("near_miss_chunks", []))
+    reader = read.second if read.from_second else next(u for u in reversed(read.usages) if u is not read.second)
     return {"draft": read.draft, "evidence": read.evidence, "doubts": read.doubts, "usages": state["usages"] + read.usages,
-            "extractor_usage": read.usages[-1].model_copy(update={"call_ids": joined_call_ids(*read.usages)}), "verifier_usage": read.second}
+            "extractor_usage": reader.model_copy(update={"call_ids": joined_call_ids(*read.usages)}), "verifier_usage": read.second}
 
 
 async def _verify(state: FieldState) -> dict:

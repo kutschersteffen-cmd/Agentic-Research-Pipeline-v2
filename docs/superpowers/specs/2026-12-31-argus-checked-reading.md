@@ -118,7 +118,7 @@ With `second_model` `open` and the checked reading, code first confirms what it 
 a doubt, go to the verifier model: in one call with their evidence, both packages, without the first answer and without the reasons.
 Code confirms its answer like any other.
 
-- The first model had no value: the second one's answer counts, with its doubts if code has any.
+- The first model had no value: the second one's answer is shown, in review with "Only the second model found this value."
 - The first model had a doubted value, the second one gives the same one (it may give further years) and code confirms it: it counts.
 - Anything else: the first value stays, in review, with "The second model read ..." or "The second model found no value."
 - A failed call, or a field it leaves out, changes nothing. No call when it would be the extractor's own model.
@@ -192,7 +192,7 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-43 | `whose` `either`, the cited row reads "of which Segment A 7" | the answer is 7 | no reason about a part | unit |
 | AC-44 | `whose` `part`, `part_words` "Segment A", two numbers with the same label, one beside "Segment A", one beside "Total" | the numbers are ranked | the one beside "Segment A" is first | unit |
 | AC-45 | the first answer 999 is not in its quote, the second reading gives no value | the reading ends | two readings, the row keeps 999 with both reasons and is in review | unit |
-| AC-46 | `second_model` `open`, the first model gives no value for `spills`, the second one 7 with its sentence | the run ends | the second model got one `GroupDraft` that asks only for `spills` and does not name an answer before; the row has 7, grounded | unit |
+| AC-46 | `second_model` `open`, the first model gives no value for `spills`, the second one 7 with its sentence | the run ends | the second model got one `GroupDraft` that asks only for `spills` and does not name an answer before; the row has 7, grounded, in review with "Only the second model found this value." | unit |
 | AC-47 | as AC-46, the first model answers 9 for `spills` with the quote "Spills: 7 incidents" three times | the run ends | the row keeps 9 and is in review, `verifier_notes` has "does not contain the number" and "The second model read 7." | unit |
 | AC-48 | as AC-46, the first model answers 7 with a quote that is not in the report, the second one 7 with its sentence | the run ends | the row has 7, grounded, without a doubt | unit |
 | AC-49 | as AC-47, the call of the second model fails | the run ends | the row keeps 9 with its doubt | unit |

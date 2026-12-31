@@ -254,6 +254,18 @@ async def test_a_number_given_only_as_printed_is_read_by_code(tmp_path, raw, tex
     assert drafts["spills"].values[0].value == value
 
 
+def test_a_reading_says_whose_answer_it_shows():
+    from arp.extraction.confirmed_reading import Confirmed
+    from arp.extraction.second_opinion import _settled
+    from arp.platform.llm.base import LLMUsage
+
+    first, second = LLMUsage(model="first"), LLMUsage(model="second")
+    kept = _settled(Confirmed(_draft(9, "Spills: 7 incidents"), [], [first], [DOUBT]), _SPILLS, [], [], second)
+    assert (kept.from_second, kept.second, kept.usages) == (False, second, [first, second])
+    taken = _settled(Confirmed(_draft(7, "no such sentence"), [], [first], ["No quote"]), _SPILLS, [], [], second)
+    assert taken.from_second and taken.doubts == []
+
+
 async def run_with_second(fake_llm, tmp_path, second_answer, *, first=None, **settings):
     """The first model leaves `spills` with a number its quote does not hold, three times; the other two are right."""
     first = first or _draft(9, "Spills: 7 incidents")
@@ -270,7 +282,8 @@ async def test_the_second_model_reads_only_the_open_fields_and_never_the_first_a
     rows, result, second, traces = await run_with_second(fake_llm, tmp_path, answers(spills=seven), first=ExtractionDraft(value=None, confidence=0.9))
     assert [asked(p) for p in second.prompts] == [["spills"]]
     assert "This is another reading" not in second.prompts[0]
-    assert (rows["spills"].value, rows["spills"].grounded) == (7, True) and DOUBT not in (rows["spills"].verifier_notes or "")
+    assert (rows["spills"].value, rows["spills"].grounded) == (7, True) and "Only the second model found this value." in rows["spills"].verifier_notes
+    assert "check_failed" in rows["spills"].review_reasons
     assert [rows[n].value for n in NAMES] == [7, 3, 42]
     assert result.usage.input_tokens == 30  # two calls of the first model, one of the second
     assert traces["fields"]["spills"]["verifier"] is None  # its answer is the row's own, there is no verdict on another one

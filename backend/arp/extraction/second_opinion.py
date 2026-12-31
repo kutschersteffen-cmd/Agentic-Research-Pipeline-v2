@@ -35,11 +35,14 @@ async def with_second_model(questions: list[Question], read: dict[str, Confirmed
 
 
 def _settled(first: Confirmed, draft: ExtractionDraft, doubts: list[str], evidence: list, usage: LLMUsage) -> Confirmed:
-    """Its answer counts when the first model had none, or none that differs; else a person sees the first one and what the second read."""
+    """Its answer counts when it confirms the first one, and is shown to a person when the first model had none; else the first one
+    stays, with what the second one read."""
     mine, others = _values(first.draft), _values(draft)
     usages = [*first.usages, usage]
+    if not mine and others:  # one model says there is none, one gives a value: a person decides
+        doubts = [*doubts, "Only the second model found this value."]
     if not mine or (not doubts and mine <= others):
-        return Confirmed(draft, evidence, usages, doubts, second=usage)
+        return Confirmed(draft, evidence, usages, doubts, second=usage, from_second=True)
     said = f"The second model read {', '.join(sorted(others))}." if others else "The second model found no value."
     return Confirmed(first.draft, first.evidence, usages, [*first.doubts, said], second=usage)
 
