@@ -23,7 +23,7 @@ export function ValueTable({ rows, view, picked, checked, onPick, onCheck }: {
               <td className="tb-company">
                 <button type="button" className="tl-pick" onClick={() => onPick(valueKey(r))}><strong>{r.name}</strong><small className="muted tl-value-name">{names.get(r.field_id) ?? r.field_id}</small></button>
               </td>
-              <td data-label="ARP proposes">{valueProposal(r)}</td>
+              <td data-label="ARP proposes">{valueProposal(r)}<Warnings of={r} /></td>
               <td className="tb-w-confidence" data-label="Confidence">{r.confidence == null ? "–" : <ConfidenceBadge value={r.confidence} />}</td>
               <td data-label="Decision"><span>{valueDecisionWord(r)}</span>{correctedTo(r) && <small className="muted tl-value-name">{correctedTo(r)}</small>}</td>
             </tr>
@@ -32,6 +32,11 @@ export function ValueTable({ rows, view, picked, checked, onPick, onCheck }: {
       </table>
     )}</ListWindow>
   );
+}
+
+/** What ARP notes about a value that is clear all the same, for instance a big change from the year before: a grey line, never amber, since nobody has to act. */
+function Warnings({ of }: { of: { warnings?: string[] } }) {
+  return of.warnings?.length ? <small className="muted tl-value-name tl-warning">{of.warnings.join(" ")}</small> : null;
 }
 
 /** The value a person types for a value: a number, yes or no, or text, as its field says. */
@@ -70,6 +75,7 @@ export function ValuePanel({ row, view, editable, busy, overriding, note, error,
   return (
     <SidePanel title={`${row.name}: ${name}`} onClose={onClose}>
       <p>ARP proposes: {valueProposal(row) || "no value"}.{row.confidence != null && ` Confidence ${Math.round(row.confidence * 100)}%.`}</p>
+      <Warnings of={row} />
       {decided && <p>{{ approved: "Approved", corrected: "Overridden", rejected: "Rejected" }[decided.state]} by {decided.by}{correctedTo(row) && `, to ${correctedTo(row)}`}{decided.note ? `: “${decided.note}”` : "."}</p>}
       {row.quote
         ? <blockquote className="tl-quote">{row.quote}<footer className="muted">{[row.title, row.page != null ? `page ${row.page}` : null].filter(Boolean).join(", ") || "Source not known"}</footer></blockquote>
@@ -100,6 +106,7 @@ export function ValuesGroup({ group, view, editable, busy, seeing, onSee, onAppr
   const waiting = group.items.filter((i) => !i.approved_by);
   const approved = group.items.find((i) => i.approved_by);
   const everyone = waiting.length === 0;
+  const warned = group.items.filter((i) => i.warnings?.length).length;
   const pair = (i: ClearValues["items"][number]): [string, string] => [i.company_id, i.field_id];
   const names = new Map(view.fields.map((f) => [f.field_id, f.name]));
   return (
@@ -114,9 +121,10 @@ export function ValuesGroup({ group, view, editable, busy, seeing, onSee, onAppr
         </>}
       </div>
       <p className="muted">ARP found the sentence in the report and no rule is broken.</p>
+      {warned > 0 && <p className="muted">{group.items.length.toLocaleString("en-US")} values, {warned.toLocaleString("en-US")} with a warning</p>}
       {seeing && (
         <ul className="tl-group-list">
-          {group.items.map((i) => <li key={valueKey(i)}><span>{i.name}: {names.get(i.field_id) ?? i.field}</span><span className="muted">{valueWord(i.value, i.unit)}</span></li>)}
+          {group.items.map((i) => <li key={valueKey(i)}><span>{i.name}: {names.get(i.field_id) ?? i.field}</span><span className="muted">{valueWord(i.value, i.unit)}</span><Warnings of={i} /></li>)}
         </ul>
       )}
     </div>
