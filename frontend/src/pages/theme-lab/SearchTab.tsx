@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { useIsMutating } from "@tanstack/react-query";
 import { Icon } from "../../components/Icon";
 import { PAGES, companiesHref, go, searchHref } from "../theme-builder/address";
 import { Failure, Loading, Note, StepPage, useRights } from "../theme-builder/parts";
 import { SaveBar, SavedSelects } from "../theme-builder/SavedSettings";
 import { profileChanged } from "../theme-builder/settingsLogic";
-import { applyFilters, loadProfile, refOf, startRun, useCompanySources, useProfiles, useRatings, useRunPlan, useRuns, useThemeAction } from "../theme-builder/themeApi";
+import { applyFilters, loadProfile, refOf, settingsQueue, startRun, useCompanySources, useProfiles, useRatings, useRunPlan, useRuns, useThemeAction } from "../theme-builder/themeApi";
 import { useCoverage } from "./coverage";
 import { PRESETS, type Search } from "./search/ways";
 import { SearchColumns } from "./search/SearchColumns";
@@ -38,12 +39,13 @@ export function SearchTab({ theme }: TabProps) {
   const values = useValues(ref);
   const start = useThemeAction(({ ids, limit }: { ids: string[]; limit: number | null }) => startRun(ref, ids, undefined, limit), () => go(searchHref(ref, "run")));
   const apply = useThemeAction(() => applyFilters(ref), () => { setApplied(true); setDialog(null); });
-  const undo = useThemeAction((name: string) => loadProfile(ref, name), () => setApplied(false));
+  const undo = useThemeAction((name: string) => loadProfile(ref, name), () => setApplied(false), settingsQueue(ref));
   const running = theme.run_status === "running" || theme.run_status === "pending";
   const kept = keptIn(theme);
   const waiting = theme.ratings.state === "in_review";
   const disabled = !canEdit || running || waiting || !!kept;
-  const busy = choose.isPending || start.isPending || apply.isPending || undo.isPending;
+  const saving = useIsMutating({ mutationKey: settingsQueue(ref).mutationKey }) > 0; // a setting, a profile, a study or a name
+  const busy = saving || start.isPending || apply.isPending;
   const profileName = scope?.profile ?? "Standard";
   const changed = !!scope && profileChanged(scope, profiles.data?.find((p) => p.name === profileName));
   const noSearchWord = ratings.data?.length ? ratings.data.filter((r) => r.not_read === "no_search_word").length : null;
@@ -70,9 +72,9 @@ export function SearchTab({ theme }: TabProps) {
       {list.data && scope && (
         <>
           <div className="tl-bar">
-            <SavedSelects theme={theme} scope={scope} disabled={disabled} busy={busy} onLoaded={() => setApplied(false)} />
+            <SavedSelects theme={theme} scope={scope} disabled={disabled} onLoaded={() => setApplied(false)} />
             {changed && <span className="tl-undo"><button type="button" className="secondary" disabled={disabled || busy} onClick={() => undo.mutate(profileName)}>Undo changes</button></span>}
-            <SaveBar theme={theme} scope={scope} disabled={disabled} busy={busy} />
+            <SaveBar theme={theme} scope={scope} disabled={disabled} />
           </div>
           {hasIndex
             ? <SearchColumns
