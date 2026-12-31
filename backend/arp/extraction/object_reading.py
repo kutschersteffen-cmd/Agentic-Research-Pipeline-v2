@@ -136,7 +136,7 @@ def feature(field: FieldDefinition) -> str:
     kind = field.data_type.value + (f" in {field.unit}" if field.unit else "")
     asked = "; ".join(f"{key}: {', '.join(answers)}" for key, answers in field.distinguish.items())
     return "\n".join(line for line in (
-        f"- {field.field_id}: {field.name} ({kind})", f"  {field.description}", f"  {field.model_instructions}",
+        f"- {field.field_id}: {field.name} ({kind})", f"  {field.description}", f"  {field.instructions_after_description}",
         f"  Allowed values: {', '.join(field.allowed_values)}" if field.allowed_values else "",
         f"  Distinctions: {asked}" if asked else "") if line.strip())
 

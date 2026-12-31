@@ -27,7 +27,7 @@ def _field(f: FieldDefinition) -> FieldDefinition:
         return f
     keys = dict(keys)
     check = keys.pop("check_config", None)
-    update = {**keys, "version": f.version + 1}
+    update = {**keys, "version": f.version + keys.pop("rev", 1)}  # `rev`: how often the generator changed these keys
     if check:
         update["check_config"] = f.check_config.model_copy(update=check)
     return f.model_copy(update=update)

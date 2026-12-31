@@ -22,7 +22,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -50,7 +50,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "board's directors",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "controlled_company",
@@ -118,7 +118,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -146,7 +146,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "the members of the audit committee",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "women_on_board_pct",
@@ -167,7 +167,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -195,7 +195,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "directors up",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "ceo_pay_peer_percentile",
@@ -216,7 +216,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -243,7 +243,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "prior_say_on_pay_support_pct",
@@ -264,7 +264,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -292,7 +292,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "the total of the votes cast",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "auditor_tenure_years",
@@ -313,7 +313,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -340,7 +340,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "non_audit_to_audit_fee_ratio",
@@ -361,7 +361,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -388,7 +388,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "issuance_without_preemption_pct",
@@ -409,7 +409,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -437,7 +437,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "the issued capital",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "audit_fees",
@@ -458,7 +458,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -485,7 +485,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "non_audit_fees",
@@ -506,7 +506,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -533,7 +533,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "chair_ceo_combined",
@@ -695,7 +695,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -722,7 +722,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "staggered_board",
@@ -837,7 +837,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -865,7 +865,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "ceo's target total direct compensation",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "min_vesting_years",
@@ -886,7 +886,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -913,7 +913,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "esg_metric_in_pay",
@@ -1028,7 +1028,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -1055,7 +1055,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "single_trigger",
@@ -1454,7 +1454,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -1481,7 +1481,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "unapproved_pill",
@@ -1786,7 +1786,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -1813,7 +1813,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "buyback_pct_of_shares",
@@ -1834,7 +1834,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -1862,7 +1862,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "the issued capital",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "related_party_reviewed",
@@ -1930,7 +1930,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -1958,7 +1958,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "nomination",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "compensation_committee_independence_pct",
@@ -1979,7 +1979,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -2007,7 +2007,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "compensation",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "audit_chair_financial_expert",
@@ -2404,7 +2404,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -2431,7 +2431,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "bonus_exceeds_long_term",
@@ -2499,7 +2499,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -2527,7 +2527,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "ceo's target total direct compensation",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "long_term_share_price_only",
@@ -2642,7 +2642,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -2670,7 +2670,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "the total of the a non-executive director's total pay",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "auditor_retention_explained",
@@ -2879,7 +2879,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -2906,7 +2906,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "issuance_with_preemption_pct",
@@ -2927,7 +2927,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -2955,7 +2955,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "the total of the issued capital the board may issue",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "issuance_authority_years",
@@ -2976,7 +2976,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3003,7 +3003,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "buyback_max_premium_pct",
@@ -3024,7 +3024,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3052,7 +3052,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "the market price",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "ceo_total_pay",
@@ -3073,7 +3073,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3100,7 +3100,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "tsr_company_value",
@@ -3121,7 +3121,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3148,7 +3148,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "tsr_peer_value",
@@ -3169,7 +3169,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3196,7 +3196,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "shares_outstanding",
@@ -3217,7 +3217,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3244,7 +3244,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "ceo_pay_ratio",
@@ -3265,7 +3265,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3292,7 +3292,7 @@
    "group": "Company governance facts",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "auditor_name",
@@ -3591,7 +3591,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3618,7 +3618,7 @@
    "group": "Director 1",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_1_attendance_pct",
@@ -3639,7 +3639,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3667,7 +3667,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_1_roles",
@@ -3734,7 +3734,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3761,7 +3761,7 @@
    "group": "Director 1",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -3970,7 +3970,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -3997,7 +3997,7 @@
    "group": "Director 2",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_2_attendance_pct",
@@ -4018,7 +4018,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -4046,7 +4046,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_2_roles",
@@ -4113,7 +4113,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -4140,7 +4140,7 @@
    "group": "Director 2",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -4349,7 +4349,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -4376,7 +4376,7 @@
    "group": "Director 3",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_3_attendance_pct",
@@ -4397,7 +4397,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -4425,7 +4425,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_3_roles",
@@ -4492,7 +4492,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -4519,7 +4519,7 @@
    "group": "Director 3",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -4728,7 +4728,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -4755,7 +4755,7 @@
    "group": "Director 4",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_4_attendance_pct",
@@ -4776,7 +4776,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -4804,7 +4804,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_4_roles",
@@ -4871,7 +4871,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -4898,7 +4898,7 @@
    "group": "Director 4",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -5107,7 +5107,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -5134,7 +5134,7 @@
    "group": "Director 5",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_5_attendance_pct",
@@ -5155,7 +5155,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -5183,7 +5183,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_5_roles",
@@ -5250,7 +5250,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -5277,7 +5277,7 @@
    "group": "Director 5",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -5486,7 +5486,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -5513,7 +5513,7 @@
    "group": "Director 6",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_6_attendance_pct",
@@ -5534,7 +5534,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -5562,7 +5562,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_6_roles",
@@ -5629,7 +5629,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -5656,7 +5656,7 @@
    "group": "Director 6",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -5865,7 +5865,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -5892,7 +5892,7 @@
    "group": "Director 7",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_7_attendance_pct",
@@ -5913,7 +5913,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -5941,7 +5941,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_7_roles",
@@ -6008,7 +6008,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -6035,7 +6035,7 @@
    "group": "Director 7",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -6244,7 +6244,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -6271,7 +6271,7 @@
    "group": "Director 8",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_8_attendance_pct",
@@ -6292,7 +6292,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -6320,7 +6320,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_8_roles",
@@ -6387,7 +6387,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -6414,7 +6414,7 @@
    "group": "Director 8",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -6623,7 +6623,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -6650,7 +6650,7 @@
    "group": "Director 9",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_9_attendance_pct",
@@ -6671,7 +6671,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -6699,7 +6699,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_9_roles",
@@ -6766,7 +6766,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -6793,7 +6793,7 @@
    "group": "Director 9",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -7002,7 +7002,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7029,7 +7029,7 @@
    "group": "Director 10",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_10_attendance_pct",
@@ -7050,7 +7050,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7078,7 +7078,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_10_roles",
@@ -7145,7 +7145,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7172,7 +7172,7 @@
    "group": "Director 10",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -7381,7 +7381,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7408,7 +7408,7 @@
    "group": "Director 11",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_11_attendance_pct",
@@ -7429,7 +7429,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7457,7 +7457,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_11_roles",
@@ -7524,7 +7524,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7551,7 +7551,7 @@
    "group": "Director 11",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -7760,7 +7760,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7787,7 +7787,7 @@
    "group": "Director 12",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_12_attendance_pct",
@@ -7808,7 +7808,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7836,7 +7836,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_12_roles",
@@ -7903,7 +7903,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -7930,7 +7930,7 @@
    "group": "Director 12",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -8139,7 +8139,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -8166,7 +8166,7 @@
    "group": "Director 13",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_13_attendance_pct",
@@ -8187,7 +8187,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -8215,7 +8215,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_13_roles",
@@ -8282,7 +8282,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -8309,7 +8309,7 @@
    "group": "Director 13",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -8518,7 +8518,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -8545,7 +8545,7 @@
    "group": "Director 14",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_14_attendance_pct",
@@ -8566,7 +8566,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -8594,7 +8594,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_14_roles",
@@ -8661,7 +8661,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -8688,7 +8688,7 @@
    "group": "Director 14",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -8897,7 +8897,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -8924,7 +8924,7 @@
    "group": "Director 15",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_15_attendance_pct",
@@ -8945,7 +8945,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -8973,7 +8973,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_15_roles",
@@ -9040,7 +9040,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -9067,7 +9067,7 @@
    "group": "Director 15",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -9276,7 +9276,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -9303,7 +9303,7 @@
    "group": "Director 16",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_16_attendance_pct",
@@ -9324,7 +9324,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -9352,7 +9352,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_16_roles",
@@ -9419,7 +9419,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -9446,7 +9446,7 @@
    "group": "Director 16",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -9655,7 +9655,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -9682,7 +9682,7 @@
    "group": "Director 17",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_17_attendance_pct",
@@ -9703,7 +9703,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -9731,7 +9731,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_17_roles",
@@ -9798,7 +9798,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -9825,7 +9825,7 @@
    "group": "Director 17",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -10034,7 +10034,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10061,7 +10061,7 @@
    "group": "Director 18",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_18_attendance_pct",
@@ -10082,7 +10082,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10110,7 +10110,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_18_roles",
@@ -10177,7 +10177,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10204,7 +10204,7 @@
    "group": "Director 18",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -10413,7 +10413,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10440,7 +10440,7 @@
    "group": "Director 19",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_19_attendance_pct",
@@ -10461,7 +10461,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10489,7 +10489,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_19_roles",
@@ -10556,7 +10556,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10583,7 +10583,7 @@
    "group": "Director 19",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {
@@ -10792,7 +10792,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10819,7 +10819,7 @@
    "group": "Director 20",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_20_attendance_pct",
@@ -10840,7 +10840,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10868,7 +10868,7 @@
    "whose": "company",
    "value_kind": "actual",
    "measured_against": "last fiscal year",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only."
+   "does_not_count": "A figure for one business, site or country only."
   },
   {
    "field_id": "director_20_roles",
@@ -10935,7 +10935,7 @@
    "search_queries": [],
    "esrs_refs": [],
    "indicator_kind": null,
-   "version": 2,
+   "version": 3,
    "effective_from": null,
    "status": "released",
    "check_config": {
@@ -10962,7 +10962,7 @@
    "group": "Director 20",
    "whose": "company",
    "value_kind": "actual",
-   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+   "does_not_count": "A figure for one business, site or country only.",
    "unit_as_printed": true
   },
   {

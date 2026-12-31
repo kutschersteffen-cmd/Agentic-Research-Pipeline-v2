@@ -294,6 +294,12 @@ class FieldDefinition(BaseModel):
             lines.append(f"Never take the value from a sentence or table row that contains: {'; '.join(self.exclusion_keywords)}.")
         return "\n".join(lines)
 
+    @property
+    def instructions_after_description(self) -> str:
+        """`model_instructions` for a prompt that prints the description just before: instructions that only repeat it are left out."""
+        text = self.model_instructions
+        return text.removeprefix(self.extraction_instructions).lstrip("\n") if self.extraction_instructions.strip() == self.description.strip() else text
+
     def _meaning(self) -> list[str]:
         """What the template says the value is, one line per entry that is filled."""
         whose = WHOSE_WORDS.get(self.whose or "")
@@ -301,7 +307,7 @@ class FieldDefinition(BaseModel):
             named = f" (named as: {'; '.join(self.part_words)})" if self.part_words else ""
             whose = f"only {self.part or 'a part of the company'}{named}, never the total of the company"
         return [f"{label}: {text.rstrip('.')}." for label, text in (
-            ("Whose value", whose), ("Which value", VALUE_KIND_WORDS.get(self.value_kind or "")),
+            ("Whose value", whose), ("Which value", None if self.object_type and self.value_kind == "actual" else VALUE_KIND_WORDS.get(self.value_kind or "")),
             ("Measured against", self.measured_against), ("Does not count", self.does_not_count)) if text]
 
     @model_serializer(mode="wrap")

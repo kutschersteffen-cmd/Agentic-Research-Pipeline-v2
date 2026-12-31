@@ -6,7 +6,7 @@ from pathlib import Path
 from arp.presets.registry import BUILDERS, PRESETS
 from arp.schemas.datapoints import FieldDataType
 from arp.schemas.schema_template import open_entries
-from arp.schemas.template_fill import NOTE
+from arp.schemas.template_fill import NOTE, _fills
 
 FIXTURES = Path(__file__).parent / "fixtures"
 NUMBERS = (FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE)
@@ -61,10 +61,11 @@ def test_ac17_a_changed_schema_says_who_drafted_the_keys():
 
 
 def test_ac18_a_field_that_gained_keys_is_one_version_higher_and_the_rest_are_as_before():
+    fills = _fills()  # one version higher, and one more each time the generator changed its keys (`rev`)
     for sid, build in PRESETS.items():
         old = {f.field_id: f for f in BUILDERS[sid]().fields}
         for f in build().fields:
-            assert f.version in (old[f.field_id].version, old[f.field_id].version + 1), f.field_id
+            assert f.version in (old[f.field_id].version, old[f.field_id].version + fills.get(f.field_id, {}).get("rev", 1)), f.field_id
             assert (f.model_dump() == old[f.field_id].model_dump()) == (f.version == old[f.field_id].version), f.field_id
 
 
@@ -72,3 +73,29 @@ def test_a_field_shared_by_presets_is_the_same_in_each():
     seen: dict[str, dict] = {}
     for _, f in _fields():
         assert seen.setdefault(f.field_id, f.model_dump()) == f.model_dump(), f.field_id
+
+
+def test_the_generated_texts_leave_out_what_the_model_is_told_elsewhere():  # the text fix after the first green bond measurement
+    for sid, f in _fields():
+        assert "A figure without a stated year." not in (f.does_not_count or ""), (sid, f.field_id)
+        assert "A target, a plan or a forecast for a later year." not in (f.does_not_count or ""), (sid, f.field_id)  # "Which value" says it
+    assert all(f.does_not_count for _, f in _numbers())  # a field with nothing left to say still has its template entry
+
+
+def test_a_prompt_does_not_repeat_instructions_that_equal_the_description():
+    only_description = next(f for _, f in _fields() if f.extraction_instructions.strip() == f.description.strip())
+    assert only_description.extraction_instructions not in only_description.instructions_after_description
+    assert only_description.model_instructions.startswith(only_description.extraction_instructions)  # the question lines keep it
+    own = next(f for _, f in _fields() if f.extraction_instructions.strip() != f.description.strip())
+    assert own.instructions_after_description == own.model_instructions
+
+
+def test_an_object_field_that_reads_an_actual_value_is_not_told_which_value():
+    f = next(f for _, f in _fields() if f.value_kind == "actual").model_copy(update={"object_type": "use_of_proceeds"})
+    assert "Which value" not in f.model_instructions
+    assert "Which value" in f.model_copy(update={"object_type": None}).model_instructions
+
+
+def test_a_released_field_whose_keys_changed_gets_the_next_version():
+    changed = [fid for fid, keys in _fills().items() if keys.get("rev")]
+    assert changed and all(_fills()[fid]["rev"] >= 2 for fid in changed)

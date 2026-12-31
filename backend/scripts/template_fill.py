@@ -238,7 +238,7 @@ def does_not_count(f: FieldDefinition, kind: str, whose: str | None) -> str:
         group_only = "A statement about another company of the group."
         return group_only if asks else f"A plan, an intention or a promise without a present fact. {group_only}"
     text = {
-        "actual": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+        "actual": "",  # "Which value" already says never a target or a plan; the code checks the year
         "base_year": "The value of the latest year. A target.",
         "target": "A value already reached. A figure for the current year.",
         "change": "The level itself instead of its change. A change over another period.",
@@ -247,7 +247,7 @@ def does_not_count(f: FieldDefinition, kind: str, whose: str | None) -> str:
         text += " A figure for one business, site or country only."
     elif whose == "part":
         text += " The figure for the company as a whole."
-    return text
+    return text.strip() or "A figure that belongs to something else than the field asks for."
 
 
 def words(f: FieldDefinition) -> list[str]:
@@ -387,6 +387,12 @@ def main() -> None:
         print("fields with open entries:", open_n)
         return
     fill = build()
+    old = json.loads(OUT.read_text())
+    for field_id, keys in fill.items():  # a field whose keys changed gets the next version, so a released field is never changed under its number
+        before = old.get(field_id, {})
+        rev = before.get("rev", 1) + (1 if before and {k: v for k, v in before.items() if k != "rev"} != keys else 0)
+        if rev > 1:
+            keys["rev"] = rev
     OUT.write_text(json.dumps(fill, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     print(len(fill), "fields filled ->", OUT)
 
