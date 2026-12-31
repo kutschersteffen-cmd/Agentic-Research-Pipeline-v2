@@ -1,14 +1,15 @@
 import { profileChanged } from "./settingsLogic";
 import { linksText } from "./linkTypes";
-import type { FullScope, RunView, StageCompany, ThemeProfile } from "./themeApi";
+import { NOT_READ, type FullScope, type RunView, type StageCompany, type ThemeProfile } from "./themeApi";
 
 export type Stage = NonNullable<StageCompany["stopped_at"]>;
 export type Outcome = NonNullable<StageCompany["outcome"]>;
 type Reason = NonNullable<StageCompany["reason"]>;
 
-/** What the list below the graphic shows: the companies that stopped at a stage, or the ratings of one outcome. */
-export type Choice = { kind: "stage"; stage: Stage } | { kind: "outcome"; outcome: Outcome };
-export const same = (a: Choice | null, b: Choice) => a?.kind === b.kind && (a.kind === "stage" ? a.stage === (b as typeof a).stage : a.outcome === (b as typeof a).outcome);
+/** What the list below the graphic shows: the companies that stopped at a stage, the ones no model read that wait for a person ("held"), or the ratings of one outcome. */
+export type Choice = { kind: "stage" | "held"; stage: Stage } | { kind: "outcome"; outcome: Outcome };
+const keyOf = (c: Choice) => (c.kind === "outcome" ? `outcome:${c.outcome}` : `${c.kind}:${c.stage}`);
+export const same = (a: Choice | null, b: Choice) => !!a && keyOf(a) === keyOf(b);
 /** A second click on the same button takes the choice back. */
 export const toggled = (a: Choice | null, b: Choice): Choice | null => (same(a, b) ? null : b);
 
@@ -31,7 +32,16 @@ const WORDS: Record<string, [string, string]> = {
 };
 export const wordsOf = (key: string, n: number) => WORDS[key][n === 1 ? 1 : 0];
 
-export type Field = { stage: Stage; name: string; inside: StageCompany[]; out: StageCompany[]; words: string; reasons: [string, number][]; button: string };
+/** Where a company that no model read and that waits for a person leaves the graphic: it goes to the person, not on to the next column. */
+const HELD_AT: Record<NonNullable<StageCompany["not_read"]>, Stage> = {
+  known_only: "report", no_search_word: "words", no_matching_chunks: "words", not_found: "words", no_similar_meaning: "words", screened_out: "models",
+};
+export const heldAt = (c: StageCompany): Stage | null => (c.outcome === "needs_person" && c.not_read ? HELD_AT[c.not_read] : null);
+
+/** `held`: the companies that leave the graphic here for a person, `heldButton` and `heldReasons` their button; they are in `inside` and in `going`, but not in the next column. */
+export type Field = {
+  stage: Stage; name: string; inside: StageCompany[]; out: StageCompany[]; held: StageCompany[]; words: string; reasons: [string, number][]; button: string; heldButton: string; heldReasons: [string, number][];
+};
 
 /** The ways of a search, in the words of the pages (spec theme-lab-three-pages). */
 export const WAY_NAMES: Record<string, string> = {
@@ -52,19 +62,27 @@ export function searchClause(used: Used): string {
 /** The fields of the chart: Filters only if the filters left a company out; each has the companies that got that far and the ones that stopped there. */
 export function fieldsOf(companies: StageCompany[], listStored: boolean, ways = false): Field[] {
   const filtered = companies.some((c) => c.stopped_at === "filters");
-  const screened = companies.some((c) => c.stopped_at === "models");
+  const screened = companies.some((c) => c.stopped_at === "models" || heldAt(c) === "models");
   return ORDER.filter((s) => (s !== "filters" || filtered) && (s !== "models" || screened)).map((stage) => {
     const before = ORDER.slice(0, ORDER.indexOf(stage));
-    const inside = companies.filter((c) => !c.stopped_at || !before.includes(c.stopped_at));
+    const left = (c: StageCompany) => { const at = heldAt(c); return at !== null && before.includes(at); }; // gone to a person at an earlier column
+    const inside = companies.filter((c) => (!c.stopped_at || !before.includes(c.stopped_at)) && !left(c));
     const out = inside.filter((c) => c.stopped_at === stage);
-    const key = stage === "filters" ? "list" : stage === "report" ? (filtered ? "pass" : listStored ? "list" : "run") : stage === "words" ? "report" : "theme";
+    const held = inside.filter((c) => heldAt(c) === stage);
+    const key = stage === "filters" ? "list" : stage === "report" ? (filtered ? "pass" : listStored ? "list" : "run") : stage === "words" ? "report" : stage === "models" ? "read" : "theme";
     const reasons = REASONS.map((r): [string, number] => [r, out.filter((c) => c.reason === r).length]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-    return { stage, name: stage === "words" && ways ? "Search" : STAGE_NAMES[stage], inside, out, words: wordsOf(key, inside.length), reasons: reasons.map(([r, n]) => [REASON_NAMES[r as Reason], n]), button: out.length ? `${out.length.toLocaleString("en-US")} ${DROPPED[stage]}` : "None dropped out" };
+    const heldReasons = (Object.keys(NOT_READ) as (keyof typeof NOT_READ)[]).map((r): [string, number] => [NOT_READ[r], held.filter((c) => c.not_read === r).length]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+    return {
+      stage, name: stage === "words" && ways ? "Search" : STAGE_NAMES[stage], inside, out, held, words: wordsOf(key, inside.length), reasons: reasons.map(([r, n]) => [REASON_NAMES[r as Reason], n]),
+      button: out.length ? `${out.length.toLocaleString("en-US")} ${DROPPED[stage]}` : "None dropped out", heldButton: `${held.length.toLocaleString("en-US")} not read`, heldReasons,
+    };
   });
 }
 
 /** "Name: 6" for each reason, the largest first; one reason alone stands without its number. */
 export const reasonLines = (f: Field): string[] => (f.reasons.length === 1 ? [f.reasons[0][0]] : f.reasons.map(([name, n]) => `${name}: ${n.toLocaleString("en-US")}`));
+/** The same for the companies that go to a person unread: "No matching passage in the report, goes to you". */
+export const heldLines = (f: Field): string[] => (f.heldReasons.length === 1 ? [`${f.heldReasons[0][0]}, goes to you`] : f.heldReasons.map(([name, n]) => `${name}: ${n.toLocaleString("en-US")}, goes to you`));
 
 /** The companies with this outcome, the heading of their list included. */
 export const withOutcome = (companies: StageCompany[], o: Outcome) => companies.filter((c) => c.outcome === o);
@@ -114,7 +132,7 @@ export function layout(all: number, inside: number, go: number): Dot[] {
 /** The name of the stage a company stands at, for a search over the whole run. */
 export const stageLabel = (c: StageCompany) => (c.stopped_at ? STAGE_NAMES[c.stopped_at] : c.outcome === "needs_person" ? "Needs you" : "In the theme");
 /** Why it stopped, or what it is. */
-export const whyOf = (c: StageCompany) => (c.outcome ? OUTCOME_NAMES[c.outcome] : c.reason ? REASON_NAMES[c.reason] : "");
+export const whyOf = (c: StageCompany) => (heldAt(c) ? `${NOT_READ[c.not_read!]}, goes to you` : c.outcome ? OUTCOME_NAMES[c.outcome] : c.reason ? REASON_NAMES[c.reason] : "");
 
 /** The way of a company through the stages, one line each, and where and why it stopped. */
 export function wayOf(c: StageCompany, withFilters: boolean): { steps: string[]; stop: { name: string; detail: string | null } | null } {
@@ -123,9 +141,11 @@ export function wayOf(c: StageCompany, withFilters: boolean): { steps: string[];
   if (c.stopped_at === "filters") return { steps, stop };
   if (withFilters) steps.push("Passes your filters");
   if (c.stopped_at === "report") return { steps, stop };
-  steps.push("Has a usable report");
+  const held = heldAt(c); // no model read it: it goes to a person without the later steps
+  if (held !== "report") steps.push("Has a usable report");
   if (c.stopped_at === "words") return { steps, stop };
   if (c.stopped_at === "models") return { steps, stop };
+  if (held) return { steps: [...steps, "Needs your decision"], stop: null };
   steps.push("Checked against the theme");
   if (c.stopped_at === "theme") return { steps, stop };
   steps.push(c.outcome === "needs_person" ? "Needs your decision" : `Fits the theme: ${OUTCOME_NAMES[c.outcome!]}`);

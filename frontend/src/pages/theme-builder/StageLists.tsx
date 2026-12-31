@@ -22,14 +22,14 @@ const NOTE: Partial<Record<Field["stage"], string>> = {
   filters: "Your filters leave these companies out. Change the filters, or bring back single companies under Companies.",
 };
 
-/** The companies that stopped at one stage, each with its reason. */
-export function StopList({ theme, field, selected, onDetails, onShowAll, search }: Details & { theme: ThemeState; field: Field; onShowAll?: () => void; search: boolean }) {
-  const note = NOTE[field.stage];
+/** The companies that stopped at one stage, each with its reason; `held`: the ones no model read, which go to a person from there. */
+export function StopList({ theme, field, held, selected, onDetails, onShowAll, search }: Details & { theme: ThemeState; field: Field; held?: boolean; onShowAll?: () => void; search: boolean }) {
+  const note = held ? undefined : NOTE[field.stage];
   return (
     <section className="tb-section">
-      <div className="tb-section-head"><h3>{field.name}: {field.button}</h3>{onShowAll && <button type="button" className="secondary" onClick={onShowAll}>Show all ratings</button>}</div>
+      <div className="tb-section-head"><h3>{field.name}: {held ? field.heldButton : field.button}</h3>{onShowAll && <button type="button" className="secondary" onClick={onShowAll}>Show all ratings</button>}</div>
       {note && <p>{note} <a href={companiesHref(refOf(theme))}>Go to Companies</a></p>}
-      <ListWindow rows={field.out} name={(c) => c.name} find="Find a company" search={search}>{(found) => (
+      <ListWindow rows={held ? field.held : field.out} name={(c) => c.name} find="Find a company" search={search}>{(found) => (
         <table className="tb-table phone-rows" aria-label="Companies">
           <Head stage={false} />
           <tbody>

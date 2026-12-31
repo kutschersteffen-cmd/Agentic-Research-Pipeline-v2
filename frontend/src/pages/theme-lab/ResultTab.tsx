@@ -90,7 +90,7 @@ function CheckRatings({ theme, rows }: { theme: ThemeState; rows: CompanyRating[
   useEffect(() => { latest.current = details; });
   const pickCompany = useCallback((id: string) => latest.current(id), []);
   const choose = useCallback((c: Choice, open?: boolean) => setChoice((now) => (open ? c : toggled(now, c))), []);
-  const field = choice?.kind === "stage" ? fieldsOf(entries, !!stages.data?.list_stored, usesWays(run.data?.settings)).find((f) => f.stage === choice.stage) : undefined;
+  const field = choice?.kind === "stage" || choice?.kind === "held" ? fieldsOf(entries, !!stages.data?.list_stored, usesWays(run.data?.settings)).find((f) => f.stage === choice.stage) : undefined;
   const ofOutcome = choice?.kind === "outcome" ? new Set(entries.filter((c) => c.outcome === choice.outcome).map((c) => c.company_id)) : null;
   const noRatings = rows.length === 0;
   const just = rows.find((r) => r.company_id === saved && r.correction);
@@ -117,7 +117,7 @@ function CheckRatings({ theme, rows }: { theme: ThemeState; rows: CompanyRating[
         : <StagesPlaceholder error={stages.error} />)}
       {finder && <input type="search" className="tb-find" aria-label="Find any company of the run" placeholder="Find any company of the run" value={find} onChange={(e) => setFind(e.target.value)} />}
       {searching ? <FindList companies={entries} text={looked} selected={picked && "id" in picked ? picked.id : undefined} onDetails={details} />
-        : field ? <StopList theme={theme} field={field} selected={picked && "id" in picked ? picked.id : undefined} onDetails={details} onShowAll={noRatings ? undefined : () => setChoice(null)} search={!finder} />
+        : field ? <StopList theme={theme} field={field} held={choice?.kind === "held"} selected={picked && "id" in picked ? picked.id : undefined} onDetails={details} onShowAll={noRatings ? undefined : () => setChoice(null)} search={!finder} />
         : !noRatings && <RatingsList
           rows={ofOutcome ? rows.filter((r) => ofOutcome.has(r.company_id)) : shown} of={rows.length} search={!finder} links={rows.some((r) => r.links != null)} selected={row} canCorrect={(r) => editable && inList(r)}
           onSource={(r) => pick({ kind: "source", id: r.company_id })} onCorrect={(r) => pick({ kind: "correct", id: r.company_id })}

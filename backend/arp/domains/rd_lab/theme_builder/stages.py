@@ -15,7 +15,7 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_builder.applied import AppliedList, LeftOutBy
 from arp.domains.rd_lab.theme_builder.companies import _plain_error
-from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, link_names, without_report
+from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, link_names, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.schemas.common import CompanyRef, RunManifest
 
@@ -39,6 +39,7 @@ class StageCompany(BaseModel):
     reason: Reason | None
     outcome: Outcome | None
     detail: str | None
+    not_read: NotRead | None = None  # why no model read the company's report; null where one did (spec nine-medium-ux-findings, slice 4)
 
 
 class Stages(BaseModel):
@@ -56,6 +57,12 @@ def _passed(company_id: str, name: str, outcome: Outcome) -> StageCompany:
 
 
 def _rated(r: CompanyRating) -> StageCompany:
+    company = _first_rule(r)
+    company.not_read = r.not_read
+    return company
+
+
+def _first_rule(r: CompanyRating) -> StageCompany:
     """The first rule that fits a company with a rating."""
     if r.kept and r.rating == "None":  # a review keeps a company out of the list that joins (spec theme-lab-quarterly-review)
         return _stopped(r.company_id, r.name, "theme", "kept_out", "It is not taken up in this review.")

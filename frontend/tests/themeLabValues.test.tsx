@@ -252,7 +252,18 @@ describe("Review, the values", () => {
     shell(<ReviewTab theme={theme()} />);
     expect(await screen.findByText("The values of 1 company are not read yet.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Read the values" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Read the values" })).at(-1)!);
     expect(await sent(`POST ${T}/values/run`)).toEqual({ cost_limit_usd: null });
+  });
+  it("asks for the cost limit before it reads, starting with the limit of the profile (the same as on the tab Run)", async () => {
+    answers[`GET ${T}/extraction-profile`] = { label: "Quick", settings: { cost_limit_usd: 25 } };
+    answers[`GET ${T}/values`] = view([REV], { missing: 1 });
+    shell(<ReviewTab theme={theme()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Read the values" }));
+    await waitFor(() => expect((screen.getByLabelText("Cost limit in USD") as HTMLInputElement).value).toBe("25"));
+    expect(calls.some((c) => c.what === `POST ${T}/values/run`)).toBe(false);
+    fireEvent.click(screen.getAllByRole("button", { name: "Read the values" }).at(-1)!);
+    expect(await sent(`POST ${T}/values/run`)).toEqual({ cost_limit_usd: 25 });
   });
   it("offers no second reading while one goes, and says when the values cannot be shown", async () => {
     answers[`GET ${T}/values`] = view([REV], { state: "running", missing: 1 });

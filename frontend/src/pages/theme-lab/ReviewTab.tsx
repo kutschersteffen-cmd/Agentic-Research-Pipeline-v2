@@ -8,10 +8,11 @@ import { Way } from "../theme-builder/StageLists";
 import { PAGES, searchHref } from "../theme-builder/address";
 import { Failure, Field, ListWindow, Loading, Note, Section, SidePanel, StepPage, count, isLong, usePick, useRights } from "../theme-builder/parts";
 import { refOf, useRatings, useRunView, useStages, useThemeAction, type CompanyRating, type ThemeState } from "../theme-builder/themeApi";
-import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, canApprove, decisionWord, hasLevel, levelOf, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
+import { GROUP_NAMES, GROUP_TEXTS, NO_LEVEL, SHOWS, canApprove, decisionWord, hasConfidence, hasLevel, levelOf, needsYou, neighbour, nextOpen, proposal, tally, type Show } from "./reviewLogic";
 import { decide, setClear, useClear, type ClearGroup, type Verdict } from "./reviewApi";
 import { ValuePanel, ValueTable, ValuesGroup } from "./values/ReviewValues";
-import { decideValue, setClearValues, startValues, useValues, type ValueRow, type ValueVerdict } from "./values/valuesApi";
+import { useReadValues } from "./values/ReadValues";
+import { decideValue, setClearValues, useValues, type ValueRow, type ValueVerdict } from "./values/valuesApi";
 import { canDecideValue, fieldOf, missingText, needsValue, nextValue, touchedValue, valueKey, valueOfKey } from "./values/valuesLogic";
 
 const TITLE = PAGES[2][1];
@@ -88,7 +89,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
   });
   const approveGroup = useThemeAction(({ ids, approved }: { ids: string[]; approved: boolean }) => setClear(ref, ids, approved));
   const approveValues = useThemeAction(({ pairs, approved }: { pairs: [string, string][]; approved: boolean }) => setClearValues(ref, pairs, approved));
-  const readValues = useThemeAction(() => startValues(ref, null));
+  const readValues = useReadValues(ref);
   const recordValue = useThemeAction(async ({ row, verdict }: { row: ValueRow; verdict: Exclude<ValueVerdict, { kind: "undo" }> }) => {
     await decideValue(ref, row, verdict);
     return { row, verdict };
@@ -130,7 +131,10 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
       <h2>{heading}</h2>
       <Failure of={record.error ?? bulk.error ?? approveGroup.error ?? undo.error ?? (valueRow ? null : recordValue.error) ?? approveValues.error ?? readValues.error ?? values.error} />
       {view && view.missing > 0 && !readingValues && (
-        <Note action={editable && <button type="button" disabled={readValues.isPending} aria-busy={readValues.isPending} onClick={() => readValues.mutate()}>Read the values</button>}>{missingText(view.missing)}</Note>
+        <>
+          <Note action={editable && readValues.button}>{missingText(view.missing)}</Note>
+          {editable && readValues.form}
+        </>
       )}
       {!editable && canEdit && <Note>{theme.ratings.state === "in_review" ? "The list waits for approval. Take it back to change a decision." : "The list is approved."}</Note>}
       <ListWindow rows={shown} of={show === "values" ? 0 : rows.length} name={(r) => r.name} find="Find a company" empty={show !== "needs" ? undefined : needValues.length > 0 ? "No company needs a decision." : "Nothing needs a decision."} head={<>
@@ -157,7 +161,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
                 {editable && <td><input type="checkbox" aria-label={`Select ${r.name}`} checked={checked.has(r.company_id)} onChange={(e) => check(r.company_id, e.target.checked)} /></td>}
                 <td className="tb-company"><button type="button" className="tl-pick" onClick={() => go(r.company_id)}><strong>{r.name}</strong></button></td>
                 <td data-label="ARP proposes">{proposal(r)}</td>
-                <td className="tb-w-confidence" data-label="Confidence">{r.not_read ? "–" : <ConfidenceBadge value={r.confidence} />}</td>
+                <td className="tb-w-confidence" data-label="Confidence">{hasConfidence(r) ? <ConfidenceBadge value={r.confidence} /> : "–"}</td>
                 <td data-label="Decision">{decisionWord(r)}</td>
               </tr>
             ))}
@@ -192,7 +196,7 @@ export function ReviewTab({ theme }: { theme: ThemeState }) {
 
       {row && (
         <SidePanel title={row.name} onClose={() => { close(); setOverriding(false); setNote(""); }}>
-          <p>ARP proposes: {proposal(row)}.{!row.not_read && ` Confidence ${Math.round(row.confidence * 100)}%.`}</p>
+          <p>ARP proposes: {proposal(row)}.{hasConfidence(row) && ` Confidence ${Math.round(row.confidence * 100)}%.`}</p>
           {row.decided_by && <p>{row.decision === "left_out" ? "Rejected" : "Approved"} by {row.decided_by}{row.note ? `: “${row.note}”` : "."}</p>}
           {row.correction && <p>Overridden by {row.correction.by}: from {EXPOSURE[row.correction.before]} to {EXPOSURE[row.rating]}. Reason: “{row.correction.reason}”</p>}
           <RatingEvidence rating={row} reason="Why it is here" />
