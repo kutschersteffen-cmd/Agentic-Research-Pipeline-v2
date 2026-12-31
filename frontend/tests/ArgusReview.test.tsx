@@ -249,7 +249,7 @@ describe("Review decisions", () => {
     await ready();
     expect(document.querySelector(".rv-last")).toBeNull();
     fireEvent.keyDown(chosen(), { key: "a" });
-    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("You approved it, a second person confirms: Co a, Field a"));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co a, Field a, a second person confirms."));
   });
 
   it("AC-76: R rejects", async () => {
@@ -300,7 +300,7 @@ describe("Review: several values at once", () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(sent.mock.calls.map(([, key, body]) => [key, body.decision, body.reason_code, body.context_etag])).toEqual([["a", "approve", "confirmed", "etag-a"], ["c", "approve", "confirmed", "etag-c"]]);
     expect(screen.getByText("2 values need a decision")).toBeTruthy();
-    expect(document.querySelector(".rv-last")?.textContent).toBe("You approved 2 values");
+    expect(document.querySelector(".rv-last")?.textContent).toBe("Approved 2 values.");
     expect(screen.queryByRole("button", { name: /^Approve \d+ selected$/ })).toBeNull();
   });
 
@@ -383,10 +383,172 @@ describe("Review: several values at once", () => {
     fireEvent.click(tickOf("Field a"));
     fireEvent.click(screen.getByRole("button", { name: "Approve 1 selected" }));
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("You approved 1 value, a second person confirms"));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co a, Field a, a second person confirms."));
     expect(screen.queryByRole("checkbox", { name: /Field a/ })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "All · 4" }));
     expect(rows().find((r) => r.textContent!.includes("Field a"))!.textContent).toContain("You approved it, a second person confirms");
+  });
+});
+
+describe("Review: Undo (spec six-severe-ux-findings, slice 5)", () => {
+  const tickOf = (field: string) => screen.getByRole("checkbox", { name: new RegExp(`Co ${field.slice(-1)}.*${field}`) }) as HTMLInputElement;
+  const AT = (key: string) => `2026-12-31T10:00:0${key.charCodeAt(0) - 96}Z`;
+  const decided = (key: string) => ({ state: "final", snapshot_id: "s", second_reasons: [], decided_at: AT(key) }) as never;
+
+  /** What the server was asked to take back, with an answer per key: 204, or a refusal. */
+  function reopens(refuse: Record<string, string> = {}) {
+    const sent: { task: string; key: string; at: string }[] = [];
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (!url.includes("/api/inbox/reopen")) return inner(input, init);
+      const body = JSON.parse(String(init?.body ?? (input instanceof Request ? await input.clone().text() : "{}")));
+      sent.push(body);
+      return refuse[body.key] ? new Response(JSON.stringify({ detail: refuse[body.key] }), { status: 409, headers: { "Content-Type": "application/json" } }) : new Response(null, { status: 204 });
+    }));
+    return sent;
+  }
+
+  it("AC-44: one value approved says so, Undo takes it back with the time of its decision, and it is open again, first", async () => {
+    stub();
+    vi.spyOn(api, "decideItem").mockImplementation((_run, key) => Promise.resolve(decided(key)));
+    const sent = reopens();
+    mount();
+    await ready();
+    expect(document.querySelector(".rv-last")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    fireEvent.keyDown(chosen(), { key: "a" });
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co a, Field a."));
+    expect(screen.getByText("3 values need a decision")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("1 value is open again."));
+    expect(sent).toEqual([{ task: "values:R", key: "a", at: AT("a") }]);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.getByText("4 values need a decision")).toBeTruthy();
+    expect(rows().map((r) => r.querySelector(".rv-company")?.textContent)).toEqual(["Field a", "Field b", "Field c", "Field d"]);
+    expect(chosen().textContent).toContain("Field a");
+  });
+
+  it("AC-45: several approved at once are taken back one after the other, and none of them is ticked", async () => {
+    stub();
+    vi.spyOn(api, "decideItem").mockImplementation((_run, key) => Promise.resolve(decided(key)));
+    const sent = reopens();
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    for (const f of ["Field a", "Field b", "Field c"]) fireEvent.click(tickOf(f));
+    fireEvent.click(screen.getByRole("button", { name: "Approve 3 selected" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved 3 values."));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("3 values are open again."));
+    expect(sent.map((r) => r.key)).toEqual(["a", "b", "c"]);
+    expect(rows()).toHaveLength(4);
+    expect(rows().every((r) => !(r.querySelector("input[type=checkbox]") as HTMLInputElement | null)?.checked)).toBe(true);
+  });
+
+  it("AC-47: a value the server will not reopen stays decided, and the line names why, without Undo", async () => {
+    stub();
+    vi.spyOn(api, "decideItem").mockImplementation((_run, key) => Promise.resolve(decided(key)));
+    reopens({ b: "Only the person who decided this can open it again" });
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    for (const f of ["Field a", "Field b", "Field c"]) fireEvent.click(tickOf(f));
+    fireEvent.click(screen.getByRole("button", { name: "Approve 3 selected" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved 3 values."));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("1 of 3 could not be taken back: Only the person who decided this can open it again."));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(rows()).toHaveLength(3); // a and c are open again, b stays decided
+  });
+
+  it("AC-46: one value approved, the next rejected: Undo takes back only the last decision", async () => {
+    stub();
+    vi.spyOn(api, "decideItem").mockImplementation((_run, key) => Promise.resolve(decided(key)));
+    const sent = reopens();
+    mount();
+    await ready();
+    fireEvent.keyDown(chosen(), { key: "a" });
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co a, Field a."));
+    await ready();
+    fireEvent.keyDown(chosen(), { key: "r" });
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Rejected: Co b, Field b."));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("1 value is open again."));
+    expect(sent).toEqual([{ task: "values:R", key: "b", at: AT("b") }]);
+    expect(rows().map((r) => r.querySelector(".rv-company")?.textContent)).toEqual(["Field b", "Field c", "Field d"]); // a stays decided
+  });
+
+  it("AC-51: an item that is no value of an Argus run writes the line without Undo", async () => {
+    const conflict = { ...value("c", []), kind: "conflict" } as ReviewItem;
+    stub([conflict], (i) => ({ ...(context(i) as object), decisions: [], blind: false }));
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await waitFor(() => expect(document.querySelector(".ctx-head button[data-decision=approve]")).toBeTruthy());
+    fireEvent.click(document.querySelector(".ctx-head button[data-decision=approve]")!);
+    fireEvent.click(await screen.findByRole("button", { name: /^(Confirm|Submit|Save|Approve)$/ }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co c, Data-point extraction · Conflict."));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("AC-48: a value that needs a second person says so, and is open again after Undo", async () => {
+    stub();
+    vi.spyOn(api, "decideItem").mockResolvedValue({ state: "first_done", snapshot_id: "s", second_reasons: ["sample"], decided_at: AT("a") } as never);
+    reopens();
+    mount();
+    await ready();
+    fireEvent.keyDown(chosen(), { key: "a" });
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co a, Field a, a second person confirms."));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("1 value is open again."));
+    expect(screen.getByText("4 values need a decision")).toBeTruthy();
+  });
+
+  it("AC-70: while Undo runs nothing can be pressed; afterwards the value is open with its first value", async () => {
+    stub();
+    vi.spyOn(api, "decideItem").mockResolvedValue(decided("a"));
+    let answer: () => void = () => undefined;
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (!url.includes("/api/inbox/reopen")) return inner(input, init);
+      await new Promise<void>((resolve) => { answer = resolve; });
+      return new Response(null, { status: 204 });
+    }));
+    mount();
+    await ready();
+    fireEvent.keyDown(chosen(), { key: "e" });
+    fireEvent.change(await screen.findByLabelText("Corrected value"), { target: { value: "61.0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("Corrected: Co a, Field a."));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled).toBe(true));
+    for (const name of ["Approve", "Override", "Reject"]) expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+    answer();
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("1 value is open again."));
+    await ready();
+    expect(screen.queryByLabelText("Corrected value")).toBeNull(); // the value is open with its first value, not with the correction
+    expect(chosen().textContent).toContain("Field a");
+  });
+});
+
+describe("Review: the last value of a project", () => {
+  it("AC-49: the line with Undo stands above the page that says the review is done", async () => {
+    const one = [value("a", [])];
+    stub(one);
+    const inner = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/api/runs")) return json({ runs: [{ ...run, params: { project_id: "esg" } }] });
+      if (url.includes("/decisions") && url.includes("/projects/")) return json({ approved: 1, overridden: 0, rejected: 0 });
+      return inner(input, init);
+    }));
+    vi.spyOn(api, "decideItem").mockResolvedValue({ state: "final", snapshot_id: "s", second_reasons: [], decided_at: "2026-12-31T10:00:00Z" } as never);
+    const project = { project_id: "esg" } as never;
+    render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusReview runId={null} itemKey={null} project={project} /></PanelHost></QueryClientProvider>);
+    await ready();
+    fireEvent.keyDown(chosen(), { key: "a" });
+    expect(await screen.findByText("Nothing left to review")).toBeTruthy();
+    expect(document.querySelector(".rv-last")?.textContent).toBe("Approved: Co a, Field a.");
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
   });
 });
 

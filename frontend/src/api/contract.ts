@@ -4,7 +4,7 @@
 // frontend type is hand-written; a type declared as Served<S["..."]> in types.ts needs no line.
 import type { Me } from "../lib/reviewKeys";
 import type { Attempt, RunProgress, Stage, StageStatus } from "../lib/runTrace";
-import type { DataPointSchema, DeskAnswer, DeskSource, DeskTurn, QAAnswer, S, SchemaDraft, Served } from "../types";
+import type { DataPointSchema, DeskAnswer, DeskSource, DeskTurn, ItemDecisionResult, QAAnswer, S, SchemaDraft, Served } from "../types";
 
 type Satisfies<Backend extends Frontend, Frontend> = [Backend, Frontend];
 // The backend types these fields loosely (plain dicts, a list[str]); the frontend's narrower
@@ -24,4 +24,5 @@ export type ApiContract = [
   Satisfies<QAAnswerServed, QAAnswer>,
   Satisfies<RunProgressServed, RunProgress>,
   Satisfies<Served<S["Attempt"]>, Attempt>,
+  Satisfies<Omit<Served<S["ItemDecisionOut"]>, "state">, Omit<ItemDecisionResult, "state">>, // the state is a plain str on the backend
 ];

@@ -92,6 +92,17 @@ def rows(rs, run_id="ext1"):
     return rs.read_decisions(run_id)
 
 
+def test_the_answer_names_the_time_of_the_decision_and_that_time_reopens_it(env):  # AC-43
+    r = decide(ALICE, APPROVE)
+    assert r.status_code == 200, r.text
+    stored = rows(env[0])[-1]["decided_at"]
+    assert r.json()["decided_at"] == stored
+    assert get_item(env[0], "ext1", KEY, ALICE).decided_at == stored
+    from arp.review.decide import reopen
+    reopen(env[0], "ext1", KEY, ALICE, settings=env[2], at=r.json()["decided_at"])
+    assert get_item(env[0], "ext1", KEY, ALICE).state == "pending"
+
+
 def test_correction_without_citation_is_422(env):
     body = {**CORRECT, "correction_citation": None}
     r = decide(ALICE, body)

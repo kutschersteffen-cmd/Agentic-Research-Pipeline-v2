@@ -337,7 +337,10 @@ def _decide_locked(
     ))
     after = _state(run_store, run_id, item_key)
     _run_post_decision_hooks(settings, run_id, item_key, item, s, after, step, bundle)
-    return {"state": after.state, "snapshot_id": snapshot_id, "second_reasons": reasons if second_required else []}
+    return {
+        "state": after.state, "snapshot_id": snapshot_id, "second_reasons": reasons if second_required else [],
+        "decided_at": after.rows[-1].get("decided_at") if after.rows else None,
+    }
 
 
 def _bulk_refusal(run_store: RunStore, run_id: str, it: BulkItem, principal: Principal, *,

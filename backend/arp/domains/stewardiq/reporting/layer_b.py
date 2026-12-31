@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-from arp.domains.stewardiq.reporting.layer_a import is_held, ledger
+from arp.domains.stewardiq.reporting.layer_a import is_held, ledger, level_from_rule
 from arp.stewardship.style import check as style_check
 
 Framework = Literal["fir_voice", "uksc", "srd2", "sfdr"]
@@ -41,12 +41,14 @@ def _voting(rows: list[dict[str, Any]]) -> str:
 def _triad(rows: list[dict[str, Any]]) -> str:
     lines = ["## Evidence triad"]
     for r in rows:
-        if r.get("assessment_id") is None and r.get("reportable_influence_level") is not None:  # completed from the rule
-            vals = ["Not recorded"] * 3 + [str(r.get("influence_rationale") or "").rstrip(".")]
-        elif r.get("assessment_id") is None:
-            vals = ["Not yet assessed"] * 4
+        level = r.get("reportable_influence_level")
+        if level is not None and (r.get("assessment_id") is None or level_from_rule(r)):  # completed from the rule
+            stored = [str(r.get(k) or "").rstrip(".") for k in ("triad_investor_outputs", "triad_verifiable_outcomes", "external_confounders")]
+            vals = [v or "Not recorded" for v in stored] + [str(r.get("influence_rationale") or "").rstrip(".")]
         elif is_held(r):
             vals = [HELD_TEXT] * 4
+        elif r.get("assessment_id") is None or level is None:  # a stored assessment of a goal without a level is not in the file
+            vals = ["Not yet assessed"] * 4
         else:
             keys = ("triad_investor_outputs", "triad_verifiable_outcomes", "external_confounders", "influence_rationale")
             vals = [str(r.get(k) or "").rstrip(".") for k in keys]

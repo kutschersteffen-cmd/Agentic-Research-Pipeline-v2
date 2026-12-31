@@ -184,4 +184,4 @@ def test_a_register_that_released_the_first_content_takes_the_corrected_revenue_
         _, released = registry.release_builtin(PRESETS[preset_id](), released_by="system:builtin")
         assert released
     revenue = next(f for f in registry.latest_released("sch_facts_esg_general").fields if f.field_id == "rv_amount")
-    assert (revenue.version, revenue.check_config.min_value) == (3, -1e15)  # 3: the template keys moved it up one version (spec schema-per-extraction)
+    assert (revenue.version, revenue.check_config.min_value) == (4, -1e15)  # 4: the template keys and the reading of "m" as million moved it up one version each (spec schema-per-extraction)

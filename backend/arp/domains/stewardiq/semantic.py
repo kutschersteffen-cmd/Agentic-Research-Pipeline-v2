@@ -38,7 +38,7 @@ from arp.db.postgres_models import (
 )
 from arp.db.session import transaction
 from arp.domains.data_hub.public import stw_company_uuid
-from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, complete_from_rule, is_held
+from arp.domains.stewardiq.reporting.layer_a import VIEWS, _cell, complete_from_rule, is_held, level_from_rule
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_labels import (
     SECTIONS,
@@ -382,9 +382,10 @@ class PostgresStewardshipSource:
 
         out_rows = []
         for r in filtered[:limit]:
-            held = is_held(r)
             asm = assessments_by_obj.get(str(r.get("objective_id")))
-            if asm and audience == "external" and held:
+            if asm and audience == "external" and level_from_rule(r):
+                asm = None  # the level of this row is the rule's, the stored one is not for clients
+            elif asm and audience == "external" and r["reporting_gate_status"] != "REPORTABLE":
                 asm = {
                     "assessment_id": asm["assessment_id"], "assessment_date": asm["assessment_date"],
                     "influence_level": None, "validation_status": asm["validation_status"],

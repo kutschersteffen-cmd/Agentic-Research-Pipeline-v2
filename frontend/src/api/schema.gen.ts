@@ -47540,6 +47540,20 @@ export interface components {
          * @enum {string}
          */
         DecisionReason: "confirmed" | "wrong_value" | "wrong_unit_or_scale" | "wrong_period" | "wrong_entity" | "not_disclosed" | "bad_source" | "needs_expert" | "other" | "span_moved";
+        /**
+         * ItemDecisionOut
+         * @description The answer to one decision: the item's new state, and `decided_at`, the stored time of the decision (what Undo names).
+         */
+        ItemDecisionOut: {
+            /** Decided At */
+            decided_at?: string | null;
+            /** Second Reasons */
+            second_reasons: string[];
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** State */
+            state: string;
+        };
         /** ItemDecisionRequest */
         ItemDecisionRequest: {
             /** Comment */
@@ -72924,9 +72938,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ItemDecisionOut"];
                 };
             };
             /** @description Validation Error */

@@ -226,9 +226,9 @@ def _unit_as_meant(field: FieldDefinition, unit_text: str | None) -> str | None:
     meant = field.check_config.unit_texts
     if unit_text.strip() in meant:
         unit_text = meant[unit_text.strip()]
-    else:  # a scale word counts beside any currency: "m" -> "million" reads "EUR m", "€m" and "SEKm"
+    else:  # a scale word counts beside any currency: "m" -> "million" reads "EUR m", "€m" and "SEKm", not "EUR/m" or "p.m."
         for word in filter(lookup_scale, meant):
-            unit_text = re.sub(rf"(?:(?<=[$€£¥])|(?<=\b[A-Z]{{3}})|\b){re.escape(word)}(?!\w)", f" {meant[word]}", unit_text).strip()
+            unit_text = re.sub(rf"(?<![/.])(?<!/ )(?:(?<=[$€£¥])|(?<=\b[A-Z]{{3}})|\b){re.escape(word)}(?!\w)", f" {meant[word]} ", unit_text).strip()
     return without_year(unit_text) if PER_YEAR in meant else unit_text
 
 

@@ -132,6 +132,15 @@ class ReviewItem(BaseModel):
     decided_at: str | None = Field(default=None, exclude=True)  # time of the last live decision; internal, as whether there is one may be hidden
 
 
+class ItemDecisionOut(BaseModel):
+    """The answer to one decision: the item's new state, and `decided_at`, the stored time of the decision (what Undo names)."""
+
+    state: str
+    snapshot_id: str
+    second_reasons: list[str]
+    decided_at: str | None = None
+
+
 class ItemDecisionRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")  # an old client's `reviewer` is ignored
 
