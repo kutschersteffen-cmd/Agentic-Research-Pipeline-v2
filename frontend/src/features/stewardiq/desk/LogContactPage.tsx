@@ -7,6 +7,7 @@ import { today } from "../../data_hub/companies/stewardshipPage";
 import { FindCompany } from "./AddCompany";
 import { Choice } from "./Choice";
 import { groupOf, GROUPS, type Group } from "./contacts";
+import { DayField, LOG_FORM } from "../../../components/DayField";
 import { AsksItself, ChooseAnother, Field, LoseWork } from "./DeskForm";
 import { Frame } from "./DeskPage";
 import { MeetingForm, NO_TEXTS } from "./MeetingForm";
@@ -39,7 +40,7 @@ function Log({ start, day, engagementId, kind, stored, onStored }: Props) {
             ? <p className="dk-picked"><b>{company.name}</b><ChooseAnother onChoose={() => setCompany(null)} /></p>
             : <FindCompany onPick={setCompany} />}</div>
           <Choice label="Kind" options={GROUPS} value={group} onChange={(g) => lose(() => setGroup(g))} />
-          <Field label="Date"><input type="date" required max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Date"><DayField form={LOG_FORM} required max={today()} value={date} onChange={setDate} /></Field>
         </>
       )}
       {group === "shareholder" ? <MeetingForm key={company?.id} {...shared} texts={texts} setTexts={setTexts} /> : <ContactNotes key={`${company?.id} ${group}`} {...shared} notes={notes} setNotes={setNotes} group={group} engagementId={engagementId} startKind={kind} stored={stored} />}

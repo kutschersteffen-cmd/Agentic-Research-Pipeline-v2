@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-const TYPED = 'textarea, input:not([type]), input[type="text"], input[type="number"]';
+const TYPED = 'textarea, input:not([type]), input[type="text"]:not([data-day]), input[type="number"]';
 type Typed = HTMLInputElement | HTMLTextAreaElement;
 
-/** Whether a person typed into a text or number field of `root` and left it different from how it opened. Selects, choices, ticks and dates do not
+/** Whether a person typed into a text or number field of `root` and left it different from how it opened. Selects, choices, ticks and dates (also those typed as text, `data-day`) do not
  * count. Text that the app puts in counts only once the person changes that field. `typedIn(selector)` asks the same for the fields inside one part. */
 export function useTypedWork(root: RefObject<HTMLElement | null>) {
   const [typed, setTyped] = useState(false);
