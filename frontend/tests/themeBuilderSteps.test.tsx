@@ -351,6 +351,11 @@ describe("the pages of a theme", () => {
     ["an unclear level (AC-52)", finished({ next_step: "review", source_name: "World", source_count: 2, ratings: { unclear: 0, unclear_levels: 1 } }), ["Approved, version 1", "2, World", "1 point to review *", "Not submitted yet", "–"]],
     ["ratings to submit", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Not submitted yet *", "–"]],
     ["ratings that wait for approval", finished({ next_step: "delivery", source_name: "World", source_count: 2, ratings: { state: "in_review", unclear: 1, unclear_levels: 0 } }), ["Approved, version 1", "2, World", "Reviewed", "Waits for approval *", "–"]],
+    ["a run, no index (AC-33)", finished({ next_step: "companies", run_companies: 29 }), ["Approved, version 1", "29 companies, from an earlier run *", "Reviewed", "Not submitted yet", "–"]],
+    ["a run of one company (AC-34)", finished({ next_step: "search", run_companies: 1 }), ["Approved, version 1", "1 company, from an earlier run", "Reviewed", "Not submitted yet", "–"]],
+    ["a run that is running (AC-85)", finished({ next_step: "run", run_status: "running", run_companies: 29 }), ["Approved, version 1", "29 companies, in this run", "Running", "Not submitted yet", "–"]],
+    ["a failed run (AC-86)", finished({ next_step: "run", run_status: "failed", run_companies: 29 }), ["Approved, version 1", "29 companies, from an earlier run", "Failed *", "Not submitted yet", "–"]],
+    ["an index and a run (AC-36)", finished({ next_step: "search", source_name: "MSCI World", source_count: 1249, run_companies: 29 }), ["Approved, version 1", "1,249, MSCI World", "Reviewed", "Not submitted yet", "–"]],
     ["an open review", finished({ next_step: "changes", source_name: "World", source_count: 2, ratings: { unclear_levels: 0 }, open_review: { review_id: "r", name: "Q1 2027", version: 1 } as never }), ["Approved, version 1", "2, World", "Reviewed", "Not submitted yet", "Q1 2027"]],
   ])("the row of the Overview, * for a cell that waits for a person: %s", async (_, t, expected) => {
     answers["GET /api/theme-builder/themes"] = [t];

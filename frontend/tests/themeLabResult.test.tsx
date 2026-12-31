@@ -1,6 +1,6 @@
 // Theme Lab's tab Result after the move of the delivery: no button to submit, approve, export or send; a kept row and the review it belongs to are named.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
@@ -67,5 +67,21 @@ describe("the tab Result", () => {
     cleanup();
     show(theme({ run_status: "running" }));
     expect(await screen.findByRole("link", { name: "Go to the run" })).toBeTruthy();
+  });
+
+  it("counts a company no model read that waits for you apart from the ones checked against the theme, and lists it under its own button (AC-37, AC-38, AC-39)", async () => {
+    const entry = (company_id: string, over: object) => ({ company_id, name: company_id, stopped_at: null, reason: null, outcome: "High", detail: null, not_read: null, ...over });
+    answers[`GET ${T}/ratings`] = [rated("Alpha"), rated("Held", { rating: "None", decision: "belongs", not_read: "no_matching_chunks" } as Partial<CompanyRating>)];
+    answers[`GET ${T}/stages`] = { list_stored: true, scope: null, companies: [entry("Alpha", {}), entry("Held", { outcome: "needs_person", not_read: "no_matching_chunks" })] };
+    show(theme());
+    const button = await screen.findByRole("button", { name: /1 not read/ });
+    expect(button.textContent).toBe("1 not readNo matching passage in the report, goes to you");
+    expect(screen.getByText("checked against the theme").closest("p")?.textContent).toBe("1 checked against the theme");
+    expect(screen.getByText("have a usable report").closest("p")?.textContent).toBe("2 have a usable report");
+    expect(screen.getByRole("button", { name: /Needs you/ }).textContent).toBe("1 Needs you");
+    fireEvent.click(button);
+    expect(screen.getByRole("heading", { name: "Search words: 1 not read" })).toBeTruthy();
+    const rows = within(screen.getByRole("table", { name: "Companies" })).getAllByRole("row").slice(1);
+    expect(rows.map((r) => r.children[0].textContent + " | " + r.children[1].textContent)).toEqual(["Held | No matching passage in the report, goes to you"]);
   });
 });

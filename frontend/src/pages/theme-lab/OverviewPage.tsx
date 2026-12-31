@@ -27,8 +27,14 @@ const machineCell = (t: ThemeState): Cell => {
   return t.boxes_open > 0 ? { text: `${t.boxes_open} of ${t.boxes} boxes to check`, waits: true } : { text: "All boxes checked", waits: true };
 };
 
-const companiesCell = (t: ThemeState): Cell =>
-  t.source_name ? { text: `${(t.source_count ?? 0).toLocaleString("en-US")}, ${t.source_name}` } : { text: "Not chosen yet", waits: t.next_step === "companies" };
+/** The companies of a theme: its index or portfolio, else the companies of its newest run, else the call to choose. */
+const companiesCell = (t: ThemeState): Cell => {
+  if (t.source_name) return { text: `${(t.source_count ?? 0).toLocaleString("en-US")}, ${t.source_name}` };
+  const waits = t.next_step === "companies";
+  if (t.run_companies == null) return { text: "Not chosen yet", waits };
+  const underway = t.run_status === "pending" || t.run_status === "running";
+  return { text: `${t.run_companies.toLocaleString("en-US")} ${t.run_companies === 1 ? "company" : "companies"}, ${underway ? "in this run" : "from an earlier run"}`, waits };
+};
 
 const searchCell = (t: ThemeState): Cell => {
   if (t.run_status === "pending" || t.run_status === "running") return { text: "Running" };

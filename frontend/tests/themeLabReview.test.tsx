@@ -77,6 +77,21 @@ describe("Review", () => {
     expect(screen.queryByRole("row", { name: /Nel ASA/ })).toBeNull();
   });
 
+  it("shows no confidence where ARP proposes no level, and 0% where it proposes one (AC-41, AC-42)", async () => {
+    answers[`GET ${T}/ratings`] = [
+      rating("NOL", "No Level Corp", { decision: "belongs", rating: "None", confidence: 0 }), rating("MIN", "Minor Corp", { decision: "open", rating: "Low", confidence: 0 }),
+      rating("UNC", "Unclear Corp", { decision: "open", rating: "Unclear", confidence: 0 })];
+    show(theme(3, 0));
+    const cell = async (name: RegExp) => within(await screen.findByRole("row", { name })).getAllByRole("cell").find((c) => c.getAttribute("data-label") === "Confidence")!;
+    const none = await cell(/No Level Corp/);
+    expect(none.textContent).toBe("–");
+    expect(none.querySelector(".badge, [class*=badge]")).toBeNull();
+    expect((await cell(/Minor Corp/)).textContent).toBe("0%");
+    expect((await cell(/Unclear Corp/)).textContent).toBe("0%");
+    fireEvent.click(within(await screen.findByRole("row", { name: /No Level Corp/ })).getByRole("button", { name: "No Level Corp" }));
+    expect((await screen.findByText(/ARP proposes: No level yet\./)).textContent).toBe("ARP proposes: No level yet.");
+  });
+
   it("counts only the points on the tab, as the menu does, and puts Next: Result in the page head", async () => {
     expect(TABS.find((t) => t.id === "review")!.useBadge!(theme(2, 9))).toBe(2);
     show(theme(1, 3));
