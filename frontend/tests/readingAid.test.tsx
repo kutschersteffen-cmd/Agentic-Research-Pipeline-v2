@@ -119,4 +119,21 @@ describe("reading aid of a line chart", () => {
     fireEvent.pointerMove(place(), { clientX: 300, clientY: 50 });
     expect(container.querySelector(".rl-now")!.textContent).toMatch(/^2024-\d\d-15$/);
   });
+
+  it("draws the line and the axis mark only while a point is picked, so a board file has none (AC-41)", () => {
+    const { container } = render(<WidgetChart type="line" figure={years()} />);
+    expect(container.querySelector(".rl-line, .rl-now, .rl-box")).toBeNull();
+    fireEvent.pointerMove(place(), { clientX: IN_2025, clientY: 50 });
+    expect(container.querySelector(".rl-line .rl-now")).not.toBeNull();
+    fireEvent.pointerLeave(place(), { pointerType: "mouse" });
+    expect(container.querySelector(".rl-line, .rl-box")).toBeNull();
+  });
+
+  it("opens at the last point on Tab after the pointer has been over the chart", () => {
+    render(<WidgetChart type="line" figure={years()} />);
+    fireEvent.pointerMove(place(), { clientX: IN_2024, clientY: 50 });
+    fireEvent.pointerLeave(place(), { pointerType: "mouse" });
+    act(() => screen.getByRole("slider").focus());
+    expect(boxLabel()).toBe("2025");
+  });
 });

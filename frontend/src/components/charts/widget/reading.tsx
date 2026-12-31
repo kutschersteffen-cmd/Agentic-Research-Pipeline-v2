@@ -6,7 +6,7 @@ import { textWidth } from "./text";
 /** The reading aid of a line chart (spec chart-reading-aid-flow-waterfall, slice 1): one vertical line at the nearest point in time
  * and one box with every series at that point. It is in the page only; `Picture` alone, which files and slides use, has none. */
 
-const BOX = 232;
+const BOX = 280;
 const MINUS = "−";
 
 /** The size of a change: its text without a sign, "0" when only zeros are left, "pts" instead of "%". */
@@ -63,13 +63,12 @@ export function useReading(count: number, { left, slot, width }: Place, opens: b
   }, [at]);
 
   const pick = (e: PointerEvent) => {
-    byPointer.current = true;
     const box = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - box.left) * width) / (box.width || width) - left;
     if (x < 0 || x > slot * count) return setAt(null);
     setAt(Math.min(last, Math.floor(x / slot)));
   };
-  const moves = { onPointerMove: pick, onPointerDown: pick, onPointerLeave: (e: PointerEvent) => e.pointerType === "mouse" && setAt(null) };
+  const moves = { onPointerMove: pick, onPointerDown: (e: PointerEvent) => { byPointer.current = true; pick(e); }, onPointerLeave: (e: PointerEvent) => e.pointerType === "mouse" && setAt(null) };
   const keys = (e: KeyboardEvent) => {
     const now = at ?? last;
     const to: Record<string, number | null> = { ArrowLeft: Math.max(0, now - 1), ArrowRight: Math.min(last, now + 1), Home: 0, End: last, Escape: null };
@@ -109,7 +108,7 @@ export function ReadingBox({ figure, at, x, width, scale }: { figure: Figure; at
     <div className="rl-box" aria-hidden="true" style={{ width: wide * scale, transform: `translateX(${beside * scale}px)` }}>
       <strong>{figure.rows[at].label}</strong>
       {readingRows(figure, at).map((r) => (
-        <div key={r.j}><i style={{ background: seriesColor(figure, r.j) }} /><span>{r.name}</span><b>{r.value}</b><em>{r.change}</em></div>
+        <div key={r.j}><i style={{ background: seriesColor(figure, r.j) }} /><span title={r.name}>{r.name}</span><b>{r.value}</b><em>{r.change}</em></div>
       ))}
       {at > 0 && <p>Right: change from {figure.rows[at - 1].label}</p>}
     </div>

@@ -136,7 +136,7 @@ export function Line({ figure, width, values, reading = false }: Drawing) {
     <>
       <Svg title={title} width={width} height={HEIGHT}>
         <AxisMarks figure={figure} width={width} at={at} />
-        {reading && <ReadingMark x={at.x(shown)} label={rows[shown].label} top={TOP - 8} bottom={at.base + 6} y={HEIGHT - 16} />}
+        {picked !== null && <ReadingMark x={at.x(picked)} label={rows[picked].label} top={TOP - 8} bottom={at.base + 6} y={HEIGHT - 16} />}
         {series.map(({ dashed }, j) => {
           const points = rows.flatMap((row, i) => { const v = row.values[j]; return v === null ? [] : [{ row, i, v, x: at.x(i), y: at.y(v) }]; });
           const last = points.length - 1;
