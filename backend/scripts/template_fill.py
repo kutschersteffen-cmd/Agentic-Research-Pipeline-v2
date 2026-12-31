@@ -161,6 +161,25 @@ LEVEL2: dict[str, dict] = {
     "na_waste_disposed_t": {"check_config": {"le_of": ["na_waste_total_t"]}},
     "gb_unallocated_amount": {"check_config": {"le_of": ["gb_issue_size"]}},
 }
+# Fields whose question names a target, a plan, a pledge or a base year: the generic "a plan does not count" must not contradict it.
+for _fid in ("ta_phaseout_year", "ta_phaseout_share_pct", "sk_power_coal_exit_year", "sk_food_deforestation_cutoff_year", "sk_fin_sector_targets",
+             "sk_fin_coal_exit_year", "tn_netzero_year", "tp_year", "cm_dcf_cutoff_year", "cx_years", "cx_part_pct", "fe_year"):
+    OVERRIDES.setdefault(_fid, {})["value_kind"] = "target"
+OVERRIDES.setdefault("ct_base_value", {})["value_kind"] = "base_year"
+# Actual values that carry "target" in the name (pay terms, a current level): they keep `actual`, with their own sentence instead of the generic one.
+OWN_SENTENCE = {
+    "ta_target_set_year": "A year in which the target is to be reached.",
+    "tn_near_current_emissions": "The emissions of another year or of another boundary.",
+    "nx_current_value": "The target level itself.",
+    "tn_pay_climate_weight_pct": "A weight of a measure that is not about climate.",
+    "fp_component_target_pct_of_base": "A share of another pay element.",
+    "fp_component_cap_pct_of_target": "A share of another pay element.",
+    "fp_component_payout_pct_of_target": "A share of another pay element.",
+    "lv_target_share_pct": "A share of another pay element.",
+    "pt_short_term_share_pct": "A share of another pay element.",
+    "pt_long_term_share_pct": "A share of another pay element.",
+    "gbf_sdg": "A number that is not one of the 17 goals.",
+}
 for _fid, _keys in LEVEL2.items():
     OVERRIDES.setdefault(_fid, {}).update(_keys)
 
@@ -201,7 +220,7 @@ def measured_against(f: FieldDefinition, kind: str) -> str | None:
 _ASKS_FOR_A_PLAN = re.compile(r"\b(target|plan|strateg\w*|commit\w*|ambition|pledge|roadmap|intend\w*|aim\w*|goal|will)s?\b", re.I)
 
 
-_DO_NOT_USE = re.compile(r"\s*Do not use:\s*(.+?\.)(?=\s+[A-Z]|\s*$)")
+_DO_NOT_USE = re.compile(r"\s*Do not use:\s*(.+?)(?:\.(?=\s+[A-Z])|\.?\s*$)")
 
 
 def own_confusion(f: FieldDefinition) -> tuple[str, str]:
@@ -209,7 +228,8 @@ def own_confusion(f: FieldDefinition) -> tuple[str, str]:
     m = _DO_NOT_USE.search(f.extraction_instructions)
     if not m:
         return "", f.extraction_instructions
-    return m.group(1).strip(), (f.extraction_instructions[:m.start()] + f.extraction_instructions[m.end():]).strip()
+    own = m.group(1).strip().rstrip(".")
+    return own[:1].upper() + own[1:] + ".", (f.extraction_instructions[:m.start()] + f.extraction_instructions[m.end():]).strip()
 
 
 def does_not_count(f: FieldDefinition, kind: str, whose: str | None) -> str:
@@ -275,7 +295,8 @@ def fill_field(f: FieldDefinition, in_group: str | None) -> dict:
             out["measured_against"] = m
     if (number or f.data_type == FieldDataType.BOOLEAN) and not f.does_not_count:
         own, rest = own_confusion(f)
-        out["does_not_count"] = f"{own} {does_not_count(f, kind or 'actual', whose or f.whose)}".strip()
+        sentence = OWN_SENTENCE.get(f.field_id) or does_not_count(f, kind or "actual", whose or f.whose)
+        out["does_not_count"] = f"{own} {sentence}".strip()
         if own:
             out["extraction_instructions"] = rest or f.description
     if len(f.seed_keywords) < 3:

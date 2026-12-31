@@ -62,7 +62,8 @@
   ]
  },
  "am_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share without the medicine. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of animals or production that got the medicine. When the report prints the share without the medicine, do not turn it round; read it into the field for that.",
   "group": "Animal medicine",
   "measured_against": "all animals or all production",
   "seed_keywords": [
@@ -73,7 +74,8 @@
   "value_kind": "actual"
  },
  "am_without_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share that got it. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share raised without the medicine.",
   "group": "Animal medicine",
   "measured_against": "all animals or all production",
   "seed_keywords": [
@@ -92,7 +94,8 @@
   ]
  },
  "ar_integrated": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "Cyber risks. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when AI risks are part of the group's risk process.",
   "group": "Ai rules",
   "seed_keywords": [
    "enterprise risk management",
@@ -135,7 +138,8 @@
   ]
  },
  "as_covers_plan": {
-  "does_not_count": "A statement about another company of the group.",
+  "does_not_count": "Assurance of the whole statement without a word on the plan. A statement about another company of the group.",
+  "extraction_instructions": "True when the assurance report names the transition plan as subject; false when it excludes it.",
   "group": "Assurance",
   "seed_keywords": [
    "transition plan",
@@ -204,7 +208,8 @@
   ]
  },
  "au_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Digitalisation without an AI amount of its own. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed amount the company itself puts down to AI.",
   "group": "Ai use",
   "seed_keywords": [
    "million",
@@ -369,7 +374,8 @@
   "group": "Building"
  },
  "bd_certified_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share with an energy rating. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the portfolio with a sustainability certificate.",
   "group": "Building",
   "measured_against": "portfolio",
   "seed_keywords": [
@@ -380,7 +386,8 @@
   "value_kind": "actual"
  },
  "bd_coverage_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Assurance coverage. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the floor area with measured energy data.",
   "group": "Building",
   "measured_against": "floor area",
   "seed_keywords": [
@@ -391,7 +398,8 @@
   "value_kind": "actual"
  },
  "bd_embodied": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Emissions in use. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions from building materials and construction per area with the full unit.",
   "group": "Building",
   "seed_keywords": [
    "embodied carbon",
@@ -402,7 +410,8 @@
   "value_kind": "actual"
  },
  "bd_energy": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A calculated need of new buildings, stated apart. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Energy the buildings use per area with the full unit.",
   "group": "Building",
   "seed_keywords": [
    "kWh/m2",
@@ -416,7 +425,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "The level itself instead of its change. A change over another period.",
+  "does_not_count": "A change of the whole portfolio with purchases and sales. The level itself instead of its change. A change over another period.",
+  "extraction_instructions": "Printed change of energy use on the same floor area; a fall is negative.",
   "group": "Building",
   "measured_against": "the year before, on the same floor area",
   "seed_keywords": [
@@ -427,7 +437,8 @@
   "value_kind": "change"
  },
  "bd_operational": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "An absolute amount; a target; emissions of the building materials. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of the buildings in use per area with the full unit.",
   "group": "Building",
   "seed_keywords": [
    "kg CO2e/m2",
@@ -438,7 +449,8 @@
   "value_kind": "actual"
  },
  "bd_primary": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The final energy used. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Primary energy need per area with the full unit.",
   "group": "Building",
   "seed_keywords": [
    "primary energy",
@@ -457,7 +469,8 @@
   ]
  },
  "bd_rating_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share that has a certificate at all. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the portfolio with the rating named above or better.",
   "group": "Building",
   "measured_against": "portfolio",
   "seed_keywords": [
@@ -468,7 +481,8 @@
   "value_kind": "actual"
  },
  "bf_capacity": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Production; capacity still planned. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Yearly capacity with its unit.",
   "group": "Biofuel",
   "seed_keywords": [
    "capacity",
@@ -479,7 +493,8 @@
   "value_kind": "actual"
  },
  "bf_certified_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share that is certified as sustainable.",
   "group": "Biofuel",
   "measured_against": "all biofuel",
   "seed_keywords": [
@@ -494,7 +509,8 @@
   "group": "Biofuel"
  },
  "bf_lifecycle": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A cut in percent. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions over the life cycle per unit of energy, with the unit.",
   "group": "Biofuel",
   "seed_keywords": [
    "g CO2e/MJ",
@@ -505,7 +521,8 @@
   "value_kind": "actual"
  },
  "bf_palm_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Waste of palm oil mills, when stated apart. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of palm oil in the raw material. A stated zero is a value.",
   "group": "Biofuel",
   "measured_against": "raw material",
   "seed_keywords": [
@@ -516,7 +533,8 @@
   "value_kind": "actual"
  },
  "bf_production": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Capacity; amount only traded. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount made in the year with its unit.",
   "group": "Biofuel",
   "seed_keywords": [
    "produced",
@@ -639,7 +657,8 @@
   ]
  },
  "cc_volume_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Credits bought, sold or planned, own removals, or allowances of an emission trading system. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Credits retired or cancelled for the company in the year. For the whole company the grand total of all programmes, not a subtotal.",
   "group": "Carbon credits",
   "seed_keywords": [
    "retired",
@@ -805,7 +824,8 @@
   "whose": "company"
  },
  "cm_amount_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The amount of the finished product. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount of this raw material bought or used in the year.",
   "group": "Commodity",
   "seed_keywords": [
    "volume",
@@ -818,7 +838,11 @@
   "group": "Commodity"
  },
  "cm_dcf_cutoff_year": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The year the target is to be reached. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Year after which cleared land no longer counts as deforestation-free.",
   "group": "Commodity",
   "seed_keywords": [
    "cut-off date",
@@ -826,16 +850,18 @@
    "dcf cutoff year"
   ],
   "unit_as_printed": true,
-  "value_kind": "actual"
+  "value_kind": "target"
  },
  "cm_dcf_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A certified share, a traceable share, or the target for a later year. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this raw material that is free of deforestation, or of deforestation and conversion.",
   "group": "Commodity",
   "measured_against": "the volume of this raw material",
   "value_kind": "actual"
  },
  "cm_dcf_verified": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "Assurance of the whole report without a word on this share. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report says that a third party checked the share; false when it says it was not checked.",
   "group": "Commodity",
   "seed_keywords": [
    "verified",
@@ -844,7 +870,8 @@
   ]
  },
  "cm_high_impact": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "Your own knowledge of the raw material. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report itself calls the raw material high impact, high risk or critical for forests or nature.",
   "group": "Commodity"
  },
  "cm_name": {
@@ -865,13 +892,15 @@
   ]
  },
  "cm_sustainable_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The target; the deforestation-free share. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this raw material that is certified or sourced under the company's sustainability programme.",
   "group": "Commodity",
   "measured_against": "the volume of this raw material",
   "value_kind": "actual"
  },
  "co_low_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of low-emission buildings in what was built.",
   "group": "Construction",
   "measured_against": "all buildings built",
   "seed_keywords": [
@@ -882,7 +911,8 @@
   "value_kind": "actual"
  },
  "co_projects": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Projects registered but not certified; a total since the start. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of projects with a sustainability certificate finished in the year.",
   "group": "Construction",
   "seed_keywords": [
    "certified projects",
@@ -893,7 +923,8 @@
   "value_kind": "actual"
  },
  "co_revenue_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of revenue from certified projects.",
   "group": "Construction",
   "measured_against": "total revenue",
   "seed_keywords": [
@@ -980,7 +1011,8 @@
   "group": "Climate risk"
  },
  "cr_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "An amount without a link to climate. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed amount of the effect or of the assets exposed. A printed zero counts.",
   "group": "Climate risk",
   "seed_keywords": [
    "amount",
@@ -990,7 +1022,8 @@
   "value_kind": "actual"
  },
  "cr_amount_high": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A single value. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Upper end of a printed range.",
   "group": "Climate risk",
   "seed_keywords": [
    "between",
@@ -1000,7 +1033,8 @@
   "value_kind": "actual"
  },
  "cr_amount_low": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A single value. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Lower end of a printed range.",
   "group": "Climate risk",
   "seed_keywords": [
    "between",
@@ -1010,7 +1044,8 @@
   "value_kind": "actual"
  },
  "cr_amount_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Capacity; the total of all routes. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount made over this route in the year.",
   "group": "Chemical route",
   "seed_keywords": [
    "tonnes",
@@ -1020,7 +1055,8 @@
   "value_kind": "actual"
  },
  "cr_explained": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "A name in a list. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report describes how the risk acts on the business.",
   "group": "Climate risk",
   "seed_keywords": [
    "leads to",
@@ -1051,7 +1087,8 @@
   "group": "Chemical route"
  },
  "cr_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the chemical made from this raw material or route.",
   "group": "Chemical route",
   "measured_against": "chemical made",
   "seed_keywords": [
@@ -1071,7 +1108,8 @@
   ]
  },
  "cs_stock": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The change in the year. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Whole carbon stock at the end of the year.",
   "group": "Carbon stored",
   "seed_keywords": [
    "carbon stock",
@@ -1085,7 +1123,8 @@
   "group": "Carbon stored"
  },
  "cs_year": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The whole stock. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "CO2 taken up or stored in the year, net of harvest when the report prints it so.",
   "group": "Carbon stored",
   "seed_keywords": [
    "net sequestration",
@@ -1098,7 +1137,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "The value of the latest year. A target.",
+  "does_not_count": "The reporting year. The value of the latest year. A target.",
+  "extraction_instructions": "Year the printed progress is measured against.",
   "group": "Climate target",
   "seed_keywords": [
    "since",
@@ -1112,7 +1152,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "The level itself instead of its change. A change over another period.",
+  "does_not_count": "A change against last year, unless last year is the base year. The level itself instead of its change. A change over another period.",
+  "extraction_instructions": "Change since the base year of this target that the report prints. A cut is positive, a rise negative.",
   "group": "Climate target",
   "measured_against": "the base year of the target",
   "seed_keywords": [
@@ -1123,7 +1164,11 @@
   "value_kind": "change"
  },
  "ct_base_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "Emissions of the whole group when the target covers less. The value of the latest year. A target.",
+  "extraction_instructions": "The level in the base year, with its unit, within the boundary of the target.",
   "group": "Climate target",
   "seed_keywords": [
    "base year",
@@ -1131,13 +1176,14 @@
    "base-year level"
   ],
   "unit_as_printed": true,
-  "value_kind": "actual"
+  "value_kind": "base_year"
  },
  "ct_base_year": {
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "The value of the latest year. A target.",
+  "does_not_count": "The first year of a table. The value of the latest year. A target.",
+  "extraction_instructions": "Year the target is measured against; after a recalculation the restated one.",
   "group": "Climate target",
   "unit_as_printed": true,
   "value_kind": "base_year"
@@ -1151,7 +1197,8 @@
   ]
  },
  "ct_coverage_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share worked out from the scopes. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the emissions of these scopes that the target covers.",
   "group": "Climate target",
   "measured_against": "emissions",
   "seed_keywords": [
@@ -1162,7 +1209,8 @@
   "value_kind": "actual"
  },
  "ct_current_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Emissions outside the boundary of the target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "The latest level the report compares with this target, with its unit, within the boundary of the target.",
   "group": "Climate target",
   "seed_keywords": [
    "progress",
@@ -1173,7 +1221,8 @@
   "value_kind": "actual"
  },
  "ct_current_year": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The year the report was published. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Year the current level or the progress figure is for.",
   "group": "Climate target",
   "seed_keywords": [
    "2025",
@@ -1201,7 +1250,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "Progress achieved so far, a yearly rate, or a percentage you would have to work out. A value already reached. A figure for the current year.",
+  "extraction_instructions": "The cut the target aims for in percent of the base year, as a positive number. Where a range is printed, take the lower end and quote the range.",
   "group": "Climate target",
   "measured_against": "base year",
   "seed_keywords": [
@@ -1229,7 +1279,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "A level worked out from the percentage. A value already reached. A figure for the current year.",
+  "extraction_instructions": "The level to be reached, with its unit, when the report prints it.",
   "group": "Climate target",
   "seed_keywords": [
    "target",
@@ -1243,7 +1294,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "The year of another target; 'medium term' without a year. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Year by which the target is to be reached.",
   "group": "Climate target",
   "seed_keywords": [
    "by 2030",
@@ -1262,7 +1314,8 @@
   ]
  },
  "cu_capacity": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The amount captured so far; the production of the plant. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "CO2 the unit can capture per year with the unit as printed.",
   "group": "Ccus",
   "seed_keywords": [
    "capacity",
@@ -1272,7 +1325,8 @@
   "value_kind": "actual"
  },
  "cu_captured": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The capacity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "CO2 the unit captured in the latest year stated.",
   "group": "Ccus",
   "seed_keywords": [
    "captured",
@@ -1282,7 +1336,8 @@
   "value_kind": "actual"
  },
  "cu_rate_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A cut in the emissions of the whole company. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the CO2 of the plant that is captured, reached or planned.",
   "group": "Ccus",
   "measured_against": "the CO2 of the plant",
   "seed_keywords": [
@@ -1308,12 +1363,17 @@
   "group": "Ccus"
  },
  "cx_net_of_disposals": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Gross spending; a figure you work out. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed capital spending of the year after proceeds from disposals are taken off.",
   "group": "Capital spend",
   "value_kind": "actual"
  },
  "cx_part_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A share of the emissions. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Printed share of this part in the whole plan.",
   "group": "Capex plan",
   "measured_against": "whole plan",
   "seed_keywords": [
@@ -1321,7 +1381,7 @@
    "share of the plan",
    "part pct"
   ],
-  "value_kind": "actual"
+  "value_kind": "target"
  },
  "cx_per": {
   "extraction_instructions": "Whether the amount is for the whole period or per year.",
@@ -1331,7 +1391,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "Spending of the year; a printed range (use low end and high end). A value already reached. A figure for the current year.",
+  "extraction_instructions": "Capital spending planned for a coming period, as printed. State the period in the quote.",
   "group": "Capital spend",
   "value_kind": "target"
  },
@@ -1339,7 +1400,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "A single value. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Upper end of a printed range for a coming period. 'Up to 5 billion' is a high end without a low end.",
   "group": "Capital spend",
   "seed_keywords": [
    "between",
@@ -1352,7 +1414,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "A single value. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Lower end of a printed range for a coming period.",
   "group": "Capital spend",
   "seed_keywords": [
    "between",
@@ -1365,7 +1428,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "Spending already made. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Planned spending on this part over the whole period. When the plan is per year, take the yearly amount and say so in the basis field.",
   "group": "Capex plan",
   "value_kind": "target"
  },
@@ -1374,7 +1438,8 @@
   "group": "Capex plan"
  },
  "cx_total": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The denominator of the EU Taxonomy when it differs; acquisitions; net investing cash flow; spending net of disposals (own field). A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Capital spending of the year, as the financial report totals it.",
   "group": "Capital spend",
   "seed_keywords": [
    "capital expenditure",
@@ -1384,20 +1449,25 @@
   "value_kind": "actual"
  },
  "cx_years": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The year in which the plan ends. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Number of years the amount is for.",
   "group": "Capex plan",
   "seed_keywords": [
    "2026-2030",
    "five-year",
    "length of the plan"
   ],
-  "value_kind": "actual"
+  "value_kind": "target"
  },
  "dc_cooling": {
   "group": "Data centre water"
  },
  "dc_water": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Water withdrawn, when consumption is stated too; water of offices. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water the data centres consumed in the year with its unit.",
   "group": "Data centre water",
   "seed_keywords": [
    "data centre",
@@ -1407,7 +1477,8 @@
   "value_kind": "actual"
  },
  "dc_withdrawn": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Water consumed. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water the data centres withdrew in the year.",
   "group": "Data centre water",
   "seed_keywords": [
    "withdrawal",
@@ -1417,7 +1488,8 @@
   "value_kind": "actual"
  },
  "dc_wue": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The power figure PUE. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water usage effectiveness with its unit.",
   "group": "Data centre water",
   "seed_keywords": [
    "WUE",
@@ -3322,7 +3394,8 @@
   "whose": "company"
  },
  "ec_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Closure provisions mixed with other provisions; movements of a provision. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed amount.",
   "group": "Environmental cost",
   "seed_keywords": [
    "amount",
@@ -3343,7 +3416,8 @@
   ]
  },
  "ec_year": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The year of the damage. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Year the amount belongs to.",
   "group": "Environmental cost",
   "seed_keywords": [
    "2025",
@@ -3365,13 +3439,15 @@
   "group": "Ghg intensity"
  },
  "ei_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target, a base-year value without its year, or a change in percent. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "The printed intensity with its full unit, for example 'kg CO2/t' or 't CO2e/EUR million'.",
   "group": "Ghg intensity",
   "unit_as_printed": true,
   "value_kind": "actual"
  },
  "en_fossil_mwh": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Raw material use of fuels (feedstock). A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Energy from coal, oil, gas and purchased power from fossil sources, as the report totals it.",
   "group": "Energy",
   "seed_keywords": [
    "fossil sources",
@@ -3381,7 +3457,8 @@
   "value_kind": "actual"
  },
  "en_nuclear_mwh": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Nuclear power generated for sale. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Energy from nuclear sources, as the table prints it.",
   "group": "Energy",
   "seed_keywords": [
    "nuclear",
@@ -3391,7 +3468,8 @@
   "value_kind": "actual"
  },
  "en_renewable_mwh": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Renewable electricity alone when other renewable energy is stated too. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Energy from renewable sources, bought and self-generated, as the report totals it.",
   "group": "Energy",
   "seed_keywords": [
    "renewable sources",
@@ -3401,7 +3479,8 @@
   "value_kind": "actual"
  },
  "en_renewable_power_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share in total energy; a target; the mix of power generated for sale. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of renewable electricity in the electricity the object uses, also when it stands in a sentence such as '40 % of the electricity we use comes from renewable sources'.",
   "group": "Energy",
   "measured_against": "electricity the object uses",
   "seed_keywords": [
@@ -3412,7 +3491,8 @@
   "value_kind": "actual"
  },
  "en_renewable_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share of renewable electricity in electricity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of renewable energy in total energy use.",
   "group": "Energy",
   "measured_against": "energy use",
   "seed_keywords": [
@@ -3423,7 +3503,8 @@
   "value_kind": "actual"
  },
  "en_total_mwh": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Energy sold or generated for sale, one energy source alone, or electricity alone. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Energy the object consumed in the year, all sources together.",
   "group": "Energy",
   "seed_keywords": [
    "total energy consumption",
@@ -3433,7 +3514,8 @@
   "value_kind": "actual"
  },
  "en_unspecified_mwh": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A source the report names. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Energy the table shows as grid power without proof or as unknown source.",
   "group": "Energy",
   "seed_keywords": [
    "without proof of origin",
@@ -3443,7 +3525,8 @@
   "value_kind": "actual"
  },
  "eo_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Production. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "All energy sold in the year, over all forms, with its unit.",
   "group": "Energy sold",
   "value_kind": "actual"
  },
@@ -3456,7 +3539,8 @@
   ]
  },
  "eo_net": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Scope 1 and 2 emissions of the company; an intensity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of the energy sold after deductions, with the unit as printed.",
   "group": "Energy sold",
   "seed_keywords": [
    "net emissions",
@@ -3467,7 +3551,8 @@
   "value_kind": "actual"
  },
  "eq_capacity": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Orders received; capacity of the factories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Power (MW) or storage (MWh) delivered in the year with its unit.",
   "group": "Equipment",
   "unit_as_printed": true,
   "value_kind": "actual"
@@ -3477,7 +3562,8 @@
   "group": "Equipment"
  },
  "eq_units": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Orders received. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of units delivered in the year.",
   "group": "Equipment",
   "seed_keywords": [
    "units",
@@ -3488,7 +3574,8 @@
   "value_kind": "actual"
  },
  "es_biogenic_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Biogenic CO2 that is already inside a scope. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Biogenic CO2 the report states apart from its scopes.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "biogenic",
@@ -3501,12 +3588,14 @@
   "group": "Ghg emissions"
  },
  "es_s123_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A total of two scopes. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "The printed total of all three scopes.",
   "group": "Ghg emissions",
   "value_kind": "actual"
  },
  "es_s12_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A sum you would have to add up yourself. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "The printed sum of Scope 1 and 2.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Scope 1 and 2",
@@ -3516,7 +3605,8 @@
   "value_kind": "actual"
  },
  "es_s1_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target or forecast, an intensity, a change against another year, or biogenic CO2 that the report states separately. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Direct greenhouse gas emissions of the object in the year, before any offsets.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Scope 1",
@@ -3526,17 +3616,20 @@
   "value_kind": "actual"
  },
  "es_s2_certificates_mwh": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Carbon credits, or electricity the company produced itself without certificates. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Electricity covered by certificates, guarantees of origin or supply contracts that the market-based Scope 2 figure rests on.",
   "group": "Ghg emissions",
   "value_kind": "actual"
  },
  "es_s2_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The sum of Scope 1 and 2, or a figure whose method you have to guess (then leave the method open). A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Indirect emissions from purchased electricity, heat, steam and cooling in the year. Report the location-based and the market-based figure as two facts. A printed market-based zero is a value.",
   "group": "Ghg emissions",
   "value_kind": "actual"
  },
  "es_s3_c01": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 1 (purchased goods and services) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 1",
@@ -3546,7 +3639,8 @@
   "value_kind": "actual"
  },
  "es_s3_c02": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Capital spending in money. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 2 (capital goods) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 2",
@@ -3556,7 +3650,8 @@
   "value_kind": "actual"
  },
  "es_s3_c03": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Scope 2 emissions. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 3 (fuel- and energy-related activities) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 3",
@@ -3566,7 +3661,8 @@
   "value_kind": "actual"
  },
  "es_s3_c04": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Category 9, transport of sold goods paid for by others. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 4 (upstream transportation and distribution) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 4",
@@ -3576,7 +3672,8 @@
   "value_kind": "actual"
  },
  "es_s3_c05": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 5 (waste generated in operations) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 5",
@@ -3586,7 +3683,8 @@
   "value_kind": "actual"
  },
  "es_s3_c06": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 6 (business travel) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 6",
@@ -3596,7 +3694,8 @@
   "value_kind": "actual"
  },
  "es_s3_c07": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 7 (employee commuting) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 7",
@@ -3606,7 +3705,8 @@
   "value_kind": "actual"
  },
  "es_s3_c08": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 8 (upstream leased assets) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 8",
@@ -3616,7 +3716,8 @@
   "value_kind": "actual"
  },
  "es_s3_c09": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Category 4, transport the company pays for. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 9 (downstream transportation and distribution) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 9",
@@ -3626,7 +3727,8 @@
   "value_kind": "actual"
  },
  "es_s3_c10": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 10 (processing of sold products) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 10",
@@ -3636,7 +3738,8 @@
   "value_kind": "actual"
  },
  "es_s3_c11": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Avoided emissions of customers, or the total of Scope 3. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 11 (use of sold products) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 11",
@@ -3646,7 +3749,8 @@
   "value_kind": "actual"
  },
  "es_s3_c12": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 12 (end-of-life treatment of sold products) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 12",
@@ -3656,7 +3760,8 @@
   "value_kind": "actual"
  },
  "es_s3_c13": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 13 (downstream leased assets) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 13",
@@ -3666,7 +3771,8 @@
   "value_kind": "actual"
  },
  "es_s3_c14": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 14 (franchises) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 14",
@@ -3676,7 +3782,8 @@
   "value_kind": "actual"
  },
  "es_s3_c15": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The total of Scope 3 or a sum of several categories. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions of Scope 3 category 15 (investments) in the year. The category number or its name must stand in the row.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Category 15",
@@ -3686,7 +3793,8 @@
   "value_kind": "actual"
  },
  "es_s3_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "One category alone, a sum of selected categories called 'material' or 'covered by the target', or an intensity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Total indirect emissions of the value chain in the year, as the report totals them.",
   "group": "Ghg emissions",
   "seed_keywords": [
    "Scope 3",
@@ -4203,13 +4311,15 @@
   "whose": "company"
  },
  "fb_certified_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share of controlled wood, when it is stated apart. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of fibre with a forest certificate.",
   "group": "Fibre",
   "measured_against": "all fibre used",
   "value_kind": "actual"
  },
  "fb_recovered_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share of paper customers recycle. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of recovered fibre in all fibre.",
   "group": "Fibre",
   "measured_against": "all fibre used",
   "seed_keywords": [
@@ -4220,7 +4330,8 @@
   "value_kind": "actual"
  },
  "fb_total": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Paper sold. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Wood fibre bought or used in the year with its unit.",
   "group": "Fibre",
   "seed_keywords": [
    "fibre sourced",
@@ -4238,7 +4349,8 @@
   "value_kind": "actual"
  },
  "fc_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A plan for later years; spending on low-carbon plants. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Capital spending of the year on this fuel or plant.",
   "group": "Fossil capex",
   "value_kind": "actual"
  },
@@ -4266,7 +4378,8 @@
   "value_kind": "actual"
  },
  "fc_expansion": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "Your own conclusion. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report says the spending adds capacity; false when it says it only keeps or replaces it.",
   "group": "Fossil capex"
  },
  "fc_fuel": {
@@ -4330,7 +4443,8 @@
   "value_kind": "actual"
  },
  "fc_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share you would have to work out. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this spending in the total.",
   "group": "Fossil capex",
   "measured_against": "total capital spending",
   "seed_keywords": [
@@ -4398,7 +4512,8 @@
   "group": "Fossil exit"
  },
  "fe_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A cut in emissions. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the business or capacity that ends.",
   "group": "Fossil exit",
   "measured_against": "business or capacity",
   "seed_keywords": [
@@ -4409,7 +4524,11 @@
   "value_kind": "actual"
  },
  "fe_year": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The target year for net zero. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Year from which the fuel is no longer used, mined or sold.",
   "group": "Fossil exit",
   "seed_keywords": [
    "by 2030",
@@ -4417,7 +4536,7 @@
    "exit year"
   ],
   "unit_as_printed": true,
-  "value_kind": "actual"
+  "value_kind": "target"
  },
  "fees_fiscal_period": {
   "group": "Company governance facts",
@@ -4429,7 +4548,8 @@
   "whose": "company"
  },
  "fi_amount_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Feed for animals. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount caught, farmed or bought in the year.",
   "group": "Seafood",
   "seed_keywords": [
    "tonnes",
@@ -4471,7 +4591,8 @@
   "whose": "company"
  },
  "fl_design_index": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The carbon intensity in operation (CII, AER, EEOI). A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Average EEDI or EEXI of the ships with its unit.",
   "group": "Fleet",
   "seed_keywords": [
    "EEDI",
@@ -4482,13 +4603,15 @@
   "value_kind": "actual"
  },
  "fl_low_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target; the share of a fuel. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of vehicles or ships with low or no emissions.",
   "group": "Fleet",
   "measured_against": "the whole fleet",
   "value_kind": "actual"
  },
  "fl_low_units": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Vehicles on order. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of vehicles or ships with low or no emissions at the end of the year.",
   "group": "Fleet",
   "seed_keywords": [
    "electric vehicles",
@@ -4499,7 +4622,8 @@
   "value_kind": "actual"
  },
  "fl_units": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Vehicles on order. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of all vehicles or ships in this group at the end of the year.",
   "group": "Fleet",
   "seed_keywords": [
    "fleet size",
@@ -4513,7 +4637,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "The level itself instead of its change. A change over another period.",
+  "does_not_count": "The growth of sales. The level itself instead of its change. A change over another period.",
+  "extraction_instructions": "Growth of the year with its unit.",
   "group": "Forest",
   "measured_against": "the year before",
   "seed_keywords": [
@@ -4525,7 +4650,8 @@
   "value_kind": "change"
  },
  "fo_harvest": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Wood bought from others. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Wood harvested in the year with its unit.",
   "group": "Forest",
   "seed_keywords": [
    "harvest",
@@ -4536,7 +4662,8 @@
   "value_kind": "actual"
  },
  "fo_inventory": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The book value of the forest. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Wood standing at the end of the year with its unit.",
   "group": "Forest",
   "seed_keywords": [
    "growing stock",
@@ -4547,7 +4674,8 @@
   "value_kind": "actual"
  },
  "fp_area": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The whole portfolio. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Floor or land area in the flood area with its unit.",
   "group": "Flood property",
   "seed_keywords": [
    "flood zone",
@@ -4557,7 +4685,7 @@
   "value_kind": "actual"
  },
  "fp_component_cap_pct_of_target": {
-  "does_not_count": "A cap in percent of base salary, or the cap of one measure alone. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A cap in percent of base salary, or the cap of one measure alone. A share of another pay element.",
   "extraction_instructions": "The highest possible payout in percent of the target award. Give the unit as '%' for such a share, and as printed for a share of anything else.",
   "group": "Pay component",
   "measured_against": "the target award",
@@ -4572,7 +4700,7 @@
   "group": "Pay component"
  },
  "fp_component_payout_pct_of_target": {
-  "does_not_count": "The payout of one measure alone, or a possible payout. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The payout of one measure alone, or a possible payout. A share of another pay element.",
   "extraction_instructions": "What was paid or earned for the year in percent of the target award. Give the unit as '%' for such a share, and as printed for a share of anything else.",
   "group": "Pay component",
   "measured_against": "the target award",
@@ -4590,7 +4718,7 @@
   "value_kind": "actual"
  },
  "fp_component_target_pct_of_base": {
-  "does_not_count": "The maximum award, or a share of total pay. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The maximum award, or a share of total pay. A share of another pay element.",
   "extraction_instructions": "The award at target performance in percent of base salary. Give the unit as '%' for such a share, and as printed for a share of anything else.",
   "group": "Pay component",
   "measured_against": "base salary",
@@ -4713,7 +4841,8 @@
   "value_kind": "actual"
  },
  "fp_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share at risk of all climate hazards together. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the portfolio in the flood area.",
   "group": "Flood property",
   "measured_against": "portfolio",
   "seed_keywords": [
@@ -4724,7 +4853,8 @@
   "value_kind": "actual"
  },
  "fp_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "An expected loss. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Value of the properties in the flood area.",
   "group": "Flood property",
   "seed_keywords": [
    "value",
@@ -4734,7 +4864,8 @@
   "value_kind": "actual"
  },
  "fr_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Revenue between segments; volume. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Revenue of the year from this fuel at this stage.",
   "group": "Fossil revenue",
   "seed_keywords": [
    "revenue",
@@ -4751,7 +4882,8 @@
   "group": "Fossil revenue"
  },
  "fr_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share of volume or of generation. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this revenue in the group's revenue.",
   "group": "Fossil revenue",
   "measured_against": "group's revenue",
   "seed_keywords": [
@@ -4801,7 +4933,8 @@
   "whose": "company"
  },
  "gb_ai_discussed": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "AI only in the list of its tasks. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report says the body dealt with AI in the year.",
   "group": "Governance body",
   "seed_keywords": [
    "artificial intelligence",
@@ -4855,7 +4988,8 @@
   ]
  },
  "gb_climate_updates": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "All meetings of the body. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "How often a year the body is informed about climate: quarterly is 4, twice a year is 2.",
   "group": "Governance body",
   "seed_keywords": [
    "quarterly",
@@ -4908,7 +5042,8 @@
   ]
  },
  "gb_nature_updates": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "All meetings of the body. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "How often a year the body dealt with nature topics.",
   "group": "Governance body",
   "seed_keywords": [
    "twice a year",
@@ -4943,7 +5078,8 @@
   ]
  },
  "gb_senior": {
-  "does_not_count": "A statement about another company of the group.",
+  "does_not_count": "A title alone. A statement about another company of the group.",
+  "extraction_instructions": "True when the report says the person belongs to the managing board or executive committee.",
   "group": "Governance body",
   "seed_keywords": [
    "member of the executive committee",
@@ -5185,7 +5321,7 @@
    "max_value": 17.0,
    "min_value": 1.0
   },
-  "does_not_count": "A goal the company names only for its business as a whole. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A goal the company names only for its business as a whole. A number that is not one of the 17 goals.",
   "extraction_instructions": "The number of the goal, 1 to 17. A target such as 7.2 counts as goal 7.",
   "group": "Sdg",
   "seed_keywords": [
@@ -5247,13 +5383,15 @@
   "whose": "company"
  },
  "gn_delivered": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Gas produced; pipeline capacity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Gas delivered in the year with its unit as printed.",
   "group": "Gas network",
   "unit_as_printed": true,
   "value_kind": "actual"
  },
  "gn_low_carbon": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A plan for later years. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Biomethane, hydrogen or other low-carbon gas sold or delivered, with its unit.",
   "group": "Gas network",
   "unit_as_printed": true,
   "value_kind": "actual"
@@ -5747,7 +5885,8 @@
   "whose": "company"
  },
  "hc_guidance": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Production of the past year. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount the company expects or plans for a later year, with its unit. The reporting year of this fact is the year of the report, not the expected year. For a range read the middle only when the report prints it; otherwise the lower end.",
   "group": "Hydrocarbon",
   "unit_as_printed": true,
   "value_kind": "actual"
@@ -5756,7 +5895,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "The change of the past year. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Printed change against the base year; a fall is negative. The reporting year of this fact is the year of the report, not the expected year.",
   "group": "Hydrocarbon",
   "measured_against": "the base year",
   "seed_keywords": [
@@ -5770,7 +5910,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "The year of the report. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Year the expected amount or change is for. The reporting year of this fact is the year of the report, not the expected year.",
   "group": "Hydrocarbon",
   "seed_keywords": [
    "2026",
@@ -5785,7 +5926,8 @@
   "group": "Hydrocarbon"
  },
  "hc_reserves": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Probable or possible reserves, or resources. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Proved reserves at the end of the year with the unit as printed.",
   "group": "Hydrocarbon",
   "seed_keywords": [
    "proved reserves",
@@ -5796,7 +5938,8 @@
   "value_kind": "actual"
  },
  "hc_sales": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Production; revenue. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount sold in the year, or per day, with the unit as printed.",
   "group": "Hydrocarbon",
   "seed_keywords": [
    "sales volumes",
@@ -5821,7 +5964,8 @@
   "whose": "company"
  },
  "hs_amount_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Hazardous waste. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount made, used, bought or sold in the year.",
   "group": "Substance",
   "seed_keywords": [
    "tonnes",
@@ -5837,7 +5981,8 @@
   "group": "Substance"
  },
  "hs_revenue_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share of products or of the portfolio by number. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of revenue from products that contain or are this substance.",
   "group": "Substance",
   "measured_against": "total revenue",
   "seed_keywords": [
@@ -5855,7 +6000,8 @@
   "group": "Substance"
  },
  "ic_count": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Accidents at work; incidents per million hours. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of incidents of this kind in the year. A stated zero is a value.",
   "group": "Incident",
   "seed_keywords": [
    "number of spills",
@@ -5873,7 +6019,8 @@
   "group": "Incident"
  },
  "ic_volume": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The volume recovered. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Volume released with the unit as printed.",
   "group": "Incident",
   "value_kind": "actual"
  },
@@ -5975,7 +6122,8 @@
   ]
  },
  "iv_from": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The year of publication. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Year from which the rule applies.",
   "group": "Investment rule",
   "seed_keywords": [
    "from 2026",
@@ -6004,7 +6152,8 @@
   "whose": "company"
  },
  "kf_alternative_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The biomass share alone; a target; alternative raw materials. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of alternative fuels, such as waste or biomass, in the heat used.",
   "group": "Kiln fuel",
   "measured_against": "the heat used",
   "seed_keywords": [
@@ -6015,7 +6164,8 @@
   "value_kind": "actual"
  },
  "kf_biomass_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share of all alternative fuels. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of biomass in the heat used.",
   "group": "Kiln fuel",
   "measured_against": "the heat used",
   "seed_keywords": [
@@ -6026,7 +6176,8 @@
   "value_kind": "actual"
  },
  "lc_area": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "All disturbed land since the start; land bought but not yet changed. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Natural area converted in the year with the unit as printed. A stated zero is a value.",
   "group": "Land conversion",
   "value_kind": "actual"
  },
@@ -6109,7 +6260,8 @@
   ]
  },
  "lo_misaligned": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A number you count yourself. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed number of associations found out of line, partly or fully.",
   "group": "Climate lobbying",
   "seed_keywords": [
    "misaligned",
@@ -6136,7 +6288,8 @@
   ]
  },
  "lo_reviewed": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The number of all memberships. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed number of associations whose climate position was checked.",
   "group": "Climate lobbying",
   "seed_keywords": [
    "associations reviewed",
@@ -6189,7 +6342,8 @@
   ]
  },
  "lp_revenue_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of revenue from this class.",
   "group": "Low carbon product",
   "measured_against": "product class",
   "seed_keywords": [
@@ -6200,7 +6354,8 @@
   "value_kind": "actual"
  },
  "lu_area": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Floor area of buildings; an area restored for others. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Area at the end of the year with the unit as printed.",
   "group": "Land use",
   "value_kind": "actual"
  },
@@ -6208,7 +6363,8 @@
   "group": "Land use"
  },
  "lu_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share of sites. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this land in the total area.",
   "group": "Land use",
   "measured_against": "the total land area",
   "seed_keywords": [
@@ -6219,7 +6375,8 @@
   "value_kind": "actual"
  },
  "lv_abatement_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The capacity of a plant that is not called a reduction. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed cut in emissions by this measure. Say whether it is per year or over its whole life.",
   "group": "Lever",
   "value_kind": "actual"
  },
@@ -6241,7 +6398,8 @@
   ]
  },
  "lv_target_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share you would have to work out. A share of another pay element.",
+  "extraction_instructions": "Printed share this measure contributes to the target. Where a range is printed, take the lower end and quote the range.",
   "group": "Lever",
   "measured_against": "the target",
   "seed_keywords": [
@@ -6301,7 +6459,8 @@
   ]
  },
  "me_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A cut in percent; fuel use of the company's own fleet. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Fuel use or efficiency averaged over the machines sold, with the full unit.",
   "group": "Machine efficiency",
   "seed_keywords": [
    "fuel efficiency",
@@ -6326,7 +6485,8 @@
   "whose": "company"
  },
  "ml_area": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The target; the total area. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Area under this practice or certificate with the unit as printed.",
   "group": "Managed land",
   "seed_keywords": [
    "hectares",
@@ -6342,7 +6502,8 @@
   "group": "Managed land"
  },
  "ml_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share of certified raw material. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the land under this practice or certificate.",
   "group": "Managed land",
   "measured_against": "land under this practice or certificate",
   "seed_keywords": [
@@ -6357,13 +6518,15 @@
   "group": "Mineral"
  },
  "mn_reserves": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Resources that are not reserves. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Proved and probable reserves at the end of the year, with the unit as printed.",
   "group": "Mineral",
   "unit_as_printed": true,
   "value_kind": "actual"
  },
  "mn_sales": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Production; revenue. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount sold in the year with its unit.",
   "group": "Mineral",
   "seed_keywords": [
    "sales volume",
@@ -6378,11 +6541,13 @@
   "group": "Mineral"
  },
  "mn_transition": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "Your own view. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the company calls the mineral needed for the energy transition.",
   "group": "Mineral"
  },
  "mn_transition_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of such minerals in revenue, profit, spending or volume.",
   "group": "Mineral",
   "measured_against": "the total it is stated against (revenue, profit, spending or volume, as printed)",
   "seed_keywords": [
@@ -6393,7 +6558,8 @@
   "value_kind": "actual"
  },
  "mt_emissions_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "An intensity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Methane released in the year with its unit. When both are printed, take tonnes of methane, not CO2 equivalents.",
   "group": "Methane",
   "seed_keywords": [
    "methane emissions",
@@ -6404,7 +6570,8 @@
   "value_kind": "actual"
  },
  "mt_flared": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Emissions from flaring in CO2; the flaring intensity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Volume of gas flared in the year with its unit as printed.",
   "group": "Methane",
   "seed_keywords": [
    "flared gas",
@@ -6415,7 +6582,8 @@
   "value_kind": "actual"
  },
  "mt_flaring_end_year": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The target year for methane. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Year by which routine flaring ends or has ended.",
   "group": "Methane",
   "seed_keywords": [
    "zero routine flaring",
@@ -6426,7 +6594,8 @@
   "value_kind": "actual"
  },
  "mt_intensity": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target; the methane amount in tonnes. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed methane intensity with its full unit, often a percentage of the gas sold.",
   "group": "Methane",
   "seed_keywords": [
    "methane intensity",
@@ -6437,7 +6606,8 @@
   "value_kind": "actual"
  },
  "mt_level5_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share at Level 4. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of assets or emissions reported at Level 5.",
   "group": "Methane",
   "measured_against": "all assets or emissions reported",
   "seed_keywords": [
@@ -6451,7 +6621,8 @@
   "group": "Methane"
  },
  "mt_ogmp_member": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "Membership in another methane initiative. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report says the company takes part in OGMP 2.0; false when it says it does not.",
   "group": "Methane",
   "seed_keywords": [
    "OGMP 2.0",
@@ -6481,7 +6652,8 @@
   ]
  },
  "mw_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Water used at own sites. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water used for this raw material with the full unit.",
   "group": "Material water",
   "seed_keywords": [
    "litres",
@@ -6945,7 +7117,8 @@
   "whose": "company"
  },
  "ns_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Climate spending without a link to nature; a provision, obligation or movement in the balance sheet; contracts with local or indigenous businesses as such. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed amount.",
   "group": "Nature spend",
   "seed_keywords": [
    "million",
@@ -6982,7 +7155,8 @@
   ]
  },
  "nt_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A climate amount without a link to nature. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed amount of the financial effect.",
   "group": "Nature topic",
   "seed_keywords": [
    "amount",
@@ -7059,7 +7233,8 @@
   ]
  },
  "nu_balance_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The amount applied. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Nutrient put on the land less nutrient taken off; a deficit is negative.",
   "group": "Nutrient",
   "seed_keywords": [
    "surplus",
@@ -7069,7 +7244,8 @@
   "value_kind": "actual"
  },
  "nu_efficiency_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A yield figure. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of the nutrient that the crop takes up.",
   "group": "Nutrient",
   "measured_against": "nutrient",
   "seed_keywords": [
@@ -7080,7 +7256,8 @@
   "value_kind": "actual"
  },
  "nu_fertiliser_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Fertiliser made or sold by the company. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount of fertiliser used in the year.",
   "group": "Nutrient",
   "seed_keywords": [
    "fertiliser",
@@ -7129,7 +7306,8 @@
   "value_kind": "base_year"
  },
  "nx_current_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A figure of another measure. The target level itself.",
+  "extraction_instructions": "Printed latest level, in the same measure as the target.",
   "group": "Nature target",
   "seed_keywords": [
    "progress",
@@ -7172,7 +7350,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "A value you work out. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Value to be reached with its unit. A cut is positive.",
   "group": "Nature target",
   "seed_keywords": [
    "by 2030",
@@ -7186,7 +7365,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "A year of another target. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Year by which it is to be reached.",
   "group": "Nature target",
   "seed_keywords": [
    "by 2030",
@@ -7235,7 +7415,8 @@
   "whose": "company"
  },
  "pa_consequence": {
-  "does_not_count": "A statement about another company of the group.",
+  "does_not_count": "A general risk notice for the whole report. A statement about another company of the group.",
+  "extraction_instructions": "True when the report says what happens to the plan or target if the assumption fails.",
   "group": "Plan assumption",
   "seed_keywords": [
    "may not be achieved",
@@ -7294,7 +7475,8 @@
   ]
  },
  "pb_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target; the share of vegetarian recipes on a website. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of plant-based food.",
   "group": "Plant based",
   "measured_against": "all food sold",
   "seed_keywords": [
@@ -7316,7 +7498,8 @@
   ]
  },
  "pd_volume": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Sales, deliveries, capacity or a plan for a later year. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount produced in the year with its unit as printed, for example million tonnes, units or barrels per day.",
   "group": "Product output",
   "unit_as_printed": true,
   "value_kind": "actual"
@@ -7348,17 +7531,20 @@
   "group": "Power generation"
  },
  "pg_capacity": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Capacity being built or planned. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Capacity at the end of the year with the unit as printed.",
   "group": "Power generation",
   "value_kind": "actual"
  },
  "pg_generation": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Power sold or bought; capacity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Power generated in the year with the unit as printed.",
   "group": "Power generation",
   "value_kind": "actual"
  },
  "pg_intensity": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "An intensity of power sold or per revenue. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions per unit of power generated, with its unit.",
   "group": "Power generation",
   "seed_keywords": [
    "g CO2/kWh",
@@ -7369,7 +7555,8 @@
   "value_kind": "actual"
  },
  "pg_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share of capacity or of revenue. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this source in the power generated.",
   "group": "Power generation",
   "measured_against": "power generated",
   "seed_keywords": [
@@ -7384,7 +7571,8 @@
   "group": "Power generation"
  },
  "pk_amount_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Packaging waste of the company's own sites. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount of this packaging in the year.",
   "group": "Packaging",
   "seed_keywords": [
    "packaging",
@@ -7398,13 +7586,15 @@
   "group": "Packaging"
  },
  "pk_pcr_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share that can be recycled; a target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of recycled material in this packaging; the post-consumer share when both are printed.",
   "group": "Packaging",
   "measured_against": "packaging",
   "value_kind": "actual"
  },
  "pl_amount_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A concentration, an amount per tonne of product, or a legal limit. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount of the substance released in the year with its unit as printed.",
   "group": "Pollutant",
   "value_kind": "actual"
  },
@@ -7456,7 +7646,8 @@
   "whose": "company"
  },
  "pp_achieved_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The payout in percent. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Result reached, with its unit.",
   "group": "Pay plan",
   "seed_keywords": [
    "actual",
@@ -7470,7 +7661,8 @@
   "group": "Pay plan"
  },
  "pp_climate_weight_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The weight of a whole ESG or safety group, a multiplier range, or a share of total pay. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed weight of the climate measure in this plan. Only with a weight of its own.",
   "group": "Pay plan",
   "measured_against": "all measures of the pay plan",
   "seed_keywords": [
@@ -7484,7 +7676,8 @@
   "group": "Pay plan"
  },
  "pp_esg_weight_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The climate weight alone; the weight of one ESG measure when another one, such as safety, has a weight of its own (list those instead); a group that also holds goals outside ESG such as motivation. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed weight of all ESG measures in this plan together.",
   "group": "Pay plan",
   "measured_against": "all measures of the pay plan",
   "value_kind": "actual"
@@ -7493,7 +7686,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "The year of the payout. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Year the goal is for.",
   "group": "Pay plan",
   "seed_keywords": [
    "2025",
@@ -7504,7 +7698,8 @@
   "value_kind": "target"
  },
  "pp_group_measures": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A number when their weights differ or are not stated. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of measures in the group, when the report says they count equally.",
   "group": "Pay plan",
   "seed_keywords": [
    "equally weighted",
@@ -7515,7 +7710,8 @@
   "value_kind": "actual"
  },
  "pp_group_weight_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The weight of climate alone. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed weight in this plan of the group of measures climate is part of.",
   "group": "Pay plan",
   "measured_against": "all measures of the pay plan",
   "value_kind": "actual"
@@ -7559,7 +7755,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "An amount of money, the threshold or the maximum. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Goal for full payout, with its unit.",
   "group": "Pay plan",
   "seed_keywords": [
    "target",
@@ -7595,7 +7792,8 @@
   "whose": "company"
  },
  "ps_amount_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "An amount per area. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount used in the year.",
   "group": "Pesticide",
   "seed_keywords": [
    "active ingredients",
@@ -7613,7 +7811,8 @@
   ]
  },
  "ps_per_area": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A total amount. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount per area with its full unit, for example kg of active ingredient per hectare.",
   "group": "Pesticide",
   "seed_keywords": [
    "per hectare",
@@ -7631,7 +7830,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "Capacity already installed. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Capacity to be reached or added, with its unit.",
   "group": "Power target",
   "seed_keywords": [
    "GW by 2030",
@@ -7641,7 +7841,8 @@
   "value_kind": "target"
  },
  "pt_climate_share_total_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share of variable pay. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of total pay, base salary included, that depends on climate measures.",
   "group": "Pay total",
   "measured_against": "total pay, base salary included",
   "seed_keywords": [
@@ -7652,7 +7853,8 @@
   "value_kind": "actual"
  },
  "pt_climate_share_variable_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share of total pay, or a weight in one plan. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of variable pay that depends on climate measures.",
   "group": "Pay total",
   "measured_against": "variable pay",
   "seed_keywords": [
@@ -7666,7 +7868,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "Power generated so far. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Power to be generated per year, with its unit.",
   "group": "Power target",
   "seed_keywords": [
    "TWh by",
@@ -7685,7 +7888,8 @@
   ]
  },
  "pt_long_term_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A percentage of base salary; the mix at maximum. A share of another pay element.",
+  "extraction_instructions": "Printed share of the long-term award in total pay at target, for example in a chart of the pay mix.",
   "group": "Pay total",
   "measured_against": "target pay",
   "seed_keywords": [
@@ -7699,7 +7903,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "The share reached; a share of capacity. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Share of generation to be reached.",
   "group": "Power target",
   "measured_against": "total generation",
   "seed_keywords": [
@@ -7710,7 +7915,8 @@
   "value_kind": "target"
  },
  "pt_short_term_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A percentage of base salary; the mix at maximum. A share of another pay element.",
+  "extraction_instructions": "Printed share of the annual bonus in total pay at target, for example in a chart of the pay mix.",
   "group": "Pay total",
   "measured_against": "target pay",
   "seed_keywords": [
@@ -7733,7 +7939,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "The maximum or the amount paid. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Long-term award at full target achievement.",
   "group": "Pay total",
   "seed_keywords": [
    "target value",
@@ -7746,7 +7953,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "The maximum or the amount paid. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Annual bonus at full target achievement.",
   "group": "Pay total",
   "seed_keywords": [
    "target bonus",
@@ -7759,7 +7967,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "Pay actually paid. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Pay for the year at full target achievement, all parts together.",
   "group": "Pay total",
   "seed_keywords": [
    "target total remuneration",
@@ -7839,7 +8048,8 @@
   "whose": "company"
  },
  "rm_amount_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Waste. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount of this material used in the year.",
   "group": "Recycled material",
   "seed_keywords": [
    "total weight",
@@ -7858,7 +8068,8 @@
   ]
  },
  "rm_recycled_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The share of the company's own waste that is recycled; a target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this material that comes from recycling.",
   "group": "Recycled material",
   "measured_against": "material",
   "seed_keywords": [
@@ -7869,7 +8080,8 @@
   "value_kind": "actual"
  },
  "rm_recycled_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The company's own waste that is recycled. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount of this material that comes from recycling.",
   "group": "Recycled material",
   "seed_keywords": [
    "recycled",
@@ -7879,7 +8091,8 @@
   "value_kind": "actual"
  },
  "rm_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Its recycled share. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this material in all materials used.",
   "group": "Recycled material",
   "measured_against": "materials",
   "seed_keywords": [
@@ -7898,7 +8111,8 @@
   ]
  },
  "rp_key_risk": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "A side remark under another risk. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when climate stands as a principal or main risk of its own in the annual report.",
   "group": "Climate risk process",
   "seed_keywords": [
    "principal risk",
@@ -7907,7 +8121,8 @@
   ]
  },
  "rv_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Revenue between segments; order intake. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Revenue with third parties of this region or product, or of the group.",
   "group": "Revenue split",
   "seed_keywords": [
    "revenue",
@@ -7947,7 +8162,8 @@
   ]
  },
  "sc_effect": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "A bare mention of the scenario. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report says what the scenario means for the business.",
   "group": "Climate scenario",
   "seed_keywords": [
    "impact",
@@ -7956,7 +8172,8 @@
   ]
  },
  "sc_horizon": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The target year of the company. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Last year the analysis covers.",
   "group": "Climate scenario",
   "seed_keywords": [
    "2030",
@@ -7976,7 +8193,8 @@
   ]
  },
  "sc_sensitivity": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "Several scenarios alone. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report describes how results change with one input.",
   "group": "Climate scenario",
   "seed_keywords": [
    "sensitivity",
@@ -7985,7 +8203,8 @@
   ]
  },
  "sc_temperature": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Your own knowledge of the scenario. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Warming the report states for this scenario, in degrees Celsius.",
   "group": "Climate scenario",
   "seed_keywords": [
    "1.5",
@@ -8080,7 +8299,8 @@
   "group": "Saf"
  },
  "sf_neat": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The blend; a contract volume for later years. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount without the fossil part of the blend, with its unit.",
   "group": "Saf",
   "unit_as_printed": true,
   "value_kind": "actual"
@@ -8089,7 +8309,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "The level itself instead of its change. A change over another period.",
+  "does_not_count": "A cut of the company's total emissions. The level itself instead of its change. A change over another period.",
+  "extraction_instructions": "Printed cut over the life cycle against fossil fuel.",
   "group": "Saf",
   "measured_against": "fossil fuel over the life cycle",
   "seed_keywords": [
@@ -8100,7 +8321,8 @@
   "value_kind": "change"
  },
  "sf_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target; a blending quota by law. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of SAF in the fuel used in the year.",
   "group": "Saf",
   "measured_against": "all fuel used",
   "seed_keywords": [
@@ -8114,7 +8336,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "A quota by law. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Share of SAF the company aims for. The reporting year of this fact is the year of the report, not the target year.",
   "group": "Saf",
   "measured_against": "all fuel used",
   "seed_keywords": [
@@ -8191,7 +8414,8 @@
   ]
  },
  "si_sensitive": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "Your own look at a map. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "True when the report says the site lies in or beside an ecologically sensitive area; false when it says it does not.",
   "group": "Sensitive site",
   "seed_keywords": [
    "protected area",
@@ -8567,11 +8791,14 @@
   "whose": "company"
  },
  "sk_fin_coal_exit_year": {
-  "does_not_count": "A restriction without an exit year. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A restriction without an exit year. A value already reached. A figure for the current year. A figure for one business, site or country only.",
   "extraction_instructions": "Year by which the company states it will end financing of thermal coal. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Sector KPIs: fin",
   "unit_as_printed": true,
-  "value_kind": "actual",
+  "value_kind": "target",
   "whose": "company"
  },
  "sk_fin_coverage_pct": {
@@ -8668,10 +8895,13 @@
   "whose": "company"
  },
  "sk_fin_sector_targets": {
-  "does_not_count": "Sectors with a target for a later year only. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "Sectors with a target for a later year only. A value already reached. A figure for the current year. A figure for one business, site or country only.",
   "extraction_instructions": "Number of sectors with a financed-emission target for 2030. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Sector KPIs: fin",
-  "value_kind": "actual",
+  "value_kind": "target",
   "whose": "company"
  },
  "sk_food_cocoa_t": {
@@ -8700,11 +8930,14 @@
   "whose": "company"
  },
  "sk_food_deforestation_cutoff_year": {
-  "does_not_count": "The target year of the pledge. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The target year of the pledge. A value already reached. A figure for the current year. A figure for one business, site or country only.",
   "extraction_instructions": "Cut-off date year of the company's no-deforestation pledge. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Sector KPIs: food",
   "unit_as_printed": true,
-  "value_kind": "actual",
+  "value_kind": "target",
   "whose": "company"
  },
  "sk_food_flag_emissions": {
@@ -9080,11 +9313,14 @@
   "whose": "company"
  },
  "sk_power_coal_exit_year": {
-  "does_not_count": "A year for a single plant, or an aspiration without a stated year. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A year for a single plant, or an aspiration without a stated year. A value already reached. A figure for the current year. A figure for one business, site or country only.",
   "extraction_instructions": "Year by which the company states it will stop generating electricity from coal, as a firm plan. Report each financial year stated, under that year's period_end. Unless the definition asks for a stated plan, target or order, report only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Sector KPIs: power",
   "unit_as_printed": true,
-  "value_kind": "actual",
+  "value_kind": "target",
   "whose": "company"
  },
  "sk_power_gen_coal": {
@@ -9422,13 +9658,15 @@
   ]
  },
  "sm_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target, a figure per revenue, or a change in percent. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "The printed intensity of the year with its full unit.",
   "group": "Sector intensity",
   "unit_as_printed": true,
   "value_kind": "actual"
  },
  "sn_count": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Sites you count yourself, or sites of suppliers. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed number of sites with the feature.",
   "group": "Site count",
   "seed_keywords": [
    "number of sites",
@@ -9448,7 +9686,8 @@
   ]
  },
  "sn_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share of area. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of sites with the feature.",
   "group": "Site count",
   "measured_against": "all sites",
   "seed_keywords": [
@@ -9459,7 +9698,8 @@
   "value_kind": "actual"
  },
  "sn_total": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Another total from elsewhere in the report. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed number of all sites the share or the count refers to.",
   "group": "Site count",
   "seed_keywords": [
    "total sites",
@@ -9492,7 +9732,8 @@
   ]
  },
  "st_capacity_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Production. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Yearly capacity of this route.",
   "group": "Steel route",
   "seed_keywords": [
    "capacity",
@@ -9502,7 +9743,8 @@
   "value_kind": "actual"
  },
  "st_intensity": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Emissions per tonne over this route, with the full unit.",
   "group": "Steel route",
   "seed_keywords": [
    "per tonne of crude steel",
@@ -9513,7 +9755,8 @@
   "value_kind": "actual"
  },
  "st_production_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Steel shipped; capacity. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Crude steel made over this route in the year.",
   "group": "Steel route",
   "seed_keywords": [
    "crude steel",
@@ -9527,7 +9770,8 @@
   "group": "Steel route"
  },
  "st_scrap_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target; the recycled content of the product. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of scrap in the metal input.",
   "group": "Steel route",
   "measured_against": "metal input",
   "seed_keywords": [
@@ -9538,7 +9782,8 @@
   "value_kind": "actual"
  },
  "st_scrap_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Scrap sold. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Scrap used over this route in the year.",
   "group": "Steel route",
   "seed_keywords": [
    "scrap",
@@ -9663,20 +9908,24 @@
   "whose": "company"
  },
  "ta_phaseout_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A value already reached. A figure for the current year. A figure for one business, site or country only.",
   "group": "Plan actions: phaseout",
   "measured_against": "the whole activity (capacity, production or revenue, as printed)",
-  "value_kind": "actual",
+  "value_kind": "target",
   "whose": "company"
  },
  "ta_phaseout_year": {
   "check_config": {
-   "non_negative": true
+   "non_negative": true,
+   "prior_change_max": null
   },
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "does_not_count": "A value already reached. A figure for the current year. A figure for one business, site or country only.",
   "group": "Plan actions: phaseout",
   "unit_as_printed": true,
-  "value_kind": "actual",
+  "value_kind": "target",
   "whose": "company"
  },
  "ta_target_base_emissions": {
@@ -9719,7 +9968,7 @@
   "check_config": {
    "non_negative": true
   },
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "does_not_count": "A year in which the target is to be reached.",
   "group": "Plan actions: target",
   "unit_as_printed": true,
   "value_kind": "actual",
@@ -9737,7 +9986,8 @@
   "whose": "company"
  },
  "ta_value": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Capacity offered, unless the measure is named so; a load factor. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed value of the year with its full unit.",
   "group": "Transport activity",
   "seed_keywords": [
    "passenger kilometres",
@@ -9758,7 +10008,8 @@
   "whose": "company"
  },
  "tb_collected_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Waste of the company's own sites. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Weight of products taken back in the year.",
   "group": "Take back",
   "seed_keywords": [
    "collected",
@@ -9768,7 +10019,8 @@
   "value_kind": "actual"
  },
  "tb_covered_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of products or markets with take-back.",
   "group": "Take back",
   "measured_against": "all products or markets",
   "seed_keywords": [
@@ -9788,7 +10040,8 @@
   ]
  },
  "tb_units": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Devices sold. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of products taken back in the year.",
   "group": "Take back",
   "seed_keywords": [
    "devices",
@@ -9988,7 +10241,8 @@
   "group": "Transport fuel"
  },
  "tf_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target; a blending limit. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this fuel in all fuel used.",
   "group": "Transport fuel",
   "measured_against": "all fuel used",
   "seed_keywords": [
@@ -9999,7 +10253,8 @@
   "value_kind": "actual"
  },
  "tf_volume": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Fuel sold to customers; fuel cost; fuel per tonne kilometre. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount used in the year with its unit as printed.",
   "group": "Transport fuel",
   "unit_as_printed": true,
   "value_kind": "actual"
@@ -10037,7 +10292,8 @@
   ]
  },
  "tl_volume": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The volume added in the year; the permitted volume. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Volume stored at the end of the year with its unit.",
   "group": "Tailings",
   "value_kind": "actual"
  },
@@ -10111,7 +10367,7 @@
   "whose": "company"
  },
  "tn_near_current_emissions": {
-  "does_not_count": "Emissions outside the target's scopes, or any value for an intensity target. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "does_not_count": "Emissions outside the target's scopes, or any value for an intensity target. The emissions of another year or of another boundary.",
   "extraction_instructions": "Emissions of the row's year in the near-term target's own scope boundary, the figure the company compares with the base year. Filled only for an absolute target. The near-term target is the company's group-wide emission target with the target year nearest to 2030 and not after 2035; an absolute target goes before an intensity target. A net-zero pledge is never a reduction target. Every figure of this target comes from that one target. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Transition numbers: near",
   "value_kind": "actual",
@@ -10147,11 +10403,14 @@
   "whose": "company"
  },
  "tn_netzero_year": {
-  "does_not_count": "An aspiration without a year, or the year of a near-term reduction target. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "An aspiration without a year, or the year of a near-term reduction target. A value already reached. A figure for the current year. A figure for one business, site or country only.",
   "extraction_instructions": "Year by which the company states it will reach net zero emissions, as a firm commitment. Report what the report states, under the period_end of the financial year the report covers. Use the group level as consolidated in the report: a target of a part of the group is not a target of the group.",
   "group": "Transition numbers: netzero",
   "unit_as_printed": true,
-  "value_kind": "actual",
+  "value_kind": "target",
   "whose": "company"
  },
  "tn_offsets_used": {
@@ -10162,7 +10421,7 @@
   "whose": "company"
  },
  "tn_pay_climate_weight_pct": {
-  "does_not_count": "A weight for ESG targets that names no climate target. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "does_not_count": "A weight for ESG targets that names no climate target. A weight of a measure that is not about climate.",
   "extraction_instructions": "Share of variable executive pay that depends on climate goals, in percent. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Transition numbers: pay",
   "measured_against": "variable executive pay",
@@ -10622,7 +10881,11 @@
   "whose": "company"
  },
  "tp_year": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The reporting year when no year is given. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Year of publication or of the latest version.",
   "group": "Transition plan",
   "seed_keywords": [
    "published",
@@ -10630,7 +10893,7 @@
    "year of the plan"
   ],
   "unit_as_printed": true,
-  "value_kind": "actual"
+  "value_kind": "target"
  },
  "tr_audience": {
   "extraction_instructions": "Group it is for.",
@@ -10642,7 +10905,8 @@
   ]
  },
  "tr_people": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "People invited, or hours. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed number of people trained.",
   "group": "Ai training",
   "seed_keywords": [
    "trained",
@@ -10713,7 +10977,8 @@
   "whose": "company"
  },
  "ts_amount": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "EU Taxonomy-aligned capex, unless the report itself calls it its climate investment; subsidies received. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed amount.",
   "group": "Transition spend",
   "seed_keywords": [
    "invest",
@@ -10723,7 +10988,8 @@
   "value_kind": "actual"
  },
  "ts_amount_high": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A single value. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Upper end of a printed range.",
   "group": "Transition spend",
   "seed_keywords": [
    "up to",
@@ -10733,7 +10999,8 @@
   "value_kind": "actual"
  },
  "ts_amount_low": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A single value. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Lower end of a printed range.",
   "group": "Transition spend",
   "seed_keywords": [
    "between",
@@ -10829,7 +11096,8 @@
   "whose": "company"
  },
  "tx_aligned": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The eligible amount. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Amount that is aligned, total A.1.",
   "group": "Eu taxonomy",
   "seed_keywords": [
    "A.1",
@@ -10839,7 +11107,8 @@
   "value_kind": "actual"
  },
  "tx_aligned_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The eligible share. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Share that is environmentally sustainable (aligned), total A.1.",
   "group": "Eu taxonomy",
   "measured_against": "the total of the table line (turnover, capex or opex)",
   "seed_keywords": [
@@ -10850,7 +11119,8 @@
   "value_kind": "actual"
  },
  "tx_eligible_only_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The sum of A.1 and A.2. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Share that is eligible but not aligned, total A.2.",
   "group": "Eu taxonomy",
   "measured_against": "the total of the table line (turnover, capex or opex)",
   "seed_keywords": [
@@ -10861,7 +11131,8 @@
   "value_kind": "actual"
  },
  "tx_eligible_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The line A.2 alone. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Share of all eligible activities, A.1 plus A.2.",
   "group": "Eu taxonomy",
   "measured_against": "eligible activities",
   "seed_keywords": [
@@ -10888,7 +11159,8 @@
   "value_kind": "actual"
  },
  "tx_total": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Capital spending from the cash flow statement. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Total of the key figure, A plus B.",
   "group": "Eu taxonomy",
   "seed_keywords": [
    "total A + B",
@@ -10928,7 +11200,8 @@
   "whose": "company"
  },
  "vs_combustion_end_year": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The date set by law; the last new engine design. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Year from which the company sells no new combustion vehicles.",
   "group": "Vehicle sales",
   "seed_keywords": [
    "phase-out",
@@ -10939,7 +11212,8 @@
   "value_kind": "actual"
  },
  "vs_fleet_emission": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The legal limit; emissions of plants. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Average CO2 per kilometre or mile of new vehicles, with its unit.",
   "group": "Vehicle sales",
   "seed_keywords": [
    "g/km",
@@ -10957,7 +11231,8 @@
   "group": "Vehicle sales"
  },
  "vs_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of this drive in the sales of the year.",
   "group": "Vehicle sales",
   "measured_against": "all sales of the year",
   "seed_keywords": [
@@ -10971,7 +11246,8 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A value already reached. A figure for the current year.",
+  "does_not_count": "The share reached. A value already reached. A figure for the current year.",
+  "extraction_instructions": "Share of this drive the company aims for. The reporting year of this fact is the year of the report, not the target year.",
   "group": "Vehicle sales",
   "measured_against": "all sales",
   "seed_keywords": [
@@ -11000,7 +11276,8 @@
   "group": "Vehicle sales"
  },
  "vs_units": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Vehicles produced or on order. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of vehicles of this drive sold in the year.",
   "group": "Vehicle sales",
   "seed_keywords": [
    "unit sales",
@@ -11011,7 +11288,8 @@
   "value_kind": "actual"
  },
  "wa_consumption_m3": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Withdrawal that the report calls 'use'. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water withdrawn and not returned in the year.",
   "group": "Water",
   "seed_keywords": [
    "consumption",
@@ -11021,7 +11299,8 @@
   "value_kind": "actual"
  },
  "wa_consumption_stress_m3": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Withdrawal in these areas. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water consumed in areas of high water stress or water risk.",
   "group": "Water",
   "seed_keywords": [
    "water stress",
@@ -11031,7 +11310,8 @@
   "value_kind": "actual"
  },
  "wa_discharge_m3": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Water treated for others. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water returned in the year.",
   "group": "Water",
   "seed_keywords": [
    "discharge",
@@ -11041,7 +11321,8 @@
   "value_kind": "actual"
  },
  "wa_stress_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A share of consumption or of sites. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of water withdrawal that comes from areas of water stress.",
   "group": "Water",
   "measured_against": "water withdrawal",
   "seed_keywords": [
@@ -11052,7 +11333,8 @@
   "value_kind": "actual"
  },
  "wa_withdrawal_m3": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Water used, reused or saved. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water taken in the year from all sources. When cooling water passed through is printed apart, take the total and name what it includes in the quote.",
   "group": "Water",
   "seed_keywords": [
    "withdrawal",
@@ -11062,7 +11344,8 @@
   "value_kind": "actual"
  },
  "wa_withdrawal_stress_m3": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Consumption in these areas. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water withdrawn in areas of high water stress or water risk, as the company defines them.",
   "group": "Water",
   "seed_keywords": [
    "water stress",
@@ -11090,19 +11373,22 @@
   "group": "Wildlife harm"
  },
  "wh_count": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "An estimate for the whole industry. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number in the year. A stated zero is a value.",
   "group": "Wildlife harm",
   "unit": "count",
   "value_kind": "actual"
  },
  "wn_delivered": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Water taken from nature. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water delivered to customers with its unit, per year or per day as printed. Keep 'per day' in the unit.",
   "group": "Water network",
   "unit_as_printed": true,
   "value_kind": "actual"
  },
  "wn_loss_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of water lost.",
   "group": "Water network",
   "measured_against": "the water withdrawn",
   "seed_keywords": [
@@ -11113,7 +11399,8 @@
   "value_kind": "actual"
  },
  "wn_losses": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Water not billed for other reasons, when stated apart. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Real losses with the unit as printed. Keep 'per day' in the unit.",
   "group": "Water network",
   "seed_keywords": [
    "leakage",
@@ -11124,7 +11411,8 @@
   "value_kind": "actual"
  },
  "wn_overflow_count": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Burst water pipes. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Number of sewer overflows in the year.",
   "group": "Water network",
   "seed_keywords": [
    "overflows",
@@ -11135,7 +11423,8 @@
   "value_kind": "actual"
  },
  "wn_overflow_volume": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The volume stored. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Volume that overflowed with its unit.",
   "group": "Water network",
   "seed_keywords": [
    "overflow volume",
@@ -11146,7 +11435,8 @@
   "value_kind": "actual"
  },
  "wn_wastewater": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Capacity of the plants. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Sewage treated with its unit, per day or per year as printed. Keep 'per day' in the unit.",
   "group": "Water network",
   "seed_keywords": [
    "wastewater treated",
@@ -11157,7 +11447,8 @@
   "value_kind": "actual"
  },
  "wo_collected_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The company's own waste. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Waste collected in the year.",
   "group": "Waste operation",
   "seed_keywords": [
    "collected",
@@ -11167,7 +11458,8 @@
   "value_kind": "actual"
  },
  "wo_managed_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Waste only collected. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Waste treated, disposed of or recovered in the year.",
   "group": "Waste operation",
   "seed_keywords": [
    "managed",
@@ -11177,7 +11469,8 @@
   "value_kind": "actual"
  },
  "wo_recycled_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target; the share of the company's own waste. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share that is recycled.",
   "group": "Waste operation",
   "measured_against": "customers' waste",
   "seed_keywords": [
@@ -11188,7 +11481,8 @@
   "value_kind": "actual"
  },
  "wo_recycled_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A target. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Waste recycled in the year.",
   "group": "Waste operation",
   "seed_keywords": [
    "recycled tons",
@@ -11214,13 +11508,15 @@
   "whose": "company"
  },
  "ws_diverted_share_pct": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A recycling rate printed beside a diversion rate; a target; recycled content of products; the rate of customers' waste. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Printed share of waste not sent to landfill (diversion rate). Take a recycling rate only when no diversion rate is printed for the same object.",
   "group": "Waste",
   "measured_against": "all waste",
   "value_kind": "actual"
  },
  "ws_hazardous_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Radioactive waste printed apart. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Hazardous waste generated in the year. An upper limit such as '<100' is no exact value: leave it out.",
   "group": "Waste",
   "seed_keywords": [
    "hazardous",
@@ -11260,7 +11556,8 @@
   ]
  },
  "ws_total_t": {
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "Waste collected from customers, or waste avoided. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Waste generated in the year. When mineral waste or excavated soil is printed apart, take the total as printed and quote what it includes.",
   "group": "Waste",
   "seed_keywords": [
    "total waste",
