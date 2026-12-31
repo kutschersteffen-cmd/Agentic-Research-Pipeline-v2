@@ -568,3 +568,26 @@ def test_the_small_models_score_the_selected_passages_of_a_whole_report_too(stan
     [match] = run_store.read_results(run_id)[0]["company_matches"]
     assert scored == [standins[0].evidence_max_chunks]
     assert (match["evidence_status"], match["evidence"]) == ("screened_out", [])
+
+
+def test_a_report_without_a_publication_day_takes_the_end_of_the_period_or_the_year_from_its_title(six):
+    choose(six)
+    with transaction() as s:
+        s.query(m.Document).filter(m.Document.universe_id == "F").delete()
+    add_report("F", "Dow Inc 10-K (period 2025-12-31)", None, "10-K")
+    add_report("F", "Dow Inc 10-K (period 2023-12-31)", None, "10-K")
+    add_report("F", "Dow Inc 10-K FY2024", None, "10-K")
+    add_report("F", "Dow Inc 10-K", None, "10-K")
+    found = coverage(six)["F"]
+    assert (found["reports"], found["newest_report"], found["oldest_report"]) == (
+        4, {"day": "2025-12-31", "kind": "10-K"}, {"day": "2023-12-31", "kind": "10-K"})
+    with transaction() as s:
+        s.query(m.Document).filter(m.Document.universe_id == "F").delete()
+    add_report("F", "Oracle Corp. 10-K FY2025", None, "10-K")
+    add_report("F", "Oracle Corp. 10-K FY2023", None, "10-K")
+    found = coverage(six)["F"]
+    assert (found["newest_report"], found["oldest_report"]) == ({"day": None, "kind": "10-K", "year": 2025}, {"day": None, "kind": "10-K", "year": 2023})
+    with transaction() as s:
+        s.query(m.Document).filter(m.Document.universe_id == "F").delete()
+    add_report("F", "Oracle Corp. 10-K", None, "10-K")
+    assert coverage(six)["F"]["newest_report"] == {"day": None, "kind": "10-K"}

@@ -35,6 +35,8 @@ const SHOWS = [
 type Show = (typeof SHOWS)[number][0];
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+/** The day of a report: when it was published, else the end of its period, else the fiscal year its title names. */
+const reportDay = (r: { day: string | null; year?: number | null }) => (r.day || !r.year ? dayText(r.day) : `FY ${r.year}`);
 const dayText = (iso: string | null | undefined) => (iso ? DAY.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`)) : "No date");
 
 /** The companies of the index, with the names the list knows, and the ones a filter left out with the filter. */
@@ -104,8 +106,8 @@ function ChooseCompanies({ theme }: { theme: ThemeState }) {
                     return (
                       <tr key={c.company_id} aria-selected={picked?.company_id === c.company_id}>
                         <td>{entry.name}</td>
-                        <td data-label="Newest report">{c.newest_report ? <>{dayText(c.newest_report.day)}<small> {c.newest_report.kind}</small></> : none}</td>
-                        <td data-label="Oldest report">{c.reports > 1 && c.oldest_report ? <>{dayText(c.oldest_report.day)}<small> {c.oldest_report.kind}</small></> : c.reports === 1 ? <span className="muted">Only this one</span> : none}</td>
+                        <td data-label="Newest report">{c.newest_report ? <>{reportDay(c.newest_report)}<small> {c.newest_report.kind}</small></> : none}</td>
+                        <td data-label="Oldest report">{c.reports > 1 && c.oldest_report ? <>{reportDay(c.oldest_report)}<small> {c.oldest_report.kind}</small></> : c.reports === 1 ? <span className="muted">Only this one</span> : none}</td>
                         <td data-label="In the ledger">{c.values > 0 ? count(c.values, "value", "values") : none}</td>
                         <td data-label="Newest value">{c.newest_value ? dayText(c.newest_value) : none}</td>
                         <td data-label="Oldest value">{c.oldest_value ? dayText(c.oldest_value) : none}</td>

@@ -61,6 +61,7 @@ export function RatingCells({ of, reading = false, links = false }: { of: Compan
 
 /** What a person did with the rating, or still has to do. */
 export function ReviewTag({ of }: { of: CompanyRating }) {
+  if (of.kept) return <>Kept from the last list</>; // a quarterly review keeps it as the last list had it
   if (of.correction) return <Pill tone="warn">Corrected</Pill>;
   if (of.decision === "open") return <>Awaiting review</>; // plain: amber stands once, in the note above the list
   return of.decision === "belongs" ? <>Decided: belongs</> : of.decision === "left_out" ? <>Left out</> : null;

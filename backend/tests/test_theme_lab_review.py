@@ -143,7 +143,9 @@ def test_a_kept_row_corrected_to_the_level_of_the_draft_is_an_accepted_change(re
 
 def test_the_approved_review_is_the_list_and_the_next_run_needs_the_next_review(review):  # AC-11, AC-12, AC-13, AC-63
     decide(review, {"A": "keep", "B": "accept", "D": "accept", "E": "accept"})
+    assert [r["companies"] for r in review.call("GET", f"{at(review.state)}/reviews")] == [None]  # the list of the Delivery tab: not known before the submit
     approve_list(review)
+    assert [r["companies"] for r in review.call("GET", f"{at(review.state)}/reviews")] == [5]
     done = review.call("GET", f"{at(review.state)}/reviews/{review.review['review_id']}")
     assert (done["state"], done["summary"]["before"], done["summary"]["after"]) == ("approved", 4, 5)
     export = review.call("POST", f"{at(review.state)}/export", {"audience": "internal"})

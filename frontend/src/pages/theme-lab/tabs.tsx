@@ -6,6 +6,9 @@ import { ResultTab } from "./ResultTab";
 import { ReviewTab } from "./ReviewTab";
 import { RunTab } from "./RunTab";
 import { SearchTab } from "./SearchTab";
+import { ChangesTab } from "./ChangesTab";
+import { DeliveryTab } from "./DeliveryTab";
+import { useChangesBadge } from "./reviewApi";
 
 /** What a tab of Search & Results gets. */
 export type TabProps = { theme: ThemeState; onSendUniverse: SendUniverse };
@@ -20,14 +23,16 @@ export interface TabDef {
   Content: ComponentType<TabProps> | null;
 }
 
-/** The tabs of Search & Results, in order. Review, Changes and Delivery come with their slices of spec theme-lab-three-pages. */
+const hasFinishedRun = (t: ThemeState) => t.run_status === "completed" || t.run_status === "partially_completed" || t.ratings.state !== "draft";
+
+/** The tabs of Search & Results, in order. */
 export const TABS: TabDef[] = [
   { id: "search", label: "Search", shown: true, Content: SearchTab },
   { id: "run", label: "Run", shown: true, Content: RunTab },
-  { id: "review", label: "Review", shown: true, useBadge: (theme) => theme.ratings.points_open + theme.ratings.clear_open, Content: ReviewTab },
+  { id: "review", label: "Review", shown: true, useBadge: (theme) => theme.ratings.points_open, Content: ReviewTab },
   { id: "result", label: "Result", shown: true, Content: ResultTab },
-  { id: "changes", label: "Changes", shown: false, Content: null },
-  { id: "delivery", label: "Delivery", shown: false, Content: null },
+  { id: "changes", label: "Changes", shown: true, useBadge: useChangesBadge, Content: ChangesTab },
+  { id: "delivery", label: "Delivery", shown: hasFinishedRun, Content: DeliveryTab },
 ];
 
 export const isShown = (tab: TabDef, theme: ThemeState): boolean => (typeof tab.shown === "function" ? tab.shown(theme) : tab.shown) && tab.Content !== null;
