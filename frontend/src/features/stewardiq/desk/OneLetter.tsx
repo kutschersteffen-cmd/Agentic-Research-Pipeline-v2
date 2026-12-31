@@ -30,7 +30,7 @@ function Editor({ page, draft, at, onSaved, onCancel }: EditorProps) {
     ? drafts.edit(draft.draft_id, { version: draft.version, recipient: form.recipient, subject: form.subject, text: form.text })
     : drafts.create({ ...form, type: form.type as "letter" | "email", company_id: page.company_id, issue_id: page.engagement_id }));
   return (
-    <DeskForm title={`Letter to ${page.company}`} save="Save" onSave={() => save.mutate(send, { onSuccess: onSaved })} onCancel={onCancel} pending={save.isPending} error={save.error}>
+    <DeskForm list={engagementPath(page.engagement_id)} title={`Letter to ${page.company}`} save="Save" onSave={() => save.mutate(send, { onSuccess: onSaved })} onCancel={onCancel} pending={save.isPending} error={save.error}>
       {!draft && <Field label="Kind"><select {...bind("type")}><option value="letter">Letter</option><option value="email">E-mail</option></select></Field>}
       <Field label="Recipient"><input placeholder="Chair of the board" {...bind("recipient")} /></Field>
       <Field label="Subject"><input required {...bind("subject")} /></Field>

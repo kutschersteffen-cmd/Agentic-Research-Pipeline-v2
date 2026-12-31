@@ -20,7 +20,7 @@ export function ExpectationForm({ expectation: e }: { expectation?: Expectation 
   return (
     <>
       <p className="dk-back"><a href={e ? guidelinePath(e.id) : GUIDELINES}>Guidelines</a></p>
-      <DeskForm title={e ? "Edit expectation" : "Add expectation"} save="Save" pending={save.isPending} error={save.error} onCancel={back}
+      <DeskForm list={GUIDELINES} title={e ? "Edit expectation" : "Add expectation"} save="Save" pending={save.isPending} error={save.error} onCancel={back}
         onSave={() => save.mutate(() => (e ? standards.edit(e.id, editBody(e, body)) : standards.add(body)), { onSuccess: back })}>
         <Field label="Theme"><select {...bind("theme")}><option value="">No theme</option>{THEME_IDS.map((id) => <option key={id} value={id}>{names[id]}</option>)}</select></Field>
         <Field label="What we expect" note={e?.checked_with ? "With a new text, results people recorded no longer count." : undefined}><textarea rows={2} required placeholder="One sentence" {...bind("text")} /></Field>
