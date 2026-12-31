@@ -80,7 +80,8 @@ function Values({ theme, view }: { theme: ThemeState; view: ThemeValues }) {
                   <th scope="row">{name}</th>
                   {fields.map((f) => {
                     const r = byPair.get(`${id}|${f.field_id}`);
-                    return <td key={f.field_id} data-label={f.name}><Cell row={r} picked={picked === `${id}|${f.field_id}`} onPick={() => pick(`${id}|${f.field_id}`)} /></td>;
+                    const key = `${id}|${f.field_id}`;
+                    return <td key={f.field_id} data-label={f.name} onClick={(e) => { if (r && e.target === e.currentTarget) pick(key); }}><Cell row={r} picked={picked === key} onPick={() => pick(key)} /></td>;
                   })}
                 </tr>
               ))}
