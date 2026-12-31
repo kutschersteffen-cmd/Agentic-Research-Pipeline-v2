@@ -508,6 +508,8 @@ export interface ReviewDecision {
 
 export type ReviewItemKind = "value" | "sector_code" | "identity" | "quarantined_document" | "restatement_candidate" | "security" | "barrier_cell" | "discovered_document" | "no_documents" | "conflict" | "other";
 export type ItemState = "pending" | "first_done" | "second_done" | "disagreed" | "final";
+/** The answer to a review decision; `decided_at` is what Undo names. */
+export type ItemDecisionResult = Omit<Served<S["ItemDecisionOut"]>, "state"> & { state: ItemState };
 
 export interface ReviewItem {
   item_key: string;

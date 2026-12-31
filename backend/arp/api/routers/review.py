@@ -15,7 +15,7 @@ from arp.review.context import build_context, item_source, read_snapshot
 from arp.review.decide import DecisionError, decide
 from arp.review.items import list_open_items, open_item_summary
 from arp.review.quality import reviewer_stats
-from arp.schemas.review import ItemDecisionRequest
+from arp.schemas.review import ItemDecisionOut, ItemDecisionRequest
 from arp.storage.document_store import DocumentContentStore
 
 router = APIRouter(prefix="/api/review", tags=["review"])
@@ -67,7 +67,7 @@ def get_item_source(
     return source
 
 
-@router.post("/runs/{run_id}/items/{item_key}/decision")
+@router.post("/runs/{run_id}/items/{item_key}/decision", response_model=ItemDecisionOut)
 def post_item_decision(
     run_id: str, item_key: str, req: ItemDecisionRequest, run_store: RunStore = Depends(get_run_store),
     principal: Principal = Depends(current_user), settings: Settings = Depends(settings_dep),
