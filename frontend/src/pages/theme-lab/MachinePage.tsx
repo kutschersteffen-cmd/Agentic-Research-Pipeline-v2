@@ -11,6 +11,8 @@ import { GraphDrawing } from "../theme-builder/GraphDrawing";
 import { GraphStep, GraphWithPanel } from "../theme-builder/GraphStep";
 import { Failure, ListWindow, Note, ReasonPanel, Section, StatusPill, StepPage, usePick, useRights } from "../theme-builder/parts";
 import { aboutOf, act, approve, decideBox, refOf, sendBack, useThemeAction, useThemes, type PlainAction, type ThemeState } from "../theme-builder/themeApi";
+import { ProfileWindow } from "./profile-window/ProfileWindow";
+import { profileLine, useThemeProfile } from "./profile-window/profileApi";
 import { SchemaWindow } from "./SchemaWindow";
 
 const TITLE = "Theme Machine";
@@ -40,7 +42,7 @@ function Machine({ theme }: { theme: ThemeState }) {
   const { canEdit, mayApprove, approvesOwn, submitted } = useRights();
   const { picked, pick, close } = usePick<Panel>();
   const [editing, setEditing] = useState(false);
-  const [schema, setSchema] = useState(false);
+  const [window, setWindow] = useState<"schema" | "profile" | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const step = useThemeAction((action: PlainAction) => act(ref, action));
   const submission = theme.submission ?? "";
@@ -67,7 +69,7 @@ function Machine({ theme }: { theme: ThemeState }) {
   if (editing) return <DescribeTheme key={theme.build.started_at ?? "draft"} theme={theme} signal={null} onClose={() => setEditing(false)} />;
   return (
     <StepPage title={TITLE} theme={theme} question={approved ? undefined : QUESTION} intro={introOf(theme, mine, approvesOwn)} actions={<>
-      <button type="button" className={schemaWaits || draftAbove ? undefined : "secondary"} onClick={() => setSchema(true)}>{!approved ? "Schema" : schemaWaits || draftAbove ? "Draft Schema" : "Edit Schema"}</button>
+      <button type="button" className={schemaWaits || draftAbove ? undefined : "secondary"} onClick={() => setWindow("schema")}>{!approved ? "Schema" : schemaWaits || draftAbove ? "Draft Schema" : "Edit Schema"}</button>
       {editable && <button type="button" disabled={theme.boxes_open > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("submit")}>Submit theme</button>}
       {reviewing && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("take-back")}>Take back</button>}
       {reviewing && mayApprove(theme.submitted_by) && <>
@@ -98,8 +100,10 @@ function Machine({ theme }: { theme: ThemeState }) {
           ? <GraphWithPanel of={ref} />
           : <GraphDrawing of={ref} nodes={nodes} edges={edges} picked={box?.node_id} onPick={(n) => pick({ kind: "box", id: n.node_id })} />}
       </Section>
+      {approved && !schemaWaits && <ExtractionProfile theme={theme} onOpen={() => setWindow("profile")} />}
       <Versions theme={theme} />
-      {schema && <SchemaWindow theme={theme} onClose={() => setSchema(false)} onApproved={(text) => setSaid({ text })} />}
+      {window === "schema" && <SchemaWindow theme={theme} onClose={() => setWindow(null)} onApproved={(text) => setSaid({ text })} onProfile={() => setWindow("profile")} />}
+      {window === "profile" && <ProfileWindow theme={theme} onClose={() => setWindow(null)} onSchema={() => setWindow("schema")} />}
       <Toast said={said} onGone={() => setSaid(null)} />
       {box && picked?.kind === "box" && (
         <BoxPanel
@@ -150,6 +154,16 @@ function Sources({ theme }: { theme: ThemeState }) {
           </table>
         )}</ListWindow>
       )}
+    </Section>
+  );
+}
+
+/** How the values of the schema are read: the profile of the theme in one line, and the window to change it. */
+function ExtractionProfile({ theme, onOpen }: { theme: ThemeState; onOpen: () => void }) {
+  const profile = useThemeProfile(refOf(theme));
+  return (
+    <Section title="Extraction Profile" actions={<button type="button" className="secondary" onClick={onOpen}>Extraction Profile</button>}>
+      {profile.data ? <p>{profileLine(profile.data)}</p> : profile.error ? <Failure of={profile.error} /> : <p className="muted">Loading…</p>}
     </Section>
   );
 }

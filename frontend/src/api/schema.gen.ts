@@ -26091,7 +26091,7 @@ export interface components {
             again?: boolean | null;
             /**
              * Cost Limit Usd
-             * @description The run stops when the companies it has finished cost this much. Empty: no limit.
+             * @description The run stops when the companies it has finished cost this much. Empty: no limit, and with `again` that of the profile.
              */
             cost_limit_usd?: number | null;
         };
@@ -35939,6 +35939,8 @@ export interface components {
         ExtractionProfileView: {
             /** @description What a run uses for each key the profile leaves empty. */
             app: components["schemas"]["AppSettings"];
+            /** @description The profile as the theme reads it, without the differences. */
+            base: components["schemas"]["ProfileSettings"];
             /** Label */
             label: string;
             /**
@@ -37032,6 +37034,11 @@ export interface components {
              * @description The profiles the rows were read with, by their labels.
              */
             profiles?: string[];
+            /**
+             * Read At
+             * @description When the newest of the values was read.
+             */
+            read_at?: string | null;
             /** Reason */
             reason: ("limit" | "cost") | null;
             /** Rows */

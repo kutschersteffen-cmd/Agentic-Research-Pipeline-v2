@@ -32,6 +32,7 @@ def test_a_theme_with_no_choice_reads_with_the_default_profile(six):  # AC-1
     shown = profile(six)
     assert (shown["profile"], shown["label"], shown["overrides"], shown["missing_profile"], shown["problem"], shown["last_run"]) == ("Standard", "Standard", {}, None, None, None)
     assert shown["settings"]["batch_size"] == 8 and shown["app"]["model"]  # a profile that reads one value per call reads eight in a theme
+    assert shown["base"] == shown["settings"]  # the page counts a difference from this, not from the profile of Argus
 
 
 def test_a_choice_counts_for_every_user_and_does_not_change_the_profile(six):  # AC-2
@@ -40,6 +41,7 @@ def test_a_choice_counts_for_every_user_and_does_not_change_the_profile(six):  #
     six.user = Principal(user_id="vic", name="Vic", role="analyst")
     shown = profile(six)
     assert (shown["label"], shown["settings"]["send_below_score"], shown["settings"]["mode"]) == ("Quick (changed)", 0.9, "cheap")
+    assert shown["base"]["send_below_score"] == standard_settings().send_below_score
     assert ProfileStore(six.dsn).get("Quick").settings.send_below_score == standard_settings().send_below_score
     six.user = ANA
 
@@ -72,6 +74,7 @@ def test_the_profile_is_chosen_for_the_reading_and_a_changed_profile_changes_no_
     base.execute(six, run_id)
     shown = base.view(six)
     assert shown["profiles"] == ["Standard"] and shown["profile_changed"] is False
+    assert shown["read_at"].startswith("20")  # when the newest value was read
     row = next(r for r in shown["rows"] if r["field_id"].endswith("_revenue_pct") and r["status"] != "not_stated")
     assert row["status"] == "clear"
     put(six, send_below_score=0.9)
@@ -97,6 +100,18 @@ def test_every_value_is_read_again_on_request_and_a_stopped_reading_leaves_the_o
     six.call("POST", f"{at(six.state)}/values/continue")
     base.execute(six, run_id)
     assert sorted(c for c, _ in reader.asked) == list("ABCDEF") and base.view(six)["old_rows"] == 0
+
+
+def test_reading_everything_again_stops_at_the_limit_of_the_profile_unless_one_is_named(six, reader):
+    base.reported(six, base.theme_run(six), "doc-")
+    base.execute(six, (base.start(six), base.values_run(six))[1])
+    assert base.view(six)["cost_limit_usd"] is None  # only the missing values, started without a limit
+    put(six, "Standard", cost_limit_usd=7)
+    base.start(six, again=True)
+    assert base.view(six)["cost_limit_usd"] == 7
+    base.execute(six, base.values_run(six))
+    base.start(six, again=True, cost_limit_usd=3)
+    assert base.view(six)["cost_limit_usd"] == 3
 
 
 def test_a_profile_that_was_deleted_or_no_longer_fits_gives_the_default_with_the_reason(six):  # AC-9, AC-14
