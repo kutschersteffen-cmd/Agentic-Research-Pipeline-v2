@@ -41956,7 +41956,7 @@ export interface components {
              * Value Kind
              * @description Which value a number is; everything planned is a target.
              */
-            value_kind?: ("actual" | "base_year" | "target" | "change") | null;
+            value_kind?: ("actual" | "base_year" | "target" | "change" | "either") | null;
             /**
              * Version
              * @default 1
@@ -45938,7 +45938,7 @@ export interface components {
              * Value Kind
              * @description Which value a number is; everything planned is a target.
              */
-            value_kind?: ("actual" | "base_year" | "target" | "change") | null;
+            value_kind?: ("actual" | "base_year" | "target" | "change" | "either") | null;
             /**
              * Version
              * @default 1

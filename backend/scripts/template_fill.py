@@ -1,6 +1,7 @@
 """Writes `arp/schemas/data/template_fill.json`: the template keys of every field of the shipped schemas (spec schema-per-extraction).
 
-The keys come from the field's own id, name, unit and description by fixed rules, with `OVERRIDES` for what a rule gets wrong. The result is
+The keys come from the field's own id, name, unit and description by fixed rules, with `OVERRIDES` and `template_decisions.py` for what a rule
+gets wrong. A field whose keys differ from those on `origin/main` is raised by one version. The result is
 committed and reviewed; run it again only when a preset changes (`python scripts/template_fill.py`, then `--check` to see what is open).
 """
 
@@ -8,8 +9,11 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
+
+import template_decisions as decided
 
 from arp.presets.registry import BUILDERS, PRESETS
 from arp.schemas import template_fill
@@ -154,7 +158,6 @@ LEVEL2: dict[str, dict] = {
     "tc_lowcarbon_capex_planned": {"check_config": {"le_of": ["tc_capex_total_planned"]}},
     "tc_lowcarbon_rnd": {"check_config": {"le_of": ["tc_rnd_total"]}},
     "tc_lowcarbon_rnd_early": {"check_config": {"le_of": ["tc_lowcarbon_rnd"]}},
-    "tc_lowcarbon_capex_share_pct": {"check_config": {"ratio_of": ["tc_lowcarbon_capex", "tc_capex_denominator"]}},
     "tc_lowcarbon_rnd_share_pct": {"check_config": {"ratio_of": ["tc_lowcarbon_rnd", "tc_rnd_total"]}},
     "tn_capex_share_pct": {"check_config": {"ratio_of": ["tn_capex_transition_invested", "tn_capex_total"]}},
     "na_waste_recovered_t": {"check_config": {"le_of": ["na_waste_total_t"]}},
@@ -182,6 +185,16 @@ OWN_SENTENCE = {
 }
 for _fid, _keys in LEVEL2.items():
     OVERRIDES.setdefault(_fid, {}).update(_keys)
+
+
+for _fid, _kind in decided.KINDS.items():
+    OVERRIDES[_fid] = {**OVERRIDES.get(_fid, {}), "value_kind": _kind}
+for _fid, _keys in decided.KEYS.items():
+    OVERRIDES[_fid] = {**OVERRIDES.get(_fid, {}), **_keys}
+for _fid, _check in decided.CHECKS.items():
+    _own = OVERRIDES.get(_fid, {})
+    OVERRIDES[_fid] = {**_own, "check_config": {**_own.get("check_config", {}), **_check}}
+OWN_SENTENCE.update(decided.NOT_COUNTED)
 
 
 def kind_of(f: FieldDefinition) -> str:
@@ -242,6 +255,7 @@ def does_not_count(f: FieldDefinition, kind: str, whose: str | None) -> str:
         "base_year": "The value of the latest year. A target.",
         "target": "A value already reached. A figure for the current year.",
         "change": "The level itself instead of its change. A change over another period.",
+        "either": "A figure for something else than the item the entry names.",
     }[kind]
     if whose == "company":
         text += " A figure for one business, site or country only."
@@ -270,11 +284,27 @@ def unit_for(f: FieldDefinition) -> dict:
     return {"unit_as_printed": True}
 
 
-def limits(f: FieldDefinition, kind: str) -> dict:
+def limits(f: FieldDefinition, kind: str, unit: str | None) -> dict:
+    if f.field_id in decided.YEAR_FIELDS:
+        return dict(decided.YEARS)
     signed = kind == "change" or _SIGNED.search(f"{f.name} {f.field_id}")
     if f.data_type == FieldDataType.PERCENTAGE:
         return {"min_value": -100.0, "max_value": 100000.0} if kind == "change" else {"min_value": 0.0, "max_value": 100.0}
-    return {"min_value": -1e12, "max_value": 1e12} if signed else {"non_negative": True}
+    largest = decided.LARGEST_AMOUNT if f.data_type == FieldDataType.CURRENCY_AMOUNT else decided.LARGEST.get(unit or "")
+    if signed:
+        return {"min_value": -(largest or 1e12), "max_value": largest or 1e12}
+    return {"non_negative": True, "max_value": largest} if largest else {"non_negative": True}
+
+
+def checks(f: FieldDefinition, kind: str, unit: str | None) -> dict:
+    """The limits of a number; only an actual value is compared with the year before."""
+    c, out = f.check_config, {}
+    if c.min_value is None and c.max_value is None:
+        new = limits(f, kind, unit)
+        out = {k: v for k, v in new.items() if k == "max_value"} if c.non_negative else new
+    if kind != "actual" and c.prior_change_max is not None:
+        out["prior_change_max"] = None
+    return out
 
 
 def fill_field(f: FieldDefinition, in_group: str | None) -> dict:
@@ -305,18 +335,41 @@ def fill_field(f: FieldDefinition, in_group: str | None) -> dict:
         out["extraction_instructions"] = f.description
     if f.data_type == FieldDataType.NUMBER and not f.unit and not f.unit_as_printed:
         out.update(unit_for(f))
-    c = f.check_config
-    if number and c.min_value is None and c.max_value is None and not c.non_negative:
-        out["check_config"] = limits(f, kind)
-    if number and kind != "actual" and c.prior_change_max is not None:
-        out.setdefault("check_config", {})["prior_change_max"] = None
+    if number and (check := checks(f, kind, f.unit or out.get("unit"))):
+        out["check_config"] = check
     if in_group:
         out["group"] = in_group[:60]
     ov_check = ov.pop("check_config", None)
     out.update(ov)
     if ov_check:
         out.setdefault("check_config", {}).update(ov_check)
-    return out
+    return _with_decisions(f, out)
+
+
+_CURRENCY = re.compile(r",? in the reporting currency \(never convert currencies\): give the unit as the ISO 4217 code .*?'EUR million'\.")
+_NO_AMOUNT = {FieldDataType.PERCENTAGE: ". Give the unit as %.", FieldDataType.BOOLEAN: ".", FieldDataType.ENUM: "."}
+
+
+def _with_decisions(f: FieldDefinition, out: dict) -> dict:
+    """The sentences and the formulas decided for this one field; a share or a yes-or-no field loses the sentence on currencies."""
+    now = lambda key: out.get(key) or getattr(f, key) or ""  # noqa: E731
+    asks, says = f.description, _CURRENCY.sub(_NO_AMOUNT.get(f.data_type, r"\g<0>"), now("extraction_instructions"))
+    for ids, old, new in decided.REWORDED:
+        if ids is None or f.field_id in ids:
+            asks, says = asks.replace(old, new), says.replace(old, new)
+    if asks != f.description:
+        out["description"] = asks
+    if f.field_id in decided.SAYS:
+        says = f"{says} {decided.SAYS[f.field_id]}"
+    if says != f.extraction_instructions:
+        out["extraction_instructions"] = says
+    if f.field_id in decided.NOT_EITHER:
+        out["does_not_count"] = f"{decided.NOT_EITHER[f.field_id]} {now('does_not_count')}".strip()
+    rules = [
+        {"rule_id": f"tpl_{f.field_id}_{n}", "formula": formula, **({"only_if": only_if} if only_if else {}),
+         "examples": [{"values": kept, "expect": "kept"}, {"values": broken, "expect": "broken"}]}
+        for n, (_, formula, only_if, kept, broken) in enumerate((r for r in decided.FORMULAS if r[0] == f.field_id), 1)]
+    return {**out, "rules": rules} if rules else out
 
 
 _LABELS = {"sk": "Sector KPIs", "eut": "EU Taxonomy", "tp": "Transition plan", "tn": "Transition numbers", "tc": "Transition capex",
@@ -376,6 +429,12 @@ def build() -> dict[str, dict]:
     return out
 
 
+def _shipped() -> dict[str, dict]:
+    """The keys on `origin/main`: a field that differs from them is a new version."""
+    path = OUT.relative_to(OUT.parents[4])
+    return json.loads(subprocess.run(["git", "show", f"origin/main:{path}"], capture_output=True, text=True, check=True, cwd=OUT.parents[4]).stdout)
+
+
 def main() -> None:
     if "--check" in sys.argv:
         open_n = 0
@@ -386,7 +445,12 @@ def main() -> None:
                 print(sid, len(gaps), gaps[:3])
         print("fields with open entries:", open_n)
         return
-    fill = build()
+    fill, shipped = build(), _shipped()
+    for field_id, keys in fill.items():
+        if old := shipped.get(field_id):
+            raised = old.pop("raised", 1) + (old != keys)
+            if raised > 1:
+                keys["raised"] = raised
     OUT.write_text(json.dumps(fill, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
     print(len(fill), "fields filled ->", OUT)
 

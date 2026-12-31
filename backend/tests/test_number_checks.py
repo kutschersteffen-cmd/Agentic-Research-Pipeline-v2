@@ -92,7 +92,7 @@ def test_the_schema_says_whose_value_counts_before_the_words_do():  # spec argus
 def test_the_schema_says_which_value_a_number_is():
     named_target = SCOPE1.model_copy(update={"name": "Scope 1 target"})
     assert wanted(named_target).ahead and not wanted(named_target.model_copy(update={"value_kind": "actual"})).ahead
-    assert all(wanted(SCOPE1.model_copy(update={"value_kind": k})).ahead for k in ("target", "base_year"))
+    assert all(wanted(SCOPE1.model_copy(update={"value_kind": k})).ahead for k in ("target", "base_year", "either"))
     assert wanted(SCOPE1.model_copy(update={"value_kind": "change"})).change
     assert wanted(SCOPE1).dimensions and not wanted(SCOPE1.model_copy(update={"unit_as_printed": True})).dimensions
 

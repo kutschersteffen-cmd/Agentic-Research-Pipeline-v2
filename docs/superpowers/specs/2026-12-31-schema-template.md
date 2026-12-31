@@ -35,7 +35,7 @@ The border (owner, 2026-12-31 00:13): what is read and its check rules stand in 
 |---|---|
 | `whose` | `company`, `part` or `either`; unset on a field of an object type |
 | `part`, `part_words` | with `part`: the business, country or site in words, and the words that name it in a report |
-| `value_kind` | `actual`, `base_year`, `target` or `change`; everything planned is a `target` |
+| `value_kind` | `actual`, `base_year`, `target`, `change` or `either`; everything planned is a `target`; `either` when a plan and a fact both count and the entry says which it is |
 | `measured_against` | the total, the earlier year or the one unit it relates to |
 | `does_not_count` | what is easily taken for the value and is not it |
 | `group` | 1 to 60 characters; fields with the same group can be read in one call |

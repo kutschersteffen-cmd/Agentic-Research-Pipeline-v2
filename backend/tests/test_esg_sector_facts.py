@@ -58,7 +58,7 @@ def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path): 
     assert body.status_code == 200
     schema = body.json()
     rules = [r for f in schema["fields"] for r in f.get("rules", [])]
-    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (56, 237, 90, 90)
+    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (56, 237, 91, 91)
     assert {r["kind"] for r in rules} == {"formula"}
 
 

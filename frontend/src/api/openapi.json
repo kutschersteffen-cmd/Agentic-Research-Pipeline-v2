@@ -71736,7 +71736,8 @@
          "actual",
          "base_year",
          "target",
-         "change"
+         "change",
+         "either"
         ],
         "type": "string"
        },
@@ -82465,7 +82466,8 @@
          "actual",
          "base_year",
          "target",
-         "change"
+         "change",
+         "either"
         ],
         "type": "string"
        },
