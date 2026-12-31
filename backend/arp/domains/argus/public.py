@@ -7,6 +7,7 @@ from arp.checks.modality import classify_modality
 from arp.checks.numeric import candidates as number_candidates
 from arp.checks.numeric import parse_number
 from arp.checks.rules import rule_sentence
+from arp.checks.schema_answers import Checked, Finding, Row, check_answers, question_lines, read_checked
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
 from arp.domains.argus.calculations import chat as _calculation_chat
@@ -115,4 +116,10 @@ __all__ = [
     "save_schema",
     "number_candidates",
     "parse_number",
+    "Checked",
+    "Finding",
+    "Row",
+    "check_answers",
+    "question_lines",
+    "read_checked",
 ]

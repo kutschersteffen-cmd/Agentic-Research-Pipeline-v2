@@ -10784,6 +10784,96 @@
     "title": "DraftSchemaRequest",
     "type": "object"
    },
+   "ExtractionKindRow": {
+    "properties": {
+     "fields": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fields"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "open_entries": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Open Entries"
+     },
+     "owner": {
+      "title": "Owner",
+      "type": "string"
+     },
+     "schema_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Id"
+     },
+     "schema_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Name"
+     },
+     "template_complete": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Complete"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "kind",
+     "schema_id",
+     "schema_name",
+     "owner",
+     "version",
+     "fields",
+     "open_entries",
+     "template_complete"
+    ],
+    "title": "ExtractionKindRow",
+    "type": "object"
+   },
    "ReadyGroup": {
     "properties": {
      "key": {
@@ -119097,6 +119187,32 @@
      }
     },
     "summary": "Get Similar Decisions",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/kinds": {
+   "get": {
+    "description": "Every kind of extraction with the schema it reads, its latest released version and the entries of the template it still misses.",
+    "operationId": "extraction_kinds_api_extraction_kinds_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ExtractionKindRow"
+         },
+         "title": "Response Extraction Kinds Api Extraction Kinds Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Extraction Kinds",
     "tags": [
      "extraction"
     ]
