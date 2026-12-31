@@ -68,6 +68,13 @@ async def test_an_answer_code_cannot_confirm_is_asked_for_three_times_and_keeps_
     assert "word for word" in done.doubts[0]
 
 
+async def test_a_doubted_value_the_model_withdraws_is_kept_for_a_person():
+    doubted = answer(999, "Scope 1 emissions were 1,200 tCO2e")
+    done, asked = await read([doubted, answer(None)], rest=[passage(0, 500)])
+    assert (len(asked), done.draft, len(done.usages)) == (2, doubted, 2)
+    assert "does not contain the number 999" in done.doubts[0] and "gave no value when it was asked again" in done.doubts[1]
+
+
 async def test_a_limit_of_the_field_is_no_reason_here():  # the rules of the schema are checked once, by `second_reading.py`
     share = SCOPE1.model_copy(update={"data_type": FieldDataType.PERCENTAGE, "unit": "%", "check_config": CheckConfig(max_value=100)})
     done, asked = await read([GOOD], field=share)
