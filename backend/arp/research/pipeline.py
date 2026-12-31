@@ -22,6 +22,7 @@ from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batc
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.step_tally import cancel_requested, tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
+from arp.platform.hooks import get_schema
 from arp.platform.llm.base import BatchRequestFailed, LLMClient, LLMUsage
 from arp.research import meaning_search
 from arp.research.company_links import StoredLinks, read_links
@@ -260,12 +261,12 @@ async def _match_company(
         usages.extend(risk_usages)
     links = None
     if link_types and theme.kind == "activity" and not screening and any(m.evidence_status == "selected" for m in matches):
-        links, link_usages = await read_links(theme, company.name, documents, matches, llm=llm, settings=settings)
+        links, link_usages = await read_links(theme, company.name, documents, matches, schema=get_schema("company_link_type"), llm=llm, settings=settings)
         usages.extend(link_usages)
     reading = None
     if company_reading and theme.kind == "activity" and not screening:
         reading, reading_usages = await read_company(
-            theme, company.name, documents, matches, llm=llm, verifier_llm=verifier_llm, settings=settings)
+            theme, company.name, documents, matches, schema=get_schema("company_reading"), llm=llm, verifier_llm=verifier_llm, settings=settings)
         usages.extend(reading_usages)
 
     # Per-usage-model cost (see extraction/pipeline.py for the same fix):

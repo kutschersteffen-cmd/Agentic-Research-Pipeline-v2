@@ -24,6 +24,7 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, FieldStatus, ValueState
+from arp.schemas.template_fill import filled
 from arp.stewardship import voting
 
 logger = logging.getLogger(__name__)
@@ -78,11 +79,11 @@ def voting_schema(form: str = "DEF 14A", own: dict[str, dict] | None = None) -> 
     for n in range(1, MAX_DIRECTORS + 1) if form == "DEF 14A" else ():
         fields.append(_field(f"director_{n}_name", FieldDataType.STRING, None, _DIRECTOR_NAME.format(n=n), f"director_{n}_name"))
         fields += [_field(f"director_{n}_{e['key']}", _data_type(e), e["unit"], e["prompt"], f"director_{n}_{e['key']}") for e in _entries(form, "director", own)]
-    return DataPointSchema(
+    return filled(DataPointSchema(
         schema_id=_SCHEMA_ID if form == "DEF 14A" else f"{_SCHEMA_ID}_{form.lower().replace(' ', '')}", name="Proxy governance facts",
         fields=fields, created_at="2026-12-13T00:00:00Z",
         description="Governance facts of a DEF 14A that the voting guidelines check (spec stewardiq-stewardos).",
-    )  # fmt: skip
+    ))  # fmt: skip
 
 
 # --- Reading and mapping ----------------------------------------------------------------------------------------

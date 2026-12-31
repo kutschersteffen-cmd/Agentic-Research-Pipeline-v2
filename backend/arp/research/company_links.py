@@ -12,10 +12,12 @@ from urllib.parse import quote as url_quote
 from pydantic import BaseModel, Field
 
 from arp.config import Settings
+from arp.domains.argus.public import question_lines
 from arp.grounding import ground_citations
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.company_reading import MAX_TOKENS, Proven, Quote, format_evidence
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument
+from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.thematic import CompanyMatch, MatchVerdict, ThemeDefinition
 
 MAX_PASSAGES = 60
@@ -87,13 +89,6 @@ def link_passages(matches: list[CompanyMatch], documents: dict[str, SourceDocume
 
 # --- the call -----------------------------------------------------------------------------------------------------------
 
-_TABLE = "\n".join(f"- {t} ({LINK_NAMES[t]}): {m}" for t, m in {
-    "makes": "makes or sells the product or service of the activity itself, also through a company it controls",
-    "supplies": "makes parts, materials, machines or software that go into it",
-    "uses": "buys, runs or uses it in its own business",
-    "holds": "holds a stake in, finances or partners with a company that makes or runs it",
-    "develops": "researches, develops or tests it or a part for it, without a sale in the report"}.items())
-
 _SYSTEM = """\
 You read passages of one company's reports for a theme and name how the company is linked to it.
 
@@ -102,7 +97,7 @@ Theme: {name}. {description}
 Activities of the theme:
 {activities}
 
-The types of link:
+The types of link, from the schema:
 {table}
 
 Rules:
@@ -116,9 +111,9 @@ Rules:
 - An empty list is a valid answer."""
 
 
-def _system(theme: ThemeDefinition) -> str:
+def _system(theme: ThemeDefinition, schema: DataPointSchema) -> str:
     activities = "\n".join(f"- {a.activity_id}: {a.name}. {a.in_scope_description}" for a in theme.activities)
-    return _SYSTEM.format(name=theme.name, description=theme.description, activities=activities, table=_TABLE)
+    return _SYSTEM.format(name=theme.name, description=theme.description, activities=activities, table=question_lines(schema, ["cl_link_type"]))
 
 
 def _grounded(link: Link, passages: list[DocumentChunk], documents: dict[str, SourceDocument], fuzzy: float) -> tuple[Citation, SourceDocument | None]:
@@ -155,20 +150,22 @@ def _proven(draft: CompanyLinksDraft, theme: ThemeDefinition, passages: list[Doc
 
 
 async def read_passages(
-    theme: ThemeDefinition, company: str, passages: list[DocumentChunk], documents: dict[str, SourceDocument], *, llm: LLMClient, settings: Settings,
+    theme: ThemeDefinition, company: str, passages: list[DocumentChunk], documents: dict[str, SourceDocument], *,
+    schema: DataPointSchema, llm: LLMClient, settings: Settings,
 ) -> tuple[StoredLinks, list[LLMUsage]]:
     """The call over given passages."""
     draft, usage = await llm.complete_structured(
-        system=_system(theme), prompt=f"Company: {company}\n\nPassages:\n{format_evidence(passages)}", output_model=CompanyLinksDraft, max_tokens=MAX_TOKENS)
+        system=_system(theme, schema), prompt=f"Company: {company}\n\nPassages:\n{format_evidence(passages)}", output_model=CompanyLinksDraft, max_tokens=MAX_TOKENS)
     return _proven(draft, theme, passages, documents, settings.grounding_fuzzy_threshold), [usage]
 
 
 async def read_links(
-    theme: ThemeDefinition, company: str, documents: list[SourceDocument], matches: list[CompanyMatch], *, llm: LLMClient, settings: Settings,
+    theme: ThemeDefinition, company: str, documents: list[SourceDocument], matches: list[CompanyMatch], *,
+    schema: DataPointSchema, llm: LLMClient, settings: Settings,
 ) -> tuple[StoredLinks | None, list[LLMUsage]]:
     """The company's links, or None: no match has passages to read."""
     by_id = {d.doc_id: d for d in documents}
     passages = link_passages(matches, by_id)
     if not passages:
         return None, []
-    return await read_passages(theme, company, passages, by_id, llm=llm, settings=settings)
+    return await read_passages(theme, company, passages, by_id, schema=schema, llm=llm, settings=settings)
