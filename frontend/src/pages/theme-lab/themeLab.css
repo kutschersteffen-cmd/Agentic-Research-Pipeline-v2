@@ -1,0 +1,33 @@
+/* Changes and Delivery of Theme Lab. Amber stands only on what waits for a person (the note above the changes, and the lines before the list can be submitted). */
+.tl-review, .tl-delivery { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tl-review :is(h2, h3), .tl-delivery :is(h2, h3), .tl-form h2 { margin: 0; }
+.tl-review h2, .tl-quarters h2, .tl-form h2 { font-size: 16px; font-weight: 600; }
+.tl-review h3 { font-size: 14px; font-weight: 600; }
+.tl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.tl-head > p { margin: 0; flex: 1 1 280px; }
+.tl-form { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.tl-rules { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; }
+.tl-rules legend { padding: 0; margin-bottom: 4px; color: var(--arp-ink2); font-size: 13px; }
+.tl-rules label { display: flex; align-items: center; gap: 8px; }
+.tl-read { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.tl-numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--arp-line); }
+.tl-numbers > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px 14px; border-left: 1px solid var(--arp-line); min-width: 0; }
+.tl-numbers > div:first-child { border-left: 0; padding-left: 0; }
+.tl-numbers b { font: 600 24px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
+.tl-numbers span { color: var(--arp-ink2); font-size: 13px; }
+.tl-dots { display: block; max-width: 100%; height: auto; margin-top: 8px; min-height: 10px; }
+.tl-dots circle { fill: var(--cat-1); }
+.tl-dots[data-tone="keep"] circle { fill: var(--arp-ink3); }
+.tl-dots[data-tone="out"] circle { fill: var(--arp-ink3); opacity: 0.55; }
+.tl-changes td small { display: block; margin-top: 2px; color: var(--arp-ink2); max-width: 56ch; }
+.tl-changes .tl-decide { white-space: nowrap; text-align: right; }
+.tl-btns { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.tl-open { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.tl-open li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.tl-quarters { display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 860px) {
+  .tl-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-numbers > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .tl-changes .tl-decide { white-space: normal; text-align: left; }
+  .tl-btns { justify-content: flex-start; }
+}
