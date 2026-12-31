@@ -83,11 +83,10 @@ export function toReadText(t: NonNullable<ReviewView["summary"]["to_read"]>) {
   return `${read.toLocaleString("en")} of ${t.all.toLocaleString("en")} ${t.all === 1 ? "company is" : "companies are"} read again: ${parts.join(", ")}.`;
 }
 
-/** What still waits for a person before the list can be submitted. `points_open` and `clear_open` come with the review of the results. */
+/** What still waits for a person before the list can be submitted. */
 export function openLines(theme: ThemeState, changes: number): { text: string; tab: TabId }[] {
-  const r = theme.ratings as typeof theme.ratings & { points_open?: number; clear_open?: number };
-  const points = r.points_open ?? r.unclear + r.unclear_levels;
-  const lines: [number, string, TabId][] = [[points, count(points, "point to review", "points to review"), "review"], [r.clear_open ?? 0, count(r.clear_open ?? 0, "clear result to approve", "clear results to approve"), "review"], [changes, count(changes, "change to decide", "changes to decide"), "changes"]];
+  const { points_open: points, clear_open: clear } = theme.ratings;
+  const lines: [number, string, TabId][] = [[points, count(points, "point to review", "points to review"), "review"], [clear, count(clear, "clear result to approve", "clear results to approve"), "review"], [changes, count(changes, "change to decide", "changes to decide"), "changes"]];
   return lines.filter(([n]) => n > 0).map(([, text, tab]) => ({ text, tab }));
 }
 

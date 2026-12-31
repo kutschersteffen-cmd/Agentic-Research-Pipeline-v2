@@ -581,27 +581,8 @@ describe("Theme Machine, the check of the boxes", () => {
   });
 });
 
-describe("Theme Machine, the Schema window", () => {
-  const field = (id: string, name: string, data_type: string) => ({ field_id: id, name, data_type, description: "D.", extraction_instructions: `Find ${name}.`, seed_keywords: ["electrolyser", id] });
-  it("reads the generated values and links to the Schema Workbench", async () => {
-    answers[`GET ${T}`] = approved();
-    answers[`GET ${T}/schema`] = { schema_id: "sch_t1_v1", version: 2, fields: [field("f1", "Makes electrolysers: revenue share", "percentage"), field("f2", "Makes electrolysers: orders", "currency_amount"), field("f3", "Own value", "string")] };
-    open("#/rdLab/machine/t1/1");
-    await press("Schema");
-    expect(await screen.findByText("Makes electrolysers, 2 values")).toBeTruthy();
-    expect(screen.getByText("Added in the Schema Workbench, 1 values")).toBeTruthy();
-    expect(screen.getByText(/schema version 2 is released/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
-    fireEvent.click(screen.getByText("Revenue share", { selector: "summary" }));
-    expect(screen.getByText("Revenue share", { selector: "summary" }).closest("details")!.open).toBe(true);
-    expect(await screen.findByText("Find Makes electrolysers: revenue share.")).toBeTruthy();
-  });
-  it("builds the schema of a theme that has none, and waits for the approval of a draft", async () => {
-    answers[`GET ${T}`] = approved(); answers[`GET ${T}/schema`] = null; answers[`POST ${T}/schema`] = { schema_id: "s", version: 1, fields: [] };
-    open("#/rdLab/machine/t1/1");
-    await press("Schema");
-    await press("Build the schema"); await sent(`POST ${T}/schema`);
-    cleanup();
+describe("Theme Machine, the Schema window", () => {  // the window of an approved theme: tests/themeSchemaWindow.test.tsx
+  it("previews what the schema gets for each activity while the theme is not approved", async () => {
     answers[`GET ${T}`] = theme({ boxes: 3 });
     open("#/rdLab/machine/t1/1");
     await press("Schema");
@@ -611,33 +592,55 @@ describe("Theme Machine, the Schema window", () => {
 
 describe("Theme Machine, a schema draft that waits for the approval", () => {
   const waiting = () => approved({ schema: { approved_version: null, approved_by: null, approved_at: null, draft_version: 1 }, next_step: "machine", next_text: "The schema is not approved yet." });
-  const draft = { schema_id: "sch_t1_v1", version: 1, fields: [] };
-  it("lets an approver release the draft; the way to Companies stays open (AC-42)", async () => {
+  const draftView = (over = {}) => ({
+    schema: { schema_id: "sch_t1_v1", version: 1, name: "Draft", description: "D.", release_flag: false, fields: [{ field_id: "t1_a1_rev", name: "Revenue share", data_type: "percentage", description: "D.", extraction_instructions: "Find it.", seed_keywords: [] }] },
+    choice_version: 1, approved: null, source: "graph", copied_from: null, preset: "recommended", own: {}, other: [],
+    groups: [{ id: "business", name: "Business activity", question: "How big?", for_all: [{ key: "rev", name: "Revenue share", on: true, differs: 0 }], activities: [{ activity_id: "a1", name: "Makes electrolysers", values: [{ field_id: "t1_a1_rev", key: "rev", name: "Revenue share", type: "percentage", meaning: "Stated share.", on: true, changed_here: false, only_here: false, rules: 0 }] }] }],
+    ...over,
+  });
+  it("keeps Next: Companies off while only a draft waits, and says why (replaces AC-42)", async () => {
+    answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    open("#/rdLab/machine/t1/1");
+    expect(isOff(await button("Next: Companies"))).toBe(true);
+    expect(screen.getByText("Approve the schema first.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve schema" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Draft Schema" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit Schema" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Next: Companies" })).toBeNull();
+  });
+  it("lets an approver approve the draft in the window Draft Schema, with the Workbench beside it", async () => {
     asApprover();
     answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
-    answers[`GET ${T}/schema-draft`] = { schema: draft };
-    answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = draft;
+    answers[`GET ${T}/schema-draft`] = draftView();
+    answers["POST /api/extraction/schemas/sch_t1_v1/versions/1/release"] = draftView().schema;
     open("#/rdLab/machine/t1/1");
-    expect(await screen.findByText(/It is not approved yet/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Next: Companies" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
-    await press("Approve schema");
-    expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draft });
+    await press("Draft Schema");
+    const win = within(await screen.findByRole("dialog"));
+    expect((await win.findByRole("link", { name: "Open in Schema Workbench" })).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
+    fireEvent.click(await win.findByRole("button", { name: "Hold to approve schema" }));
+    fireEvent.click(await win.findByRole("button", { name: "Press again to confirm" }));
+    expect(await sent("POST /api/extraction/schemas/sch_t1_v1/versions/1/release")).toEqual({ expected: draftView().schema });
   });
-  it("the window Schema says that the draft waits, and does not offer to build it again", async () => {
-    answers[`GET ${T}`] = approved({ next_step: "machine" }); answers[`GET ${T}/schema`] = null;
-    open("#/rdLab/machine/t1/1");
-    await press("Schema");
-    const shown = within(await screen.findByRole("dialog", { name: "Schema" }));
-    expect(await shown.findByText(/It is not approved yet, so no run can use it/)).toBeTruthy();
-    expect(shown.getByRole("link", { name: "Open in Schema Workbench" })).toBeTruthy();
-    expect(shown.queryByRole("button", { name: "Build the schema" })).toBeNull();
-  });
-  it("tells an analyst that an approver has to do it", async () => {
+  it("tells an analyst in the window that an approver has to approve it", async () => {
     answers[`GET ${T}`] = waiting(); answers[`GET ${T}/schema`] = null;
+    answers[`GET ${T}/schema-draft`] = draftView();
     open("#/rdLab/machine/t1/1");
-    expect(await screen.findByText(/An approver has to approve it/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Approve schema" })).toBeNull();
+    await press("Draft Schema");
+    const win = within(await screen.findByRole("dialog"));
+    expect(await win.findByText("An approver has to approve this schema.")).toBeTruthy();
+    expect(win.queryByRole("button", { name: /approve schema/i })).toBeNull();
+    expect(win.getByText("1 activities, 1 values", { exact: false })).toBeTruthy();
+  });
+  it("reads the generated values of an approved theme in the window", async () => {
+    answers[`GET ${T}`] = approved({ schema: { approved_version: 1, approved_by: "boss", approved_at: "2026-12-30T10:00:00Z", draft_version: null } });
+    answers[`GET ${T}/schema-draft`] = draftView({ schema: { ...draftView().schema, release_flag: true }, approved: { version: 1, released_by: "boss", released_at: "2026-12-30T10:00:00Z" } });
+    open("#/rdLab/machine/t1/1");
+    expect(await screen.findByRole("link", { name: "Next: Companies" })).toBeTruthy();
+    await press("Edit Schema");
+    const win = within(await screen.findByRole("dialog"));
+    expect(await win.findByText("Schema, version 1", { selector: "h3" })).toBeTruthy();
+    expect(win.getByText("Revenue share")).toBeTruthy();
+    expect(win.getByRole("link", { name: "Open in Schema Workbench" })).toBeTruthy();
   });
   it("opens the Theme Machine from the Overview and from the old address while the schema waits", async () => {
     answers["GET /api/theme-builder/themes"] = [waiting()];
@@ -654,7 +657,7 @@ describe("Companies and Search & Results", () => {
   const row = (company_id: string, action: "read" | "has_result" | "missing", over = {}) => ({ company_id, name: `Company ${company_id}`, action, filing: action === "missing" ? null : `${company_id}.pdf`, new_filing: false, region: "Europe", sector: "Utilities", ...over });
   const list = (over: Partial<ThemeCompanies> = {}) => ({ scope: SCOPE, regions: ["Europe"], sectors: ["Utilities", "Industrials"], total: 3, rows: [row("a", "read"), row("b", "has_result"), row("c", "missing")],
     left_out: [], industry_codes: [], no_code: 0, activities: 1, filters_changed: false, reported_revenue_default: true, ...over });
-  const run = (state: RunView["state"], rows: Partial<RunView["rows"][number]>[], over = {}) => ({ run_id: "r1", state, error: null, earlier: [], has_results: rows.some((r) => !["no_report", "failed", "waiting"].includes(r.status ?? "done")), rows: rows.map((r, i) => ({ company_id: `c${i}`, name: `Company ${i}`, status: "done", rating: "High", confidence: 0.9, error: null, ...r })), ...over });
+  const run = (state: RunView["state"], rows: Partial<RunView["rows"][number]>[], over = {}) => ({ run_id: "r1", state, error: null, earlier: [], cost_usd: 0, cost_limit_usd: null, stopped_for_cost: false, phase: null, small_models_failed: 0, search: "narrow", schema_version: null, started_at: "2026-12-30T10:00:00Z", started_by: null, has_results: rows.some((r) => !["no_report", "failed", "waiting"].includes(r.status ?? "done")), rows: rows.map((r, i) => ({ company_id: `c${i}`, name: `Company ${i}`, status: "done", rating: "High", confidence: 0.9, error: null, ...r })), ...over });
 
   const cover = (company_id: string, over = {}) => ({ company_id, reports: 1, newest_report: { day: "2026-03-01", kind: "10-K" }, oldest_report: null, values: 0, newest_value: null, oldest_value: null, fetchable: false, ...over });
   beforeEach(() => {
@@ -811,7 +814,7 @@ describe("Companies and Search & Results", () => {
     answers[`GET ${T}/ratings`] = [];
     answers[`POST ${T}/companies/c2/assignment`] = () => { answers[`GET ${T}/run`] = run("finished", [{}, { status: "no_report", rating: null }, { status: "left_out" }, { status: "unclear" }]); return finished(); };
     open("#/rdLab/search/t1/1/run");
-    const names = async () => (await screen.findAllByRole("row")).slice(1).map((r) => r.querySelector("td")!.textContent);
+    const names = async () => within(await screen.findByRole("table", { name: "Result by company" })).getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent);
     expect(await names()).toEqual(["Company 2", "Company 3", "Company 1", "Company 0"]);
     await press("Decide Company 2"); await press("Leave out");
     expect(await screen.findByRole("heading", { name: "Company 3" })).toBeTruthy();
@@ -823,7 +826,7 @@ describe("Companies and Search & Results", () => {
     answers[`GET ${T}/ratings`] = [];
     answers[`POST ${T}/companies/e/assignment`] = finished();
     open("#/rdLab/search/t1/1/run");
-    expect(within(await screen.findByRole("table", { name: "Run" })).queryByText("Earlier SA")).toBeNull();
+    expect(within(await screen.findByRole("table", { name: "Result by company" })).queryByText("Earlier SA")).toBeNull();
     expect(isOff(await button("Next: Result"))).toBe(true);
     await press("Decide Earlier SA"); await press("It belongs");
     expect(await sent(`POST ${T}/companies/e/assignment`)).toEqual({ decision: "belongs" });
@@ -860,7 +863,7 @@ describe("Companies and Search & Results", () => {
     expect(await screen.findByRole("link", { name: "See results so far" })).toBeTruthy();
     await press("Continue run");
     expect(await screen.findByText("The PDF is damaged")).toBeTruthy();
-    await press("Try it again");
+    await press("Read failed companies again");
     expect(await sent(`POST ${T}/run`)).toEqual({ company_ids: ["c1"], retry: true, company_reading: false }); // AC-54: the run's own setting
   });
 

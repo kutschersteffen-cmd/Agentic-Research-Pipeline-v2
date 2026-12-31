@@ -50,6 +50,7 @@ function stub(w: World) {
     if (path === "/api/review/items") return json({ items: [item("esg-run", "a"), item("std-run", "b"), item("dry-run", "c")] });
     if (path === "/api/extraction/schemas/esg__s") return json({ schema_id: "esg__s", name: "ESG", description: "", version: 1, release_flag: true, created_at: "", fields: [] });
     if (path === "/api/argus/flows") return json({ flows: [] });
+    if (path === "/api/extraction/schemas") return json([]);
     return json({});
   }));
 }

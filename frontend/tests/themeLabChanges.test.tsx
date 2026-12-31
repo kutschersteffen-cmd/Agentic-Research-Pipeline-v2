@@ -19,7 +19,7 @@ const theme = (over: Partial<ThemeState> = {}, ratings: Partial<ThemeState["rati
   taxonomy_id: "t1", version: 1, name: "Electrolyser makers", description: "", status: "approved", activities: [], not_in_theme: [], sources: [], signal_id: null, boxes: 3, boxes_open: 0,
   submitted_by: null, approved_by: "boss", reason: null, run_id: "r1", run_status: "completed", new_filings: 0, next_step: "changes", next_text: "", reviews: "none", open_review: null, last_approved: null,
   build: { state: "idle", started_at: null, error: null, instruction: "" },
-  ratings: { rated: 4, unclear: 0, unclear_levels: 0, state: "draft", reason: null, sent_at: null, sent_count: 0, submitted_by: null, ...ratings },
+  ratings: { rated: 4, unclear: 0, unclear_levels: 0, points_open: 0, clear_open: 0, state: "draft", reason: null, sent_at: null, sent_count: 0, submitted_by: null, ...ratings },
   ...over,
 }) as unknown as ThemeState;
 const open = (over: Partial<ThemeState> = {}, ratings: Partial<ThemeState["ratings"]> = {}) => theme({ reviews: "open", open_review: { review_id: "q1", name: "Q1 2027", version: 1 }, last_approved: BASE, ...over }, ratings);
@@ -292,7 +292,7 @@ describe("Delivery", () => {
   });
 
   it.each([
-    ["points to review", { unclear: 1 }, {}],
+    ["points to review", { unclear: 1, points_open: 1 }, {}],
     ["clear results to approve", { clear_open: 3 }, {}],
     ["changes to decide", {}, { review: true }],
   ])("keeps Submit list off for %s alone (AC-126)", async (_, ratings, extra) => {

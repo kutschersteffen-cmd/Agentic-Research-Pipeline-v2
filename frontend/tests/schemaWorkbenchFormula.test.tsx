@@ -246,7 +246,7 @@ describe("Schema Workbench: a formula rule", () => {
     set("Only for sectors", "351, 352");
     set("If a value is missing", "review");
     set("If the rule is broken", "note");
-    screen.getByText("ARP reads without the rule. A broken value is kept with a note. It does not go to Review.");
+    screen.getByText("A value that breaks the rule is kept with a note.");
     await waitFor(() => expect(button("Add rule").disabled).toBe(false));
     click("Add rule");
     await screen.findByText("Saved. The rule applies from the next test.");
@@ -279,17 +279,15 @@ describe("Schema Workbench: a formula rule", () => {
     expect(screen.queryByText("Replace your formula?")).toBeNull();
   });
 
-  it("with a question to the report applies after extraction, and its examples answer the question", async () => { // AC-66
+  it("with a question to the report does not make ARP read again, and its examples answer the question", async () => { // AC-66
     await newFormula();
     set("Or start from a ready-made rule", "0");
-    fireEvent.click(screen.getByRole("radio", { name: "During extraction" }));
     set("Or start from a ready-made rule", String(READY_RULES.indexOf(ready("Jump against last year, unless explained"))));
     const question = "“Does the report explain the change by a restatement or an acquisition?”";
     await waitFor(() => expect(label(`${question}, example 1`).value).toBe("no"));
     set(`${question}, example 3`, "yes");
-    const during = screen.getByRole<HTMLInputElement>("radio", { name: "During extraction" });
-    expect([during.disabled, during.checked, screen.getByRole<HTMLInputElement>("radio", { name: "After extraction" }).checked]).toEqual([true, false, true]);
-    expect(screen.getByText("Not possible here: a rule with a question to the report applies after extraction.")).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "During extraction" })).toBeNull(); // schema-template AC-18
+    expect(screen.queryByRole("radio", { name: "After extraction" })).toBeNull();
     await waitFor(() => expect(button("Add rule").disabled).toBe(false));
     click("Add rule");
     await screen.findByText("Saved. The rule applies from the next test.");

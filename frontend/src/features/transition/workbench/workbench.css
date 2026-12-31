@@ -13,6 +13,8 @@
 /* Tables: the app's plain table with a chosen row over its full width. */
 .swb .plain-table { table-layout: fixed; border-collapse: separate; }
 .swb .plain-table :is(th, td) { box-sizing: border-box; padding: 0 10px; vertical-align: middle; }
+.swb-modal { --arp-ground: var(--arp-ghost); } /* heads that stay in place take the colour of the window */
+.swb-to-page { flex: none; font-size: 13px; line-height: 20px; }
 .swb .plain-table tbody tr[tabindex]:hover > td { background: var(--arp-hover); }
 .swb .plain-table tbody tr[aria-selected="true"] > td { background: var(--arp-sel); font-weight: 400; }
 .swb-window td { overflow: hidden; text-overflow: ellipsis; }
@@ -22,9 +24,10 @@
 .swb-window :is(th, td):nth-child(4) { width: 120px; }
 .swb :is(.swb-fields, .swb-versions, .swb-runs, .swb-steps) .plain-table tbody td { height: 39px; padding-block: 8px; overflow-wrap: anywhere; }
 .swb-fields :is(th, td):nth-child(n+2) { width: 100px; }
-.swb-asks :is(th, td):first-child { width: 28%; }
-.swb-asks :is(th, td):nth-child(4) { width: auto; }
-.swb .swb-asks .plain-table tbody td:nth-child(4) { overflow: hidden; color: var(--arp-ink2); text-overflow: ellipsis; white-space: nowrap; }
+.swb-asks :is(th, td):first-child { width: 26%; }
+.swb-asks :is(th, td):is(:nth-child(4), :nth-child(5)) { width: 122px; }
+.swb-asks :is(th, td):nth-child(6) { width: auto; }
+.swb .swb-asks .plain-table tbody td:nth-child(6) { overflow: hidden; color: var(--arp-ink2); text-overflow: ellipsis; white-space: nowrap; }
 .swb-versions :is(th, td):is(:nth-child(1), :nth-child(4)) { width: 80px; }
 .swb-versions :is(th, td):nth-child(2) { width: 110px; }
 .swb-runs :is(th, td):is(:nth-child(1), :nth-child(3)) { width: 130px; }
@@ -92,6 +95,7 @@
 .swb .swb-step .link-button { font-size: 20px; }
 .swb-field { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 20px 24px 0; overflow-y: auto; outline: none; }
 .swb-field > .swb-form { flex: 1 0 auto; gap: 18px; margin: 0; }
+.swb-field { scroll-padding-bottom: 72px; } /* an input that gets the focus is not left behind the buttons */
 .swb-field > .toolbar, .swb-field > .swb-form > .toolbar { position: sticky; bottom: 0; z-index: 2; align-items: center; justify-content: flex-end; margin: auto -24px 0; padding: 12px 24px; border-top: 1px solid var(--arp-line); background: var(--arp-hover); }
 .swb-field > :not(.toolbar) + .toolbar { flex: none; }
 .swb .swb-field .toolbar > button.swb-delete { margin-right: auto; }
@@ -115,7 +119,7 @@
 .swb-form .swb-check input { flex: none; margin: 3px 0 0; }
 .swb-form .swb-check input[type="radio"] { width: 14px; height: 14px; }
 .swb-form .swb-check:has(input:disabled) { color: var(--arp-ink3); }
-.swb-form .swb-percent { display: grid; grid-template-columns: minmax(0, 1fr) 76px 14px; align-items: center; gap: 8px; }
+.swb-form .swb-percent { display: grid; grid-template-columns: auto 64px minmax(0, 1fr); align-items: center; gap: 8px; }
 .swb-percent input { text-align: right; }
 .scr-page .swb-form input[aria-invalid="true"] { border-color: var(--arp-red); }
 .swb-made { display: grid; gap: 8px; }
@@ -138,7 +142,38 @@
 .swb-more-read { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--arp-line); }
 .swb-id { display: block; padding-bottom: 6px; color: var(--arp-ink2); font-size: 13px; font-weight: 400; line-height: 18px; }
 
+/* What the template asks for: the entries of a field, their gaps and the check rules. */
+.swb-entry { position: relative; min-width: 0; }
+.swb-missing { color: var(--arp-amber); font-size: 13px; line-height: 18px; }
+.swb-entry > .swb-missing { position: absolute; top: 0; right: 0; }
+.swb-choice { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.swb-choice legend { padding: 0; }
+.swb-level { display: grid; gap: 8px; }
+.swb-level > p:first-child { font-weight: 500; }
+.swb-level ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.swb-limits { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 12px; }
+.swb-limits .swb-check { padding-bottom: 7px; }
+.swb-incomplete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 8px; font-size: 13px; line-height: 20px; }
+.swb-incomplete .seg { flex: none; }
+.swb-gaps { --scroll-h: 300px; margin: 10px 0 14px; }
+.swb-gaps :is(th, td):nth-child(2) { width: 50%; }
+.swb-gaps :is(th, td):nth-child(3) { width: 72px; text-align: right; }
+.swb-gaps .link-button { min-height: 0; height: auto; margin: 0; padding: 0; font-size: 13px; }
+.swb .swb-fields .plain-table tbody tr.swb-group-row > :is(th, td) { height: 34px; background: none; padding: 10px 10px 4px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font: 600 13px/20px var(--font-sans); letter-spacing: 0; text-align: left; }
+.swb-standard { font-size: 13px; line-height: 20px; }
+.swb-fill :is(th, td):nth-child(1) { width: 20%; }
+.swb-fill :is(th, td):nth-child(2) { width: 16%; }
+.swb-fill :is(th, td):nth-child(3) { width: 36%; }
+.swb-fill :is(th, td):nth-child(4) { width: 28%; }
+.swb .swb-fill tbody td:is(:nth-child(2), :nth-child(4)) { color: var(--arp-ink2); }
+.swb .swb-fill tbody td:first-child { font-weight: 500; }
+.swb-fill td > .muted { display: block; font-size: 13px; font-weight: 400; }
+
 /* New schema and its draft. */
+.swb-ready-head { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; font-size: 13px; }
+.swb-ready-head .link-button { min-height: 0; height: auto; margin: 0; padding: 0; font-size: 13px; }
+#main .swb-ready { max-height: 320px; padding-right: 10px; }
+.swb-ready .swb-group { gap: 8px; }
 .swb-ways { display: grid; margin: 0; padding: 0; border: 0; }
 .swb-form .swb-ways label { display: grid; grid-template-columns: 14px 160px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; padding: 4px 10px; border-bottom: 1px solid var(--arp-line); font-size: 14px; line-height: 20px; cursor: pointer; }
 .swb-ways label:hover { background: var(--arp-hover); }
@@ -159,7 +194,6 @@
 .swb-steps { margin: 12px 0; }
 .swb-steps :is(th, td):nth-child(2) { width: 170px; }
 /* Rules. */
-.swb-rules :is(th, td):nth-child(n+2) { width: 140px; }
 .swb-suggested { margin-top: 14px; }
 .swb-suggested :is(th, td):nth-child(n+2) { width: 120px; text-align: right; }
 .swb-suggested .link-button { margin-left: 12px; font-size: 13px; }
@@ -204,11 +238,6 @@
 .swb-tries :is(th:first-child) { min-width: 130px; }
 .swb-tries thead th { color: var(--arp-ink2); }
 .swb-tries td .muted { display: block; }
-.swb-form .swb-applies label { grid-template-columns: 14px minmax(0, 1fr); gap: 2px 8px; border-bottom: 0; }
-.swb-applies legend { padding: 0; }
-.swb-applies span { grid-column: 2; font-size: 13px; }
-.swb-applies label[data-off] { background: transparent; cursor: default; }
-.swb-applies label[data-off] strong { color: var(--arp-ink3); font-weight: 400; }
 
 /* Test and release. */
 .swb-checks :is(th, td):nth-child(2) { width: 45%; }
@@ -218,13 +247,12 @@
 .swb-offered button.link-button:hover { background: var(--arp-hover); }
 .swb .swb-results .plain-table { min-width: calc(210px + var(--companies) * 96px); }
 .swb .swb-results :is(th, td):nth-child(n+2) { width: 96px; }
-.swb .swb-results :is(th, td).swb-when { width: 72px; }
 .swb .swb-results tr > :first-child { position: sticky; left: 0; z-index: 1; width: auto; background: var(--arp-ground); }
 .swb .swb-results thead th { padding-block: 6px; line-height: 18px; vertical-align: bottom; white-space: normal; overflow-wrap: anywhere; }
 #main .swb .swb-results thead th:first-child { z-index: 3; }
 .swb .swb-results tbody tr > th { padding: 8px 10px; font: 400 14px/20px var(--font-sans); letter-spacing: 0; color: var(--arp-ink); text-align: left; overflow-wrap: anywhere; }
 .swb .swb-results tbody tr[aria-selected="true"] > th { background: var(--arp-sel); font-weight: 400; }
-.swb .swb-results tbody td:not(.swb-when) { padding: 0; }
+.swb .swb-results tbody td { padding: 0; }
 .swb .swb-results button.swb-cell { width: 100%; height: auto; min-height: 38px; justify-content: flex-start; margin: 0; padding: 4px 10px; border: 0; border-radius: 0; background: transparent; color: var(--arp-ink2); font: 400 14px/20px var(--font-sans); text-align: left; }
 .swb .swb-results button.swb-cell[data-tone="done"] { color: var(--arp-green); }
 .swb .swb-results button.swb-cell[data-tone="ready"] { color: var(--arp-amber); }
@@ -241,6 +269,7 @@
 @media (min-width: 1000px) {
   /* The panes end with the window; on a low one the page scrolls. */
   #main .swb { height: max(750px, calc(100dvh - var(--pad-y))); margin-bottom: calc(-1 * var(--pad-b)); padding-bottom: 0; }
+  .modal-body > .swb-modal.swb-modal { flex: 1 1 0; height: auto; min-height: 0; margin: 0; }
   .swb > * { flex: none; }
   .swb > .swb-below, .swb-chosen:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .swb-split { flex: 1; grid-template-rows: minmax(0, 1fr); min-height: 0; }
@@ -251,7 +280,9 @@
   /* 4 px more on the sides, so that a focus ring is not cut off where a pane scrolls. */
   .swb-right { margin-right: -4px; padding-right: 4px; overflow-y: auto; grid-row: 1; }
   .swb-split-wide > .swb-left { margin-left: -4px; padding-left: 4px; overflow-y: auto; }
-  #main .swb-fields { flex: 0 1 auto; min-height: 120px; max-height: none; }
+  #main .swb-fields { flex: 0 1 auto; min-height: 120px; }
+  .swb-fields:not(.swb-gaps) { --scroll-h: none; }
+  #main .swb-gaps { flex: none; }
 }
 @media (max-width: 999px) {
   .swb-split.swb-split { grid-template-columns: minmax(0, 1fr); }
@@ -270,7 +301,17 @@
   .swb-form-row > :first-child { grid-column: 1 / -1; }
   .swb-form-pair, .swb-types, .swb-field .swb-types { grid-template-columns: minmax(0, 1fr); }
   .swb-asks :is(th, td):first-child { width: auto; }
-  .swb-asks :is(th, td):nth-child(4) { display: none; }
+  .swb-asks :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(6)) { display: none; }
+  .swb-asks :is(th, td):is(:nth-child(4), :nth-child(5)) { width: 96px; }
+  .swb-limits, .swb-form .swb-percent { grid-template-columns: 1fr 1fr; }
+  .swb-form .swb-percent > span:first-child { grid-column: 1 / -1; }
+  /* One entry below the other: four columns do not fit. */
+  :is(.swb-fill, .swb-gaps) thead { display: none; }
+  :is(.swb-fill, .swb-gaps) tbody tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--arp-line); }
+  .swb .swb-fields:is(.swb-fill, .swb-gaps) .plain-table tbody td { display: block; width: auto; height: auto; padding: 0; border: 0; text-align: left; }
+  .swb-fill td:nth-child(2) { font-size: 13px; }
+  .swb-fill td:nth-child(4)::before { content: "Example: "; }
+  .swb-field .swb-details .swb-wide { grid-column: 1 / -1; }
   .modal-panel:has(> .modal-body > .swb-field) { width: 100%; height: 100%; border: 0; border-radius: 0; }
   .modal-header:has(+ .modal-body > .swb-field) { flex-wrap: wrap; padding: 8px 56px 10px 16px; }
   .swb .modal-header:has(+ .modal-body > .swb-field) h3 { flex: 1 0 100%; order: 1; line-height: 26px; }

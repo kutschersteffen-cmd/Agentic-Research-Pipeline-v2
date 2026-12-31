@@ -14,7 +14,13 @@ export interface SchemaRule {
   reads: string[];
   /** It already applies while the field is extracted. */
   during: boolean;
+  /** The level of the template's check rules it belongs to. */
+  level: Level;
 }
+
+/** The three levels of check rules, in the order of the template. The third only leaves a note. */
+export const LEVELS = [[1, "Each value"], [2, "Values against each other"], [3, "Plausibility"]] as const;
+export type Level = (typeof LEVELS)[number][0];
 
 /** Names one rule within a schema. */
 export const ruleIdOf = (rule: Pick<SchemaRule, "field_id" | "key">) => `${rule.field_id}/${rule.key}`;
@@ -68,8 +74,10 @@ function checksOf(field: FieldDefinition, name: (id: string) => string): [key: s
 export function schemaRules(fields: FieldDefinition[]): SchemaRule[] {
   const name = (id: string) => fields.find((f) => f.field_id === id)?.name ?? id;
   return fields.flatMap((field) => {
+    const notes = (field.rules ?? []).filter((r) => r.kind === "formula" && r.if_broken === "note").map((r) => `rule:${r.rule_id}`);
+    const levelOf = (key: string): Level => (key === "range" || key === "non_negative" ? 1 : notes.includes(key) ? 3 : 2);
     const typed = (field.rules ?? []).map((r): [string, string[], string] => [`rule:${r.rule_id}`, ruleInputs(r).filter((id) => id !== field.field_id), ruleSentence(r, field.field_id, fields)]);
     return [...checksOf(field, name), ...typed].map(([key, reads, sentence]) =>
-      ({ key, field_id: field.field_id, sentence, reads, during: !!field.during_extraction?.includes(key) }));
+      ({ key, field_id: field.field_id, sentence, reads, during: !!field.during_extraction?.includes(key), level: levelOf(key) }));
   });
 }

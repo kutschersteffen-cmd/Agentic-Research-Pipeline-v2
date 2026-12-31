@@ -225,6 +225,14 @@ async def take_schema_changes(
     return await asyncio.to_thread(schema_compare.take, project_id, body, principal.user_id)
 
 
+@router.post("/{project_id}/schema/version")
+async def use_schema_version(
+    project_id: str, body: schema_compare.UseVersion, principal: Principal = Depends(require_role("analyst")),
+) -> Project:
+    """The project on another released version of its own schema."""
+    return await asyncio.to_thread(schema_compare.use_version, project_id, body, principal.user_id)
+
+
 @router.post("/{project_id}/schema")
 async def copy_project_schema(
     project_id: str, body: CopySchema, principal: Principal = Depends(require_role("analyst")),

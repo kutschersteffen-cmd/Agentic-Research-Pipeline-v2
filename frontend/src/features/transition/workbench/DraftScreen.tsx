@@ -9,7 +9,7 @@ import { useSchemaDraft } from "../../data_hub/definitions/useSchemaDraft";
 import { draftSteps, type StartWith } from "./schemaStart";
 import { openDraft, stopDraft } from "./queries";
 import { keepOrigin } from "./tables";
-import type { Arrival } from "./useArrival";
+import type { Arrival } from "./place";
 import { WideSplit } from "./WideSplit";
 import { Icon } from "../../../components/Icon";
 

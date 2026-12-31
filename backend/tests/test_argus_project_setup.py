@@ -595,6 +595,22 @@ def test_a_change_nobody_chose_stays_on_offer(client, settings):  # AC-22
     assert [f["source_field_id"] for f in client.get(f"{ESG}/schema/compare").json()["fields"]] == ["f1"]
 
 
+def test_a_project_moves_to_a_newer_version_of_its_own_schema(client, settings):  # schema-template, AC-33
+    _copy(client, _source(settings))
+    registry = SchemaRegistry(settings.postgres_dsn)
+    own = client.get(ESG).json()["schema_ref"]
+    client.put(f"{ESG}/review-rules", json={"always_review_fields": ["esg__f1", "esg__f2"]})
+    first = registry.get(**own)
+    f1 = first.fields[0].model_copy(update={"extraction_instructions": "Look twice", "version": first.fields[0].version + 1, "status": "draft", "effective_from": None})
+    draft = registry.save(first.model_copy(update={"fields": [f1]}))
+    use = {"version": draft.version}
+    assert (client.post(f"{ESG}/schema/version", json=use).status_code, client.post(f"{ESG}/schema/version", json={"version": 99}).status_code) == (422, 404)
+    registry.release(draft.schema_id, draft.version, released_by="a")
+    project = client.post(f"{ESG}/schema/version", json=use).json()
+    assert project["schema_ref"] == {"schema_id": own["schema_id"], "version": draft.version}
+    assert project["review"]["always_review_fields"] == ["esg__f1"]  # it forgets the field the version no longer has
+
+
 def test_two_people_taking_changes_at_once_give_a_conflict(client, settings, monkeypatch):  # AC-85
     _copy(client, _source(settings))
     _version_two(settings, _new_text_and())

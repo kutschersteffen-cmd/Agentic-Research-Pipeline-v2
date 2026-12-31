@@ -1,13 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
-import { schemaPath } from "../../../lib/schemaAddress";
 import { companies as companyCount } from "../../../lib/themeBuilder";
 import { useDebounced } from "../../../lib/useDebounced";
 import type { DataPointSchema, DocType, TrialCompany } from "../../../types";
 import { docTypesText } from "./fieldForm";
+import { useGo } from "./place";
 import { answersQuery, stopTest } from "./queries";
 import { countOf } from "./tables";
 import { TagList } from "./TagList";
@@ -23,7 +22,7 @@ const AT_FIRST = 3;
 /** `#/transition/workbench/<schema id>/test`: choose companies, watch the test, read its answers. The latest test of the version is shown when there is one. */
 export function SchemaTest({ schema }: { schema: DataPointSchema }) {
   const client = useQueryClient();
-  const navigate = useNavigate();
+  const go = useGo(schema.schema_id);
   const mayEdit = useMayEdit(schema.schema_id);
   const query = answersQuery(schema.schema_id, schema.version ?? 1);
   const latest = useQuery(query);
@@ -51,7 +50,7 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
     setShowsEarly(false);
   });
   const stop = () => void act(async () => { client.setQueryData(query.queryKey, await stopTest(schema.schema_id, schema.version ?? 1)); });
-  const toSchema = () => void navigate(schemaPath(schema.schema_id));
+  const toSchema = () => go("");
   const problem = error && <p className="error-text" role="alert">{error}</p>;
 
   if (latest.isPending) return <p className="muted loading" role="status">Loading…</p>;
@@ -76,7 +75,7 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
       {answers.state === "running"
         ? <button type="button" className="secondary" onClick={() => setShowsEarly(false)}>Progress</button>
         : mayEdit && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => run(answers.companies.map((c) => c.company_id))}><Icon name="Start" />Run again</button>}
-      {mayEdit && !schema.release_flag && <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(schema.schema_id)}/release`)}><Icon name="Approve" />Release</button>}
+      {mayEdit && !schema.release_flag && <button type="button" className="secondary" onClick={() => go("release")}><Icon name="Approve" />Release</button>}
       {mayEdit && answers.state !== "running" && <button type="button" className="link-button" disabled={busy} onClick={() => setPicking(true)}>Test other companies</button>}
       {problem}
     </TestResults>

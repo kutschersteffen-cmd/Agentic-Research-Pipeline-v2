@@ -6,8 +6,9 @@ import { EXPOSURE, TIERS, isUnclear, notRead, ratingCounts } from "../theme-buil
 import { RatingsList } from "../theme-builder/RatingsList";
 import { ReadingPanel, whyUnclear } from "../theme-builder/ReadingView";
 import { FindList, StagePanel, StopList, Way } from "../theme-builder/StageLists";
+import { FoundBy, Preliminary } from "./FoundBy";
 import { StagesPlaceholder, StagesSection } from "../theme-builder/StagesSection";
-import { OUTCOME_NAMES, fieldsOf, toggled, type Choice } from "../theme-builder/stagesLogic";
+import { OUTCOME_NAMES, fieldsOf, toggled, usesWays, type Choice } from "../theme-builder/stagesLogic";
 import { correctRating, refOf, useRatings, useReading, useRunView, useStages, useThemeAction, type CompanyRating, type CompanyReading, type StageCompany, type ThemeState } from "../theme-builder/themeApi";
 import { ThemeRisks } from "../../features/rd_lab/risks/ThemeRisks";
 import { Icon } from "../../components/Icon";
@@ -89,13 +90,14 @@ function CheckRatings({ theme, rows }: { theme: ThemeState; rows: CompanyRating[
   useEffect(() => { latest.current = details; });
   const pickCompany = useCallback((id: string) => latest.current(id), []);
   const choose = useCallback((c: Choice, open?: boolean) => setChoice((now) => (open ? c : toggled(now, c))), []);
-  const field = choice?.kind === "stage" ? fieldsOf(entries, !!stages.data?.list_stored).find((f) => f.stage === choice.stage) : undefined;
+  const field = choice?.kind === "stage" ? fieldsOf(entries, !!stages.data?.list_stored, usesWays(run.data?.settings)).find((f) => f.stage === choice.stage) : undefined;
   const ofOutcome = choice?.kind === "outcome" ? new Set(entries.filter((c) => c.outcome === choice.outcome).map((c) => c.company_id)) : null;
   const noRatings = rows.length === 0;
   const just = rows.find((r) => r.company_id === saved && r.correction);
   const reading = useReading(ref, row);
   return (
     <StepPage title={TITLE} theme={theme} question={QUESTION} intro={noRatings && stages.data ? "Nobody has a rating. The graphic shows where each company stopped." : introOf(theme, complete, noRatings)} actions={editable && <a className="button-link secondary" href={searchHref(ref, "search")}><Icon name="Back" />Back</a>}>
+      <Preliminary theme={theme} />
       {!complete && editable && <Note tone={unclear > 0 ? "warn" : undefined} action={<a className="button-link secondary" href={searchHref(ref, "run")}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {unclearRows.length > 0 && (
         <Note tone="warn" action={editable && <button type="button" onClick={() => pick({ kind: "correct", id: unclearRows[0].company_id })}>Choose</button>}>
@@ -148,6 +150,7 @@ function SourcePanel({ row, way, withFilters, reading, onCorrect, onClose }: { r
   return (
     <SidePanel title={row.name} onClose={onClose}>
       {way && <Way company={way} withFilters={withFilters} />}
+      <FoundBy rating={row} />
       {row.risks == null ? (
         <>
           <h3>{notRead(row) ?? `Exposure: ${EXPOSURE[row.rating]}`}</h3>

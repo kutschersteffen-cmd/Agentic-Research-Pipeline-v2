@@ -210,7 +210,7 @@ export const openStudy = async (name: string) => unwrap(await typedApi.POST("/ap
 
 export const decideCompany = async (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {
-    params: { path: { ...at(t).path, company_id: companyId } }, body: { decision },
+    params: { path: { ...at(t).path, company_id: companyId } }, body: { decision } as Schemas["AssignmentIn"], // `note` has a default on the server
   }));
 
 export const correctRating = async (t: ThemeRef, companyId: string, body: Schemas["CorrectionIn"]) =>
@@ -220,3 +220,27 @@ export const correctRating = async (t: ThemeRef, companyId: string, body: Schema
 
 export const exportRatings = async (t: ThemeRef, audience: "public" | "internal") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/export", { params: at(t), body: { audience } }));
+
+// ---- Run tab of Theme Lab (spec theme-lab-three-pages, slice 3)
+
+export type RunSummary = Schemas["ThemeRunSummary"];
+
+/** Every run of the version, newest first. Read again while a run goes, so the table of all runs follows it. */
+export const useRuns = (t: ThemeRef, live: boolean) =>
+  useQuery({
+    queryKey: ["theme-builder", "runs", t.taxonomyId, t.version],
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/runs", { params: at(t) })),
+    refetchInterval: live ? POLL_MS : false,
+  });
+
+/** Goes on with a stopped run. `costLimit`: the new limit; left out, the limit of the run stays. */
+export const continueRun = async (t: ThemeRef, costLimit?: number | null) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run/continue", {
+    params: at(t), body: costLimit === undefined ? null : { cost_limit_usd: costLimit },
+  }));
+
+/** Reads the companies that failed again, as the newest run did, with the cost limit it had. */
+export const retryRun = async (t: ThemeRef, companyIds: string[], run: Pick<RunView, "company_reading" | "cost_limit_usd">) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", {
+    params: at(t), body: { company_ids: companyIds, retry: true, company_reading: run.company_reading, ...(run.cost_limit_usd == null ? {} : { cost_limit_usd: run.cost_limit_usd }) } as Schemas["RunIn"],
+  }));

@@ -35,13 +35,13 @@ export async function saveDraft(base: DataPointSchema, schema: DataPointSchema):
 
 export const latestKey = (schemaId: string) => ["schema", schemaId, "latest"];
 
-/** After a write: `saved` is the latest version now, and everything else read about schemas is read again. Ends when that is read. */
+/** After a write (a theme shows its schema too): `saved` is the latest version now, and everything else read about schemas is read again. Ends when that is read. */
 export async function keepLatest(client: QueryClient, saved: DataPointSchema): Promise<void> {
   client.setQueryData(latestKey(saved.schema_id), saved);
   await refreshSchema(client, saved.schema_id);
 }
 export const refreshSchema = (client: QueryClient, schemaId: string) =>
-  Promise.all([["schema", schemaId], ["schema-overview"]].map((queryKey) => client.invalidateQueries({ queryKey })));
+  Promise.all([["schema", schemaId], ["schema-overview"], ["theme-builder"]].map((queryKey) => client.invalidateQueries({ queryKey })));
 
 /** The extraction runs of any version, newest first. */
 export const useRuns = (schemaId: string) => useQuery({ queryKey: ["schema-runs", schemaId], queryFn: () => api.schemaRuns(schemaId) });
@@ -133,3 +133,15 @@ export function useThemeName(themeId: string | null): string | null {
   const versions = theme.data?.versions ?? [];
   return versions.length ? versions.reduce((a, v) => (v.version > a.version ? v : a)).name : null;
 }
+
+/** The one template every schema is filled by. It only changes with the app. */
+export const templateQuery = queryOptions({
+  queryKey: ["schema-template"], queryFn: async () => unwrap(await typedApi.GET("/api/extraction/schema-template")), staleTime: Infinity,
+});
+
+/** The values about one activity that a schema can start with, in their groups. */
+export const readyValuesQuery = queryOptions({
+  queryKey: ["ready-made-values"], queryFn: async () => unwrap(await typedApi.GET("/api/extraction/ready-made/activity")), staleTime: Infinity,
+});
+export const readyMadeSchema = async (body: S["ActivitySchemaRequest"]) =>
+  unwrap(await typedApi.POST("/api/extraction/ready-made/activity", { body })) as Served<S["DataPointSchema"]>;

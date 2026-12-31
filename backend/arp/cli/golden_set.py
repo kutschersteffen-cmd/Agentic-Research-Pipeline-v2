@@ -418,6 +418,7 @@ def golden_set_precision(
 class Reading(StrEnum):
     PASSAGES = "passages"
     PAGES = "pages"
+    CHECKED = "checked"
 
 
 def _percent(share: float | None) -> str:
@@ -447,7 +448,7 @@ def golden_set_tagged(
     companies_file: Path = typer.Option(..., "--companies", exists=True, dir_okay=False, help="JSON array of CompanyRef objects."),
     documents_dir: Path = typer.Option(..., "--documents-dir", help="Directory holding <company_id>/ document folders."),
     schema_file: Path = typer.Option(DEFAULT_SCHEMA, "--schema-file", exists=True, dir_okay=False, help="A DataPointSchema JSON file whose fields have XBRL tags. Defaults to seven key financials."),
-    reading: Reading | None = typer.Option(None, "--reading", help="What the model reads: the best passages or whole pages. Defaults to the app's setting."),
+    reading: Reading | None = typer.Option(None, "--reading", help="What the model reads: the best passages, whole pages, or what code checked first. Defaults to the app's setting."),
     out: Path = typer.Option(None, "--out", help="Write the full report (JSON) here."),
     baseline: Path = typer.Option(None, "--baseline", exists=True, dir_okay=False, help="An earlier --out file: exit 1 when fewer of the fields scored in both are right."),
     min_precision: float = typer.Option(0.0, "--min-precision", min=0, max=1, help="Exit 1 below this share of right values among the read ones."),
