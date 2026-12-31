@@ -1,0 +1,30 @@
+/* Data Checks (spec data-checks, slice 2): what the Overview and Security Master styles do not already give. */
+.dc-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-green); vertical-align: middle; }
+.dc-ok .icon { width: 16px; height: 16px; }
+.dc-intro { margin: 0 0 4px !important; font-size: 14px; }
+.dc-actions { position: relative; }
+.dc-menu-at { position: relative; display: inline-flex; }
+.dc-menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: 310px; padding: 4px; display: grid; background: var(--arp-card); border: 1px solid var(--arp-cardEdge); border-radius: 8px; box-shadow: var(--shadow-md); }
+.dc-menu button { display: grid; gap: 2px; height: auto !important; padding: 8px 10px !important; border: 0 !important; border-radius: 6px !important; background: none !important; color: var(--arp-ink) !important; text-align: left; justify-items: start; font-size: 14px; white-space: normal; }
+.dc-menu button:hover { background: var(--arp-hover) !important; }
+.dc-menu b { font-weight: 500; }
+.dc-menu small { color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
+.dc-rules { table-layout: fixed; }
+.dc-rules :is(td, th):nth-child(1) { width: 36%; }
+.dc-rules :is(td, th):nth-child(2) { width: 19%; padding-right: 32px; }
+.dc-rules :is(td, th):nth-child(5) { width: 80px; }
+.dc-rules td { height: 44px; }
+.dh-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.dc-rules tr[data-rule], .dc-hits tr[aria-selected] { cursor: pointer; }
+.dc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 8px; }
+.dc-held { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; color: var(--arp-ink2); font-size: 14px; }
+.dc-hits[data-kind="co"] { table-layout: fixed; }
+.dc-hits td { height: 34px; }
+.dc-paper { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--arp-paper); color: var(--arp-paper-ink); font: 15px/1.6 "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; }
+.dc-toast { position: fixed; z-index: 60; left: 50%; bottom: 64px; translate: -50% 0; display: flex; gap: 16px; align-items: center; max-width: min(560px, 92vw); padding: 10px 16px; border-radius: 16px; background: var(--arp-card); border: 1px solid var(--arp-ghostEdge); box-shadow: var(--shadow-lg); color: var(--arp-ink); font-size: 14px; }
+.dc-actions button, .dh-panel .wg-actions > * { margin: 0 !important; }
+@media (max-width: 759px) {
+  .dc-toast { bottom: 140px; }
+  .dc-menu { right: auto; left: 0; }
+  .dc-rules td, .dc-hits td { width: auto !important; height: auto; }
+}

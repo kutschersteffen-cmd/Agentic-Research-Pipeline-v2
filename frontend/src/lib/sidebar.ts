@@ -79,6 +79,7 @@ export const DATA_HUB_GROUPS: SidebarGroup[] = [
       ["#/dataHub", "Overview"],
       ["#/feeds", "Feeds"],
       ["#/securityMaster", "Security Master"],
+      ["#/checks", "Data Checks"],
       ["#/release", "Release"],
       ["#/library", "Data Library"],
     ],

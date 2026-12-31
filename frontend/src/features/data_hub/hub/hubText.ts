@@ -1,4 +1,5 @@
 import { dayText } from "../release/format";
+import { entriesBreak } from "../checks/text";
 import type { Feed, FeedName, FileFeed, Load, Overview, Point } from "./api";
 
 // What the Overview and the Feeds pages say, worked out from the server's answer. No request and no screen here.
@@ -49,8 +50,8 @@ const missing = (o: Overview) => o.feeds.filter((f) => f.status === "behind" || 
 /** No open point, no new state and no feed behind. */
 export const isCurrent = (o: Overview) => !isEmpty(o) && !o.new && !o.waiting && o.points.length === 0 && missing(o).length === 0;
 
-/** The one thing to do next, for a page that has data. */
-export function nextOf(o: Overview): Next {
+/** The one thing to do next, for a page that has data. `errors` are the entries that break a rule of Data Checks. */
+export function nextOf(o: Overview, errors = 0): Next {
   if (o.new) return nextOfNewState(o, o.new);
   if (o.waiting) return nextOfWaiting(o.waiting);
   const [first] = missing(o);
@@ -58,6 +59,7 @@ export function nextOf(o: Overview): Next {
   if (o.points.length > 0) {
     return { title: `${points(o.points.length)} to decide in the data in use`, text: "There is no new state. The data in use stays as it is until one is released.", ways: [] };
   }
+  if (errors > 0) return { title: entriesBreak(errors), text: "The data in use stays as it is.", ways: [] };
   const by = o.in_use?.released_at ? `, released ${dayText(o.in_use.released_at)}${o.in_use.released_by ? ` by ${o.in_use.released_by}` : ""}` : "";
   return { title: "All data is current", text: `In use: data of ${dayText(o.in_use?.as_of)}${by}.`, ways: o.in_use?.released_at ? [{ label: "What changed", href: `#/release/states/${encodeURIComponent(o.in_use.state_id)}` }] : [] };
 }

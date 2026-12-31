@@ -6,6 +6,9 @@ import { useHubAccess } from "../release/access";
 import { refusalOf, useStep } from "../release/api";
 import { dayText } from "../release/format";
 import { Section } from "../release/parts";
+import { useChecks } from "../checks/useChecks";
+import { errorDetail, entriesBreak } from "../checks/text";
+import type { ChecksState } from "../checks/api";
 import { reopenPoint, type Overview, type Point } from "./api";
 import { HowCurrent } from "./HowCurrent";
 import { feedHref, isCurrent, isEmpty, wayOf, wizardHref } from "./hubText";
@@ -22,16 +25,18 @@ function Content({ overview }: { overview: Overview }) {
   const { mayPrepare } = useHubAccess();
   const [openId, setOpenId] = useState(useSearchParams()[0].get("point"));
   const open = overview.points.find((p) => p.point_id === openId);
+  const checks = useChecks().query.data;
+  const errors = checks?.errors ?? 0;
   const reader = !mayPrepare && <NoRole />;
   if (isEmpty(overview)) return <>{reader}<FirstLoads mayPrepare={mayPrepare} /></>;
   const current = isCurrent(overview);
   return (
     <>
       {reader}
-      <NextStep overview={overview} mayPrepare={mayPrepare} />
+      <NextStep overview={overview} mayPrepare={mayPrepare} errors={errors} />
       {overview.new && <Steps steps={overview.steps} />}
       <HowCurrent feeds={overview.feeds} />
-      {!current && <OpenPoints overview={overview} openId={openId} onOpen={setOpenId} mayPrepare={mayPrepare} />}
+      {(!current || errors > 0) && <OpenPoints overview={overview} checks={errors > 0 ? checks : undefined} openId={openId} onOpen={setOpenId} mayPrepare={mayPrepare} />}
       {overview.accepted.length > 0 && <Accepted points={overview.accepted} mayPrepare={mayPrepare} />}
       {current && overview.coming_up.length > 0 && <ComingUp rows={overview.coming_up} />}
       {open && <PointPanel key={open.point_id} point={open} asOf={overview.new?.as_of} mayPrepare={mayPrepare} onClose={() => setOpenId(null)} />}
@@ -78,14 +83,21 @@ function Steps({ steps }: { steps: Overview["steps"] }) {
 const EFFECT: Record<Point["effect"], string> = { stops: "Stops release", decide: "To decide" };
 type Shown = "all" | Point["effect"];
 
-function OpenPoints({ overview, openId, onOpen, mayPrepare }: { overview: Overview; openId: string | null; onOpen: (id: string | null) => void; mayPrepare: boolean }) {
+/** The entries that break a rule of Data Checks stand in the list as one point, the first. */
+type Row = Point | ChecksState;
+const isChecks = (row: Row): row is ChecksState => "errors" in row;
+
+function OpenPoints({ overview, checks, openId, onOpen, mayPrepare }: { overview: Overview; checks?: ChecksState; openId: string | null; onOpen: (id: string | null) => void; mayPrepare: boolean }) {
   const { points, feeds, new: state } = overview;
   const [effect, setEffect] = useState<Shown>("all");
-  const ofEffect = points.filter((p) => effect === "all" || p.effect === effect);
-  const { shown, search } = useListSearch(ofEffect, (p) => `${p.title} ${p.detail}`, "Search points");
-  const count = (e: Shown) => points.filter((p) => e === "all" || p.effect === e).length;
+  const rows: Row[] = [...(checks ? [checks] : []), ...points];
+  const effectOf = (r: Row): Point["effect"] => (isChecks(r) ? "decide" : r.effect);
+  const ofEffect = rows.filter((r) => effect === "all" || effectOf(r) === effect);
+  const words = (r: Row) => (isChecks(r) ? `${entriesBreak(r.errors)} ${errorDetail(r)} Data Checks` : `${r.title} ${r.detail}`);
+  const { shown, search } = useListSearch(ofEffect, words, "Search points");
+  const count = (e: Shown) => rows.filter((r) => e === "all" || effectOf(r) === e).length;
   const from = (p: Point) => feeds.find((f) => f.feed === p.feed)?.name ?? p.feed;
-  if (points.length === 0) return <Section title="Open points"><p className="muted">No open points.</p></Section>;
+  if (rows.length === 0) return <Section title="Open points"><p className="muted">No open points.</p></Section>;
   return (
     <Section title="Open points" aside={(
       <fieldset className="seg co-scope">
@@ -102,6 +114,7 @@ function OpenPoints({ overview, openId, onOpen, mayPrepare }: { overview: Overvi
           <thead><tr><th scope="col">Point</th><th scope="col">From</th><th scope="col">What it does</th><th scope="col"><span className="visually-hidden">Next step</span></th></tr></thead>
           <tbody>
             {shown.map((p) => {
+              if (isChecks(p)) return <ChecksRow key="data-checks" state={p} />;
               const way = mayPrepare && wayOf(p, state?.as_of);
               return (
                 <tr key={p.point_id} aria-selected={p.point_id === openId} onClick={(e) => { if (!(e.target as HTMLElement).closest("a, button")) onOpen(p.point_id); }}>
@@ -117,6 +130,18 @@ function OpenPoints({ overview, openId, onOpen, mayPrepare }: { overview: Overvi
         </table>
       </div>
     </Section>
+  );
+}
+
+function ChecksRow({ state }: { state: ChecksState }) {
+  const title = entriesBreak(state.errors);
+  return (
+    <tr data-still="">
+      <td><a href="#/checks">{title}</a><small>{errorDetail(state)}</small></td>
+      <td data-head="From">Data Checks</td>
+      <td data-head="What it does"><span className="dh-status">{EFFECT.decide}</span></td>
+      <td><a className="button-link secondary" href="#/checks" aria-label={`Look: ${title}`}>Look</a></td>
+    </tr>
   );
 }
 
