@@ -121,6 +121,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low):is(.inv-preview *
 .inv-item { display: grid; gap: 8px; padding: 8px 0 12px; }
 .inv-item + .inv-item { padding-top: 12px; border-top: 1px solid var(--arp-line); }
 .inv-documents { max-height: 320px; overflow-y: auto; font-size: 13px; }
+.inv-documents .muted { font-size: inherit; }
 .inv-documents li { display: grid; gap: 2px; padding: 8px 0; }
 .inv-documents li + li { border-top: 1px solid var(--arp-line); }
 .inv-item[data-rejected] blockquote { opacity: 0.7; text-decoration: line-through; }
