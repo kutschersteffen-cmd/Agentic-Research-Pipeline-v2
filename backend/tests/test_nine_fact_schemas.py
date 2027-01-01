@@ -1,4 +1,4 @@
-"""The check over all nine schemas Argus Setup offers (spec nine-fact-schemas: AC-29, AC-30, AC-31, AC-36)."""
+"""The check over all nine schemas Argus Setup offers (spec nine-fact-schemas: AC-29, AC-30, AC-31, AC-36, AC-37)."""
 
 import hashlib
 import json
@@ -7,11 +7,12 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from arp import presets
 from arp.cli.extraction import extract_app
 from arp.db.fields import FIELD_LIFECYCLE, SchemaRegistry
 from arp.presets.green_core import core_fields
 from arp.presets.registry import PRESETS, SETUP_SCHEMAS
-from arp.schemas.datapoints import FieldDefinition
+from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.schema_template import open_entries
 
 # Name and number of fields of each, in the order Setup shows them.
@@ -67,11 +68,24 @@ def test_no_field_of_the_nine_has_an_open_entry(nine):
 
 def test_an_update_releases_the_new_versions_over_the_old_ones(pg):
     registry = SchemaRegistry(pg)
-    for schema_id in ("sch_facts_pay", "sch_company_profile"):
-        old = PRESETS[schema_id]()
-        registry.release_builtin(old.model_copy(update={"fields": old.fields[:2]}), released_by="test")
+    old = json.loads((Path(__file__).parent / "fixtures" / "sch_facts_pay_d342a6e8.json").read_text(encoding="utf-8"))
+    registry.release_builtin(DataPointSchema.model_validate(old), released_by="test")
     result = CliRunner().invoke(extract_app, ["presets", "install-builtins"])
     assert result.exit_code == 0, result.output
     rows = {r["schema_id"]: r for r in registry.overview()}
     assert all(rows[i]["latest_version"] == rows[i]["latest_released_version"] and rows[i]["field_count"] == NINE[i][1] for i in SETUP_SCHEMAS)
     assert set(PRESETS) <= set(rows)
+
+
+def test_a_new_field_has_search_words_of_its_own_in_three_languages(nine):
+    """The data files list the words by language; the three profile fields built in code are listed here with one word of each."""
+    words = {f["id"]: f["keywords"] for path in (Path(presets.__file__).parent / "data").glob("facts_*.json")
+             for data in [json.loads(path.read_text(encoding="utf-8"))] for f in (*data.get("fields", []), *(f for t in data["object_types"] for f in t["features"]))}
+    in_code = {"cp_products": ("products and services", "Produktportfolio", "gamme de produits"), "cp_customers": ("customer base", "Kunden", "clientèle"),
+               "cp_structure": ("business units", "Konzernstruktur", "structure du groupe")}
+    for schema in nine.values():
+        new = [f for f in schema.fields if f.field_id not in BEFORE]
+        assert len({tuple(f.seed_keywords) for f in new}) == len(new), schema.schema_id
+        for f in new:
+            by_language = words.get(f.field_id)
+            assert all(by_language[k] for k in ("en", "de", "fr")) if by_language else set(in_code[f.field_id]) <= set(f.seed_keywords), f.field_id

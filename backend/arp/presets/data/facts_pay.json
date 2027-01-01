@@ -1,6 +1,6 @@
 {
  "schema_id": "sch_facts_pay",
- "name": "Executive pay facts",
+ "name": "Executive pay",
  "description": "Everything material about executive pay: components, performance measures with their climate and ESG goals, the amounts per executive, safeguards and the pay decision of the year.",
  "sector_codes": [],
  "doc_types": [

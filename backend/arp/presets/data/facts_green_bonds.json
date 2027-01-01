@@ -1,6 +1,6 @@
 {
  "schema_id": "sch_facts_green_bonds",
- "name": "Green bond facts",
+ "name": "Green bonds",
  "description": "Proceeds, use, region, impact and framework of an issuer's green bonds, one entry per bond, category or project its reports name.",
  "sector_codes": [],
  "doc_types": [

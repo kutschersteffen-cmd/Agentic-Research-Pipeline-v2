@@ -54,7 +54,7 @@ def build_nature_numbers_schema() -> DataPointSchema:
               not_to_use="A statement that the company supports TNFD or is an adopter without a report under it."),
     ]
     return DataPointSchema(
-        schema_id=SCHEMA_ID, name="Nature numbers",
+        schema_id=SCHEMA_ID, name="Nature",
         description="Sites, land, water, emissions to air and water, waste, revenue at risk and fines of a company; one value per fiscal year.",
         fields=[*fields, *goals.fields], object_types=goals.object_types,
     )

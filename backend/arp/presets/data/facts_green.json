@@ -1,6 +1,6 @@
 {
  "schema_id": "sch_green_lowcarbon",
- "name": "Green and low-carbon revenue, CapEx and OpEx",
+ "name": "Green revenue, CapEx and OpEx",
  "description": "What the report itself calls green: the group totals and shares of revenue, CapEx and OpEx, and each activity it prints with a figure.",
  "sector_codes": [],
  "doc_types": [],
