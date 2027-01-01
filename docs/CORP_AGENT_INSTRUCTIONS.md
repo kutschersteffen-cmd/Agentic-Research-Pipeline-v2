@@ -195,6 +195,9 @@ those `<m>` documents have chunks of several parser versions, and the same `--st
 when `<n>` is above 0, the documents it cut are not found by search until it has re-cut them (the stored vectors are reused). Run the dry run first
 (`python scripts/evidence_reindex_dryrun.py --dsn <dsn>`), and stop the API and the worker for the upgrade: it locks `document_sections` and `document_chunks`.
 
+**After pulling a newer version of the code**, run once from `backend/` `python -m arp extract presets install-builtins`. It releases the newest
+versions of the shipped schemas; without it Argus Setup keeps offering the old ones. A second run prints `unchanged` for each.
+
 **Reset to the clean demo state** (live runs, approvals and ratifications change it; do this after a rehearsal):
 
 ```bash

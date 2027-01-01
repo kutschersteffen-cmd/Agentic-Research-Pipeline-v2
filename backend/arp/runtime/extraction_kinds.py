@@ -7,14 +7,16 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal
 
 from arp.db.fields import SchemaRegistry
+from arp.db.semantic_seed import CAPEX_SCHEMA_ID
 from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.domains.stewardiq.vote_dossier_schema import build_ballot_schema
 from arp.domains.stewardiq.vote_facts import voting_schema
 from arp.domains.transition.research_schema import build_transition_research_schema
 from arp.portfolio.climate.schemas import build_climate_schema
-from arp.presets.registry import PRESETS
+from arp.presets.registry import PRESETS, SETUP_SCHEMAS
 from arp.research.reading_schemas import build_company_link_schema, build_company_reading_schema
 from arp.risk_view.facts_import import _schema as build_risk_schema
 from arp.schemas.datapoints import DataPointSchema
@@ -60,6 +62,16 @@ EXTRACTION_KINDS: tuple[ExtractionKind, ...] = (
 
 def kind_of(kind: str) -> ExtractionKind:
     return next(k for k in EXTRACTION_KINDS if k.kind == kind)
+
+
+def setup_group(schema_id: str, of_theme: Callable[[str], bool]) -> Literal["standard", "own"] | None:
+    """Where Argus Setup offers the schema: one of the nine, a person's own, or not at all (another shipped schema, one Theme Lab made)."""
+    if schema_id in SETUP_SCHEMAS:
+        return "standard"
+    shipped = {CAPEX_SCHEMA_ID, *(k.schema_id for k in EXTRACTION_KINDS)}  # the capex schema is seeded, not a kind
+    if schema_id in shipped or of_theme(schema_id):
+        return None
+    return "own"
 
 
 def schema_for(kind: str, registry: SchemaRegistry) -> DataPointSchema:

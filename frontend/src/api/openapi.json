@@ -11170,6 +11170,65 @@
     "title": "SchemaCardRow",
     "type": "object"
    },
+   "SchemaListRow": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "field_count": {
+      "title": "Field Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "release_flag": {
+      "title": "Release Flag",
+      "type": "boolean"
+     },
+     "saved_at": {
+      "title": "Saved At",
+      "type": "string"
+     },
+     "schema_id": {
+      "title": "Schema Id",
+      "type": "string"
+     },
+     "setup": {
+      "anyOf": [
+       {
+        "enum": [
+         "standard",
+         "own"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Setup"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "schema_id",
+     "version",
+     "name",
+     "description",
+     "release_flag",
+     "saved_at",
+     "field_count",
+     "setup"
+    ],
+    "title": "SchemaListRow",
+    "type": "object"
+   },
    "SchemaOverviewRow": {
     "properties": {
      "field_count": {
@@ -122942,6 +123001,7 @@
   },
   "/api/extraction/schemas": {
    "get": {
+    "description": "Every stored version. `setup` is the group Argus Setup offers the schema in, null where it does not; the standard ones come first, in their order.",
     "operationId": "list_schemas_api_extraction_schemas_get",
     "responses": {
      "200": {
@@ -122949,8 +123009,7 @@
        "application/json": {
         "schema": {
          "items": {
-          "additionalProperties": true,
-          "type": "object"
+          "$ref": "#/components/schemas/SchemaListRow"
          },
          "title": "Response List Schemas Api Extraction Schemas Get",
          "type": "array"

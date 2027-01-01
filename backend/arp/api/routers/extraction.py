@@ -40,12 +40,12 @@ from arp.job_runtime.review_queue import effective_decisions, item_states, publi
 from arp.job_runtime.step_tally import step_counts
 from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm_client
 from arp.platform.hooks import get_preset_provider
-from arp.presets.registry import PRESETS, install_preset
+from arp.presets.registry import PRESETS, SETUP_SCHEMAS, install_preset
 from arp.research.ready_made import activity_schema, offered_groups
 from arp.review.context import run_field_names, run_object_fields, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
-from arp.runtime.extraction_kinds import kinds_overview
+from arp.runtime.extraction_kinds import kinds_overview, setup_group
 from arp.runtime.schema_cards import schema_cards
 from arp.schemas.common import CompanyRef, new_id
 from arp.schemas.datapoints import DataPointSchema, FieldQuality, SchemaRef
@@ -154,11 +154,6 @@ def register_schema(
         raise HTTPException(409, str(exc)) from exc
 
 
-@router.get("/schemas")
-def list_schemas(registry: SchemaRegistry = Depends(_registry_for)) -> list[dict]:
-    return registry.list_index()
-
-
 _WORKSPACES = ("Argus", "R&D Lab", "Transition")
 _TRANSITION_SCHEMAS = {
     RULEBOOK_SCHEMA_ID, TRANSITION_PLAN_SCHEMA_ID, TRANSITION_CAPEX_SCHEMA_ID,
@@ -172,6 +167,31 @@ def _workspace(schema_id: str, store: TaxonomyStore) -> str:
         return "Transition"
     generated = _TAXONOMY_SCHEMA_ID.fullmatch(schema_id)
     return "R&D Lab" if generated and store.get(generated[1], int(generated[2])) is not None else "Argus"
+
+
+def _of_theme(schema_id: str, store: TaxonomyStore) -> bool:
+    return _workspace(schema_id, store) == "R&D Lab"
+
+
+class SchemaListRow(BaseModel):
+    schema_id: str
+    version: int
+    name: str
+    description: str
+    release_flag: bool
+    saved_at: str
+    field_count: int
+    setup: Literal["standard", "own"] | None
+
+
+@router.get("/schemas", response_model=list[SchemaListRow])
+def list_schemas(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
+    """Every stored version. `setup` is the group Argus Setup offers the schema in, null where it does not; the standard ones come first, in their order."""
+    rows = registry.list_index()
+    # a project's copy is `<project>__<schema>`; an id made from a name never holds two underscores in a row
+    groups = {i: None if "__" in i else setup_group(i, lambda s: _of_theme(s, store)) for i in {r["schema_id"] for r in rows}}
+    place = {schema_id: n for n, schema_id in enumerate(SETUP_SCHEMAS)}
+    return sorted(({**r, "setup": groups[r["schema_id"]]} for r in rows), key=lambda r: place.get(r["schema_id"], len(place)))
 
 
 class SchemaOverviewRow(BaseModel):
@@ -234,7 +254,7 @@ class SchemaCardRow(BaseModel):
 @router.get("/schema-cards", response_model=list[SchemaCardRow])
 def schema_card_rows(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
     """Every schema as a card of the schema crate: its group, its size and how many fields each level of the check rules covers."""
-    return schema_cards(registry, lambda schema_id: _workspace(schema_id, store) == "R&D Lab")
+    return schema_cards(registry, lambda schema_id: _of_theme(schema_id, store))
 
 
 @router.get("/schemas/{schema_id}", response_model=DataPointSchema)

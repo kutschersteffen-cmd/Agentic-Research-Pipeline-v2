@@ -25,8 +25,8 @@ SCHEMA, GENERAL = build_esg_sector_facts_schema(), build_esg_general_facts_schem
 CEMENT_TYPES = {"sector_intensity", "product_output", "land_use", "land_conversion", "recycled_material", "ccus", "fossil_capex", "fossil_exit", "kiln_fuel",
                 "low_carbon_product"}
 EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) as built on the base of this change; transition numbers as of spec executive-pay-schema; green, EU taxonomy, nature, pay, green bonds and company profile as of spec nine-fact-schemas
-    "sch_green_lowcarbon": "e0bb7f560ad781dda75345c06cf929c51c797c1c9dd2f934a0493f0b34253ff1",
-    "sch_eu_taxonomy": "85d19dafa6e86f7c1a63652398401365b4e6e02ec528bc0fd5d2998076ca7785",
+    "sch_green_lowcarbon": "aba30cb8bf23a423f511aa3114449175477d0fe911605cfa9ebd68f021c121b8",
+    "sch_eu_taxonomy": "e656fb5e6cc1fce586ffb273719e0bc69392b6f6f0cb58dcab2fdcc6b05204c7",
     "transition_plan_indicators": "129822801ed17521c58968e4455f8efe51fed3cc40e2ff44551daeca0726d0d0",
     "sch_transition_capex": "70b88f7a7fb84b1c11717033cba343ba9c1ec5eac6b3e68b8d59c8237bfabda2",
     "sch_transition_plan_actions": "3b240d85c87e2c269bf81bcca139b9fb95fa45974bd6c7e8ebcdd27bcb2a3d0e",
@@ -34,12 +34,12 @@ EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) 
     "sch_sector_kpis": "719aabd0527d17ebb06d94d0de9284edb3f6870e51540fdc290300fb661f77e6",
     "sch_segment_revenue": "3d44bb72bfb5cc2479aaeafcfefce563230aed50147dce084ce2da4c97edc324",
     "sch_transition_numbers": "6cd8734a6a1f76c337274da28e6144bb2cfcc000ffcaec4302e4fc32ac0faead",
-    "sch_nature_numbers": "3ce1b2e248478ca35882f6f72b6d7906db7eef045c15a9c986e7bc197d0799e5",
+    "sch_nature_numbers": "f34ced91af207a541e91ba89605f567d77a586c584e534f7e05e3cd0e578e91e",
     "sch_company_profile": "bed16c3192d8d0787d8c6196848723280c198a8dfeb250bf3303ccfcaf1f4592",
     "sch_green_bond_report": "acba8d67b5512f48ac166f3573c90ec24102b5afbab975e10ed974676fdc221f",
     "sch_facts_cement": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
-    "sch_facts_pay": "76ab3c6f2ec7d1aeb65028f3d56a0dacb46ef904e4515538994bd7c99134aeb2",
-    "sch_facts_green_bonds": "3ffd97d6e47877946cdd58c5ab75e5b7c1140390a6b45f1e078d29c62dd7121b",
+    "sch_facts_pay": "f169b5ab2028b67120a71ec1258fe192eca28e43104524623ff622d3a6abeb16",
+    "sch_facts_green_bonds": "772ca0a919392b0dcb75f3306ccc41077c5b5e9e653a961c2bb50aa222db6c07",
 }
 GENERAL_WITHOUT_REVENUE = "d73023b61864e29dadfd862896801e5918cfa40f49067bdb5bf2fd2d8a037446"  # the general preset without `rv_amount`, after the corrections of its first run
 

@@ -8969,7 +8969,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Schemas */
+        /**
+         * List Schemas
+         * @description Every stored version. `setup` is the group Argus Setup offers the schema in, null where it does not; the standard ones come first, in their order.
+         */
         get: operations["list_schemas_api_extraction_schemas_get"];
         put?: never;
         /** Register Schema */
@@ -21785,6 +21788,25 @@ export interface components {
             version: number | null;
             /** With Gaps */
             with_gaps: number | null;
+        };
+        /** SchemaListRow */
+        SchemaListRow: {
+            /** Description */
+            description: string;
+            /** Field Count */
+            field_count: number;
+            /** Name */
+            name: string;
+            /** Release Flag */
+            release_flag: boolean;
+            /** Saved At */
+            saved_at: string;
+            /** Schema Id */
+            schema_id: string;
+            /** Setup */
+            setup: ("standard" | "own") | null;
+            /** Version */
+            version: number;
         };
         /** SchemaOverviewRow */
         SchemaOverviewRow: {
@@ -68676,9 +68698,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["SchemaListRow"][];
                 };
             };
         };

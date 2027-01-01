@@ -35,9 +35,13 @@ function stub(w: World) {
     if (path === "/api/me") return json({ user_id: "u1", role: w.role ?? "analyst", name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [] });
     if (path === "/api/extraction/schemas") return json([
-      { schema_id: "src", version: 3, name: "Climate", release_flag: true, saved_at: "2026-12-01T00:00:00Z", field_count: 2 },
-      { schema_id: "src", version: 4, name: "Climate", release_flag: false, saved_at: "2026-12-02T00:00:00Z", field_count: 2 },
-      { schema_id: "green-bonds__src", version: 1, name: "Green Bonds: Climate", release_flag: true, saved_at: "2026-12-02T00:00:00Z", field_count: 2 },
+      { schema_id: "src", version: 3, name: "Climate", release_flag: true, saved_at: "2026-12-01T00:00:00Z", field_count: 2, setup: "own" },
+      { schema_id: "src", version: 2, name: "Climate", release_flag: true, saved_at: "2026-11-01T00:00:00Z", field_count: 1, setup: "own" },
+      { schema_id: "sch_transition", version: 1, name: "Transition", release_flag: true, saved_at: "2026-12-03T00:00:00Z", field_count: 67, setup: "standard" },
+      { schema_id: "sch_ai", version: 1, name: "AI", release_flag: true, saved_at: "2026-12-03T00:00:00Z", field_count: 14, setup: "standard" },
+      { schema_id: "sch_sector_kpis", version: 1, name: "Sector KPIs", release_flag: true, saved_at: "2026-12-03T00:00:00Z", field_count: 9, setup: null },
+      { schema_id: "src", version: 4, name: "Climate", release_flag: false, saved_at: "2026-12-02T00:00:00Z", field_count: 2, setup: "own" },
+      { schema_id: "green-bonds__src", version: 1, name: "Green Bonds: Climate", release_flag: true, saved_at: "2026-12-02T00:00:00Z", field_count: 2, setup: null },
     ]);
     if (path === "/api/extraction/schemas/esg__s") return json(w.schemas[Number(url.searchParams.get("version"))]);
     if (path === "/api/argus/projects/esg/schema" && method === "POST") { w.project = project({ schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: body.from, rev: 2 }); return json(w.project); }
@@ -79,7 +83,8 @@ describe("the checks and review rules on Setup", () => {
     const copy = screen.getByRole("button", { name: "Copy schema" }) as HTMLButtonElement;
     expect(copy.disabled).toBe(true);
     const select = await screen.findByLabelText("Released schema version");
-    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Climate, version 3, 2 fields"])); // neither the draft version 4 nor another project's copy is offered
+    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Transition, version 1, 67 fields", "AI, version 1, 14 fields", "Climate, version 3, 2 fields"])); // not the draft version 4, the older version 2, another project's copy or a shipped schema outside the nine
+    expect([...select.querySelectorAll("optgroup")].map((g) => [g.label, g.children.length])).toEqual([["Standard", 2], ["Own", 1]]);
     fireEvent.change(select, { target: { value: "src@3" } });
     fireEvent.click(copy);
     await version(1);

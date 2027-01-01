@@ -596,7 +596,7 @@
      "name": "Reduction",
      "type": "percentage",
      "unit": "%",
-     "definition": "The printed reduction against the base year.",
+     "definition": "The printed reduction against the base year, as a positive number also where the report prints it with a minus sign.",
      "not_to_use": "The reduction reached so far.",
      "keywords": {
       "en": [

@@ -5,7 +5,7 @@ import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { SearchList } from "../features/argus/projects/SearchList";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
-import { CHECK_KEYS, PROJECT_IDS, projectApi, projectKeys, projectResultsQuery, projectsQuery, type CheckKey } from "../lib/argusProjects";
+import { CHECK_KEYS, projectApi, projectKeys, projectResultsQuery, type CheckKey } from "../lib/argusProjects";
 import type { DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
 import { LoadError } from "../components/LoadError";
 import { GAP } from "../lib/gap";
@@ -181,16 +181,18 @@ export function ReadinessSection({ project, review, disabled, onChange }: { proj
   );
 }
 
-/** The released schema versions a project may copy: not another project's own copy. */
 export const schemaListQuery = queryOptions({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
 
+const SETUP_GROUPS = [["standard", "Standard"], ["own", "Own"]] as const;
+
+/** The schemas a project may copy, each in its newest released version: the standard ones in the order the server gives them, a person's own by name. */
 function useReleased() {
   const list = useQuery(schemaListQuery);
-  const projects = useQuery(projectsQuery).data;
-  const released = useMemo(
-    () => (list.data ?? []).filter((s) => s.release_flag && ![...PROJECT_IDS, ...(projects ?? []).map((p) => p.project_id)].some((id) => s.schema_id.startsWith(`${id}__`))).sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id) || b.version - a.version),
-    [list.data, projects],
-  );
+  const released = useMemo(() => {
+    const open = (list.data ?? []).filter((s) => s.release_flag && s.setup);
+    const newest = open.filter((s) => !open.some((o) => o.schema_id === s.schema_id && o.version > s.version));
+    return [...newest.filter((s) => s.setup === "standard"), ...newest.filter((s) => s.setup === "own").sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id))];
+  }, [list.data]);
   return { list, released };
 }
 
@@ -203,7 +205,14 @@ export function ReleasedSelect({ pick, onPick, disabled }: { pick: string; onPic
         Released schema version
         <select value={pick} disabled={disabled || list.isPending} onChange={(e) => onPick(e.target.value)}>
           <option value="">Choose a schema</option>
-          {released.map((s) => <option key={`${s.schema_id}@${s.version}`} value={`${s.schema_id}@${s.version}`}>{s.name}, version {s.version}, {s.field_count} fields</option>)}
+          {SETUP_GROUPS.map(([group, label]) => {
+            const shown = released.filter((s) => s.setup === group);
+            return shown.length > 0 && (
+              <optgroup key={group} label={label}>
+                {shown.map((s) => <option key={s.schema_id} value={`${s.schema_id}@${s.version}`}>{s.name}, version {s.version}, {s.field_count} fields</option>)}
+              </optgroup>
+            );
+          })}
         </select>
       </label>
       {list.isError && <LoadError what="The schemas" error={list.error} />}

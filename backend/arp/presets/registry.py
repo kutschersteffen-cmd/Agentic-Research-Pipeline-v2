@@ -73,6 +73,11 @@ BUILDERS: dict[str, Callable[[], DataPointSchema]] = {
     TRANSITION_SCHEMA_ID: build_transition_schema,
 }
 
+# What Argus Setup offers as Standard, in this order (spec nine-fact-schemas).
+SETUP_SCHEMAS: tuple[str, ...] = (
+    "sch_ai", GREEN_SCHEMA_ID, EU_TAXONOMY_SCHEMA_ID, NATURE_NUMBERS_SCHEMA_ID, PAY_SCHEMA_ID, GREEN_BONDS_SCHEMA_ID,
+    "sch_proxy", COMPANY_PROFILE_SCHEMA_ID, "sch_transition",
+)
 
 # every preset leaves the register filled to the central template (spec schema-per-extraction)
 PRESETS: dict[str, Callable[[], DataPointSchema]] = {pid: (lambda build=build: filled(build())) for pid, build in BUILDERS.items()}

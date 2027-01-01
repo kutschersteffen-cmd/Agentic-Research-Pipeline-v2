@@ -62,7 +62,7 @@ def _kpi_fields(k: str) -> list[FieldDefinition]:
 def build_eu_taxonomy_schema() -> DataPointSchema:
     return DataPointSchema(
         schema_id=SCHEMA_ID,
-        name="EU Taxonomy reported KPIs",
+        name="EU Taxonomy",
         description="Taxonomy-aligned, eligible and non-eligible shares of turnover, CapEx and OpEx as reported (Article 8).",
         fields=[
             *(f for k in KPIS for f in _kpi_fields(k)),

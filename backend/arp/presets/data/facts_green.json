@@ -1,6 +1,6 @@
 {
  "schema_id": "sch_green_lowcarbon",
- "name": "Green and low-carbon revenue, CapEx and OpEx",
+ "name": "Green revenue, CapEx and OpEx",
  "description": "What the report itself calls green: the group totals and shares of revenue, CapEx and OpEx, and each activity it prints with a figure.",
  "sector_codes": [],
  "doc_types": [],
@@ -10,7 +10,7 @@
    "name": "Green activity",
    "dated": true,
    "standard_refs": [],
-   "description": "One object is one activity and measure the report calls green and prints with a figure. Name it as the activity is printed, with the measure in brackets, for example Wind turbines (capex). An activity with revenue and CapEx is two objects.",
+   "description": "One object is one activity and measure the report calls green and prints with a figure. Name it as the activity is printed, with the measure in brackets, for example Wind turbines (capex). An activity with revenue and CapEx is two objects. An activity the report calls only eligible for the EU Taxonomy, not aligned, is not green.",
    "search_queries": [
     "revenue from green products and low-carbon solutions by activity",
     "green capital expenditure by project type and technology",
