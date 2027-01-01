@@ -1,6 +1,6 @@
 # Controversial activities: the statement comes from a formula
 
-Status: draft, waiting for Steffen's approval. He asked on 2027-01-01 how the formula core reaches the controversial activities and approved the prototype the same day (decision card "Ja, alles so"). He had asked earlier that day for statements such as "none found" with a trail that shows nothing was found.
+Status: approved by Steffen on 2027-01-01 (decision card, PR 1589). He asked on 2027-01-01 how the formula core reaches the controversial activities and approved the prototype the same day (decision card "Ja, alles so"). He had asked earlier that day for statements such as "none found" with a trail that shows nothing was found.
 Slug: `activity-verdict-formula`
 Risk: `risk:normal` for both slices. No migration, no model call, no new collection of evidence.
 

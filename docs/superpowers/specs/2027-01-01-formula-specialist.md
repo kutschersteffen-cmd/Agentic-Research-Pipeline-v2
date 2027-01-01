@@ -1,6 +1,6 @@
 # Formula specialist: an agent writes the formula from an instruction and the data
 
-Status: draft, waiting for Steffen's approval. He asked for it on 2027-01-01 ("ein Spezialist/Agent muss das Formelschreiben auf Basis von Instruktionen und Daten übernehmen") and approved the clickable prototype the same day (decision card "Ja, alles so").
+Status: approved by Steffen on 2027-01-01 (decision card, PR 1589). He asked for it on 2027-01-01 ("ein Spezialist/Agent muss das Formelschreiben auf Basis von Instruktionen und Daten übernehmen") and approved the clickable prototype the same day (decision card "Ja, alles so").
 Slug: `formula-specialist`
 Risk: `risk:normal` for every slice. No migration.
 

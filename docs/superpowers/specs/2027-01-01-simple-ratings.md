@@ -1,6 +1,6 @@
 # Simple ratings: points for each yes, categories such as LEADER
 
-Status: draft, waiting for Steffen's approval. He asked on 2027-01-01 for a transition rating with categories of his own, for example 30 yes for `LEADER`, and approved the prototype the same day (decision card "Ja, alles so").
+Status: approved by Steffen on 2027-01-01 (decision card, PR 1589). He asked on 2027-01-01 for a transition rating with categories of his own, for example 30 yes for `LEADER`, and approved the prototype the same day (decision card "Ja, alles so").
 Slug: `simple-ratings`
 Risk: `risk:normal` for both slices. No migration.
 
