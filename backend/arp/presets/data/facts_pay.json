@@ -1140,6 +1140,62 @@
      ]
     },
     {
+     "id": "fp_exec_target_short_term_share_pct",
+     "name": "Share of the bonus in target pay",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Printed share of the annual bonus in total pay at target, for example in a chart of the pay mix.",
+     "not_to_use": "A percentage of base salary; the mix at maximum.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "pay mix",
+      "remuneration mix",
+      "target compensation mix"
+     ]
+    },
+    {
+     "id": "fp_exec_target_long_term_share_pct",
+     "name": "Share of the long-term award in target pay",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Printed share of the long-term award in total pay at target, for example in a chart of the pay mix.",
+     "not_to_use": "A percentage of base salary; the mix at maximum.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "pay mix",
+      "remuneration mix",
+      "target compensation mix"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r18",
+       "formula": "[fp_exec_target_short_term_share_pct] + [fp_exec_target_long_term_share_pct] <= 100",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_target_short_term_share_pct": 20,
+          "fp_exec_target_long_term_share_pct": 70
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_target_short_term_share_pct": 60,
+          "fp_exec_target_long_term_share_pct": 50
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
      "id": "fp_exec_maximum_total",
      "name": "Maximum total pay",
      "type": "currency_amount",

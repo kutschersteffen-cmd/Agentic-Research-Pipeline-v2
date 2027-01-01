@@ -254,7 +254,7 @@ class SchemaRegistry:
         with transaction(self.dsn) as s:
             rows = s.scalars(select(m.DataSchema).where(m.DataSchema.body.is_not(None)).order_by(m.DataSchema.saved_at)).all()
             return [
-                {"schema_id": r.schema_id, "version": r.version, "name": r.name,
+                {"schema_id": r.schema_id, "version": r.version, "name": r.name, "description": r.body.get("description", ""),
                  "release_flag": r.release_flag, "saved_at": r.saved_at.isoformat(), "field_count": len(r.body.get("fields", []))}
                 for r in rows
             ]

@@ -1,7 +1,11 @@
 """The pay schema against figures read by hand from real pay tables: its rules keep them and catch the usual misreadings."""
 
+import json
+from pathlib import Path
+
 import pytest
 
+from arp.extraction import number_checks
 from arp.presets.registry import PRESETS
 
 PAY = PRESETS["sch_facts_pay"]()
@@ -74,3 +78,21 @@ def test_every_rule_does_what_its_examples_say():
     for f in PAY.fields:
         own = [x.for_formulas() for x in PAY.fields if x.object_type == f.object_type]
         assert [p for r in f.rules if hasattr(r, "release_problem") and (p := r.release_problem(own))] == []
+
+
+def test_the_mix_of_target_pay_adds_up_to_no_more_than_all_of_it():  # AC-10
+    mix = [_outcomes("executive", "fp_exec_", {"target_short_term_share_pct": a, "target_long_term_share_pct": b})["pay_r18"] for a, b in ((20, 70), (60, 50))]
+    assert mix == ["kept", "broken"]
+
+
+def test_pay_is_asked_in_this_schema_only_and_the_others_say_so():  # AC-3, AC-4, AC-7
+    for schema_id, gone in (("sch_facts_esg_general", {"pay_plan", "pay_total"}), ("sch_transition_numbers", {"tn_pay_climate_weight_pct"})):
+        schema = PRESETS[schema_id]()
+        assert not gone & ({f.field_id for f in schema.fields} | {t.type_id for t in schema.object_types or []})
+        assert PAY.name in schema.description
+
+
+def test_every_number_has_search_words_in_three_languages():  # AC-14
+    listed = json.loads(Path(number_checks.__file__).with_name("field_words.json").read_text(encoding="utf-8"))
+    full = {i for entry in listed.values() if all(entry.get(language) for language in ("en", "de", "fr")) for i in entry["fields"]}
+    assert [f.field_id for f in PAY.fields if f.data_type in number_checks.NUMBER_TYPES and f.field_id not in full] == []

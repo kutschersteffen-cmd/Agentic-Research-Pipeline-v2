@@ -1,5 +1,5 @@
-"""Transition figures of a company: its near-term emission target, the rates that follow from it, capex, offsets, pay and
-assurance (29 fields, `sch_transition_numbers`, spec sector-schemas slice 4). The yes/no indicators of the transition plan
+"""Transition figures of a company: its near-term emission target, the rates that follow from it, capex, offsets and
+assurance (28 fields, `sch_transition_numbers`, spec sector-schemas slice 4). The yes/no indicators of the transition plan
 stay in `sch_transition_plan_indicators`.
 
 `field(...)` builds the fields of this and the nature preset alike, so the two read the same way."""
@@ -109,8 +109,6 @@ def build_transition_numbers_schema() -> DataPointSchema:
               unit="tCO2e", keywords=["carbon credits", "offsets", "retired credits", "VCU"], not_to_use="Own removals."),
         field("tn_removals", "Own removals", "number", "Greenhouse gas the company removes itself in the year, for instance by forests or storage it owns.",
               unit="tCO2e", keywords=["removals", "carbon removals", "sequestration"], not_to_use="Purchased carbon credits."),
-        field("tn_pay_climate_weight_pct", "Weight of climate goals in executive pay", "%", "Share of variable executive pay that depends on climate goals, in percent.",
-              rng=(0, 100), keywords=["ESG-linked pay", "climate in remuneration", "variable pay weight"], not_to_use="A weight for ESG targets that names no climate target."),
         field("tn_assurance", "Assurance of the emissions figures", "text", "Level of external assurance of the reported emissions figures: none, limited or reasonable.",
               allowed=["none", "limited", "reasonable"], keywords=["limited assurance", "reasonable assurance", "assurance report"], not_to_use="Assurance of the financial statements only."),
         field("tn_framework_aligned", "Reports in line with TCFD, ISSB or ESRS E1", "bool", "Whether the company states that its climate reporting follows TCFD, ISSB (IFRS S2) or ESRS E1.",
@@ -123,7 +121,8 @@ def build_transition_numbers_schema() -> DataPointSchema:
     ]
     return DataPointSchema(
         schema_id=SCHEMA_ID, name="Transition numbers",
-        description="Emission target, reduction rates, transition capex, offsets, pay link and assurance of a company; one value per fiscal year.",
+        description="Emission target, reduction rates, transition capex, offsets and assurance of a company; one value per fiscal year. "
+                    "The weight of climate goals in executive pay is in the schema Executive pay facts.",
         fields=fields,
     )
 

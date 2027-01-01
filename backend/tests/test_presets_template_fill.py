@@ -163,7 +163,12 @@ NOTHING_TO_TELL_APART = {
     "iv_from", "xs_from_year", "vs_combustion_end_year", "mt_flaring_end_year", "cm_dcf_cutoff_year", "sk_food_deforestation_cutoff_year",  # the year says it
     "sc_temperature", "sc_horizon", "ta_assumed_carbon_price", "ta_assumed_h2_cost",  # assumptions
     "fp_component_cap_pct_of_target", "fp_component_target_pct_of_base", "fp_component_performance_years", "fp_component_vesting_years",  # terms of pay
-    "fp_safeguard_limit_years", "fp_metric_weight_pct", "fp_metric_multiplier_min", "fp_metric_multiplier_max", "pt_short_term_share_pct", "pt_long_term_share_pct",
+    "fp_safeguard_limit_years", "fp_metric_weight_pct", "fp_metric_multiplier_min", "fp_metric_multiplier_max",
+    "fp_component_max_pct_of_base", "fp_component_deferred_pct", "fp_component_holding_years", "fp_component_esg_weight_pct",
+    "fp_metric_group_weight_pct", "fp_metric_weight_in_group_pct", "fp_metric_group_measures", "fp_metric_threshold_value", "fp_metric_target_value",
+    "fp_metric_maximum_value", "fp_metric_goal_year", "fp_exec_target_total", "fp_exec_target_short_term", "fp_exec_target_long_term",
+    "fp_exec_target_short_term_share_pct", "fp_exec_target_long_term_share_pct", "fp_exec_maximum_total", "fp_exec_ownership_required",
+    "fp_safeguard_limit_multiple",  # the goal or the limit itself
     "sk_steel_hydrogen_capacity_t", "sk_fin_sector_targets", "fe_share_pct",  # the definition asks for decided projects, targets, or an exit with its year
 }
 

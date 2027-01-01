@@ -703,7 +703,7 @@ export const api = {
   generateTaxonomySchema: (taxonomyId: string, version: number, graphTerms = false) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${graphTerms ? "?graph_terms=true" : ""}`, { method: "POST" }),
   listSchemas: () =>
-    request<{ schema_id: string; version: number; name: string; release_flag: boolean; saved_at: string; field_count: number }[]>("/api/extraction/schemas"),
+    request<{ schema_id: string; version: number; name: string; description?: string; release_flag: boolean; saved_at: string; field_count: number }[]>("/api/extraction/schemas"),
   /** One schema; without `version`, its latest. */
   getSchema: (schemaId: string, version?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}${version === undefined ? "" : `?version=${version}`}`),

@@ -5634,6 +5634,16 @@
   "group": "Executive",
   "value_kind": "either"
  },
+ "fp_exec_target_long_term_share_pct": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A percentage of base salary; the mix at maximum. A figure of another year.",
+  "extraction_instructions": "Printed share of the long-term award in total pay at target, for example in a chart of the pay mix.",
+  "group": "Executive",
+  "measured_against": "target pay",
+  "value_kind": "either"
+ },
  "fp_exec_target_short_term": {
   "check_config": {
    "max_value": 1000000000000000.0,
@@ -5642,6 +5652,16 @@
   "does_not_count": "The maximum or the amount paid. A figure of another person or another year.",
   "extraction_instructions": "Annual bonus if every target is met exactly.",
   "group": "Executive",
+  "value_kind": "either"
+ },
+ "fp_exec_target_short_term_share_pct": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A percentage of base salary; the mix at maximum. A figure of another year.",
+  "extraction_instructions": "Printed share of the annual bonus in total pay at target, for example in a chart of the pay mix.",
+  "group": "Executive",
+  "measured_against": "target pay",
   "value_kind": "either"
  },
  "fp_exec_target_total": {
@@ -9755,142 +9775,6 @@
   "value_kind": "target",
   "whose": "company"
  },
- "pp_achieved_value": {
-  "check_config": {
-   "max_value": 1000000000000.0
-  },
-  "does_not_count": "The payout in percent. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Result reached, with its unit.",
-  "group": "Pay plan",
-  "raised": 2,
-  "seed_keywords": [
-   "actual",
-   "achieved",
-   "result of the climate measure in pay"
-  ],
-  "unit_as_printed": true,
-  "value_kind": "actual"
- },
- "pp_climate_link": {
-  "group": "Pay plan"
- },
- "pp_climate_weight_pct": {
-  "does_not_count": "The weight of a whole ESG or safety group, a multiplier range, or a share of total pay. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Printed weight of the climate measure in this plan. Only with a weight of its own.",
-  "group": "Pay plan",
-  "measured_against": "all measures of the pay plan",
-  "seed_keywords": [
-   "weighting",
-   "CO2",
-   "weight of the climate measure"
-  ],
-  "value_kind": "actual"
- },
- "pp_esg_weight_list": {
-  "group": "Pay plan"
- },
- "pp_esg_weight_pct": {
-  "does_not_count": "The climate weight alone; the weight of one ESG measure when another one, such as safety, has a weight of its own (list those instead); a group that also holds goals outside ESG such as motivation. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Printed weight of all ESG measures in this plan together.",
-  "group": "Pay plan",
-  "measured_against": "all measures of the pay plan",
-  "value_kind": "actual"
- },
- "pp_goal_year": {
-  "check_config": {
-   "prior_change_max": null
-  },
-  "does_not_count": "The year of the payout. A goal of another year or another measure.",
-  "extraction_instructions": "Year the goal is for.",
-  "group": "Pay plan",
-  "raised": 2,
-  "seed_keywords": [
-   "2025",
-   "2027",
-   "year of the pay goal"
-  ],
-  "unit_as_printed": true,
-  "value_kind": "target"
- },
- "pp_group_measures": {
-  "does_not_count": "A number when their weights differ or are not stated. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Number of measures in the group, when the report says they count equally.",
-  "group": "Pay plan",
-  "seed_keywords": [
-   "equally weighted",
-   "measures in that group",
-   "group measures"
-  ],
-  "unit_as_printed": true,
-  "value_kind": "actual"
- },
- "pp_group_weight_pct": {
-  "does_not_count": "The weight of climate alone. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Printed weight in this plan of the group of measures climate is part of.",
-  "group": "Pay plan",
-  "measured_against": "all measures of the pay plan",
-  "value_kind": "actual"
- },
- "pp_metric": {
-  "extraction_instructions": "Climate measure as printed.",
-  "group": "Pay plan",
-  "seed_keywords": [
-   "CO2",
-   "emission intensity",
-   "climate measure in pay"
-  ]
- },
- "pp_metric_scopes": {
-  "group": "Pay plan",
-  "seed_keywords": [
-   "Scope 1",
-   "scopes in the pay measure",
-   "metric scopes"
-  ]
- },
- "pp_recipients": {
-  "extraction_instructions": "Widest group the plan is for.",
-  "group": "Pay plan",
-  "seed_keywords": [
-   "executive directors",
-   "who gets the plan",
-   "recipients"
-  ]
- },
- "pp_reference": {
-  "extraction_instructions": "What the report says the goal is taken from.",
-  "group": "Pay plan",
-  "seed_keywords": [
-   "climate target",
-   "roadmap",
-   "what the pay goal rests on"
-  ]
- },
- "pp_target_value": {
-  "check_config": {
-   "prior_change_max": null
-  },
-  "does_not_count": "An amount of money, the threshold or the maximum. A goal of another year or another measure.",
-  "extraction_instructions": "Goal for full payout, with its unit.",
-  "group": "Pay plan",
-  "raised": 2,
-  "seed_keywords": [
-   "target",
-   "100%",
-   "goal of the climate measure in pay"
-  ],
-  "unit_as_printed": true,
-  "value_kind": "target"
- },
- "pp_type": {
-  "extraction_instructions": "short_term: measured over one year or less. long_term: over more than one year.",
-  "group": "Pay plan",
-  "seed_keywords": [
-   "annual",
-   "long-term",
-   "term of the plan"
-  ]
- },
  "prior_say_on_pay_support_pct": {
   "check_config": {
    "max_value": 100.0,
@@ -9962,30 +9846,6 @@
   ],
   "value_kind": "target"
  },
- "pt_climate_share_total_pct": {
-  "does_not_count": "A share of variable pay. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Printed share of total pay, base salary included, that depends on climate measures.",
-  "group": "Pay total",
-  "measured_against": "total pay, base salary included",
-  "seed_keywords": [
-   "remuneration recognised",
-   "climate",
-   "climate share of total pay"
-  ],
-  "value_kind": "actual"
- },
- "pt_climate_share_variable_pct": {
-  "does_not_count": "A share of total pay, or a weight in one plan. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Printed share of variable pay that depends on climate measures.",
-  "group": "Pay total",
-  "measured_against": "variable pay",
-  "seed_keywords": [
-   "variable remuneration",
-   "climate",
-   "climate share of variable pay"
-  ],
-  "value_kind": "actual"
- },
  "pt_generation": {
   "check_config": {
    "max_value": 20000000000.0,
@@ -10011,22 +9871,6 @@
    "kind of capacity target"
   ]
  },
- "pt_long_term_share_pct": {
-  "check_config": {
-   "prior_change_max": null
-  },
-  "does_not_count": "A percentage of base salary; the mix at maximum. A share of another pay element.",
-  "extraction_instructions": "Printed share of the long-term award in total pay at target, for example in a chart of the pay mix.",
-  "group": "Pay total",
-  "measured_against": "target pay",
-  "raised": 2,
-  "seed_keywords": [
-   "pay mix",
-   "remuneration mix",
-   "share of the long-term plan in target pay"
-  ],
-  "value_kind": "either"
- },
  "pt_share_pct": {
   "check_config": {
    "prior_change_max": null
@@ -10042,44 +9886,6 @@
   ],
   "value_kind": "target"
  },
- "pt_short_term_share_pct": {
-  "check_config": {
-   "prior_change_max": null
-  },
-  "does_not_count": "A percentage of base salary; the mix at maximum. A share of another pay element.",
-  "extraction_instructions": "Printed share of the annual bonus in total pay at target, for example in a chart of the pay mix.",
-  "group": "Pay total",
-  "measured_against": "target pay",
-  "raised": 2,
-  "rules": [
-   {
-    "examples": [
-     {
-      "expect": "kept",
-      "values": {
-       "pt_long_term_share_pct": 50,
-       "pt_short_term_share_pct": 30
-      }
-     },
-     {
-      "expect": "broken",
-      "values": {
-       "pt_long_term_share_pct": 50,
-       "pt_short_term_share_pct": 60
-      }
-     }
-    ],
-    "formula": "[pt_short_term_share_pct] + [pt_long_term_share_pct] <= 100",
-    "rule_id": "tpl_pt_short_term_share_pct_1"
-   }
-  ],
-  "seed_keywords": [
-   "pay mix",
-   "remuneration mix",
-   "share of the annual bonus in target pay"
-  ],
-  "value_kind": "either"
- },
  "pt_source": {
   "extraction_instructions": "Source the target is for.",
   "group": "Power target",
@@ -10088,54 +9894,6 @@
    "storage",
    "source of the target"
   ]
- },
- "pt_target_long_term": {
-  "check_config": {
-   "max_value": 1000000000000000.0,
-   "prior_change_max": null
-  },
-  "does_not_count": "The maximum or the amount paid. The maximum award.",
-  "extraction_instructions": "Long-term award at full target achievement.",
-  "group": "Pay total",
-  "raised": 2,
-  "seed_keywords": [
-   "target value",
-   "LTI",
-   "target of the long-term plan"
-  ],
-  "value_kind": "target"
- },
- "pt_target_short_term": {
-  "check_config": {
-   "max_value": 1000000000000000.0,
-   "prior_change_max": null
-  },
-  "does_not_count": "The maximum or the amount paid. The maximum award.",
-  "extraction_instructions": "Annual bonus at full target achievement.",
-  "group": "Pay total",
-  "raised": 2,
-  "seed_keywords": [
-   "target bonus",
-   "target of the annual bonus",
-   "target short term"
-  ],
-  "value_kind": "target"
- },
- "pt_target_total": {
-  "check_config": {
-   "max_value": 1000000000000000.0,
-   "prior_change_max": null
-  },
-  "does_not_count": "Pay actually paid. The maximum award.",
-  "extraction_instructions": "Pay for the year at full target achievement, all parts together.",
-  "group": "Pay total",
-  "raised": 2,
-  "seed_keywords": [
-   "target total remuneration",
-   "target pay in total",
-   "target total"
-  ],
-  "value_kind": "target"
  },
  "pt_year": {
   "check_config": {
@@ -13458,15 +13216,6 @@
   "does_not_count": "Own removals. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
   "extraction_instructions": "Carbon credits (offsets) the company retired or used in the year. Offsets are never netted against emissions. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Transition numbers: offsets",
-  "raised": 2,
-  "value_kind": "actual",
-  "whose": "company"
- },
- "tn_pay_climate_weight_pct": {
-  "does_not_count": "A weight for ESG targets that names no climate target. A weight of a measure that is not about climate.",
-  "extraction_instructions": "Share of variable executive pay that depends on climate goals, in percent. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group. A weight shared with other topics is not this figure.",
-  "group": "Transition numbers: pay",
-  "measured_against": "variable executive pay",
   "raised": 2,
   "value_kind": "actual",
   "whose": "company"
