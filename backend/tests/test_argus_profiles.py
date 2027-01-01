@@ -16,6 +16,7 @@ KEYS = {"parser": None, "search": None, "reranker": None, "rerank_candidates": N
         "fields_per_call": None, "ask_again": None, "second_model": None, "quote_match": None, "tagged_first": None, "vision_model": None}  # spec argus-profile-keys: unset means the app's setting
 ALL = {"mode": "normal", "passages_per_field": 12, "batch_size": 0, "send_below_score": 0.6, "model": None, "ocr": "auto",
        "cost_limit_usd": 25, **KEYS}
+OLD = {**ALL, "reading": "passages"}  # the reading whose answers a second model checks
 QUICK = {"mode": "cheap", "passages_per_field": 3, "batch_size": 2, "send_below_score": 0.6, "model": "m-1", "ocr": "always",
          "cost_limit_usd": 1.0, **KEYS}
 
@@ -137,17 +138,17 @@ def test_a_changed_profile_is_labelled_changed(settings):  # AC-63
 
 def test_the_extractor_model_must_differ_from_the_verifier(client):
     # normal quality verifies with gemini-helium (MODES): the same model as extractor shares its blind spots
-    r = client.post("/api/argus/profiles", json={"name": "Same", "settings": {**ALL, "model": "gemini-helium"}})
+    r = client.post("/api/argus/profiles", json={"name": "Same", "settings": {**OLD, "model": "gemini-helium"}})
     assert r.status_code == 422 and "gemini-helium" in r.text
     assert client.post("/api/argus/profiles", json={"name": "Other", "settings": {**ALL, "model": "m-1"}}).status_code == 201
-    assert client.put("/api/argus/profiles/Other", json={"settings": {**ALL, "model": "gemini-helium"}}).status_code == 422
+    assert client.put("/api/argus/profiles/Other", json={"settings": {**OLD, "model": "gemini-helium"}}).status_code == 422
     assert client.post("/api/argus/profiles", json={"name": "Max", "settings": {**ALL, "mode": "max", "model": "gemini-helium"}}).status_code == 201  # max verifies with another model
 
 
 def test_argon_counts_as_carbon_because_google_answers_it_with_carbon(client):
-    r = client.post("/api/argus/profiles", json={"name": "Old", "settings": {**ALL, "model": "gemini-4-argon", "verifier_model": "gemini-4-carbon"}})
+    r = client.post("/api/argus/profiles", json={"name": "Old", "settings": {**OLD, "model": "gemini-4-argon", "verifier_model": "gemini-4-carbon"}})
     assert r.status_code == 422 and "gemini-4-carbon" in r.text
-    r = client.post("/api/argus/profiles", json={"name": "Old", "settings": {**ALL, "model": "gemini-4-carbon", "verifier_model": "gemini-4-argon"}})
+    r = client.post("/api/argus/profiles", json={"name": "Old", "settings": {**OLD, "model": "gemini-4-carbon", "verifier_model": "gemini-4-argon"}})
     assert r.status_code == 422
 
 
@@ -155,7 +156,7 @@ def test_an_override_that_makes_the_profile_invalid_is_refused(settings):
     import pytest as _pytest
 
     store = ProfileStore(settings.postgres_dsn)
-    store.create("Custom", ProfileSettings(**{**ALL, "model": "gemini-helium", "mode": "max"}))
+    store.create("Custom", ProfileSettings(**{**OLD, "model": "gemini-helium", "mode": "max"}))
     with _pytest.raises(ValueError, match="differ from the verifier"):
         resolve(store, "Custom", ProfileOverrides(mode="normal"))
 

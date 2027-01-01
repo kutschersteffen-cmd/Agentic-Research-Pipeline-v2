@@ -31,7 +31,7 @@ from arp.platform.trace import CallRecord, ChunkRef, StageRecord, get_trace_reco
 from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, RunManifest, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 KEY = "sk-ant-api03-" + "x" * 40
 TEXT = f"Acme Corp report. In fiscal 2025, we invested $120 million in green capex. Internal note {KEY} ends here."

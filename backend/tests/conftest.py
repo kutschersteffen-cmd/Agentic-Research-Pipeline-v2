@@ -286,6 +286,19 @@ def _pg_schema():
 
 
 @pytest.fixture
+def reads_passages(monkeypatch):
+    """The app as it read before the checked reading became the default: the best passages, each answer checked by a second model, and (for a
+    test that turns the checked reading on itself) the groups of the schema together and open answers asked again. For tests of those paths."""
+    from arp.config import get_settings
+
+    for key, value in {"EVIDENCE_READING": "passages", "CHECKED_READ_TOGETHER": "groups", "CHECKED_ASK_AGAIN": "true"}.items():
+        monkeypatch.setenv(f"ARP_{key}", value)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+@pytest.fixture
 def pg(_pg_schema, monkeypatch, tmp_path):
     """Empty tables for each test; yields the DSN, which is also the settings DSN (ARP_POSTGRES_DSN).
     Set through monkeypatch so a test's own setenv/delenv of it unwinds in the right order."""

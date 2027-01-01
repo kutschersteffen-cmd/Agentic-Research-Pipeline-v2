@@ -15,6 +15,8 @@ from arp.extraction.verifier_agent import DisagreementType, VerifierOutput
 from arp.schemas.common import Citation, CompanyRef, DocType, RunManifest, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 
+pytestmark = pytest.mark.usefixtures("reads_passages")
+
 _DOC = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="Report",
                       full_text="Acme Corp annual report 2024. Total revenues were $383,285 million in fiscal 2024.")
 _FIELD = FieldDefinition(name="revenue", description="Total revenue.", data_type=FieldDataType.CURRENCY_AMOUNT, unit="USD millions",

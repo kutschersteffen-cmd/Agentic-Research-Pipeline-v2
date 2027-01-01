@@ -2,7 +2,7 @@
 
 Status: Ordered by the owner on 2026-12-31 (00:09 Berlin); approved flow of 2026-12-30
 Slug: `argus-checked-reading`
-Risk: `risk:normal`. No new table, no Alembic revision, no new dependency. The new reading is off by default; slice 2 changes when a broken schema rule is asked about again, in every reading.
+Risk: `risk:normal`. No new table, no Alembic revision, no new dependency. The new reading was off by default until slice 9 made it the default; slice 2 changes when a broken schema rule is asked about again, in every reading.
 Size: `L`, three slices, one PR each. Each PR says `Spec: argus-checked-reading` and has a line `Rows:` with its ids from "Slices".
 
 ## Summary
@@ -66,7 +66,7 @@ first. Gemini Flash ended such a list at once for whole object types of green bo
    again, and another number replaces the first one only when code finds less against it. When the other number is no better founded, the reading ends there.
    With `checked_ask_again` off there is no further reading: the first answer stands with its doubts, and only a shared call that
    found no value at all is repeated. On 475 fields of seven reports, asking again took 2.64 of 3.86 USD and brought 7 of about 215
-   right values. It stays on by default until the checked reading itself becomes the default.
+   right values. It stayed on by default until the checked reading itself became the default (slice 9).
 4. An answer that is still not confirmed is kept, carries the reason code `check_failed` and the open reasons in `verifier_notes`,
    and goes to review. When a further reading gives no value for a value that code doubted, the reading ends and the doubted value is
    kept in the same way.
@@ -124,6 +124,15 @@ wording of the field decides, as in slice 1.
 
 The owner on 2026-12-31 (11:52): the second model only for open and doubted values, as a setting of the profile, off by default.
 
+The owner on 2027-01-01 (08:31 Berlin): "Der neue Ablauf soll der Standard werden in arpv2." The app's own settings change: `evidence_reading`
+`checked`, `checked_read_together` `all`, `checked_ask_again` off. So `Standard`, the two starting points "Fast (CPU)" and "Accurate (GPU)", every
+quality and every saved template that leaves these settings empty read this way, in Argus, in projects and in themes. A template that names
+another reading keeps it, and the earlier reading stays one choice away in the Extraction Profile. Stored runs, values and decisions stay as they
+are; a run that is resumed reads on as it began. Values read the earlier way are read anew when their company runs again, because the way of
+reading is part of what makes a stored value reusable. The plan cells of the Transition Barrier tool set their own reading (`passages`) and do not
+change. Lists of a schema (`object_types`) keep the two models they have today while `second_model` is unset: code does not yet
+confirm the rows of a list, and with one model fewer of them are found. `second_model` `false` turns the second reading off there too.
+
 With `second_model` `open` and the checked reading, code first confirms what it can. The fields that then have no value, or one with
 a doubt, go to the verifier model: in one call with their evidence, both packages, without the first answer and without the reasons.
 Code confirms its answer like any other.
@@ -137,7 +146,6 @@ Object types, segments and plan actions have their own reader and no second mode
 
 ## Non-goals
 
-- Making the new reading the default, and a first paid run with it. Both need the owner's own yes.
 - Taking the choice "When does the rule apply?" off the Schema Workbench (`schema-workbench-a` AC-48), entering groups, `whose` and `value_kind` on the Schema Workbench, and filling the shipped schemas (the template's spec).
 - Accepting a value without any model call.
 - Showing and applying the profile in Theme Lab (its own spec).
@@ -153,6 +161,7 @@ Object types, segments and plan actions have their own reader and no second mode
 - Slice 6, what the model is told when it is asked again: AC-60 to AC-63
 - Slice 7, reports without pages: AC-72 to AC-74
 - Slice 8, asking again is a setting of the profile, and the default template counts for every new extraction: AC-75, AC-76
+- Slice 9, the checked reading is the default: AC-77 to AC-84
 
 ## Acceptance
 
@@ -191,7 +200,7 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-27 | `value_kind` `target`, a field name without the word target, the cited row reads "Target 2030 50" | the answer is 50 | no reason about a target | unit |
 | AC-28 | `value_kind` `actual`, same row, a field name with the word target | the answer is 50 | the row has "may be a target or a base year" in `verifier_notes` | unit |
 | AC-29 | `unit_as_printed` true, field unit t, the row prints 7 MWh | the answer is 7 | no reason about another unit | unit |
-| AC-30 | no setting changed | `GET /api/argus/profiles/app-settings` | in the object of each mode `reading` is `passages`, `read_together` `groups`, `fields_per_call` 30 | holdout |
+| AC-30 | no setting changed | `GET /api/argus/profiles/app-settings` | in the object of each mode `reading` is `checked`, `read_together` `all`, `fields_per_call` 30, `ask_again` false (until slice 9: `passages`, `groups`, true) | holdout |
 | AC-31 | `evidence_reading` `passages`, otherwise as AC-1 | the run ends | no prompt has "Evidence blocks for this field:", and there is a `VerifierOutput` line for each field | holdout |
 | AC-32 | settings as before this change | the input hash of a field is computed | it is the one stored before this change | unit |
 | AC-33 | a stored released schema with `during_extraction` | it is loaded and saved | its content hash is the same as before | unit |
@@ -238,5 +247,13 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-74 | a line of bare numbers below a line that is only a label | its numbers are read | they carry that label; a line with numbers or with more than 16 words is none | unit |
 | AC-75 | a profile with `reading` `checked` and `ask_again` false | a run starts with it, then one that overrides `ask_again` with true | the first records `checked_ask_again` false, the second true; a profile without the key records none | unit |
 | AC-76 | a template with `reading` `checked` was made the default; an extraction whose settings nobody touched, so its step 3 shows that template | it starts | the run reads with `checked` and records the template's name; while the default is the untouched `Standard`, the run starts as before | unit |
+| AC-77 | nobody changed a setting | each quality and each starting point of a profile is applied to the app's settings | the reading is `checked`, the calls are filled up (`all`), nothing is asked again and no second model runs | test |
+| AC-78 | the profile `Standard` | an extraction overrides the reading with `passages` | it reads passages and the second model checks every answer | test |
+| AC-79 | two saved templates, one with `reading` `passages`, one with `reading` empty | each is made the default and an extraction starts that names no template | the first reads passages, the second what code checked | test |
+| AC-80 | the settings that go into a value's input hash | they are taken with `passages` and with the app's default | with `passages` they name neither the reading nor how it bundles, so stored hashes stay; the default names `checked`, `all` and no asking again | test |
+| AC-81 | runs that stored no reading, `passages`, `checked` without a word about asking again, and `checked` without asking again | each is resumed | they read passages, passages, checked with asking again, and checked without | test |
+| AC-82 | the profile `Standard` with the verifier's model as extractor | it is saved as it is, and with the second model on | it is accepted, and refused | test |
+| AC-83 | 28 values of one activity in Theme Lab | the model calls are estimated | 1 call; 29 with the second model on; 3 with at most 10 fields per call; 32 when passages are read, 8 values per call, each checked | test |
+| AC-84 | a schema with a list, `evidence_reading` `checked` | it is read with `second_model` unset, on, off and `open` | the second model reads the list in the first two cases and not in the others | test |
 
-Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).
+Must not change: the earlier reading where it is chosen (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

@@ -19,6 +19,8 @@ from tests.test_extraction_grouping import _COMPANY, _DOC, _FINES, _SPILLS, _WAT
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
 from tests.test_gemini_and_modes import _response, _Scripted
 
+pytestmark = pytest.mark.usefixtures("reads_passages")
+
 NAMES = ("spills", "fines", "water")
 DOUBT = "does not contain the number"  # code's own doubt; the entity check of this short document marks every row
 GOOD = dict(zip(NAMES, (_SPILLS, _FINES, _WATER), strict=True))
@@ -204,7 +206,7 @@ def test_a_profile_holds_every_extraction_setting_that_is_not_in_the_schema():
 def test_without_a_second_model_the_extractor_may_be_the_verifier_model():
     from arp.argus.profiles import ProfileSettings, standard_settings
 
-    same = {**standard_settings().model_dump(), "model": "gemini-helium"}
+    same = {**standard_settings().model_dump(), "model": "gemini-helium", "reading": "passages"}
     with pytest.raises(ValidationError, match="must differ"):
         ProfileSettings(**same)
     ProfileSettings(**{**same, "second_model": False})

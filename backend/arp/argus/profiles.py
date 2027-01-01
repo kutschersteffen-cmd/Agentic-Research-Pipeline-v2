@@ -199,8 +199,8 @@ def _answering(model: str) -> str:
 
 def check_extractor(s: ProfileSettings) -> None:
     """The extractor and the verifier must be different models, so they do not share blind spots (see MODES).
-    Nothing to compare where the profile runs no second model."""
-    if not (s.reading != "checked" if s.second_model is None else s.second_model):
+    Nothing to compare where the profile runs no second model: without a word about it, only the older readings run one."""
+    if not (s.reading in ("passages", "pages") if s.second_model is None else s.second_model):
         return
     verifier = MODES[s.mode].llm_verifier_model
     if s.verifier_model:
@@ -377,13 +377,15 @@ def run_params(s: ProfileSettings, label: str) -> dict:
 
 
 def value_calls(settings: Settings, used: ProfileSettings, n: int) -> int:
-    """The model calls for reading `n` values of one activity under `used`: the reading calls and one check for each value. The
-    batch size shares a call; the reading "checked" has its own numbers (`read_together`, `fields_per_call`)."""
-    if used.reading == "checked":
-        app = app_settings(settings, used.mode)
+    """The model calls for reading `n` values of one activity under `used`: the reading calls and, where a second model checks every
+    answer, one check for each value. The batch size shares a call; the reading "checked" has its own numbers (`read_together`, `fields_per_call`)."""
+    app = app_settings(settings, used.mode)
+    checked = (used.reading or app.reading) == "checked"
+    if checked:
         per_call = used.fields_per_call or app.fields_per_call
         together = used.read_together or app.read_together
         reading = n if together == "single" else -(-n // per_call)
     else:
         reading = -(-n // used.batch_size) if used.batch_size > 1 else n
-    return reading + n
+    second = used.second_model if used.second_model is not None else app.second_model
+    return reading + (n if second is True or (second is None and not checked) else 0)

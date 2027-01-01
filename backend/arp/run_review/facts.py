@@ -255,7 +255,9 @@ def build_facts(settings: Settings, run_store: RunStore, run_id: str) -> FactSet
     label = manifest.params.get("settings_profile") or "none"
     cost = Fact(id="run:cost", text=f"Cost {money(total_cost)}") if limit is None else Fact(
         id="run:cost_limit", text=f"Cost {money(total_cost)} of a {money(limit)} limit")
-    read = "whole pages" if used.reading == "pages" else f"{used.passages_per_field} passages per field"
+    started_with = run_store.get_input(run_id, "step_settings") or {}  # holds every setting; a run from before the key read passages
+    read = {"pages": "whole pages", "checked": "checked numbers and sentences"}.get(
+        used.reading or started_with.get("evidence_reading"), f"{used.passages_per_field} passages per field")
     settings_fact = Fact(id="run:settings", text=(
         f"Settings: {label}, quality {used.mode}, {read}, batch size {used.batch_size}, "
         f"send below {used.send_below_score:g}, model {used.model or 'default'}, OCR {used.ocr}"))

@@ -54,6 +54,7 @@ def test_a_batch_size_of_zero_is_a_difference_and_reads_each_value_in_its_own_ca
     assert put(six, batch_size=8)["label"] == "Standard"  # eight is what Theme Lab counts anyway
 
 
+@pytest.mark.usefixtures("reads_passages")
 @pytest.mark.parametrize(("batch", "calls"), [(None, [4, 4]), (12, [3, 3])])
 def test_the_batch_size_of_the_profile_sets_the_reading_calls_of_a_company(six, batch, calls):  # AC-4
     fields = [base.number(f"item{i}") for i in range(29)]
@@ -126,7 +127,7 @@ def test_a_profile_that_was_deleted_or_no_longer_fits_gives_the_default_with_the
     put(six, "Quick")
     six.user = ANA
     stored = extraction_profile.ChoiceStore(six.dsn)
-    stored.put(six.state["taxonomy_id"], extraction_profile.ProfileChoice(profile="Quick", overrides={"model": "gemini-4-neon"}))
+    stored.put(six.state["taxonomy_id"], extraction_profile.ProfileChoice(profile="Quick", overrides={"model": "gemini-4-neon", "reading": "passages"}))
     broken = profile(six)
     assert broken["problem"] and broken["profile"] == "Standard" and broken["label"] == "Standard"
 

@@ -22,7 +22,7 @@ from tests.postgres_helpers import pg_dsn  # noqa: F401  (the pg fixture of the 
 from tests.test_computed_fields import _field, _row, _schema, _settings
 from tests.test_extraction_pipeline import _FixedDocSource
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 COMPANY = CompanyRef(company_id="c1", name="Acme Corp")
 DOC = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="AR", full_text="Acme Corp.", sha256="s1")

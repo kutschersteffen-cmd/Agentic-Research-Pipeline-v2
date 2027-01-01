@@ -32,7 +32,7 @@ from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, RunMani
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.worker.trace_attempts import interrupt_dead_attempts
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 TEXT = "Acme report. In fiscal 2025, we invested $120 million in green capex. We used 40 megalitres of water."
 QUOTES = {"green_capex": "invested $120 million in green capex", "water_use": "used 40 megalitres of water"}

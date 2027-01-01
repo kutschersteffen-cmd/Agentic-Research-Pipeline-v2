@@ -21,7 +21,7 @@ from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.golden_set import TaggedField
 from tests.pdf_fixtures import FILLER, make_pdf
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 ESEF_PACKAGE = Path(__file__).parent / "fixtures" / "esef" / "beispiel-2024.zip"
 # field name -> (us-gaap tag, tagged value)

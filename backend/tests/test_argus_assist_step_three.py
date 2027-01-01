@@ -155,6 +155,7 @@ def put_profiles(pg):
     return tests
 
 
+@pytest.mark.usefixtures("reads_passages")
 def test_profile_advice_names_a_better_profile(env, flow_id, pg):  # AC-8, AC-9
     http, *_ = env
     put_profiles(pg)

@@ -163,7 +163,7 @@ def test_long_and_empty_names_end_in_a_hash():  # AC-41b
 
 # --- Two readings, one row per fact ---
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 
 async def test_each_distinction_is_a_row_of_its_own(fake_llm):  # AC-33, AC-35
@@ -548,6 +548,12 @@ async def test_a_list_with_an_object_is_not_asked_for_again():  # AC-54
 async def test_the_reading_by_passages_asks_no_further_time():  # AC-55
     calls, values = await _calls_and_values({"ObjectReading": [], "ObjectSecondReading": []}, evidence_reading="passages")
     assert "ObjectPagesReading" not in calls and values == [None]
+
+
+@pytest.mark.parametrize(("chosen", "second"), [(None, True), (True, True), (False, False), ("open", False)])
+async def test_the_checked_reading_keeps_the_second_reading_of_a_list(chosen, second):  # AC-84 of argus-checked-reading
+    calls, values = await _calls_and_values({"ObjectReading": [_object(_gross())], "ObjectSecondReading": [_object(_gross())]}, second_model=chosen)
+    assert ("ObjectSecondReading" in calls, values) == (second, [61.3])
 
 
 async def test_a_failed_second_question_is_no_silent_report():
