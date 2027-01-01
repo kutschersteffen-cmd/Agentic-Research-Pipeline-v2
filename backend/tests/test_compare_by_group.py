@@ -75,8 +75,7 @@ def test_a_small_group_is_marked_but_cannot_block(folder, capsys):
     _run(folder, "old", {"Pay": 30, "Green bonds": 40})
     _run(folder, "new", {"Pay": 60, "Green bonds": 30})
     assert _compare(folder, "--target", "Pay") == 0
-    line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("Green bonds"))
-    assert "loses" in line and "too small to block" in line
+    assert "Too few values to block, look at: Green bonds loses 20 of 120 values" in capsys.readouterr().out
 
 
 def test_many_values_of_one_table_are_one_piece_of_evidence(folder, capsys):
@@ -93,7 +92,7 @@ def test_a_report_missing_in_one_run_is_named_and_left_out(folder, capsys):
     assert _compare(folder) == 0
     out = capsys.readouterr().out
     assert "Not in both runs: fp_metric_weight_pct3, gbf_use_amount3" in out
-    assert "Transition                        no checked values" in out
+    assert "Transition " in out and "no checked values" in out
 
 
 def test_a_wrong_value_released_without_a_person_blocks(folder, capsys):
@@ -117,3 +116,18 @@ def test_checked_values_never_drop_out_silently(folder, change, message):
     (folder / "reports.json").write_text(json.dumps([{**entries[0], **change}]))
     with pytest.raises(ValueError, match=message):
         _compare(folder)
+
+
+def test_a_gain_of_one_content_does_not_hide_the_loss_of_another_in_the_same_group(folder, capsys):
+    """Every bond report also has 60 checked impact values. The change reads more amounts and loses impact values: the group as a whole gains."""
+    _run(folder, "old", {"Pay": 30, "Green bonds": 20})
+    _run(folder, "new", {"Pay": 30, "Green bonds": 60})
+    for report in (f"gbf_use_amount{i}" for i in range(4)):
+        key = folder / "keys" / f"{report}.json"
+        impact = [{**f, "fact_id": f["fact_id"] + "i", "field_id": "gbf_capacity"} for f in json.loads(key.read_text())]
+        key.write_text(json.dumps([*json.loads(key.read_text()), *impact]))
+        for run, read in (("old", 40), ("new", 20)):
+            rows = folder / run / f"{report}.json"
+            rows.write_text(json.dumps([*json.loads(rows.read_text()), *({"field_id": "gbf_capacity", "value": f["value"]} for f in impact[:read])]))
+    assert _compare(folder) == 1
+    assert "Do not take over: green_bonds: impact [Green bonds] loses 80 of 240 values" in capsys.readouterr().out

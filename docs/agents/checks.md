@@ -42,8 +42,8 @@ Detail behind the "Checks" section of [`AGENTS.md`](../../AGENTS.md).
   `--reading passages|pages` compares the two ways of reading.
 - **Argus per group of documents** (no model, by hand): `python scripts/compare_by_group.py <folder> --before <run>
   --after <run> [--target "Green bonds"]` shows which checked values a change gains and loses, by content and summed to
-  annual report, pay, sustainability, transition and green bonds. Exit 1 means a group loses or the target does not
-  clearly gain. The reports, answer keys and stored model answers are kept outside this repository. Stored answers show
+  annual report, pay, sustainability, transition and green bonds. Exit 1 means a content or group loses, or the
+  target does not clearly gain. The reports, answer keys and stored model answers are kept outside this repository. Stored answers show
   what changed code does; a changed question, schema text or model needs new answers.
 - **Ask golden set** (real model, demo pack): PRs touching `arp/agent`, `arp/platform/agent` or
   `backend/tests/golden/ask*.jsonl` run `arp agent ask-golden --cases tests/golden/ask.jsonl --min-pass <n>` in the

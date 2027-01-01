@@ -6,8 +6,8 @@
 looked up in the report (a list of `CheckedFact`), and <folder>/<run>/<key>.json the rows a run read there.
 Reads files only and never calls a model. The two runs must come from the same reports; what one of them lacks is left out and named.
 
-"loses" marks every line that is down by more than 5 % of its values. The exit code is 1 when the change should not be taken
-over: a group loses, or the --target does not clearly gain. A group with few values is marked, but cannot block."""
+"loses" marks every line, a content or a group, that is down by more than 5 % of its values. The exit code is 1 when the change
+should not be taken over: a line loses, or the --target does not clearly gain. A line with few values is named, but cannot block."""
 
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ from arp.domains.argus.projects.yardstick import CheckedFact, comparable, compar
 from arp.presets.registry import PRESETS
 
 GROUPS = ("Annual report", "Pay", "Sustainability", "Transition", "Green bonds")
-MIN_VALUES, MIN_REPORTS = 200, 3  # below either a group is too small to block a change
-MAX_LOSS = 0.05  # of a group's values, net
+MIN_VALUES, MIN_REPORTS = 200, 3  # below either a content or a group is too small to block a change
+MAX_LOSS = 0.05  # of the values, net
 
 
 @dataclass(frozen=True)
@@ -94,21 +94,21 @@ def judge(entry: dict, facts: list[CheckedFact], before: list[dict], after: list
     ], counts
 
 
-def verdict(groups: dict[str, Score], wrong: dict[str, Counter], target: str | None) -> list[str]:
-    """Why the change should not be taken over; empty when it should."""
+def verdict(contents: dict[str, Score], groups: dict[str, Score], wrong: dict[str, Counter], target: str | None) -> tuple[list[str], list[str]]:
+    """Why the change should not be taken over (empty when it should), and the losses too few values stand behind to block it."""
     against = [f"{target} does not clearly gain"] if target and not (target in groups and groups[target].gains) else []
-    for name, s in groups.items():
-        if s.small and name != target:
-            continue
+    look_at = []
+    for name, s in (groups | contents).items():
         if s.loses:
-            against.append(f"{name} loses {s.lost - s.gained} of {s.values} values")
-        if (more := wrong[name]["after_released"] - wrong[name]["before_released"]) > 0:
+            (look_at if s.small else against).append(f"{name} loses {s.lost - s.gained} of {s.values} values")
+    for name, n in wrong.items():
+        if (more := n["after_released"] - n["before_released"]) > 0 and not groups[name].small:
             against.append(f"{name} releases {more} more wrong values without a person")
-    return against
+    return against, look_at
 
 
 def _line(name: str, s: Score) -> str:
-    return f"{name:<34}{s.reports:>8}{s.values:>8}{s.before:>8}{s.after:>8}{s.gained:>8}{s.lost:>6}{'  loses' if s.loses else '':<7}"
+    return f"{name:<50}{s.reports:>8}{s.values:>8}{s.before:>8}{s.after:>8}{s.gained:>8}{s.lost:>6}{'  loses' if s.loses else '':<7}"
 
 
 def _by(values: Iterable[Judged], *names: str) -> dict[tuple, Score]:
@@ -138,21 +138,24 @@ def main(argv: list[str] | None = None) -> int:
         wrong[entry["group"]] += counts
 
     groups = {name: s for (name,), s in _by(values, "group").items()}
-    print(f"{'':<34}{'reports':>8}{'values':>8}{'before':>8}{'after':>8}{'gained':>8}{'lost':>6}")
-    for (content, group), s in _by(values, "content", "group").items():
-        print(_line(f"{content} [{group}]", s))
+    print(f"{'':<50}{'reports':>8}{'values':>8}{'before':>8}{'after':>8}{'gained':>8}{'lost':>6}")
+    contents = {f"{content} [{group}]": s for (content, group), s in _by(values, "content", "group").items()}
+    for name, s in contents.items():
+        print(_line(name, s))
     print()
     for name in GROUPS:
         if name not in groups:
-            print(f"{name:<34}no checked values")
+            print(f"{name:<50}no checked values")
             continue
         n = wrong[name]
         print(f"{_line(name, groups[name])}  wrong {n['before']} -> {n['after']}, without a person {n['before_released']} -> {n['after_released']}"
               + ("  (too small to block)" if groups[name].small else ""))
     if left_out:
         print(f"\nNot in both runs: {', '.join(left_out)}")
-    against = verdict(groups, wrong, a.target)
-    print("\n" + ("Do not take over: " + "; ".join(against) if against else f"{f'Take over: {a.target} gains, ' if a.target else ''}no group loses"))
+    against, look_at = verdict(contents, groups, wrong, a.target)
+    if look_at:
+        print("\nToo few values to block, look at: " + "; ".join(look_at))
+    print("\n" + ("Do not take over: " + "; ".join(against) if against else f"{f'Take over: {a.target} gains, ' if a.target else ''}no clear loss"))
     return int(bool(against))
 
 
