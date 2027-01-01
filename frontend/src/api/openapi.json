@@ -13873,8 +13873,15 @@
       "title": "Answer"
      },
      "attempt_no": {
-      "title": "Attempt No",
-      "type": "integer"
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attempt No"
      },
      "cache_creation_tokens": {
       "title": "Cache Creation Tokens",
@@ -13896,8 +13903,15 @@
       "type": "array"
      },
      "company_id": {
-      "title": "Company Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
      },
      "configured_model": {
       "anyOf": [
@@ -13970,6 +13984,17 @@
       "title": "Input Tokens",
       "type": "integer"
      },
+     "job_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Job Id"
+     },
      "model": {
       "title": "Model",
       "type": "string"
@@ -14017,16 +14042,41 @@
       "type": "integer"
      },
      "role": {
-      "title": "Role",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
      },
      "seconds": {
       "title": "Seconds",
       "type": "number"
      },
      "stage": {
-      "title": "Stage",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
      },
      "system": {
       "anyOf": [
@@ -14064,6 +14114,8 @@
      "retry_no",
      "created_at",
      "chunks",
+     "step",
+     "job_id",
      "system",
      "prompt",
      "answer",
@@ -14244,6 +14296,90 @@
     "title": "CallSummary",
     "type": "object"
    },
+   "OwnCall": {
+    "description": "A call outside the Argus run trace. Whoever reads the list learns only whether a call is their own, not whose it is.",
+    "properties": {
+     "call_id": {
+      "title": "Call Id",
+      "type": "integer"
+     },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "failed": {
+      "title": "Failed",
+      "type": "boolean"
+     },
+     "input_tokens": {
+      "title": "Input Tokens",
+      "type": "integer"
+     },
+     "job_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Job Id"
+     },
+     "mine": {
+      "title": "Mine",
+      "type": "boolean"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "output_tokens": {
+      "title": "Output Tokens",
+      "type": "integer"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "number"
+     },
+     "step": {
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "call_id",
+     "step",
+     "job_id",
+     "model",
+     "provider",
+     "input_tokens",
+     "output_tokens",
+     "cost_usd",
+     "seconds",
+     "failed",
+     "mine",
+     "created_at"
+    ],
+    "title": "OwnCall",
+    "type": "object"
+   },
    "RunProgress": {
     "properties": {
      "companies": {
@@ -14258,6 +14394,57 @@
      "companies"
     ],
     "title": "RunProgress",
+    "type": "object"
+   },
+   "StepTotals": {
+    "properties": {
+     "calls": {
+      "title": "Calls",
+      "type": "integer"
+     },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
+     "failed": {
+      "title": "Failed",
+      "type": "integer"
+     },
+     "input_tokens": {
+      "title": "Input Tokens",
+      "type": "integer"
+     },
+     "last_at": {
+      "format": "date-time",
+      "title": "Last At",
+      "type": "string"
+     },
+     "output_tokens": {
+      "title": "Output Tokens",
+      "type": "integer"
+     },
+     "step": {
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "calls",
+     "failed",
+     "input_tokens",
+     "output_tokens",
+     "cost_usd",
+     "last_at"
+    ],
+    "title": "StepTotals",
     "type": "object"
    },
    "CompanyError": {
@@ -123643,6 +123830,104 @@
      }
     },
     "summary": "Me"
+   }
+  },
+  "/api/model-calls": {
+   "get": {
+    "operationId": "read_own_calls_api_model_calls_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OwnCall"
+         },
+         "title": "Response Read Own Calls Api Model Calls Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Own Calls",
+    "tags": [
+     "run trace"
+    ]
+   }
+  },
+  "/api/model-calls/steps": {
+   "get": {
+    "operationId": "read_steps_api_model_calls_steps_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "days",
+      "required": false,
+      "schema": {
+       "default": 30,
+       "maximum": 365,
+       "minimum": 1,
+       "title": "Days",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/StepTotals"
+         },
+         "title": "Response Read Steps Api Model Calls Steps Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Steps",
+    "tags": [
+     "run trace"
+    ]
    }
   },
   "/api/model-calls/{call_id}": {

@@ -77,6 +77,17 @@ def _table_with_graph_reads(dump: str) -> str | None:
     return None
 
 
+def _without_own_calls(dump: str) -> str:
+    """The dump without the model calls outside Argus runs (`run_id` null): they hold what people asked, and a package is public."""
+    start = dump.find("\nCOPY public.model_calls (") + 1
+    if not start:
+        return dump
+    rows, end = dump.index("\n", start) + 1, dump.index("\n\\.\n", start) + 1
+    run_id = re.split(r"[(), ]+", dump[start:rows]).index("run_id") - 2  # after the words COPY and public.model_calls
+    kept = [line for line in dump[rows:end].split("\n")[:-1] if line.split("\t")[run_id] != "\\N"]
+    return dump[:rows] + "".join(f"{line}\n" for line in kept) + dump[end:]
+
+
 def _write_simulated(settings: Settings) -> int:
     """The simulated observations of `arp showcase load` (climate and score values); one already stored is skipped."""
     from arp.showcase.load import _esg, _scores
@@ -122,10 +133,11 @@ def export(settings: Settings, out: Path, pyodide: Path | None = None) -> int:
         if dump.returncode:
             print(f"FAIL pg_dump: {dump.stderr.strip()}")
             return 1
-        if table := _table_with_graph_reads(dump.stdout):
+        rows = _without_own_calls(dump.stdout)
+        if table := _table_with_graph_reads(rows):
             print(f"FAIL people: {table} holds what somebody read from the company graph. A package is public: delete it or use another database")
             return 1
-        (pack / "db.sql").write_text(dump.stdout, encoding="utf-8")
+        (pack / "db.sql").write_text(rows, encoding="utf-8")
         folders = {}
         for field in FOLDERS:
             src = Path(getattr(settings, field)).resolve()
