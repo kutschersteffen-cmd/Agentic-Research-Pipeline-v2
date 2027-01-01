@@ -5,7 +5,7 @@
 # fastembed; the CUDA libraries come from the PyTorch wheels, the host provides the driver (NVIDIA
 # Container Toolkit). Either image serves on CPU when no GPU is visible (ARP_COMPUTE_DEVICE=auto).
 # Models are baked in so a cold start downloads nothing. Build context: the repo root.
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
 
 ARG VARIANT=cpu
 
