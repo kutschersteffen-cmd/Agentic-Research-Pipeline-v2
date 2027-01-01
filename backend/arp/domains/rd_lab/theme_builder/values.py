@@ -37,6 +37,7 @@ from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import enqueue_new_run
 from arp.job_runtime.review_queue import decided_results
 from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.research.company_links import cited_document
 from arp.research.taxonomy_schema import SCHEMA_ORDER
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, SourceDocument, now_iso
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldDefinition, ValueState, is_failing
@@ -134,7 +135,7 @@ def stored_value(
     return StoredValue(
         **base, value=row.value, text=row.raw_value_text, unit=row.unit, period=row.period_text or row.period_end,
         quote=cited.quote if cited else None, title=titles.get(cited.doc_id) if cited else None, page=cited.page if cited else None,
-        url=cited.source_url if cited else None, confidence=row.confidence, grounded=row.grounded, state=row.value_state.value,
+        url=cited_document(cited.model_dump())[1] if cited else None, confidence=row.confidence, grounded=row.grounded, state=row.value_state.value,
         not_found_reason=row.not_found_reason, review_reasons=[str(r) for r in row.review_reasons], conflicting=row.conflicting_sources,
         canonical_value=row.canonical_value, canonical_unit=row.canonical_unit, period_end=row.period_end,
         earlier=[StoredEarlier(value=o.value, unit=o.unit, canonical_value=o.canonical_value, canonical_unit=o.canonical_unit, period_end=o.period_end)

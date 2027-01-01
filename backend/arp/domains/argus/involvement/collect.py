@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -22,7 +22,7 @@ from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import transaction
 from arp.domains.argus.involvement import items, merge, reading
-from arp.domains.argus.involvement.documents import company_documents
+from arp.domains.argus.involvement.documents import CompanyDocuments, company_documents, searched_documents
 from arp.domains.argus.involvement.facts import Published, published
 from arp.domains.argus.involvement.model import Block, Evidence, Finding, Fit, Item, RevenueAmount, SearchRecord, TextSource
 from arp.domains.argus.involvement.rules import Activity, newest_rules
@@ -44,6 +44,7 @@ logger = logging.getLogger(__name__)
 
 JOB = "involvement_collect"
 NAMESPACE = "involvement_evidence"
+KEPT = "involvement_evidence_kept"  # the collections a newer one replaced: <company>:<year>:<version>
 _HYPOTHESIS = "The company earns revenue from {}."
 _NOTES_QUERY = "What each reportable segment does and sells, its revenue, and other revenue"
 _NOTES_WORDS = ["reportable segments", "segment information", "segment reporting", "revenue by segment", "segment description", "other revenue"]
@@ -210,10 +211,9 @@ async def _sorted(name: str, activity: Activity, record: SearchRecord, tools: To
             return record
 
 
-async def _searches(company_id: UUID, name: str, year: int, activities: list[Activity], tools: Tools) -> list[SearchRecord]:
-    documents = await asyncio.to_thread(company_documents, company_id)
+async def _searches(name: str, documents: CompanyDocuments, year: int, activities: list[Activity], tools: Tools) -> list[SearchRecord]:
     gate = asyncio.Semaphore(_SORTS_AT_ONCE)
-    records = [await asyncio.to_thread(search, company_id, a, documents, year) for a in activities]
+    records = [await asyncio.to_thread(search, a, documents, year) for a in activities]
     return list(await asyncio.gather(*(_sorted(name, a, r, tools, gate) for a, r in zip(activities, records, strict=True))))
 
 
@@ -237,6 +237,18 @@ def _join(old: dict | None, new: Evidence, facts: Published, activities: list[Ac
     return new.model_dump(mode="json")
 
 
+def _replace(dsn: str, key: str, joined: Callable[[dict | None], dict]) -> None:
+    """Stores the new collection, and keeps the one it replaces whole in the same transaction."""
+    with transaction(dsn) as s:
+        def replaced(old: dict | None) -> dict:
+            if old is not None:
+                version = s.get_one(m.AppDocument, (NAMESPACE, key)).version
+                JsonDocumentRepo(dsn, KEPT).update(f"{key}:{version}", lambda _: old, s)
+            return joined(old)
+
+        JsonDocumentRepo(dsn, NAMESPACE).update(key, replaced, s)
+
+
 async def collect(company_id: UUID, tools: Tools) -> None:
     facts = await asyncio.to_thread(published, company_id)
     if facts is None:  # taken back between the request and the job
@@ -247,11 +259,12 @@ async def collect(company_id: UUID, tools: Tools) -> None:
     blocks, findings = await _blocks(company_id, name, facts, tools)
     fits = await reading.read_fits(name, blocks, activities, tools.llm, tools.schema)
     fits = await asyncio.to_thread(with_entailment, fits, blocks, activities)
-    searches = await _searches(company_id, name, facts.year, activities, tools)
+    documents = await asyncio.to_thread(company_documents, company_id)
+    searches = await _searches(name, documents, facts.year, activities, tools)
     evidence = Evidence(
         company_id=str(company_id), year=facts.year, collected_at=datetime.now(UTC).isoformat(), group_revenue=facts.group,
-        consolidation=facts.consolidation, blocks=blocks, fits=fits, searches=searches, items=[],
+        consolidation=facts.consolidation, blocks=blocks, fits=fits, searches=searches,
+        documents=await asyncio.to_thread(searched_documents, documents, tools.store), items=[],
         activity_hashes={a.id: a.content_hash for a in activities}, findings=findings)
     if still_mine():
-        JsonDocumentRepo(tools.settings.postgres_dsn, NAMESPACE).update(
-            f"{company_id}:{facts.year}", lambda old: _join(old, evidence, facts, activities, tools.schema))
+        _replace(tools.settings.postgres_dsn, f"{company_id}:{facts.year}", lambda old: _join(old, evidence, facts, activities, tools.schema))

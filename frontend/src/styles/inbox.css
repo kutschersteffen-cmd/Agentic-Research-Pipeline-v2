@@ -90,9 +90,6 @@
 .ibx-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--arp-line); }
 .ibx-facts dt { flex: none; color: var(--arp-ink2); }
 .ibx-facts dd { margin: 0; color: var(--arp-ink); text-align: right; overflow-wrap: anywhere; }
-.ibx-quote { display: grid; gap: 6px; }
-.ibx-quote blockquote { padding: 14px 16px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-paper); color: var(--arp-paper-ink); font: 15px/1.6 "Source Serif 4", Georgia, serif; overflow-wrap: anywhere; }
-.ibx-quote figcaption { color: var(--arp-ink3); font-size: 13px; }
 
 .ctx-panel .ctx-foot .ibx-foot:is(div) { display: grid; gap: 10px; padding: 14px 16px; font-size: 14px; }
 .ibx-foot p { margin: 0; }

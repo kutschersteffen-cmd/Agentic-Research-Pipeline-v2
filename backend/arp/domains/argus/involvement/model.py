@@ -62,7 +62,7 @@ class DroppedCorrection(BaseModel):
     corrected_by: str
 
 
-class Passage(BaseModel):
+class SearchPassage(BaseModel):
     chunk_id: str
     text: str
     source: TextSource
@@ -74,8 +74,22 @@ class SearchRecord(BaseModel):
     activity: str
     words: list[str]
     documents: int  # indexed documents that were searched
-    passages: list[Passage]
+    passages: list[SearchPassage]
     search_complete: bool
+
+
+class SearchedDocument(BaseModel):
+    """A document of the company at the time of the collection. Only one that is indexed is searched; of the others the text is
+    not known."""
+
+    doc_id: str
+    title: str
+    year: int | None  # the financial year it reports on
+    searched: bool
+    pages: int | None = None  # None when the stored text has no page breaks
+    empty_pages: list[int] = []  # the pages without a letter or a digit
+    language: str | None = None  # None when it was not recognised
+    words_fit: bool | None = None  # whether the search words are in its language; None when that is unknown
 
 
 class Item(BaseModel):
@@ -115,6 +129,7 @@ class Evidence(BaseModel):
     blocks: list[Block]
     fits: list[Fit]
     searches: list[SearchRecord]
+    documents: list[SearchedDocument] | None = None  # None for evidence collected before this was recorded
     items: list[Item]
     activity_hashes: dict[str, str]  # activity -> hash of the definition and search words this was collected with
     dropped_corrections: list[DroppedCorrection] = []

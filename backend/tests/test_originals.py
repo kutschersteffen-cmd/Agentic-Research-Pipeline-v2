@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import io
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,8 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import blob_store_dep, settings_dep
 from arp.api.main import app
 from arp.config import get_settings
+from arp.db.models import RfpReferenceDocument
+from arp.db.session import transaction
 from arp.ingestion.originals import edgar_content_key, place_of
 from arp.ingestion.pdf_page import find_page
 from arp.platform.storage.document_blob_store import LocalBlobStore
@@ -117,6 +120,20 @@ def test_a_bond_report_needs_the_grant_of_the_green_bond_pages(client, monkeypat
         monkeypatch.setitem(app.dependency_overrides, current_user, lambda roles=roles: Principal(user_id="v", name="v", role="viewer", roles=roles))
         for path in ("place", "pages/1", "pages/1/boxes?q=Contents"):
             assert client.get(f"/api/originals/bond/{_ref('bond.pdf')}/{path}").status_code == status, (roles, path)
+
+
+def test_an_rfp_document_shows_its_page_and_opens_as_the_uploaded_file(client, tmp_path):
+    key = hashlib.sha256(REPORT).hexdigest()
+    with transaction(pg_dsn()) as session:
+        row = RfpReferenceDocument(title="Statement", filename="statement.pdf", content_key=key, full_text="", document_date=date(2025, 12, 31), review_by=date(2026, 12, 31), uploaded_by="bob")
+        session.add(row)
+        session.flush()
+        document_id = row.id
+    assert client.get(f"/api/originals/rfp/{_ref(str(document_id))}/place", params={"q": "five years earlier"}).json()["page"] == 2
+    assert client.get(f"/api/rfp/documents/{document_id}/file").content == REPORT
+    assert client.get(f"/api/originals/rfp/{_ref('0')}/place").status_code == 404
+    next(p for p in (tmp_path / "blobs").rglob(f"*{key}*") if p.is_file()).unlink()
+    assert client.get(f"/api/rfp/documents/{document_id}/file").status_code == 404
 
 
 def test_what_has_no_page_or_is_not_held_says_so(client):
