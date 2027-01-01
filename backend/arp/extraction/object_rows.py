@@ -84,6 +84,8 @@ def compared(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContex
     mine, others = _facts(first, ctx), _facts(second, ctx)
     mine, others = _tables_apart(mine, others), _tables_apart(others, mine)
     rows = _merged(mine, "Read once; the code checked it." if ctx.one_reader else "Only the first reading found this.", "extractor")
+    if ctx.one_reader:
+        rows += [line for row in rows for line in _other_lines(row)]
     spare = _confirm(rows, others, ctx)
     by_key = {r.fact.row_key: r for r in rows}
     only_second = []
@@ -375,6 +377,18 @@ def _merged(facts: list[Fact], note: str, source: str) -> list[Row]:
         if not any(same_value(fact, seen) for seen in (row.fact, *(o for o, _ in row.others))):
             row.others.append((fact, source))
     return list(rows.values())
+
+
+def _other_lines(row: Row) -> list[Row]:
+    """The other numbers that other lines print under this name, such as one region per bond: each a row of its own. All of them keep the
+    others beside them, so a person says what each stands for. An amount printed in two currencies stays one row."""
+    lines = [o for o, _ in row.others if o.draft.quote != row.fact.draft.quote and o.typed.canonical_unit == row.fact.typed.canonical_unit]
+    if row.fact.field.data_type not in NUMERIC or not row.in_conflict:
+        return []
+    values = [row.fact, *(o for o, _ in row.others)]
+    # two hyphens: no name makes them, so the second "Group" is never the row of an object named "Group 2"
+    return [Row(replace(line, slug=f"{line.slug}--{n}"), row.note, row.source, others=[(v, row.source) for v in values if v is not line])
+            for n, line in enumerate(lines, 2)]
 
 
 def _confirm(rows: list[Row], second: list[Fact], ctx: RowContext) -> list[Fact]:
