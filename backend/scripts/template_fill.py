@@ -228,11 +228,15 @@ _DO_NOT_USE = re.compile(r"\s*Do not use:\s*(.+?)(?:\.(?=\s+[A-Z])|\.?\s*$)")
 
 def own_confusion(f: FieldDefinition) -> tuple[str, str]:
     """The field's own "Do not use: ..." sentence and the instructions without it, so it stands once, in does_not_count."""
-    m = _DO_NOT_USE.search(f.extraction_instructions)
-    if not m:
-        return "", f.extraction_instructions
-    own = m.group(1).strip().rstrip(".")
-    return own[:1].upper() + own[1:] + ".", (f.extraction_instructions[:m.start()] + f.extraction_instructions[m.end():]).strip()
+    text = f.extraction_instructions
+    if text.startswith("Do not use:"):  # a field of a fact vocabulary: all of it is the sentence, also when it has several
+        own, rest = text.removeprefix("Do not use:"), ""
+    elif m := _DO_NOT_USE.search(text):
+        own, rest = m.group(1), (text[:m.start()] + text[m.end():]).strip()
+    else:
+        return "", text
+    own = own.strip().rstrip(".")
+    return own[:1].upper() + own[1:] + ".", rest
 
 
 def does_not_count(f: FieldDefinition, kind: str, whose: str | None) -> str:
@@ -327,7 +331,7 @@ def fill_field(f: FieldDefinition, in_group: str | None) -> dict:
         out.update(unit_for(f))
     if number and (check := checks(f, kind, f.unit or out.get("unit"))):
         out["check_config"] = check
-    if in_group:
+    if in_group and not f.group:
         out["group"] = in_group[:60]
     ov_check = ov.pop("check_config", None)
     out.update(ov)
