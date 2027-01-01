@@ -350,6 +350,8 @@ class ReleasedValue(BaseModel):
     quote: str | None
     run_id: str
     item_key: str
+    item: str | None = None  # one of several rows of the field: its object or segment
+    basis: str | None = None
 
 
 class ReleasedValues(BaseModel):

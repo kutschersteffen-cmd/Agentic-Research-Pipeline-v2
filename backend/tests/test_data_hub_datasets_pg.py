@@ -74,6 +74,19 @@ def test_a_version_counts_from_its_release_until_going_back(client, settings, ru
     assert [v["value"] for v in values(client, company=approved)] == [10]
 
 
+def test_the_rows_of_a_field_are_released_with_their_object(client, settings, run_store, approved):  # gaps-and-handover-of-rows, AC-23, AC-33
+    row = _field("f2", 3, basis="object:bias", object_name="Bias")
+    _run(run_store, "extraction_2", [approved], {approved: [row]}, started=NOW + timedelta(minutes=1))
+    _decide(run_store, "extraction_2", approved, "f2", item_key=f"{approved}:esg__f2:2025-12-31|object|bias")
+    client.post(f"{ESG}/datasets", json={})
+    release(client, settings)
+    assert [(v["field_id"], v["item"], v["basis"]) for v in values(client, company=approved)] == [("esg__f1", None, None), ("esg__f2", "Bias", "object:bias")]
+    with transaction(settings.postgres_dsn) as s:  # as a load released before the two keys looked
+        s.execute(text("UPDATE app_documents SET payload = jsonb_set(payload, '{rows}', (SELECT jsonb_agg(r - 'item' - 'basis') FROM jsonb_array_elements(payload->'rows') r))"
+                       " WHERE namespace = 'data_hub_datasets'"))
+    assert [(v["item"], v["basis"]) for v in values(client, company=approved)] == [(None, None)] * 2
+
+
 def test_released_values_follow_their_company_through_a_merge(client, settings, approved):
     client.post(f"{ESG}/datasets", json={})
     release(client, settings)

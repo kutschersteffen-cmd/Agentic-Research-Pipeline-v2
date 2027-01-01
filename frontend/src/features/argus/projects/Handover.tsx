@@ -3,23 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorDetail } from "../../../lib/barrier";
 import { matrixQuery, projectApi, projectHref, projectKeys } from "../../../lib/argusProjects";
 import { when } from "../../../lib/runs";
-import type { DatasetInfo, Project, ProjectMatrix } from "../../../types";
+import type { DatasetInfo, Project, S } from "../../../types";
 import { useCanEdit } from "./useCanEdit";
 import { Icon } from "../../../components/Icon";
 import { apiMessage } from "../../../lib/apiError";
 import { GAP } from "../../../lib/gap";
 
-/** How many values of a year go along, and how many stay behind because a person has not decided them. */
-function countsOf(matrix: ProjectMatrix | undefined, year: number | null) {
-  const of = (...statuses: string[]) => (matrix?.cells ?? []).filter((c) => c.year === year && statuses.includes(c.status)).length;
-  const approved = of("approved", "calculated"), notDisclosed = of("not_disclosed");
-  // Like the stored version: every field of every company that does not go along, also one no run has read.
-  return { approved, notDisclosed, open: matrix ? matrix.companies.length * matrix.fields.length - approved - notDisclosed : 0 };
-}
-
-function CountBars({ counts }: { counts: ReturnType<typeof countsOf> }) {
-  const total = counts.approved + counts.notDisclosed + counts.open;
-  const rows: [string, number, string][] = [["Approved values", counts.approved, "approved"], ["Confirmed as not disclosed", counts.notDisclosed, "none"], ["Still open, left out", counts.open, "open"]];
+function CountBars({ counts }: { counts: S["HandOverYear"] }) {
+  const total = counts.approved + counts.not_disclosed + counts.open;
+  const rows: [string, number, string][] = [["Approved values", counts.approved, "approved"], ["Confirmed as not disclosed", counts.not_disclosed, "none"], ["Still open, left out", counts.open, "open"]];
   return (
     <dl className="aprj-bars">
       {rows.map(([label, n, kind]) => (
@@ -71,13 +63,11 @@ export function Handover({ project }: { project: Project }) {
   const [picked, setPicked] = useState<number | null>(null);
   const matrix = useQuery(matrixQuery(id, addon || undefined));
   const versions = useQuery({ queryKey: projectKeys.datasets(id), queryFn: () => projectApi.datasets(id), staleTime: 0 });
-  const years = matrix.data?.years ?? [];
-  const year = picked !== null && years.includes(picked) ? picked : (matrix.data?.default_year ?? null);
-  const counts = countsOf(matrix.data, year);
+  const years = matrix.data?.hand_over ?? []; // each with what a version of it would count
+  const counts = years.find((y) => y.year === picked) ?? years.find((y) => y.year === matrix.data?.default_year) ?? years[0];
   const ref = addon ? project.addons.find((a) => a.addon_id === addon)?.schema_ref : project.schema_ref;
-  const nothing = counts.approved + counts.notDisclosed === 0;
   const create = useMutation({
-    mutationFn: () => projectApi.createDataset(id, year!, addon || undefined),
+    mutationFn: () => projectApi.createDataset(id, counts!.year, addon || undefined),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.datasets(id) }),
   });
   const next = (versions.data?.[0]?.version ?? 0) + 1;
@@ -98,18 +88,18 @@ export function Handover({ project }: { project: Project }) {
                 </select>
               </label>
             )}
-            {years.length > 0 && (
+            {counts && (
               <label className="field-label">Year
-                <select value={String(year ?? "")} onChange={(e) => setPicked(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+                <select value={counts.year} onChange={(e) => setPicked(Number(e.target.value))}>{years.map(({ year }) => <option key={year} value={year}>{year}</option>)}</select>
               </label>
             )}
           </div>
-          <CountBars counts={counts} />
+          {counts && <CountBars counts={counts} />}
           <p className="muted">Schema version <span className="mono">{ref?.version ?? "–"}</span>. Each value keeps its page, quote and reviewer. Open values follow with a later version.</p>
           {canEdit && (
             <div className="row-actions">
-              <button type="button" className="primary-button" disabled={nothing || create.isPending} aria-busy={create.isPending} onClick={() => create.mutate()}>Hand over</button>
-              <span className="muted">{nothing ? "No approved value yet." : `This becomes version ${next}.`}</span>
+              <button type="button" className="primary-button" disabled={!counts || create.isPending} aria-busy={create.isPending} onClick={() => create.mutate()}>Hand over</button>
+              <span className="muted">{!counts ? "No approved value yet." : `This becomes version ${next}.`}</span>
               {create.data && <span role="status">{create.data.data_hub ? <>In the Data Hub's new state. It counts after the release. <a href="#/release">Open the new state</a></> : "Stored here, but the Data Hub did not take it in."}</span>}
               {create.isError && <span className="error-text" role="alert">{errorDetail(create.error)}</span>}
             </div>

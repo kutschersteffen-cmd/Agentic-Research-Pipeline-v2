@@ -8,25 +8,25 @@ import io
 from datetime import UTC, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from arp.argus.flows import FlowStore
+from arp.argus.ledger_grid import GridCell
 from arp.config import Settings
 from arp.core.csv_safe import csv_row
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
 from arp.domains.argus.calculations.views import CalculationRef, InputView
 from arp.domains.argus.projects.model import Project
-from arp.domains.argus.projects.results import MatrixCell, ProjectMatrix, matrix, schema_ref_of
+from arp.domains.argus.projects.results import Leaving, MatrixCell, ProjectTable, leaving, project_table, schema_ref_of
 from arp.domains.argus.projects.store import Conflict, NotFound
 from arp.job_runtime.review_queue import item_states
 from arp.schemas.datapoints import SchemaRef
 from arp.schemas.review import results_field_key
 
 NAMESPACE = "argus_datasets"
-_HANDED_OVER = ("approved", "calculated", "not_disclosed")
-_EVERY_YEAR = 100  # more years than any project holds
 CSV_COLUMNS = ("company_id", "company", "field", "value", "unit", "status", "page", "quote", "reviewer")
+ROW_COLUMNS = ("item", "basis")  # only in a file that holds a row
 
 
 class DatasetRequest(BaseModel):
@@ -59,6 +59,8 @@ class DatasetValue(BaseModel):
     page: int | None
     quote: str | None
     reviewer: str | None
+    item: str | None = Field(default=None, description="A row of a field with several rows per company: the name of its object as printed, or of its segment; null for a single value.")
+    basis: str | None = Field(default=None, description="What tells the row from the field's others, as stored (`object:…`, `segment:…`); null for a single value.")
     calculation: DatasetCalculation | None = None
 
 
@@ -100,19 +102,32 @@ def _origins(run_store: RunStore, run_id: str, item_keys: set[str]) -> dict[str,
     return origins
 
 
-def _values(cells: list[MatrixCell], table: ProjectMatrix, run_store: RunStore) -> list[DatasetValue]:
-    companies = {c.company_id: c.name for c in table.companies}
+def _item(row: GridCell) -> str:
+    return row.object_name or row.basis.split(":", 1)[1]
+
+
+def _values(left: Leaving, table: ProjectTable, run_store: RunStore) -> list[DatasetValue]:
+    """The single values, then the rows by company, field, item and basis."""
+    company_at = {rid: n for n, (rid, _, _) in enumerate(table.universe)}
+    field_at = {f.field_id: n for n, f in enumerate(table.fields)}
+    values = sorted(left.values, key=lambda v: (company_at[v.company_id], field_at[v.field_id]))
+    rows = sorted(left.rows, key=lambda r: (company_at[r.company_id], field_at[r.field_id], _item(r), r.basis))
+    companies = {rid: name for rid, name, _ in table.universe}
     fields = {f.field_id: f.name for f in table.fields}
     keys: dict[str, set[str]] = {}
-    for c in cells:
+    for c in [*values, *rows]:
         if c.run_id is not None:
             keys.setdefault(c.run_id, set()).add(c.item_key)
     origins = {run_id: _origins(run_store, run_id, wanted) for run_id, wanted in keys.items()}
     unknown = {"page": None, "quote": None, "reviewer": None}
-    return [DatasetValue(
-        company_id=c.company_id, company=companies[c.company_id], field_id=c.field_id, field=fields[c.field_id], value=c.value, unit=c.unit,
-        status=c.status, run_id=c.run_id, item_key=c.item_key, calculation=_calculation_of(c),
-        **(origins[c.run_id].get(c.item_key, unknown) if c.run_id is not None else unknown)) for c in cells]
+
+    def value_of(c: MatrixCell | GridCell, **more: Any) -> DatasetValue:
+        return DatasetValue(
+            company_id=c.company_id, company=companies[c.company_id], field_id=c.field_id, field=fields[c.field_id], value=c.value, unit=c.unit,
+            status=c.status, run_id=c.run_id, item_key=c.item_key, **more,
+            **(origins[c.run_id].get(c.item_key, unknown) if c.run_id is not None else unknown))
+
+    return [value_of(v, calculation=_calculation_of(v)) for v in values] + [value_of(r, item=_item(r), basis=r.basis) for r in rows]
 
 
 def _calculation_of(c: MatrixCell) -> DatasetCalculation | None:
@@ -124,17 +139,14 @@ def _calculation_of(c: MatrixCell) -> DatasetCalculation | None:
 
 def create_dataset(project: Project, req: DatasetRequest, by: str, settings: Settings, run_store: RunStore, flows: FlowStore) -> Dataset:
     """Freezes one year of the project's settled values as its next version."""
-    table = matrix(project, run_store, flows, _EVERY_YEAR, req.addon_id)
+    table = project_table(project, run_store, flows, req.addon_id)
     year = req.year or table.default_year
-    cells = [c for c in table.cells if c.year == year and c.status in _HANDED_OVER]
-    if not cells:
+    left = leaving(table, year)
+    if not (left.values or left.rows):
         raise Conflict("No approved value to hand over.")
-    not_disclosed = sum(c.status == "not_disclosed" for c in cells)
-    counts = DatasetCounts(approved=len(cells) - not_disclosed, not_disclosed=not_disclosed,
-                           open=len(table.companies) * len(table.fields) - len(cells))
     draft = Dataset(
         version=1, created_at=datetime.now(UTC).isoformat(), created_by=by, year=year, schema_ref=schema_ref_of(project, req.addon_id),
-        addon_id=req.addon_id, counts=counts, values=_values(cells, table, run_store))
+        addon_id=req.addon_id, counts=DatasetCounts(**left.counts()), values=_values(left, table, run_store))
     return _store_next(project.project_id, draft, settings)
 
 
@@ -178,9 +190,10 @@ def get_dataset(project_id: str, version: int, settings: Settings) -> Dataset:
 def dataset_csv(dataset: Dataset) -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
+    columns = (*CSV_COLUMNS, *ROW_COLUMNS) if any(v.basis for v in dataset.values) else CSV_COLUMNS
     calculated = any(v.calculation for v in dataset.values)
-    writer.writerow((*CSV_COLUMNS, "calculation") if calculated else CSV_COLUMNS)
+    writer.writerow((*columns, "calculation") if calculated else columns)
     for v in dataset.values:
-        row = [getattr(v, c) for c in CSV_COLUMNS]
+        row = [getattr(v, c) for c in columns]
         writer.writerow(csv_row([*row, f"version {v.calculation.version}" if v.calculation else ""] if calculated else row))
     return out.getvalue()

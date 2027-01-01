@@ -40958,6 +40958,18 @@
    },
    "DatasetValue": {
     "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What tells the row from the field's others, as stored (`object:…`, `segment:…`); null for a single value.",
+      "title": "Basis"
+     },
      "calculation": {
       "anyOf": [
        {
@@ -40983,6 +40995,18 @@
      "field_id": {
       "title": "Field Id",
       "type": "string"
+     },
+     "item": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A row of a field with several rows per company: the name of its object as printed, or of its segment; null for a single value.",
+      "title": "Item"
      },
      "item_key": {
       "anyOf": [
@@ -42540,6 +42564,36 @@
     "title": "ProjectReadiness",
     "type": "object"
    },
+   "HandOverYear": {
+    "description": "What a dataset of the year would count now.",
+    "properties": {
+     "approved": {
+      "description": "Approved and calculated values, each row of a field with several rows by itself.",
+      "title": "Approved",
+      "type": "integer"
+     },
+     "not_disclosed": {
+      "title": "Not Disclosed",
+      "type": "integer"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "year",
+     "approved",
+     "not_disclosed",
+     "open"
+    ],
+    "title": "HandOverYear",
+    "type": "object"
+   },
    "MatrixCell": {
     "properties": {
      "calculation": {
@@ -42764,7 +42818,7 @@
         "type": "null"
        }
       ],
-      "description": "The year of `results`: the one with the most cells, the newer on a tie.",
+      "description": "The year of `results`: the one with the most cells, the newer on a tie. Where that is null, the one with the most rows of fields with several rows.",
       "title": "Default Year"
      },
      "fields": {
@@ -42772,6 +42826,14 @@
        "$ref": "#/components/schemas/MatrixField"
       },
       "title": "Fields",
+      "type": "array"
+     },
+     "hand_over": {
+      "description": "Every year with something to hand over, newest first, whatever `years` says.",
+      "items": {
+       "$ref": "#/components/schemas/HandOverYear"
+      },
+      "title": "Hand Over",
       "type": "array"
      },
      "units": {
@@ -42797,7 +42859,8 @@
      "companies",
      "fields",
      "units",
-     "cells"
+     "cells",
+     "hand_over"
     ],
     "title": "ProjectMatrix",
     "type": "object"
@@ -50012,6 +50075,17 @@
    },
    "ReleasedValue": {
     "properties": {
+     "basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis"
+     },
      "company": {
       "title": "Company",
       "type": "string"
@@ -50027,6 +50101,17 @@
      "field_id": {
       "title": "Field Id",
       "type": "string"
+     },
+     "item": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item"
      },
      "item_key": {
       "title": "Item Key",

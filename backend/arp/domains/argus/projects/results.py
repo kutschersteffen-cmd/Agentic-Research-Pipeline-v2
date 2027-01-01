@@ -8,7 +8,7 @@ import io
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, Field, model_serializer
 from sqlalchemy import select
@@ -22,6 +22,7 @@ from arp.argus.ledger_grid import (
     companies_with_value,
     object_cells,
     segment_cells,
+    standing_rows,
 )
 from arp.argus.ledger_grid import stored_values as ledger_stored_values
 from arp.argus.run_list import run_list
@@ -45,6 +46,8 @@ from arp.presets.sector_kpis import SECTORS, sector_of
 from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, SchemaRef
+
+_HANDED_OVER = ("approved", "calculated", "not_disclosed")
 
 
 class ProjectSummary(BaseModel):
@@ -161,6 +164,15 @@ def _cells(ref: SchemaRef | None, run_store: RunStore, flows: FlowStore, univers
     return cells
 
 
+def _standing_rows(ref: SchemaRef | None, run_store: RunStore, flows: FlowStore, universe: list[tuple[str, str, str]]) -> list[GridCell]:
+    """The standing rows of the schema's fields, in every year, with `company_id` the registry id."""
+    registry_id = {key.lower(): rid for rid, _, key in universe}
+    rows = standing_rows(run_store, _flow_years(flows), fields={f.field_id for f in _fields(ref)}, companies=set(registry_id))
+    for r in rows:
+        r.company_id = registry_id[r.company_id.lower()]
+    return rows
+
+
 def _holds(c: GridCell) -> bool:
     """A value, or a person's word that there is none; a year of misses alone is not worth showing."""
     return c.value is not None or c.status == "not_disclosed"
@@ -257,15 +269,18 @@ class YearCells(NamedTuple):
     year: int | None
     cells: dict[tuple[str, str], GridCell]
     calculated: set[tuple[str, str]]  # a calculated value of its own; it counts where the cell holds none
-    undated: dict[tuple[str, str], GridCell]  # a row without a value and a period, from any run: one a person settled first, then the newest
+    undated: dict[tuple[str, str], GridCell]  # a single value's entry without a value and a period, from any run: one a person settled first, then the newest
+    rows: list[GridCell]  # the standing rows
 
 
 def year_cells(project: Project, run_store: RunStore, flows: FlowStore, year: int | None) -> YearCells:
-    """`year`: None for the year `results` shows; null in the answer when the project holds no value at all."""
+    """`year`: None for the year `results` shows; null in the answer when the project holds no value at all. A project of row fields alone shows the
+    year with the most standing rows."""
     schema = _schema(project.schema_ref)
     universe = _universe(project)
     cells = _cells(project.schema_ref, run_store, flows, universe, _inputs(schema)) if schema else []
-    year = year or _year_shown(cells) or _calculated_year(project, None, run_store, flows)
+    rows = _standing_rows(project.schema_ref, run_store, flows, universe)
+    year = year or _year_shown(cells) or _calculated_year(project, None, run_store, flows) or _year_shown(rows)
     registry_id = {key.lower(): rid for rid, _, key in universe}
     stored = ledger_stored_values(run_store, _flow_years(flows), fields={f.field_id for f in _fields(project.schema_ref)}, companies=set(registry_id))
     undated = [c for found in stored.values() for c in found if not c.dated and c.value is None]
@@ -274,7 +289,22 @@ def year_cells(project: Project, run_store: RunStore, flows: FlowStore, year: in
                                            lambda companies: stored_values(project, run_store, flows, companies))
     return YearCells(year=year, cells={(c.company_id, c.field_id): c for c in cells if c.year == year},
                      calculated={(v.company_id, v.field_id) for v in calculated if v.year == year},
-                     undated={(registry_id[c.company_id.lower()], c.field_id): c for c in undated})
+                     undated={(registry_id[c.company_id.lower()], c.field_id): c for c in undated},
+                     rows=[r for r in rows if r.year == year])
+
+
+RowCount = Literal["ready", "waiting", "not_approved", "not_disclosed"]
+
+
+def row_counts_as(row: GridCell) -> RowCount | None:
+    """What a standing row counts as; None for one without a value that waits for nobody."""
+    if row.status == "approved":
+        return "ready"
+    if row.status == "needs_you":
+        return "waiting"
+    if row.status == "not_disclosed":
+        return "not_disclosed"
+    return None if row.value is None else "not_approved"
 
 
 def calculation_cells(project: Project, run_store: RunStore, flows: FlowStore) -> dict[str, list[Cell]]:
@@ -346,14 +376,47 @@ class UnitBase(BaseModel):
     factor: float
 
 
+class HandOverYear(BaseModel):
+    """What a dataset of the year would count now."""
+
+    year: int
+    approved: int = Field(description="Approved and calculated values, each row of a field with several rows by itself.")
+    not_disclosed: int
+    open: int
+
+
 class ProjectMatrix(BaseModel):
     years: list[int] = Field(description="The years that hold a value, newest first: the asked number back from `default_year`, and every later one.")
-    default_year: int | None = Field(description="The year of `results`: the one with the most cells, the newer on a tie.")
+    default_year: int | None = Field(description="The year of `results`: the one with the most cells, the newer on a tie. Where that is null, the one with the most rows of fields with several rows.")
     companies: list[MatrixCompany]
     fields: list[MatrixField]
     units: dict[str, UnitBase] = Field(
         description="A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.")
     cells: list[MatrixCell]
+    hand_over: list[HandOverYear] = Field(description="Every year with something to hand over, newest first, whatever `years` says.")
+
+
+class ProjectTable(NamedTuple):
+    """Everything a project holds for one of its schemas, in every year."""
+
+    fields: list[FieldDefinition]
+    universe: list[tuple[str, str, str]]
+    read: list[GridCell]  # the single values of the runs
+    values: list[MatrixCell]  # the same with the calculated values in their gaps
+    rows: list[GridCell]  # the standing rows
+    default_year: int | None
+
+
+class Leaving(NamedTuple):
+    """What of one year goes along with a hand-over, and how many values stay behind."""
+
+    values: list[MatrixCell]
+    rows: list[GridCell]
+    open: int
+
+    def counts(self) -> dict[str, int]:
+        not_disclosed = sum(v.status == "not_disclosed" for v in [*self.values, *self.rows])
+        return {"approved": len(self.values) + len(self.rows) - not_disclosed, "not_disclosed": not_disclosed, "open": self.open}
 
 
 def _inputs(schema: DataPointSchema) -> dict[str, list[str]]:
@@ -373,36 +436,60 @@ def _sector_of_companies(universe: list[tuple[str, str, str]]) -> dict[str, str 
         return {str(i): sector for i, sector in rows}
 
 
-def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int = 3, addon_id: str | None = None) -> ProjectMatrix:
-    """The project's values of `years` years back from the default year, and of later (planned) ones. A cell nobody has read is left out."""
+def project_table(project: Project, run_store: RunStore, flows: FlowStore, addon_id: str | None = None) -> ProjectTable:
     ref = schema_ref_of(project, addon_id)
     schema = _schema(ref)
     universe = _universe(project)
-    sectors = _sector_of_companies(universe)
     cells = _cells(ref, run_store, flows, universe, _inputs(schema)) if schema else []
-    default_year = _year_shown(cells) or _calculated_year(project, addon_id, run_store, flows)
-    shown = _newest_years(cells, years, default_year) or ([default_year] if default_year else [])
+    rows = _standing_rows(ref, run_store, flows, universe) if schema else []
     versions: dict[str, int | None] = {}
-    row = {rid: n for n, (rid, _, _) in enumerate(universe)}
-    column = {f.field_id: n for n, f in enumerate(schema.fields)} if schema else {}
-    shown_cells = [MatrixCell(**c.model_dump(), hidden_scale=c.hidden_scale, schema_version=_schema_version(run_store, c.run_id, versions))
-                   for c in cells if c.year in shown]
-    shown_cells = _with_calculated(shown_cells, project, addon_id, run_store, flows, set(shown), set(column), set(row))
+    values = [MatrixCell(**c.model_dump(), hidden_scale=c.hidden_scale, schema_version=_schema_version(run_store, c.run_id, versions)) for c in cells]
+    fields = schema.fields if schema else []
+    return ProjectTable(
+        fields=fields, universe=universe, read=cells, rows=rows,
+        values=_with_calculated(values, project, addon_id, run_store, flows, {f.field_id for f in fields}, {rid for rid, _, _ in universe}),
+        default_year=_year_shown(cells) or _calculated_year(project, addon_id, run_store, flows) or _year_shown(rows))
+
+
+def leaving(table: ProjectTable, year: int | None) -> Leaving:
+    """What a dataset of the year would hold (spec gaps-and-handover-of-rows, decision 5)."""
+    rows = [r for r in table.rows if r.year == year]
+    with_row = {(r.company_id, r.field_id) for r in rows}
+    values = [v for v in table.values if v.year == year and v.status in _HANDED_OVER
+              and not (v.status == "not_disclosed" and (v.company_id, v.field_id) in with_row)]
+    counted = [r for r in rows if row_counts_as(r)]
+    going = [r for r in counted if r.status in _HANDED_OVER]
+    accounted = {(v.company_id, v.field_id) for v in [*values, *counted]}
+    return Leaving(values, going, open=len(counted) - len(going) + len(table.universe) * len(table.fields) - len(accounted))
+
+
+def _hand_over(table: ProjectTable) -> list[HandOverYear]:
+    years = sorted({v.year for v in [*table.values, *table.rows]}, reverse=True)
+    found = [(year, leaving(table, year)) for year in years]
+    return [HandOverYear(year=year, **left.counts()) for year, left in found if left.values or left.rows]
+
+
+def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int = 3, addon_id: str | None = None) -> ProjectMatrix:
+    """The project's values of `years` years back from the default year, and of later (planned) ones. A cell nobody has read is left out."""
+    table = project_table(project, run_store, flows, addon_id)
+    sectors = _sector_of_companies(table.universe)
+    shown = _newest_years(table.read, years, table.default_year) or ([table.default_year] if table.default_year else [])
+    row = {rid: n for n, (rid, _, _) in enumerate(table.universe)}
+    column = {f.field_id: n for n, f in enumerate(table.fields)}
     return ProjectMatrix(
-        years=shown, default_year=default_year,
-        companies=[MatrixCompany(company_id=i, name=n, sector=sectors.get(i)) for i, n, _ in universe],
-        fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type)
-                for f in (schema.fields if schema else [])],
-        units=_unit_bases({c.unit for c in cells} | {f.unit for f in (schema.fields if schema else [])}),
-        cells=sorted(shown_cells, key=lambda c: (row[c.company_id], column[c.field_id], -c.year)))
+        years=shown, default_year=table.default_year, hand_over=_hand_over(table),
+        companies=[MatrixCompany(company_id=i, name=n, sector=sectors.get(i)) for i, n, _ in table.universe],
+        fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type) for f in table.fields],
+        units=_unit_bases({c.unit for c in table.read} | {f.unit for f in table.fields}),
+        cells=sorted((c for c in table.values if c.year in shown), key=lambda c: (row[c.company_id], column[c.field_id], -c.year)))
 
 
 def _with_calculated(cells: list[MatrixCell], project: Project, addon_id: str | None, run_store: RunStore, flows: FlowStore,
-                     years: set[int], fields: set[str], companies: set[str]) -> list[MatrixCell]:
+                     fields: set[str], companies: set[str]) -> list[MatrixCell]:
     """The cells with a calculated value in each gap: where the field has no cell, or a cell without a value."""
     found = overlay.calculated_values(project.project_id, addon_id, lambda: calculation_cells(project, run_store, flows),
                                       lambda companies: stored_values(project, run_store, flows, companies))
-    found = [v for v in found if v.year in years and v.field_id in fields and v.company_id in companies]
+    found = [v for v in found if v.field_id in fields and v.company_id in companies]
     if not found:
         return cells
     at = {(c.company_id, c.field_id, c.year): c for c in cells}

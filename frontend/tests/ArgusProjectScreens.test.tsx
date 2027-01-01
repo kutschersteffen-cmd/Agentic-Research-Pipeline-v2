@@ -43,7 +43,7 @@ function open(page: string, over: Partial<World> = {}): World {
     if (path === `${P}/setup` && method === "PUT") { w.current = { ...w.current, setup: { ...w.current.setup, ...w.calls.at(-1)!.body } }; return json(w.current); }
     if (path === `${P}/setup/preview`) return json({ companies: 2, duplicates: 1, without_report: 1, sources: w.calls.at(-1)!.body.sources.map((s: { label: string }) => ({ label: s.label, companies: 2 })) });
     if (path === `${P}/run-plan`) return json(PLAN);
-    if (path === `${P}/matrix`) return json({ years: [], default_year: null, companies: [], fields: [], cells: [] });
+    if (path === `${P}/matrix`) return json({ years: [], default_year: null, companies: [], fields: [], cells: [], hand_over: [] });
     if (path === "/api/runs") return json({ runs: [] });
     if (path === "/api/runs/r1/failure") return json({ company_errors: [] });
     if (path === "/api/runs/r1/calls") return json([]);
@@ -265,19 +265,38 @@ describe("Review and the hand-over", () => {
     expect(screen.queryByText("Nothing left to review")).toBeNull();
   });
 
+  const matrixWith = (default_year: number, hand_over: object[]) => ({ years: [default_year], default_year, companies: [], fields: [], cells: [], hand_over });
+  const count = async (label: string) => (await screen.findByText(label)).parentElement!.querySelector("dd")!.textContent;
+
   it("AC-42: counts what goes along and what stays open, stores a version and lists it", async () => {
-    const cell = (company_id: string, field_id: string, status: string) => ({ company_id, field_id, year: 2025, value: 1, unit: "t", status });
     const w = open("results/handover", { answers: {
-      [`GET ${P}/matrix`]: { years: [2025], default_year: 2025, companies: [{ company_id: "c1", name: "A" }, { company_id: "c2", name: "B" }], fields: [{ field_id: "f1" }, { field_id: "f2" }],
-        cells: [cell("c1", "f1", "approved"), cell("c1", "f2", "calculated"), cell("c2", "f1", "not_disclosed")] },
+      [`GET ${P}/matrix`]: matrixWith(2025, [{ year: 2025, approved: 2, not_disclosed: 1, open: 1 }]),
       [`GET ${P}/datasets`]: { datasets: [{ version: 1, created_at: "2026-12-22T10:00:00Z", created_by: "alice", year: 2025, addon_id: null, counts: { approved: 1, not_disclosed: 0, open: 3 }, schema_version: 1 }] },
       [`POST ${P}/datasets`]: { version: 2 },
     } });
-    const count = async (label: string) => (await screen.findByText(label)).parentElement!.querySelector("dd")!.textContent;
     expect([await count("Approved values"), await count("Confirmed as not disclosed"), await count("Still open, left out")]).toEqual(["2", "1", "1"]);
     expect(screen.getByText("Version 1")).toBeTruthy();
     fireEvent.click(button("Hand over"));
     await waitFor(() => expect(sent(w, "POST", `${P}/datasets`)).toEqual([{ year: 2025 }]));
+  });
+
+  it("offers the years with an approved value, the default one first if it has one (gaps-and-handover-of-rows, AC-32)", async () => {
+    const older = { year: 2024, approved: 1, not_disclosed: 0, open: 3 };
+    const w = open("results/handover", { answers: { [`GET ${P}/matrix`]: matrixWith(2025, [older, { ...older, year: 2023, approved: 4 }]), [`GET ${P}/datasets`]: { datasets: [] }, [`POST ${P}/datasets`]: { version: 1 } } });
+    expect(await count("Approved values")).toBe("1");
+    const year = screen.getByLabelText<HTMLSelectElement>("Year");
+    expect([year.value, [...year.options].map((o) => o.value)]).toEqual(["2024", ["2024", "2023"]]);
+    fireEvent.change(year, { target: { value: "2023" } });
+    expect(await count("Approved values")).toBe("4");
+    fireEvent.click(button("Hand over"));
+    await waitFor(() => expect(sent(w, "POST", `${P}/datasets`)).toEqual([{ year: 2023 }]));
+  });
+
+  it("shows no year and no counts without an approved value (gaps-and-handover-of-rows, AC-31)", async () => {
+    open("results/handover", { answers: { [`GET ${P}/matrix`]: matrixWith(2025, []), [`GET ${P}/datasets`]: { datasets: [] } } });
+    expect(await screen.findByText("No approved value yet.")).toBeTruthy();
+    expect((button("Hand over") as HTMLButtonElement).disabled).toBe(true);
+    expect([screen.queryByLabelText("Year"), screen.queryByText("Approved values")]).toEqual([null, null]);
   });
 });
 
