@@ -28,6 +28,15 @@ def test_a_field_another_schema_holds_is_the_same_there():  # AC-29
         assert shared and all(FIELDS[f.field_id] == f for f in shared), preset
 
 
+def test_the_older_fields_keep_the_version_they_had_before_this_schema():  # AC-36
+    before = {2: ["tc_alt_fuel_share_pct", "tc_nh3_electrolytic_pct", "tc_meoh_electrolytic_pct", "tc_electrolysis_lc_power_pct", "tc_ccs_capex_share_pct",
+                  "tc_zev_sales_share_pct", "tc_fleet_lc_share_pct", "tc_saf_share_pct", "tc_ship_lc_fuel_share_pct"],
+              3: ["tp_h_scope1_emissions", "tp_h_scope3_emissions", "tn_assurance", "ta_operates_eu", "ta_operates_us", "ta_operates_cn",
+                  "ta_assumed_carbon_price", "ta_assumed_h2_cost"],
+              4: ["tc_capex_total_planned"], 5: ["tc_rnd_total"]}
+    assert {version: [i for i in ids if FIELDS[i].version == version] for version, ids in before.items()} == before
+
+
 def _asked(isic: str) -> set[str]:
     company = CompanyRef(company_id="c", name="Fixture plc", isic_code=isic)
     return {i for i, f in FIELDS.items() if not_applicable_reason(f, company) is None}

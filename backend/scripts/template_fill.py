@@ -374,8 +374,9 @@ _LABELS = {"sk": "Sector KPIs", "eut": "EU Taxonomy", "tp": "Transition plan", "
            "ta": "Plan actions", "na": "Nature numbers", "gb": "Green bond report"}
 
 
-# Released without a group while their schema was small. Company profile holds them now; a group would make a new version of each.
-WITHOUT_GROUP = {DESCRIPTION, EMPLOYEES, *SEGMENT_FIELDS}
+# Released without a group while their schema was small. Company profile and Transition hold them now; a group would make a new version of each.
+_DELIVERY = {"tc_nh3_electrolytic_pct", "tc_meoh_electrolytic_pct", "tc_electrolysis_lc_power_pct", "tc_ccs_capex_share_pct", "tc_zev_sales_share_pct"}
+WITHOUT_GROUP = {DESCRIPTION, EMPLOYEES, *SEGMENT_FIELDS, *_DELIVERY}
 
 
 def group_of(f: FieldDefinition, big: set[str]) -> str | None:
