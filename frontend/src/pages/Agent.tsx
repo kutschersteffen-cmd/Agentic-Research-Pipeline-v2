@@ -16,6 +16,7 @@ import { Composer } from "../features/agent/Composer";
 import { PlanRecord, Fold } from "../features/agent/PlanRecord";
 import { PresentRecord, presentSources, PresentView } from "../features/agent/PresentView";
 import { PlanView, planSteps, type PlanChange } from "../features/agent/PlanView";
+import { TasksPage } from "../features/agent/TasksPage";
 import { SourceView } from "../features/agent/SourceView";
 import { AuditTrailView } from "../features/agent/AuditTrailView";
 import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
@@ -82,7 +83,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const refineId = idOf("refine"); // "" is the picker
   const query = new URLSearchParams(search);
   const page = selected === null ? modeOfSearch(search) : null;
-  const document = page === "rfp" || page === "reports" || page === "agents" || page === "Present" ? page : null; // a document page stands in the conversation's place
+  const document = page === "rfp" || page === "reports" || page === "agents" || page === "tasks" || page === "Present" ? page : null; // a document page stands in the conversation's place
   const rfp = page === "rfp" ? rfpId(query.get("project") ?? undefined) : null; // the RFP that is open: the chat box changes its answers
   const address = `${selected?.kind ?? ""}:${selected?.id ?? ""}:${selected ? "" : search}`;
 
@@ -301,7 +302,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const actions = { canAsk, onCite: cite, onNext: next, onRetry: (q: string) => void (isChat ? chat.retry(q) : (askNew(q), onSelect(null))) };
 
   const empty = isChat && turnCount === 0 && chatId === null;
-  const title = opened ? opened.title : audited ? "Audit trail" : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document === "agents" ? "Background agents" : document ? "Presentations"
+  const title = opened ? opened.title : audited ? "Audit trail" : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document === "agents" ? "Background agents" : document === "tasks" ? "Tasks" : document ? "Presentations"
     : refineId !== null ? (refine.title ?? "Document")
     : presentId !== null ? present.manifest?.title || "Presentation"
     : shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
@@ -315,6 +316,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : document === "rfp" ? <RfpAnswers projectId={rfp} refine={refine} onQuestion={setQuestion} focusQuestion={Number(query.get("question")) || null} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
     : document === "reports" ? <StandardReports onSelection={setPageSel} />
     : document === "agents" ? <BackgroundAgents />
+    : document === "tasks" ? <TasksPage taskId={query.get("id")} version={Number(query.get("version")) || null} canEdit={canAsk} />
     : document ? <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
     : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : null)
     : presentId !== null ? <PresentView key={presentId} p={present} canEdit={canAsk} onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
@@ -371,6 +373,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const steps = refineId !== null ? <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix="agent-stage" />
     : presentId !== null ? <PresentRecord p={present} canEdit={canAsk} onPick={() => { if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); }} />
     : document === "agents" ? <p className="ag-lead">Two agents that run by themselves. Each only proposes; a person decides.</p>
+    : document === "tasks" ? <p className="ag-lead">ARP drafts a plan from a task file. Nothing runs before a person approves it.</p>
     : document ? <p className="ag-lead">Pick a presentation to see its slides here.</p>
     : shownPlan ? <><StepList steps={planSteps(shownPlan, changed !== null)} /><PlanRecord plan={shownPlan} /></>
     : making !== null ? <StepList steps={[{ mark: "run", text: making.mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />
@@ -427,7 +430,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       <div className="ag-foot">
         {scroll.jump && <button type="button" className="secondary ag-btn ag-jump" onClick={scroll.toLatest}>Jump to latest</button>}
         {[boxError, chat.missed, elsewhere].map((text, i) => text && <p key={i} className="error-text ag-box-error" role="alert">{text}</p>)}
-        {document !== "agents" && (
+        {document !== "agents" && document !== "tasks" && (
           <Composer copy={copy} compact={rfp !== null} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
             maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
             onStop={asking ? () => void chat.stop() : undefined}

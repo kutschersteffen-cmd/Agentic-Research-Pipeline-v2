@@ -6,9 +6,21 @@ export interface DryRunStep { seq: number; kind: string; params: Record<string, 
 interface PreviousScript { version: number; script: string; error: string | null; /** What the person asked for in words. */ instruction?: string; replanned_at: string; replanned_by: string | null }
 export interface PlanCall {
   seq: number; kind: string; params: Record<string, unknown>; status: CallStatus; run_id: string | null; result_ref: string | null;
+  result?: unknown; // what a finished step returned
   // GET /api/plans/{id} only: when the call started, and its run's model and cost (null without a run).
   started_at?: string; model?: string | null; estimated_cost_usd?: number | null;
 }
+/** The task file a plan was drafted from, and who does each of its steps. */
+export interface PlanTask {
+  task_id: string; name: string; version: number;
+  file_steps: { number: number; text: string; who: "arp" | "person" | "missing"; plan_steps: string[]; note: string }[];
+}
+/** What a finished `list_gaps` step returns. */
+export interface CompanyGap {
+  company_id: string; company: string; state: "no_report" | "not_read" | "read"; waiting: number; not_approved: number; nothing_found: number; not_disclosed: number;
+}
+export interface ProjectGaps { project_id: string; year: number | null; ready: number; gaps: CompanyGap[] }
+
 export interface Plan {
   id: string;
   brief: string;
@@ -30,6 +42,7 @@ export interface Plan {
   source_exploration: { question: string } | null;
   budget_usd?: number | null; // the plan budget, once the API serves it (agent-panel-code-mode slice 5)
   spent_usd?: number;
+  task?: PlanTask | null; // GET /api/plans/{id} only
 }
 
 export const ACTIVE: ReadonlySet<PlanStatus> = new Set(["running", "awaiting_review"]);
@@ -66,6 +79,7 @@ const REVIEW_TYPE: Record<string, string> = {
   universe_build: "theme",
   document_discovery: "discovery",
   extraction: "extraction",
+  read_reports: "extraction",
 };
 
 /** Where a step waiting for review is reviewed; null for a kind with no review screen. */
@@ -73,4 +87,21 @@ export function reviewHref(call: PlanCall): string | null {
   const type = REVIEW_TYPE[call.kind];
   if (type && call.run_id) return `#/review/${type}/${encodeURIComponent(call.run_id)}`;
   return reportHref(call.result_ref);
+}
+
+/** The page of a task file, at one version or the newest. */
+export const taskHref = (taskId: string, version?: number): string => `#/agent?mode=tasks&id=${encodeURIComponent(taskId)}${version ? `&version=${version}` : ""}`;
+
+/** Why a company is on the list of what is missing. */
+export function gapText(g: CompanyGap): string {
+  if (g.state === "no_report") return "No report found";
+  if (g.state === "not_read") return "Report not read yet";
+  const values = (n: number) => `${n} ${n === 1 ? "value" : "values"}`;
+  const fields = (n: number) => `${n} ${n === 1 ? "field" : "fields"}`;
+  return [
+    g.waiting > 0 && `${values(g.waiting)} waiting for a decision`,
+    g.not_approved > 0 && `${values(g.not_approved)} accepted by ARP, not yet approved by a person`,
+    g.not_disclosed > 0 && `${fields(g.not_disclosed)} not in the report, confirmed`,
+    g.nothing_found > 0 && `${fields(g.nothing_found)}: nothing found`,
+  ].filter(Boolean).join(". ");
 }
