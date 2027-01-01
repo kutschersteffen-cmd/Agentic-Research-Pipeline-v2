@@ -322,7 +322,7 @@
    "name": "Updates per year",
    "group": "Climate governance",
    "type": "number",
-   "unit": "count",
+   "unit": "1",
    "range": [
     0,
     52
