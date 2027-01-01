@@ -248,6 +248,8 @@ CHECKS: dict[str, dict] = {
     # lone "m" stays unclear (metres), so the million is named with its currency.
     **_each("fp_metric_threshold_value fp_metric_target_value fp_metric_maximum_value fp_metric_result_value fp_metric_result_before_adjustment",
             {"unit_texts": {"%": "%", **{f"{c}{gap}m": f"{c} million" for c in ("€", "£", "EUR", "GBP", "CHF", "SEK", "NOK", "DKK") for gap in ("", " ")}}}),
+    **_each("fp_component_target_pct_of_base fp_component_max_pct_of_base",
+            {"unit_texts": {f"% of {word}salary": "%" for word in ("", "base ", "basic ", "annual ", "annual base ", "fixed annual ")}}),
     "sc_temperature": {"max_value": 10.0},
     **_each("fc_scope1_t fc_scope2_t fc_scope3_t", {"unit_texts": {"Mt": "MtCO2e", "t": "tCO2e"}}),
 }

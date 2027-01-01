@@ -5343,12 +5343,21 @@
  },
  "fp_component_max_pct_of_base": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "% of annual base salary": "%",
+    "% of annual salary": "%",
+    "% of base salary": "%",
+    "% of basic salary": "%",
+    "% of fixed annual salary": "%",
+    "% of salary": "%"
+   }
   },
   "does_not_count": "A cap in percent of the target award, or a guideline for holding shares. A term of another pay component.",
   "extraction_instructions": "The highest possible award or payout in percent of base salary. Give the unit as '%'. A multiple, such as 2.5 times salary, is 250 with the unit %.",
   "group": "Pay component",
   "measured_against": "base salary",
+  "raised": 2,
   "value_kind": "either"
  },
  "fp_component_payout_pct_of_target": {
@@ -5429,13 +5438,21 @@
  },
  "fp_component_target_pct_of_base": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "% of annual base salary": "%",
+    "% of annual salary": "%",
+    "% of base salary": "%",
+    "% of basic salary": "%",
+    "% of fixed annual salary": "%",
+    "% of salary": "%"
+   }
   },
   "does_not_count": "The maximum award, or a share of total pay. A share of another pay element.",
   "extraction_instructions": "The award at target performance in percent of base salary. Give the unit as '%' for such a share, and as printed for a share of anything else.",
   "group": "Pay component",
   "measured_against": "base salary",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "either"
  },
  "fp_component_terms_year": {

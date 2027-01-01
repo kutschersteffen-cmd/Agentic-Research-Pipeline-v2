@@ -31,7 +31,7 @@ from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue, 
 from arp.schemas.review import ReasonCode
 
 COUNT_UNIT = "1"
-_OF_SALARY = re.compile(r"(?:%|per\s?cent|percent)\s+of\s+(?:\w+\s+){0,2}salary", re.IGNORECASE)  # "200 % of base salary" is 2 x
+_OF_SALARY = re.compile(r"(?:%|per\s?cent|percent)\s+of\s+(?:\w+\s+){0,3}salary", re.IGNORECASE)  # "200 % of base salary" is 2 x
 _PLAIN_UNITS = {  # units a report prints in words or not at all: what may stand there; anything else ("days", "shares") waits for a person
     "year": re.compile(r"(?:(?:fiscal|financial|calendar)\s+)?year|FY", re.IGNORECASE),
     "x": re.compile(rf"(?:x|×|times)(?:\s.*)?|(?::|to)\s*1|{_OF_SALARY.pattern}", re.IGNORECASE),  # "times base salary", "303:1"
