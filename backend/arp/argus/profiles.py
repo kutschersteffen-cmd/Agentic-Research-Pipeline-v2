@@ -16,7 +16,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
 from arp.retrieval.rerank import resolve_rerank_model
 
-Parser = Literal["docling", "hybrid", "text"]
+Parser = Literal["docling", "hybrid", "text", "docling_pictures"]
 Reading = Literal["passages", "pages", "checked"]
 ReadTogether = Literal["groups", "all", "single"]
 Search = Literal["words", "words_and_meaning"]
@@ -161,6 +161,10 @@ class AppSettings(BaseModel):
     quote_match: float
     tagged_first: bool
     vision_model: str
+
+
+class PictureTables(BaseModel):
+    available: bool
 
 
 class ProfileList(BaseModel):

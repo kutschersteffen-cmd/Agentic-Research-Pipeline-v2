@@ -11,7 +11,7 @@ export const NO_OVERRIDES: ArgusProfileOverrides = {
 /** The choices of the keys that pick one of a few: value and label. A key left `null` is "App setting". */
 export const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
 export const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;
-export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages + Docling tables)"], ["text", "Text only (fastest, no tables)"]] as const;
+export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages + Docling tables)"], ["text", "Text only (fastest, no tables)"], ["docling_pictures", "Docling + tables in pictures (PaddleOCR-VL)"]] as const;
 export const SEARCHES = [["words", "Words"], ["words_and_meaning", "Words and meaning"]] as const;
 export const READINGS = [["passages", "Best passages"], ["pages", "Whole pages"], ["checked", "Checked numbers and sentences"]] as const;
 /** Which fields share a call when the model reads what code checked. */

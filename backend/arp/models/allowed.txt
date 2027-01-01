@@ -11,3 +11,5 @@ climatebert/distilroberta-base-climate-commitment
 climatebert/distilroberta-base-climate-specificity
 yiyanghkust/finbert-fls
 yiyanghkust/finbert-esg-9-categories
+PaddlePaddle/PP-DocLayoutV4_safetensors
+PaddlePaddle/PaddleOCR-VL-1.8

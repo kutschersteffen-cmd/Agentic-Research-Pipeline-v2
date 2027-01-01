@@ -43,7 +43,7 @@ class StepSettings(BaseModel):
     second_model: Literal["open"] | bool | None = None
     evidence_max_pages: int | None = Field(default=None, ge=1, le=20)
     rerank_enabled: bool | None = None
-    pdf_parser: Literal["docling", "hybrid", "text"] | None = None
+    pdf_parser: Literal["docling", "hybrid", "text", "docling_pictures"] | None = None
     evidence_profile: Literal["fulltext", "lean", "rerank"] | None = None
     rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert", "learned"] | None = None
     evidence_rerank_top: int | None = Field(default=None, ge=5, le=200)
@@ -93,7 +93,7 @@ SETTING_INFO: dict[str, dict] = {
     "second_model": {"label": "Second model", "type": "choice", "help": "A second model checks every answer, or only reads the fields without a confirmed value (open). Unset: on, but off when the model reads what code checked."},
     "evidence_max_pages": {"label": "Pages per field", "type": "number", "min": 1, "max": 20, "step": 1, "help": "How many whole pages each field's extractor sees, when it reads whole pages."},
     "rerank_enabled": {"label": "Re-rank evidence", "type": "bool", "help": "A cross-encoder re-scores the top passages before the best go to the extractor."},
-    "pdf_parser": {"label": "PDF reader", "type": "choice", "help": "Docling reads layout and tables; hybrid sends only table pages to Docling; text reads each page's text layer only (fastest, no tables, no OCR)."},
+    "pdf_parser": {"label": "PDF reader", "type": "choice", "help": "Docling reads layout and tables; hybrid sends only table pages to Docling; text reads each page's text layer only (fastest, no tables, no OCR); docling_pictures also reads tables that are only a picture (graphics card needed)."},
     "evidence_profile": {"label": "Search", "type": "choice", "help": "Fulltext searches by words; lean adds search by meaning; rerank adds a reranker over the best passages."},
     "rerank_model": {"label": "Reranker", "type": "choice", "help": "Which reranker the rerank search profile runs. Learned orders number fields only and needs no model."},
     "evidence_rerank_top": {"label": "Passages the reranker sees", "type": "number", "min": 5, "max": 200, "step": 1, "help": "How many top passages the reranker re-scores before the best go to the extractor."},

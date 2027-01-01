@@ -1,5 +1,7 @@
 import { useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { typedApi, unwrap } from "../../api/typedClient";
 import { errorDetail } from "../../lib/barrier";
 import { NO_OVERRIDES, OCR, ON_OFF, OPEN_ONLY, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
 import { useAppSettings } from "../../lib/appSettings";
@@ -73,6 +75,18 @@ function ModelInput({ id, label, value, app, disabled, onSave }: { id: string; l
   );
 }
 
+/** What the reader for tables in pictures does, or that this machine has no graphics card for it. */
+function PictureTablesNote() {
+  const here = useQuery({ queryKey: ["argus", "picture-tables"], queryFn: async () => unwrap(await typedApi.GET("/api/argus/profiles/picture-tables")), staleTime: 300_000 }).data;
+  return (
+    <p className="muted flow-set-note">
+      {here?.available === false
+        ? "Tables in pictures cannot be read here: no usable graphics card or model files. The run goes on with Docling alone."
+        : "Tables that are only a picture are also read, on the graphics card. Charts are not."}
+    </p>
+  );
+}
+
 /** Every setting of an extraction profile that is not its name: what is read, how and what is checked. `now` is what counts, `own` says
  * whether the chosen template sets a key itself (then "Default" is no choice), `speed` stands with the extraction settings. */
 export function ProfileFields({ now, own, modes, busy, change, speed, costNote }: {
@@ -104,6 +118,7 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
           <ChoiceOptions list={PARSERS} appSetting={app("parser")} app={appSettings.parser} value={now.parser} />
         </select>
       </Row>
+      {now.parser === "docling_pictures" && <PictureTablesNote />}
 
       <Row id="fs-ocr" label="Read scanned pages (OCR)">
         <select id="fs-ocr" value={now.ocr} disabled={busy} onChange={(e) => change({ ocr: e.target.value as typeof now.ocr })}>
