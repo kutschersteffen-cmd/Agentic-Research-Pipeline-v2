@@ -11,22 +11,22 @@ dependencies = [
     # deliberately, verifying against the test suite, rather than removing it.
     "anthropic>=1.13,<2.0",
     "google-genai>=1.75,<2.0",  # gemini-* models (arp/llm/gemini_client.py)
-    "langchain-core>=0.3,<2.0",
+    "langchain-core>=1.9.8,<2.0",
     "langgraph>=0.2,<2.0",
     "llama-index-core>=0.12,<1.0",
-    "bm25s>=0.3,<1.0",  # arp/retrieval/index_cache.py
+    "bm25s>=0.3.18,<1.0",  # arp/retrieval/index_cache.py
     "pystemmer>=3.0,<4.0",  # its stemmer; 3.x has Python 3.14 wheels, 2.x does not (3.x stems 66 of 355k words differently)
     "pydantic>=2.12,<3.0",  # 2.8: smart-mode unions pick the subclass with the most fields set (value-chain material responses); 2.12: Field(exclude_if=)
     "pydantic-settings>=2.3,<3.0",
-    "fastapi>=0.111,<1.0",
+    "fastapi>=0.170.1,<1.0",
     "uvicorn[standard]>=0.30,<1.0",
-    "typer>=0.19,<1.0",
+    "typer>=0.30.3,<1.0",
     "httpx>=0.27,<1.0",
     "beautifulsoup4>=4.12,<5.0",
-    "lxml>=5.2,<6.2.1",  # 6.2.1 ships no wheels (sdist only), so it needs libxml2/libxslt headers to build
+    "lxml>=6.2.1,<6.2.2",  # 6.2.1 ships no wheels (sdist only), so it needs libxml2/libxslt headers to build
     "pypdf>=7.2.0,<8.0",
     "cryptography>=43.0,<51.0",
-    "trafilatura==2.3.1",
+    "trafilatura==2.4.0",
     "python-multipart>=0.0.9,<1.0",
     "numpy>=1.26,<3.0",
     "openpyxl==3.1.5",
@@ -66,10 +66,10 @@ dev = [
 postgres = []
 # Exact: the cloud parser (arp/compute/) must report the same parser_version() as a local install.
 parsing = [
-    "docling==2.144.0",
-    "docling-core==2.105.0",
-    "docling-ibm-models==4.0.5",
-    "docling-parse==7.23.0",  # 7.24.0+ draws pages differently (table headings change), 7.28.0+ doubles letters: tests/test_docling_parse_double_print.py
+    "docling==2.159.2",
+    "docling-core==2.110.0",
+    "docling-ibm-models==4.0.6",
+    "docling-parse==7.23.1",  # 7.24.0+ draws pages differently (table headings change), 7.28.0+ doubles letters: tests/test_docling_parse_double_print.py
     "transformers>=5.25,<6.0",  # docling's; 5.25.0 fixes CVE-2026-145808
     "pymupdf>=1.25,<2.0",
     "pymupdf4llm>=0.2,<2.0",  # AGPL-3.0 (or Artifex commercial licence), like pymupdf
@@ -127,7 +127,7 @@ replication = [
 models = [
     "transformers>=5.25,<6.0",
     "torch>=2.2,<3.0",
-    "gliner>=0.2,<1.0",
+    "gliner>=0.2.31,<1.0",
 ]
 
 [project.scripts]
