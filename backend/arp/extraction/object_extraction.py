@@ -46,10 +46,13 @@ class ObjectRun:
 
     @property
     def second_reader(self) -> LLMClient | None:
-        """None where the second model is turned off, and when both roles run on one model: its second reading would confirm its own mistakes.
-        Unset, lists have one in every reading: code confirms single values of the checked reading, not yet the rows of a list."""
-        wanted = self.settings.has_second_model or self.settings.second_model is None
-        return self.verifier_llm if wanted and self.settings.llm_verifier_model != self.settings.llm_model else None
+        """None where the second model is turned off, and when both roles run on one model: its second reading would confirm its own mistakes."""
+        return self.verifier_llm if self.settings.has_second_model and self.settings.llm_verifier_model != self.settings.llm_model else None
+
+    @property
+    def reader(self) -> LLMClient:
+        """The first reader. Without a second one it is the verifier model: the extractor model skips whole tables of a list."""
+        return self.llm if self.settings.has_second_model else self.verifier_llm or self.llm
 
 
 @dataclass(frozen=True)
@@ -68,9 +71,9 @@ async def extract_object_type(run: ObjectRun, object_type: ObjectType, fields: l
     question = ObjectQuestion(run.company.name, object_type, fields, known)
     async with run_trace.field_scope([f.field_id for f in fields], sent=evidence):
         async with run.limit:
-            first = await read_objects(question, evidence, run.llm)
+            first = await read_objects(question, evidence, run.reader)
             if run.settings.evidence_reading == "checked":
-                first = await read_again_if_empty(question, evidence, run.llm, first)
+                first = await read_again_if_empty(question, evidence, run.reader, first)
         second = Reading([], [])
         if first.answered and run.second_reader:
             async with run.limit:
@@ -79,7 +82,8 @@ async def extract_object_type(run: ObjectRun, object_type: ObjectType, fields: l
     context = RowContext(
         object_type=object_type, fields={f.field_id: f for f in fields}, known=known, evidence=evidence,
         documents_by_id={d.doc_id: d for d in run.documents}, fuzzy_threshold=run.settings.grounding_fuzzy_threshold,
-        fiscal_year_end=run.company.fiscal_year_end, latest_period=max(run.planned_periods, default=None))
+        fiscal_year_end=run.company.fiscal_year_end, latest_period=max(run.planned_periods, default=None),
+        one_reader=not run.settings.has_second_model)
     asked: dict[str, set] = {"extractor": set(), "verifier": set()}
     first, second = await _until_nothing_new(run, question, first, second, context, asked)
     first, second, unread = await _with_unread(run, question, first, second, context)
@@ -119,13 +123,13 @@ async def _until_nothing_new(
 async def _with_unread(
     run: ObjectRun, question: ObjectQuestion, first: Reading, second: Reading, context: RowContext,
 ) -> tuple[Reading, Reading, list[dict]]:
-    """The readings with what both readers say about the figures neither has, and those figures with their answers."""
+    """The readings with what both readers say about the figures neither has, and those figures with their answers. One reader is not asked again."""
     if not first.answered:
         return first, second, []
     rows = await asyncio.to_thread(compared, first.objects, second.objects, context)
     figures = await asyncio.to_thread(unread_figures, rows, context)
-    if not figures:
-        return first, second, []
+    if not figures or context.one_reader:
+        return first, second, explained(figures)
     async with run.limit:
         mine, cost = await ask_unread(question, figures, context.evidence, run.llm, ReadUnread)
         others, others_cost = (await ask_unread(question, figures, context.evidence, run.second_reader, SecondReadUnread)
