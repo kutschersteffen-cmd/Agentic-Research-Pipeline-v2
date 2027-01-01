@@ -49,7 +49,7 @@ def test_step_2_checks_an_upload_and_keeps_it_across_a_reload(page, tmp_path):
     page.get_by_role("button", name="Confirm 3 companies").click()  # the documents follow once the list is confirmed
     page.locator("#argus-reporting-year").fill("2025")
     page.locator("#argus-reporting-year").blur()
-    page.get_by_label(APPLE, exact=True).wait_for(state="attached")
+    expect(page.get_by_label(APPLE, exact=True)).to_be_enabled()  # while the year is saved the page takes no file
     good = make_pdf(tmp_path / "apple-2025.pdf", [f"{APPLE} Annual Report 2025", FILLER], n_pages=2)
     bad = make_pdf(tmp_path / "apple-other.pdf", [f"{MSFT} Annual Report 2025", FILLER], n_pages=2)
     files = page.get_by_role("table", name="Files")

@@ -4,7 +4,7 @@ Project Q is the spec's: Alpha, Beta and Gamma, object types of their own, rows 
 # ruff: noqa: F811 - the fixtures are imported
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -16,10 +16,11 @@ from arp.db.session import require_dsn
 from arp.domains.argus.calculations import step
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import results_field_key
-from tests.test_argus_project_setup import ESG, NOW, _run
+from tests.test_argus_project_setup import ESG, _run
 from tests.test_argus_projects_api import _company, _copy, client, run_store, settings  # noqa: F401 - fixtures
 from tests.test_calculations_api import CALC, _rows
 
+NOW = datetime(2026, 12, 31, tzinfo=UTC)  # a value without a year of its own counts for the year before its run: 2025, as in the rows below
 LATER = NOW + timedelta(days=1)
 FIELD = {"description": "d", "extraction_instructions": "Look"}
 TYPES = [{"type_id": t, "name": n, "description": "d", "search_queries": ["q"], "dated": dated}
