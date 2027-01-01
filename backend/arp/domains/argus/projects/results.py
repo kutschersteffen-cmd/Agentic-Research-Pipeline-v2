@@ -8,6 +8,7 @@ import io
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable
+from typing import NamedTuple
 
 from pydantic import BaseModel, Field, model_serializer
 from sqlalchemy import select
@@ -248,6 +249,32 @@ def default_year(project: Project, run_store: RunStore, flows: FlowStore) -> int
     schema = _schema(project.schema_ref)
     shown = _year_shown(_cells(project.schema_ref, run_store, flows, _universe(project), _inputs(schema))) if schema else None
     return shown or _calculated_year(project, None, run_store, flows)
+
+
+class YearCells(NamedTuple):
+    """One year of a project's main schema, by (registry id, field id)."""
+
+    year: int | None
+    cells: dict[tuple[str, str], GridCell]
+    calculated: set[tuple[str, str]]  # a calculated value of its own; it counts where the cell holds none
+    undated: dict[tuple[str, str], GridCell]  # a row without a value and a period, from any run: one a person settled first, then the newest
+
+
+def year_cells(project: Project, run_store: RunStore, flows: FlowStore, year: int | None) -> YearCells:
+    """`year`: None for the year `results` shows; null in the answer when the project holds no value at all."""
+    schema = _schema(project.schema_ref)
+    universe = _universe(project)
+    cells = _cells(project.schema_ref, run_store, flows, universe, _inputs(schema)) if schema else []
+    year = year or _year_shown(cells) or _calculated_year(project, None, run_store, flows)
+    registry_id = {key.lower(): rid for rid, _, key in universe}
+    stored = ledger_stored_values(run_store, _flow_years(flows), fields={f.field_id for f in _fields(project.schema_ref)}, companies=set(registry_id))
+    undated = [c for found in stored.values() for c in found if not c.dated and c.value is None]
+    undated.sort(key=lambda c: (c.status == "not_disclosed", c.year))  # the last one of a field stays in the dict
+    calculated = overlay.calculated_values(project.project_id, None, lambda: calculation_cells(project, run_store, flows),
+                                           lambda companies: stored_values(project, run_store, flows, companies))
+    return YearCells(year=year, cells={(c.company_id, c.field_id): c for c in cells if c.year == year},
+                     calculated={(v.company_id, v.field_id) for v in calculated if v.year == year},
+                     undated={(registry_id[c.company_id.lower()], c.field_id): c for c in undated})
 
 
 def calculation_cells(project: Project, run_store: RunStore, flows: FlowStore) -> dict[str, list[Cell]]:

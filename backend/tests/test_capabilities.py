@@ -15,8 +15,8 @@ SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology
            "query_operations",
            "query_stewardship", "query_stewardship_brief", "query_stewardship_policy", "query_theme_graph", "query_themes",
            "query_voice_ledger", "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations", "valuation_figures", "value_company"]
-PLAN = ["document_discovery", "extraction", "identity_resolution",
-        "report_render", "universe_build", "xbrl_facts"]
+PLAN = ["document_discovery", "extraction", "identity_resolution", "list_gaps",
+        "read_reports", "report_render", "universe_build", "xbrl_facts"]
 
 
 def test_route_orders_sandbox_then_plan():  # AC-66 (was AC-11, AC-12)
@@ -27,8 +27,8 @@ def test_route_orders_sandbox_then_plan():  # AC-66 (was AC-11, AC-12)
         "explain_calculation", "list_calculations", "list_filings", "propose_calculation", "propose_calculation_case", "query_transition_plan",
         "read_annual_report", "run_calculations"]  # agent-turn-router AC-1, agent-reads-filings AC-6, calculation-workbench AC-62
     assert all(c["lane"] == "sandbox" and c["effect"] == "read" and c["domain"] == "platform" for c in body[:21])
-    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[21:27])
-    assert all(c["lane"] == "router" for c in body[27:])
+    assert all(c["lane"] == "plan" and c["effect"] == "run" for c in body[21:29])
+    assert all(c["lane"] == "router" for c in body[29:])
     ext = next(c for c in body if c["id"] == "extraction")
     assert ext["input_schema"]["required"] == ["universe_run_id", "schema_id"]
     facts = next(c for c in body if c["id"] == "query_facts")

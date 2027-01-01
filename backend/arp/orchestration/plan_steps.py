@@ -15,7 +15,7 @@ from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import LAUNCH_KEY
 from arp.job_runtime.jobs import run_as_job
 from arp.job_runtime.review_queue import latest_decisions
-from arp.orchestration.plan_executor import Step
+from arp.orchestration.plan_executor import Step, sync_step
 from arp.schemas.common import CompanyRef
 
 _RANK = {"none": 0, "minor": 1, "significant": 2, "pure_play": 3}
@@ -164,6 +164,57 @@ def _identity_step(settings: Settings, run_store: RunStore) -> Step:
     return _background(settings, run_store, identity_create)
 
 
+def _launched_before(run_store: RunStore, launch_key: str) -> str | None:
+    """The run this attempt of a step already started, or one an earlier attempt left unfinished."""
+    step, _, attempt = launch_key.rpartition(":a")
+    for n in range(int(attempt), 0, -1):
+        run_id = run_store.find_launch_key(f"{step}:a{n}")
+        if run_id and (n == int(attempt) or not _finished(run_store, run_id)):
+            return run_id
+    return None
+
+
+def _read_reports_step(settings: Settings, run_store: RunStore) -> Step:
+    from arp.argus.scheduled_start import start_saved_request
+    from arp.domains.argus.public import NothingToRun, RunStart, start_run
+
+    def start(launch_key: str | None, *, project_id: str, scope: str = "new") -> str | None:
+        if launch_key is not None and (found := _launched_before(run_store, launch_key)):
+            return found
+        by = (":".join(launch_key.split(":")[:2]) if launch_key else "plan", "Research plan")
+        try:
+            return _launch(run_store, launch_key, lambda: start_run(
+                project_id, RunStart(scope=scope), settings, run_store, lambda req: start_saved_request(req, by, settings, run_store)).run_id)
+        except NothingToRun:
+            return None
+
+    def finish(run_id: str | None, **_params: Any) -> dict[str, Any]:
+        if run_id is None:
+            return {"id": None, "run_id": None, "companies": [], "gate": False}
+        try:
+            _run_as_job(settings, run_store, run_id)
+        except RuntimeError:  # the job failed; the run says below how it ended
+            if not _finished(run_store, run_id):
+                raise
+        status = run_store.load_manifest(run_id).status.value
+        if status in {"failed", "cancelled"}:
+            raise RuntimeError(f"The run ended {status}.")
+        return _result(run_id, run_store)
+
+    return Step(start, finish)
+
+
+def _list_gaps_step(settings: Settings, run_store: RunStore) -> Step:
+    def gaps(*, project_id: str, year: int | None = None) -> dict[str, Any]:
+        from arp.argus.flows import FlowStore
+        from arp.domains.argus.public import list_gaps
+
+        found = list_gaps(project_id, year, run_store, FlowStore(run_store.dsn, settings.runs_dir / "_flows"))
+        return {"id": None, "run_id": None, "companies": [], **found.model_dump(mode="json")}
+
+    return sync_step(gaps)
+
+
 def _report_step(settings: Settings) -> Step:
     from arp.llm.factory import build_llm_client
 
@@ -219,6 +270,8 @@ def build_steps(settings: Settings, run_store: RunStore) -> dict[str, Step]:
         "xbrl_facts": _xbrl_step(settings, run_store),
         "report_render": _report_step(settings),
         "identity_resolution": _identity_step(settings, run_store),
+        "read_reports": _read_reports_step(settings, run_store),
+        "list_gaps": _list_gaps_step(settings, run_store),
     }
 
 
