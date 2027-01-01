@@ -141,7 +141,7 @@ def test_a_computed_share_over_the_limit_is_a_finding_and_nothing_else():  # AC-
 
 def test_the_fit_and_sort_prompts_carry_the_text_of_the_schema():  # AC-47
     from arp.domains.argus.involvement import reading
-    from arp.domains.argus.involvement.model import Block, Passage, TextSource
+    from arp.domains.argus.involvement.model import Block, SearchPassage, TextSource
     from arp.domains.argus.involvement.rules import standard_rules
     from arp.domains.argus.involvement.schema import build_involvement_schema
 
@@ -153,7 +153,7 @@ def test_the_fit_and_sort_prompts_carry_the_text_of_the_schema():  # AC-47
     block = Block(id="b", kind="segment", text="We sell it.", source=TextSource(), nace=[])
     llm = Scripted({"FitDraft": [{"fits": []}], "SortDraft": [{"passages": []}]})
     asyncio.run(reading.read_fits("X", [block], [activity], llm, schema))
-    asyncio.run(reading.sort_passages("X", activity, [Passage(chunk_id="1", text="T", source=TextSource())], llm, schema))
+    asyncio.run(reading.sort_passages("X", activity, [SearchPassage(chunk_id="1", text="T", source=TextSource())], llm, schema))
     fit_call, sort_call = next(c for c in llm.sent if c[0] == "FitDraft"), next(c for c in llm.sent if c[0] == "SortDraft")
     assert "YY-TEST-TEXT" in fit_call[1] and "ZZ-TEST-TEXT" in sort_call[1]
 

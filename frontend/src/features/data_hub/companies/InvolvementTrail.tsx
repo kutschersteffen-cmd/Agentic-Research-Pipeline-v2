@@ -13,6 +13,7 @@ import { useLedgerTab } from "./companyQueries";
 import { cellOf, CELLS, isUnsettled, segmentsOf, shareOf, shareText, type Cell } from "./involvementMap";
 import { addItem, blockName, confirmVerdict, correctFit, pct, rejectItem, useDocumentTitle, useInvolvement, useInvolvementChange, useRules, VERDICTS, type ActivityVerdict, type Block, type Dropped, type Item, type Overview, type Rules } from "./involvement";
 import { valueText, webUrl } from "./ledgerFormat";
+import { SearchedDocuments } from "./SearchedDocuments";
 import { VerdictText } from "./VerdictText";
 import "./companyPanel.css";
 import "./involvement.css";
@@ -249,6 +250,7 @@ function WordSearch({ companyId, o, a, mayAct }: StepProps) {
   return (
     <Step mark={mark} title={title} icon="Source" by={`Word search in ${plural(search.documents, "document")}`}>
       {text && <p className="muted">{text}</p>}
+      <SearchedDocuments documents={o.documents} />
       <details className="inv-more">
         <summary>Search words and passages</summary>
         <p className="muted">{search.words.join(", ")}</p>

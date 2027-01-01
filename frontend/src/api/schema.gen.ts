@@ -3529,6 +3529,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/involvement/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Involvement Collections
+         * @description The current collection of the year and the ones it replaced, newest first; by default of the newest year with evidence.
+         */
+        get: operations["list_involvement_collections_api_companies__ref__involvement_collections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/involvement/collections/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Involvement Collection
+         * @description One collection as it was, with its documents, passages, answers and items.
+         */
+        get: operations["get_involvement_collection_api_companies__ref__involvement_collections__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/involvement/export.xlsx": {
         parameters: {
             query?: never;
@@ -30645,6 +30685,57 @@ export interface components {
              */
             why: string;
         };
+        /** CollectionVersion */
+        CollectionVersion: {
+            /** Collected At */
+            collected_at: string;
+            /** Current */
+            current: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * StoredCollection
+         * @description A collection with everything in it: documents, texts, answers, passages and items.
+         */
+        StoredCollection: {
+            /** Activity Hashes */
+            activity_hashes: {
+                [key: string]: string;
+            };
+            /** Blocks */
+            blocks: components["schemas"]["Block"][];
+            /** Collected At */
+            collected_at: string;
+            /** Company Id */
+            company_id: string;
+            consolidation: components["schemas"]["RevenueAmount"] | null;
+            /** Current */
+            current: boolean;
+            /** Documents */
+            documents?: components["schemas"]["SearchedDocument"][] | null;
+            /**
+             * Dropped Corrections
+             * @default []
+             */
+            dropped_corrections: components["schemas"]["DroppedCorrection"][];
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["Finding"][];
+            /** Fits */
+            fits: components["schemas"]["Fit"][];
+            group_revenue: components["schemas"]["RevenueAmount"] | null;
+            /** Items */
+            items: components["schemas"]["Item"][];
+            /** Searches */
+            searches: components["schemas"]["SearchRecord"][];
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
         /**
          * Block
          * @description A text of the company an activity could be part of. Without `text` nothing can be said about it.
@@ -30694,6 +30785,45 @@ export interface components {
             /** Segment */
             segment: string | null;
         };
+        /**
+         * Finding
+         * @description A rule of the schema that an answer or a computed share broke, with its sentence; `row` is the block, the item or the activity.
+         */
+        Finding: {
+            /** Field Id */
+            field_id: string;
+            /** Level */
+            level: number;
+            /** Row */
+            row: string;
+            /** Rule */
+            rule: string;
+            /** Sentence */
+            sentence: string;
+        };
+        /**
+         * Fit
+         * @description What the model says about one activity in one block, with the raw signals `level.py` reads.
+         */
+        Fit: {
+            /** Activity */
+            activity: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "stated" | "denied" | "possible" | "unlikely" | "unclear";
+            /** Block */
+            block: string;
+            /** Corrected By */
+            corrected_by?: string | null;
+            /** Entailment */
+            entailment?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Quote */
+            quote?: string | null;
+        };
         /** Item */
         Item: {
             /** Activity */
@@ -30739,6 +30869,57 @@ export interface components {
             unit?: string | null;
             /** Value */
             value: number;
+        };
+        /** SearchPassage */
+        SearchPassage: {
+            /** Chunk Id */
+            chunk_id: string;
+            /** Quote */
+            quote?: string | null;
+            /** Sort */
+            sort?: ("sells" | "own_use" | "mention" | "denied") | null;
+            source: components["schemas"]["arp__domains__argus__involvement__model__TextSource"];
+            /** Text */
+            text: string;
+        };
+        /** SearchRecord */
+        SearchRecord: {
+            /** Activity */
+            activity: string;
+            /** Documents */
+            documents: number;
+            /** Passages */
+            passages: components["schemas"]["SearchPassage"][];
+            /** Search Complete */
+            search_complete: boolean;
+            /** Words */
+            words: string[];
+        };
+        /**
+         * SearchedDocument
+         * @description A document of the company at the time of the collection. Only one that is indexed is searched; of the others the text is
+         *     not known.
+         */
+        SearchedDocument: {
+            /** Doc Id */
+            doc_id: string;
+            /**
+             * Empty Pages
+             * @default []
+             */
+            empty_pages: number[];
+            /** Language */
+            language?: string | null;
+            /** Pages */
+            pages?: number | null;
+            /** Searched */
+            searched: boolean;
+            /** Title */
+            title: string;
+            /** Words Fit */
+            words_fit?: boolean | null;
+            /** Year */
+            year: number | null;
         };
         /**
          * TextSource
@@ -30803,6 +30984,8 @@ export interface components {
             collection: "none" | "running" | "failed" | "done";
             /** Collection Error */
             collection_error?: string | null;
+            /** Documents */
+            documents: components["schemas"]["SearchedDocument"][] | null;
             /** Dropped Corrections */
             dropped_corrections: components["schemas"]["DroppedCorrection"][];
             /** Evidence Version */
@@ -57977,6 +58160,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CollectStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_involvement_collections_api_companies__ref__involvement_collections_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionVersion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_involvement_collection_api_companies__ref__involvement_collections__version__get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredCollection"];
                 };
             };
             /** @description Validation Error */
