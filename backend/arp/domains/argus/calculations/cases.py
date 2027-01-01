@@ -68,6 +68,11 @@ def _values(body: CaseBody, year: int, reads: Mapping[str, FormulaField], cells:
         fits, needs = _OWN[reads[field_id].kind]
         if value.own is not None and not fits(value.own):
             raise Invalid(f"{reads[field_id].name} needs {needs}.")
+        if value.own is not None and reads[field_id].choices:
+            try:
+                reads[field_id].choice(value.own)
+            except FormulaError as why:
+                raise Invalid(why.message) from why
     return {"values": {key: value.model_dump(exclude_none=True) for key, value in body.values.items()}, "shown": saw}
 
 

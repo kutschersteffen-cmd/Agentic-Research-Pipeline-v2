@@ -11,6 +11,7 @@ from arp.checks.segments import segment_of
 from arp.core.rule_formula import (
     Calculated,
     Fact,
+    FormulaError,
     FormulaField,
     NotKnownYet,
     Read,
@@ -301,6 +302,11 @@ def _printed(f: FormulaField, cell: Cell | None) -> Fact | None:
 
 
 def _with_value(f: FormulaField, number: Fact, worked: str, result: Result, printed: Fact | None) -> Result:
+    if f.choices:  # a formula can read a text that is not on the field's list
+        try:
+            return replace(result, value=f.choice(number.value), worked=worked)
+        except FormulaError as why:
+            raise Refused(why.message) from why
     if f.kind != "number":
         return replace(result, value=number.value, worked=worked)
     value = _in_unit_of(f, number.value, number.unit)

@@ -163,10 +163,10 @@ class _CalculationCheck(_KindCheck):
         elif node.get("call") == "shares":
             raise FormulaError(misfit("shares"), node.span)
         elif "value" in node:
-            choice = next((c for c in self.result.choices if c.casefold() == node["value"].casefold()), None)
-            if choice is None:
-                raise FormulaError(f"“{node['value']}” is not a choice of {self.result.name}.", node.span)
-            node["value"] = choice
+            try:
+                node["value"] = self.result.choice(node["value"])
+            except FormulaError as why:
+                raise FormulaError(why.message, node.span) from why
 
 
 def result_unit_differs(is_in: Unit, wanted: Unit) -> str:

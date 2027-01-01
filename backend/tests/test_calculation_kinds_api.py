@@ -110,6 +110,15 @@ def test_the_result_must_fit_the_field(p):  # AC-26, AC-27
     assert (day.status_code, day.json()["detail"]) == (422, "Report date is a date, so it cannot be calculated.")
 
 
+def test_a_choice_field_takes_only_its_choices(p):
+    level = p.try_(p.calculation("Coal class"), 'if([Country] = "Germany", "HIGH", [Country])')
+    assert (level[p.a]["state"], level[p.a]["value"]) == ("calculated", "high")
+    assert (level[p.b]["state"], level[p.b]["value"], level[p.b]["reason"]) == ("refused", None, "“France” is not a choice of Coal class.")
+    at = p.release("Over limit", '[Coal class] = "high"')
+    assert _case(p, at, "Coal class", "very high", 422)["detail"] == "“very high” is not a choice of Coal class."
+    assert _case(p, at, "Coal class", "high")["state"] == "proposed"
+
+
 def test_a_stored_level_shows_in_results_matrix_and_csv(p):  # AC-29
     p.release("Coal level", L)
     p.release("Over limit", "[Coal share] > 25")
