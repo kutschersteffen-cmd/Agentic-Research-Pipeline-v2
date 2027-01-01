@@ -1,6 +1,6 @@
-import { OriginalLink } from "../../components/OriginalPage";
+import { EvidencePane } from "../../components/EvidencePane";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { codeLines, type GraphEdge, type GraphNode } from "../../lib/themeGraphView";
 import { NamedAsRisk } from "../../features/rd_lab/risks/ThemeRisks";
@@ -56,7 +56,7 @@ export function BoxPanel({ of, node, nodes, edges, actions, error, onPick, onClo
       </>}
       {node.kind !== "Theme" && <NamedAsRisk key={node.node_id} words={[...new Set([node.name, ...node.abbreviations, ...node.synonyms])]} />}
       {node.sources.length > 0 && <h3>{node.sources.length === 1 ? "Source" : `${node.sources.length} sources`}</h3>}
-      {node.sources.map((s, i) => <SourceQuote key={`${node.node_id} ${i}`} source={s} />)}
+      {node.sources.length > 0 && <EvidencePane key={node.node_id} sources={node.sources.map((s) => ({ ...s, src: s.url, place: citation(s) }))} />}
       <p className="muted">
         Proposed {proposedBy(node.proposer)}on {DAY.format(new Date(node.proposed_at))}.
         {node.reviewed_by && node.reviewed_at && ` ${node.status === "approved" ? "Approved" : "Decided"} by ${node.reviewed_by} on ${DAY.format(new Date(node.reviewed_at))}.`}
@@ -87,18 +87,6 @@ function Links({ title, links, onPick }: { title: string; links: Link[]; onPick:
 }
 
 const citation = (s: Source) => `${s.title}${s.page ? `, page ${s.page}` : ""}`;
-
-function SourceQuote({ source }: { source: Source }) {
-  const [showAll, setShowAll] = useState(false);
-  const long = source.quote.length > 400;
-  return (
-    <>
-      {source.quote && <blockquote>“{long && !showAll ? `${source.quote.slice(0, 400)}…` : source.quote}”</blockquote>}
-      {long && <button type="button" className="secondary" onClick={() => setShowAll(!showAll)}>{showAll ? "Show less" : "Show all"}</button>}
-      <p>{source.url ? <OriginalLink title={source.title} src={source.url} quote={source.quote} page={source.page}>{source.title}</OriginalLink> : source.title}{source.page ? `, page ${source.page}` : ""}</p>
-    </>
-  );
-}
 
 const amount = (l: BomLine) => (l.low != null && l.high != null ? `${l.low} to ${l.high}` : String(l.central ?? l.low ?? l.high ?? "")) + ` ${l.unit}`;
 

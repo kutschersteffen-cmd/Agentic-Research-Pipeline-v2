@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { EvidencePane } from "../../components/EvidencePane";
 import { OriginalLink } from "../../components/OriginalPage";
 import { API_BASE } from "../../api/client";
 import { linkName } from "./linkTypes";
@@ -17,13 +18,16 @@ export function SourceQuote({ source }: { source: Source }) {
   );
 }
 
+/** The same for the one source a person decides on: the original page itself. */
+export const SourceOriginal = ({ source }: { source: Source }) => <EvidencePane key={`${source.url} ${source.quote}`} sources={[{ ...source, src: source.url, place: `${source.title}${source.page ? `, page ${source.page}` : ""}` }]} />;
+
 /** What the filing says and why the rating is what it is. */
 export function RatingEvidence({ rating, reason }: { rating: CompanyRating; reason: string }) {
   const { source } = rating;
   return (
     <>
       {!rating.not_read && <h3>What the filing says</h3>}
-      {source ? <SourceQuote source={source} /> : !rating.not_read && <p>The run kept no quote for this rating.</p>}
+      {source ? <SourceOriginal source={source} /> : !rating.not_read && <p>The run kept no quote for this rating.</p>}
       {rating.rationale && <><h3>{reason}</h3><p>{rating.rationale}</p></>}
     </>
   );

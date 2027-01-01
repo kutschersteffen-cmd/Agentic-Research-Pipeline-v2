@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ConfidenceBadge } from "../../../components/ConfidenceBadge";
 import { Icon } from "../../../components/Icon";
+import { SourceOriginal } from "../../theme-builder/RatingEvidence";
 import { Failure, Field, ListWindow, SidePanel } from "../../theme-builder/parts";
 import { NUMBER_TYPES, canDecideValue, correctedTo, fieldOf, valueDecisionWord, valueKey, valueProposal, valueWord } from "./valuesLogic";
 import type { ClearValues, ThemeValues, ValueRow, ValueVerdict } from "./valuesApi";
@@ -78,7 +79,7 @@ export function ValuePanel({ row, view, editable, busy, overriding, note, error,
       <Warnings of={row} />
       {decided && <p>{{ approved: "Approved", corrected: "Changed", rejected: "Rejected" }[decided.state]} by {decided.by}{correctedTo(row) && `, to ${correctedTo(row)}`}{decided.note ? `: “${decided.note}”` : "."}</p>}
       {row.quote
-        ? <blockquote className="tl-quote">{row.quote}<footer className="muted">{[row.title, row.page != null ? `page ${row.page}` : null].filter(Boolean).join(", ") || "Source not known"}</footer></blockquote>
+        ? <SourceOriginal source={{ quote: row.quote, title: row.title ?? "Source not known", page: row.page, url: row.url }} />
         : <p className="muted">No quote.</p>}
       {row.reasons.length > 0 && <><h3>Why it is here</h3><ul>{row.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></>}
       <Failure of={error} />

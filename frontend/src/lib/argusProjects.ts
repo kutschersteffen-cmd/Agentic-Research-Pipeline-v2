@@ -74,11 +74,15 @@ export const projectApi = {
     typedApi.GET("/api/argus/projects/{project_id}/readiness", { params: { path: { project_id: id }, query: addon ? { addon } : {} } }).then((r) => unwrap(r) as ProjectReadiness),
   saveReview: (id: string, review: ReviewRules) => storing(() => typedApi.PUT("/api/argus/projects/{project_id}/review-rules", { ...at(id), body: review as S["ReviewRules"] }).then((r) => unwrap(r) as Project)),
   /** `wording`: also ask a model for better instructions and search terms, which costs money. */
-  startCalibration: (id: string, wording: boolean) => typedApi.POST("/api/argus/projects/{project_id}/calibration", { ...at(id), body: { wording } }).then((r) => unwrap(r) as CalibrationStarted),
+  startCalibration: (id: string, wording: boolean) => typedApi.POST("/api/argus/projects/{project_id}/calibration", { ...at(id), body: { wording } as S["CalibrationStart"] }).then((r) => unwrap(r) as CalibrationStarted),
   calibration: (id: string, cid: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calibration/{calibration_id}", { params: { path: { project_id: id, calibration_id: cid } } }).then((r) => unwrap(r) as Calibration),
   /** The newest finished analysis, or `null` when there is none. */
   latestCalibration: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/latest", at(id)).then((r) => (r.response.status === 404 ? null : (unwrap(r) as Calibration))),
+  /** Asks a model about the schema's field texts, which costs money; its result is read like an analysis. */
+  startSchemaCheck: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/calibration", { ...at(id), body: { wording: false, schema_check: true } }).then((r) => unwrap(r) as CalibrationStarted),
+  /** The newest finished check of the schema, or `null` when there is none. */
+  latestSchemaCheck: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/schema-check", at(id)).then((r) => (r.response.status === 404 ? null : (unwrap(r) as Calibration))),
   calibrationStatus: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/status", at(id)).then((r) => unwrap(r) as CalibrationStatus),
   findings: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/findings", at(id)).then((r) => unwrap(r) as FindingsBook),
   switchLearnedRule: (id: string, ruleId: string, active: boolean) =>
@@ -134,6 +138,7 @@ export const projectKeys = {
   results: (id: string, addon?: string, sector?: string) => ["argus", "projects", id, "results", ...(addon ? [addon] : []), ...(sector ? [`sector:${sector}`] : [])] as const,
   dryRun: (id: string, wid: string) => ["argus", "projects", id, "workbench", wid] as const,
   calibration: (id: string) => ["argus", "projects", id, "calibration"] as const,
+  schemaCheck: (id: string) => ["argus", "projects", id, "schema-check"] as const,
   calibrationStatus: (id: string) => ["argus", "projects", id, "calibration-status"] as const,
   tries: (id: string) => ["argus", "projects", id, "tries"] as const,
   finalCheck: (id: string) => ["argus", "projects", id, "final-check"] as const,
@@ -151,6 +156,7 @@ export const projectKeys = {
 export const projectsQuery = queryOptions({ queryKey: projectKeys.all, queryFn: projectApi.list, staleTime: 30_000 });
 export const projectQuery = (id: string) => queryOptions({ queryKey: projectKeys.one(id), queryFn: () => projectApi.get(id), staleTime: 0 });
 export const latestCalibrationQuery = (id: string) => queryOptions({ queryKey: projectKeys.calibration(id), queryFn: () => projectApi.latestCalibration(id), staleTime: 0 });
+export const latestSchemaCheckQuery = (id: string) => queryOptions({ queryKey: projectKeys.schemaCheck(id), queryFn: () => projectApi.latestSchemaCheck(id), staleTime: 0 });
 export const projectResultsQuery = (id: string, addon?: string, sector?: string) => queryOptions({ queryKey: projectKeys.results(id, addon, sector), queryFn: () => projectApi.results(id, addon, sector), staleTime: 0 });
 
 export const runPlanQuery = (id: string, addon?: string) => queryOptions({ queryKey: projectKeys.runPlan(id, addon), queryFn: () => projectApi.runPlan(id, addon), staleTime: 0 });

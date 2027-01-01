@@ -44,6 +44,7 @@ from arp.checks.numeric import NUMERIC_TYPES, parse_number
 from arp.core.amounts import amount_text
 from arp.core.auth import is_author
 from arp.job_runtime.review_queue import FINAL_STATES, live_decisions, public_decision
+from arp.research.company_links import cited_document
 from arp.review import decide as review
 from arp.review.context import build_context, run_field_names
 from arp.review.items import REVIEWABLE_RUN_TYPES, get_item, list_open_items, run_items
@@ -323,7 +324,7 @@ def _value_part(ctx: Context, item: ReviewItem, names: _Names) -> Part:
     if (confidence := value.get("confidence")) is not None:
         facts.append(PartFact(label="Confidence", value=percent(confidence)))
     sections.append(Section(title="From the report", lines=[value.get("basis") or ""]))
-    quotes = [Quote(text=e["quote"] or "", place=_quoted_at(e)) for e in bundle["evidence"]]
+    quotes = [_quote(e, _quoted_at(e)) for e in bundle["evidence"]]
     buttons = [APPROVE, CHANGE, REJECT]
     if conflict:
         buttons = [Button(verb="approve", label="Take the new value"), Button(verb="reject", label="Keep the old value")]
@@ -353,7 +354,7 @@ def _theme_part(item: ReviewItem) -> Part:
     return Part(
         title=p.get("name") or p.get("company_id") or item.item_key, facts=[PartFact(label=k, value=v) for k, v in facts if v], href="",
         sections=_filled([Section(title="Why", lines=[p.get("adjudicator_rationale") or p.get("rationale") or ""])]),
-        quotes=[Quote(text=c["quote"], place=f"Page {c['page']}" if c.get("page") else "") for c in p.get("citations") or [] if c.get("quote")],
+        quotes=[_quote(c, f"Page {c['page']}" if c.get("page") else "") for c in p.get("citations") or [] if c.get("quote")],
         buttons=choice if unclear else [APPROVE, CHANGE, REJECT],
         change=Change(kind="choice", label="Right answer", options=[BELONGS, NOT_BELONGS], share=unclear or share == SHARE["none"],
                       value=NOT_BELONGS if verdict == BELONGS else BELONGS),
@@ -467,6 +468,11 @@ def _plain_decision(ctx: Context, item: ReviewItem, req: DecisionIn) -> dict:
         return _send(ctx, item, etag, req.verb, code, req.reason)
     except review.DecisionError as exc:
         raise _refused(exc) from exc
+
+
+def _quote(cited: dict, place: str) -> Quote:
+    title, src = cited_document(cited)
+    return Quote(text=cited["quote"] or "", place=place, src=src, title=cited.get("title") or title, page=cited.get("page"))
 
 
 def _quoted_at(evidence: dict) -> str:

@@ -42,14 +42,43 @@
      "id": "gbf_net_proceeds",
      "name": "Net proceeds",
      "type": "currency_amount",
-     "definition": "Amount the bond raised, after costs when the report says so, else the amount issued. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
-     "not_to_use": "The gross proceeds when the net proceeds are printed too.",
+     "definition": "Net proceeds after costs, when the report calls them so.",
+     "not_to_use": "The amount issued.",
      "keywords": [
       "net proceeds",
-      "issue size",
-      "amount issued",
-      "principal amount"
+      "net of issuance costs",
+      "proceeds after costs"
      ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     },
+     "version": 2
+    },
+    {
+     "id": "gbf_issued_amount",
+     "name": "Amount issued",
+     "type": "currency_amount",
+     "definition": "The nominal amount issued.",
+     "not_to_use": "Net proceeds.",
+     "keywords": {
+      "en": [
+       "issue size",
+       "amount issued",
+       "principal amount"
+      ],
+      "de": [
+       "Emissionsvolumen",
+       "Nennbetrag"
+      ],
+      "fr": [
+       "montant émis",
+       "montant nominal"
+      ]
+     },
      "distinguish": {
       "level": [
        "bond",
@@ -158,20 +187,52 @@
     },
     {
      "id": "gbf_taxonomy_aligned_share",
-     "name": "Share aligned with the EU Taxonomy",
+     "name": "Aligned share of the proceeds",
      "type": "percentage",
      "unit": "%",
-     "definition": "Share of the green bond proceeds or of the green portfolio that the report calls aligned with the EU Taxonomy. 100 % when it says that all of it is aligned. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
-     "not_to_use": "The share of the whole company's revenue, CapEx or balance sheet, a share that is only eligible, or a share that meets only the substantial contribution criteria when the fully aligned share is printed too.",
+     "definition": "Share of the bond proceeds the report calls aligned with the EU Taxonomy.",
+     "not_to_use": "The share of the whole green portfolio.",
      "range": [
       0,
       100
      ],
      "keywords": [
       "EU Taxonomy",
-      "taxonomy-aligned",
+      "taxonomy-aligned proceeds",
       "taxonomy alignment"
      ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     },
+     "version": 2
+    },
+    {
+     "id": "gbf_taxonomy_aligned_portfolio_share",
+     "name": "Aligned share of the portfolio",
+     "type": "percentage",
+     "unit": "%",
+     "range": [
+      0,
+      100
+     ],
+     "definition": "Share of the green portfolio the report calls aligned with the EU Taxonomy.",
+     "not_to_use": "The share of the bond proceeds.",
+     "keywords": {
+      "en": [
+       "taxonomy-aligned portfolio",
+       "alignment of the green portfolio"
+      ],
+      "de": [
+       "taxonomiekonformer Anteil des Portfolios"
+      ],
+      "fr": [
+       "part alignée du portefeuille"
+      ]
+     },
      "distinguish": {
       "level": [
        "bond",
@@ -193,26 +254,56 @@
     },
     {
      "id": "gbf_external_review",
-     "name": "External review of the report",
+     "name": "Reviewer",
      "type": "string",
-     "definition": "Who checked the report and how, in a few words, for example the auditor's name and 'limited assurance'.",
+     "definition": "Name of the firm that checked the report.",
      "keywords": [
-      "limited assurance",
-      "independent",
-      "verification",
-      "auditor"
-     ]
+      "independent auditor",
+      "external verifier",
+      "reviewed by",
+      "verification"
+     ],
+     "not_to_use": "The provider of the opinion on the framework.",
+     "version": 2
+    },
+    {
+     "id": "gbf_review_depth",
+     "name": "Depth of the review",
+     "type": "enum",
+     "values": [
+      "limited",
+      "reasonable",
+      "other"
+     ],
+     "definition": "The depth of assurance the report names.",
+     "not_to_use": "A review of the framework.",
+     "keywords": {
+      "en": [
+       "limited assurance",
+       "reasonable assurance"
+      ],
+      "de": [
+       "begrenzte Sicherheit",
+       "hinreichende Sicherheit"
+      ],
+      "fr": [
+       "assurance limitée",
+       "assurance raisonnable"
+      ]
+     }
     },
     {
      "id": "gbf_impact_method",
-     "name": "How the impact is calculated",
+     "name": "Baseline of avoided emissions",
      "type": "string",
-     "definition": "In at most 25 words: the baseline or grid factor behind the avoided emissions.",
+     "definition": "The baseline or grid factor behind the avoided emissions, as printed.",
      "keywords": [
-      "methodology",
       "baseline",
-      "grid emission factor"
-     ]
+      "grid emission factor",
+      "reference scenario"
+     ],
+     "not_to_use": "A general description of the method.",
+     "version": 2
     },
     {
      "id": "gbf_data_coverage",
@@ -300,13 +391,41 @@
      "id": "gbf_use_amount",
      "name": "Amount used",
      "type": "currency_amount",
-     "definition": "Amount allocated to this category or project. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
-     "not_to_use": "A total or subtotal over several lines, the total project cost, an amount that is only eligible or committed, also when no allocated amount is printed, the market value of a building, or the amount newly financed in the year when the total so far is printed too.",
+     "definition": "Amount allocated to this purpose.",
+     "not_to_use": "The eligible amount.",
      "keywords": [
       "allocated amount",
       "allocation",
       "use of proceeds"
      ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     },
+     "version": 2
+    },
+    {
+     "id": "gbf_use_eligible_amount",
+     "name": "Eligible amount",
+     "type": "currency_amount",
+     "definition": "Amount of the eligible portfolio for this purpose.",
+     "not_to_use": "The allocated amount.",
+     "keywords": {
+      "en": [
+       "eligible amount",
+       "eligible portfolio by category"
+      ],
+      "de": [
+       "geeigneter Betrag",
+       "förderfähiger Betrag"
+      ],
+      "fr": [
+       "montant éligible"
+      ]
+     },
      "distinguish": {
       "level": [
        "bond",
@@ -415,7 +534,8 @@
    "search_queries": [
     "geographic breakdown of allocated proceeds by country",
     "allocation by region",
-    "projects located in"
+    "projects located in",
+    "eligible portfolio by country"
    ],
    "counter_queries": [],
    "features": [
@@ -423,13 +543,40 @@
      "id": "gbf_region_amount",
      "name": "Amount in the region",
      "type": "currency_amount",
-     "definition": "Amount allocated to projects in this country or region. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
-     "not_to_use": "An amount that is only eligible, the market value of buildings, or the amount newly financed in the year when the total so far is printed too.",
+     "definition": "Amount allocated in this country or region.",
+     "not_to_use": "The eligible amount.",
      "keywords": [
       "by country",
       "by region",
       "geographical"
      ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ]
+     },
+     "version": 2
+    },
+    {
+     "id": "gbf_region_eligible_amount",
+     "name": "Eligible amount",
+     "type": "currency_amount",
+     "definition": "Amount of the eligible portfolio in this country or region.",
+     "not_to_use": "The allocated amount.",
+     "keywords": {
+      "en": [
+       "eligible portfolio by country",
+       "eligible amount by region"
+      ],
+      "de": [
+       "geeignetes Portfolio nach Ländern"
+      ],
+      "fr": [
+       "portefeuille éligible par pays"
+      ]
+     },
      "distinguish": {
       "level": [
        "bond",
@@ -516,7 +663,8 @@
     "renewable energy generation MWh per year",
     "annual energy savings MWh",
     "impact indicators green buildings",
-    "émissions évitées tCO2eq/an"
+    "émissions évitées tCO2eq/an",
+    "renewable heat generated MWh per year"
    ],
    "counter_queries": [
     "impact cannot be reported yet"
@@ -595,16 +743,57 @@
     },
     {
      "id": "gbf_generation",
-     "name": "Renewable energy generated per year",
+     "name": "Electricity generated",
      "type": "number",
      "unit": "MWh",
-     "definition": "Electricity or heat from renewable sources the projects generate in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: measured when the projects run and the quantity behind the figure was measured in the reporting year; modelled when they run and it comes from a model, an energy certificate or an average; expected when they are planned or being built, or for a forecast of later years; mixed when the report puts these together. null when the report does not say it.",
-     "not_to_use": "Energy that is transmitted or distributed, or a total over several years.",
+     "definition": "Electricity from renewable sources generated in one year.",
+     "not_to_use": "Heat. Capacity.",
      "keywords": [
       "annual generation",
-      "MWh",
-      "renewable energy produced"
+      "electricity generated",
+      "renewable electricity"
      ],
+     "distinguish": {
+      "level": [
+       "bond",
+       "issue_year",
+       "portfolio"
+      ],
+      "share": [
+       "financed",
+       "whole_project"
+      ],
+      "timing": [
+       "expected",
+       "measured",
+       "modelled",
+       "mixed"
+      ]
+     },
+     "version": 2
+    },
+    {
+     "id": "gbf_heat_generation",
+     "name": "Heat generated",
+     "type": "number",
+     "unit": "MWh",
+     "definition": "Heat from renewable sources generated in one year.",
+     "not_to_use": "Electricity.",
+     "keywords": {
+      "en": [
+       "heat generated",
+       "renewable heat",
+       "thermal energy produced"
+      ],
+      "de": [
+       "erzeugte Wärme",
+       "Wärmeerzeugung"
+      ],
+      "fr": [
+       "chaleur produite",
+       "production de chaleur"
+      ]
+     },
      "distinguish": {
       "level": [
        "bond",
@@ -766,40 +955,24 @@
      ]
     },
     {
-     "id": "gbf_pillar_use",
-     "name": "Principles: use of proceeds described",
-     "type": "boolean",
-     "definition": "True when the report or framework text describes which projects are eligible.",
-     "keywords": [
-      "use of proceeds"
-     ]
-    },
-    {
-     "id": "gbf_pillar_selection",
-     "name": "Principles: project selection described",
-     "type": "boolean",
-     "definition": "True when the text describes how projects are evaluated and selected.",
-     "keywords": [
-      "project evaluation and selection"
-     ]
-    },
-    {
-     "id": "gbf_pillar_management",
-     "name": "Principles: management of proceeds described",
-     "type": "boolean",
-     "definition": "True when the text describes how proceeds are tracked and held until used.",
-     "keywords": [
-      "management of proceeds"
-     ]
-    },
-    {
-     "id": "gbf_pillar_reporting",
-     "name": "Principles: reporting described",
-     "type": "boolean",
-     "definition": "True when the text commits to allocation or impact reporting.",
-     "keywords": [
-      "reporting"
-     ]
+     "id": "gbf_standard",
+     "name": "Standard named",
+     "type": "string",
+     "definition": "The standard the report says the framework follows, as printed, for example ICMA Green Bond Principles.",
+     "not_to_use": "A standard for the whole company.",
+     "keywords": {
+      "en": [
+       "ICMA Green Bond Principles",
+       "EU Green Bond Standard",
+       "Climate Bonds Standard"
+      ],
+      "de": [
+       "Grundsätze für grüne Anleihen"
+      ],
+      "fr": [
+       "principes applicables aux obligations vertes"
+      ]
+     }
     }
    ],
    "max_pages": 12

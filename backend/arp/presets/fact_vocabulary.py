@@ -34,6 +34,11 @@ def build_green_bond_facts_schema() -> DataPointSchema:
     return _schema("facts_green_bonds.json")
 
 
+def build_nature_goals() -> DataPointSchema:
+    """The list of nature targets, a part of the schema of nature numbers."""
+    return _schema("facts_nature_goals.json")
+
+
 def build_esg_general_facts_schema() -> DataPointSchema:
     return _schema("facts_esg_general.json")
 
@@ -60,6 +65,12 @@ def _schema(file_name: str) -> DataPointSchema:
                 *(field for t in (company, *types) for field in _type_fields(t, data["sector_codes"]))],
         object_types=[ObjectType(**{k: v for k, v in t.items() if k not in ("features", "sector_codes")}, doc_types=data["doc_types"]) for t in types],
     )
+
+
+def schema_beside(file_name: str, shared: list[FieldDefinition]) -> DataPointSchema:
+    """The schema of a data file with fields that other schemas hold too ahead of its own."""
+    own = _schema(file_name)
+    return DataPointSchema(**{**dict(own), "fields": [*shared, *own.fields]})
 
 
 def _type_fields(object_type: dict, sector_codes: list[str]) -> list[FieldDefinition]:

@@ -17,9 +17,10 @@ import template_decisions as decided
 
 from arp.presets.registry import BUILDERS, PRESETS
 from arp.schemas import template_fill
+from arp.schemas.company_profile_fields import DESCRIPTION, EMPLOYEES
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.schema_template import NUMERIC, open_entries
-from arp.schemas.segment_fields import ACTIVITIES
+from arp.schemas.segment_fields import ACTIVITIES, SEGMENT_FIELDS
 
 OUT = Path(__file__).resolve().parent.parent / "arp" / "schemas" / "data" / "template_fill.json"
 
@@ -103,14 +104,14 @@ OVERRIDES: dict[str, dict] = {
     "sk_auto_fleet_co2_eu": {"measured_against": "one kilometre driven (WLTP)"},
     "sk_oilgas_prod_gas": {"measured_against": "one day"}, "sk_oilgas_prod_oil": {"measured_against": "one day"}, "sk_oilgas_prod_total": {"measured_against": "one day"},
     "fb_recovered_pct": {"measured_against": "all fibre used"}, "fl_low_pct": {"measured_against": "the whole fleet"}, "tc_fleet_lc_share_pct": {"measured_against": "the whole truck fleet"},
-    "lu_share_pct": {"measured_against": "the total land area"}, "na_dcf_pct": {"measured_against": "the volume of all forest-risk commodities"},
+    "lu_share_pct": {"measured_against": "the total land area"}, "na_dcf_pct": {"measured_against": "all forest-risk commodities together"},
     "sf_share_pct": {"measured_against": "all fuel used"},
     "tf_share_pct": {"measured_against": "all fuel used"}, "vs_share_pct": {"measured_against": "all sales of the year"},
     "sk_auto_battery_recycled_pct": {"measured_against": "all metals used in batteries"},
     "fc_clinker_factor_pct": {"measured_against": "cement or cementitious material"},
     "sf_target_pct": {"measured_against": "all fuel used"}, "vs_target_pct": {"measured_against": "all sales"},
     "fc_share_pct": {"measured_against": "total capital spending"}, "bf_certified_pct": {"measured_against": "all biofuel"},
-    "tp_h_target_pct": {"measured_against": "the base-year emissions"}, "gbf_taxonomy_aligned_share": {"measured_against": "green bond proceeds"},
+    "tp_h_target_pct": {"measured_against": "the base-year emissions"},
     "cu_rate_pct": {"measured_against": "the CO2 of the plant"},
     "tc_lowcarbon_capex_share_pct_planned": {"measured_against": "total planned capex"},
     "ta_target_pct": {"measured_against": "the base-year emissions"},
@@ -373,13 +374,17 @@ _LABELS = {"sk": "Sector KPIs", "eut": "EU Taxonomy", "tp": "Transition plan", "
            "ta": "Plan actions", "na": "Nature numbers", "gb": "Green bond report"}
 
 
+# Released without a group while their schema was small. Company profile holds them now; a group would make a new version of each.
+WITHOUT_GROUP = {DESCRIPTION, EMPLOYEES, *SEGMENT_FIELDS}
+
+
 def group_of(f: FieldDefinition, big: set[str]) -> str | None:
     director = re.match(r"director_(\d+)_", f.field_id)  # the proxy governance facts: one group per director slot, the rest together
     if director:
         return f"Director {director[1]}"
     if f.field_id in _PROXY_COMPANY_FACTS:
         return "Company governance facts"
-    if f.field_id not in big:  # a field of a schema with fewer than 10 fields, and of no other
+    if f.field_id not in big or f.field_id in WITHOUT_GROUP:  # not in big: a field of a schema with fewer than 10 fields, and of no other
         return None
     if f.object_type:
         return f.object_type.replace("_", " ").capitalize()
