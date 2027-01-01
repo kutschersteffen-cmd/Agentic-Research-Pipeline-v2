@@ -1469,6 +1469,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/profiles/picture-tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Picture Tables
+         * @description Whether the PDF reader `docling_pictures` finds a graphics card here; without one it reads as Docling does.
+         */
+        get: operations["get_picture_tables_api_argus_profiles_picture_tables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/profiles/templates": {
         parameters: {
             query?: never;
@@ -26736,7 +26756,7 @@ export interface components {
              * Parser
              * @enum {string}
              */
-            parser: "docling" | "hybrid" | "text";
+            parser: "docling" | "hybrid" | "text" | "docling_pictures";
             /** Quote Match */
             quote_match: number;
             /**
@@ -26769,6 +26789,11 @@ export interface components {
             verifier_model: string;
             /** Vision Model */
             vision_model: string;
+        };
+        /** PictureTables */
+        PictureTables: {
+            /** Available */
+            available: boolean;
         };
         /** Profile */
         Profile: {
@@ -26816,7 +26841,7 @@ export interface components {
             /** Pages Per Field */
             pages_per_field?: number | null;
             /** Parser */
-            parser?: ("docling" | "hybrid" | "text") | null;
+            parser?: ("docling" | "hybrid" | "text" | "docling_pictures") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
             /** Quote Match */
@@ -26869,7 +26894,7 @@ export interface components {
             /** Pages Per Field */
             pages_per_field?: number | null;
             /** Parser */
-            parser?: ("docling" | "hybrid" | "text") | null;
+            parser?: ("docling" | "hybrid" | "text" | "docling_pictures") | null;
             /** Passages Per Field */
             passages_per_field: number;
             /** Quote Match */
@@ -31571,7 +31596,7 @@ export interface components {
             /** Pages Per Field */
             pages_per_field?: number | null;
             /** Parser */
-            parser?: ("docling" | "hybrid" | "text") | null;
+            parser?: ("docling" | "hybrid" | "text" | "docling_pictures") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
             /** Quote Match */
@@ -42039,7 +42064,7 @@ export interface components {
             /** Llm Verifier Model */
             llm_verifier_model?: string | null;
             /** Pdf Parser */
-            pdf_parser?: ("docling" | "hybrid" | "text") | null;
+            pdf_parser?: ("docling" | "hybrid" | "text" | "docling_pictures") | null;
             /** Pre Content Search Enabled */
             pre_content_search_enabled?: boolean | null;
             /** Pre Document Mgmt Enabled */
@@ -53711,6 +53736,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["AppSettings"];
                     };
+                };
+            };
+        };
+    };
+    get_picture_tables_api_argus_profiles_picture_tables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PictureTables"];
                 };
             };
         };

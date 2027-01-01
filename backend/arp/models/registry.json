@@ -79,5 +79,17 @@
     "capability": "tag",
     "hf_id": "yiyanghkust/finbert-esg-9-categories",
     "revision": "af56509508a62691ad52c7a2d67798a6680502e7"
+  },
+  {
+    "key": "picture_layout",
+    "capability": "pictures",
+    "hf_id": "PaddlePaddle/PP-DocLayoutV4_safetensors",
+    "revision": "129c3f7aa406953441d56d443ac6883733d69f24"
+  },
+  {
+    "key": "picture_reader",
+    "capability": "pictures",
+    "hf_id": "PaddlePaddle/PaddleOCR-VL-1.8",
+    "revision": "7ce6ff8e4aac449e61f6086641912161b09216ae"
   }
 ]

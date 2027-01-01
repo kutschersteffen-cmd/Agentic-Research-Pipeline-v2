@@ -262,11 +262,13 @@ class Settings(BaseSettings):
         "only for scans), blank pages skipped, finished pages checkpointed. Needs the [parsing] extra. "
         "Off: Docling reads the whole document. A compute service must run with the same setting.",
     )
-    pdf_parser: Literal["docling", "hybrid", "text"] = Field(
+    pdf_parser: Literal["docling", "hybrid", "text", "docling_pictures"] = Field(
         default="docling",
         description="Which reader parses PDFs (a settings profile can choose it per run, spec argus-profile-keys): "
         "docling = Docling (or the hybrid parse when pdf_hybrid_routing_enabled is on); hybrid = the hybrid parse with "
-        "the `tables` preset; text = PyMuPDF's page text only (fastest, no tables, no OCR).",
+        "the `tables` preset; text = PyMuPDF's page text only (fastest, no tables, no OCR); "
+        "docling_pictures = docling, plus PaddleOCR-VL for tables that stand in the PDF only as a picture "
+        "(arp/ingestion/picture_tables.py); without a graphics card it reads as docling does.",
     )
     pdf_hybrid_preset: Literal["high_recall", "balanced", "tables"] = Field(
         default="high_recall",

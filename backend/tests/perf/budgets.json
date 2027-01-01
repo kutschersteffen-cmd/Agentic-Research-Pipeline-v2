@@ -94,6 +94,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/argus/profiles/picture-tables": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/argus/profiles/templates": {
     "flat": true,
     "max_sql": 0

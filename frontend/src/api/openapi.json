@@ -27292,7 +27292,8 @@
       "enum": [
        "docling",
        "hybrid",
-       "text"
+       "text",
+       "docling_pictures"
       ],
       "title": "Parser",
       "type": "string"
@@ -27389,6 +27390,19 @@
      "vision_model"
     ],
     "title": "AppSettings",
+    "type": "object"
+   },
+   "PictureTables": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "available"
+    ],
+    "title": "PictureTables",
     "type": "object"
    },
    "Profile": {
@@ -27576,7 +27590,8 @@
         "enum": [
          "docling",
          "hybrid",
-         "text"
+         "text",
+         "docling_pictures"
         ],
         "type": "string"
        },
@@ -27857,7 +27872,8 @@
         "enum": [
          "docling",
          "hybrid",
-         "text"
+         "text",
+         "docling_pictures"
         ],
         "type": "string"
        },
@@ -41119,7 +41135,8 @@
         "enum": [
          "docling",
          "hybrid",
-         "text"
+         "text",
+         "docling_pictures"
         ],
         "type": "string"
        },
@@ -72114,7 +72131,8 @@
         "enum": [
          "docling",
          "hybrid",
-         "text"
+         "text",
+         "docling_pictures"
         ],
         "type": "string"
        },
@@ -99948,6 +99966,28 @@
      }
     },
     "summary": "Get App Settings",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles/picture-tables": {
+   "get": {
+    "description": "Whether the PDF reader `docling_pictures` finds a graphics card here; without one it reads as Docling does.",
+    "operationId": "get_picture_tables_api_argus_profiles_picture_tables_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PictureTables"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Picture Tables",
     "tags": [
      "argus"
     ]

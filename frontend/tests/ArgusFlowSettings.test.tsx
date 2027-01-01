@@ -67,6 +67,13 @@ describe("Settings of an extraction", () => {
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ profile: "Thorough" }) });
   });
 
+  it.each([[true, /also read, on the graphics card/], [false, /cannot be read here/]])("the reader for tables in pictures says whether it can run (graphics card: %s)", async (available, note) => {
+    setup(flow({}, { parser: "docling_pictures" }));
+    vi.mocked(typedApi.GET).mockImplementation(async (path: string) => ({ data: path.endsWith("picture-tables") ? { available } : { normal: APP }, response: new Response() }) as never);
+    expect(await screen.findByText(note)).toBeTruthy();
+    expect((screen.getByLabelText("PDF reader") as HTMLSelectElement).value).toBe("docling_pictures");
+  });
+
   it("a change in a row is an override for this run only", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const act = setup(flow({ profile: "Quick" }));
@@ -170,7 +177,7 @@ describe("Settings of an extraction", () => {
   it("offers the default only for a key the profile leaves unset", async () => {
     setup(flow(), [{ name: "Standard", default: true, settings: { ...base, parser: "hybrid" } }]);
     await screen.findByLabelText("Settings template");
-    expect([...(screen.getByLabelText("PDF reader") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text"]);
+    expect([...(screen.getByLabelText("PDF reader") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["docling", "hybrid", "text", "docling_pictures"]);
     // the default is named by its own value once the app's settings are read, and is not listed a second time
     await waitFor(() => expect([...(screen.getByLabelText("Search") as HTMLSelectElement).options].map((o) => [o.value, o.text])).toEqual([["", "Words and meaning (default)"], ["words", "Words"]]));
   });
