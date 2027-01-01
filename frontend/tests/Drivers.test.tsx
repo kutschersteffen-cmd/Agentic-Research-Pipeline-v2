@@ -187,6 +187,15 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
 });
 
 describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
+  it("says when a link rests on no document", async () => {
+    detail = { ...DETAIL, links: [link("drl_1", "proposed", "u1", { evidence: {} })] };
+    renderIn(<DriverPage driverId="drv_cbam" />);
+    const why = (await screen.findByText("Reason and source")).closest("details")!;
+    why.open = true;
+    fireEvent(why, new Event("toggle"));
+    expect(await within(why).findByText("ARP has no original of this source.")).toBeTruthy();
+  });
+
   it("shows the source quote, the links with their evidence, and the impact", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     const links = (await screen.findByRole("heading", { name: "Which activities it moves" })).closest("section")!;

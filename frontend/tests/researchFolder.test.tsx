@@ -353,6 +353,12 @@ describe("the watch", () => {
     expect(screen.getByText("Left out: 1")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Decide" })).toHaveLength(1);
   });
+  it("still opens the report of a cell without a quote", async () => {
+    show(watched("decide"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Passing on copper.*Not stated$/ }));
+    expect((await screen.findByRole("link", { name: "Open it at the publisher" })).getAttribute("href")).toBe("https://example.org/q1");
+    expect(screen.queryByRole("button", { name: "Passage" })).toBeNull();
+  });
   it("saves a decision only with a choice and a reason", async () => { // AC-16
     answers[`POST ${ONE}/watch/decision`] = watched("holds");
     show(watched("decide"), "watch");
