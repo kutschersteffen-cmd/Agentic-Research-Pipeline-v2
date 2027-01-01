@@ -386,7 +386,8 @@ def _other_lines(row: Row) -> list[Row]:
     if row.fact.field.data_type not in NUMERIC or not row.in_conflict:
         return []
     values = [row.fact, *(o for o, _ in row.others)]
-    return [Row(replace(line, slug=f"{line.slug}-{n}"), row.note, row.source, others=[(v, row.source) for v in values if v is not line])
+    # two hyphens: no name makes them, so the second "Group" is never the row of an object named "Group 2"
+    return [Row(replace(line, slug=f"{line.slug}--{n}"), row.note, row.source, others=[(v, row.source) for v in values if v is not line])
             for n, line in enumerate(lines, 2)]
 
 

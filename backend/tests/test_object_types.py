@@ -618,6 +618,16 @@ async def test_two_lines_of_one_name_with_other_numbers_are_two_rows_for_a_perso
     assert ["conflict" in r.review_reasons for r in rows] == [value != 61.3] * len(values)
 
 
+async def test_the_second_line_of_a_name_is_not_the_row_of_the_object_named_with_a_2():  # AC-87 of argus-checked-reading
+    first = _gross()
+    quotes = ["Gross Scope 1 emissions of the group 99.9 Mt", "Gross Scope 1 emissions of Group 2 7.0 Mt"]
+    others = [first.model_copy(update={"value": v, "quote": q}) for v, q in zip([99.9, 7.0], quotes, strict=True)]
+    drafts = [_object(first, name="Group"), _object(others[0], name="Group"), _object(others[1], name="Group 2")]
+    rows = await _run(_Models(lambda *_: drafts), _schema(SCOPE1), _document([_page("\n".join([GROSS, *quotes]))]), evidence_reading="checked")
+    assert sorted(r.value for r in rows) == [7.0, 61.3, 99.9] and len({r.basis for r in rows}) == 3
+
+
+
 async def test_a_total_waits_also_where_it_stands_for_something_else_than_its_parts():  # AC-89 of argus-checked-reading
     spec = _spec("power", "project", "number", "MW", distinguish={"share": ["financed", "whole_project"]})
     lines = ["Wind has 20 MW", "Solar has 31 MW", "Total 51 MW"]
