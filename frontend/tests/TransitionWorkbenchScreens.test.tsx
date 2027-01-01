@@ -86,6 +86,8 @@ beforeEach(() => {
     const u = urlOf(input);
     const method = (input instanceof Request ? input.method : init?.method) ?? "GET";
     calls.push(`${method} ${u}`);
+    if (/\/api\/originals\/.*\/place/.test(u)) return json({ kind: "pdf", page: 3, pages: 40, found: true });
+    if (/\/api\/originals\/.*\/boxes/.test(u)) return json({ boxes: [] });
     if (u.includes("/api/me")) return json({ user_id: role + "1", name: role, role });
     if (u.includes("/api/waiting")) return json({ total: 0, by_type: {} });
     if (u.includes("/api/runs")) return json({ runs: [] });
@@ -298,7 +300,12 @@ describe("Policies & Pathways, now the change pages of Transition Barriers", () 
     expect(await screen.findByText(/agent draft/)).toBeTruthy();
     expect(screen.getByText("confidence")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "“LCOE of EUR 45”" }));
-    await waitFor(() => expect(calls.some((c) => c.includes("/api/originals/research/") && c.includes("/place?q=LCOE%20of%20EUR%2045&page=3"))).toBe(true)); // the original first, at the cited page
+    await waitFor(() => expect(calls.some((c) => c.includes("/api/originals/research/") && c.includes("/place?q=LCOE%20of%20EUR%2045&page=3"))).toBe(true)); // the original first
+    expect(await screen.findByText("p. 3 / 40")).toBeTruthy(); // at the cited page
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("p. 4 / 40")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+    expect(screen.getByText("p. 3 / 40")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Passage" }));
     expect(screen.getByText("“LCOE of EUR 45”", { selector: "blockquote" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "IEA.pdf" }).nextElementSibling?.textContent).toBe("Page 3");
