@@ -4,10 +4,11 @@
 
 <folder>/reports.json lists what was read: [{"report", "group", "schema", "key"}]. <folder>/keys/<key>.json has the values
 looked up in the report (a list of `CheckedFact`), and <folder>/<run>/<key>.json the rows a run read there.
-Reads files only and never calls a model. The two runs must come from the same reports; what one of them lacks is left out and named.
+Reads files only and never calls a model. A report only the new run lacks counts as lost; one the old run lacks is left out and named.
 
 "loses" marks every line, a content or a group, that is down by more than 5 % of its values. The exit code is 1 when the change
-should not be taken over: a line loses, or the --target does not clearly gain. A line with few values is named, but cannot block."""
+should not be taken over: a line loses, or the --target does not clearly gain. A line with few values blocks only when its loss
+runs through several reports and is unlikely to be luck; else it is named, like every smaller loss."""
 
 from __future__ import annotations
 
@@ -49,7 +50,9 @@ class Score:
     gained: int
     lost: int
     gained_reports: int
+    lost_reports: int
     chance: float  # how often luck gives a lead this large, counted in tables: the values of one table fail together
+    loss_chance: float  # the same for a loss
 
     @property
     def small(self) -> bool:
@@ -63,15 +66,20 @@ class Score:
     def loses(self) -> bool:
         return self.lost - self.gained > MAX_LOSS * self.values
 
+    @property
+    def blocks(self) -> bool:
+        return self.loses and (not self.small or (self.lost_reports >= MIN_COMPANIES and self.loss_chance <= MAX_CHANCE))
+
 
 def score(values: list[Judged]) -> Score:
     tables: Counter[tuple] = Counter()
     for v in values:
         tables[v.report, v.content, v.page] += v.after - v.before
-    gained = [v for v in values if v.after and not v.before]
+    up, down = sum(n > 0 for n in tables.values()), sum(n < 0 for n in tables.values())
+    gained, lost = [v for v in values if v.after and not v.before], [v for v in values if v.before and not v.after]
     return Score(values=len(values), reports=len({v.report for v in values}), before=sum(v.before for v in values), after=sum(v.after for v in values),
-                 gained=len(gained), lost=sum(v.before and not v.after for v in values), gained_reports=len({v.report for v in gained}),
-                 chance=chance_of(sum(n > 0 for n in tables.values()), sum(n < 0 for n in tables.values())))
+                 gained=len(gained), lost=len(lost), gained_reports=len({v.report for v in gained}), lost_reports=len({v.report for v in lost}),
+                 chance=chance_of(up, down), loss_chance=chance_of(down, up))
 
 
 def judge(entry: dict, facts: list[CheckedFact], before: list[dict], after: list[dict]) -> tuple[list[Judged], Counter]:
@@ -79,9 +87,10 @@ def judge(entry: dict, facts: list[CheckedFact], before: list[dict], after: list
     Free texts are not judged."""
     if entry["group"] not in GROUPS:
         raise ValueError(f"{entry['key']}: unknown group {entry['group']}")
-    if unknown := {f.field_id for f in facts} - {f.field_id for f in PRESETS[entry["schema"]]().fields}:
+    asked = PRESETS[entry["schema"]]().fields
+    if unknown := {f.field_id for f in facts} - {f.field_id for f in asked}:
         raise ValueError(f"{entry['key']}: the schema no longer has {', '.join(sorted(unknown))}; correct the key")
-    fields = {f.field_id: f for f in PRESETS[entry["schema"]]().fields if comparable(f)}
+    fields = {f.field_id: f for f in asked if comparable(f)}
     wrong, counts = {}, Counter()
     for run, rows in (("before", before), ("after", after)):
         found = compare(list(fields.values()), {entry["report"]: rows}, facts)
@@ -95,20 +104,20 @@ def judge(entry: dict, facts: list[CheckedFact], before: list[dict], after: list
 
 
 def verdict(contents: dict[str, Score], groups: dict[str, Score], wrong: dict[str, Counter], target: str | None) -> tuple[list[str], list[str]]:
-    """Why the change should not be taken over (empty when it should), and the losses too few values stand behind to block it."""
+    """Why the change should not be taken over (empty when it should), and the losses that do not block it."""
     against = [f"{target} does not clearly gain"] if target and not (target in groups and groups[target].gains) else []
     look_at = []
     for name, s in (groups | contents).items():
-        if s.loses:
-            (look_at if s.small else against).append(f"{name} loses {s.lost - s.gained} of {s.values} values")
+        if s.lost > s.gained:
+            (against if s.blocks else look_at).append(f"{name} loses {s.lost - s.gained} of {s.values} values")
     for name, n in wrong.items():
-        if (more := n["after_released"] - n["before_released"]) > 0 and not groups[name].small:
-            against.append(f"{name} releases {more} more wrong values without a person")
+        if (more := n["after_released"] - n["before_released"]) > 0:
+            (against if name in groups and not groups[name].small else look_at).append(f"{name} releases {more} more wrong values without a person")
     return against, look_at
 
 
 def _line(name: str, s: Score) -> str:
-    return f"{name:<50}{s.reports:>8}{s.values:>8}{s.before:>8}{s.after:>8}{s.gained:>8}{s.lost:>6}{'  loses' if s.loses else '':<7}"
+    return f"{name:<50}{s.reports:>8}{s.values:>8}{s.before:>8}{s.after:>8}{s.gained:>8}{s.lost:>6}{'  loses' if s.loses else '':<7}{'  small' if s.small else '':<7}"
 
 
 def _by(values: Iterable[Judged], *names: str) -> dict[tuple, Score]:
@@ -126,14 +135,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--target", choices=GROUPS, help="the group the change is made for")
     a = p.parse_args(argv)
 
-    values, wrong, left_out = [], defaultdict(Counter), []
+    values, wrong, left_out, unread = [], defaultdict(Counter), [], []
     for entry in json.loads((a.folder / "reports.json").read_text()):
         runs = [a.folder / run / f"{entry['key']}.json" for run in (a.before, a.after)]
-        if not all(r.exists() for r in runs):
+        if not runs[0].exists():
             left_out.append(entry["key"])
             continue
+        if not runs[1].exists():
+            unread.append(entry["key"])
         facts = [CheckedFact(**f) for f in json.loads((a.folder / "keys" / f"{entry['key']}.json").read_text())]
-        judged, counts = judge(entry, facts, *(json.loads(r.read_text()) for r in runs))
+        judged, counts = judge(entry, facts, *(json.loads(r.read_text()) if r.exists() else [] for r in runs))
         values += judged
         wrong[entry["group"]] += counts
 
@@ -148,13 +159,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{name:<50}no checked values")
             continue
         n = wrong[name]
-        print(f"{_line(name, groups[name])}  wrong {n['before']} -> {n['after']}, without a person {n['before_released']} -> {n['after_released']}"
-              + ("  (too small to block)" if groups[name].small else ""))
+        print(f"{_line(name, groups[name])}  wrong {n['before']} -> {n['after']}, without a person {n['before_released']} -> {n['after_released']}")
     if left_out:
-        print(f"\nNot in both runs: {', '.join(left_out)}")
+        print(f"\nLeft out, not in {a.before}: {', '.join(left_out)}")
+    if unread:
+        print(f"\nCounted as lost, not in {a.after}: {', '.join(unread)}")
     against, look_at = verdict(contents, groups, wrong, a.target)
     if look_at:
-        print("\nToo few values to block, look at: " + "; ".join(look_at))
+        print("\nDoes not block, but look at: " + "; ".join(look_at))
     print("\n" + ("Do not take over: " + "; ".join(against) if against else f"{f'Take over: {a.target} gains, ' if a.target else ''}no clear loss"))
     return int(bool(against))
 

@@ -75,7 +75,7 @@ def test_a_small_group_is_marked_but_cannot_block(folder, capsys):
     _run(folder, "old", {"Pay": 30, "Green bonds": 40})
     _run(folder, "new", {"Pay": 60, "Green bonds": 30})
     assert _compare(folder, "--target", "Pay") == 0
-    assert "Too few values to block, look at: Green bonds loses 20 of 120 values" in capsys.readouterr().out
+    assert "Does not block, but look at: Green bonds loses 20 of 120 values" in capsys.readouterr().out
 
 
 def test_many_values_of_one_table_are_one_piece_of_evidence(folder, capsys):
@@ -86,13 +86,39 @@ def test_many_values_of_one_table_are_one_piece_of_evidence(folder, capsys):
     assert "Pay does not clearly gain" in capsys.readouterr().out
 
 
-def test_a_report_missing_in_one_run_is_named_and_left_out(folder, capsys):
-    _run(folder, "old", {"Pay": 40, "Green bonds": 40})
-    _run(folder, "new", {"Pay": 40, "Green bonds": 40}, reports=3)
+def test_a_report_the_old_run_lacks_is_named_and_left_out(folder, capsys):
+    _run(folder, "old", {"Pay": 40, "Green bonds": 40}, reports=3)
+    _run(folder, "new", {"Pay": 40, "Green bonds": 40})
     assert _compare(folder) == 0
     out = capsys.readouterr().out
-    assert "Not in both runs: fp_metric_weight_pct3, gbf_use_amount3" in out
+    assert "Left out, not in old: fp_metric_weight_pct3, gbf_use_amount3" in out
     assert "Transition " in out and "no checked values" in out
+
+
+def test_a_report_only_the_new_run_lacks_counts_as_lost(folder, capsys):
+    _run(folder, "old", {"Pay": 30, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 40})
+    for i in range(4):
+        (folder / "new" / f"gbf_use_amount{i}.json").unlink()
+    assert _compare(folder, "--target", "Pay") == 1
+    out = capsys.readouterr().out
+    assert "Counted as lost, not in new: gbf_use_amount0" in out and "Green bonds loses 160 of 240 values" in out
+
+
+def test_a_small_group_blocks_when_its_loss_cannot_be_luck(folder, capsys):
+    entries = json.loads((folder / "reports.json").read_text())
+    (folder / "reports.json").write_text(json.dumps([e for e in entries if e["group"] == "Pay" or e["report"].endswith(("0", "1"))]))
+    _run(folder, "old", {"Pay": 30, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 0})
+    assert _compare(folder, "--target", "Pay") == 1
+    assert "Green bonds loses 80 of 120 values" in capsys.readouterr().out
+
+
+def test_a_loss_of_a_few_values_is_named(folder, capsys):
+    _run(folder, "old", {"Pay": 30, "Green bonds": 41})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 40})
+    assert _compare(folder, "--target", "Pay") == 0
+    assert "look at: Green bonds loses 4 of 240 values" in capsys.readouterr().out
 
 
 def test_a_wrong_value_released_without_a_person_blocks(folder, capsys):
