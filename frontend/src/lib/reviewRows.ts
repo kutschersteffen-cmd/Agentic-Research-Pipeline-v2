@@ -37,7 +37,7 @@ const reasonCodes = (item: ReviewItem): string[] => {
 const periodLabel = (end: unknown) => (typeof end === "string" && /^\d{4}/.test(end) ? `FY${end.slice(2, 4)}` : "—");
 
 /** The chip of the values the critical review doubts. */
-export const REVIEWER = "Critical review";
+export const CRITICAL_REVIEW = "Critical review";
 
 const findingOf = (field: Partial<ExtractedField>): string | null =>
   field.checks?.find((c) => c.check_id === "critical_review" && c.outcome === "fail")?.detail.replace(/^Critical review: /, "") ?? null;
@@ -69,7 +69,7 @@ export function reviewRow(item: ReviewItem): ReviewRow {
 export function reasonChip(r: ReviewRow, decided: boolean): string {
   if (decided) return "Decided";
   if (r.reason === WAITING) return WAITING;
-  if (r.finding) return REVIEWER;
+  if (r.finding) return CRITICAL_REVIEW;
   if (r.verifier === "failed") return "Failed";
   if (r.verifier === "disagrees") return "Verifier disagrees";
   return r.reason === r.item.kind ? ITEM_KIND_LABEL[r.item.kind] : r.reason;

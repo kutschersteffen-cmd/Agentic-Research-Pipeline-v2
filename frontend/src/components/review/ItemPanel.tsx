@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
 import type { PanelSelection } from "../../lib/contextPanel";
 import { decodeEntities } from "../../lib/entities";
-import { REVIEWER, aroundQuote, isTableText, numberInQuote, passageLines, plainTable, type PassageLine } from "../../lib/reviewRows";
+import { CRITICAL_REVIEW, aroundQuote, isTableText, numberInQuote, passageLines, plainTable, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
 import { ReportAnswers } from "../ReportAnswers";
@@ -218,7 +218,7 @@ export function ItemHead({ overriding, unit, finding, ready, busy, error, loadFa
   const [note, setNote] = useState("");
   return (
     <div className="rv-head-controls" data-box="decision">
-      {finding && <section className="rv-finding" aria-label={REVIEWER}><h3>{REVIEWER}</h3><p>{finding}</p></section>}
+      {finding && <section className="rv-finding" aria-label={CRITICAL_REVIEW}><h3>{CRITICAL_REVIEW}</h3><p>{finding}</p></section>}
       <label className="rv-note">Note (optional)
         <textarea maxLength={1000} rows={1} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>
