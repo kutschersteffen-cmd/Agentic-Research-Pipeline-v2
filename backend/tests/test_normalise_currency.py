@@ -116,3 +116,10 @@ def test_crore_in_a_report_in_rupees_is_in_rupees_though_the_pdf_lost_the_sign()
     assert _typed(report, unit="(I in crore)", quote="Revenue 39,968").canonical_unit == "INR"
     assert _typed(report + " Exports (US$ million).", unit="(I in crore)", quote="Revenue 39,968").canonical_unit == "INR"
     assert _typed("", unit="(I in crore)", quote="Revenue 39,968").canonical_unit is None
+
+
+@pytest.mark.parametrize(("text", "currency"), [
+    ("SCHEDULE 14A\nProxy Statement\n", "USD"), ("SCHEDULE 14A\nAmounts were converted from euro.\n", "USD"),
+    ("SCHEDULE 14A\nHis salary is paid in Canadian dollars.\n", None), ("Notice of the annual meeting\n", None)])
+def test_a_dollar_in_a_proxy_statement_is_the_us_dollar(text, currency):
+    assert _typed(text, unit="$", quote="Base salary 39,968").canonical_unit == currency or currency is None and _typed(text, unit="$", quote="Base salary 39,968").canonical_value is None

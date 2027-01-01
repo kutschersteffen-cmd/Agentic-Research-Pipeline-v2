@@ -43,6 +43,7 @@ _HINTS = [re.compile(p, re.IGNORECASE) for p in (
 _OTHER_DOLLAR = re.compile(r"\$\s?Cdn\b|\bdollars?\s+(?:are|means?)\s+(?:Canadian|Australian)|\bcurrency\s+of\s+(?:Canada|Australia)\b", re.IGNORECASE)
 _INDIAN_SCALE = re.compile(r"\b(?:crore|lakh)s?\b", re.IGNORECASE)
 _FORM_10 = re.compile(r"\bform\s+10-[kq]", re.IGNORECASE)
+_FORM_14A = re.compile(r"\bschedule\s+14a\b", re.IGNORECASE)
 _COVER_CHARS = 5000
 _PRINTED = re.compile(r"\d[\d.,]*\d|\d")
 _SIGN = re.compile(r"((?:(?<![A-Za-z.])[A-Za-z.]{1,4})?[$€£¥₹])")
@@ -135,7 +136,15 @@ def printed_currency(
     if sign != "$":
         return _unambiguous(sign) if sign else None
     dollars = {_code(m) for t in texts for m in _NAMED_DOLLAR.finditer(t)} | ({report} if report else set())
+    if not dollars & _DOLLARS and all(_proxy_statement(doc.full_text) for c in pv.citations if (doc := documents.get(c.doc_id))) and pv.citations:
+        return "USD"
     return dollars.pop() if len(dollars) == 1 and dollars <= _DOLLARS else "$"
+
+
+@lru_cache(maxsize=32)
+def _proxy_statement(text: str) -> bool:
+    """A proxy statement to the SEC that names no other dollar: item 402 of Regulation S-K has every amount of pay reported in US dollars."""
+    return bool(_FORM_14A.search(text, 0, _COVER_CHARS)) and _codes([_NAMED_DOLLAR], text) <= {"USD"} and not _OTHER_DOLLAR.search(text)
 
 
 def unit_of_same_label(report: str, page: str) -> tuple[str, str] | None:

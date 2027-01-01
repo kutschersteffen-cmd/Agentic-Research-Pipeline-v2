@@ -51,6 +51,7 @@ _PREFIX_SCALE = {"T": "thousand ", "k": "thousand ", "K": "thousand ", "m": "mil
 _YEARLY = re.compile(r"\s*(?:/|\b(?:per|pro|par|al|a)\b)\s*(?:years?|yr|y|a|annum|an|année|jahr|año|anno)\s*\.?\s*$|"
                      r"[\s,]*(?:\bp\.?\s?a\b\.?|\bannually|\byearly|\bjährlich)\s*\.?\s*$", re.IGNORECASE)
 PER_YEAR = "per year"  # the key of `unit_texts` for a field that holds a yearly amount: "tCO2e/year", "MWh p.a." are its tCO2e, MWh
+MASS = "mass"  # the key of `unit_texts` for a field that holds a gas: "tonnes", "kg/tonne" are its tonnes of CO2e, kg of CO2e per tonne
 _PER_UNIT_FIELD = re.compile(r"share|\beps\b|dividend|aktie|\bper\b|price|\barpu\b", re.IGNORECASE)
 
 
@@ -234,7 +235,15 @@ def _unit_as_meant(field: FieldDefinition, unit_text: str | None) -> str | None:
     else:  # a scale word counts beside any currency: "m" -> "million" reads "EUR m", "€m" and "SEKm", not "EUR/m" or "p.m."
         for word in filter(lookup_scale, meant):
             unit_text = re.sub(rf"(?<![/.])(?<!/ )(?:(?<=[$€£¥])|(?<=\b[A-Z]{{3}})|\b){re.escape(word)}(?!\w)", f" {meant[word]} ", unit_text).strip()
-    return without_year(unit_text) if PER_YEAR in meant else unit_text
+    unit_text = without_year(unit_text) if PER_YEAR in meant else unit_text
+    return _mass_of_gas(unit_text, meant[MASS]) if MASS in meant else unit_text
+
+
+def _mass_of_gas(unit_text: str, gas: str) -> str:
+    """A plain mass, or one per something else, as that mass of the gas: "million tonnes" -> "million tonnes CO2e"."""
+    above, per, below = re.split(r"(\s*/\s*|\s+per\s+)", unit_text, maxsplit=1) if _PER.search(unit_text) else (unit_text, "", "")
+    info = lookup_unit(_split(above)[2] or "")
+    return f"{above} {gas}{per}{below}" if info is not None and info.dimension == "mass" else unit_text
 
 
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None, currency: str | None):
