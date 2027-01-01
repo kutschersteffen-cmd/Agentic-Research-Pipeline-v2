@@ -303,13 +303,13 @@ describe("a folder", () => {
     expect(await screen.findByRole("heading", { name: "Overruled by a person" })).toBeTruthy();
     expect(screen.getByText(/^pia, .*: It holds ten years\.$/)).toBeTruthy();
   });
-  it("shows what the annual report says and links it", async () => { // AC-35
+  it("shows the annual report an effect rests on", async () => { // AC-35
     const view = folder("assumptions", "to_approve");
     const filing = { title: "Cable Co 10-K", url: "https://example.org/10-k", text: "Copper is 40 percent of cost.", quotes: ["Copper is 40 percent of cost."] };
     view.steps.find((s) => s.step === "assumptions")!.record!.content = { cases: [{ ...CASE, filing }] } as never;
     show(view);
     expect(await screen.findByText("Copper is 40 percent of cost.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open Cable Co 10-K" }).getAttribute("href")).toBe("https://example.org/10-k");
+    expect(screen.getByRole("link", { name: "Open it at the publisher" }).getAttribute("href")).toBe("https://example.org/10-k"); // ARP does not hold it
   });
   it("marks the steps in the left pane and an unknown folder says so", async () => {
     show(folder("sources", "to_approve"));
@@ -348,10 +348,16 @@ describe("the watch", () => {
     expect(await screen.findByText(LONG)).toBeTruthy();
     expect(screen.getByText("15 %. Allowed is 15 to 35 %.")).toBeTruthy();
     expect(screen.getByText("58.6 USD m")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^Open the 10-Q/ }).getAttribute("href")).toBe("https://example.org/q1");
+    expect(screen.getByRole("link", { name: "Open it at the publisher" }).getAttribute("href")).toBe("https://example.org/q1");
     expect(screen.getByRole("button", { name: /^Passing on copper.*Not stated$/ })).toBeTruthy();
     expect(screen.getByText("Left out: 1")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Decide" })).toHaveLength(1);
+  });
+  it("still opens the report of a cell without a quote", async () => {
+    show(watched("decide"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Passing on copper.*Not stated$/ }));
+    expect((await screen.findByRole("link", { name: "Open it at the publisher" })).getAttribute("href")).toBe("https://example.org/q1");
+    expect(screen.queryByRole("button", { name: "Passage" })).toBeNull();
   });
   it("saves a decision only with a choice and a reason", async () => { // AC-16
     answers[`POST ${ONE}/watch/decision`] = watched("holds");

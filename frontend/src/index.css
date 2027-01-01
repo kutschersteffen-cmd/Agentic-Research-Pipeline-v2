@@ -1647,11 +1647,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 
 .ti-source { display: flex; flex: 1; flex-direction: column; gap: var(--s-2); min-height: 0; padding: var(--s-3) 16px 16px; }
 .ti-source > select { max-width: 100%; }
-.ti-source .ti-viewer-nav { align-items: center; flex-wrap: wrap; margin: 0; }
-.ti-source .ti-viewer-nav form { margin: 0; }
-.ti-source .ti-viewer-nav .ti-jump { width: 5rem; }
-.ti-source .source-excerpt { margin: 0; }
-.ti-viewer-frame { flex: 1; width: 100%; min-height: 320px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); background: white; }
 .ti-source > button { align-self: flex-start; }
 
 /* Selection Workbench (StewardIQ slice 6) */

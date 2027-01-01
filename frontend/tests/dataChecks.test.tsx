@@ -30,7 +30,7 @@ const RULES = [
 ] as const;
 const rule = (i: number, change: Row = {}) => ({ id: RULES[i][0], title: RULES[i][1], counted: RULES[i][2], level: RULES[i][3], why: "Because.", of: 10, count: null, before: null, ...change });
 const state = (change: Row = {}) => ({ checking: null, failed: false, errors: 0, last: null, model: { kinds: 23, relations: 36, rules: 6 }, rules: RULES.map((_, i) => rule(i)), ...change });
-const value = (key: string, change: Row = {}) => ({ key, name: "Heidelberg", company_id: "c1", field: "capex", period_end: "2025-12-31", value: "264.5", unit: "in €m", status: "approved", run_id: null, run_type: null, document: null, page: null, quote: null, ...change });
+const value = (key: string, change: Row = {}) => ({ key, name: "Heidelberg", company_id: "c1", field: "capex", period_end: "2025-12-31", value: "264.5", unit: "in €m", status: "approved", run_id: null, run_type: null, doc_id: null, document: null, page: null, quote: null, ...change });
 
 let checks: Row;
 let rulePage: Row;
@@ -82,6 +82,18 @@ describe("Data Checks", () => {
     expect((await panel.findByRole("link", { name: "Open in the theme run" })).getAttribute("href")).toBe("#/theme/th_1");
     fireEvent.click(screen.getAllByRole("button", { name: "Heidelberg" })[1]);
     expect((await panel.findByRole("link", { name: "Correct in Review" })).getAttribute("href")).toBe("#/argus/review/ex_2");
+  });
+
+  it("shows the original a value was read from", async () => {
+    const hit = value("f1", { doc_id: "d 1", document: "Annual report 2025", page: 4, quote: "Capex was 264.5 million." });
+    rulePage = { ...rulePage, hits: [hit, value("f2")] };
+    show(<ChecksPage params={["fact_has_source"]} />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Heidelberg" }))[0]);
+    const panel = within(screen.getByRole("complementary", { name: "Panel" }));
+    expect(panel.getByRole("button", { name: "Original" }).getAttribute("aria-pressed")).toBe("true");
+    expect(typed.GET).toHaveBeenCalledWith("/api/originals/{kind}/{ref}/place", { params: { path: { kind: "library", ref: btoa("d 1").replace(/=+$/, "") }, query: { q: hit.quote, page: 4 } } });
+    fireEvent.click(panel.getByRole("button", { name: "Passage" }));
+    expect(panel.getByText("“Capex was 264.5 million.”")).toBeTruthy();
   });
 
   it("puts the broken entries into the Open points when nothing else is open (AC-66)", async () => {

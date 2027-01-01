@@ -43,13 +43,15 @@ def stored_original(session: Session, url: str, blobs: LocalBlobStore) -> bytes 
     if key := edgar_content_key(address):
         names.append(Document.content_key == key)
     rows = session.scalars(select(Document).where(or_(*names)).order_by(Document.last_seen_at.desc())).all()
-    for doc in rows:
-        for blob in ((doc.storage_uri or "").rsplit("/", 1)[-1], doc.content_key):
-            if re.fullmatch(r"[0-9a-f]{64}", blob) and blobs.exists(blob):
-                return blobs.get(blob)
-        if doc.local_path and Path(doc.local_path).is_file():
-            return Path(doc.local_path).read_bytes()
-    return None
+    return next((data for doc in rows if (data := file_of(doc, blobs)) is not None), None)
+
+
+def file_of(doc: Document, blobs: LocalBlobStore) -> bytes | None:
+    """The bytes of a registered document; None when ARP does not hold them."""
+    for blob in ((doc.storage_uri or "").rsplit("/", 1)[-1], doc.content_key):
+        if re.fullmatch(r"[0-9a-f]{64}", blob) and blobs.exists(blob):
+            return blobs.get(blob)
+    return Path(doc.local_path).read_bytes() if doc.local_path and Path(doc.local_path).is_file() else None
 
 
 def kind_of(data: bytes) -> Literal["pdf", "html", "other"]:

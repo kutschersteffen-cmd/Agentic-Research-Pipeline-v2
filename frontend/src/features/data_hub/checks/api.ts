@@ -12,7 +12,7 @@ type Accepted = { reason?: string; by?: string; at?: string };
 export type CompanyHit = Accepted & { key: string; name: string; country: string | null; number: string | null; held_in: string[]; known_from: KnownFrom };
 export type ValueHit = Accepted & {
   key: string; name: string; company_id: string; field: string; period_end: string | null; value: string | null; unit: string | null; status: string;
-  run_id: string | null; run_type: string | null; document: string | null; page: number | null; quote: string | null;
+  run_id: string | null; run_type: string | null; doc_id: string | null; document: string | null; page: number | null; quote: string | null;
 };
 export type LinkHit = Accepted & { key: string; relation: string; from: string; to: string };
 type FieldHit = Accepted & { key: string };

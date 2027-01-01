@@ -48,14 +48,14 @@ select f.id::text as key, coalesce(c.name, '') as name, f.company_id::text as co
        case when f.field_id like 'theme:%' and f.value->>'verdict' is not null then f.value->>'verdict'
             else f.value #>> '{}' end as value,
        nullif(f.canonical_unit, '') as unit, f.status::text as status, o.run_id, r.run_type,
-       cit.document, cit.page, cit.quote
+       cit.doc_id, cit.document, cit.page, cit.quote
 from company_facts f join v on v.ex = f.id::text
 join companies c on c.id = f.company_id
 join field_observations o on o.id = f.observation_id
 left join runs r on r.run_id = o.run_id
 left join lateral (select name from field_definitions d where d.field_id = f.field_id
                    order by (d.released_at is not null) desc, d.version desc limit 1) fd on true
-left join lateral (select coalesce(nullif(d.title, ''), ci.doc_id) as document, ci.page, ci.quote
+left join lateral (select coalesce(nullif(d.title, ''), ci.doc_id) as document, ci.doc_id, ci.page, ci.quote
                    from value_citations ci left join documents d on d.doc_id = ci.doc_id
                    where ci.observation_id = o.id order by ci.id limit 1) cit on true
 order by lower(c.name), coalesce(fd.name, f.field_id), f.period_end desc nulls last, f.id limit :cut"""

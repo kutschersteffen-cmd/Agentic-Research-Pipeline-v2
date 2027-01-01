@@ -233,3 +233,9 @@ def test_a_question_shows_what_the_report_answered():  # spec rule-formulas, sli
     assert (asked.outcome, asked.detail) == ("broken", "Found “Is it firm?” = no (p. 4).")
     assert [a.model_dump() for a in asked.answers] == [said] and [v.name for v in asked.values] == ["Green capex"]
     assert (silent.outcome, silent.detail, silent.answers) == ("no_answer", "Not found: an answer to “Is it firm?”.", [])
+
+
+def test_an_answer_names_its_quote_and_the_file_it_was_read_from():
+    cited = {"doc_id": "d1", "doc_type": "annual_report", "quote": "Capex was EUR 10.", "grounded": True, "page": 3, "company_id": "acme", "source_filename": "r 24.pdf"}
+    (field, *_) = _answers(_company("c1", [_row("a", 10, citations=[cited])]), _company("c2", [_row("a", 10)]), _company("c3", [_row("a", None)])).fields
+    assert [(a.quote, a.src) for a in field.answers] == [("Capex was EUR 10.", "/api/documents/acme/annual_report/r%2024.pdf/raw"), ("q", None), (None, None)]

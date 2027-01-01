@@ -147,6 +147,17 @@ def test_a_proxy_filing_shows_its_page_by_the_id_of_its_document(client):
     assert [client.get(f"/api/originals/vote/{_ref(name)}/place").status_code for name in ("not-kept", "unknown")] == [404, 404]
 
 
+def test_a_document_of_the_library_shows_its_page_by_its_id_and_opens_as_the_file(client, tmp_path):
+    doc_id = derive_doc_id("ACME", "10-K", hashlib.sha256(REPORT).hexdigest())
+    assert client.get(f"/api/originals/library/{_ref(doc_id)}/place", params={"q": "five years earlier"}).json()["page"] == 2
+    file = client.get(f"/api/data-hub/library/documents/{doc_id}/file")
+    assert (file.content, file.headers["content-type"]) == (REPORT, "application/pdf")
+    DocumentContentStore(tmp_path / "store", dsn=pg_dsn()).register_document(doc_id="lost", company_id="ACME", doc_type="10-K", content_key="0" * 64, title="Lost", local_path=None, source_url=None)
+    for doc_id in ("lost", "unknown"):
+        assert client.get(f"/api/originals/library/{_ref(doc_id)}/place").status_code == 404, doc_id
+        assert client.get(f"/api/data-hub/library/documents/{doc_id}/file").status_code == 404, doc_id
+
+
 def test_what_has_no_page_or_is_not_held_says_so(client):
     assert client.get(f"/api/originals/file/{_ref('ACME/sustainability_report/damaged.pdf')}/place").json()["kind"] == "other"
     assert client.get(f"/api/originals/file/{_ref('ACME/sustainability_report/table.xlsx')}/place").json()["kind"] == "other"

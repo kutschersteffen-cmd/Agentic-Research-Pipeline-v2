@@ -4480,6 +4480,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-hub/library/documents/{doc_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Document File
+         * @description The original file itself.
+         */
+        get: operations["library_document_file_api_data_hub_library_documents__doc_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-hub/library/documents/{doc_id}/find": {
         parameters: {
             query?: never;
@@ -42645,11 +42665,18 @@ export interface components {
             page?: number | null;
             /** Period End */
             period_end?: string | null;
+            /** Quote */
+            quote?: string | null;
             /**
              * Reason
              * @description Why there is no answer.
              */
             reason?: ("No passage in the reports matches this field." | "The passages found do not give an answer." | "Every passage found holds an excluded keyword." | "The passages without an excluded keyword do not give an answer." | "The reports are held back, because they may belong to another company." | "Reading failed." | "Not asked for this company." | "The fields it is made from were not found." | "No answer found.") | null;
+            /**
+             * Src
+             * @description The address of that document; none when ARP holds no original.
+             */
+            src?: string | null;
             /**
              * State
              * @enum {string}
@@ -59939,6 +59966,35 @@ export interface operations {
             };
         };
     };
+    library_document_file_api_data_hub_library_documents__doc_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     find_in_library_document_api_data_hub_library_documents__doc_id__find_get: {
         parameters: {
             query: {
@@ -69998,7 +70054,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote" | "library";
                 ref: string;
             };
             cookie?: never;
@@ -70033,7 +70089,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote" | "library";
                 ref: string;
             };
             cookie?: never;
@@ -70066,7 +70122,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote" | "library";
                 ref: string;
             };
             cookie?: never;
@@ -70103,7 +70159,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote" | "library";
                 ref: string;
             };
             cookie?: never;

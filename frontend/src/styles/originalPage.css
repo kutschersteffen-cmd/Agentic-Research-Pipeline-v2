@@ -20,6 +20,7 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 .evp .toolbar { display: flex; align-items: center; justify-content: space-between; margin: 0; }
 .evp-steps { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .evp-steps button { width: 28px; height: 28px; min-height: 0; margin: 0; padding: 0; }
+.scr-page .data-table .evp button.secondary { color: var(--arp-ink); } /* not the blue of a row action */
 .evp-row { display: grid; justify-items: start; gap: var(--s-2); margin-top: 4px; }
 .evp-row > .evp { width: 100%; }
 .evp .pdf-view-page { max-height: 46vh; }

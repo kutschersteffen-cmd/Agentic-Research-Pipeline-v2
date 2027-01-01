@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { readThemeGraph } from "../lib/useThemeGraph";
+import { EvidencePane } from "../components/EvidencePane";
 import { Field } from "../components/DriverField";
 import { RdLabHead } from "../components/RdLabHead";
 import { exposureShareText } from "../features/data_hub/companies/ledgerFormat";
@@ -25,15 +26,29 @@ import { GAP } from "../lib/gap";
 type Link = S["DriverLink"];
 type Evidence = Record<string, unknown>;
 
+const hostOf = (url: string) => { try { return new URL(url).hostname; } catch { return url; } };
+
 /** A quoted source: the words, then where they stand and a link to the page. */
-function Quote({ source, short = false }: { source: Evidence; short?: boolean }) {
+function Quote({ source }: { source: Evidence }) {
   const url = String(source.url ?? "");
-  const host = (() => { try { return new URL(url).hostname; } catch { return url; } })();
   return (
     <blockquote className="drv-quote">
       {String(source.quote ?? "")}
-      <cite>{String(source.location ?? "")}{GAP}<a href={url} target="_blank" rel="noreferrer">{short ? host : url}</a></cite>
+      <cite>{String(source.location ?? "")}{GAP}<a href={url} target="_blank" rel="noreferrer">{url}</a></cite>
     </blockquote>
+  );
+}
+
+/** Why a link is proposed, and the original page it rests on. The page loads once it is asked for. */
+function Why({ link: { rationale, evidence } }: { link: Link }) {
+  const [open, setOpen] = useState(false);
+  const url = String(evidence.url ?? "");
+  const place = [evidence.location, hostOf(url)].filter(Boolean).join(", ");
+  return (
+    <details className="drv-why" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Reason and source</summary>{rationale}
+      {open && <EvidencePane sources={[{ title: place, src: url, quote: String(evidence.quote ?? ""), place }]} />}
+    </details>
   );
 }
 
@@ -111,7 +126,7 @@ function LinksSection({ driverId, links, me }: { driverId: string; links: Link[]
                 <tr key={l.link_id}>
                   <td data-name>
                     {targetCell(l)}
-                    <details className="drv-why"><summary>Reason and source</summary>{l.rationale}<Quote source={l.evidence} short /></details>
+                    <Why link={l} />
                   </td>
                   <td data-label="Direction">{cap(l.direction)}</td>
                   <td data-label="Through">{cap(l.mechanism)}</td>
