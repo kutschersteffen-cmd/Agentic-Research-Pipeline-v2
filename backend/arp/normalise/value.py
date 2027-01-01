@@ -272,7 +272,7 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     plain_amount = is_money and not _PER_UNIT_FIELD.search(field.name)
     if scale != 1.0 and _EXCEPTION.search(unit_text or "") and not plain_amount:
         raise _CheckFailed(f"{unit_text!r} names an exception; unclear whether the scale applies to {field.name}")
-    base = _in_currency(base, currency if is_money else None)
+    base = _in_currency(base, currency if is_money or base in _OPEN_SIGNS else None)
     src = lookup_unit(base) if base else None
     if src and src.ambiguous:
         raise _CheckFailed(f"ambiguous unit {base!r}")

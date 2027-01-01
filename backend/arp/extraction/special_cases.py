@@ -16,6 +16,7 @@ from arp.normalise.value import NUMERIC
 from arp.schemas.datapoints import FieldDefinition, SpecialCase
 from arp.schemas.review import ReasonCode
 
+MAX_LABEL_WORDS = 30  # a longer line is a paragraph, which names many things beside the number's own
 MAX_CELL_WORDS = 8  # a longer text with two numbers is a sentence, not a cell
 _YEAR = r"(?:19|20)\d\d"
 _ASIDE = re.compile(r"\([^)]*\b\d{1,2}\)")  # "(Stage 1)", "(2)"
@@ -93,7 +94,7 @@ def _other_metric(row: Row, fields: list[FieldDefinition]) -> Iterator[tuple[boo
     if row.label:
         return  # the text beside the number names this field
     for place, text in (("heading above", row.heading), ("text beside", row.beside), ("row of", row.line)):
-        if text and (another := names_another(row.fact.field, text, fields)):
+        if text and len(text.split()) <= MAX_LABEL_WORDS and (another := names_another(row.fact.field, text, fields)):
             yield True, f"The {place} the number, {text!r}, is about {another}, not {row.fact.field.name}."
             return
 

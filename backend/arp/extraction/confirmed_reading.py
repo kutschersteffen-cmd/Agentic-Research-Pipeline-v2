@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 _DENIES = re.compile(r"\b(?:no|not(?! only)|none|never|neither|nor|without|cannot|exclud\w+|kein\w*|nicht|ohne)\b", re.IGNORECASE)
 AGAIN_CHARS = 400_000  # of evidence in one repeated call for many fields, about 100,000 tokens
+Value = float | str | bool | None
 Read = Callable[[FieldDefinition, list[DocumentChunk]], Awaitable[tuple[ExtractionDraft, LLMUsage]]]
 ReadGroup = Callable[[list[tuple[FieldDefinition, list[DocumentChunk]]]], Awaitable[tuple[dict[str, ExtractionDraft], LLMUsage]]]
 
@@ -33,7 +34,11 @@ class Confirmed:
     draft: ExtractionDraft
     evidence: list[DocumentChunk]  # all the model was shown
     usages: list[LLMUsage]
-    doubts: list[str]  # why code could not confirm the answer; empty when it did
+    doubts_of: list[tuple[Value, list[str]]]  # why code could not confirm a value of the answer; only the values with a doubt
+
+    @property
+    def doubts(self) -> list[str]:
+        return list(dict.fromkeys(d for _, doubts in self.doubts_of for d in doubts))
 
 
 @dataclass(frozen=True)
@@ -68,7 +73,16 @@ async def read_group(questions: list[Question], documents_by_id: dict[str, Sourc
                 continue
             answered |= {q.field.field_id: (q.field, drafts[q.field.field_id], [*q.first, *q.rest], [usage, again])
                          for q in asked if q.field.field_id in drafts}
-    return dict(zip(answered, await asyncio.gather(*(_confirmed(*a, documents_by_id, fuzzy_threshold) for a in answered.values())), strict=True))
+    sent = {c.chunk_id: c for q in questions for c in q.first}
+    shown = {k: (field, draft, _with_cited(evidence, draft, sent), usages) for k, (field, draft, evidence, usages) in answered.items()}
+    return dict(zip(shown, await asyncio.gather(*(_confirmed(*a, documents_by_id, fuzzy_threshold) for a in shown.values())), strict=True))
+
+
+def _with_cited(evidence: list[DocumentChunk], draft: ExtractionDraft, sent: dict[str, DocumentChunk]) -> list[DocumentChunk]:
+    """The evidence of a field and what its answer cites from that of another: the call showed the model all of it."""
+    have = {c.chunk_id for c in evidence}
+    cited = dict.fromkeys(c.passage_id for pv in draft.values for c in pv.citations if c.passage_id in sent and c.passage_id not in have)
+    return [*evidence, *(sent[i] for i in cited)]
 
 
 def _calls_of(questions: list[Question]) -> list[list[Question]]:
@@ -86,9 +100,12 @@ def _calls_of(questions: list[Question]) -> list[list[Question]]:
 
 async def _confirmed(field: FieldDefinition, draft: ExtractionDraft, evidence: list[DocumentChunk], usages: list[LLMUsage],
                      documents_by_id: dict[str, SourceDocument], fuzzy_threshold: float) -> Confirmed:
-    doubts = await asyncio.to_thread(
-        lambda: [*doubts_about(field, draft, evidence, documents_by_id, fuzzy_threshold), *_unfounded_no(field, draft)])
-    return Confirmed(draft, evidence, usages, list(dict.fromkeys(doubts)))
+    def doubts(alone: ExtractionDraft) -> list[str]:
+        return list(dict.fromkeys([*doubts_about(field, alone, evidence, documents_by_id, fuzzy_threshold), *_unfounded_no(field, alone)]))
+
+    each = [draft.model_copy(update={"values": [pv]}) for pv in draft.values]  # a doubt about 2023 says nothing about 2025
+    found = await asyncio.to_thread(lambda: [(one.values[0].value, doubts(one)) for one in each])
+    return Confirmed(draft, evidence, usages, [(value, texts) for value, texts in found if texts])
 
 
 def doubts_about(field: FieldDefinition, draft: ExtractionDraft, evidence: list[DocumentChunk], documents_by_id: dict[str, SourceDocument],

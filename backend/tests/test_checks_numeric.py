@@ -1,9 +1,9 @@
 import pytest
 
-from arp.checks.numeric import candidates, check_caption_scale, check_number_in_span, check_row_label, parse_number
+from arp.checks.numeric import candidates, check_caption_scale, check_number_in_span, check_row_label, names_another, parse_number
 from arp.checks.runner import CheckContext
 from arp.grounding import ground_citations
-from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
+from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument, TableRef
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldDataType, FieldDefinition
 
 
@@ -229,3 +229,61 @@ def test_the_opposite_word_or_a_common_one_is_no_label_of_the_field(name, line, 
     ("Installed capacity", "Wind  1,234 MW  1,100 MW", ["MW"]), ("Revenue", "Konzernumsatz  1,234  1,100", ["umsatz"]), ("Total amount", "Amount  1,234  1,100", ())])
 def test_the_word_itself_still_labels_the_row(name, line, keywords):
     assert _labelled(name, line, keywords) == "pass"
+
+
+_PAY_TABLE = "| Year | Salary | Total compensation |\n| --- | --- | --- |\n| 2024 | 1,234 | 5,678 |\n| 2025 | 2,345 | 6,789 |\n| Board | 3,456 | 7,890 |\n|  | 4,567 | 8,901 |\n"
+
+
+@pytest.mark.parametrize(("quote", "value", "outcome"), [
+    ("| 6,789 |", 6789.0, "pass"), ("| 2,345 |", 2345.0, "fail"), ("| 7,890 |", 7890.0, "fail"), ("| 8,901 |", 8901.0, "pass")])
+def test_the_heading_names_the_value_of_a_year_but_not_one_of_the_next_column_or_of_a_part(quote, value, outcome):
+    spec = _spec(name="Total compensation")
+    assert _run(check_row_label, spec, f"Pay of the board\n\n{_PAY_TABLE}", quote, value=value, raw=quote).outcome == outcome
+
+
+def test_a_heading_with_only_one_word_of_the_field_does_not_name_it():
+    spec = _spec(name="Approved compensation")
+    assert _run(check_row_label, spec, _PAY_TABLE, "| 6,789 |", value=6789.0, raw="6,789").outcome == "fail"
+
+
+def test_a_year_needs_no_label_in_its_row():
+    assert _run(check_row_label, _spec(unit="year"), "Plan  2030  2050\n", "2030", value=2030.0, raw="2030").outcome == "not_applicable"
+
+
+@pytest.mark.parametrize(("quote", "value", "outcome"), [
+    ("a three-year performance period", 3.0, "pass"), ("a three-year performance period", 4.0, "fail"),
+    ("one of our directors", 1.0, "fail")])
+def test_a_number_written_as_a_word_stands_in_the_quote(quote, value, outcome):
+    assert _run(check_number_in_span, _spec(), quote, quote, value=value, raw=quote).outcome == outcome
+
+
+@pytest.mark.parametrize(("caption", "outcome"), [("Bonds with a total volume of 2.75 bn", "not_applicable"), ("Bonds, bn", "fail")])
+def test_the_scale_word_of_a_number_in_the_caption_is_no_scale_of_the_table(caption, outcome):
+    text = "Bond A  500  750\n"
+    doc = SourceDocument(doc_id="d1", company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="t", full_text=text)
+    cit = Citation(doc_id="d1", doc_type=doc.doc_type, quote="500", grounded=True, span_text="500", char_start=8, char_end=11,
+                   table_ref=TableRef(table_id="t1", caption=caption))
+    field = ExtractedField(field_id="f1", field_name="f1", value=500.0, raw_value_text="500", confidence=0.9, value_state="found", citations=[cit])
+    ctx = CheckContext(company=CompanyRef(company_id="c1", name="A"), issuer_key="k", schema=DataPointSchema(name="s", fields=[_spec()]),
+                       documents_by_id={"d1": doc}, record_fields=[field])
+    assert check_caption_scale(_spec(), field, ctx)[0].outcome == outcome
+
+
+def test_a_year_is_only_mistaken_for_another_year():
+    cut = _spec(name="Planned reduction", unit="%", seed_keywords=["reduction"])
+    target, base = (_spec(name=n, unit="year").model_copy(update={"field_id": n}) for n in ("Target year", "Base year"))
+    target.seed_keywords, base.seed_keywords = ["target year"], ["base year"]
+    assert names_another(target, "a reduction of 90 % by 2050", [cut]) is None
+    assert names_another(target, "base year 2019", [base]) == "Base year"
+
+
+def test_a_cell_that_says_what_its_number_is_needs_no_label_beside_it():
+    text = "Chief executive | five times (5x) base salary |\n"
+    doc = SourceDocument(doc_id="d1", company_id="c1", doc_type=DocType.PROXY_DEF14A, title="t", full_text=text)
+    cit = Citation(doc_id="d1", doc_type=doc.doc_type, quote="five times (5x) base salary", grounded=True, span_text="five times (5x) base salary",
+                   char_start=18, char_end=45, table_ref=TableRef(table_id="t1", row_label="Chief executive", col_label="Requirement"))
+    field = ExtractedField(field_id="f1", field_name="f1", value=5.0, raw_value_text="5x", confidence=0.9, value_state="found", citations=[cit])
+    for name, outcome in (("Shares required, multiple of salary", "pass"), ("Bonus", "fail")):
+        ctx = CheckContext(company=CompanyRef(company_id="c1", name="A"), issuer_key="k", schema=DataPointSchema(name="s", fields=[_spec(name=name)]),
+                           documents_by_id={"d1": doc}, record_fields=[field])
+        assert check_row_label(_spec(name=name), field, ctx)[0].outcome == outcome

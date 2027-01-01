@@ -44,6 +44,8 @@ Done when you can name, for each wrong value, the number taken instead and why t
 - **Name the distinctions in the order of the answer format.** (M)
 - **Units as printed,** such as "€m" or "% of salary", go into the accepted units; code converts. (M)
 - **0 counts only where 0 is printed.** (C)
+- **Ask for a printed value, never for a sum or a remainder.** Ask for each printed part; code adds them up. Say in the
+  text how to read a sign ("a reduction is a positive number") and a dash ("-": 0 or not stated). (C)
 - **Search words as reports write them,** also in German and French (`field_words.json`), with at least one that
   no sibling field has. (M)
 
@@ -62,7 +64,9 @@ Done when a second reader, given the field and one report page, cannot make two 
 1. Run `python scripts/template_fill.py` from `backend/`, then `--check`. Without it the model keeps the old text.
    It raises the version of a changed field. Schemas already stored keep the old text until installed again.
 2. Tune on 3 to 5 reports and measure on others. Rules made for single reports missed almost half the facts elsewhere. (M)
-3. Keep the smallest version that measures the same. A paid run needs the owner's yes.
+3. Before you loosen a check, replay it on stored answers, which costs nothing, and compare every value it newly releases
+   with the report. One wrong value released means the check stays. (M)
+4. Keep the smallest version that measures the same. A paid run needs the owner's yes.
 
 Done when the result on unseen reports is written down next to the old one.
 
