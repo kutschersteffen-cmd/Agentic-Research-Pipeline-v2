@@ -736,8 +736,9 @@ async def project_calculations(params: dict) -> None:
 
 async def project_calibration(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
-    llm = build_verifier_llm_client(settings) if params.get("wording") else None
-    await analysis.run_job(params["project_id"], params["calibration_id"], settings, run_store_for(settings), llm)
+    schema_check = bool(params.get("schema_check"))
+    llm = build_verifier_llm_client(settings) if params.get("wording") or schema_check else None
+    await analysis.run_job(params["project_id"], params["calibration_id"], settings, run_store_for(settings), llm, schema_check=schema_check)
 
 
 def project_calibration_gave_up(params: dict, error: str) -> None:
