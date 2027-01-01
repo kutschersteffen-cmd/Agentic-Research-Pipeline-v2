@@ -122,10 +122,16 @@ _BOND_PART = ("Only the part paid for with the bonds. Where a table shows both t
               "shows only loans and bonds together, leave it empty.")
 _SAYS_WHEN = "timing: measured when the effect has already occurred or is in the books of the reporting year; expected when it lies ahead or could occur."
 SAYS: dict[str, str] = {
-    "fp_exec_long_term_granted": ("In a US summary compensation table this is the figure under 'Stock awards' or, when only options were granted, under 'Option awards': give "
+    "fp_exec_long_term_granted": ("One printed figure, never a sum you work out. In a US summary compensation table this is the figure under 'Stock awards' or, when only options were granted, under 'Option awards': give "
                                   "it here as well, although it also counts as share or option awards. When both columns are filled, leave it empty unless a sum is printed."),
     "fp_exec_long_term_realised": "The value the report estimates for the ended awards in its table of vesting details counts too.",
     "fp_safeguard_limit_years": "The time within which an executive must be dismissed or resign after a change of control is not a limit.",
+    "fp_component_recipients": "Another group counts only when it takes part in this component; that other employees got the same salary increase does not count.",
+    "fp_component_deferred_pct": "The share that applies to the chief executive. If one is printed only for other executives, leave it empty.",
+    "fp_metric_quantified": "A rank against other companies, such as the median or the 75th percentile, is a number.",
+    "fp_metric_achievement_pct": "Not the part of the whole award that vested.",
+    "fp_safeguard_kind": "A condition that lowers one bonus, for example after a serious accident, belongs to that bonus and is not a malus.",
+    "fp_exec_ownership_multiple": "The holding the report measures against its guideline. 250 % of salary is 2.5.",
     "fp_exec_target_long_term": "An amount of money, for example the column 'Target ($)' of the table of awards for the year.",
     **_each("cr_amount cr_amount_low cr_amount_high nt_amount", _SAYS_WHEN),
     **_each("es_s1_t es_s2_t", "The figure of the group is the total the report itself calls its own, with whatever its stated boundary includes. A row that shows "
@@ -175,7 +181,8 @@ SAYS: dict[str, str] = {
     **_each("ct_base_value ct_current_value", "The same scopes and boundary as the target, in the unit the report prints the level in; the target itself may be a percentage."),
     "ct_achieved_pct": "The base year and the scopes must be those of this target.",
     "fp_component_cap_pct_of_target": "Only when it is stated against the target award. A maximum in percent of base salary is left empty, never recalculated. A multiple, such as two times target, is 200 with the unit %.",
-    "fp_metric_weight_pct": "If the weight is printed only for a group of measures, leave it empty for the single measure.",
+    "fp_metric_weight_pct": "If the weight is printed only for a group of measures, leave it empty for the single measure. "
+                            "When the weights are stated in percent of salary, as with an award of 200 % of salary, give the unit as '% of salary'.",
     "gbf_use_amount": _BOND_PART,
     **_each("gb_use_renewable_energy gb_use_power_grids gb_use_green_buildings gb_use_clean_transport gb_use_other", _BOND_PART),
     **_each("gbf_allocated gbf_net_proceeds", "The position at the reporting date. Bonds issued or money allocated after that date do not count."),
@@ -241,6 +248,8 @@ CHECKS: dict[str, dict] = {
     # lone "m" stays unclear (metres), so the million is named with its currency.
     **_each("fp_metric_threshold_value fp_metric_target_value fp_metric_maximum_value fp_metric_result_value fp_metric_result_before_adjustment",
             {"unit_texts": {"%": "%", **{f"{c}{gap}m": f"{c} million" for c in ("€", "£", "EUR", "GBP", "CHF", "SEK", "NOK", "DKK") for gap in ("", " ")}}}),
+    **_each("fp_component_target_pct_of_base fp_component_max_pct_of_base",
+            {"unit_texts": {f"% of {word}salary": "%" for word in ("", "base ", "basic ", "annual ", "annual base ", "fixed annual ")}}),
     "sc_temperature": {"max_value": 10.0},
     **_each("fc_scope1_t fc_scope2_t fc_scope3_t", {"unit_texts": {"Mt": "MtCO2e", "t": "tCO2e"}}),
 }

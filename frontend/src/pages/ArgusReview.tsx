@@ -24,7 +24,7 @@ import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
 import { approveValue, useItemDecision } from "../lib/useItemDecision";
 import { ITEM_KIND_LABEL, type Me } from "../lib/reviewKeys";
-import { WAITING, approvedLine, decidedLine, decidedText, groupOf, grouped, reasonChip, reviewRow, valueHead, waitsForSecond, type DecidedAs, type ReviewRow } from "../lib/reviewRows";
+import { CRITICAL_REVIEW, WAITING, approvedLine, decidedLine, decidedText, groupOf, grouped, reasonChip, reviewRow, valueHead, waitsForSecond, type DecidedAs, type ReviewRow } from "../lib/reviewRows";
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
@@ -163,7 +163,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const chips = useMemo(() => {
     const n = new Map<string, number>();
     labelled.forEach((l) => n.set(l.chip, (n.get(l.chip) ?? 0) + 1));
-    return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return [...n].sort((a, b) => Number(b[0] === CRITICAL_REVIEW) - Number(a[0] === CRITICAL_REVIEW) || b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [labelled]);
   const active = chip === "all" || chip === "needs" || chips.some(([name]) => name === chip) ? chip : "needs"; // the chip of a reason with no row left gives way
   const listed: ReviewRow[] = useMemo(
@@ -357,7 +357,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       actions: argusValue ? (
         <>
         {covered && last && <div className="rv-line rv-line-panel">{lastLine(last, undoing, () => void latest.current.undo())}</div>}
-        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} unit={storedUnit(item)} ready={canDecide} busy={busy} error={error} loadFailed={context.isError}
+        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} unit={storedUnit(item)} finding={chosen.finding} ready={canDecide} busy={busy} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
         </>
       ) : (
@@ -449,7 +449,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                             {canTick(r)
                               ? <input type="checkbox" aria-label={`Select ${group.title}, ${r.field} ${r.period === "—" ? "" : r.period}`.trim()} checked={ticked.has(r.key)} disabled={approving} onClick={(e) => e.stopPropagation()} onChange={(e) => tick(r.key, e.target.checked)} />
                               : <span className="rv-tick" aria-hidden="true" />}
-                            <span className="rv-field-name"><span className="rv-company" title={r.field}>{r.field}</span>{(r.reason === WAITING || done.has(r.key)) && <small>{r.reason}</small>}</span>
+                            <span className="rv-field-name"><span className="rv-company" title={r.field}>{r.field}</span>{(r.reason === WAITING || done.has(r.key)) ? <small>{r.reason}</small> : r.finding && <small className="rv-finding-line" title={r.finding}><b>{CRITICAL_REVIEW}:</b> {r.finding}</small>}</span>
                           </span>
                         </td>
                         <td data-label="Reads" className={isShort(r.value) ? "rv-num rv-short" : "rv-num"}>{r.value}</td>

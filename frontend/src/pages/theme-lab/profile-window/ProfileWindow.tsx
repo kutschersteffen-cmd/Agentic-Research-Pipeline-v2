@@ -14,8 +14,8 @@ import "./profile.css";
 /** The rows of the form that each setting stands in, for the mark "Changed for this theme". */
 const ROW_OF: Record<string, string> = {
   mode: "fs-mode", cost_limit_usd: "fs-cost", parser: "fs-parser", ocr: "fs-ocr", vision_model: "fs-vision", tagged_first: "fs-tagged", model: "fs-model", search: "fs-search",
-  reading: "fs-reading", pages_per_field: "fs-pages", passages_per_field: "fs-passages", read_together: "fs-together", fields_per_call: "fs-percall", ask_again: "fs-again", batch_size: "fs-group",
-  second_model: "fs-second", verifier_model: "fs-verifier", adjudicator_model: "fs-adjudicator", quote_match: "fs-quote", send_below_score: "fs-score", reranker: "fs-reranker",
+  reading: "fs-reading", pages_per_field: "fs-pages", passages_per_field: "fs-passages", fields_per_call: "fs-percall", batch_size: "fs-group",
+  second_model: "fs-second", critical_review: "fs-critical", verifier_model: "fs-verifier", adjudicator_model: "fs-adjudicator", quote_match: "fs-quote", send_below_score: "fs-score", reranker: "fs-reranker",
   rerank_candidates: "fs-candidates",
 };
 

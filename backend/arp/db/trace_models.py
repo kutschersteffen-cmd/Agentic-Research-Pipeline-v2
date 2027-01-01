@@ -75,23 +75,29 @@ class StageEvent(Base):
 
 
 class ModelCall(Base):
+    """A call of an Argus run (run, attempt, company, stage and role are set) or any other call, an own call (all five are null)."""
+
     __tablename__ = "model_calls"
     __table_args__ = (
         Index("ix_model_calls_field", "run_id", "company_key", "field_id"),
         Index("ix_model_calls_created", "created_at"),
         CheckConstraint(_in("role", ROLES), name="ck_model_calls_role"),
         CheckConstraint(_in("stage", STAGES), name="ck_model_calls_stage"),
+        CheckConstraint("num_nulls(run_id, attempt_no, company_key, stage, role) IN (0, 5)", name="ck_model_calls_run"),
     )
 
     call_id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
-    run_id: Mapped[str] = mapped_column(ForeignKey("runs.run_id"))
-    attempt_no: Mapped[int] = mapped_column(Integer)
-    company_key: Mapped[str] = mapped_column(Text)
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("runs.run_id"))
+    attempt_no: Mapped[int | None] = mapped_column(Integer)
+    company_key: Mapped[str | None] = mapped_column(Text)
     company_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("companies.id"))
     field_id: Mapped[str | None] = mapped_column(Text)  # null for a group call
     field_ids: Mapped[list] = mapped_column(JSONB)  # every field the call covers
-    stage: Mapped[str] = mapped_column(Text)
-    role: Mapped[str] = mapped_column(Text)
+    stage: Mapped[str | None] = mapped_column(Text)
+    role: Mapped[str | None] = mapped_column(Text)
+    step: Mapped[str | None] = mapped_column(Text)  # module and name of the answer type; null on rows from before 0058
+    job_id: Mapped[int | None] = mapped_column(BigInteger)  # no foreign key: the log outlives the job's row
+    asked_by: Mapped[str | None] = mapped_column(Text)  # user_id; only this person reads the text of an own call
     provider: Mapped[str] = mapped_column(Text, server_default="")
     model: Mapped[str] = mapped_column(Text, server_default="")  # the model that answered
     model_revision: Mapped[str | None] = mapped_column(Text)

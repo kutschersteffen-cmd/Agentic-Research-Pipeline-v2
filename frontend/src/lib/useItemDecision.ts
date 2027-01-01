@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import { apiMessage } from "./apiError";
 import { announce } from "./announce";
 import { itemTitle } from "./itemTitle";
-import type { DecidedAs } from "./reviewRows";
+import { numberInQuote, type DecidedAs } from "./reviewRows";
 import type { ItemContext, ItemDecisionBody, ReviewItem } from "../types";
 import { readFirst } from "./storing";
 
@@ -42,7 +42,8 @@ export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | unde
     if (!item || !ctx || busy) return;
     setBusy(true);
     setError(null);
-    const evidence = ctx.evidence?.[0];
+    // A new number is cited from the passage that holds it, which can be one the critical review quotes; else from the value's own.
+    const evidence = ctx.evidence?.find((e) => numberInQuote(e.quote, extra.corrected_value?.value)) ?? ctx.evidence?.[0];
     const body: ItemDecisionBody = {
       decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: note.current.trim() || null, context_etag: ctx.etag, ...extra,
     };

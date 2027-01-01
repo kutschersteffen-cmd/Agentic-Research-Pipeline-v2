@@ -82,6 +82,7 @@ class CheckResult(BaseModel):
     threshold_ref: str | None = None
     reason: Reason | None = Field(default=None, description="Formula rules only: why the rule could not be checked.")
     answers: list[RuleQuestionAnswer] = Field(default=[], description="Formula rules only: the report's answers the rule was checked with.")
+    citations: list[Citation] = Field(default=[], description="Critical review only: where the report shows that the value is wrong.")
 
     @model_serializer(mode="wrap")
     def _omit_unset(self, handler):
@@ -90,6 +91,8 @@ class CheckResult(BaseModel):
             out.pop("reason", None)
         if not self.answers:
             out.pop("answers", None)
+        if not self.citations:
+            out.pop("citations", None)
         return out
 
 
@@ -273,7 +276,7 @@ class FieldDefinition(BaseModel):
     )
     group: str | None = Field(
         default=None, min_length=1, max_length=60,
-        description="Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+        description="Fields with the same group belong together.",
     )
     whose: Literal["company", "part", "either"] | None = Field(
         default=None, description="Whose value it is; unset on a field of an object type, where the object says it.")

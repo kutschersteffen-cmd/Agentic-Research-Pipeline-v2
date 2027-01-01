@@ -163,7 +163,7 @@ def test_all_ideas_fit_into_one_variant():
 # --- tools ---
 
 USED = AppSettings(parser="text", search="words", reranker="off", rerank_candidates=20, model="a", verifier_model="b", adjudicator_model="b",
-                   reading="pages", pages_per_field=6, read_together="groups", fields_per_call=30, ask_again=True, second_model=None, quote_match=0.92,
+                   reading="pages", pages_per_field=6, fields_per_call=30, second_model=None, critical_review=False, quote_match=0.92,
                    tagged_first=True, vision_model="b")
 
 

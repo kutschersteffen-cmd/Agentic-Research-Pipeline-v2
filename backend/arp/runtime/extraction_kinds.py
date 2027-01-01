@@ -122,6 +122,7 @@ READERS: dict[str, tuple[str | None, str]] = {
     "extraction/object_reading.py": (None, _ANY),
     "extraction/vision_check.py": (None, _ANY),
     "extraction/rule_questions.py": (None, _ANY),
+    "extraction/critical_review.py": (None, _ANY),
     "extraction/formula_draft.py": (None, _DRAFT),
     "extraction/schema_builder.py": (None, _DRAFT),
     "extraction/schema_from_document.py": (None, _DRAFT),

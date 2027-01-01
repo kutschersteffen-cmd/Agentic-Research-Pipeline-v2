@@ -250,6 +250,8 @@ def test_an_answer_is_not_stated_failed_doubtful_or_clear():  # AC-20, AC-21, AC
     assert status(stored(review_reasons=["verifier_disagrees", "auto_corrected", "adjudicator_unresolved"], conflicting=True), 0.6) == ("doubtful", [
         "The second model does not agree.", "ARP corrected the unit or the period.", "ARP marks this value for a check.", "The sources contradict each other."])
     assert status(stored(checks=[values.StoredCheck(check_id="rule.share_le_100", layer=2, severity="warn")], confidence=0.4), 0.6) == ("doubtful", ["A rule is broken: share_le_100.", "ARP is not sure."])
+    reviewed = values.StoredCheck(check_id="critical_review", layer=5, severity="warn", detail="Another segment.")
+    assert status(stored(checks=[reviewed]), 0.6) == ("doubtful", ["Another segment."])  # spec critical-review
 
 
 # --- where the run does not show -------------------------------------------------------------------------------------------

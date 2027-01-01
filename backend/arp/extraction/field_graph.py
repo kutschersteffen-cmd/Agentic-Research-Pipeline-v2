@@ -14,12 +14,11 @@ from arp.config import Settings, get_settings
 from arp.extraction.adjudicator import AdjudicatorOutput, adjudicate, disagreement
 from arp.extraction.aggregator import build_extracted_fields, no_evidence_field
 from arp.extraction.checked_evidence import PASSAGES, CheckedEvidence, checked_evidence
-from arp.extraction.confirmed_reading import Confirmed, Question, read_until_confirmed
+from arp.extraction.confirmed_reading import Confirmed, Question, read_one
 from arp.extraction.evidence_gate import GateResult, current_gate
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field
 from arp.extraction.graph_shape import build_extract_verify_graph
 from arp.extraction.page_evidence import PageChunk, passages_wanted, ranked_pages, with_images
-from arp.extraction.second_opinion import with_second_model
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
 from arp.extraction.vision_check import chart_candidate_pages, check_on_page, read_chart_pages
 from arp.ingestion.outline import pages_of
@@ -78,7 +77,7 @@ class FieldState(TypedDict):
     confidence_review_threshold: float
     evidence: list[DocumentChunk]
     evidence_unranked: bool
-    evidence_rest: list[DocumentChunk]  # checked evidence only: what a second reading gets on top
+    evidence_rest: list[DocumentChunk]  # checked evidence only: what the model gets on top when a shared call found nothing
     doubts: list[str]  # checked evidence only: why code could not confirm the answer
     draft: ExtractionDraft | None
     verifier: VerifierOutput | None
@@ -370,28 +369,15 @@ async def _extract(state: FieldState) -> dict:
 
 
 async def _read_checked(state: FieldState) -> Confirmed:
-    question = Question(state["field"], state["evidence"], state["evidence_rest"])
-    read = await read_until_confirmed(
-        question.field, question.first, question.rest, state["documents_by_id"], state["fuzzy_threshold"],
-        lambda field, evidence: extract_field(state["company_name"], field, evidence, state["llm"], state["planned_periods"]),
-        ask_again=state["settings"].checked_ask_again)
-    if not state["settings"].second_model_reads_open:
-        return read
-
-    async def ask(asked):
-        [(field, evidence)] = asked
-        draft, usage = await extract_field(state["company_name"], field, evidence, state["verifier_llm"], state["planned_periods"])
-        return {field.field_id: draft}, usage
-
-    field_id = question.field.field_id
-    return (await with_second_model([question], {field_id: read}, state["documents_by_id"], state["fuzzy_threshold"], ask))[field_id]
+    return await read_one(
+        Question(state["field"], state["evidence"], state["evidence_rest"]), state["documents_by_id"], state["fuzzy_threshold"],
+        lambda field, evidence: extract_field(state["company_name"], field, evidence, state["llm"], state["planned_periods"]))
 
 
 def _confirmed_update(state: FieldState, read: Confirmed) -> dict:
     run_trace.note_evidence(read.evidence, (state.get("explain") or {}).get("near_miss_chunks", []))
-    reader = read.second if read.from_second else next(u for u in reversed(read.usages) if u is not read.second)
     return {"draft": read.draft, "evidence": read.evidence, "doubts": read.doubts, "usages": state["usages"] + read.usages,
-            "extractor_usage": reader.model_copy(update={"call_ids": joined_call_ids(*read.usages)}), "verifier_usage": read.second}
+            "extractor_usage": read.usages[-1].model_copy(update={"call_ids": joined_call_ids(*read.usages)})}
 
 
 async def _verify(state: FieldState) -> dict:

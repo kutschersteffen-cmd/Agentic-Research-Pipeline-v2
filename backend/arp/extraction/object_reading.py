@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 MAX_UNPAGED_PASSAGES = 24  # of all documents without pages together
 MAX_BLOCKS = 30  # of one call
-MAX_ANSWER_TOKENS = 32_768  # a long list of facts, each with its quote
+MAX_ANSWER_TOKENS = 60_000  # a long list of facts, each with its quote; an answer cut off at the limit is paid for and asked again
 READING_SECONDS = 240  # a list too long for one answer: reading each half of the pages is faster than waiting longer
 
 
@@ -144,7 +144,8 @@ def _search(object_type: ObjectType, documents: list[SourceDocument], settings: 
 
 def feature(field: FieldDefinition) -> str:
     kind = field.data_type.value + (f" in {field.unit}" if field.unit else "")
-    asked = "; ".join(f"{key}: {', '.join(answers)}" for key, answers in field.distinguish.items())
+    # in the order of `Answers`: a model that writes the keys in the order of the schema cannot go back to one it has passed
+    asked = "; ".join(f"{key}: {', '.join(field.distinguish[key])}" for key in Answers.model_fields if key in field.distinguish)
     return "\n".join(line for line in (
         f"- {field.field_id}: {field.name} ({kind})", f"  {field.description}", f"  {field.model_instructions}",
         f"  Allowed values: {', '.join(field.allowed_values)}" if field.allowed_values else "",

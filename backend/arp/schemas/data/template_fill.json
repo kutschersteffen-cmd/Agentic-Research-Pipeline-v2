@@ -5308,9 +5308,10 @@
    "prior_change_max": null
   },
   "does_not_count": "The share of executives' total pay that is variable. A term of another pay component.",
-  "extraction_instructions": "The share of the award for the year that is held back: paid in a later year, or turned into shares that vest later.",
+  "extraction_instructions": "The share of the award for the year that is held back: paid in a later year, or turned into shares that vest later. The share that applies to the chief executive. If one is printed only for other executives, leave it empty.",
   "group": "Pay component",
   "measured_against": "the award for the year",
+  "raised": 2,
   "value_kind": "either"
  },
  "fp_component_esg_weight_pct": {
@@ -5342,12 +5343,21 @@
  },
  "fp_component_max_pct_of_base": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "% of annual base salary": "%",
+    "% of annual salary": "%",
+    "% of base salary": "%",
+    "% of basic salary": "%",
+    "% of fixed annual salary": "%",
+    "% of salary": "%"
+   }
   },
   "does_not_count": "A cap in percent of the target award, or a guideline for holding shares. A term of another pay component.",
   "extraction_instructions": "The highest possible award or payout in percent of base salary. Give the unit as '%'. A multiple, such as 2.5 times salary, is 250 with the unit %.",
   "group": "Pay component",
   "measured_against": "base salary",
+  "raised": 2,
   "value_kind": "either"
  },
  "fp_component_payout_pct_of_target": {
@@ -5418,8 +5428,9 @@
   "value_kind": "either"
  },
  "fp_component_recipients": {
-  "extraction_instructions": "The widest group the component is for. managing_board: only the top executives. senior_management: also managers below them. wider_workforce: also other employees.",
-  "group": "Pay component"
+  "extraction_instructions": "The widest group the component is for. managing_board: only the top executives. senior_management: also managers below them. wider_workforce: also other employees. Another group counts only when it takes part in this component; that other employees got the same salary increase does not count.",
+  "group": "Pay component",
+  "raised": 2
  },
  "fp_component_state": {
   "extraction_instructions": "earlier: terms of a year before the one reported. reporting_year: terms that applied in the year reported. planned: terms announced or proposed for a later year.",
@@ -5427,13 +5438,21 @@
  },
  "fp_component_target_pct_of_base": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "% of annual base salary": "%",
+    "% of annual salary": "%",
+    "% of base salary": "%",
+    "% of basic salary": "%",
+    "% of fixed annual salary": "%",
+    "% of salary": "%"
+   }
   },
   "does_not_count": "The maximum award, or a share of total pay. A share of another pay element.",
   "extraction_instructions": "The award at target performance in percent of base salary. Give the unit as '%' for such a share, and as printed for a share of anything else.",
   "group": "Pay component",
   "measured_against": "base salary",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "either"
  },
  "fp_component_terms_year": {
@@ -5556,9 +5575,9 @@
    "max_value": 1000000000000000.0
   },
   "does_not_count": "Awards that vested or were paid in the year; the highest possible value. A figure of another person or another year. A share of total pay in percent.",
-  "extraction_instructions": "Value, when granted, of all long-term awards given to the person in the year reported. What the person gets in the end is still open. In a US summary compensation table this is the figure under 'Stock awards' or, when only options were granted, under 'Option awards': give it here as well, although it also counts as share or option awards. When both columns are filled, leave it empty unless a sum is printed.",
+  "extraction_instructions": "Value, when granted, of all long-term awards given to the person in the year reported. What the person gets in the end is still open. One printed figure, never a sum you work out. In a US summary compensation table this is the figure under 'Stock awards' or, when only options were granted, under 'Option awards': give it here as well, although it also counts as share or option awards. When both columns are filled, leave it empty unless a sum is printed.",
   "group": "Executive",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual"
  },
  "fp_exec_long_term_realised": {
@@ -5598,9 +5617,9 @@
  },
  "fp_exec_ownership_multiple": {
   "does_not_count": "The multiple the guideline requires. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Value of the shares the person holds, as a multiple of base salary.",
+  "extraction_instructions": "Value of the shares the person holds, as a multiple of base salary. The holding the report measures against its guideline. 250 % of salary is 2.5.",
   "group": "Executive",
-  "unit_as_printed": true,
+  "raised": 2,
   "value_kind": "actual"
  },
  "fp_exec_ownership_required": {
@@ -5853,9 +5872,10 @@
  },
  "fp_metric_achievement_pct": {
   "does_not_count": "The payout of the whole plan, or a weighted score. A figure of another measure, another plan or another tranche.",
-  "extraction_instructions": "What this one measure paid in percent of its target. Where the report states it in percent of the maximum, give the unit as printed.",
+  "extraction_instructions": "What this one measure paid in percent of its target. Where the report states it in percent of the maximum, give the unit as printed. Not the part of the whole award that vested.",
   "group": "Pay metric",
   "measured_against": "the payout at target",
+  "raised": 2,
   "value_kind": "actual"
  },
  "fp_metric_adjusted": {
@@ -6014,8 +6034,9 @@
  },
  "fp_metric_quantified": {
   "does_not_count": "A statement about another company of the group.",
-  "extraction_instructions": "Whether the report gives the measure's goal as a number. True for a stated threshold, target or maximum; false when it says that the goal is qualitative or not disclosed.",
-  "group": "Pay metric"
+  "extraction_instructions": "Whether the report gives the measure's goal as a number. True for a stated threshold, target or maximum; false when it says that the goal is qualitative or not disclosed. A rank against other companies, such as the median or the 75th percentile, is a number.",
+  "group": "Pay metric",
+  "raised": 2
  },
  "fp_metric_result_before_adjustment": {
   "check_config": {
@@ -6165,10 +6186,10 @@
    "prior_change_max": null
   },
   "does_not_count": "The weight of a group of measures, or the weight inside a group. A figure for something else than the item the entry names.",
-  "extraction_instructions": "The measure's share of the whole plan's award at target. A printed fraction such as 1/3 is 33.33 with the unit %. If the weight is printed only for a group of measures, leave it empty for the single measure.",
+  "extraction_instructions": "The measure's share of the whole plan's award at target. A printed fraction such as 1/3 is 33.33 with the unit %. If the weight is printed only for a group of measures, leave it empty for the single measure. When the weights are stated in percent of salary, as with an award of 200 % of salary, give the unit as '% of salary'.",
   "group": "Pay metric",
   "measured_against": "all measures of the pay plan",
-  "raised": 3,
+  "raised": 4,
   "seed_keywords": [
    "weight",
    "weighting",
@@ -6182,9 +6203,9 @@
   "group": "Pay safeguard"
  },
  "fp_safeguard_kind": {
-  "extraction_instructions": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares. change_in_control: terms when the company is taken over. post_employment_holding: shares must be kept after leaving. max_total_pay: a cap on total pay. hedging_pledging_ban: executives may not hedge or pledge their shares.",
+  "extraction_instructions": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares. change_in_control: terms when the company is taken over. post_employment_holding: shares must be kept after leaving. max_total_pay: a cap on total pay. hedging_pledging_ban: executives may not hedge or pledge their shares. A condition that lowers one bonus, for example after a serious accident, belongs to that bonus and is not a malus.",
   "group": "Pay safeguard",
-  "raised": 2
+  "raised": 3
  },
  "fp_safeguard_limit_base": {
   "extraction_instructions": "salary: base salary only. salary_and_bonus: salary plus annual bonus. total_pay: all pay of a year.",
@@ -6914,10 +6935,10 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The gross proceeds when the net proceeds are printed too. A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Amount the bond raised, after costs when the report says so, else the amount issued. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. The position at the reporting date. Bonds issued or money allocated after that date do not count.",
   "group": "Issue",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual"
  },
  "gbf_opinion_date": {
@@ -7007,18 +7028,18 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "A target, a plan or a forecast for a later year.",
+  "does_not_count": "An amount that is only eligible, the market value of buildings, or the amount newly financed in the year when the total so far is printed too. A target, a plan or a forecast for a later year.",
   "extraction_instructions": "Amount allocated to projects in this country or region. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
   "group": "Region",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual"
  },
  "gbf_region_share": {
-  "does_not_count": "A share you would have to calculate, or the country the company is based in. A target, a plan or a forecast for a later year.",
+  "does_not_count": "A share you would have to calculate, a share within one project category only, such as of the wind projects, or the country the company is based in. A target, a plan or a forecast for a later year.",
   "extraction_instructions": "Share of the proceeds in this country or region as printed. 100 % when the report says that all projects are in one country. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
   "group": "Region",
   "measured_against": "proceeds",
-  "raised": 2,
+  "raised": 3,
   "seed_keywords": [
    "% by country",
    "located in",
@@ -7097,10 +7118,10 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "The size of the eligible loan or asset portfolio. A total or subtotal over several lines, the total project cost, or the amount eligible when the allocated amount is printed too. A target, a plan or a forecast for a later year.",
+  "does_not_count": "The size of the eligible loan or asset portfolio. A total or subtotal over several lines, the total project cost, an amount that is only eligible or committed, also when no allocated amount is printed, the market value of a building, or the amount newly financed in the year when the total so far is printed too. A target, a plan or a forecast for a later year.",
   "extraction_instructions": "Amount allocated to this category or project. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. Only the part paid for with the bonds. Where a table shows both the eligible portfolio and the allocation, take the allocation. If the report shows only loans and bonds together, leave it empty.",
   "group": "Use",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual"
  },
  "gbf_use_category": {

@@ -100,10 +100,10 @@ def test_a_type_without_a_sector_list_takes_the_one_of_the_file(tmp_path, monkey
     assert vocabulary._schema("x.json").fields[0].applicability_rules.sector_codes == ["24"]
 
 
-MAIN = {  # sha256 of the JSON of each preset (without `created_at`) as built on main a324d34, before the data file gained rules; pay as of spec executive-pay-schema
+MAIN = {  # sha256 of the JSON of each preset (without `created_at`) as built on main a324d34, before the data file gained rules; pay as of spec executive-pay-schema; green bonds as of 2027-01-01 (loans, eligible amounts and regions told apart)
     "build_cement_facts_schema": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
-    "build_pay_facts_schema": "acbb42773a1123f2cdc2cf3f1a6079e1ad2f9ee507fcd208b25221d2d3dc7e95",
-    "build_green_bond_facts_schema": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
+    "build_pay_facts_schema": "374905d3f76bc0da5c45d7850a5d459d1b863f2b3c5d5846b9dc7d2b1dfda4e3",
+    "build_green_bond_facts_schema": "85729a50672ee71814a880e89eb0a2923d86964bc7c5025d40afa88ace0e8eb7",
 }
 
 

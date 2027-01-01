@@ -14,7 +14,7 @@
    "name": "Green bond, issue year or portfolio",
    "dated": true,
    "standard_refs": [],
-   "description": "One object is what the report accounts for as a whole: one named green bond (name it by its ISIN when printed, else by coupon and maturity), all green bonds issued in one year, or all green bonds of the issuer together (name it 'Green bond portfolio').",
+   "description": "One object is what the report accounts for as a whole: one named green bond (name it by its ISIN when printed, else by coupon and maturity), all green bonds issued in one year, or all green bonds of the issuer together (name it 'Green bond portfolio'). A green loan is no bond: leave out its amounts, and totals that include loans when the report prints the bonds apart.",
    "search_queries": [
     "green bonds outstanding ISIN net proceeds amount issued",
     "total amount allocated to eligible green projects",
@@ -43,6 +43,7 @@
      "name": "Net proceeds",
      "type": "currency_amount",
      "definition": "Amount the bond raised, after costs when the report says so, else the amount issued. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "The gross proceeds when the net proceeds are printed too.",
      "keywords": [
       "net proceeds",
       "issue size",
@@ -283,7 +284,7 @@
    "name": "Use of proceeds",
    "dated": false,
    "standard_refs": [],
-   "description": "One object is one line of the table that splits the proceeds or the green portfolio over project categories or projects. Name it as printed. Take the finest split the report gives, each line once, and no totals or subtotals.",
+   "description": "One object is one line of the table that splits the proceeds or the green portfolio over project categories or projects. Name it as printed. Take the finest split the report gives, each line once, and no totals or subtotals. When a figure is given per bond, name the bond in the object too. Leave out amounts paid by green loans.",
    "search_queries": [
     "use of proceeds by category table",
     "allocation by eligible category amount",
@@ -300,7 +301,7 @@
      "name": "Amount used",
      "type": "currency_amount",
      "definition": "Amount allocated to this category or project. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
-     "not_to_use": "A total or subtotal over several lines, the total project cost, or the amount eligible when the allocated amount is printed too.",
+     "not_to_use": "A total or subtotal over several lines, the total project cost, an amount that is only eligible or committed, also when no allocated amount is printed, the market value of a building, or the amount newly financed in the year when the total so far is printed too.",
      "keywords": [
       "allocated amount",
       "allocation",
@@ -410,7 +411,7 @@
    "name": "Region of the projects",
    "dated": false,
    "standard_refs": [],
-   "description": "One object is one country or region the report splits the proceeds or projects over. Name it as printed.",
+   "description": "One object is one country or region the report splits the proceeds or projects over, never a single project or plant. Name it as printed. When a figure is given per bond, name the bond in the object too.",
    "search_queries": [
     "geographic breakdown of allocated proceeds by country",
     "allocation by region",
@@ -423,6 +424,7 @@
      "name": "Amount in the region",
      "type": "currency_amount",
      "definition": "Amount allocated to projects in this country or region. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+     "not_to_use": "An amount that is only eligible, the market value of buildings, or the amount newly financed in the year when the total so far is printed too.",
      "keywords": [
       "by country",
       "by region",
@@ -442,7 +444,7 @@
      "type": "percentage",
      "unit": "%",
      "definition": "Share of the proceeds in this country or region as printed. 100 % when the report says that all projects are in one country. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
-     "not_to_use": "A share you would have to calculate, or the country the company is based in.",
+     "not_to_use": "A share you would have to calculate, a share within one project category only, such as of the wind projects, or the country the company is based in.",
      "range": [
       0,
       100

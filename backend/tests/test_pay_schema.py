@@ -8,6 +8,7 @@ import pytest
 from arp.checks.runner import CheckContext, check_format
 from arp.extraction import number_checks
 from arp.extraction.extractor_agent import PeriodValue
+from arp.extraction.page_evidence import worded_pages
 from arp.normalise.value import typed_value
 from arp.presets.registry import PRESETS
 from arp.schemas.common import CompanyRef
@@ -132,7 +133,9 @@ def test_every_number_has_search_words_in_three_languages():  # AC-14
 
 @pytest.mark.parametrize(("field_id", "printed", "unit_text", "value"), [
     ("fp_component_terms_year", 2025, None, 2025), ("fp_exec_ownership_required", 6, "x", 6), ("fp_exec_ownership_required", 6, "times base salary", 6),
-    ("fp_gov_pay_ratio", 303, ":1", 303), ("fp_gov_pay_ratio", 303, "to 1", 303), ("fp_safeguard_limit_multiple", 3, "times", 3), ("fp_metric_goal_year", 2027, "year", 2027)])
+    ("fp_gov_pay_ratio", 303, ":1", 303), ("fp_gov_pay_ratio", 303, "to 1", 303), ("fp_safeguard_limit_multiple", 3, "times", 3), ("fp_metric_goal_year", 2027, "year", 2027),
+    ("fp_exec_ownership_required", 200, "% of salary", 2), ("fp_exec_ownership_multiple", 81, "% of base salary", 0.81), ("fp_safeguard_limit_multiple", 180, "% of fixed annual salary", 1.8),
+    ("fp_component_target_pct_of_base", 150, "% of base salary", 150), ("fp_component_max_pct_of_base", 200, "% of salary", 200)])
 def test_a_year_or_a_multiple_needs_no_unit(field_id, printed, unit_text, value):
     read = PeriodValue(value=printed, raw_value_text=str(printed), unit_text=unit_text, period_text="2025")
     typed = typed_value(FIELDS[field_id], read, fiscal_year_end=None)
@@ -159,3 +162,22 @@ def test_a_goal_may_be_a_percentage_but_a_number_of_measures_may_not():
         return check_format(FIELDS[field_id], row, CheckContext(CompanyRef(company_id="c", name="C"), "c", PAY, {}, [row]))[0].outcome
     assert outcome("fp_metric_target_value") == outcome("fp_metric_result_value") == "pass"
     assert outcome("fp_metric_group_measures") == outcome("fp_metric_multiplier_applied") == "fail"
+
+
+@pytest.mark.parametrize(("type_id", "text"), [
+    ("pay_metric", "Joe Vorih was granted an LTIP award. TSR 25% of the award, 0.093, 0.086, 57.4%"),
+    ("pay_metric", "The CO2 multiplier ranges between 0.7 and 1.3: 547 kg, cap at 200%"),
+    ("executive", "the total value of the remuneration package in relation to 2026: £1,713,697, £2,948,720, £732,012")])
+def test_a_page_with_pay_goals_or_amounts_is_read_whatever_the_search_finds(type_id, text):
+    kind = next(t for t in PAY.object_types if t.type_id == type_id)
+    assert worded_pages([text, "Revenue grew by 5% to £1,200,000 from £1,100,000"], kind.page_units, kind.page_words) == [1]
+
+
+def test_an_accident_rate_or_a_climate_target_does_not_make_a_pay_page():
+    kind = next(t for t in PAY.object_types if t.type_id == "pay_metric")
+    assert worded_pages(["LTIFR 1.0, 1.2, 1.5; target achievement 95% of 1,200 million", "nothing"], kind.page_units, kind.page_words) == []
+
+
+def test_a_weight_in_percent_of_salary_waits_for_a_person():
+    read = PeriodValue(value=40, raw_value_text="40%", unit_text="% of salary", period_text="2025")
+    assert typed_value(FIELDS["fp_metric_weight_pct"], read, fiscal_year_end=None).canonical_value is None
