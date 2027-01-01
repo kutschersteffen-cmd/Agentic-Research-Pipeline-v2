@@ -26,6 +26,7 @@ ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
 NAMESPACE = "argus_profiles"
 DEFAULT_NAME = "Standard"
+SEEDED = "seeded"  # on the stored `Standard` until a person saves it
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^/\\]+$")]
 
 
@@ -48,6 +49,7 @@ class ProfileSettings(BaseModel):
     adjudicator_model: ModelName | None = None
     read_together: ReadTogether | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
+    ask_again: bool | None = None
     second_model: SecondModel | None = None
     quote_match: float | None = Field(default=None, ge=0.5, le=1)
     tagged_first: bool | None = None
@@ -80,6 +82,7 @@ class ProfileOverrides(BaseModel):
     adjudicator_model: ModelName | None = None
     read_together: ReadTogether | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
+    ask_again: bool | None = None
     second_model: SecondModel | None = None
     quote_match: float | None = Field(default=None, ge=0.5, le=1)
     tagged_first: bool | None = None
@@ -153,6 +156,7 @@ class AppSettings(BaseModel):
     pages_per_field: int
     read_together: ReadTogether
     fields_per_call: int
+    ask_again: bool
     second_model: SecondModel | None  # null: on, but off when the model reads what code checked
     quote_match: float
     tagged_first: bool
@@ -172,7 +176,7 @@ def app_settings(settings: Settings, mode: str) -> AppSettings:
         reranker=resolve_rerank_model(s.rerank_model) if reranks else "off", rerank_candidates=s.evidence_rerank_top,
         model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
         reading=s.evidence_reading, pages_per_field=s.evidence_max_pages,
-        read_together=s.checked_read_together, fields_per_call=s.checked_fields_per_call,
+        read_together=s.checked_read_together, fields_per_call=s.checked_fields_per_call, ask_again=s.checked_ask_again,
         second_model=s.second_model, quote_match=s.grounding_fuzzy_threshold, tagged_first=s.xbrl_facts_enabled,
         vision_model=s.vision_model or s.llm_verifier_model)
 
@@ -254,7 +258,7 @@ class ProfileStore:
         items = self._repo.list_items()
         if not items:
             return [standard()]
-        return [Profile(name=name, **doc) for name, doc in items]
+        return [Profile(name=name, **{k: v for k, v in doc.items() if k != SEEDED}) for name, doc in items]
 
     def get(self, name: str) -> Profile | None:
         return next((p for p in self.list() if p.name == name), None)
@@ -263,10 +267,14 @@ class ProfileStore:
         profiles = self.list()
         return next((p for p in profiles if p.default), profiles[0])
 
+    def untouched(self, profile: Profile) -> bool:
+        """Nobody set this profile up: it is `Standard` as the app keeps it, also where a newer version has other values for it."""
+        return profile.settings == standard_settings() or bool((self._repo.get(profile.name) or {}).get(SEEDED))
+
     def _seed(self) -> None:
         """The first write keeps `Standard` as a real profile next to the new one."""
         if not self._repo.list_keys():
-            self._repo.put_if_absent(DEFAULT_NAME, standard().model_dump(exclude={"name"}))
+            self._repo.put_if_absent(DEFAULT_NAME, {**standard().model_dump(exclude={"name"}), SEEDED: True})
 
     def create(self, name: str, settings: ProfileSettings) -> Profile:
         self._seed()
@@ -280,7 +288,7 @@ class ProfileStore:
         def change(cur: dict | None) -> dict:
             if cur is None:
                 raise ProfileMissing(name)
-            return {**cur, "settings": settings.model_dump()}
+            return {k: v for k, v in cur.items() if k != SEEDED} | {"settings": settings.model_dump()}
 
         return Profile(name=name, **self._repo.update(name, change))
 
@@ -323,6 +331,17 @@ def resolve(store: ProfileStore, name: str, overrides: ProfileOverrides) -> tupl
     return used, f"{name} (changed)" if changed(profile.settings, overrides) else name
 
 
+def resolve_picked(store: ProfileStore, name: str | None, overrides: ProfileOverrides) -> tuple[ProfileSettings, str] | None:
+    """`resolve` for the profile an extraction names, or for the default one where it names none. None while that default is the untouched
+    `Standard`: the extraction's own `mode` and `evidence_passages` then apply."""
+    if name is None:
+        default = store.default()
+        if store.untouched(default):
+            return None
+        name = default.name
+    return resolve(store, name, overrides)
+
+
 def step_overrides(s: ProfileSettings) -> StepSettings:
     """The step settings the profile sets on top of the mode preset (`model` null and `ocr` auto set nothing)."""
     body: dict = {"evidence_max_chunks": s.passages_per_field, "extraction_group_size": s.batch_size,
@@ -338,7 +357,7 @@ def _key_overrides(s: ProfileSettings) -> dict:
     """The step settings the optional keys set; a key left None sets nothing."""
     body: dict = {"pdf_parser": s.parser, "evidence_rerank_top": s.rerank_candidates,
                   "evidence_reading": s.reading, "evidence_max_pages": s.pages_per_field,
-                  "checked_read_together": s.read_together, "checked_fields_per_call": s.fields_per_call,
+                  "checked_read_together": s.read_together, "checked_fields_per_call": s.fields_per_call, "checked_ask_again": s.ask_again,
                   "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model,
                   "second_model": s.second_model, "grounding_fuzzy_threshold": s.quote_match, "xbrl_facts_enabled": s.tagged_first,
                   "vision_model": s.vision_model}

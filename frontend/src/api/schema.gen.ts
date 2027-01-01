@@ -26724,6 +26724,8 @@ export interface components {
         AppSettings: {
             /** Adjudicator Model */
             adjudicator_model: string;
+            /** Ask Again */
+            ask_again: boolean;
             /** Fields Per Call */
             fields_per_call: number;
             /** Model */
@@ -26797,6 +26799,8 @@ export interface components {
         ProfileOverrides: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
+            /** Ask Again */
+            ask_again?: boolean | null;
             /** Batch Size */
             batch_size?: number | null;
             /** Cost Limit Usd */
@@ -26842,6 +26846,8 @@ export interface components {
         ProfileSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
+            /** Ask Again */
+            ask_again?: boolean | null;
             /** Batch Size */
             batch_size: number;
             /** Cost Limit Usd */
@@ -31548,6 +31554,8 @@ export interface components {
         ProjectSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
+            /** Ask Again */
+            ask_again?: boolean | null;
             /** Batch Size */
             batch_size?: number | null;
             /** Cost Limit Usd */
@@ -42000,6 +42008,8 @@ export interface components {
         StepSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
+            /** Checked Ask Again */
+            checked_ask_again?: boolean | null;
             /** Checked Fields Per Call */
             checked_fields_per_call?: number | null;
             /** Checked Read Together */
