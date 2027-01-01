@@ -52,6 +52,7 @@ you hand-edit only `backend/.env`, never commit, and stop and report when a step
 
 ## Coding rules
 
+- Before you add or change an extraction schema field, follow `.claude/skills/schema-design/SKILL.md`.
 - Ambiguity that would change the result: ask one question first. Otherwise pick a default and say so.
 - Don't touch adjacent code, comments or formatting. Mention unrelated dead code; don't delete it.
 - Remove imports and variables your own change made unused.
