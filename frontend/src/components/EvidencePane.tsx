@@ -41,8 +41,8 @@ export function EvidencePane({ sources, value }: { sources: Evidence[]; value?: 
         ? <OriginalPage key={at} title={source.title} src={src} quote={source.quote} page={source.page} value={numberInQuote(source.quote, value)?.text} fitMark />
         : (
           <>
-            <p className="muted">{src ? "This is the text ARP read, not the original page." : "ARP has no original of this source. This is the text it read."}</p>
-            <blockquote data-box="paper">“{source.quote}”</blockquote>
+            <p className="muted">{src ? "This is the text ARP read, not the original page." : `ARP has no original of this source.${source.quote && " This is the text it read."}`}</p>
+            {source.quote && <blockquote data-box="paper">“{source.quote}”</blockquote>}
           </>
         )}
       {source.place && <p className="muted">{source.place}</p>}

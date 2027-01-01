@@ -189,6 +189,8 @@ def get_document_file(document_id: int, blobs=Depends(blob_store_dep)) -> Respon
     with transaction() as s:
         d = _document(s, document_id)
         name, key = d.filename, d.content_key
+    if not blobs.exists(key):
+        raise HTTPException(404, "ARP does not hold this document")
     media = mimetypes.guess_type(name)[0] or "application/octet-stream"
     return Response(blobs.get(key), media_type=media, headers=inline_headers(media))
 

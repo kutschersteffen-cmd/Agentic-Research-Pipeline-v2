@@ -511,3 +511,11 @@ def test_a_report_that_could_not_be_read_is_an_error_and_no_report_is_an_empty_r
     assert go(None).row["values"] == []
     with pytest.raises(RuntimeError, match="no text"):
         go(RuntimeError("The PDF has no text."))
+
+
+def test_a_value_keeps_the_address_of_the_uploaded_file():
+    cited = Citation(doc_id="d", doc_type=DocType.ANNUAL_REPORT, quote="We make electrolysers.", company_id="ACME", source_filename="a b.pdf", page=3)
+    doc = SourceDocument(doc_id="d", company_id="ACME", doc_type=DocType.ANNUAL_REPORT, title="Report", full_text="We make electrolysers.")
+    row = answer("f", 5).model_copy(update={"citations": [cited]})
+    stored = values.stored_value(row, number("f"), None, doc, {"d": "Report"})
+    assert stored.url == f"/api/documents/ACME/{DocType.ANNUAL_REPORT.value}/a%20b.pdf/raw"

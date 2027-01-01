@@ -120,6 +120,19 @@ describe("PdfPageView", () => {
     await waitFor(() => expect(onZoom).toHaveBeenCalledWith(200)); // 0.6 of the page's width over a line of 0.3
   });
 
+  it("opens a page-wide quote large enough to read in a narrow window, and a page-wide row with its number in view", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(350);
+    vi.spyOn(api, "documentPageBoxes").mockImplementation(async () => ({ boxes: [{ l: 0.1, t: 0.5, r: 0.9, b: 0.52 }] }));
+    for (const [value, zoom] of [[undefined, 160], ["61.4", 100]] as const) {
+      const onZoom = vi.fn();
+      render(<PdfPageView rawUrl={RAW} page={2} pages={3} onPage={() => {}} zoom={110} onZoom={onZoom} mark="row" value={value} fitMark />);
+      await within(viewer()).findAllByRole("img", { name: "Page 2" });
+      fireEvent.load(viewer().querySelector(".source-page-img")!);
+      await waitFor(() => expect(onZoom).toHaveBeenLastCalledWith(zoom));
+      cleanup();
+    }
+  });
+
   it("scrolls to the number, not to the first line of a long quote", async () => {
     const at = (t: number) => ({ l: 0.1, t, r: 0.5, b: t + 0.02 });
     vi.spyOn(api, "documentPageBoxes").mockImplementation(async (_url, _page, text) => ({ boxes: text === "32,494" ? [at(0.8)] : [at(0.1), at(0.8)] }));

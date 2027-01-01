@@ -132,6 +132,8 @@ def test_an_rfp_document_shows_its_page_and_opens_as_the_uploaded_file(client, t
     assert client.get(f"/api/originals/rfp/{_ref(str(document_id))}/place", params={"q": "five years earlier"}).json()["page"] == 2
     assert client.get(f"/api/rfp/documents/{document_id}/file").content == REPORT
     assert client.get(f"/api/originals/rfp/{_ref('0')}/place").status_code == 404
+    next(p for p in (tmp_path / "blobs").rglob(f"*{key}*") if p.is_file()).unlink()
+    assert client.get(f"/api/rfp/documents/{document_id}/file").status_code == 404
 
 
 def test_what_has_no_page_or_is_not_held_says_so(client):
