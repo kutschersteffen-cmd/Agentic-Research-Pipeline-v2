@@ -130,8 +130,12 @@ quality and every saved template that leaves these settings empty read this way,
 another reading keeps it, and the earlier reading stays one choice away in the Extraction Profile. Stored runs, values and decisions stay as they
 are; a run that is resumed reads on as it began. Values read the earlier way are read anew when their company runs again, because the way of
 reading is part of what makes a stored value reusable. The plan cells of the Transition Barrier tool set their own reading (`passages`) and do not
-change. Lists of a schema (`object_types`) keep the two models they have today while `second_model` is unset: code does not yet
-confirm the rows of a list, and with one model fewer of them are found. `second_model` `false` turns the second reading off there too.
+change.
+
+Lists of a schema (`object_types`), the owner on 2027-01-01 (10:23 and 10:35 Berlin): one model for all lists, and code releases a row when all its
+checks pass. Without a second model the verifier model reads each list alone, with one question; the extractor model skips whole tables. The
+figures it left out are written down and not asked about. A row is then open only for a reason of its own: its place, unit, distinctions, another
+value or a special case. `second_model` `true` and the earlier readings keep two models, and there a row still needs both.
 
 A report's year comes from its title, else from its text. Where the text names several years, its first one counts only if the report names it most
 often as its own (`Annual Report 2025`, `year ended`, `31 December 2025`) or,
@@ -166,7 +170,7 @@ Object types, segments and plan actions have their own reader and no second mode
 - Slice 6, what the model is told when it is asked again: AC-60 to AC-63
 - Slice 7, reports without pages: AC-72 to AC-74
 - Slice 8, asking again is a setting of the profile, and the default template counts for every new extraction: AC-75, AC-76
-- Slice 9, the checked reading is the default: AC-77 to AC-84, AC-86
+- Slice 9, the checked reading is the default: AC-77 to AC-86, AC-88
 
 ## Acceptance
 
@@ -259,7 +263,9 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-81 | runs that stored no reading, `passages`, `checked` without a word about asking again, and `checked` without asking again | each is resumed | they read passages, passages, checked with asking again, and checked without | test |
 | AC-82 | the profile `Standard` with the verifier's model as extractor | it is saved as it is, and with the second model on | it is accepted, and refused | test |
 | AC-83 | 28 values of one activity in Theme Lab | the model calls are estimated | 1 call; 29 with the second model on; 3 with at most 10 fields per call; 32 when passages are read, 8 values per call, each checked | test |
-| AC-84 | a schema with a list, `evidence_reading` `checked` | it is read with `second_model` unset, on, off and `open` | the second model reads the list in the first two cases and not in the others | test |
+| AC-84 | a schema with a list, `evidence_reading` `checked` | it is read with `second_model` unset, on, off and `open` | on: both models read the list; else the verifier model alone, and a row that passes every check has no reason for a person | test |
+| AC-85 | as AC-84, `second_model` unset; the quote lacks the value, a distinction has no answer, or the unit is unknown | the list is read | the row waits for a person for that reason | test |
 | AC-86 | a list whose rows have no year of their own; the title names no year and the first year in the text is not the one the report names | the list is read | the row has no year; with the year in the title it has that one | test |
+| AC-88 | a list prints shares of the whole portfolio that add up to clearly more than 100 %, for one field and year | it is read with one model | each of these rows waits for a person with the reason that the shares add up to that much; shares up to 100 % and rounding pass | test |
 
 Must not change: the earlier reading where it is chosen (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

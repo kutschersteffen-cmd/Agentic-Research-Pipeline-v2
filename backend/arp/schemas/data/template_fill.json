@@ -6914,10 +6914,10 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "The gross proceeds when the net proceeds are printed too. A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Amount the bond raised, after costs when the report says so, else the amount issued. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. The position at the reporting date. Bonds issued or money allocated after that date do not count.",
   "group": "Issue",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual"
  },
  "gbf_opinion_date": {
@@ -7007,18 +7007,18 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "A target, a plan or a forecast for a later year.",
+  "does_not_count": "An amount that is only eligible, the market value of buildings, or the amount newly financed in the year when the total so far is printed too. A target, a plan or a forecast for a later year.",
   "extraction_instructions": "Amount allocated to projects in this country or region. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
   "group": "Region",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual"
  },
  "gbf_region_share": {
-  "does_not_count": "A share you would have to calculate, or the country the company is based in. A target, a plan or a forecast for a later year.",
+  "does_not_count": "A share you would have to calculate, a share within one project category only, such as of the wind projects, or the country the company is based in. A target, a plan or a forecast for a later year.",
   "extraction_instructions": "Share of the proceeds in this country or region as printed. 100 % when the report says that all projects are in one country. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
   "group": "Region",
   "measured_against": "proceeds",
-  "raised": 2,
+  "raised": 3,
   "seed_keywords": [
    "% by country",
    "located in",
@@ -7097,10 +7097,10 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "The size of the eligible loan or asset portfolio. A total or subtotal over several lines, the total project cost, or the amount eligible when the allocated amount is printed too. A target, a plan or a forecast for a later year.",
+  "does_not_count": "The size of the eligible loan or asset portfolio. A total or subtotal over several lines, the total project cost, an amount that is only eligible or committed, also when no allocated amount is printed, the market value of a building, or the amount newly financed in the year when the total so far is printed too. A target, a plan or a forecast for a later year.",
   "extraction_instructions": "Amount allocated to this category or project. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. Only the part paid for with the bonds. Where a table shows both the eligible portfolio and the allocation, take the allocation. If the report shows only loans and bonds together, leave it empty.",
   "group": "Use",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual"
  },
  "gbf_use_category": {
