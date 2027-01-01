@@ -133,3 +133,11 @@ def test_a_young_analysis_without_a_job_is_not_swept(pg):
     machine.time_passes()
     machine.sweep()
     assert machine.docs()[cid]["status"] == "failed"
+
+
+def test_an_old_analysis_with_a_waiting_job_is_not_swept(pg):
+    """K2: a job that still waits keeps its analysis, however old it is. Written out for the same reason (K2-1 survived 60 sequences)."""
+    machine = CalibrationMachine(pg)
+    machine.start()
+    machine.time_passes()
+    machine.sweep()
