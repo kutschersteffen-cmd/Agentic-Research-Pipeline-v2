@@ -13,6 +13,7 @@ from arp.api.main import app
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.extraction import pipeline
+from arp.normalise.value import PeriodValue, typed_value
 from arp.presets.registry import PRESETS
 from arp.schemas.common import DocType
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, ValueState
@@ -57,6 +58,17 @@ def test_nature_reads_every_printed_target_as_an_entry_of_a_list():  # AC-3
     assert [t.type_id for t in schema.object_types] == ["nature_goal"]
     assert [f.field_id for f in schema.fields if f.object_type] == ["nt_measure", "nt_value", "nt_base_year", "nt_target_year"]
     assert not [f.field_id for f in schema.fields if f.field_id.startswith("na_target_")]
+
+
+@pytest.mark.parametrize("preset_id", ["sch_facts_pay", "sch_facts_green_bonds", "sch_nature_numbers", "sch_eu_taxonomy"])
+def test_a_number_printed_in_the_unit_of_its_field_is_read(preset_id):
+    """A unit the reader does not know sends every value of the field to a person."""
+    def read(field):
+        printed = PeriodValue(value=5, raw_value_text="5", unit_text=field.unit, period_text="2025")
+        return typed_value(field, printed, fiscal_year_end=None).canonical_value
+
+    numbers = [f for f in PRESETS[preset_id]().fields if f.data_type in ("number", "percentage") and f.unit]
+    assert numbers and [f.field_id for f in numbers if read(f) != 5] == []
 
 
 @pytest.mark.usefixtures("pg", "reads_passages")

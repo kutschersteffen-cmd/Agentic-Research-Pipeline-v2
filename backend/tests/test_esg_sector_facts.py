@@ -38,7 +38,7 @@ EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) 
     "sch_company_profile": "be33cb1f75ffe0899a9be1c0e5ac4c785732dc1093ed7dd27d98416538336289",
     "sch_green_bond_report": "acba8d67b5512f48ac166f3573c90ec24102b5afbab975e10ed974676fdc221f",
     "sch_facts_cement": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
-    "sch_facts_pay": "b2ebb07f4b55bf7c615a90b42d5def118c2e4998daf698964174e522828205a5",
+    "sch_facts_pay": "76ab3c6f2ec7d1aeb65028f3d56a0dacb46ef904e4515538994bd7c99134aeb2",
     "sch_facts_green_bonds": "3ffd97d6e47877946cdd58c5ab75e5b7c1140390a6b45f1e078d29c62dd7121b",
 }
 GENERAL_WITHOUT_REVENUE = "d73023b61864e29dadfd862896801e5918cfa40f49067bdb5bf2fd2d8a037446"  # the general preset without `rv_amount`, after the corrections of its first run

@@ -671,7 +671,8 @@
      "id": "fp_metric_group_measures",
      "name": "Measures in its group",
      "type": "number",
-     "unit": "count",
+     "unit": "1",
+     "version": 2,
      "definition": "Number of measures in the group, only when the report says that they count equally.",
      "not_to_use": "A number when the weights differ or are not stated.",
      "range": [
