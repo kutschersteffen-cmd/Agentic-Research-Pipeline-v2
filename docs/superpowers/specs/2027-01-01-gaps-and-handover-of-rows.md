@@ -1,6 +1,6 @@
 # Count and hand over fields with several rows per company
 
-Status: Draft
+Status: Approved by the owner on 2027-01-01 (head 03d08f10)
 Slug: `gaps-and-handover-of-rows`
 Risk: `risk:normal` (no DDL, no stored document changes)
 Size: `S`, one PR.
