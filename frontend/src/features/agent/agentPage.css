@@ -415,3 +415,23 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-technical { margin-top: 12px; font-size: 13px; color: var(--arp-ink2); }
 .ag-technical summary { cursor: pointer; }
 .ag-technical pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Task files (spec task-files): the list, the text of one, and what a plan from one shows. */
+.ag-tasks-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.ag-tasks-head > .ag-lead { flex: 1 1 260px; margin: 0; }
+.ag-col:has(> .ag-tasks) { max-width: none; }
+.ag-tasks { margin-bottom: 12px; }
+.ag-tasks td { vertical-align: middle; }
+.ag-tasks td:first-child { white-space: normal; overflow-wrap: anywhere; }
+.ag-tasks tbody > tr:last-child > td { border-bottom: 0; }
+/* Over the link colour of a data table. */
+.ag-tasks td a.ag-plan-running { color: var(--arp-run); }
+.ag-tasks td a.ag-plan-awaiting_review { color: var(--arp-amber); }
+.ag-tasks td a.ag-plan-done { color: var(--arp-green); }
+.ag-tasks td a.ag-plan-failed { color: var(--arp-red); }
+.ag-task-actions { display: flex; gap: 8px; }
+.ag-task-text { margin: 0; color: var(--arp-ink); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ag-turn > .scroll-box { margin-bottom: 16px; }
+.ag-file-steps td { white-space: pre-line; overflow-wrap: anywhere; }
+.ag-who-person { color: var(--arp-amber); }
+.ag-who-missing { color: var(--arp-ink3); }

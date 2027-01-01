@@ -396,10 +396,17 @@ export const planStepText = (kind: string): string => PLAN_STEP[kind] ?? sentenc
 
 const FROM_STEP = /^<from step \d+>$/; // the API writes a reference to an earlier step so
 const MAX_ITEMS = 20;
+/** The steps that work on an Argus project (spec task-files). */
+export const PROJECT_STEPS: ReadonlySet<string> = new Set(["read_reports", "list_gaps"]);
+const SCOPE: Record<string, string> = { all: "all companies again", failed: "only failed companies" };
 
 /** A step's settings as one line, for the person who approves them. Only what comes from an earlier step is left out: the plan says so once.
  * `names` has the names of schemas and themes by id. */
-export function planStepDetail(step: Pick<DryRunStep, "params">, names: Record<string, string> = {}): string {
+export function planStepDetail(step: Pick<DryRunStep, "params"> & Partial<DryRunStep>, names: Record<string, string> = {}): string {
+  if (PROJECT_STEPS.has(step.kind ?? "")) {
+    const { project_id, scope, year } = step.params;
+    return [names[String(project_id)] ?? project_id, SCOPE[String(scope)], year].filter(Boolean).join(", ");
+  }
   const shown = (v: unknown, isId: boolean): string => (typeof v === "string" ? names[v] ?? (isId ? v : plainValue(v)) : typeof v === "object" ? JSON.stringify(v) : String(v));
   const parts = Object.entries(step.params).flatMap(([k, v]) => {
     const list = (Array.isArray(v) ? v : [v]).filter((x) => x !== null && x !== undefined && x !== "" && !(typeof x === "string" && FROM_STEP.test(x)));
