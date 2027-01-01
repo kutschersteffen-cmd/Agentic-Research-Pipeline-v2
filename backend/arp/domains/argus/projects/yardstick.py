@@ -191,6 +191,16 @@ def _pairs(rows: list[tuple[int, dict]], facts: list[CheckedFact]) -> dict[int, 
     return pairs
 
 
+def _instead_of(row: dict, missed: list[CheckedFact]) -> CheckedFact | None:
+    """The missed fact in whose place the row gives another number: the same object by name, nothing else told apart, the same unit."""
+    got, name = answers_of(row), _words(row.get("object_name") or "")
+    if not name or row.get("canonical_value") is None:
+        return None
+    same = [f for f in missed if _words(f.name) == name and f.unit == row.get("canonical_unit") and not isinstance(f.value, (bool, str))
+            and all(got.get(k, v) == v for k, v in f.answers.items()) and (not f.year or _year(row) in (None, f.year))]
+    return same[0] if len(same) == 1 else None
+
+
 def _repeats(row: dict, taken: Iterable[CheckedFact]) -> bool:
     """The same right value once more (a second reading of it, or the report's summary of it)."""
     return any(_judge(row, f) == "ok" for f in taken)
@@ -234,6 +244,7 @@ def _field(rows: list[tuple[int, dict]], facts: list[CheckedFact], pages: set[in
     pairs = _pairs(rows, right)
     tally, findings, unchecked = Tally(), [], []
     matched = [f for f, verdict in pairs.values() if verdict == "ok"]
+    missed = [f for f in right if f.fact_id not in {p.fact_id for p, _ in pairs.values()}]
     for n, row in rows:
         fact, verdict = pairs.get(n, (None, None))
         sure = is_sure(row)
@@ -252,11 +263,15 @@ def _field(rows: list[tuple[int, dict]], facts: list[CheckedFact], pages: set[in
             tally = tally.add(Tally(wrong=1, sure_wrong=sure))
             findings.append(Finding(cause="wrong_value", company_id=no.company_id, field_id=no.field_id, fact_id=no.fact_id,
                                     expected="not in the report", read=shown(row.get("value"), row.get("unit")), detail=no.quote))
+        elif instead := _instead_of(row, missed):
+            tally = tally.add(Tally(wrong=1, sure_wrong=sure))
+            missed.remove(instead)
+            findings.append(Finding(cause="wrong_value", company_id=instead.company_id, field_id=instead.field_id, fact_id=instead.fact_id,
+                                    expected=shown(instead.value, instead.unit), read=shown(row.get("value"), row.get("unit"))))
         else:
             tally = tally.add(Tally(unchecked=1, sure_unchecked=sure))
             unchecked.append(n)
-    paired = {f.fact_id for f, _ in pairs.values()}
-    findings += [_missed(f, pages, texts) for f in right if f.fact_id not in paired]
+    findings += [_missed(f, pages, texts) for f in missed]
     return tally.add(Tally(found=len(matched), missed=len(right) - len(matched))), findings, unchecked
 
 

@@ -133,6 +133,10 @@ reading is part of what makes a stored value reusable. The plan cells of the Tra
 change. Lists of a schema (`object_types`) keep the two models they have today while `second_model` is unset: code does not yet
 confirm the rows of a list, and with one model fewer of them are found. `second_model` `false` turns the second reading off there too.
 
+A report's year comes from its title, else from its text. Where the text names several years, its first one counts only if the report names it most
+often as its own (`Annual Report 2025`, `year ended`, `31 December 2025`). Otherwise no period is planned and a row printed without a year has none:
+no year is better than a wrong one.
+
 With `second_model` `open` and the checked reading, code first confirms what it can. The fields that then have no value, or one with
 a doubt, go to the verifier model: in one call with their evidence, both packages, without the first answer and without the reasons.
 Code confirms its answer like any other.
@@ -161,7 +165,7 @@ Object types, segments and plan actions have their own reader and no second mode
 - Slice 6, what the model is told when it is asked again: AC-60 to AC-63
 - Slice 7, reports without pages: AC-72 to AC-74
 - Slice 8, asking again is a setting of the profile, and the default template counts for every new extraction: AC-75, AC-76
-- Slice 9, the checked reading is the default: AC-77 to AC-84
+- Slice 9, the checked reading is the default: AC-77 to AC-84, AC-86
 
 ## Acceptance
 
@@ -255,5 +259,6 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-82 | the profile `Standard` with the verifier's model as extractor | it is saved as it is, and with the second model on | it is accepted, and refused | test |
 | AC-83 | 28 values of one activity in Theme Lab | the model calls are estimated | 1 call; 29 with the second model on; 3 with at most 10 fields per call; 32 when passages are read, 8 values per call, each checked | test |
 | AC-84 | a schema with a list, `evidence_reading` `checked` | it is read with `second_model` unset, on, off and `open` | the second model reads the list in the first two cases and not in the others | test |
+| AC-86 | a list whose rows have no year of their own; the title names no year and the first year in the text is not the one the report names | the list is read | the row has no year; with the year in the title it has that one | test |
 
 Must not change: the earlier reading where it is chosen (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

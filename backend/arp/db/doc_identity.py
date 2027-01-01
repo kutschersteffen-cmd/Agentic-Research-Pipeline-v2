@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -18,6 +19,9 @@ from arp.schemas.discovery import CaptureRecord
 REVIEW_BELOW = 0.6
 CORRECTION_MARKERS = ("corrected", "correction", "amended", "amendment", "revised", "restated", "10-k/a")
 _YEAR = re.compile(r"(?<!\d)(20\d\d)(?!\d)")
+_REPORT_YEAR = re.compile(  # "Annual Report 2025", "year ended March 31, 2025", "FY2025", "Geschäftsjahr 2025", "31 December 2025"
+    r"(?:\breport[^\n\d]{0,20}|\byear ended[^\n]{0,20}?|\b(?:fy|fiscal|financial year|fiscal year|geschäftsjahr|geschäftsbericht) ?"
+    r"|31(?:st)? december |december 31,? |31\.12\.)(20\d\d)(?![\d–/-])", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -38,6 +42,14 @@ def reporting_year(title: str, text: str) -> int | None:
         return None
     m = _YEAR.search(text[:3000])
     return int(m.group(1)) if m else None
+
+
+def reporting_year_is_sure(title: str, text: str) -> bool:
+    """False where `reporting_year` only took the first of several years and is not the one the report names most often as its own."""
+    if _YEAR.search(title) or len(set(_YEAR.findall(text))) == 1:
+        return True
+    named = Counter(_REPORT_YEAR.findall(text))
+    return bool(named) and int(named.most_common(1)[0][0]) == reporting_year(title, text)
 
 
 def family_id_for(company_id: str, doc_type: str, year: int) -> str:
