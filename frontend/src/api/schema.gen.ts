@@ -26746,8 +26746,6 @@ export interface components {
         AppSettings: {
             /** Adjudicator Model */
             adjudicator_model: string;
-            /** Ask Again */
-            ask_again: boolean;
             /** Fields Per Call */
             fields_per_call: number;
             /** Model */
@@ -26761,11 +26759,6 @@ export interface components {
             parser: "docling" | "hybrid" | "text" | "docling_pictures";
             /** Quote Match */
             quote_match: number;
-            /**
-             * Read Together
-             * @enum {string}
-             */
-            read_together: "groups" | "all" | "single";
             /**
              * Reading
              * @enum {string}
@@ -26784,7 +26777,7 @@ export interface components {
              */
             search: "words" | "words_and_meaning";
             /** Second Model */
-            second_model: "open" | boolean | null;
+            second_model: boolean | null;
             /** Tagged First */
             tagged_first: boolean;
             /** Verifier Model */
@@ -26826,8 +26819,6 @@ export interface components {
         ProfileOverrides: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
-            /** Ask Again */
-            ask_again?: boolean | null;
             /** Batch Size */
             batch_size?: number | null;
             /** Cost Limit Usd */
@@ -26848,8 +26839,6 @@ export interface components {
             passages_per_field?: number | null;
             /** Quote Match */
             quote_match?: number | null;
-            /** Read Together */
-            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
@@ -26859,7 +26848,7 @@ export interface components {
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: "open" | boolean | null;
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
             /** Tagged First */
@@ -26873,8 +26862,6 @@ export interface components {
         ProfileSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
-            /** Ask Again */
-            ask_again?: boolean | null;
             /** Batch Size */
             batch_size: number;
             /** Cost Limit Usd */
@@ -26901,8 +26888,6 @@ export interface components {
             passages_per_field: number;
             /** Quote Match */
             quote_match?: number | null;
-            /** Read Together */
-            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
@@ -26912,7 +26897,7 @@ export interface components {
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: "open" | boolean | null;
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score: number;
             /** Tagged First */
@@ -31581,8 +31566,6 @@ export interface components {
         ProjectSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
-            /** Ask Again */
-            ask_again?: boolean | null;
             /** Batch Size */
             batch_size?: number | null;
             /** Cost Limit Usd */
@@ -31603,8 +31586,6 @@ export interface components {
             passages_per_field?: number | null;
             /** Quote Match */
             quote_match?: number | null;
-            /** Read Together */
-            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
@@ -31614,7 +31595,7 @@ export interface components {
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: "open" | boolean | null;
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
             /** Tagged First */
@@ -41899,7 +41880,7 @@ export interface components {
             graph_keywords?: string[];
             /**
              * Group
-             * @description Fields with the same group belong together and can be read in one call (`checked_read_together`).
+             * @description Fields with the same group belong together.
              */
             group?: string | null;
             /**
@@ -42035,12 +42016,8 @@ export interface components {
         StepSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
-            /** Checked Ask Again */
-            checked_ask_again?: boolean | null;
             /** Checked Fields Per Call */
             checked_fields_per_call?: number | null;
-            /** Checked Read Together */
-            checked_read_together?: ("groups" | "all" | "single") | null;
             /** Confidence Review Threshold */
             confidence_review_threshold?: number | null;
             /** Evidence Gate Model */
@@ -42080,7 +42057,7 @@ export interface components {
             /** Rerank Model */
             rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Second Model */
-            second_model?: "open" | boolean | null;
+            second_model?: boolean | null;
             /** Tree Summary Model */
             tree_summary_model?: string | null;
             /** Vision Fallback Enabled */
@@ -45883,7 +45860,7 @@ export interface components {
             graph_keywords?: string[];
             /**
              * Group
-             * @description Fields with the same group belong together and can be read in one call (`checked_read_together`).
+             * @description Fields with the same group belong together.
              */
             group?: string | null;
             /**

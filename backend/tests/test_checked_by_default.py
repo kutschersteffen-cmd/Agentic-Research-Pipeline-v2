@@ -25,10 +25,10 @@ from arp.platform.llm.base import LLMUsage
 
 def read_with(profile: ProfileSettings) -> tuple:
     s = step_overrides(profile).apply(MODES[profile.mode].apply(Settings()))
-    return s.evidence_reading, s.checked_read_together, s.checked_ask_again, s.has_second_model
+    return s.evidence_reading, s.has_second_model
 
 
-NEW = ("checked", "all", False, False)
+NEW = ("checked", False)
 
 
 def test_every_quality_and_every_template_reads_what_code_checked():  # AC-77
@@ -39,8 +39,7 @@ def test_every_quality_and_every_template_reads_what_code_checked():  # AC-77
 
 def test_the_earlier_reading_stays_one_choice_away_with_its_second_model(pg):  # AC-78
     used, _ = resolve(ProfileStore(pg), "Standard", ProfileOverrides(reading="passages"))
-    reading, _, _, second = read_with(used)
-    assert (reading, second) == ("passages", True)
+    assert read_with(used) == ("passages", True)
 
 
 def test_a_saved_default_keeps_the_reading_it_names_and_follows_the_app_where_it_names_none(pg):  # AC-79
@@ -60,13 +59,12 @@ def test_values_read_the_earlier_way_keep_their_hash_and_the_new_way_makes_anoth
     assert (now["evidence_reading"], now["checked_read_together"], now["checked_ask_again"]) == ("checked", "all", False)
 
 
-@pytest.mark.parametrize(("stored", "reading", "again"), [
-    ({"evidence_max_chunks": 12}, "passages", True),  # stored before the key existed
-    ({"evidence_reading": "passages"}, "passages", True),
-    ({"evidence_reading": "checked"}, "checked", True),  # stored before a person could stop asking again
-    ({"evidence_reading": "checked", "checked_ask_again": False}, "checked", False),
+@pytest.mark.parametrize(("stored", "reading"), [
+    ({"evidence_max_chunks": 12}, "passages"),  # stored before the key existed
+    ({"evidence_reading": "passages"}, "passages"),
+    ({"evidence_reading": "checked", "checked_ask_again": True, "checked_read_together": "groups"}, "checked"),  # two former settings
 ])
-def test_a_resumed_run_reads_on_as_it_began(stored, reading, again):  # AC-81
+def test_a_resumed_run_reads_on_as_it_began(stored, reading):  # AC-81
     from types import SimpleNamespace
 
     from arp.orchestration.resume import _run_clients
@@ -74,7 +72,7 @@ def test_a_resumed_run_reads_on_as_it_began(stored, reading, again):  # AC-81
     manifest = SimpleNamespace(run_id="r", run_type="xbrl_fetch", params={}, model_settings=dict)
     store = SimpleNamespace(get_input=lambda _run, _name: stored)
     settings = _run_clients(Settings(), manifest, store, None, None)[0]
-    assert (settings.evidence_reading, settings.checked_ask_again) == (reading, again)
+    assert settings.evidence_reading == reading
 
 
 def test_the_extractor_may_be_any_model_where_no_second_model_checks_it():  # AC-82
@@ -84,7 +82,7 @@ def test_the_extractor_may_be_any_model_where_no_second_model_checks_it():  # AC
 
 
 @pytest.mark.parametrize(("changed", "calls"), [
-    ({}, 1), ({"second_model": "open"}, 1), ({"second_model": True}, 1 + 28), ({"fields_per_call": 10}, 3),
+    ({}, 1), ({"second_model": True}, 1 + 28), ({"fields_per_call": 10}, 3),
     ({"reading": "passages", "batch_size": 8}, 4 + 28), ({"reading": "passages", "second_model": False}, 28),
 ])
 def test_the_estimate_counts_a_check_only_where_a_second_model_makes_one(changed, calls):  # AC-83
@@ -138,7 +136,7 @@ async def test_a_resumed_run_asks_only_for_the_field_that_failed(pg, recorder, r
     from arp.schemas.common import CompanyRef, JobStatus
     from tests import test_run_checkpoints_pg as base
 
-    settings, model = _settings(tmp_path, max_concurrent_llm_calls=1, checked_read_together="single"), base._Model()
+    settings, model = _settings(tmp_path, max_concurrent_llm_calls=1), base._Model()
     refs, registry = [CompanyRef(company_id=c, name=f"Company {c}") for c in ("c1", "c2")], DocumentSourceRegistry([base._Docs()])
     run_id = base.create_extraction_run(base._schema(), refs, settings, run_store, trial=True)
     await base.execute_extraction_run(run_id, base._schema(), refs, llm=model, registry=registry, settings=settings, run_store=run_store)

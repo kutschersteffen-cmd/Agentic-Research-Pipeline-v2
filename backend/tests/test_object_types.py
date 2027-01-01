@@ -551,7 +551,7 @@ async def test_the_reading_by_passages_asks_no_further_time():  # AC-55
     assert "ObjectPagesReading" not in calls and values == [None]
 
 
-@pytest.mark.parametrize(("chosen", "both"), [(None, False), (True, True), (False, False), ("open", False)])
+@pytest.mark.parametrize(("chosen", "both"), [(None, False), (True, True), (False, False)])
 async def test_one_model_reads_a_list_unless_a_second_one_is_switched_on(chosen, both):  # AC-84 of argus-checked-reading
     first, second = (_Models(lambda *_: [_object(_gross())]) for _ in range(2))
     row, = await _run(first, _schema(SCOPE1), verifier_llm=second, evidence_reading="checked", second_model=chosen)

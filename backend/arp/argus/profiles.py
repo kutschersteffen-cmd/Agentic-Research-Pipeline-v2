@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from arp.config import Settings
+from arp.config import SecondModel, Settings
 from arp.core.fixed_model import refuse_latest
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
@@ -18,10 +18,8 @@ from arp.retrieval.rerank import resolve_rerank_model
 
 Parser = Literal["docling", "hybrid", "text", "docling_pictures"]
 Reading = Literal["passages", "pages", "checked"]
-ReadTogether = Literal["groups", "all", "single"]
 Search = Literal["words", "words_and_meaning"]
 Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert", "learned"]
-SecondModel = Literal["open"] | bool  # open: only the fields without a confirmed value
 ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
 NAMESPACE = "argus_profiles"
@@ -47,10 +45,8 @@ class ProfileSettings(BaseModel):
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
     verifier_model: ModelName | None = None
     adjudicator_model: ModelName | None = None
-    read_together: ReadTogether | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
-    ask_again: bool | None = None
-    second_model: SecondModel | None = None
+    second_model: SecondModel = None
     quote_match: float | None = Field(default=None, ge=0.5, le=1)
     tagged_first: bool | None = None
     vision_model: ModelName | None = None
@@ -80,10 +76,8 @@ class ProfileOverrides(BaseModel):
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
     verifier_model: ModelName | None = None
     adjudicator_model: ModelName | None = None
-    read_together: ReadTogether | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
-    ask_again: bool | None = None
-    second_model: SecondModel | None = None
+    second_model: SecondModel = None
     quote_match: float | None = Field(default=None, ge=0.5, le=1)
     tagged_first: bool | None = None
     vision_model: ModelName | None = None
@@ -154,10 +148,8 @@ class AppSettings(BaseModel):
     adjudicator_model: str
     reading: Reading
     pages_per_field: int
-    read_together: ReadTogether
     fields_per_call: int
-    ask_again: bool
-    second_model: SecondModel | None  # null: on, but off when the model reads what code checked
+    second_model: SecondModel  # null: on, but off when the model reads what code checked
     quote_match: float
     tagged_first: bool
     vision_model: str
@@ -180,7 +172,7 @@ def app_settings(settings: Settings, mode: str) -> AppSettings:
         reranker=resolve_rerank_model(s.rerank_model) if reranks else "off", rerank_candidates=s.evidence_rerank_top,
         model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
         reading=s.evidence_reading, pages_per_field=s.evidence_max_pages,
-        read_together=s.checked_read_together, fields_per_call=s.checked_fields_per_call, ask_again=s.checked_ask_again,
+        fields_per_call=s.checked_fields_per_call,
         second_model=s.second_model, quote_match=s.grounding_fuzzy_threshold, tagged_first=s.xbrl_facts_enabled,
         vision_model=s.vision_model or s.llm_verifier_model)
 
@@ -361,7 +353,7 @@ def _key_overrides(s: ProfileSettings) -> dict:
     """The step settings the optional keys set; a key left None sets nothing."""
     body: dict = {"pdf_parser": s.parser, "evidence_rerank_top": s.rerank_candidates,
                   "evidence_reading": s.reading, "evidence_max_pages": s.pages_per_field,
-                  "checked_read_together": s.read_together, "checked_fields_per_call": s.fields_per_call, "checked_ask_again": s.ask_again,
+                  "checked_fields_per_call": s.fields_per_call,
                   "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model,
                   "second_model": s.second_model, "grounding_fuzzy_threshold": s.quote_match, "xbrl_facts_enabled": s.tagged_first,
                   "vision_model": s.vision_model}
@@ -382,13 +374,11 @@ def run_params(s: ProfileSettings, label: str) -> dict:
 
 def value_calls(settings: Settings, used: ProfileSettings, n: int) -> int:
     """The model calls for reading `n` values of one activity under `used`: the reading calls and, where a second model checks every
-    answer, one check for each value. The batch size shares a call; the reading "checked" has its own numbers (`read_together`, `fields_per_call`)."""
+    answer, one check for each value. The batch size shares a call; the reading "checked" has its own number (`fields_per_call`)."""
     app = app_settings(settings, used.mode)
     checked = (used.reading or app.reading) == "checked"
     if checked:
-        per_call = used.fields_per_call or app.fields_per_call
-        together = used.read_together or app.read_together
-        reading = n if together == "single" else -(-n // per_call)
+        reading = -(-n // (used.fields_per_call or app.fields_per_call))
     else:
         reading = -(-n // used.batch_size) if used.batch_size > 1 else n
     second = used.second_model if used.second_model is not None else app.second_model

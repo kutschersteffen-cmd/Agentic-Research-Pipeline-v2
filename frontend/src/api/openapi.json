@@ -27277,10 +27277,6 @@
       "title": "Adjudicator Model",
       "type": "string"
      },
-     "ask_again": {
-      "title": "Ask Again",
-      "type": "boolean"
-     },
      "fields_per_call": {
       "title": "Fields Per Call",
       "type": "integer"
@@ -27306,15 +27302,6 @@
      "quote_match": {
       "title": "Quote Match",
       "type": "number"
-     },
-     "read_together": {
-      "enum": [
-       "groups",
-       "all",
-       "single"
-      ],
-      "title": "Read Together",
-      "type": "string"
      },
      "reading": {
       "enum": [
@@ -27351,10 +27338,6 @@
      "second_model": {
       "anyOf": [
        {
-        "const": "open",
-        "type": "string"
-       },
-       {
         "type": "boolean"
        },
        {
@@ -27386,9 +27369,7 @@
      "adjudicator_model",
      "reading",
      "pages_per_field",
-     "read_together",
      "fields_per_call",
-     "ask_again",
      "second_model",
      "quote_match",
      "tagged_first",
@@ -27483,17 +27464,6 @@
        }
       ],
       "title": "Adjudicator Model"
-     },
-     "ask_again": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ask Again"
      },
      "batch_size": {
       "anyOf": [
@@ -27632,22 +27602,6 @@
       ],
       "title": "Quote Match"
      },
-     "read_together": {
-      "anyOf": [
-       {
-        "enum": [
-         "groups",
-         "all",
-         "single"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Read Together"
-     },
      "reading": {
       "anyOf": [
        {
@@ -27712,10 +27666,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -27793,17 +27743,6 @@
        }
       ],
       "title": "Adjudicator Model"
-     },
-     "ask_again": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ask Again"
      },
      "batch_size": {
       "maximum": 20.0,
@@ -27907,22 +27846,6 @@
       ],
       "title": "Quote Match"
      },
-     "read_together": {
-      "anyOf": [
-       {
-        "enum": [
-         "groups",
-         "all",
-         "single"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Read Together"
-     },
      "reading": {
       "anyOf": [
        {
@@ -27987,10 +27910,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -41029,17 +40948,6 @@
       ],
       "title": "Adjudicator Model"
      },
-     "ask_again": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ask Again"
-     },
      "batch_size": {
       "anyOf": [
        {
@@ -41177,22 +41085,6 @@
       ],
       "title": "Quote Match"
      },
-     "read_together": {
-      "anyOf": [
-       {
-        "enum": [
-         "groups",
-         "all",
-         "single"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Read Together"
-     },
      "reading": {
       "anyOf": [
        {
@@ -41257,10 +41149,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -71604,7 +71492,7 @@
         "type": "null"
        }
       ],
-      "description": "Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+      "description": "Fields with the same group belong together.",
       "title": "Group"
      },
      "high_risk": {
@@ -71933,17 +71821,6 @@
       ],
       "title": "Adjudicator Model"
      },
-     "checked_ask_again": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Checked Ask Again"
-     },
      "checked_fields_per_call": {
       "anyOf": [
        {
@@ -71956,22 +71833,6 @@
        }
       ],
       "title": "Checked Fields Per Call"
-     },
-     "checked_read_together": {
-      "anyOf": [
-       {
-        "enum": [
-         "groups",
-         "all",
-         "single"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Checked Read Together"
      },
      "confidence_review_threshold": {
       "anyOf": [
@@ -72222,10 +72083,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -82343,7 +82200,7 @@
         "type": "null"
        }
       ],
-      "description": "Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+      "description": "Fields with the same group belong together.",
       "title": "Group"
      },
      "high_risk": {
