@@ -68,6 +68,11 @@ def test_a_page_without_a_picture_or_with_text_on_it_stays_as_docling_read_it(tm
     assert local_files.parse_file_to_text_with_pages(report(tmp_path / "r.pdf", pictures, over), READER) == read
 
 
+def test_a_reading_without_page_starts_stays_as_it_is(tmp_path, monkeypatch, card):  # AC-2
+    monkeypatch.setattr(local_files, "_extract_pdf_text_local", lambda path, settings=None: ("text", [], []))
+    assert local_files.parse_file_to_text_with_pages(report(tmp_path / "r.pdf", ()), READER) == ("text", [], [])
+
+
 def test_without_a_graphics_card_the_reading_and_its_key_are_doclings(tmp_path, monkeypatch, card):  # AC-3
     monkeypatch.setattr(picture_tables, "torch_device", lambda: "cpu")
     read = docling_reading(monkeypatch)

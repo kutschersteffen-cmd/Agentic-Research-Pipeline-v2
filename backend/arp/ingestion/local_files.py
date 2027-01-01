@@ -450,6 +450,8 @@ def _extract_pdf_text(path: Path, settings: Settings | None = None) -> tuple[str
 def _with_pictures(path: Path, text: str, page_breaks: list[int], spans: list[TableSpan]) -> tuple[str, list[int], list[TableSpan]]:
     """Docling's reading with the tables in its pictures added at the end of their pages."""
     added = {n: "\n\n" + tables for n, tables in picture_tables.read_pictures(path).items()}
+    if not added:
+        return text, page_breaks, spans
     before = list(accumulate((len(added.get(n, "")) for n in range(1, len(page_breaks) + 1)), initial=0))  # added before page n + 1
 
     def moved(offset: int) -> int:
