@@ -139,3 +139,17 @@ def test_a_run_is_taken_over_and_again_after_a_person_decided(run_store):
         service.take_over("r", run_store, "ana", {"share": "half"})
     with pytest.raises(NotFound):
         service.take_over("unknown", run_store, "ana")
+
+
+def test_the_split_fields_change_no_figure_and_heat_stays_out():  # spec nine-fact-schemas, AC-5
+    """The uses, their categories and the CO2 figures give the pools they gave before; the added fields add none."""
+    rows = [_co2(600.0), _co2(300.0, "Sun"), _amount(70e6, "gbf_use_amount", "Wind"), _amount(30e6, "gbf_use_amount", "Sun"), _amount(100e6),
+            _row("gbf_use_category", "renewable_energy", "Wind", None), _row("gbf_use_category", "renewable_energy", "Sun", None)]
+    package = package_of(rows, "Alpha", [HeldBond(isin=ALPHA, issue_year=2024)])
+    (pool,) = package.pools
+    assert (pool.pool_id, pool.level, pool.allocated_share) == ("alpha:portfolio", "portfolio", 1)
+    assert [(f.field, f.value, f.allocated_amount, f.reference_amount) for f in package.figures] == [
+        ("use_of_proceeds", 70e6, None, None), ("use_of_proceeds", 30e6, None, None), ("pool_amount", 100e6, None, None),
+        ("ghg_avoided", 600, 70e6, 100e6), ("ghg_avoided", 300, 30e6, 100e6)]
+    added = [_row("gbf_heat_generation", 40.0, "Wind", "MWh", **SURE), _amount(900e6, "gbf_use_eligible_amount", "Wind"), _amount(500e6, "gbf_issued_amount")]
+    assert package_of([*rows, *added], "Alpha", [HeldBond(isin=ALPHA, issue_year=2024)]) == package
