@@ -23,7 +23,7 @@ from tests.test_doc_routing import _doc as reuse_doc
 from tests.test_doc_routing import _run_docs, _script
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
 
-pytestmark = pytest.mark.usefixtures("pg")  # the search reads the stored document index
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")  # the search reads the stored document index
 
 _TOPICS = ["spills", "fines", "water", "waste", "steam", "noise", "dust", "paper"]
 _AGREE = VerifierOutput(agrees=True, confidence=0.9, notes="ok")

@@ -9,7 +9,7 @@ from arp.schemas.common import Citation, CompanyRef, DocType, DocumentChunk, Sou
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
 
-pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")  # field_evidence reads the stored document index
 
 _DOC = SourceDocument(
     company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="ESG",

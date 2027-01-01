@@ -163,7 +163,7 @@ def test_long_and_empty_names_end_in_a_hash():  # AC-41b
 
 # --- Two readings, one row per fact ---
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 
 async def test_each_distinction_is_a_row_of_its_own(fake_llm):  # AC-33, AC-35

@@ -37,7 +37,7 @@ from tests.test_computed_fields import _row
 from tests.test_doc_routing import _doc, _field, _run, _script
 from tests.test_vision_check import pdf_doc  # noqa: F401  (fixture)
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 
 @pytest.fixture(autouse=True)

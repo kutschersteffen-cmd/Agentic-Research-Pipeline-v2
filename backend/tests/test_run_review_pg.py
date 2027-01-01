@@ -366,7 +366,7 @@ def test_the_sweep_fails_an_old_review_no_job_names_even_without_a_time_zone(env
 
 def test_a_settings_draft_naming_an_unknown_model_is_dropped(env):
     assert env.review(settings_draft(settings={"model": "gpt-invented-9"}))["suggestions"] == []
-    body = env.review(settings_draft(settings={"model": env.settings.llm_verifier_model}))
+    body = env.review(settings_draft(settings={"model": env.settings.llm_verifier_model, "reading": "passages"}))
     assert body["dropped"] == 1  # the verifier's model is configured, but the extractor must differ from the verifier
     known = env.review(settings_draft(settings={"model": "gemini-3.8-flash"}))
     assert known["suggestions"][0]["action"]["body"]["settings"]["model"] == "gemini-3.8-flash"

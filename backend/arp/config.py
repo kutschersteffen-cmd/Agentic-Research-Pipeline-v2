@@ -409,10 +409,10 @@ class Settings(BaseSettings):
     )
     evidence_max_chunks: int = Field(default=12, description="Chunks of evidence handed to the extractor per field.")
     evidence_reading: Literal["passages", "pages", "checked"] = Field(
-        default="passages",
-        description="What the extractor, verifier and adjudicator read: the best passages, or the whole pages they stand "
-        "on, each as text and image (arp/extraction/page_evidence.py). Or checked: the numbers and sentences that code found, "
-        "checked and ranked first (arp/extraction/checked_evidence.py).",
+        default="checked",
+        description="What the extractor reads. checked: the numbers and sentences that code found, checked and ranked first "
+        "(arp/extraction/checked_evidence.py). Or what extractor, verifier and adjudicator read: passages: the best passages; pages: "
+        "the whole pages they stand on, each as text and image (arp/extraction/page_evidence.py).",
     )
     second_model: Literal["open"] | bool | None = Field(
         default=None,
@@ -440,7 +440,7 @@ class Settings(BaseSettings):
     )
 
     checked_read_together: Literal["groups", "all", "single"] = Field(
-        default="groups",
+        default="all",
         description="Used when evidence_reading is checked: which fields share a model call, each naming its own evidence. groups: the fields of "
         "one group of the schema (`FieldDefinition.group`), the fields without a group together; all: fill calls up in schema order; "
         "single: one call per field. Code confirms every answer on its own, and the next call asks only for those it could not "
@@ -448,7 +448,7 @@ class Settings(BaseSettings):
     )
     checked_fields_per_call: int = Field(default=30, ge=2, le=40, description="The most fields one such call asks for; a larger group is split.")
     checked_ask_again: bool = Field(
-        default=True,
+        default=False,
         description="Used when evidence_reading is checked: whether an empty or doubted answer goes back to the model, at most twice. Off: the "
         "first answer stands with its doubts, and only a shared call that found no value at all is repeated. On 475 fields of seven reports "
         "asking again took two thirds of the cost and brought 7 of about 215 right values.",

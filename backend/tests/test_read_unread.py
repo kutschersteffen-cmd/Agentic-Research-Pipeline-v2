@@ -19,6 +19,8 @@ from tests.test_page_layout import (  # noqa: F401 -- the fixture that prints a 
 )
 from tests.test_read_again import _fact
 
+pytestmark = pytest.mark.usefixtures("reads_passages")
+
 AVOIDED = _spec("fc_avoided_t", unit="tCO2e")
 QUOTE = "Wind power 1,250 48,000"
 PAGES = [_page("Scope 1 emissions", QUOTE, "Solar 310 9,500", "Solar in Spain 90 2,700")]

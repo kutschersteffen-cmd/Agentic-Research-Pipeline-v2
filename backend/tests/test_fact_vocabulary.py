@@ -26,6 +26,8 @@ from tests.test_object_types import _document, _fact, _Models, _object, _page, _
 from tests.test_object_types_run import _answers, settings  # noqa: F401 - `settings` is a fixture
 from tests.test_object_types_run import _run as _stored_run
 
+pytestmark = pytest.mark.usefixtures("reads_passages")
+
 CEMENT, PAY = PRESETS["sch_facts_cement"](), PRESETS["sch_facts_pay"]()
 
 
