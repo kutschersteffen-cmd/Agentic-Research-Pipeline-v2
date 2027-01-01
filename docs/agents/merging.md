@@ -23,6 +23,26 @@ auto-merge or decide who may merge a PR.
   GitHub refuses the merge as out of date, merge `origin/main` in and merge once green. Keep one `send_later`
   check-in until it merges. A decision relayed by another session is not that tap.
 
+## Red on main stops merges
+
+Before any merge, read the last finished Journeys run on `main`:
+`gh api "repos/{owner}/{repo}/actions/workflows/journeys.yml/runs?branch=main&status=completed&per_page=10" -q '[.workflow_runs[] | select(.conclusion != "cancelled")][0] | .conclusion, .html_url'`.
+
+- It says `success`: go on with the other rules.
+- Anything else: merge only the PR that repairs it. Every other PR waits, also when its own checks are green.
+- The session whose merge is the first red run after the last green one owns the repair: a fix or a revert, and a
+  comment on the open issue "Journeys red on main" that names its PR. If the cause is not its diff (a date, the demo
+  data), it still opens the repair.
+
+## Evidence before a merge
+
+- **Review:** a PR that changes code has a review by a session that did not write it, as a comment on the PR, for its
+  current code and without an open blocker. Whoever merges reads it first. No review on the PR: no merge.
+- **Seen in the app:** a PR that changes `frontend/src/` has a `Verified:` line (`.claude/skills/steward/SKILL.md`,
+  section 1). The check "Verified line" is red without it.
+- **Hidden tests:** a PR runs its own spec's rows. The full suite runs once a night on `main`, for all merges of the
+  day together, not per PR (owner, 1 January 2027).
+
 ## Asking the owner
 
 The owner answers by tapping buttons, not by typing:

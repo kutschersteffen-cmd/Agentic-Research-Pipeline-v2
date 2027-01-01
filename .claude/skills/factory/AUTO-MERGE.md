@@ -14,9 +14,7 @@ head moved, it reads them again), also when the PR is behind `main`, once all of
    no `Spec:` line none. If the rows it owes include `holdout` rows, the `Holdout acceptance` log has a
    result line for each of them and every result line ends in pass; if they include none and it has a
    `Spec:` line, the log shows the own-rows run for it printing `holdout rows: 0` or `holdout: nothing to
-   run` (a skipped run does not count). A PR with
-   `Refs #<n>` to a `Nightly Holdout failed` issue ran all 6 shards green, or, if the check skipped, its
-   linked manual `holdout.yml` run on that head is green;
+   run` (a skipped run does not count);
 4. each review its paths require is there for that head's code, posted by a session the dispatcher
    started for it (its events show the post), with no open blocking finding, no `factory:blocked`
    label and no review thread waiting on the PR's agent: `Code review (factory)`; `UI review (factory)`
@@ -27,6 +25,8 @@ head moved, it reads them again), also when the PR is behind `main`, once all of
    A PR that adds or changes an Alembic revision must contain `origin/main`: `Backend (lint + tests)` (gate 2) fails
    it otherwise. If `main` moved since that check ran, the dispatcher has the builder merge `origin/main` in and
    waits for a fresh green run before merging.
+6. the last finished Journeys run on `main` is green, or this PR repairs it (`docs/agents/merging.md`, "Red on main
+   stops merges").
 
 It then tells the owner one line: PR, title, risk label, short SHA, plus `main has failing hidden tests:
 issue #<n>` while a `Nightly Holdout failed` issue is open. If `main` goes red afterwards, the Main guard
