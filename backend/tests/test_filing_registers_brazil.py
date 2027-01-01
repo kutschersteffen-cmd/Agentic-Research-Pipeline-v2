@@ -294,10 +294,10 @@ def test_a_year_in_the_pdf_beats_the_reference_date_in_the_name(client, reg, pg,
 
     lists(reg, [ipe(CNPJ, 5, "Dados", STATEMENTS, "s.pdf")])  # the company typed the filing day as the reference date
     empty_year(reg, YEAR - 1)
-    front = "Petrobras Demonstracoes financeiras em 31 de dezembro de 2025"
+    front = f"Petrobras Demonstracoes financeiras em 31 de dezembro de {YEAR - 1}"
     reg.folder.joinpath("s.pdf").write_bytes(make_pdf(tmp_path / "s.pdf", [front, FILLER], n_pages=2).read_bytes())
     reg.answers[LINK.format("s.pdf")] = {"status": 200, "headers": {"content-type": "application/pdf"}, "file": "s.pdf"}
     reg.save()
     [file] = search(client, pg, company(client))["files"]
-    assert file["check"] == "✓ Petrobras, 2025" and reporting_year(file["filename"], front) == 2025
-    assert reporting_year(file["filename"], "") == 2025  # the name alone says it too
+    assert file["check"] == f"✓ Petrobras, {YEAR - 1}" and reporting_year(file["filename"], front) == YEAR - 1
+    assert reporting_year(file["filename"], "") == YEAR - 1  # the name alone says it too
