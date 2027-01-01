@@ -102,6 +102,7 @@ with warnings.catch_warnings():
 class ArgusFlowView(ArgusFlow):
     rows: list[FlowRow] = []
     files: list[FlowFile] = []
+    expected_year: int  # the reporting year, or the default when nobody set one
     discovery: DiscoveryStatus | None = None
     identity: DiscoveryStatus | None = None  # the flow's identity run, so step 1 can say how it ended
     repeat_rows: list[RepeatRow] = []
@@ -261,7 +262,7 @@ class Viewer:
             return DiscoveryStatus(run_id=m.run_id, status=str(getattr(m.status, "value", m.status))) if m else None
 
         files = self.files(flow, count_pages)
-        view = ArgusFlowView(**flow.model_dump(), rows=rows, files=files, discovery=status_of(flow.discovery_run_id),
+        view = ArgusFlowView(**flow.model_dump(), rows=rows, files=files, expected_year=expected_year(flow), discovery=status_of(flow.discovery_run_id),
                              identity=status_of(flow.identity_run_id), repeat_rows=self.repeats(flow, files),
                              register_notes=self.register_notes(flow))
         run = self.run_store.load_manifest(flow.run_id) if flow.run_id else None
@@ -900,6 +901,7 @@ async def start_flow(
 
     def apply(f: ArgusFlow) -> None:
         f.run_id, f.step, f.starting = started["run_id"], max(f.step, 4), False
+        f.reporting_year = expected_year(f)  # kept with the run: the ledger files values without a period under it
 
     flow = store.update(flow_id, apply)  # first: if a write below fails, the flow still points at its run
     return view(flow)

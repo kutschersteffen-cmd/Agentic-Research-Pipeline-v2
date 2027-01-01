@@ -19042,6 +19042,8 @@ export interface components {
              * @default []
              */
             earlier_discovery_runs: string[];
+            /** Expected Year */
+            expected_year: number;
             /**
              * Field Rules
              * @default {}

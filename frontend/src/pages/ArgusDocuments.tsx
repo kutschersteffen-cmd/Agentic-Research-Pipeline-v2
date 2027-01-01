@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { AskArpCard } from "../components/argus/AskArpCard";
 import { FileImg } from "../components/FileLink";
 import { SourcePanel, type ActiveSource } from "../components/SourcePanel";
-import { DOC_ACCEPT, DOC_TYPES, companyOfFile, continueFilesLabel, docTypeLabel, docTypeOfFile, previousYear, readable, readingText, searchStatusText } from "../lib/argusFlow";
+import { DOC_ACCEPT, DOC_TYPES, companyOfFile, continueFilesLabel, docTypeLabel, docTypeOfFile, readable, readingText, searchStatusText } from "../lib/argusFlow";
 import type { ArgusFlow as Flow, FlowFile } from "../types";
 import { errorDetail } from "../lib/barrier";
 import { benchmarkHref } from "../features/data_hub/definitions/benchmarks/format";
@@ -33,7 +33,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
   const [hover, setHover] = useState<{ key: string; top: number; left: number } | null>(null);
   const [open, setOpen] = useState<ActiveSource | null>(null);
   const [over, setOver] = useState<string | null>(null); // the company under a dragged file, "" for the rest of the section
-  const year = flow.reporting_year ?? previousYear(new Date());
+  const year = flow.expected_year;
   const running = flow.discovery && !["completed", "partially_completed", "failed", "cancelled"].includes(flow.discovery.status);
   const id = flow.flow_id;
 
