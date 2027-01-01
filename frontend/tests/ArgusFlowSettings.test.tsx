@@ -117,6 +117,7 @@ describe("Settings of an extraction", () => {
     const act = setup(flow({}, { reading: "checked" }));
     const second = (await screen.findByLabelText("Second model checks")) as HTMLSelectElement;
     await waitFor(() => expect([...second.options].map((o) => o.text)).toEqual(["Off (default)", "On", "Only values still open"]));
+    expect(screen.getByText("Lists in a schema are still read by two models.")).toBeTruthy();
     expect(screen.queryByLabelText("Verifier model")).toBeNull();
     fireEvent.change(second, { target: { value: "on" } });
     fireEvent.change(screen.getByLabelText("Tagged SEC values first"), { target: { value: "off" } });

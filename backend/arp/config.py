@@ -417,7 +417,8 @@ class Settings(BaseSettings):
     second_model: Literal["open"] | bool | None = Field(
         default=None,
         description="Whether a second model verifies every answer, with an adjudicator on a disagreement. Unset: it does, "
-        "except when evidence_reading is checked, where code confirms the answer (arp/extraction/confirmed_reading.py). open: "
+        "except when evidence_reading is checked, where code confirms the answer (arp/extraction/confirmed_reading.py); lists of a "
+        "schema (`object_types`) keep their second reading there. open: "
         "there it only reads the fields without a confirmed value (arp/extraction/second_opinion.py); with another reading, as true.",
     )
     evidence_max_pages: int = Field(default=6, ge=1, le=20, description="Pages per field when evidence_reading is pages.")

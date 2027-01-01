@@ -550,6 +550,12 @@ async def test_the_reading_by_passages_asks_no_further_time():  # AC-55
     assert "ObjectPagesReading" not in calls and values == [None]
 
 
+@pytest.mark.parametrize(("chosen", "second"), [(None, True), (True, True), (False, False), ("open", False)])
+async def test_the_checked_reading_keeps_the_second_reading_of_a_list(chosen, second):  # AC-84 of argus-checked-reading
+    calls, values = await _calls_and_values({"ObjectReading": [_object(_gross())], "ObjectSecondReading": [_object(_gross())]}, second_model=chosen)
+    assert ("ObjectSecondReading" in calls, values) == (second, [61.3])
+
+
 async def test_a_failed_second_question_is_no_silent_report():
     def answer(reading, _prompt):
         if reading == "ObjectPagesReading":

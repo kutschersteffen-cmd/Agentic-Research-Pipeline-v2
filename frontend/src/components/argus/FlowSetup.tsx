@@ -170,6 +170,9 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
       <Row id="fs-second" label="Second model checks">
         <OnOff id="fs-second" value={now.second_model} appSetting={app("second_model")} app={appSettings.second_model} open={(now.reading ?? appSettings.reading) === "checked" || now.second_model === "open"} busy={busy} onChange={(second_model) => change({ second_model })} />
       </Row>
+      {now.second_model == null && (now.reading ?? appSettings.reading) === "checked" && (
+        <p className="muted flow-set-note">Lists in a schema are still read by two models.</p>
+      )}
       {(now.second_model ?? appSettings.second_model) !== false && (
         <>
           <ModelInput id="fs-verifier" label="Verifier model" value={now.verifier_model} app={appSettings.verifier_model} disabled={busy} onSave={(verifier_model) => change({ verifier_model })} />

@@ -46,8 +46,10 @@ class ObjectRun:
 
     @property
     def second_reader(self) -> LLMClient | None:
-        """None without a second model, and when both roles run on one model: its second reading would confirm its own mistakes."""
-        return None if not self.settings.has_second_model or self.settings.llm_verifier_model == self.settings.llm_model else self.verifier_llm
+        """None where the second model is turned off, and when both roles run on one model: its second reading would confirm its own mistakes.
+        Unset, lists have one in every reading: code confirms single values of the checked reading, not yet the rows of a list."""
+        wanted = self.settings.has_second_model or self.settings.second_model is None
+        return self.verifier_llm if wanted and self.settings.llm_verifier_model != self.settings.llm_model else None
 
 
 @dataclass(frozen=True)
