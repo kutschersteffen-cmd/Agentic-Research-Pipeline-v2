@@ -178,7 +178,7 @@ No model run, no golden case, no screen for pay, no change to the US vote questi
 - `schema-per-extraction` AC-12 for the three schemas changed here: now AC-1, AC-3, AC-4; its list of field ids is updated for these three only. AC-71, the list of fields that are a plan or a fact: updated for the pay fields.
 - `page-reading-fact-vocabulary` AC-53 (golden run on 20 pay facts) is not run again in this PR: paid model runs need the owner's yes. Its 20 facts ask only fields that stay.
 - `page-reading-fact-vocabulary` AC-49, the part on `sch_facts_pay` (4 object types, 22 fields): now AC-1. Its part on `sch_facts_cement` stays.
-- `esg-general-facts` AC-18, AC-21, AC-22, AC-23 (39 types, 246 fields, 54 rules, 55 fields for a hotel) and AC-25 (hash): now AC-3, AC-5, AC-6 and, for the hash, AC-16. The rules `esg_r60` to `esg_r65` leave with their fields. AC-27 no longer holds for `sch_facts_pay`.
+- `esg-general-facts` AC-18, AC-21, AC-22, AC-23 (39 types, 246 fields, 54 rules, 55 fields for a hotel) and AC-25 (hash): now AC-3, AC-5, AC-6 and, for the hash, AC-16. The rules `esg_r60` to `esg_r65` and the one on `pt_short_term_share_pct` leave with their fields: the app served 62 rules and now serves 55 (48 of them in the data file). AC-27 no longer holds for `sch_facts_pay`.
 - `sector-schemas` AC-59, the part on `sch_transition_numbers` (29 fields): now AC-4.
 - `esg-sector-facts` AC-9 for `sch_facts_pay`, `sch_facts_esg_general` and `sch_transition_numbers`: these three are compared with this change instead of the earlier build.
 
@@ -188,7 +188,7 @@ No model run, no golden case, no screen for pay, no change to the US vote questi
 |----|-------|------|--------------------------|------------|
 | AC-1 | signed in | `GET /api/extraction/presets/sch_facts_pay` | 200; `object_types` are `pay_component`, `pay_metric`, `executive`, `pay_safeguard`, `pay_governance` in this order; the 91 `fields` have the ids of "The pay schema", in order | holdout |
 | AC-2 | as AC-1 | as AC-1 | each field has the data type, unit and, in order, the `allowed_values` of the table in "The pay schema" | holdout |
-| AC-3 | signed in | `GET /api/extraction/presets/sch_facts_esg_general` | 200; 37 `object_types` without `pay_plan` and `pay_total`; 225 `fields`, none with an id that starts with `pp_`, none of the seven `pt_` ids of the table above | holdout |
+| AC-3 | signed in | `GET /api/extraction/presets/sch_facts_esg_general` | 200; 37 `object_types` without `pay_plan` and `pay_total`; 225 `fields`, none with an id that starts with `pp_`, none of the seven `pt_` ids of the table above; 55 rules over all fields, with 55 different ids | holdout |
 | AC-4 | signed in | `GET /api/extraction/presets/sch_transition_numbers` | 200; 28 `fields`: the list of `sector-schemas` without `tn_pay_climate_weight_pct`, in the same order | holdout |
 | AC-5 | a company with ISIC code 5510 | the applicability rules of `sch_facts_esg_general` are applied | exactly 41 fields apply | unit |
 | AC-6 | a company with ISIC code 2394, and one without a code | as AC-5 | all 225 fields apply to each | unit |
@@ -207,6 +207,6 @@ No model run, no golden case, no screen for pay, no change to the US vote questi
 | AC-17a | a goal with a result, a factor or a payout in percent, one at a time | its state is `ended`, `running`, `planned` | `pay_r20`, `pay_r21` and `pay_r22` are kept for `ended` and broken for the other two | unit |
 | AC-17b | terms with a payout in percent of target | their state is `earlier`, `reporting_year`, `planned` | `pay_r23` is kept, kept and broken | unit |
 | AC-18 | must not change: the other 14 shipped schemas | `tests/test_esg_sector_facts.py` and the pinned field lists run | their hashes and field lists are as before | unit |
-| AC-19 | must not change: signed in | `GET /api/extraction/presets` | the same 17 ids in the same order as on `main` 018990a2 | holdout |
+| AC-19 | must not change: the app with this change | `arp extract presets list` runs | it prints the same 17 ids in the same order as on `main` 018990a2 | holdout |
 
 Must not change: the other 14 shipped schemas, the order of the preset list, stored versions, and therefore the copies projects made of them (AC-15, AC-16, AC-18, AC-19). The change holds no code that writes values.
