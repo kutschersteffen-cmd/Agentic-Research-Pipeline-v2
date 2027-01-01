@@ -4,6 +4,7 @@ import { Accuracy } from "../features/argus/projects/Accuracy";
 import { FinalCheck } from "../features/argus/projects/FinalCheck";
 import { Findings } from "../features/argus/projects/Findings";
 import { Missing } from "../features/argus/projects/Missing";
+import { SchemaCheck } from "../features/argus/projects/SchemaCheck";
 import { Tries } from "../features/argus/projects/Tries";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
@@ -84,6 +85,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
   const enough = !!stats.data && (stats.data.reviewed >= stats.data.needed || stats.data.checked > 0);
   return (
     <div className="aprj-body">
+      <SchemaCheck project={project} canEdit={canEdit} />
       {stats.isError && <LoadError what="The number of reviewed values" error={stats.error} />}
       {stats.data && !enough && latest.isSuccess && !shown && <NotEnough project={project} status={stats.data} />}
       {(enough || shown) && <p className="muted">The analysis reads this project's reviewed and checked values, says where its runs go wrong and proposes changes to rules, instructions, search terms and tools. By itself it only adds rules that stop more values or read more pages. Everything else waits for a person.</p>}

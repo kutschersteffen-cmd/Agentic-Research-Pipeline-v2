@@ -23,6 +23,7 @@ from arp.db.session import require_dsn
 from arp.domains.argus.projects import store
 from arp.domains.argus.projects.measure import Measured, registry_ids
 from arp.domains.argus.projects.model import Project
+from arp.domains.argus.projects.schema_check import SchemaCheck
 from arp.domains.argus.projects.store import Conflict, NotFound
 from arp.domains.argus.projects.yardstick import Cause
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, enqueue, has_active_job, settings_patch
@@ -69,6 +70,7 @@ class CalibrationStart(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     wording: bool = Field(default=False, description="Also ask the check model for better instructions and search terms; this costs money.")
+    schema_check: bool = Field(default=False, description="Only check the schema's field texts with the check model, without any run; this costs money.")
 
 
 class CalibrationStarted(BaseModel):
@@ -83,6 +85,7 @@ class Calibration(BaseModel):
     runs_read: int = 0
     measured: Measured | None = Field(default=None, description="Null when no finished run read a company with a checked value.")
     errors: list[OpenError] = Field(default_factory=list, description="At most 200, of the learning values only.")
+    schema_check: SchemaCheck | None = Field(default=None, description="Set when this was a check of the schema and not an analysis of the runs.")
     cost_usd: float = Field(default=0.0, description="Of the model calls the analysis itself made.")
     started_at: str
     finished_at: str | None = None
@@ -227,7 +230,7 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def start(project_id: str, settings: Settings, *, wording: bool = False) -> CalibrationStarted:
+def start(project_id: str, settings: Settings, *, wording: bool = False, schema_check: bool = False) -> CalibrationStarted:
     """Stores a running analysis and queues its job."""
     project = store.get_project(project_id)
     if project.schema_ref is None:
@@ -236,7 +239,7 @@ def start(project_id: str, settings: Settings, *, wording: bool = False) -> Cali
     cid = new_id("cal")
     _repo(dsn).put(cid, {**Calibration(calibration_id=cid, status="running", started_at=_now()).model_dump(mode="json"), "project_id": project_id})
     try:
-        enqueue(dsn, KIND, {"project_id": project_id, "calibration_id": cid, "wording": wording, "settings": settings_patch(settings)})
+        enqueue(dsn, KIND, {"project_id": project_id, "calibration_id": cid, "wording": wording, "schema_check": schema_check, "settings": settings_patch(settings)})
     except Exception:  # no job: nothing would ever end the analysis
         finish(dsn, cid, error=INTERRUPTED)
         raise
@@ -245,7 +248,7 @@ def start(project_id: str, settings: Settings, *, wording: bool = False) -> Cali
 
 def finish(
     dsn: str, cid: str, *, proposals: list[Proposal] | None = None, runs_read: int = 0, measured: Measured | None = None,
-    errors: list[OpenError] | None = None, cost_usd: float = 0.0, error: str | None = None,
+    errors: list[OpenError] | None = None, cost_usd: float = 0.0, schema_check: SchemaCheck | None = None, error: str | None = None,
 ) -> bool:
     """Stores the result of a running analysis; False when it is no longer running."""
     done = False
@@ -258,7 +261,7 @@ def finish(
         return {**cur, "status": "failed" if error else "done", "finished_at": _now(), "error": error,
                 "proposals": [p.model_dump(mode="json") for p in proposals or []], "runs_read": runs_read,
                 "measured": measured.model_dump(mode="json") if measured else None, "errors": [e.model_dump(mode="json") for e in errors or []],
-                "cost_usd": cost_usd}
+                "cost_usd": cost_usd, "schema_check": schema_check.model_dump(mode="json") if schema_check else None}
 
     if _repo(dsn).get(cid) is None:  # `update` would create the document
         return False
@@ -285,9 +288,10 @@ def get(project_id: str, cid: str, settings: Settings) -> Calibration:
     return _view(doc)
 
 
-def latest(project_id: str, settings: Settings) -> Calibration:
-    """The newest finished analysis of the project."""
-    done = [d for _, d in _repo(require_dsn(settings)).list_items() if d.get("project_id") == project_id and d.get("status") == "done"]
+def latest(project_id: str, settings: Settings, *, schema_check: bool = False) -> Calibration:
+    """The newest finished analysis of the project's runs or, with `schema_check`, the newest finished check of its schema."""
+    done = [d for _, d in _repo(require_dsn(settings)).list_items()
+            if d.get("project_id") == project_id and d.get("status") == "done" and bool(d.get("schema_check")) == schema_check]
     if not done:
-        raise NotFound("No analysis yet.")
+        raise NotFound("The schema is not checked yet." if schema_check else "No analysis yet.")
     return _view(max(done, key=lambda d: d["finished_at"]))

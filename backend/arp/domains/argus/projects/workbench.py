@@ -6,6 +6,7 @@ treated as released) and then the variant's review rules are applied. Adopting B
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -65,7 +66,7 @@ class DryRunRequest(BaseModel):
 
     companies: list[str] = Field(min_length=MIN_COMPANIES, max_length=MAX_COMPANIES, description="Registry company ids of the project's universe.")
     variant: Variant | None = None
-    from_proposal: str | None = Field(default=None, description="A proposal of the project's latest finished calibration, used as the variant.")
+    from_proposal: str | None = Field(default=None, description="A proposal of the project's latest finished calibration or schema check, used as the variant.")
 
     @model_validator(mode="after")
     def _one_of_variant_and_proposal(self) -> DryRunRequest:
@@ -189,11 +190,11 @@ def _draft(registry: SchemaRegistry, project: Project, rules: DraftRules, by: st
 
 
 def _proposal(project_id: str, proposal_id: str | None, settings: Settings) -> calibration.Proposal:
-    """A proposal of the project's latest finished calibration."""
-    try:
-        proposals = calibration.latest(project_id, settings).proposals
-    except NotFound:
-        proposals = []
+    """A proposal of the project's latest finished calibration or schema check."""
+    proposals = []
+    for schema_check in (False, True):
+        with contextlib.suppress(NotFound):
+            proposals += calibration.latest(project_id, settings, schema_check=schema_check).proposals
     found = next((p for p in proposals if p.proposal_id == proposal_id), None)
     if found is None:
         raise Invalid("Unknown proposal.")
