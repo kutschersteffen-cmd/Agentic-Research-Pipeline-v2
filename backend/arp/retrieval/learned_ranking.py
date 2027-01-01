@@ -15,6 +15,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
+from threading import Lock
 
 import numpy as np
 
@@ -131,7 +132,8 @@ class _InDocument:
     """The measurements that read one document's text for one field."""
 
     def __init__(self, field: NumberField, document: SourceDocument, best_centres: list[int]) -> None:
-        self.text = _read(document.full_text)
+        with _ONE_READER:
+            self.text = _read(document.full_text)
         self.best_centres = best_centres
         self.year = _report_year(document) or self.text.common_year
         phrases = _phrases(field)
@@ -186,12 +188,15 @@ def _label_words(text: str) -> frozenset[str]:
     return frozenset(t for t in financial_tokenize(text) if t not in STOPWORDS and len(t) > 1 and not t[0].isdigit())
 
 
+_ONE_READER = Lock()  # a company's fields are searched on several threads: the first one reads the document, the others wait
+
+
 @lru_cache(maxsize=16)  # the documents of the companies being read; every field reads the same ones
 def _read(text: str) -> _Text:
     rows = _table_rows(text)
     years = Counter(YEAR.findall(text))
     return _Text(
-        lower=text.lower(), digits=np.concatenate([[0], np.cumsum([c.isdigit() for c in text])]),
+        lower=text.lower(), digits=np.cumsum([0, *(c.isdigit() for c in text)], dtype=np.int32),
         row_starts=[start for start, _ in rows], row_labels=[label for _, label in rows],
         common_year=int(max(years, key=lambda y: (years[y], y))) if years else None)
 

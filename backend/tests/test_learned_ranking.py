@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from time import sleep
+
 import pytest
 
 from arp.argus.profiles import app_settings
@@ -57,6 +60,16 @@ def test_hits_of_two_documents_are_measured_in_their_own_text():
     other = report("Nothing of interest stands here.\n", "d2")
     with_other = scores(revenue(report(), other), [*example_hits(), Hit("d2", 15, 30, 1.0, 0.1)])
     assert with_other[:3] == pytest.approx(scores(revenue(report()), example_hits())) and len(with_other) == 4
+
+
+def test_fields_searched_at_the_same_time_read_a_document_once(monkeypatch):
+    read = []
+    table_rows = learned_ranking._table_rows
+    monkeypatch.setattr(learned_ranking, "_table_rows", lambda text: read.append(1) or sleep(0.05) or table_rows(text))
+    learned_ranking._read.cache_clear()
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda _: scores(revenue(report()), example_hits()), range(4)))
+    assert len(read) == 1
 
 
 def test_a_letter_that_grows_in_lower_case_does_not_break_the_measurements():

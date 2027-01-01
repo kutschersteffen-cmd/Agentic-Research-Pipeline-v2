@@ -40,6 +40,8 @@ The weights were learned on tagged figures of nine annual reports, very likely t
 
 With "Checked numbers and sentences" the model is shown the right place of the 63 PDF values 54 times with Off, 53 with the learned ranking and 54 with MiniLM: there the choice changes little. Of the 218 tagged figures it is shown 189 with Off and 195 with the learned ranking.
 
+Not measured: a company with several documents. Each passage is measured in its own document, but the ranks and the shares of the best count across all of them, while the weights were learned on one report at a time. Measure that before recommending the choice for such companies.
+
 ## Acceptance
 
 | ID   | Given | When | Then (observable, exact) | Checked by |
