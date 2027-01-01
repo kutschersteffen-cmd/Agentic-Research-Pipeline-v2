@@ -100,6 +100,8 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
   const appSettings = useAppSettings(now);
   const number = (v: string) => (v === "" ? null : Number(v));
   const app = (key: keyof ArgusProfileSettings) => !own(key);
+  const secondModel = now.second_model ?? appSettings.second_model;
+  const oneReader = secondModel === false || secondModel === "open";
   return (
     <>
       <Row id="fs-mode" label="Mode">
@@ -189,21 +191,16 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
       <Row id="fs-second" label="Second model checks">
         <OnOff id="fs-second" value={now.second_model} appSetting={app("second_model")} app={appSettings.second_model} open={(now.reading ?? appSettings.reading) === "checked" || now.second_model === "open"} busy={busy} onChange={(second_model) => change({ second_model })} />
       </Row>
-      {now.second_model == null && (now.reading ?? appSettings.reading) === "checked" && (
-        <p className="muted flow-set-note">Lists in a schema are still read by two models.</p>
-      )}
       <Row id="fs-critical" label="Critical review">
         <OnOff id="fs-critical" value={now.critical_review} appSetting={app("critical_review")} app={appSettings.critical_review} busy={busy} onChange={(critical_review) => change({ critical_review })} />
       </Row>
       {(now.critical_review ?? appSettings.critical_review) && (
         <p className="muted flow-set-note">After the code checks, the verifier model looks at all values of a company at once, with the full text of its reports. A value it shows to be wrong waits for a person. About 0.22 USD per report, measured with gemini-helium.</p>
       )}
-      {((now.second_model ?? appSettings.second_model) !== false || (now.critical_review ?? appSettings.critical_review)) && (
-        <>
-          <ModelInput id="fs-verifier" label="Verifier model" value={now.verifier_model} app={appSettings.verifier_model} disabled={busy} onSave={(verifier_model) => change({ verifier_model })} />
-          {(now.second_model ?? appSettings.second_model) !== "open" && (now.second_model ?? appSettings.second_model) !== false && <ModelInput id="fs-adjudicator" label="Adjudicator model" value={now.adjudicator_model} app={appSettings.adjudicator_model} disabled={busy} onSave={(adjudicator_model) => change({ adjudicator_model })} />}
-        </>
-      )}
+      <ModelInput id="fs-verifier" label="Verifier model" value={now.verifier_model} app={appSettings.verifier_model} disabled={busy} onSave={(verifier_model) => change({ verifier_model })} />
+      {oneReader
+        ? <p className="muted flow-set-note">Lists in a schema are read by the verifier model alone.</p>
+        : <ModelInput id="fs-adjudicator" label="Adjudicator model" value={now.adjudicator_model} app={appSettings.adjudicator_model} disabled={busy} onSave={(adjudicator_model) => change({ adjudicator_model })} />}
       <Row id="fs-quote" label="Quote match, at least">
         <select id="fs-quote" value={now.quote_match ?? ""} disabled={busy} onChange={(e) => change({ quote_match: number(e.target.value) })}>
           {app("quote_match") && <option value="">{appSettings.quote_match ? `${appSettings.quote_match} (default)` : "Default"}</option>}

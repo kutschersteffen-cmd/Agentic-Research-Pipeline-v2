@@ -119,13 +119,14 @@ describe("Settings of an extraction", () => {
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ reading: "checked", ask_again: false }) }) });
   });
 
-  it("a second model is off once the model reads what code checked, and its models are then no choice", async () => {
+  it("a second model is off once the model reads what code checked, and the verifier model then reads only the lists", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const act = setup(flow({}, { reading: "checked" }));
     const second = (await screen.findByLabelText("Second model checks")) as HTMLSelectElement;
     await waitFor(() => expect([...second.options].map((o) => o.text)).toEqual(["Off (default)", "On", "Only values still open"]));
-    expect(screen.getByText("Lists in a schema are still read by two models.")).toBeTruthy();
-    expect(screen.queryByLabelText("Verifier model")).toBeNull();
+    expect(screen.getByText("Lists in a schema are read by the verifier model alone.")).toBeTruthy();
+    expect(screen.getByLabelText("Verifier model")).toBeTruthy();
+    expect(screen.queryByLabelText("Adjudicator model")).toBeNull();
     fireEvent.change(second, { target: { value: "on" } });
     fireEvent.change(screen.getByLabelText("Tagged SEC values first"), { target: { value: "off" } });
     for (const [save] of act.mock.calls) await save();
@@ -138,7 +139,6 @@ describe("Settings of an extraction", () => {
     const act = setup(flow({}, { second_model: false }));
     const review = (await screen.findByLabelText("Critical review")) as HTMLSelectElement;
     await waitFor(() => expect(review.selectedOptions[0].text).toBe("Off (default)"));
-    expect(screen.queryByLabelText("Verifier model")).toBeNull();
     fireEvent.change(review, { target: { value: "on" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ critical_review: true }) }) });
