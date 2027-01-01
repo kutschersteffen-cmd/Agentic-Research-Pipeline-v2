@@ -52,6 +52,12 @@ def _schema(file_name: str) -> DataPointSchema:
     )
 
 
+def schema_beside(file_name: str, shared: list[FieldDefinition]) -> DataPointSchema:
+    """The schema of a data file with fields that other schemas hold too ahead of its own."""
+    own = _schema(file_name)
+    return DataPointSchema(**{**dict(own), "fields": [*shared, *own.fields]})
+
+
 def _type_fields(object_type: dict, sector_codes: list[str]) -> list[FieldDefinition]:
     """The fields of one object type; a rule of a feature is written as text over the names of the type's own fields."""
     fields = [_field(f, object_type["type_id"], object_type.get("sector_codes", sector_codes)) for f in object_type["features"]]

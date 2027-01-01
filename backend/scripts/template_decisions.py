@@ -105,6 +105,7 @@ KEYS: dict[str, dict] = {
     "gbf_taxonomy_aligned_share": {"measured_against": "the green bond proceeds or the green portfolio, as printed"},
     "wn_loss_pct": {"measured_against": "the water put into the network"},
     "fo_growth": {"measured_against": None},
+    "ga_share_pct": {"measured_against": "the group total of the same measure"},
 }
 
 # --- Added to what counts --------------------------------------------------------------------------------------------------------------
@@ -113,8 +114,6 @@ _COAL = ("Coal means hard coal and lignite together. If the two are printed apar
 _WASTE = "Hazardous and non-hazardous waste together. If the report prints only the two parts and no sum, leave it empty."
 _ONE_TARGET = ("Year, base year, reduction and scopes belong to one and the same target. They may stand in different places, such as a footnote or "
                "another table, when the report ties them to it. Leave a figure empty rather than take it from another target.")
-_TABLE_DECIDES = ("The criteria table decides, whatever the company or the EU Taxonomy calls the activity: one marked transitional in the taxonomy is green "
-                  "when a green category includes it, for example cement below the threshold.")
 _FINANCED = "If the report gives only one figure for bonds and loans together, or only for the whole projects, leave it empty."
 _AS_PRINTED = "Copy the number exactly as printed and put the scale word, such as million, only into the unit."
 _MONEY_ONLY = "Only a printed amount of money counts. A share, or a sentence that the company is not active there, is not an amount."
@@ -158,12 +157,6 @@ SAYS: dict[str, str] = {
     "seg_revenue_internal": "The consolidation or elimination column is not a segment; it belongs to the consolidation amount.",
     "seg_revenue_external": ("Revenue from customers outside the group. Where the report prints one revenue line per segment and the segments add up to group "
                              "revenue, that line is it. Leave it empty only when the printed figure includes sales to other segments."),
-    "green_revenue_share_pct": "The share that belongs to the same framework and the same amount as the total green revenue.",
-    **_each("green_revenue_low_carbon_materials green_capex_low_carbon_materials green_opex_low_carbon_materials",
-            f"A printed amount in currency, never a percentage turned into an amount. {_TABLE_DECIDES}"),
-    **_each("""green_revenue_total green_capex_total green_opex_total transition_revenue_total transition_capex_total transition_opex_total""", _TABLE_DECIDES),
-    **_each("green_revenue_eu_eligible_not_aligned green_capex_eu_eligible_not_aligned green_opex_eu_eligible_not_aligned",
-            "Never the sum A of all eligible activities. Line A.2 of the taxonomy table counts only as far as its activities are green by the criteria table."),
     "tc_lowcarbon_rnd": "Spending of this one year, not an average or a sum over several years.",
     "tc_lowcarbon_capex_planned": "Low-carbon capex only, not the whole investment budget.",
     "tn_capex_transition_planned": "If the amount covers several years, keep it whole and quote the first and the last year.",
@@ -202,12 +195,7 @@ SAYS: dict[str, str] = {
 }
 
 # --- Added to what does not count ------------------------------------------------------------------------------------------------------
-_REMAINDER = "The non-eligible line of the taxonomy table: it is everything the taxonomy does not cover, not a green amount."
 NOT_EITHER: dict[str, str] = {
-    **_each("green_revenue_total green_capex_total green_opex_total", "The amount of one activity or category, when the company reports other green amounts besides it."),
-    **_each("green_revenue_renewable_energy green_capex_renewable_energy green_opex_renewable_energy",
-            "The total of all green or aligned activities, unless the report says that all of it is renewable energy."),
-    **_each("green_revenue_eu_not_covered green_capex_eu_not_covered green_opex_eu_not_covered", _REMAINDER),
     "gbf_use_amount": "The size of the eligible loan or asset portfolio.",
 }
 
@@ -233,7 +221,6 @@ YEAR_FIELDS = set(["tp_h_target_year", "ta_action_year", "ta_target_year", "ta_t
 
 # Kind 2, values against each other, as settings of `CheckConfig`.
 CHECKS: dict[str, dict] = {
-    **_each("green_revenue_total green_capex_total green_opex_total", {"sum_partial": True}),
     "tc_lowcarbon_capex_share_pct": {"ratio_of": ["tc_lowcarbon_capex", "tc_capex_total"]},
     "tc_lowcarbon_capex_share_pct_planned": {"ratio_of": ["tc_lowcarbon_capex_planned", "tc_capex_total_planned"]},
     "sk_cement_clinker_t": {"le_of": ["sk_cement_cementitious_t"]},
@@ -296,12 +283,9 @@ FORMULAS: list[tuple] = [
     *[(holder, "about([na_waste_recovered_t] + [na_waste_disposed_t], [na_waste_total_t], 2 %)", None,
        {"na_waste_recovered_t": 60, "na_waste_disposed_t": 40, "na_waste_total_t": 100},
        {"na_waste_recovered_t": 60, "na_waste_disposed_t": 30, "na_waste_total_t": 100}) for holder in ("na_waste_recovered_t", "na_waste_disposed_t")],
-    *[(f"green_{k}_eu_not_covered", f"[green_{k}_eu_aligned] + [green_{k}_eu_not_covered] <= 1.01 * [green_{k}_total]", None,
-       {f"green_{k}_eu_aligned": 60, f"green_{k}_eu_not_covered": 20, f"green_{k}_total": 100},
-       {f"green_{k}_eu_aligned": 60, f"green_{k}_eu_not_covered": 900, f"green_{k}_total": 100}) for k in ("revenue", "capex", "opex")],
     *[(f"eut_{k}_enabling_pct", f"[eut_{k}_enabling_pct] + [eut_{k}_transitional_pct] <= [eut_{k}_aligned_pct] + 1.5", None,
        {f"eut_{k}_enabling_pct": 5, f"eut_{k}_transitional_pct": 3, f"eut_{k}_aligned_pct": 10},
        {f"eut_{k}_enabling_pct": 8, f"eut_{k}_transitional_pct": 6, f"eut_{k}_aligned_pct": 10}) for k in ("turnover", "capex", "opex")],
-    *[(f"eut_{k}_aligned_pct", " + ".join(f"[eut_{k}_{p}_pct]" for p in ("aligned", "not_eligible")) + " <= 101", None,
+    *[(f"eut_{k}_not_eligible_pct", " + ".join(f"[eut_{k}_{p}_pct]" for p in ("aligned", "not_eligible")) + " <= 101", None,
        {f"eut_{k}_aligned_pct": 10, f"eut_{k}_not_eligible_pct": 70}, {f"eut_{k}_aligned_pct": 40, f"eut_{k}_not_eligible_pct": 70}) for k in ("turnover", "capex", "opex")],
 ]

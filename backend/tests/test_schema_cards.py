@@ -46,7 +46,7 @@ def test_ac1_an_empty_register_gives_the_kinds_in_their_groups_without_numbers(r
 def test_ac2_a_released_preset_shows_its_name_and_size(registry):
     registry.release_builtin(PRESETS["sch_company_profile"](), released_by="test")
     row = card(registry, "sch_company_profile")
-    assert (row["group"], row["released"], row["fields"], row["name"]) == ("standard", True, 2, "Company profile")
+    assert (row["group"], row["released"], row["fields"], row["name"]) == ("standard", True, 24, "Company profile")
 
 
 def test_ac3_a_field_counts_once_for_each_level_that_checks_it(registry):
