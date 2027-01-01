@@ -12774,17 +12774,13 @@
  },
  "tc_ccs_capex_share_pct": {
   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
-  "group": "Transition capex: ccs",
   "measured_against": "total capex",
-  "raised": 2,
   "value_kind": "actual",
   "whose": "company"
  },
  "tc_electrolysis_lc_power_pct": {
   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
-  "group": "Transition capex: electrolysis",
   "measured_against": "electrolysis power",
-  "raised": 2,
   "value_kind": "actual",
   "whose": "company"
  },
@@ -12898,9 +12894,7 @@
  },
  "tc_meoh_electrolytic_pct": {
   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
-  "group": "Transition capex: meoh",
   "measured_against": "methanol tonnes made",
-  "raised": 2,
   "value_kind": "actual",
   "whose": "company"
  },
@@ -12927,9 +12921,7 @@
  },
  "tc_nh3_electrolytic_pct": {
   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
-  "group": "Transition capex: nh3",
   "measured_against": "ammonia tonnes made",
-  "raised": 2,
   "value_kind": "actual",
   "whose": "company"
  },
@@ -12959,9 +12951,7 @@
  },
  "tc_zev_sales_share_pct": {
   "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
-  "group": "Transition capex: zev",
   "measured_against": "truck units sold",
-  "raised": 2,
   "value_kind": "actual",
   "whose": "company"
  },

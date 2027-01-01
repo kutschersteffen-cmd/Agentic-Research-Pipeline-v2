@@ -35,9 +35,10 @@ def test_ac5_no_field_of_a_preset_misses_a_template_entry():
     assert [(sid, f.field_id, open_entries(f)) for sid, f in _fields() if open_entries(f)] == []
 
 
-# Released without a group while their schema was small; company profile holds them as they are (spec nine-fact-schemas, AC-11 and AC-36).
+# Released without a group while their schema was small; company profile and transition hold them as they are (spec nine-fact-schemas, AC-11 and AC-36).
 WITHOUT_GROUP = {"cp_business_description", "cp_employees", "seg_revenue_external", "seg_revenue_internal", "seg_revenue_other", "seg_revenue_group",
-                 "seg_nace_share_pct", "act_revenue_low", "act_revenue_high"}
+                 "seg_nace_share_pct", "act_revenue_low", "act_revenue_high",
+                 "tc_nh3_electrolytic_pct", "tc_meoh_electrolytic_pct", "tc_electrolysis_lc_power_pct", "tc_ccs_capex_share_pct", "tc_zev_sales_share_pct"}
 
 
 def test_ac13_every_field_of_a_big_schema_has_a_group():
