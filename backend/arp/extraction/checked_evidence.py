@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from arp.extraction.number_checks import NEAREST, Checked, Wanted, check, nearness, rank, same_value, wanted
+from arp.extraction.number_checks import NEAREST, Checked, Wanted, check, is_bare, nearness, rank, same_value, wanted
 from arp.extraction.page_evidence import page_starts
 from arp.extraction.printed_numbers import PrintedNumber, read_printed_numbers
 from arp.extraction.text_numbers import read_text_numbers
@@ -77,7 +77,7 @@ def _nearest_rows(want: Wanted, documents: list[SourceDocument], fiscal_year: in
         return []
     near = [(share, n, doc) for doc in documents if _is_local_pdf(doc) for n in _numbers(doc) if (share := nearness(n, want)) >= NEAREST]
     this_year = () if fiscal_year is None else (fiscal_year, fiscal_year + 1)
-    near.sort(key=lambda x: (-x[0], x[1].year not in this_year, x[1].place, x[1].page))
+    near.sort(key=lambda x: (is_bare(x[1]), -x[0], x[1].year not in this_year, x[1].place, x[1].page))
     rows, values = [], list(shown)
     for _, n, doc in near:
         if len(values) >= ROWS:

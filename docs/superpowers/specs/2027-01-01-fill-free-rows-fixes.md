@@ -1,6 +1,6 @@
 # Fill free rows: five fixes before the paid comparison
 
-Status: Draft, waiting for the owner's approval
+Status: Approved by the owner on 2027-01-01
 Slug: `fill-free-rows-fixes`
 Risk: `risk:normal`. Changes which rows an option that is off by default shows. No table, dependency, API or screen change.
 Size: `S`, one PR. It says `Spec: fill-free-rows-fixes`.
