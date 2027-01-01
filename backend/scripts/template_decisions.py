@@ -125,6 +125,7 @@ SAYS: dict[str, str] = {
     "fp_exec_long_term_granted": ("In a US summary compensation table this is the figure under 'Stock awards' or, when only options were granted, under 'Option awards': give "
                                   "it here as well, although it also counts as share or option awards. When both columns are filled, leave it empty unless a sum is printed."),
     "fp_exec_long_term_realised": "The value the report estimates for the ended awards in its table of vesting details counts too.",
+    "fp_safeguard_limit_years": "The time within which an executive must be dismissed or resign after a change of control is not a limit.",
     "fp_exec_target_long_term": "An amount of money, for example the column 'Target ($)' of the table of awards for the year.",
     **_each("cr_amount cr_amount_low cr_amount_high nt_amount", _SAYS_WHEN),
     **_each("es_s1_t es_s2_t", "The figure of the group is the total the report itself calls its own, with whatever its stated boundary includes. A row that shows "

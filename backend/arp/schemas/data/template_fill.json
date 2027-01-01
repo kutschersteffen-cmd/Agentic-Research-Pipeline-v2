@@ -6204,9 +6204,9 @@
    "prior_change_max": null
   },
   "does_not_count": "A multiple of salary that is not stated in years. A figure for something else than the item the entry names.",
-  "extraction_instructions": "The rule's number of years: how far back a clawback reaches, how many years of pay the severance limit allows, or how long executives have to reach the ownership guideline. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
+  "extraction_instructions": "The rule's number of years: how far back a clawback reaches, how many years of pay the severance limit allows, or how long executives have to reach the ownership guideline. Give the unit as 'years' or 'months', also for a wording such as 'three-year'. The time within which an executive must be dismissed or resign after a change of control is not a limit.",
   "group": "Pay safeguard",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "either"
  },
  "fp_safeguard_trigger": {
