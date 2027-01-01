@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from arp.core.rule_formula.checking import Fact, Facts, Reason, _Evaluation, _Undecided
-from arp.core.rule_formula.tree import NO_TABLES, FormulaField, FormulaTable, Read, Tree, is_number
+from arp.core.rule_formula.tree import KEY_WITH_UNIT, NO_TABLES, FormulaField, FormulaTable, Read, Tree, can_be_key, is_number
 from arp.core.rule_formula.units import number_text
 from arp.core.rule_formula.writing import LEVEL, _Text, shown
 
@@ -150,8 +150,10 @@ class _Calculation(_Evaluation):
 
     def looked_up(self, node: Tree) -> Read:
         """The row of the table: a number is looked up by its text, `2030`."""
-        keys = [shown(self.value(key).value) for key in node["args"]]
-        self.rows[id(node)] = Read(None, table=node["table"], row=keys[0] if keys else None)
+        key = self.value(node["args"][0]) if node["args"] else None
+        if key and not can_be_key(key.unit):
+            raise _Undecided(("no_result", KEY_WITH_UNIT))
+        self.rows[id(node)] = Read(None, table=node["table"], row=key and shown(key.value))
         return self.rows[id(node)]
 
     def shares(self, node: Tree) -> Parts:

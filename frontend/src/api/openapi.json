@@ -72374,7 +72374,7 @@
      "name": {
       "maxLength": 60,
       "minLength": 1,
-      "pattern": "^[^\"]*$",
+      "pattern": "^[^\"\\r\\n]*$",
       "title": "Name",
       "type": "string"
      },

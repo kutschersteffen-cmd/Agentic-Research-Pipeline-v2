@@ -10,8 +10,8 @@ const SINGLE: Column[] = ["value", "source"];
 type Change = (next: (rows: TypedRow[]) => TypedRow[]) => void;
 
 /** Only the row that changed is drawn again: a table has up to 2,000. */
-const Row = memo(function Row({ row, index, columns, labels, readOnly, change, remove }: {
-  row: TypedRow; index: number; columns: Column[]; labels: Record<Column, string>; readOnly: boolean; change: Change; remove: ((index: number) => void) | null;
+const Row = memo(function Row({ row, index, columns, labels, readOnly, change, paste, remove }: {
+  row: TypedRow; index: number; columns: Column[]; labels: Record<Column, string>; readOnly: boolean; change: Change; paste: (cells: string[][], row: number, column: number) => void; remove: ((index: number) => void) | null;
 }) {
   return (
     <tr>
@@ -24,7 +24,7 @@ const Row = memo(function Row({ row, index, columns, labels, readOnly, change, r
                 const cells = cellsOf(e.clipboardData.getData("text/plain"));
                 if (!cells) return;
                 e.preventDefault();
-                change((rows) => pasted(rows, remove ? cells : cells.slice(0, 1), index, at, columns));
+                paste(cells, index, at);
               }} />
           )}
         </td>
@@ -60,7 +60,14 @@ export function Rows({ form, readOnly, change }: { form: Form; readOnly: boolean
   const [hits, setHits] = useState<Set<number> | null>(null); // the rows found when the search was typed: a row does not vanish while it is edited
   const [pasting, setPasting] = useState(false);
   const showAll = () => { setFind(""); setHits(null); };
+  const [refused, setRefused] = useState(false);
+  const paste = useCallback((cells: string[][], row: number, column: number) => {
+    const hidden = hits !== null && cells.length > 1; // the rows below are not the ones on screen
+    setRefused(hidden);
+    if (!hidden) change((rows) => pasted(rows, keyed ? cells : cells.slice(0, 1), row, column, columns));
+  }, [hits, change, keyed, columns]);
   const search = (text: string) => {
+    setRefused(false);
     const wanted = text.trim().toLowerCase();
     setFind(text);
     setHits(wanted ? new Set(form.rows.flatMap((r, i) => (`${r.key}\n${r.value}\n${r.source}`.toLowerCase().includes(wanted) ? [i] : []))) : null);
@@ -83,7 +90,7 @@ export function Rows({ form, readOnly, change }: { form: Form; readOnly: boolean
       {form.rows.length > NO_SEARCH_UP_TO && (
         <div className="list-search">
           <input type="search" aria-label="Search rows" placeholder="Search rows" value={find} onChange={(e) => search(e.target.value)} />
-          <span className="muted" role="status">{hits ? (hits.size ? `${hits.size} of ${form.rows.length}` : "Nothing matches.") : `${form.rows.length.toLocaleString("en-US")} rows`}</span>
+          <span className={refused ? "error-text" : "muted"} role="status">{refused ? "Clear the search to paste more than one row." : hits ? (hits.size ? `${hits.size} of ${form.rows.length}` : "Nothing matches.") : `${form.rows.length.toLocaleString("en-US")} rows`}</span>
         </div>
       )}
       <div className="scroll-box rt-window">
@@ -91,7 +98,7 @@ export function Rows({ form, readOnly, change }: { form: Form; readOnly: boolean
           <thead><tr>{columns.map((c) => <th key={c} scope="col" className={c === "value" ? "rt-value" : undefined}>{labels[c]}</th>)}{keyed && !readOnly && <th className="rt-x"><span className="visually-hidden">Remove</span></th>}</tr></thead>
           <tbody ref={body}>
             {form.rows.map((row, i) => (!hits || hits.has(i)) && (
-              <Row key={i} row={row} index={i} columns={columns} labels={labels} readOnly={readOnly} change={change} remove={keyed && !readOnly ? remove : null} />
+              <Row key={i} row={row} index={i} columns={columns} labels={labels} readOnly={readOnly} change={change} paste={paste} remove={keyed && !readOnly ? remove : null} />
             ))}
           </tbody>
         </table>

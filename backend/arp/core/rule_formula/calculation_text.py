@@ -21,6 +21,7 @@ from arp.core.rule_formula.reading import (
     _too_deep,
 )
 from arp.core.rule_formula.tree import (
+    KEY_WITH_UNIT,
     NO_TABLES,
     TOO_LONG,
     FormulaError,
@@ -29,6 +30,7 @@ from arp.core.rule_formula.tree import (
     Tree,
     as_field,
     by_name,
+    can_be_key,
     misfit,
     walk,
 )
@@ -186,8 +188,11 @@ class _CalculationCheck(_KindCheck):
         return super().call(node)
 
     def looked_up(self, node: _Node) -> _Kind:
-        if any(self.kind_of(key).kind == "yes_no" for key in node["args"]):
-            raise FormulaError(LOOKUP, node.span)
+        for key in map(self.kind_of, node["args"]):
+            if key.kind == "yes_no":
+                raise FormulaError(LOOKUP, node.span)
+            if not can_be_key(key.unit):
+                raise FormulaError(KEY_WITH_UNIT, node.span)
         table = self.tables[node["table"]]
         return _Kind("text") if table.kind == "text" else _Kind("number", self.unit_of(as_field(table)))
 

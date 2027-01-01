@@ -6,12 +6,12 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 
-from arp.core.rule_formula import FormulaError, FormulaField, Tree, write_calculation
+from arp.core.rule_formula import FormulaError, FormulaField, FormulaTable, Tree, write_calculation
 from arp.core.rule_formula.tree import walk
 from arp.domains.argus.calculations.fields import ProjectSchemas
 from arp.domains.argus.calculations.model import Calculation, Cell, Group, Input, ObjectField, OwnCase, Result, read_way
 from arp.domains.argus.calculations.solve import fingerprint, objects_for, parts_for, pick_watch, solve
-from arp.domains.argus.calculations.tables import Released, table_watch
+from arp.domains.argus.calculations.tables import table_watch
 from arp.domains.argus.calculations.views import Body, GroupBody
 from arp.schemas.datapoints import FieldDefinition
 
@@ -65,11 +65,10 @@ def stored_body(body: Body, trees: list[Tree], all_fields: list[FormulaField]) -
             **({"figures": body.figures} if body.figures else {}), **({"objects": body.objects} if body.objects else {})}
 
 
-def body_of(stored: dict, all_fields: list[FormulaField]) -> Body:
-    """The released version as the text a person reads, with the names the schema has now (a field that is gone keeps its old name)."""
+def body_of(stored: dict, all_fields: list[FormulaField], tables: Mapping[str, FormulaTable]) -> Body:
+    """The released version as the text a person reads, with the names the schema and the reference tables have now (a field that is gone keeps its old name)."""
     known = {f.id: f for f in all_fields}
     fields = [*all_fields, *(FormulaField(i, name, "number") for i, name in stored["names"].items() if i not in known)]
-    tables = Released()
     return Body(ways=[write_calculation(tree, fields, tables) for tree in stored["ways"]], scope=stored["scope"], group=stored["group"],
                 figures=stored.get("figures"), objects=stored.get("objects"))
 

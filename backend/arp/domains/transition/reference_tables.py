@@ -25,7 +25,7 @@ FIXED = "The key name and the kind of value are fixed after the first release."
 ONE_ROW = "A table without a key name holds exactly one row."
 
 Trimmed = StringConstraints(strip_whitespace=True)
-Name = Annotated[str, Trimmed, Field(min_length=1, max_length=60, pattern='^[^"]*$')]
+Name = Annotated[str, Trimmed, Field(min_length=1, max_length=60, pattern=r'^[^"\r\n]*$')]
 
 
 class ReferenceRow(BaseModel):

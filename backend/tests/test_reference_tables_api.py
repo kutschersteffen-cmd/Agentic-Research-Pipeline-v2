@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
+from arp.core.rule_formula import Fact, FormulaField, FormulaTable, TableRow, Unit, calculate, parse_calculation
 from arp.db.calculation_models import CalculationResult
 from arp.db.session import transaction
 from arp.domains.argus.projects.store import get_project
@@ -77,6 +78,7 @@ def test_a_wrong_row_is_named(client, rows, message):  # AC-37
 
 def test_the_form_of_a_table(client):
     assert client.post(URL, json={**G, "name": 'Grid "factors"'}).status_code == 422
+    assert client.post(URL, json={**G, "name": "Grid\nfactors"}).status_code == 422
     assert client.post(URL, json={**G, "value_kind": "text"}).status_code == 422  # texts have no unit
     assert _refused(client.post(URL, json={**C, "rows": C["rows"] * 2})) == (422, "A table without a key name holds exactly one row.")
     assert _refused(client.post(URL, json={**G, "value_kind": "text", "unit": None})) == (422, "Row 1: the value is not a text.")
@@ -142,6 +144,16 @@ def test_a_single_value_and_a_table_of_texts(p: Project):  # AC-41
     assert (got[p.a]["value"], got[p.b]["reason"]) == ("high", "Missing: Names for 3")
 
 
+def test_a_value_with_a_unit_is_no_key():
+    """The field has no unit, so only the value shows that it is no key."""
+    size, names = FormulaField("s", "Size", "number"), FormulaTable("t", "Names", "Size", "text", None, 1, {"5000": TableRow("5000", "big", "s")})
+    tree = parse_calculation('lookup("Names", [Size])', [size], FormulaField("r", "Result", "text"), tables={"t": names})
+    made = [calculate(tree, [size], lambda read, unit=unit: [Fact("big" if read.table else 5000, None if read.table else unit)], 2025, {"t": names})
+            for unit in (Unit({"MWh": 1}), Unit({"years": 1}), None)]
+    assert [m.refused for m in made] == ["A key is a text or a number without a unit.", None, None]
+    assert made[1].value.value == made[2].value.value == "big"
+
+
 def test_mistakes_in_a_lookup(p: Project):  # AC-42
     _table(p.client, G)
     _table(p.client, C)
@@ -152,6 +164,7 @@ def test_mistakes_in_a_lookup(p: Project):  # AC-42
         'lookup("New list") > 1': "There is no released table “New list”.",
         'lookup("Grid factors") > 1': "“Grid factors” needs a key. Write lookup(\"Grid factors\", key).",
         'lookup("Coal limit", "a") > 1': "“Coal limit” is a single value. Write lookup(\"Coal limit\").",
+        'lookup("Grid factors", [Electricity use]) > 1': "A key is a text or a number without a unit.",  # 5 GWh is calculated with as 5,000 MWh
         "lookup([Country]) > 1": usage, 'lookup("Grid factors", [Plan approved]) > 1': usage,
     }.items():
         assert p.try_(calc, formula)["error"] == message

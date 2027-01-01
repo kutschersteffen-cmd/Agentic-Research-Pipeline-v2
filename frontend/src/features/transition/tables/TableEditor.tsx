@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { HoldButton } from "../../../components/ui/HoldButton";
 import { Select } from "../../../components/ui/Select";
@@ -17,24 +17,31 @@ function stateOf(table: TableView | null): string {
   return version ? `Draft of version ${version + 1}. Formulas still read version ${version}.` : "Draft of version 1. Formulas can read it once it is released.";
 }
 
+/** What is typed and not yet saved, and the table it stands on: another person may store a newer one meanwhile, and the save then says so.
+ * `savedAs`: the rev it was stored as; from that one on the table itself says it. */
+type Typed = { on: TableView | null; form: Form; savedAs?: number };
+const unsaved = (typed: Typed | null, table: TableView | null) => (typed?.savedAs && table && table.rev >= typed.savedAs ? null : typed);
+
 /** One reference table: its name, its rows, its versions and what reads it. `table` null: a new one. */
 export function TableEditor({ table, canEdit }: { table: TableView | null; canEdit: boolean }) {
   const queryClient = useQueryClient();
-  const saved = table ? formOf((table.draft ?? table.released)!) : EMPTY_FORM;
-  const [edit, setEdit] = useState<Form | null>(null); // what is typed and not yet saved
-  const form = edit ?? saved;
-  const set = (part: Partial<Form>) => setEdit({ ...form, ...part });
-  const [start] = useState(saved); // rows typed first stand on what the page opened with; a save opens it anew
-  const changeRows = useCallback((next: (rows: TypedRow[]) => TypedRow[]) => setEdit((e) => ({ ...(e ?? start), rows: next((e ?? start).rows) })), [start]);
-  const { ask, question, release: leave } = useLeaveQuestion(edit !== null, () => setEdit(null));
+  const [typed, setTyped] = useState<Typed | null>(null);
+  const edit = unsaved(typed, table);
+  const saved = useMemo((): Typed => ({ on: table, form: table ? formOf((table.draft ?? table.released)!) : EMPTY_FORM }), [table]);
+  const { on, form } = edit ?? saved;
+  const change = useCallback((next: (form: Form) => Form) => setTyped((t) => { const now = unsaved(t, table) ?? saved; return { on: now.on, form: next(now.form) }; }), [table, saved]);
+  const set = (part: Partial<Form>) => change((f) => ({ ...f, ...part }));
+  const changeRows = useCallback((next: (rows: TypedRow[]) => TypedRow[]) => change((f) => ({ ...f, rows: next(f.rows) })), [change]);
+  const { ask, question, release: leave } = useLeaveQuestion(edit !== null, () => setTyped(null));
 
   const store = (view: TableView | null) => {
     if (view) queryClient.setQueryData(tableKey(view.table_id), view);
     void queryClient.invalidateQueries({ queryKey: [...tablesKey, "list"] });
   };
   const write = async () => {
-    const view = table ? (await tablesApi.saveDraft(table.table_id, table.rev, bodyOf(form)))! : await tablesApi.create(bodyOf(form));
+    const view = on ? (await tablesApi.saveDraft(on.table_id, on.rev, bodyOf(form)))! : await tablesApi.create(bodyOf(form));
     store(view);
+    setTyped((t) => t && { ...t, savedAs: view.rev });
     return view;
   };
   const open = (id: string | null) => { leave(); window.location.hash = id ? tableHref(id) : "#/transition/tables"; };
@@ -51,7 +58,7 @@ export function TableEditor({ table, canEdit }: { table: TableView | null; canEd
   const drop = () => {
     save.reset();
     release.reset();
-    if (edit && table) setEdit(null);
+    if (edit && table) setTyped(null);
     else if (table) ask(() => discard.mutate());
     else open(null);
   };
@@ -78,7 +85,7 @@ export function TableEditor({ table, canEdit }: { table: TableView | null; canEd
       {failed && (
         <div className="rt-line" role="alert">
           <p className="error-text">{errorDetail(failed)}</p>
-          {stale && <button type="button" className="secondary" onClick={() => { setEdit(null); void queryClient.invalidateQueries({ queryKey: tablesKey }); }}>Load it again</button>}
+          {stale && <button type="button" className="secondary" onClick={() => { setTyped(null); void queryClient.invalidateQueries({ queryKey: tablesKey }); }}>Load it again</button>}
         </div>
       )}
       <div className="rt-facts">
@@ -87,7 +94,7 @@ export function TableEditor({ table, canEdit }: { table: TableView | null; canEd
         <label className="field-label">Kind of value<Select value={form.kind} options={KINDS} disabled={fixed} onChange={(kind) => set({ kind })} /></label>
         {form.kind === "number" && <label className="field-label">Unit<input value={form.unit} maxLength={60} readOnly={!canEdit} placeholder="None" onChange={(e) => set({ unit: e.target.value })} /></label>}
       </div>
-      <Rows form={form} readOnly={!canEdit} change={changeRows} />
+      <Rows key={on?.rev} form={form} readOnly={!canEdit} change={changeRows} />
       {table && (
         <>
           <h3 className="rt-head">Used by</h3>

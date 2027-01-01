@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
 
+from arp.core.rule_formula.units import Unit
+
 Tree = dict[str, Any]
 
 MAX_TREE_DEPTH = 100  # nodes inside nodes; what is deeper could not be sent as JSON
@@ -64,6 +66,14 @@ NO_TABLES: Mapping[str, FormulaTable] = {}
 def table_key(key: str | None) -> str:
     """How keys are compared: without regard to capitals and outer spaces. A single value stands at the empty key."""
     return (key or "").strip().casefold()
+
+
+KEY_WITH_UNIT = "A key is a text or a number without a unit."
+
+
+def can_be_key(unit: Unit | None) -> bool:
+    """A number with a unit cannot: 5 GWh is calculated with as 5,000 MWh, so nobody could say which row it means. Years stay as they are."""
+    return unit is None or unit.parts.keys() <= {"year", "years"}
 
 
 def as_field(table: FormulaTable) -> FormulaField:

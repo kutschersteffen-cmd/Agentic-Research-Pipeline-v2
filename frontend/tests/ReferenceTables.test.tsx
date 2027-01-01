@@ -1,6 +1,6 @@
 // The page Reference Tables (spec rule-core, slice 3): the list, the open table with its rows, and what is pasted from a spreadsheet.
-import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { ReferenceTables } from "../src/features/transition/tables/ReferenceTables";
@@ -36,7 +36,8 @@ function stub(over: Partial<World> = {}): World {
   return w;
 }
 
-const mount = (...params: string[]) => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><ReferenceTables params={params} /></MemoryRouter></QueryClientProvider>);
+const mount = (...params: string[]) => mountIn(createQueryClient(), ...params);
+const mountIn = (client: QueryClient, ...params: string[]) => render(<QueryClientProvider client={client}><MemoryRouter><ReferenceTables params={params} /></MemoryRouter></QueryClientProvider>);
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const cell = (name: string) => screen.getByRole("textbox", { name }) as HTMLInputElement;
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
@@ -107,6 +108,19 @@ describe("Reference Tables", () => {
     await waitFor(() => expect(cell("Value, row 1").value).toBe("0.5"));
   });
 
+  it("keeps what is typed when the table is loaded again with the draft of another person", async () => {
+    const w = stub();
+    const queryClient = createQueryClient();
+    mountIn(queryClient, "t1");
+    type(await screen.findByRole("textbox", { name: "Value, row 1" }), "0.3");
+    Object.assign(w, { rev: 3, draft: { ...GRID, rows: [{ key: "Germany", value: 0.5, source: "s" }] } });
+    await act(() => queryClient.refetchQueries());
+    await screen.findByText("Draft of version 2. Formulas still read version 1.");
+    expect(cell("Value, row 1").value).toBe("0.3");
+    fireEvent.click(button("Save draft"));
+    await waitFor(() => expect(w.calls.at(-1)?.body.rev).toBe(2)); // the rev it was typed on: the server refuses it
+  });
+
   it("drops what is typed first, and the saved draft only after a question", async () => {
     const w = stub({ draft: { ...GRID, rows: [{ key: "Germany", value: 0.3, source: "s" }] } });
     mount("t1");
@@ -135,6 +149,13 @@ describe("Reference Tables", () => {
     expect(screen.getAllByRole("textbox", { name: /^Country/ })).toHaveLength(1);
     type(cell("Country, row 18"), "Spain");
     expect(cell("Country, row 18").value).toBe("Spain");
+    const paste = (text: string) => fireEvent.paste(cell("Value, row 18"), { clipboardData: { getData: () => text } });
+    paste("71\n72\n73"); // rows 19 and 20 are not on screen
+    expect(screen.getByText("Clear the search to paste more than one row.")).toBeTruthy();
+    type(screen.getByRole("searchbox", { name: "Search rows" }), "");
+    expect([cell("Value, row 18").value, cell("Value, row 19").value]).toEqual(["17", "18"]);
+    paste("71\n72");
+    expect([cell("Value, row 18").value, cell("Value, row 19").value]).toEqual(["71", "72"]);
   });
 });
 

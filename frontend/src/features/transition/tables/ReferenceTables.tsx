@@ -12,7 +12,7 @@ function OpenTable({ id, canEdit }: { id: string; canEdit: boolean }) {
   const table = useQuery(tableQuery(id));
   if (table.isError) return <LoadError what="The table" error={table.error} />;
   if (!table.data) return <p className="muted loading" role="status">Loading…</p>;
-  return <TableEditor key={`${id}/${table.data.rev}`} table={table.data} canEdit={canEdit} />;
+  return <TableEditor key={id} table={table.data} canEdit={canEdit} />;
 }
 
 /** `#/transition/tables[/<table id> or /new]`: the factors and limits formulas read with `lookup`. */

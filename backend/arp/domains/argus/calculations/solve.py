@@ -129,7 +129,7 @@ class _Cells:
 
     def rows_used(self, reads: Iterable[Read]) -> tuple[LookedUp, ...]:
         found = [(self.tables[r.table], row) for r in reads if r.table and (row := row_read(self.tables, r))]
-        return tuple(LookedUp(t.name, t.version, row.key, row.value, t.unit, row.source) for t, row in found)
+        return tuple(dict.fromkeys(LookedUp(t.name, t.version, row.key, row.value, t.unit, row.source) for t, row in found))  # `germany` and `Germany` are one row
 
     def _fact(self, cell: Cell, f: FormulaField) -> Fact:
         if f.kind in _TYPES:
