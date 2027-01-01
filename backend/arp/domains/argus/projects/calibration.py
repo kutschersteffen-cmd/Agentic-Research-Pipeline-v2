@@ -60,6 +60,7 @@ class OpenError(BaseModel):
     expected: str
     read: str | None
     detail: str
+    item_key: str | None = Field(default=None, description="The review item that checked the value, in the measured run; none for a saved value.")
     fix: Literal["proposal", "wording", "person"] = Field(
         description="`proposal`: one of this analysis may remove it; `wording`: an analysis that asks a model may; `person`: someone has to decide.")
 

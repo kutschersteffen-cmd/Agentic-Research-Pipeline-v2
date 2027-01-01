@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dateText, errorDetail, IN_FLIGHT, voteKeys, votesApi } from "./votes";
+import { EvidenceRow } from "../../../components/EvidencePane";
+import { filingSrc } from "./reviews";
 import { LoadError } from "../../../components/LoadError";
 
 /** The questions of an item's kind, answered from the company's documents; every answer has a quote. It never changes a recommendation. */
@@ -22,11 +24,11 @@ export function Analysis({ itemId, canWrite }: { itemId: string; canWrite: boole
       </p>
       {answers.length > 0 && (
         <dl className="pd-answers">
-          {answers.map((a) => (
+          {answers.map((a, n) => (
             <div key={a.question_id}>
               <dt>{a.question}</dt>
               <dd>{a.status === "answered" ? a.text : <span className="pd-quiet">{a.status === "error" ? "Could not be read. Try again." : "Not found in the documents."}</span>}</dd>
-              {a.quote && <dd><q>{a.quote}</q>{a.document && <span className="pd-quiet"> {a.document}</span>}</dd>}
+              {a.quote && <dd><EvidenceRow open={n === answers.findIndex((x) => x.quote)} source={{ title: a.document ?? "Document", src: filingSrc(a.document_id), quote: a.quote }} /></dd>}
             </div>
           ))}
         </dl>

@@ -16,7 +16,16 @@ from arp.domains.argus.projects import calibration, store, tries, workbench
 from arp.domains.argus.projects.calibration import OpenError, Proposal
 from arp.domains.argus.projects.findings import learn
 from arp.domains.argus.projects.improve import Idea, unit_ideas, wording_ideas
-from arp.domains.argus.projects.measure import Measured, RunRead, compared, measure, newest_run, reviewed_values, saved_values
+from arp.domains.argus.projects.measure import (
+    REVIEWED,
+    Measured,
+    RunRead,
+    compared,
+    measure,
+    newest_run,
+    reviewed_values,
+    saved_values,
+)
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.schema_check import SchemaCheck, check_schema
 from arp.domains.argus.projects.store import Conflict
@@ -68,7 +77,7 @@ def _errors(findings: list[Finding], ideas: list[Idea], schema: DataPointSchema,
 
     ranked = sorted(findings, key=lambda f: f.cause == "unsure")  # a right value that waits for a person comes last
     return [OpenError(company=names.get(f.company_id) or f.company_id, field_id=f.field_id, cause=f.cause, expected=f.expected, read=f.read,
-                      detail=f.detail, fix=fix(f)) for f in ranked]
+                      detail=f.detail, fix=fix(f), item_key=f.fact_id.removeprefix(REVIEWED) if f.fact_id.startswith(REVIEWED) else None) for f in ranked]
 
 
 async def _wording(schema: DataPointSchema, read: RunRead, facts: list[CheckedFact], llm: LLMClient, tried: list[Try]) -> tuple[list[Idea], float]:

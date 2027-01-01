@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from html import unescape
 from pathlib import Path
+from urllib.parse import quote as url_quote
 
 from arp.core.whole_numbers import widen_to_whole_numbers
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument, TableRef
@@ -356,3 +357,11 @@ def ground_citations(
                 update["passage_id"] = hit.chunk_id if hit else c.passage_id
         grounded.append(c.model_copy(update=update))
     return grounded
+
+
+def cited_document(cited: dict) -> tuple[str, str | None]:
+    """The title and the address a person opens for a grounded citation (as a dict): an uploaded file's raw address, else the source's own."""
+    title = cited.get("source_filename") or cited.get("location") or str(cited["doc_type"])
+    if cited.get("company_id") and cited.get("source_filename"):
+        return title, f"/api/documents/{cited['company_id']}/{cited['doc_type']}/{url_quote(cited['source_filename'])}/raw"
+    return title, cited.get("source_url")

@@ -247,6 +247,13 @@ describe("the project's checked values", () => {
     expect(within(screen.getByRole("region", { name: "Proposed rule changes" })).getByText("Tools:")).toBeTruthy();
   });
 
+  it("opens the source of an error that a review decision checked", async () => {
+    const w = world({ latest: { ...latest, errors: [{ ...latest.errors![0], item_key: "c1:esg__f1:2024-12-31" }] } });
+    mount(w);
+    fireEvent.click(await screen.findByRole("button", { name: "5,000,000 EUR" }));
+    await waitFor(() => expect(w.calls.some((c) => c.path.startsWith("/api/review/runs/r1/items/") && decodeURIComponent(c.path).includes("c1:esg__f1:2024-12-31"))).toBe(true));
+  });
+
   it("allows an analysis without reviewed values and asks a model only when ticked", async () => {
     const w = world({ reviewed: 0, checked: 12 });
     mount(w);

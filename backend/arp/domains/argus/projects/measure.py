@@ -31,6 +31,7 @@ from arp.schemas.review import results_field_key
 
 NAMESPACE = "argus_checked_values"
 MAX_VALUES = 5000
+REVIEWED = "review:"  # a fact id of a review decision: this and the key of its item
 ENDED = (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED)
 
 
@@ -100,7 +101,7 @@ def _decided(row: dict, decision: dict, field: FieldDefinition, company_id: str,
         if value is None:
             return None
     end = row.get("period_end")
-    return CheckedFact(fact_id=f"review:{key}", company_id=company_id, field_id=field.field_id, name=row.get("object_name") or "", value=value,
+    return CheckedFact(fact_id=f"{REVIEWED}{key}", company_id=company_id, field_id=field.field_id, name=row.get("object_name") or "", value=value,
                        unit=unit if field.unit else None, year=int(end[:4]) if end else None, answers=answers_of(row) if kind == "approve" else {},
                        right=kind != "reject", checked_by=str(decision.get("user_id") or "review"))
 

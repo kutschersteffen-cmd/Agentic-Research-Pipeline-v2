@@ -31236,6 +31236,11 @@ export interface components {
              * @enum {string}
              */
             fix: "proposal" | "wording" | "person";
+            /**
+             * Item Key
+             * @description The review item that checked the value, in the measured run; none for a saved value.
+             */
+            item_key?: string | null;
             /** Read */
             read: string | null;
         };
@@ -46237,6 +46242,11 @@ export interface components {
             question: string;
             /** Quote */
             quote: string;
+            /**
+             * Src
+             * @description The address of that document; none in an answer from before 2027.
+             */
+            src?: string | null;
         };
         /** SchemaRef */
         SchemaRef: {
@@ -69622,7 +69632,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
                 ref: string;
             };
             cookie?: never;
@@ -69657,7 +69667,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
                 ref: string;
             };
             cookie?: never;
@@ -69690,7 +69700,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
                 ref: string;
             };
             cookie?: never;
@@ -69727,7 +69737,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
                 ref: string;
             };
             cookie?: never;

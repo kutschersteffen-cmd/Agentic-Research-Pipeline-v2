@@ -338,9 +338,11 @@ describe("Research & Ballot", () => {
     expect(itemRow(1).getByText(/^Attendance/)).toBeTruthy();
     const one = more(1);
     expect(one.getByText("Against policy")).toBeTruthy();
-    expect(one.queryByText("attended 70% of meetings")).toBeNull();
+    expect(one.queryByRole("button", { name: "Original" })).toBeNull();
     fireEvent.click(one.getByRole("button", { name: "Page 2" }));
-    expect(one.getByText("attended 70% of meetings")).toBeTruthy();
+    expect(one.getByRole("button", { name: "Original" }).getAttribute("aria-pressed")).toBe("true"); // the page first, the text on a press
+    fireEvent.click(one.getByRole("button", { name: "Passage" }));
+    expect(one.getByText("“attended 70% of meetings”")).toBeTruthy();
     fireEvent.click(one.getByRole("button", { name: "Open in the filing" }));
     expect(await screen.findByRole("heading", { name: "Item 1" })).toBeTruthy();
     expect(said(2, "Engine")).toBe("Open");
@@ -539,7 +541,10 @@ describe("Research & Ballot", () => {
     await research();
     click("Committees");
     expect(await screen.findByText("Chair: Anna Berg")).toBeTruthy();
-    expect(screen.getByText(/Page 19, entered by analyst1/)).toBeTruthy();
+    expect(screen.getByText("Entered by analyst1")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Proxy statement, page 19", expanded: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Passage" }));
+    expect(screen.getByText("“The EHS Committee is chaired by Anna Berg.”")).toBeTruthy();
   });
 
   it("offers the ballot\u2019s names for the chair, says when a typed name is not on it, and edits a committee", async () => {
@@ -702,7 +707,9 @@ describe("Analysis", () => {
     expect(write).toHaveBeenCalledWith("M1-1");
     read.mockResolvedValue(analysis({ status: "done", finished_at: "2025-05-02T00:00:00Z", model: "a-model", answers: [answer(), answer({ question_id: "q2", question: "Were there one-off awards?", status: "not_found", text: "", quote: null, document: null })] }));
     expect(await screen.findByText("Yes, to two targets.", undefined, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getByText("two performance targets").tagName).toBe("Q");
+    expect(screen.getByRole("button", { name: "Test Corp proxy statement", expanded: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Passage" }));
+    expect(screen.getByText("“two performance targets”")).toBeTruthy();
     expect(screen.getByText("Not found in the documents.")).toBeTruthy();
     expect(screen.getByText(/^Written by a-model on 2 May 2025/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Write the analysis again" })).toBeTruthy();

@@ -49,3 +49,14 @@ export function EvidencePane({ sources, value }: { sources: Evidence[]; value?: 
     </div>
   );
 }
+
+/** One source of several in a list: its original opens under its name. `open`: shown from the start. */
+export function EvidenceRow({ source, open = false }: { source: Evidence; open?: boolean }) {
+  const [shown, setShown] = useState(open);
+  return (
+    <div className="evp-row">
+      <button type="button" className="link-button" aria-expanded={shown} onClick={() => setShown(!shown)}>{[source.title, source.page != null && `page ${source.page}`].filter(Boolean).join(", ")}</button>
+      {shown && <EvidencePane sources={[source]} />}
+    </div>
+  );
+}

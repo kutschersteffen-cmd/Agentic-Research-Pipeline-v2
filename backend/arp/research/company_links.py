@@ -7,13 +7,12 @@ links count is derived when the ratings are read, in `arp/domains/rd_lab/theme_b
 from __future__ import annotations
 
 from typing import Literal, get_args
-from urllib.parse import quote as url_quote
 
 from pydantic import BaseModel, Field
 
 from arp.config import Settings
 from arp.domains.argus.public import question_lines
-from arp.grounding import ground_citations
+from arp.grounding import cited_document, ground_citations
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.company_reading import MAX_TOKENS, Proven, Quote, format_evidence
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument
@@ -54,14 +53,6 @@ class StoredLinks(BaseModel):
     """What a result row keeps under `company_links`."""
 
     links: list[ProvenLink] = Field(default_factory=list)
-
-
-def cited_document(cited: dict) -> tuple[str, str | None]:
-    """The title and the address a person opens for a grounded citation (as a dict): an uploaded file's raw address, else the source's own."""
-    title = cited.get("source_filename") or cited.get("location") or str(cited["doc_type"])
-    if cited.get("company_id") and cited.get("source_filename"):
-        return title, f"/api/documents/{cited['company_id']}/{cited['doc_type']}/{url_quote(cited['source_filename'])}/raw"
-    return title, cited.get("source_url")
 
 
 # --- which passages -----------------------------------------------------------------------------------------------------

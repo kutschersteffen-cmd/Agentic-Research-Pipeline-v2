@@ -29,6 +29,7 @@ from arp.domains.rd_lab.theme_builder.ratings import CompanyRating
 from arp.domains.rd_lab.theme_builder.reviews import Reviews
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.domains.rd_lab.workspace_store import ThemeWorkspaceStore
+from arp.grounding import cited_document
 from arp.ingestion.base import filed_by_day
 from arp.ingestion.edgar import newest_document, without_later_documents, without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
@@ -37,7 +38,6 @@ from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import enqueue_new_run
 from arp.job_runtime.review_queue import decided_results
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.research.company_links import cited_document
 from arp.research.taxonomy_schema import SCHEMA_ORDER
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, SourceDocument, now_iso
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldDefinition, ValueState, is_failing
