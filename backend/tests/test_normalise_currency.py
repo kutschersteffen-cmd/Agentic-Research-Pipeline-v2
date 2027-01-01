@@ -123,3 +123,8 @@ def test_crore_in_a_report_in_rupees_is_in_rupees_though_the_pdf_lost_the_sign()
     ("SCHEDULE 14A\nHis salary is paid in Canadian dollars.\n", None), ("Notice of the annual meeting\n", None)])
 def test_a_dollar_in_a_proxy_statement_is_the_us_dollar(text, currency):
     assert _typed(text, unit="$", quote="Base salary 39,968").canonical_unit == currency or currency is None and _typed(text, unit="$", quote="Base salary 39,968").canonical_value is None
+
+
+def test_a_dollar_of_a_document_that_is_not_there_stays_open():
+    cited = [Citation(doc_id="gone", doc_type=DocType.OTHER, quote="Base salary 39,968")]
+    assert printed_currency(PeriodValue(value=39968.0, raw_value_text="39,968", unit_text="$", citations=cited), {}) == "$"

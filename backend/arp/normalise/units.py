@@ -49,7 +49,7 @@ _JOIN = r"(?: (?:of|de|di|d['’]) ?|-|\.)"
 _MASS_OF_CO2 = re.compile(
     rf"\b(?:({'|'.join(sorted(_MASS, key=len, reverse=True))}|(?-i:k?g))(?:{_JOIN}| )?|((?-i:[Mk]?t)){_JOIN})(?=CO2)", re.IGNORECASE)
 _TONS_AGAIN = re.compile(r"(?<=tCO2)(e?) (?:metric )?ton(?:ne)?s\b")  # "9,396 tCO2 tons" names its unit twice
-_OF_THOUSAND = re.compile(r"^(.*[^\W\d_][\w₂²³]*) ?/ ?['’]?000$")  # "tCO2eq/000": counted in thousands
+_OF_THOUSAND = re.compile(r"^(.*CO2[a-z .]*?) ?/ ?['’]?000$", re.IGNORECASE)  # "tCO2eq/000": counted in thousands
 _EDGE = re.compile(r"^[-–(\s]+|[-–(,;:\s]+$")
 
 

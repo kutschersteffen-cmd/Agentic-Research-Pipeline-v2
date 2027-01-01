@@ -136,7 +136,8 @@ def printed_currency(
     if sign != "$":
         return _unambiguous(sign) if sign else None
     dollars = {_code(m) for t in texts for m in _NAMED_DOLLAR.finditer(t)} | ({report} if report else set())
-    if not dollars & _DOLLARS and all(_proxy_statement(doc.full_text) for c in pv.citations if (doc := documents.get(c.doc_id))) and pv.citations:
+    cited = [documents.get(c.doc_id) for c in pv.citations]
+    if not dollars & _DOLLARS and cited and all(doc and _proxy_statement(doc.full_text) for doc in cited):
         return "USD"
     return dollars.pop() if len(dollars) == 1 and dollars <= _DOLLARS else "$"
 
