@@ -22,6 +22,7 @@ from arp.schemas.datapoints import FieldDataType, FieldDefinition
 NUMBER_TYPES = frozenset({FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE})
 SAME_VALUE = 0.006  # relative: 10,563.9 in a table and $10.6 billion in a sentence are one value
 CLEAR_POINTS, CLEAR_LEAD = 5.0, 1.0  # set on 40 reports; see `clear`
+NEAREST = 0.5  # set on 80 reports; see `nearness`
 
 _RATE = re.compile(r"\bintensity\b|\bratio\b|adjusted for|\bper (?!cent\b|annum\b|year\b)\w|[a-z] ?/ ?(?:revenue|turnover|fte|employee)", re.IGNORECASE)
 AHEAD = re.compile(r"\btargets?\b|\bgoals?\b|\breduc|\bavoid|\bsaved?\b|\bsavings?\b|\bbaseline\b|\bbase year\b|\bby 20[3-9]\d", re.IGNORECASE)
@@ -32,6 +33,8 @@ WHOLE = re.compile(r"\btotal\b|\bgroup\b|\bgross\b|\bconsolidated\b|\boverall\b"
 _TOTAL_WORDS = re.compile(r"\b(?:total|sub-?total|grand|group|sum|in|of|metric|tonn?e?s?|gigajoules?|kilolit\w+|\w{1,3})\b|[\W\d_]", re.IGNORECASE)
 _BARE = re.compile(r"\W*\d{1,2}\W*")  # a day, a note or the number of a chapter, unless a unit stands behind it
 _LOWERED = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+_LETTERS = re.compile(r"[^\W\d_]{2,}")
+_LONE_NUMBER = re.compile(r"(?<!\w)\d+(?!\w)")  # the 1 of "Scope 1", not the 2 of "CO2"
 _PERCENT = re.compile(r"\s*%")
 _DECLARED_AHEAD = re.compile(r"target|goal|reduc|planned|baseline|base year|avoid|saving", re.IGNORECASE)
 
@@ -52,9 +55,18 @@ class Found:
 
 
 @dataclass(frozen=True)
+class Wording:
+    """What `nearness` compares: the words of a text, and the numbers that stand alone in it."""
+
+    words: frozenset[str]
+    numbers: frozenset[str]
+
+
+@dataclass(frozen=True)
 class Wanted:
     field: FieldDefinition
     label: re.Pattern
+    wordings: tuple[Wording, ...]  # of each phrase of the label
     others: re.Pattern | None  # labels of other number fields that are no part of this one's
     excluded: re.Pattern | None
     dimensions: frozenset[str]
@@ -101,7 +113,8 @@ def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> 
     if field.data_type not in NUMBER_TYPES:
         return None
     own = [w for w in (*field.seed_keywords, field.name) if not _is_unit(w)]
-    label = _phrases([*own, *_field_words().get(field.source_field_id or field.field_id, [])])
+    phrases = [*own, *_field_words().get(field.source_field_id or field.field_id, [])]
+    label = _phrases(phrases)
     if label is None:
         return None
     others = [w for s in siblings if s.field_id != field.field_id and s.data_type in NUMBER_TYPES for w in s.seed_keywords
@@ -109,13 +122,30 @@ def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> 
     asked = f"{field.name} {field.description}"
     unit = " ".join(filter(None, [field.unit, *(w for w in field.seed_keywords if _is_unit(w))]))
     kind, whose = field.value_kind, field.whose
-    return Wanted(field=field, label=label, others=_phrases(others), excluded=_phrases([*field.exclusion_keywords, *field.check_config.stop_words]),
+    return Wanted(field=field, label=label, wordings=tuple(map(_wording, phrases)), others=_phrases(others),
+                  excluded=_phrases([*field.exclusion_keywords, *field.check_config.stop_words]),
                   dimensions=frozenset() if field.unit_as_printed else frozenset(dimensions_in(unit)), money=field.data_type == FieldDataType.CURRENCY_AMOUNT,
                   percent=field.data_type == FieldDataType.PERCENTAGE, rate=bool(_RATE.search(f"{field.name} {field.unit or ''}")),
                   ahead=kind in ("target", "base_year", "either") if kind else bool(_DECLARED_AHEAD.search(field.name)),
                   change=kind == "change" if kind else bool(_CHANGE.search(field.name)),
                   whole=whose == "company" if whose else bool(WHOLE.search(asked)) and not PART.search(asked),
                   part=_phrases([*field.part_words, field.part or ""]) if whose == "part" else None, either=whose == "either")
+
+
+def _wording(text: str) -> Wording:
+    text = text.lower().translate(_LOWERED)
+    words = _LETTERS.findall(text)
+    return Wording(frozenset(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words), frozenset(_LONE_NUMBER.findall(text)))
+
+
+def nearness(n: PrintedNumber, want: Wanted) -> float:
+    """How much of its wording the number's row shares with the field's nearest phrase, from 0 to 1. It also finds "provided by (used in)
+    operating activities", which holds no phrase word for word. A number in the phrase has to stand in the row: Scope 2 is not Scope 1."""
+    row = _wording(n.near)
+    if not row.words:  # a "$" alone
+        row = _wording(n.left[-110:])
+    return max((2 * len(row.words & w.words) / (len(row.words) + len(w.words)) for w in want.wordings
+                if row.words and w.numbers <= row.numbers), default=0.0)
 
 
 def asks_for_the_company(field: FieldDefinition) -> bool:

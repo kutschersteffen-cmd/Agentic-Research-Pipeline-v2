@@ -453,6 +453,12 @@ class Settings(BaseSettings):
         "first answer stands with its doubts, and only a shared call that found no value at all is repeated. On 475 fields of seven reports "
         "asking again took two thirds of the cost and brought 7 of about 215 right values.",
     )
+    checked_fill_rows: bool = Field(
+        default=False,
+        description="Used when evidence_reading is checked: whether places among the 20 rows of a number field that no number beside a "
+        "complete search word takes go to the numbers of PDF reports whose row is worded most like the field. Off until a paid "
+        "comparison shows better answers.",
+    )
 
     # Precision controls
     grounding_fuzzy_threshold: float = Field(

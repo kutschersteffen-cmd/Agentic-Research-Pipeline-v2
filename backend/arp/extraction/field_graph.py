@@ -218,7 +218,7 @@ def code_checked_evidence(
     wide = settings.model_copy(update={"evidence_max_chunks": PASSAGES})
     passages = field_evidence(field, documents, wide, on_unranked_fallback, explain, best_first=True)
     year = max(map(fiscal_year_of, planned_periods), default=None) if planned_periods else None
-    return checked_evidence(field, passages, route_documents(field, documents), year)
+    return checked_evidence(field, passages, route_documents(field, documents), year, fill_rows=settings.checked_fill_rows)
 
 
 def find_checked(field: FieldDefinition, documents: list[SourceDocument], settings: Settings, planned_periods: list[str] | None,
