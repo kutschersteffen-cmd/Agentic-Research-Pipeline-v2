@@ -188,4 +188,5 @@ READERS: dict[str, tuple[str | None, str]] = {
     "rfp/draft.py": (None, _REPORT),
     "rfp/library.py": (None, _REPORT),
     "orchestration/plan_planner.py": (None, _AGENT),
+    "orchestration/task_plan.py": (None, _AGENT),
 }

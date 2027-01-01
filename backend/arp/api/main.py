@@ -113,6 +113,7 @@ from arp.api.routers import (
     stewardship_case_studies,
     stewardship_voting_builder,
     stewardship_worklist,
+    task_files,
     taxonomies,
     taxonomy_researcher,
     theme_builder,
@@ -236,6 +237,7 @@ app.include_router(documents.router, dependencies=[Depends(authorize)])
 app.include_router(originals.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])
+app.include_router(task_files.router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
 app.include_router(capabilities.router, dependencies=[Depends(authorize)])
 app.include_router(mcp.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+

@@ -1,4 +1,4 @@
-"""The 30 capabilities registered by `wire()`: 21 sandbox-lane reads, 6 plan-lane steps and 3 router-lane reads.
+"""The 32 capabilities registered by `wire()`: 21 sandbox-lane reads, 8 plan-lane steps and 3 router-lane reads.
 
 Sandbox lane (effect `read`): the zero-LLM semantic primitives (spec agent-semantic-layer-ontology), each the
 `agent-semantic` route of the same `operation_id`; its `handler` runs what that route runs (spec agent-turn-router D1).
@@ -21,6 +21,8 @@ from arp.orchestration.step_inputs import (
     DocumentDiscovery,
     Extraction,
     IdentityResolution,
+    ListGaps,
+    ReadReports,
     ReportRender,
     UniverseBuild,
     XbrlFacts,
@@ -150,6 +152,8 @@ PLATFORM_CAPABILITIES: tuple[Capability, ...] = (
     _run("xbrl_facts", "Fetch each company's XBRL facts.", XbrlFacts),
     _run("report_render", "Draft a house deck from runs; it stops at its storyline for review.", ReportRender),
     _run("identity_resolution", "Resolve each company's website, CIK and LEI.", IdentityResolution),
+    _run("read_reports", "Read the reports of an Argus project and wait for the review of its values.", ReadReports),
+    _run("list_gaps", "List per company of an Argus project which values are missing and why.", ListGaps),
     Capability("query_transition_plan", "A company's newest transition plan assessment, with its figures.",
                "transition", "read", "router", TransitionPlanQuery, "The plan card's fields and answer_text",
                handler=_transition_plan),
