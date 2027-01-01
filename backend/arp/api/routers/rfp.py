@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import mimetypes
 from datetime import date
 from pathlib import PurePath
 from urllib.parse import quote
@@ -13,6 +14,7 @@ from sqlalchemy import select
 
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import blob_store_dep, get_llm_client, get_run_store, settings_dep
+from arp.api.inline_file import inline_headers
 from arp.api.run_scheduling import schedule_job
 from arp.core.auth import needs_second_person
 from arp.core.zip_guard import check_zip
@@ -179,6 +181,18 @@ async def upload_document(
             _retire(s, old)
         s.flush()
         return documents.doc_out(d)
+
+
+@router.get("/documents/{document_id}/file", response_class=Response)
+def get_document_file(document_id: int, blobs=Depends(blob_store_dep)) -> Response:
+    """The uploaded file itself."""
+    with transaction() as s:
+        d = _document(s, document_id)
+        name, key = d.filename, d.content_key
+    if not blobs.exists(key):
+        raise HTTPException(404, "ARP does not hold this document")
+    media = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    return Response(blobs.get(key), media_type=media, headers=inline_headers(media))
 
 
 @router.put("/documents/{document_id}", response_model=RfpDocumentOut, dependencies=[Depends(_approver)])

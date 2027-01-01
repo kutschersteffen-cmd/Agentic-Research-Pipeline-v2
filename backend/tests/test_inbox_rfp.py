@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from arp.api.inbox import rfp_answers
+from arp.schemas.rfp import RfpSourceOut
 from tests.test_rfp_api import NO_DERIVATIVES, _a4_written_by, _entries, _q, _url, env  # noqa: F401  (env is a fixture)
 
 STALE = "This changed in the meantime. Check it again."
@@ -30,6 +31,13 @@ def _status(env, project):  # noqa: F811
 
 def _ids(env, who, side):  # noqa: F811
     return [t["id"] for t in env.as_(who).get("/api/inbox").json()[side]]
+
+
+def test_a_document_is_shown_also_when_the_answer_repeats_it():
+    document = RfpSourceOut(kind="document", quote="No derivatives.", file="policy.pdf", document_id=7, title="Policy", page=4)
+    entry = RfpSourceOut(kind="entry", quote="No derivatives.", file="library.xlsx")
+    quotes = rfp_answers._quotes("No derivatives. ", [document, entry], ["Policy", "Library"])
+    assert [q.model_dump() for q in quotes] == [{"text": "No derivatives.", "place": "Page 4", "src": "/api/rfp/documents/7/file", "title": "Policy", "page": 4}]
 
 
 def test_the_author_waits_and_somebody_else_approves(env):  # noqa: F811

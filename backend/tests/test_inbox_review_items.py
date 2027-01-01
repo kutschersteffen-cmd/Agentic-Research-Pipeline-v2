@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 import pytest
 
 from arp.api.inbox.model import OpenTask, Place
+from arp.api.inbox.review import _quote
 from arp.db.runs import RunStore
 from arp.extraction.run_outputs import _fields
 from arp.review.analytics import monthly_totals
@@ -76,6 +77,12 @@ def test_a_value_is_one_task_with_its_part(env):  # noqa: F811
     part = _part(ALICE)
     assert [b["verb"] for b in part["buttons"]] == ["approve", "change", "reject"]
     assert _facts(part)["Company"] == "Acme"
+    assert part["quotes"][0]["title"]
+
+
+def test_a_quote_names_the_file_it_stands_in():
+    cited = {"quote": "Net sales 5", "doc_type": "10-K", "company_id": "ACME", "source_filename": "a b.pdf", "page": 3}
+    assert _quote(cited, "Page 3").model_dump() == {"text": "Net sales 5", "place": "Page 3", "src": "/api/documents/ACME/10-K/a%20b.pdf/raw", "title": "a b.pdf", "page": 3}
 
 
 def test_a_task_names_the_company_with_the_most_open_parts_and_counts_the_others():

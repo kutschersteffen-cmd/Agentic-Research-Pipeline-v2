@@ -5,7 +5,7 @@ import type { components } from "../api/schema.gen";
 
 // The original page behind any citation (`/api/originals/{kind}/{ref}`): one way to it, whatever address a page has for the document.
 
-type Kind = "file" | "web" | "barrier" | "bond" | "research";
+type Kind = "file" | "web" | "barrier" | "bond" | "research" | "rfp";
 export type OriginalRef = { kind: Kind; ref: string };
 export type OriginalPlace = components["schemas"]["OriginalPlace"];
 
@@ -24,6 +24,7 @@ const OURS: [RegExp, Kind][] = [
   [/^\/api\/transition-barrier\/documents\/(\d+)$/, "barrier"],
   [/^\/api\/argus\/green-bonds\/reports\/([^/]+)$/, "bond"],
   [/^\/api\/transition-projects\/([^/]+)\/research\/documents\/([^/]+)$/, "research"],
+  [/^\/api\/rfp\/documents\/(\d+)\/file$/, "rfp"],
 ];
 
 /** The original an address stands for: a file ARP serves, else a web address it may have read. Null for anything else. */
