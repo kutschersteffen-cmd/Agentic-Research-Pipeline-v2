@@ -1,6 +1,6 @@
 # Nine schemas that ask only for facts
 
-Status: Draft
+Status: Approved by the owner, 2027-01-01
 Slug: `nine-fact-schemas`
 Risk: `risk:normal`. No table, column or Alembic revision, no new dependency, nothing stored is changed or deleted.
 Size: `L`, six slices, one PR each. Slices 1, 2, 4 and 5 can start at the same time; slice 3 starts on slice 2's first commit; slice 6 comes last.
