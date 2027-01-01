@@ -32,8 +32,6 @@ def test_ac47_existing_presets_unchanged():
             fields = [{**f, "version": f["version"] + (f["field_id"] in keywords)} for f in fields]
             # search_queries, esrs_refs and indicator_kind moved the 64 indicators up one more (spec transition-pipeline-v2)
             fields = [{**f, "version": f["version"] + f["field_id"].startswith("tp_a_")} for f in fields]
-        if pid == "sch_green_lowcarbon":  # the three share fields moved to version 3 (spec 2026-10-31-extraction-quick-wins)
-            fields = [{**f, "version": 3 if f["field_id"].endswith("_share_pct") else f["version"]} for f in fields]
         if pid == "sch_eu_taxonomy":  # every value carries its own year (spec nine-fact-schemas)
             fields = [f for f in fields if f["field_id"] != "eut_reporting_year"]
         assert [_shape(f) for f in BUILDERS[pid]().fields] == fields  # the builders; PRESETS adds the template keys

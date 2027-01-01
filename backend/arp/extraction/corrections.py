@@ -19,6 +19,7 @@ from arp.schemas.datapoints import (
     ValueState,
 )
 from arp.schemas.review import ReasonCode
+from arp.schemas.segment_fields import canonical_id
 
 NUMERIC = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
 
@@ -47,8 +48,8 @@ def apply_corrections(
     fiscal_year_end: str | None,
     input_hashes: dict[str, str | None],
 ) -> list[ExtractedField]:
-    """Return corrected copies of `fields` (rules R1-R4 in order); the inputs are never mutated."""
-    specs = {f.field_id: f for f in schema.fields}
+    """Return corrected copies of `fields` (rules R1-R4 in order); the inputs are never mutated. Segment rows stay as their own step read them."""
+    specs = {f.field_id: f for f in schema.fields if not canonical_id(f)}
     rows = [_label_map(r, specs[r.field_id]) if r.field_id in specs else r for r in fields]
     planned_ids = planned_field_ids(schema)
     for fid, spec in specs.items():

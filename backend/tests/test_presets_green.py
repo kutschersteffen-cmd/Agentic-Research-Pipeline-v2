@@ -7,7 +7,9 @@ from arp.extraction.pipeline import create_extraction_run, execute_extraction_ru
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.normalise.value import typed_value
+from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
 from arp.presets.green import GREEN_TABLE, build_green_schema, load_green_categories
+from arp.presets.green_core import core_fields
 from arp.presets.registry import PRESETS, install_preset
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import FieldStatus
@@ -29,39 +31,40 @@ def test_green_categories_table():
     assert len(cats) == 11 and all(c.include and c.exclude and c.description and c.eu_objective for c in cats)
 
 
-def test_schema_generated_from_table():
+CORE = [f"{x}{m}{y}" for m in METRICS for x, y in (("", "_total"), ("green_", "_total"), ("green_", "_share_pct"))] + [
+    "eut_turnover_aligned_pct", "eut_capex_aligned_pct", "eut_opex_aligned_pct"]
+ACTIVITY = ["ga_measure", "ga_amount", "ga_share_pct", "ga_framework", "ga_definition"]
+
+
+def test_the_schema_is_the_core_and_the_list_of_activities():  # spec nine-fact-schemas, AC-7
     schema = build_green_schema()
     assert schema.schema_id == "sch_green_lowcarbon" and PRESETS["sch_green_lowcarbon"]().fields == filled(build_green_schema()).fields
     by_id = {f.field_id: f for f in schema.fields}
-    expected = []
     for m in METRICS:
-        cats = [f"green_{m}_{c}" for c in GREEN_IDS]
-        status = [f"green_{m}_eu_aligned", f"green_{m}_eu_eligible_not_aligned", f"green_{m}_eu_not_covered"]
-        expected += [f"{m}_total", f"green_{m}_total", f"green_{m}_share_pct", f"transition_{m}_total", *cats, *status,
-                     f"green_{m}_framework", f"green_{m}_definition"]
-        total = by_id[f"green_{m}_total"].check_config
-        assert total.sum_of == cats and total.part_of == f"{m}_total" and total.le_of == []
-        nc = by_id[f"green_{m}_eu_not_covered"].check_config
-        assert nc.sum_of == status[:2] and nc.sum_target_field == f"green_{m}_total"
-        assert by_id[f"transition_{m}_total"].check_config.part_of == f"{m}_total"
-        assert by_id[f"{m}_total"].check_config.non_negative
-        assert all(by_id[f].check_config.part_of == f"green_{m}_total" for f in cats + status)
-        assert by_id[f"green_{m}_framework"].allowed_values == [
-            "own_definition", "eu_taxonomy", "icma_gbp", "climate_bonds", "china_catalogue", "other"]
-    assert [f.field_id for f in schema.fields] == expected
+        total, share = by_id[f"green_{m}_total"].check_config, by_id[f"green_{m}_share_pct"].check_config
+        assert total.part_of == f"{m}_total" and total.sum_of == total.le_of == []
+        assert share.ratio_of == [f"green_{m}_total", f"{m}_total"]
+        assert by_id[f"{m}_total"].check_config.non_negative and by_id[f"green_{m}_total"].check_config.non_negative
+    assert [f.field_id for f in schema.fields] == CORE + ACTIVITY
+    assert [(t.type_id, t.dated, t.doc_types) for t in schema.object_types] == [("green_activity", True, [])]
+    assert [f.field_id for f in schema.fields if f.object_type == "green_activity"] == ACTIVITY
+    assert by_id["ga_measure"].allowed_values == ["revenue", "capex", "opex"]
     assert all(f.status == FieldStatus.DRAFT and not f.required for f in schema.fields)
-    assert all(GREEN_TABLE in f.extraction_instructions for f in schema.fields)
-    cats = {c.category_id: c for c in load_green_categories()}
-    for m in METRICS:
-        for cid in GREEN_IDS:
-            text = by_id[f"green_{m}_{cid}"].extraction_instructions
-            assert cats[cid].include in text and cats[cid].exclude in text
-        t = by_id[f"transition_{m}_total"].extraction_instructions
-        assert cats["transition"].include in t and cats["transition"].exclude in t
-        for fid in (f"green_{m}_total", f"green_{m}_eu_aligned", f"green_{m}_eu_not_covered"):
-            assert all(cats[c].exclude in by_id[fid].extraction_instructions for c in GREEN_IDS)
-        assert cats["hydrogen"].exclude not in by_id[f"green_{m}_framework"].extraction_instructions
     assert "ISO 4217" in by_id["green_revenue_total"].extraction_instructions
+
+
+def test_no_text_sorts_an_amount_into_our_categories():  # spec nine-fact-schemas, AC-7
+    for f in PRESETS["sch_green_lowcarbon"]().fields:
+        text = f"{f.description} {f.model_instructions}"
+        assert not [w for w in (GREEN_TABLE, "criteria table", "category rules", "subtract") if w in text], f.field_id
+
+
+def test_the_core_is_the_same_in_every_schema_that_holds_it():  # spec nine-fact-schemas, AC-29
+    core = {f.field_id: f for f in PRESETS["sch_green_lowcarbon"]().fields if f.field_id in CORE}
+    assert list(core) == CORE
+    profile = {f.field_id: f for f in PRESETS["sch_company_profile"]().fields}
+    taxonomy = {f.field_id: f for f in PRESETS["sch_eu_taxonomy"]().fields}
+    assert all(profile[i] == f for i, f in core.items()) and all(taxonomy[i] == core[i] for i in CORE[-3:])
 
 
 def _f(field_id, value, period="2024-12-31", unit="EUR"):
@@ -77,21 +80,20 @@ def _typed(unit_text, value):
 def test_currency_symbol_and_iso_code_share_canonical_unit():
     part, whole = _typed("€ million", 40), _typed("EUR million", 100)
     assert part.canonical_unit == whole.canonical_unit == "EUR" and part.canonical_value == 40_000_000
-    spec = next(f for f in build_green_schema().fields if f.field_id == "green_revenue_renewable_energy")
+    spec = next(f for f in build_green_schema().fields if f.field_id == "green_revenue_total")
     r = _run(check_part_of_whole, spec, _field(spec.field_id, part.canonical_value, unit=part.canonical_unit),
-             [_field("green_revenue_total", whole.canonical_value, unit=whole.canonical_unit)])
+             [_field("revenue_total", whole.canonical_value, unit=whole.canonical_unit)])
     assert r.outcome == "pass"
 
 
-def _split(not_covered):
-    spec = next(f for f in build_green_schema().fields if f.field_id == "green_revenue_eu_not_covered")
-    others = [_field("green_revenue_eu_aligned", 40, unit="EUR"), _field("green_revenue_eu_eligible_not_aligned", 30, unit="EUR"),
-              _field("green_revenue_total", 100, unit="EUR")]
-    field = _field(spec.field_id, not_covered, unit="EUR")
+def _split(not_eligible):
+    spec = next(f for f in build_eu_taxonomy_schema().fields if f.field_id == "eut_turnover_not_eligible_pct")
+    others = [_field("eut_turnover_aligned_pct", 40, unit="%"), _field("eut_turnover_eligible_not_aligned_pct", 30, unit="%")]
+    field = _field(spec.field_id, not_eligible, unit="%")
     return _run(check_sum_to_target, spec, field, others), _run(check_sum_identity, spec, field, others)
 
 
-def test_eu_split_must_equal_green_total():
+def test_eu_split_must_equal_the_whole():
     target, identity = _split(20)
     assert (target.check_id, target.outcome) == ("sum_target", "fail") and identity.outcome == "not_applicable"
     assert _split(30)[0].outcome == "pass"
@@ -119,12 +121,12 @@ async def test_install_and_trial_run_smoke(pg, tmp_path, fake_llm):
     assert {f["field_id"] for f in row["fields"]} == {f.field_id for f in schema.fields}
 
 
-def test_every_green_field_is_high_risk():
-    assert not [f.field_id for f in build_green_schema().fields if not f.high_risk]
+def test_every_core_field_is_high_risk():  # the rows of a list are checked by the list reader
+    assert not [f.field_id for f in core_fields() if not f.high_risk]
 
 
 def test_every_green_field_bumped_to_v2():
-    assert not [f.field_id for f in build_green_schema().fields if f.version < 2]
+    assert not [f.field_id for f in PRESETS["sch_green_lowcarbon"]().fields if f.version < 2]
 
 
 def test_green_reinstall_over_released_v1_succeeds(pg):

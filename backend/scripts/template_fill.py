@@ -17,9 +17,10 @@ import template_decisions as decided
 
 from arp.presets.registry import BUILDERS, PRESETS
 from arp.schemas import template_fill
+from arp.schemas.company_profile_fields import DESCRIPTION, EMPLOYEES
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.schema_template import NUMERIC, open_entries
-from arp.schemas.segment_fields import ACTIVITIES
+from arp.schemas.segment_fields import ACTIVITIES, SEGMENT_FIELDS
 
 OUT = Path(__file__).resolve().parent.parent / "arp" / "schemas" / "data" / "template_fill.json"
 
@@ -370,13 +371,17 @@ _LABELS = {"sk": "Sector KPIs", "eut": "EU Taxonomy", "tp": "Transition plan", "
            "ta": "Plan actions", "na": "Nature numbers", "gb": "Green bond report"}
 
 
+# Released without a group while their schema was small. Company profile holds them now; a group would make a new version of each.
+WITHOUT_GROUP = {DESCRIPTION, EMPLOYEES, *SEGMENT_FIELDS}
+
+
 def group_of(f: FieldDefinition, big: set[str]) -> str | None:
     director = re.match(r"director_(\d+)_", f.field_id)  # the proxy governance facts: one group per director slot, the rest together
     if director:
         return f"Director {director[1]}"
     if f.field_id in _PROXY_COMPANY_FACTS:
         return "Company governance facts"
-    if f.field_id not in big:  # a field of a schema with fewer than 10 fields, and of no other
+    if f.field_id not in big or f.field_id in WITHOUT_GROUP:  # not in big: a field of a schema with fewer than 10 fields, and of no other
         return None
     if f.object_type:
         return f.object_type.replace("_", " ").capitalize()
