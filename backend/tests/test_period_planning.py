@@ -31,6 +31,28 @@ def test_april_fye_plan():
     assert plan.current == "2024-04-30"
 
 
+def test_a_report_over_two_calendar_years_is_named_by_the_year_it_ends_in():
+    text = "Founded 2005\nIntegrated report 2025-26\nScope 1 emissions   2025-26   2024-25"
+    plan = plan_periods(_doc("Steel report", text), fiscal_year_end="03-31", recorded=set())
+    assert plan.planned == ["2026-03-31", "2025-03-31"]
+    assert plan_periods(_doc("Report 2025/2026", ""), fiscal_year_end="06-30", recorded=set()).current == "2026-06-30"
+
+
+def test_a_later_year_in_an_outlook_or_a_plan_is_not_the_reports_year():
+    for title, fye, text, want in [("Annual Report 2025", "06-30", "Outlook: FY2025-26 guidance", "2025-06-30"),
+                                   ("Integrated Report 2025", "03-31", "Year ended March 31, 2025\nMedium-term plan 2025-2026", "2025-03-31"),
+                                   ("Annual Report 2025-26", "03-31", "", "2026-03-31"),
+                                   ("Annual report", "03-31", "Year ended March 31, 2025\nPlan 2025-26", "2025-03-31"),
+                                   ("Annual report", "03-31", "Plan 2026-27\nFor the financial year 2025-26", "2026-03-31")]:
+        assert plan_periods(_doc(title, text), fiscal_year_end=fye, recorded=set()).current == want, (title, text)
+
+
+def test_two_years_in_a_calendar_year_report_change_nothing():
+    plan = plan_periods(_doc("Annual Report 2024", "Strategy 2024-25"), fiscal_year_end="12-31", recorded=set())
+    assert plan.planned == ["2024-12-31"]
+    assert plan_periods(_doc("Annual Report 2024", "Targets 2024-2030"), fiscal_year_end="03-31", recorded=set()).current == "2024-03-31"
+
+
 def test_union_planned_latest_first():
     a = plan_periods(_doc(), fiscal_year_end=None, recorded=set())
     b = plan_periods(_doc("Report 2023", "FY2022 comparatives"), fiscal_year_end=None, recorded=set())

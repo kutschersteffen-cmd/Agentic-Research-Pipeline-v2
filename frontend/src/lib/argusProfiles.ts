@@ -5,7 +5,7 @@ import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, StepSet
 export const NO_OVERRIDES: ArgusProfileOverrides = {
   mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null,
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null,
-  read_together: null, fields_per_call: null, second_model: null, quote_match: null, tagged_first: null, vision_model: null,
+  read_together: null, fields_per_call: null, ask_again: null, second_model: null, quote_match: null, tagged_first: null, vision_model: null,
 };
 
 /** The choices of the keys that pick one of a few: value and label. A key left `null` is "App setting". */

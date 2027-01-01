@@ -27272,6 +27272,10 @@
       "title": "Adjudicator Model",
       "type": "string"
      },
+     "ask_again": {
+      "title": "Ask Again",
+      "type": "boolean"
+     },
      "fields_per_call": {
       "title": "Fields Per Call",
       "type": "integer"
@@ -27377,6 +27381,7 @@
      "pages_per_field",
      "read_together",
      "fields_per_call",
+     "ask_again",
      "second_model",
      "quote_match",
      "tagged_first",
@@ -27458,6 +27463,17 @@
        }
       ],
       "title": "Adjudicator Model"
+     },
+     "ask_again": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ask Again"
      },
      "batch_size": {
       "anyOf": [
@@ -27755,6 +27771,17 @@
        }
       ],
       "title": "Adjudicator Model"
+     },
+     "ask_again": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ask Again"
      },
      "batch_size": {
       "maximum": 20.0,
@@ -40977,6 +41004,17 @@
        }
       ],
       "title": "Adjudicator Model"
+     },
+     "ask_again": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ask Again"
      },
      "batch_size": {
       "anyOf": [
@@ -71868,6 +71906,17 @@
        }
       ],
       "title": "Adjudicator Model"
+     },
+     "checked_ask_again": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked Ask Again"
      },
      "checked_fields_per_call": {
       "anyOf": [

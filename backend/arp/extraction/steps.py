@@ -50,6 +50,7 @@ class StepSettings(BaseModel):
     extraction_group_size: int | None = Field(default=None, ge=0, le=20)
     checked_read_together: Literal["groups", "all", "single"] | None = None
     checked_fields_per_call: int | None = Field(default=None, ge=2, le=40)
+    checked_ask_again: bool | None = None
     vision_fallback_enabled: bool | None = None
 
     @model_validator(mode="after")
@@ -99,6 +100,7 @@ SETTING_INFO: dict[str, dict] = {
     "extraction_group_size": {"label": "Fields per call", "type": "number", "min": 0, "max": 20, "step": 1, "help": "Extract this many non-high-risk fields in one call over their shared evidence; each is still verified on its own. 0 or 1: one call per field."},
     "checked_read_together": {"label": "Read together", "type": "choice", "help": "When the model reads what code checked, which fields share a call: the groups of the schema, as many as fit, or one call per field."},
     "checked_fields_per_call": {"label": "Most fields per call", "type": "number", "min": 2, "max": 40, "step": 1, "help": "How many fields such a call may ask for; a larger group is split. Code confirms each answer on its own."},
+    "checked_ask_again": {"label": "Ask again", "type": "bool", "help": "When the model reads what code checked, an empty or doubted answer goes back to it, at most twice. Off: the first answer stands with its doubts."},
     "vision_fallback_enabled": {"label": "Page image check", "type": "bool", "help": "A value whose quote is not found in the text is read off the PDF page image; a match clears the not-grounded flag on non-high-risk fields."},
 }
 
@@ -142,7 +144,7 @@ _REVIEW = ["grounding_fuzzy_threshold", "confidence_review_threshold"]
 PROFILES: dict[str, dict] = {
     "custom": {"item": "each field of each company", "settings": {
         "try_tagged": ["xbrl_facts_enabled"], "gather_evidence": ["hybrid_retrieval_enabled", "evidence_max_chunks", "rerank_enabled", "evidence_gate_model"],
-        "extract": ["llm_model", "extraction_group_size", "checked_read_together", "checked_fields_per_call"], "verify": ["second_model", "llm_verifier_model"], "adjudicate": ["llm_verifier_model", "adjudicator_model"],
+        "extract": ["llm_model", "extraction_group_size", "checked_read_together", "checked_fields_per_call", "checked_ask_again"], "verify": ["second_model", "llm_verifier_model"], "adjudicate": ["llm_verifier_model", "adjudicator_model"],
         "aggregate": [*_REVIEW, "vision_fallback_enabled", "vision_model"]}},
 }
 PROFILES["transition_plan"] = PROFILES["custom"]  # the preset runs the field pipeline
