@@ -242,3 +242,14 @@ def test_no_number_in_a_condition_chooses_the_object(limit):
     cells = [row("e_total", 10, "A", "level=group"), row("e_total", 12, "B", "level=group"), row("e_ren", 7, "B", "level=group"), Cell("plain", 2025, 99, "MWh")]
     made = run(f"if([Energy total] > {limit}, [Energy renewable], [Plain number])", cells, FormulaField("n", "Any", "number"))
     assert (made.state, made.value, made.reason) == ("refused", None, "Several objects of Energy use: A, B. Choose one.")
+
+
+@pytest.mark.parametrize("text, value, read", [
+    ("if(found([Energy total]), [Plain number], [Energy renewable] + 0 * [Base year])", 99, "A"),
+    ("if(found([Energy renewable]), [Energy renewable], [Energy total])", 7, "C"),
+])
+def test_found_waits_for_the_object_it_asks_about(text, value, read):
+    cells = [row("e_total", 10, "A", "level=group"), row("e_total", None, "C", "level=group"), row("e_ren", 7, "C", "level=group"),
+             row("by", 3, "C", "level=group"), Cell("plain", 2025, 99, "MWh")]
+    made = run(text, cells, FormulaField("n", "Any", "number"))
+    assert (made.state, made.value, made.objects[0].chosen) == ("calculated", value, read)

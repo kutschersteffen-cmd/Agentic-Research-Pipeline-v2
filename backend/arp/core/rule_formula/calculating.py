@@ -18,6 +18,13 @@ class Refused(Exception):
     """A value that exists but cannot be used; `Facts` raises it with the reason to show."""
 
 
+class NotKnownYet(_Undecided):
+    """`Facts` raises it for a value that cannot be looked up yet: whatever reads it is undecided, `found` too."""
+
+    def __init__(self, read: Read) -> None:
+        super().__init__(("missing", read.field_id))
+
+
 @dataclass(frozen=True)
 class Parts:
     """What shares are made from: the rows, each with its `part`, and the total."""

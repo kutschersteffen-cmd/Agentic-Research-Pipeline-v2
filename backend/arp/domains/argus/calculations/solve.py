@@ -12,6 +12,7 @@ from arp.core.rule_formula import (
     Calculated,
     Fact,
     FormulaField,
+    NotKnownYet,
     Read,
     Refused,
     Tree,
@@ -153,8 +154,8 @@ class _Cells:
         return _Way(self, resolved)
 
     def _asked(self, calculation: Calculation, tree: Tree, year: int, resolved: Resolved | None) -> list[tuple[str, int]]:
-        """What the way reads of fields with an object; a read already resolved gives its row. The others give
-        nothing, so that no condition is decided before the object it reads is chosen."""
+        """What the way reads of fields with an object; a read already resolved gives its row. The others are
+        undecided, so that no condition is decided before the object it reads is chosen."""
 
         def is_of_object(read: Read) -> bool:
             return read.field_id in calculation.object_fields and not read.all_rows and (read.field_id, read.year) not in self.origin
@@ -164,7 +165,7 @@ class _Cells:
                 return self.facts(read)
             if resolved and (read.field_id, read.year) in resolved.readings:
                 return _Way(self, resolved).facts(read)
-            return []
+            raise NotKnownYet(read)
 
         return [(read.field_id, read.year) for read in calculate(tree, calculation.fields, probe, year).reads if is_of_object(read)]
 
