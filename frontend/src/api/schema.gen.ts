@@ -45698,7 +45698,7 @@ export interface components {
             sum_tolerance: number;
             /**
              * Unit Texts
-             * @description What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount.
+             * @description What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount, '%' -> '%' for a number that may be a percentage.
              */
             unit_texts?: {
                 [key: string]: string;

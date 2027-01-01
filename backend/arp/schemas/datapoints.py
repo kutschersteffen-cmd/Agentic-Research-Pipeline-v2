@@ -120,7 +120,7 @@ class CheckConfig(BaseModel):
     prior_change_max: float | None = Field(default=0.5, description="Relative jump vs. prior value that warns.")
     cross_source_tolerance: float = Field(default=0.01, description="Relative difference vs. another source that warns.")
     unit_texts: dict[str, str] = Field(
-        default_factory=dict, description="What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount."
+        default_factory=dict, description="What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount, '%' -> '%' for a number that may be a percentage."
     )
     stop_words: list[str] = Field(default_factory=list, description="A value printed beside one of these words waits for a person; the calibration agent learns them.")
 
