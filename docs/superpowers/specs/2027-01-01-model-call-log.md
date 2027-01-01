@@ -1,6 +1,6 @@
 # One log for every model call
 
-Status: Draft. Waits for the owner's approval.
+Status: Approved by the owner on 2027-01-01 (head c37d495f)
 Slug: `model-call-log`
 Risk: `risk:high` (Alembic revision, access to private text). The owner merges it.
 Size: `M`, one PR.
