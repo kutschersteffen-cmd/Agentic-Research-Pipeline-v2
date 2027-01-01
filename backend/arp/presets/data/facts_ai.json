@@ -1,0 +1,442 @@
+{
+ "schema_id": "sch_ai",
+ "name": "AI",
+ "description": "What a report says about artificial intelligence: own models and products, uses, suppliers, risks and measures.",
+ "sector_codes": [],
+ "doc_types": [],
+ "fields": [
+  {
+   "id": "ai_own_models",
+   "name": "Develops own AI models",
+   "type": "boolean",
+   "definition": "The report says that the company itself develops AI models. No only when it says that it does not.",
+   "not_to_use": "Use of AI bought from others.",
+   "group": "AI in the business",
+   "keywords": {
+    "en": [
+     "develop our own AI models",
+     "proprietary AI model",
+     "trained our model",
+     "foundation model"
+    ],
+    "de": [
+     "eigene KI-Modelle",
+     "selbst entwickelte KI"
+    ],
+    "fr": [
+     "propres modèles d'IA",
+     "modèle d'IA développé en interne"
+    ]
+   }
+  },
+  {
+   "id": "ai_products",
+   "name": "Sells products with AI",
+   "type": "boolean",
+   "definition": "The report says that the company sells products or services that contain AI. No only when it says that it does not.",
+   "not_to_use": "AI used only inside the company.",
+   "group": "AI in the business",
+   "keywords": {
+    "en": [
+     "AI-powered products",
+     "products with artificial intelligence",
+     "AI solutions for customers"
+    ],
+    "de": [
+     "KI-gestützte Produkte",
+     "Produkte mit künstlicher Intelligenz"
+    ],
+    "fr": [
+     "produits intégrant l'IA",
+     "solutions d'intelligence artificielle"
+    ]
+   }
+  },
+  {
+   "id": "ai_revenue",
+   "name": "Revenue with AI products",
+   "type": "currency_amount",
+   "definition": "Printed revenue from products or services the report calls AI.",
+   "not_to_use": "Revenue of a whole segment that is not called AI. Expected market size.",
+   "group": "AI in the business",
+   "keywords": {
+    "en": [
+     "AI revenue",
+     "revenue from AI products",
+     "artificial intelligence revenue"
+    ],
+    "de": [
+     "Umsatz mit KI",
+     "KI-Umsatz"
+    ],
+    "fr": [
+     "chiffre d'affaires de l'IA",
+     "revenus liés à l'IA"
+    ]
+   }
+  },
+  {
+   "id": "ai_spending",
+   "name": "Spending on AI",
+   "type": "currency_amount",
+   "definition": "Printed amount the company spent or invested in AI in the year.",
+   "not_to_use": "Spending on IT or digitalisation in general.",
+   "group": "AI in the business",
+   "keywords": {
+    "en": [
+     "AI investment",
+     "invested in artificial intelligence",
+     "spending on AI"
+    ],
+    "de": [
+     "Investitionen in KI",
+     "Ausgaben für künstliche Intelligenz"
+    ],
+    "fr": [
+     "investissements dans l'IA",
+     "dépenses en intelligence artificielle"
+    ]
+   }
+  }
+ ],
+ "object_types": [
+  {
+   "type_id": "ai_application",
+   "name": "AI application",
+   "standard_refs": [],
+   "dated": false,
+   "description": "One object is one use of AI the report names. Name it as printed, for example 'Predictive maintenance of turbines'.",
+   "search_queries": [
+    "we use artificial intelligence to",
+    "generative AI use case employees customers",
+    "machine learning pilot rolled out in operations",
+    "Einsatz von künstlicher Intelligenz Anwendungsfall",
+    "KI-Pilotprojekt in Produktion und Service",
+    "utilisation de l'intelligence artificielle cas d'usage"
+   ],
+   "counter_queries": [
+    "we do not use artificial intelligence"
+   ],
+   "features": [
+    {
+     "id": "aiu_status",
+     "name": "Status of the use",
+     "type": "enum",
+     "values": [
+      "planned",
+      "pilot",
+      "in_use"
+     ],
+     "definition": "How far the use is, as the report says.",
+     "not_to_use": "A guess from the tense of the sentence.",
+     "group": "AI application",
+     "keywords": {
+      "en": [
+       "pilot",
+       "rolled out",
+       "in use",
+       "plan to deploy"
+      ],
+      "de": [
+       "Pilotprojekt",
+       "im Einsatz",
+       "geplant"
+      ],
+      "fr": [
+       "projet pilote",
+       "déployé",
+       "prévu"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "ai_supplier",
+   "name": "AI supplier",
+   "standard_refs": [],
+   "dated": false,
+   "description": "One object is one supplier the report names for AI models, chips or cloud. Name it as printed.",
+   "search_queries": [
+    "partnership with provider of AI models",
+    "cloud provider for artificial intelligence workloads",
+    "GPU and AI chips supplier dependence",
+    "Partnerschaft mit Anbieter von KI-Modellen und Cloud",
+    "Lieferant von KI-Chips",
+    "partenariat fournisseur de modèles d'intelligence artificielle cloud"
+   ],
+   "features": [
+    {
+     "id": "ais_supplies",
+     "name": "What it supplies",
+     "type": "string",
+     "definition": "What the supplier delivers to the company, as printed.",
+     "not_to_use": "What the supplier sells in general.",
+     "group": "AI supplier",
+     "keywords": {
+      "en": [
+       "supplies",
+       "cloud provider",
+       "GPU",
+       "AI partner"
+      ],
+      "de": [
+       "liefert",
+       "Cloud-Anbieter",
+       "Chips"
+      ],
+      "fr": [
+       "fournit",
+       "fournisseur cloud",
+       "puces"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "ai_risk",
+   "name": "AI risk",
+   "standard_refs": [],
+   "dated": false,
+   "description": "One object is one risk from AI the report names. Name it as printed, for example the heading of the risk factor.",
+   "search_queries": [
+    "risks related to artificial intelligence",
+    "use of AI could harm our business reputation or liability",
+    "competitors using AI could reduce demand for our products",
+    "AI regulation compliance cost risk",
+    "Risiken durch künstliche Intelligenz",
+    "KI-Verordnung Risiko Haftung Datenschutz",
+    "risques liés à l'intelligence artificielle"
+   ],
+   "max_pages": 20,
+   "features": [
+    {
+     "id": "air_text",
+     "name": "Risk as printed",
+     "type": "string",
+     "definition": "The sentence that describes the risk, as printed.",
+     "not_to_use": "Your own summary.",
+     "group": "AI risk",
+     "keywords": {
+      "en": [
+       "risk from artificial intelligence",
+       "AI risk",
+       "use of AI could"
+      ],
+      "de": [
+       "Risiken durch künstliche Intelligenz",
+       "KI-Risiko"
+      ],
+      "fr": [
+       "risques liés à l'intelligence artificielle",
+       "risque lié à l'IA"
+      ]
+     }
+    },
+    {
+     "id": "air_material",
+     "name": "Called material",
+     "type": "boolean",
+     "definition": "The company itself calls this risk material, significant or a principal risk. No only when it says that it is not.",
+     "not_to_use": "Its place in the risk section alone.",
+     "group": "AI risk",
+     "keywords": {
+      "en": [
+       "material risk",
+       "principal risk",
+       "significant risk"
+      ],
+      "de": [
+       "wesentliches Risiko",
+       "bedeutendes Risiko"
+      ],
+      "fr": [
+       "risque important",
+       "risque principal"
+      ]
+     }
+    },
+    {
+     "id": "air_effect",
+     "name": "Financial effect",
+     "type": "string",
+     "definition": "The effect on revenue, cost, assets or financing the report names for this risk, as printed.",
+     "not_to_use": "A general warning without an effect.",
+     "group": "AI risk",
+     "keywords": {
+      "en": [
+       "adversely affect our revenue",
+       "increase our costs",
+       "impairment",
+       "financial impact"
+      ],
+      "de": [
+       "Auswirkungen auf Umsatz",
+       "höhere Kosten"
+      ],
+      "fr": [
+       "effet défavorable sur le chiffre d'affaires",
+       "hausse des coûts"
+      ]
+     }
+    },
+    {
+     "id": "air_own_business",
+     "name": "Own product or business named",
+     "type": "string",
+     "definition": "The own product, service or business the report names together with this risk, as printed.",
+     "not_to_use": "The industry in general.",
+     "group": "AI risk",
+     "keywords": {
+      "en": [
+       "our products",
+       "our services",
+       "our business"
+      ],
+      "de": [
+       "unsere Produkte",
+       "unser Geschäft"
+      ],
+      "fr": [
+       "nos produits",
+       "notre activité"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "ai_measure",
+   "name": "AI measure",
+   "standard_refs": [],
+   "dated": false,
+   "description": "One object is one measure on AI the report names, such as a policy, training, a committee or a check. Name it as printed.",
+   "search_queries": [
+    "responsible AI policy principles",
+    "AI governance committee oversight by the board",
+    "employees trained in artificial intelligence",
+    "audit of AI systems inventory risk assessment",
+    "KI-Richtlinie KI-Governance Gremium",
+    "Schulung der Mitarbeitenden zu künstlicher Intelligenz",
+    "charte d'intelligence artificielle responsable gouvernance",
+    "formation des collaborateurs à l'IA"
+   ],
+   "features": [
+    {
+     "id": "aim_text",
+     "name": "Measure as printed",
+     "type": "string",
+     "definition": "The sentence that describes the measure, as printed.",
+     "not_to_use": "Your own summary.",
+     "group": "AI measure",
+     "keywords": {
+      "en": [
+       "AI policy",
+       "AI governance",
+       "responsible AI",
+       "AI training"
+      ],
+      "de": [
+       "KI-Richtlinie",
+       "KI-Schulung",
+       "verantwortungsvolle KI"
+      ],
+      "fr": [
+       "charte IA",
+       "formation à l'IA",
+       "IA responsable"
+      ]
+     }
+    },
+    {
+     "id": "aim_status",
+     "name": "Status",
+     "type": "enum",
+     "values": [
+      "planned",
+      "in_place"
+     ],
+     "definition": "Whether the report says that the measure is planned or in place.",
+     "not_to_use": "A guess from the tense of the sentence.",
+     "group": "AI measure",
+     "keywords": {
+      "en": [
+       "in place",
+       "adopted",
+       "established",
+       "will introduce"
+      ],
+      "de": [
+       "eingeführt",
+       "verabschiedet",
+       "geplant"
+      ],
+      "fr": [
+       "en place",
+       "adopté",
+       "prévu"
+      ]
+     }
+    },
+    {
+     "id": "aim_year",
+     "name": "Year",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      2000,
+      2050
+     ],
+     "definition": "The year the measure started or is due, as printed.",
+     "not_to_use": "The year of the report when no year is printed for the measure.",
+     "group": "AI measure",
+     "keywords": {
+      "en": [
+       "since",
+       "introduced in",
+       "launched in",
+       "by the end of"
+      ],
+      "de": [
+       "seit",
+       "eingeführt im Jahr",
+       "bis Ende"
+      ],
+      "fr": [
+       "depuis",
+       "lancé en",
+       "d'ici fin"
+      ]
+     }
+    },
+    {
+     "id": "aim_evidence",
+     "name": "Figure, date or audit",
+     "type": "string",
+     "definition": "The figure, date or audit the report prints for this measure.",
+     "not_to_use": "A statement without a figure, date or audit.",
+     "group": "AI measure",
+     "keywords": {
+      "en": [
+       "employees trained",
+       "audited",
+       "certified",
+       "ISO 42001"
+      ],
+      "de": [
+       "Mitarbeitende geschult",
+       "geprüft",
+       "zertifiziert"
+      ],
+      "fr": [
+       "collaborateurs formés",
+       "audité",
+       "certifié"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

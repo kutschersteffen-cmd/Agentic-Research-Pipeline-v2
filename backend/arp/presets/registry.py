@@ -9,16 +9,20 @@ from arp.presets.company_profile import build_company_profile_schema
 from arp.presets.eu_taxonomy import SCHEMA_ID as EU_TAXONOMY_SCHEMA_ID
 from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
 from arp.presets.fact_vocabulary import (
+    AI_SCHEMA_ID,
     CEMENT_SCHEMA_ID,
     ESG_GENERAL_SCHEMA_ID,
     ESG_SECTOR_SCHEMA_ID,
     GREEN_BONDS_SCHEMA_ID,
     PAY_SCHEMA_ID,
+    PROXY_SCHEMA_ID,
+    build_ai_schema,
     build_cement_facts_schema,
     build_esg_general_facts_schema,
     build_esg_sector_facts_schema,
     build_green_bond_facts_schema,
     build_pay_facts_schema,
+    build_proxy_schema,
 )
 from arp.presets.green import SCHEMA_ID as GREEN_SCHEMA_ID
 from arp.presets.green import build_green_schema
@@ -62,6 +66,8 @@ BUILDERS: dict[str, Callable[[], DataPointSchema]] = {
     GREEN_BONDS_SCHEMA_ID: build_green_bond_facts_schema,
     ESG_GENERAL_SCHEMA_ID: build_esg_general_facts_schema,
     ESG_SECTOR_SCHEMA_ID: build_esg_sector_facts_schema,
+    AI_SCHEMA_ID: build_ai_schema,
+    PROXY_SCHEMA_ID: build_proxy_schema,
 }
 
 

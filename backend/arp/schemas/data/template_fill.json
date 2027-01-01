@@ -70,6 +70,46 @@
   "value_kind": "actual",
   "whose": "part"
  },
+ "ai_own_models": {
+  "does_not_count": "Use of AI bought from others. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the company itself develops AI models. No only when it says that it does not.",
+  "whose": "company"
+ },
+ "ai_products": {
+  "does_not_count": "AI used only inside the company. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the company sells products or services that contain AI. No only when it says that it does not.",
+  "whose": "company"
+ },
+ "ai_revenue": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "Revenue of a whole segment that is not called AI. Expected market size. A target, a plan or a forecast for a later year.",
+  "extraction_instructions": "Printed revenue from products or services the report calls AI.",
+  "value_kind": "actual",
+  "whose": "either"
+ },
+ "ai_spending": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "Spending on IT or digitalisation in general. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "Printed amount the company spent or invested in AI in the year.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "aim_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The year of the report when no year is printed for the measure. A year of another measure.",
+  "extraction_instructions": "The year the measure started or is due, as printed.",
+  "value_kind": "either"
+ },
+ "air_material": {
+  "does_not_count": "Its place in the risk section alone. A statement about another risk.",
+  "extraction_instructions": "The company itself calls this risk material, significant or a principal risk. No only when it says that it is not."
+ },
  "alcohol_revenue_pct": {
   "check_config": {
    "non_negative": true
@@ -10134,6 +10174,286 @@
   ],
   "unit_as_printed": true,
   "value_kind": "target"
+ },
+ "px_audit_committee": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "The board has an audit committee, also under another name or combined.",
+  "whose": "company"
+ },
+ "px_auditor_change_reason": {
+  "extraction_instructions": "The reason printed for the change of auditor.",
+  "whose": "company"
+ },
+ "px_auditor_changed": {
+  "does_not_count": "A change of the lead partner. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The statement says that the auditor changed since the last annual meeting.",
+  "whose": "company"
+ },
+ "px_auditor_reason": {
+  "whose": "company"
+ },
+ "px_auditor_since": {
+  "does_not_count": "The year of the lead partner. The year of the statement.",
+  "extraction_instructions": "The year since which the auditor has served, as printed.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_awards_vest_control": {
+  "does_not_count": "Cash severance. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Equity awards vest on a change in control without a second event.",
+  "whose": "company"
+ },
+ "px_bonus_cap": {
+  "does_not_count": "The long-term plan. A statement about another company of the group.",
+  "extraction_instructions": "The annual bonus has a printed maximum payout.",
+  "whose": "company"
+ },
+ "px_cash_on_control": {
+  "does_not_count": "Equity awards. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Cash severance is paid on a change in control without a second event.",
+  "whose": "company"
+ },
+ "px_changes_after_vote": {
+  "does_not_count": "Changes for other reasons. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The statement names changes to pay made after the last say-on-pay vote.",
+  "whose": "company"
+ },
+ "px_director_pay_by_name": {
+  "does_not_count": "Totals only. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The pay of every non-executive director is shown by component.",
+  "whose": "company"
+ },
+ "px_discretion_reason": {
+  "extraction_instructions": "The reason printed for that change. The change is a payout the committee changed by its own decision.",
+  "whose": "company"
+ },
+ "px_discretion_used": {
+  "does_not_count": "The right to do so. A statement about another company of the group.",
+  "extraction_instructions": "The committee changed a payout by its own decision.",
+  "whose": "company"
+ },
+ "px_exec_pay_by_name": {
+  "does_not_count": "Totals only. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The pay of every named executive is shown by component.",
+  "whose": "company"
+ },
+ "px_goals_printed": {
+  "does_not_count": "Goals of the coming year. A statement about another company of the group.",
+  "extraction_instructions": "The goal values of the last completed incentive plans are printed.",
+  "whose": "company"
+ },
+ "px_holder_talks": {
+  "does_not_count": "Talks on other topics. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The statement describes talks with shareholders about the last say-on-pay vote.",
+  "whose": "company"
+ },
+ "px_lead_partner_named": {
+  "does_not_count": "The year, which is lead_partner_years. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The lead audit partner is named.",
+  "whose": "company"
+ },
+ "px_long_term_cap": {
+  "does_not_count": "The annual bonus. A statement about another company of the group.",
+  "extraction_instructions": "The long-term incentive plan has a printed maximum payout.",
+  "whose": "company"
+ },
+ "px_majority_proposal": {
+  "does_not_count": "Proposals of this meeting. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The statement says that a shareholder proposal won a majority at the previous meeting.",
+  "whose": "company"
+ },
+ "px_min_vesting_years": {
+  "check_config": {
+   "max_value": 100.0
+  },
+  "does_not_count": "The performance period. A figure of an earlier year.",
+  "extraction_instructions": "Shortest time until the CEO's long-term awards vest.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_nomination_committee": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "The board has a nomination committee, also under another name or combined.",
+  "whose": "company"
+ },
+ "px_ownership_guideline": {
+  "does_not_count": "A holding period only. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Executives must hold a minimum of company shares.",
+  "whose": "company"
+ },
+ "px_pay_committee": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "The board has a compensation or remuneration committee, also under another name or combined.",
+  "whose": "company"
+ },
+ "px_peer_percentile": {
+  "does_not_count": "Target pay. A figure of an earlier year.",
+  "extraction_instructions": "The CEO's total pay as a percentile of the peer group, as printed.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_proposal_done": {
+  "does_not_count": "A plan to look at it. A statement about another company of the group.",
+  "extraction_instructions": "The statement says that this proposal was carried out. The proposal is a shareholder proposal that won a majority at the previous meeting.",
+  "whose": "company"
+ },
+ "px_results_printed": {
+  "does_not_count": "The payout without the result. A statement about another company of the group.",
+  "extraction_instructions": "The results against those goals are printed. The goals are those of the last completed incentive plans.",
+  "whose": "company"
+ },
+ "px_severance_control": {
+  "check_config": {
+   "max_value": 1000000000000.0
+  },
+  "does_not_count": "The multiple without one. A figure of an earlier year.",
+  "extraction_instructions": "Multiple of salary plus bonus paid in cash after a change in control.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_severance_termination": {
+  "does_not_count": "The multiple after a change in control. A figure of an earlier year.",
+  "extraction_instructions": "Multiple of salary plus bonus paid in cash on termination without cause.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_supermajority_charter": {
+  "does_not_count": "Mergers. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "A supermajority is needed to change the charter or bylaws.",
+  "whose": "company"
+ },
+ "px_supermajority_merger": {
+  "does_not_count": "Charter or bylaws. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "A supermajority is needed for a merger.",
+  "whose": "company"
+ },
+ "px_target_bonus": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The bonus paid. A figure of an earlier year.",
+  "extraction_instructions": "The CEO's target annual bonus as an amount.",
+  "value_kind": "either",
+  "whose": "company"
+ },
+ "px_target_long_term": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The value realised. A figure of an earlier year.",
+  "extraction_instructions": "The CEO's target long-term incentive award as an amount.",
+  "value_kind": "either",
+  "whose": "company"
+ },
+ "px_top_supplement": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The sum of all directors. A figure of an earlier year.",
+  "extraction_instructions": "The highest committee or chair fee paid to one non-executive director.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_top_supplement_total": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The pay of another director. A figure of an earlier year.",
+  "extraction_instructions": "The total pay of that same director. The director is the non-executive director with the highest committee or chair fee.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_unvested_count": {
+  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Unvested or unearned awards count towards that minimum. The minimum is the company shares executives must hold.",
+  "whose": "company"
+ },
+ "px_women_count": {
+  "check_config": {
+   "max_value": 10000000000.0
+  },
+  "does_not_count": "A count from names or photos. A figure of an earlier year.",
+  "extraction_instructions": "The printed number of women among the directors up for election.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_women_pct": {
+  "check_config": {
+   "max_value": 100.0,
+   "min_value": 0.0
+  },
+  "does_not_count": "A share you would have to count. A figure of an earlier year.",
+  "extraction_instructions": "The printed share of women among the directors up for election.",
+  "measured_against": "all directors up for election",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "pxd_absence_reason": {
+  "extraction_instructions": "The reason printed for low attendance.",
+  "group": "Director"
+ },
+ "pxd_attendance_pct": {
+  "check_config": {
+   "max_value": 100.0,
+   "min_value": 0.0
+  },
+  "does_not_count": "\"At least 75 %\". A figure of another person.",
+  "extraction_instructions": "The printed share of meetings this person attended.",
+  "group": "Director",
+  "measured_against": "the meetings of the year",
+  "value_kind": "actual"
+ },
+ "pxd_attended_75": {
+  "does_not_count": "A statement about another person.",
+  "extraction_instructions": "The statement says that this person attended at least 75 % of the meetings. No only when it says less.",
+  "group": "Director"
+ },
+ "pxd_audit_member": {
+  "does_not_count": "A statement about another person.",
+  "extraction_instructions": "The person is a member or the chair of the audit committee.",
+  "group": "Director"
+ },
+ "pxd_board_chair": {
+  "does_not_count": "A committee chair. The lead director. A statement about another person.",
+  "extraction_instructions": "The person chairs the board.",
+  "group": "Director"
+ },
+ "pxd_executive": {
+  "does_not_count": "Former executives. A statement about another person.",
+  "extraction_instructions": "The person is an employee or executive of the company.",
+  "group": "Director"
+ },
+ "pxd_independent": {
+  "does_not_count": "Your own view. A statement about another person.",
+  "extraction_instructions": "The statement calls this person independent. No only when it says not independent.",
+  "group": "Director"
+ },
+ "pxd_mandates": {
+  "check_config": {
+   "max_value": 10000000000.0
+  },
+  "does_not_count": "A figure of another person.",
+  "extraction_instructions": "Number of public-company boards this director sits on, the company's own board included, as stated.",
+  "group": "Director",
+  "value_kind": "actual"
+ },
+ "pxd_nomination_chair": {
+  "does_not_count": "A plain member. A statement about another person.",
+  "extraction_instructions": "The person chairs the nomination committee.",
+  "group": "Director"
+ },
+ "pxd_pay_chair": {
+  "does_not_count": "A plain member. A statement about another person.",
+  "extraction_instructions": "The person chairs the compensation committee.",
+  "group": "Director"
+ },
+ "pxd_since": {
+  "does_not_count": "The year of a committee seat. A figure of another person.",
+  "extraction_instructions": "The year the person joined the board.",
+  "group": "Director",
+  "value_kind": "actual"
  },
  "qualified_opinion": {
   "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",

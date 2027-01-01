@@ -1,0 +1,1746 @@
+{
+ "schema_id": "sch_proxy",
+ "name": "Proxy statement",
+ "description": "What a proxy statement prints about the board, the auditor, pay, shareholder rights and each person up for election.",
+ "sector_codes": [],
+ "doc_types": [
+  "DEF-14A"
+ ],
+ "kept_fields": [
+  {
+   "field_id": "board_independence_pct",
+   "name": "board_independence_pct",
+   "description": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Give it only when the statement itself states a percentage; if only counts are given, leave it out (the independent flag of each director is read separately and the share is calculated).",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of the board's directors (all nominees, not only the independent ones) the proxy statement calls independent, as a percentage 0-100. Give it only when the statement itself states a percentage; if only counts are given, leave it out (the independent flag of each director is read separately and the share is calculated). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "board independence pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "controlled_company",
+   "name": "controlled_company",
+   "description": "true when the company states it is a 'controlled company' under stock-exchange rules, false when it says it is not or has no controlling holder.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the company states it is a 'controlled company' under stock-exchange rules, false when it says it is not or has no controlling holder. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "controlled company"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "audit_committee_independence_pct",
+   "name": "audit_committee_independence_pct",
+   "description": "Share of the audit committee's members the proxy statement calls independent, as a percentage 0-100.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of the audit committee's members the proxy statement calls independent, as a percentage 0-100. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "audit committee independence pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "prior_say_on_pay_support_pct",
+   "name": "prior_say_on_pay_support_pct",
+   "description": "Percentage of votes cast that supported the say-on-pay proposal at the previous annual meeting.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Percentage of votes cast that supported the say-on-pay proposal at the previous annual meeting. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "prior say on pay support pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "issuance_without_preemption_pct",
+   "name": "issuance_without_preemption_pct",
+   "description": "Share of issued capital the board may issue without pre-emption rights under a proposal on this meeting's agenda, as a percentage 0-100; empty when no such proposal.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of issued capital the board may issue without pre-emption rights under a proposal on this meeting's agenda, as a percentage 0-100; empty when no such proposal. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "issuance without preemption pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "audit_fees",
+   "name": "audit_fees",
+   "description": "Audit fees billed by the independent auditor for the latest fiscal year in the proxy statement, in US dollars (multiply by 1,000 when the table is in thousands).",
+   "data_type": "number",
+   "unit": "USD",
+   "extraction_instructions": "Audit fees billed by the independent auditor for the latest fiscal year in the proxy statement, in US dollars (multiply by 1,000 when the table is in thousands). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "audit fees"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "non_audit_fees",
+   "name": "non_audit_fees",
+   "description": "Fees for all other services (audit-related, tax and all other fees together) billed by the independent auditor for the same fiscal year as audit_fees, in US dollars (multiply by 1,000 when the table is in thousands).",
+   "data_type": "number",
+   "unit": "USD",
+   "extraction_instructions": "Fees for all other services (audit-related, tax and all other fees together) billed by the independent auditor for the same fiscal year as audit_fees, in US dollars (multiply by 1,000 when the table is in thousands). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "non audit fees"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "chair_ceo_combined",
+   "name": "chair_ceo_combined",
+   "description": "true when the same person is both chair of the board and chief executive officer, false when the roles are held by different people.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the same person is both chair of the board and chief executive officer, false when the roles are held by different people. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "chair ceo combined"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "lead_independent_director",
+   "name": "lead_independent_director",
+   "description": "true when the board has a lead independent director (or senior independent director), false when the statement says it has none.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the board has a lead independent director (or senior independent director), false when the statement says it has none. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "lead independent director"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "chair_is_former_ceo",
+   "name": "chair_is_former_ceo",
+   "description": "true when the chair of the board is a former chief executive officer of the company, false otherwise.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the chair of the board is a former chief executive officer of the company, false otherwise. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "chair is former ceo"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "average_tenure_years",
+   "name": "average_tenure_years",
+   "description": "Average tenure of the directors in years, as the statement gives it; empty when it is not stated.",
+   "data_type": "number",
+   "unit": "years",
+   "extraction_instructions": "Average tenure of the directors in years, as the statement gives it; empty when it is not stated. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "average tenure years"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "staggered_board",
+   "name": "staggered_board",
+   "description": "true when directors are elected for staggered (classified) terms of more than one year, false when all directors are elected every year.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when directors are elected for staggered (classified) terms of more than one year, false when all directors are elected every year. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "staggered board"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "majority_voting",
+   "name": "majority_voting",
+   "description": "true when directors in uncontested elections need a majority of the votes cast, false when a plurality is enough.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when directors in uncontested elections need a majority of the votes cast, false when a plurality is enough. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "majority voting"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "long_term_share_pct",
+   "name": "long_term_share_pct",
+   "description": "Share of the CEO's target total direct compensation that is long-term incentive pay (vesting or performance period above one year), as a percentage 0-100.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of the CEO's target total direct compensation that is long-term incentive pay (vesting or performance period above one year), as a percentage 0-100. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "long term share pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "esg_metric_in_pay",
+   "name": "esg_metric_in_pay",
+   "description": "true when at least one environmental, social or governance metric is part of the executive incentive pay, false when the statement says none is.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when at least one environmental, social or governance metric is part of the executive incentive pay, false when the statement says none is. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "esg metric in pay"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "climate_metric_in_pay",
+   "name": "climate_metric_in_pay",
+   "description": "true when a climate or emissions metric is part of the executive incentive pay, false when the statement says none is.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when a climate or emissions metric is part of the executive incentive pay, false when the statement says none is. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "climate metric in pay"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "nonexec_performance_pay",
+   "name": "nonexec_performance_pay",
+   "description": "true when non-executive directors receive performance-based pay (options or performance shares), false otherwise.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when non-executive directors receive performance-based pay (options or performance shares), false otherwise. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "nonexec performance pay"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "nonexec_fee_change_pct",
+   "name": "nonexec_fee_change_pct",
+   "description": "Change of the total fees of the non-executive directors against the previous year, as a percentage (negative for a cut).",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Change of the total fees of the non-executive directors against the previous year, as a percentage (negative for a cut). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "nonexec fee change pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "dual_class",
+   "name": "dual_class",
+   "description": "true when the company has share classes with unequal voting rights, false when every share has one vote.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the company has share classes with unequal voting rights, false when every share has one vote. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "dual class"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "dual_class_sunset_years",
+   "name": "dual_class_sunset_years",
+   "description": "Number of years after which the unequal voting rights end (sunset), as stated; empty when there is none.",
+   "data_type": "number",
+   "unit": "years",
+   "extraction_instructions": "Number of years after which the unequal voting rights end (sunset), as stated; empty when there is none. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "dual class sunset years"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "unapproved_pill",
+   "name": "unapproved_pill",
+   "description": "true when a poison pill (rights plan) is in force that shareholders have not approved, false otherwise.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when a poison pill (rights plan) is in force that shareholders have not approved, false otherwise. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "unapproved pill"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "virtual_only_meeting",
+   "name": "virtual_only_meeting",
+   "description": "true when the annual meeting is held only online, false when it is physical or hybrid.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the annual meeting is held only online, false when it is physical or hybrid. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "virtual only meeting"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "plan_allows_repricing",
+   "name": "plan_allows_repricing",
+   "description": "true when the equity plan on this meeting's agenda allows repricing of options without shareholder approval, false otherwise.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the equity plan on this meeting's agenda allows repricing of options without shareholder approval, false otherwise. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "plan allows repricing"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "plan_new_shares",
+   "name": "plan_new_shares",
+   "description": "Number of new shares requested under the equity plan on this meeting's agenda.",
+   "data_type": "number",
+   "unit": "shares",
+   "extraction_instructions": "Number of new shares requested under the equity plan on this meeting's agenda. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "plan new shares"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "plan_available_shares",
+   "name": "plan_available_shares",
+   "description": "Number of shares still available for grant under existing equity plans.",
+   "data_type": "number",
+   "unit": "shares",
+   "extraction_instructions": "Number of shares still available for grant under existing equity plans. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "plan available shares"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "awards_outstanding",
+   "name": "awards_outstanding",
+   "description": "Number of shares under outstanding equity awards (options, restricted and performance shares).",
+   "data_type": "number",
+   "unit": "shares",
+   "extraction_instructions": "Number of shares under outstanding equity awards (options, restricted and performance shares). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "awards outstanding"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "buyback_pct_of_shares",
+   "name": "buyback_pct_of_shares",
+   "description": "Share of issued capital the board may repurchase under the proposal on this meeting's agenda, as a percentage 0-100; empty when there is no such proposal.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of issued capital the board may repurchase under the proposal on this meeting's agenda, as a percentage 0-100; empty when there is no such proposal. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "buyback pct of shares"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "related_party_reviewed",
+   "name": "related_party_reviewed",
+   "description": "true when the related-party transaction on the agenda was reviewed by independent directors, false when it was not.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the related-party transaction on the agenda was reviewed by independent directors, false when it was not. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "related party reviewed"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "nomination_committee_independence_pct",
+   "name": "nomination_committee_independence_pct",
+   "description": "Share of the nomination (nominating and governance) committee's members the proxy statement calls independent, as a percentage 0-100.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of the nomination (nominating and governance) committee's members the proxy statement calls independent, as a percentage 0-100. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "nomination committee independence pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "compensation_committee_independence_pct",
+   "name": "compensation_committee_independence_pct",
+   "description": "Share of the compensation (remuneration) committee's members the proxy statement calls independent, as a percentage 0-100.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of the compensation (remuneration) committee's members the proxy statement calls independent, as a percentage 0-100. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "compensation committee independence pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "audit_chair_financial_expert",
+   "name": "audit_chair_financial_expert",
+   "description": "true when the statement names the chair of the audit committee as a financial expert, false when it names the experts and the chair is not one of them, or says there is none.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the statement names the chair of the audit committee as a financial expert, false when it names the experts and the chair is not one of them, or says there is none. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "audit chair financial expert"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "clawback_in_place",
+   "name": "clawback_in_place",
+   "description": "true when the company can recover variable pay already paid (clawback or recoupment policy), false when the statement says it cannot.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the company can recover variable pay already paid (clawback or recoupment policy), false when the statement says it cannot. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "clawback in place"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "malus_in_place",
+   "name": "malus_in_place",
+   "description": "true when the company can reduce or cancel variable pay that is not yet paid or vested (malus, forfeiture or cancellation for misconduct or restatement), false when the statement says it cannot.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the company can reduce or cancel variable pay that is not yet paid or vested (malus, forfeiture or cancellation for misconduct or restatement), false when the statement says it cannot. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "malus in place"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "nonfinancial_metric_in_pay",
+   "name": "nonfinancial_metric_in_pay",
+   "description": "true when at least one non-financial performance measure (for example safety, customers, employees, environment) is part of the executive incentive pay, false when all measures are financial.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when at least one non-financial performance measure (for example safety, customers, employees, environment) is part of the executive incentive pay, false when all measures are financial. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "nonfinancial metric in pay"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "pay_peer_group_disclosed",
+   "name": "pay_peer_group_disclosed",
+   "description": "true when the statement names the peer companies, index or benchmark used to set or measure executive pay, false when it uses one without naming it.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the statement names the peer companies, index or benchmark used to set or measure executive pay, false when it uses one without naming it. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "pay peer group disclosed"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "performance_period_years",
+   "name": "performance_period_years",
+   "description": "Length of the performance period of the CEO's main long-term performance plan, in years; when there are several plans, the one with the largest target value. Not the vesting period of time-based awards.",
+   "data_type": "number",
+   "unit": "years",
+   "extraction_instructions": "Length of the performance period of the CEO's main long-term performance plan, in years; when there are several plans, the one with the largest target value. Not the vesting period of time-based awards. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "performance period years"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "fixed_pay_share_pct",
+   "name": "fixed_pay_share_pct",
+   "description": "Share of the CEO's target total direct compensation that is fixed pay (salary), as a percentage 0-100. Use the stated percentage only.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of the CEO's target total direct compensation that is fixed pay (salary), as a percentage 0-100. Use the stated percentage only. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "fixed pay share pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "long_term_share_price_only",
+   "name": "long_term_share_price_only",
+   "description": "true when the performance awards of the long-term plan depend only on the share price or total shareholder return, false when another measure counts too.",
+   "data_type": "boolean",
+   "extraction_instructions": "true when the performance awards of the long-term plan depend only on the share price or total shareholder return, false when another measure counts too. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "long term share price only"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "lead_partner_years",
+   "name": "lead_partner_years",
+   "description": "How many years the lead audit partner has held this role, as stated.",
+   "data_type": "number",
+   "unit": "years",
+   "extraction_instructions": "How many years the lead audit partner has held this role, as stated. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "lead partner years"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "issuance_with_preemption_pct",
+   "name": "issuance_with_preemption_pct",
+   "description": "Share of issued capital the board may issue with pre-emption rights under a proposal on this meeting's agenda, all instruments together, as a percentage 0-100; empty when there is no such proposal.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Share of issued capital the board may issue with pre-emption rights under a proposal on this meeting's agenda, all instruments together, as a percentage 0-100; empty when there is no such proposal. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "issuance with preemption pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "issuance_authority_years",
+   "name": "issuance_authority_years",
+   "description": "How many years the share issuance authority proposed on this meeting's agenda lasts; empty when there is no such proposal.",
+   "data_type": "number",
+   "unit": "years",
+   "extraction_instructions": "How many years the share issuance authority proposed on this meeting's agenda lasts; empty when there is no such proposal. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "issuance authority years"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "buyback_max_premium_pct",
+   "name": "buyback_max_premium_pct",
+   "description": "Highest premium over the market price the company may pay under the repurchase proposal on this meeting's agenda, in percent; empty when there is no such proposal.",
+   "data_type": "percentage",
+   "unit": "%",
+   "extraction_instructions": "Highest premium over the market price the company may pay under the repurchase proposal on this meeting's agenda, in percent; empty when there is no such proposal. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "buyback max premium pct"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "ceo_total_pay",
+   "name": "ceo_total_pay",
+   "description": "Total compensation of the chief executive officer in the summary compensation table for the latest fiscal year, in US dollars.",
+   "data_type": "number",
+   "unit": "USD",
+   "extraction_instructions": "Total compensation of the chief executive officer in the summary compensation table for the latest fiscal year, in US dollars. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "ceo total pay"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "tsr_company_value",
+   "name": "tsr_company_value",
+   "description": "Value of 100 US dollars invested in the company's shares, latest year of the pay-versus-performance table.",
+   "data_type": "number",
+   "unit": "USD",
+   "extraction_instructions": "Value of 100 US dollars invested in the company's shares, latest year of the pay-versus-performance table. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "tsr company value"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "tsr_peer_value",
+   "name": "tsr_peer_value",
+   "description": "Value of 100 US dollars invested in the peer group, latest year of the pay-versus-performance table.",
+   "data_type": "number",
+   "unit": "USD",
+   "extraction_instructions": "Value of 100 US dollars invested in the peer group, latest year of the pay-versus-performance table. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "tsr peer value"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "shares_outstanding",
+   "name": "shares_outstanding",
+   "description": "Number of the company's common shares outstanding, as stated on the cover page or in the voting information.",
+   "data_type": "number",
+   "unit": "shares",
+   "extraction_instructions": "Number of the company's common shares outstanding, as stated on the cover page or in the voting information. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "shares outstanding"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "ceo_pay_ratio",
+   "name": "ceo_pay_ratio",
+   "description": "The CEO's total pay divided by the median employee's pay, as the proxy statement states it (420:1 is 420).",
+   "data_type": "number",
+   "unit": "x",
+   "extraction_instructions": "The CEO's total pay divided by the median employee's pay, as the proxy statement states it (420:1 is 420). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "ceo pay ratio"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "auditor_name",
+   "name": "auditor_name",
+   "description": "The name of the independent registered public accounting firm the statement asks the shareholders to ratify, as written (for example PricewaterhouseCoopers LLP).",
+   "data_type": "string",
+   "extraction_instructions": "The name of the independent registered public accounting firm the statement asks the shareholders to ratify, as written (for example PricewaterhouseCoopers LLP). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "auditor name"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "fees_fiscal_period",
+   "name": "fees_fiscal_period",
+   "description": "The fiscal year of the audit and non-audit fees, written 'FY' and the four-digit year of the fiscal year's end, for example 'FY2025'.",
+   "data_type": "string",
+   "extraction_instructions": "The fiscal year of the audit and non-audit fees, written 'FY' and the four-digit year of the fiscal year's end, for example 'FY2025'. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "fees fiscal period"
+   ],
+   "status": "released"
+  },
+  {
+   "field_id": "pay_fiscal_period",
+   "name": "pay_fiscal_period",
+   "description": "The fiscal year of the CEO's total pay and of the pay-versus-performance table, written 'FY' and the four-digit year of the fiscal year's end, for example 'FY2025'.",
+   "data_type": "string",
+   "extraction_instructions": "The fiscal year of the CEO's total pay and of the pay-versus-performance table, written 'FY' and the four-digit year of the fiscal year's end, for example 'FY2025'. Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "required": false,
+   "seed_keywords": [
+    "pay fiscal period"
+   ],
+   "status": "released"
+  }
+ ],
+ "fields": [
+  {
+   "id": "px_women_pct",
+   "name": "Women on the board, share",
+   "type": "percentage",
+   "unit": "%",
+   "definition": "The printed share of women among the directors up for election.",
+   "not_to_use": "A share you would have to count.",
+   "group": "Board",
+   "keywords": {
+    "en": [
+     "percent women",
+     "female directors percentage",
+     "% women",
+     "gender diversity of the board"
+    ],
+    "de": [
+     "Frauenanteil",
+     "Anteil der Frauen im Aufsichtsrat"
+    ],
+    "fr": [
+     "part des femmes",
+     "pourcentage de femmes au conseil"
+    ]
+   }
+  },
+  {
+   "id": "px_women_count",
+   "name": "Women on the board, number",
+   "type": "number",
+   "unit": "count",
+   "definition": "The printed number of women among the directors up for election.",
+   "not_to_use": "A count from names or photos.",
+   "group": "Board",
+   "keywords": {
+    "en": [
+     "number of women on the board",
+     "women nominees",
+     "female directors"
+    ],
+    "de": [
+     "Anzahl der Frauen",
+     "weibliche Mitglieder"
+    ],
+    "fr": [
+     "nombre de femmes",
+     "administratrices"
+    ]
+   }
+  },
+  {
+   "id": "px_auditor_since",
+   "name": "Auditor since",
+   "type": "number",
+   "unit": "year",
+   "range": [
+    1800,
+    2100
+   ],
+   "definition": "The year since which the auditor has served, as printed.",
+   "not_to_use": "The year of the lead partner.",
+   "group": "Auditor",
+   "keywords": {
+    "en": [
+     "auditor since",
+     "has served as our auditor since",
+     "auditor tenure"
+    ],
+    "de": [
+     "Abschlussprüfer seit",
+     "erstmals bestellt"
+    ],
+    "fr": [
+     "commissaire aux comptes depuis",
+     "date du premier mandat"
+    ]
+   }
+  },
+  {
+   "id": "px_severance_termination",
+   "name": "Severance on termination",
+   "type": "number",
+   "unit": "x",
+   "definition": "Multiple of salary plus bonus paid in cash on termination without cause.",
+   "not_to_use": "The multiple after a change in control.",
+   "group": "Termination and change in control",
+   "keywords": {
+    "en": [
+     "termination without cause",
+     "severance multiple",
+     "times base salary and bonus"
+    ],
+    "de": [
+     "Abfindung bei Kündigung",
+     "Abfindungshöhe"
+    ],
+    "fr": [
+     "indemnité de départ",
+     "résiliation sans motif"
+    ]
+   }
+  },
+  {
+   "id": "px_severance_control",
+   "name": "Severance after change in control",
+   "type": "number",
+   "unit": "x",
+   "definition": "Multiple of salary plus bonus paid in cash after a change in control.",
+   "not_to_use": "The multiple without one.",
+   "group": "Termination and change in control",
+   "keywords": {
+    "en": [
+     "change in control severance",
+     "following a change in control",
+     "change in control multiple"
+    ],
+    "de": [
+     "Abfindung bei Kontrollwechsel",
+     "Change-of-Control-Klausel"
+    ],
+    "fr": [
+     "indemnité en cas de changement de contrôle",
+     "changement de contrôle"
+    ]
+   }
+  },
+  {
+   "id": "px_awards_vest_control",
+   "name": "Awards vest on change in control alone",
+   "type": "boolean",
+   "definition": "Equity awards vest on a change in control without a second event.",
+   "not_to_use": "Cash severance.",
+   "group": "Termination and change in control",
+   "keywords": {
+    "en": [
+     "accelerated vesting upon change in control",
+     "single trigger vesting",
+     "double trigger equity"
+    ],
+    "de": [
+     "vorzeitige Unverfallbarkeit bei Kontrollwechsel",
+     "Aktienzusagen bei Kontrollwechsel"
+    ],
+    "fr": [
+     "acquisition accélérée",
+     "actions en cas de changement de contrôle"
+    ]
+   }
+  },
+  {
+   "id": "px_cash_on_control",
+   "name": "Cash paid on change in control alone",
+   "type": "boolean",
+   "definition": "Cash severance is paid on a change in control without a second event.",
+   "not_to_use": "Equity awards.",
+   "group": "Termination and change in control",
+   "keywords": {
+    "en": [
+     "cash payment upon change in control",
+     "single trigger cash",
+     "double trigger severance"
+    ],
+    "de": [
+     "Barzahlung bei Kontrollwechsel",
+     "Zahlung ohne Kündigung"
+    ],
+    "fr": [
+     "paiement en numéraire au changement de contrôle",
+     "versement sans départ"
+    ]
+   }
+  },
+  {
+   "id": "px_goals_printed",
+   "name": "Goals printed",
+   "type": "boolean",
+   "definition": "The goal values of the last completed incentive plans are printed.",
+   "not_to_use": "Goals of the coming year.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "performance goals",
+     "target goal",
+     "threshold target maximum"
+    ],
+    "de": [
+     "Zielwerte",
+     "Leistungsziele"
+    ],
+    "fr": [
+     "objectifs de performance",
+     "valeur cible"
+    ]
+   }
+  },
+  {
+   "id": "px_results_printed",
+   "name": "Results printed",
+   "type": "boolean",
+   "definition": "The results against those goals are printed.",
+   "not_to_use": "The payout without the result.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "actual results",
+     "actual performance",
+     "achieved"
+    ],
+    "de": [
+     "Zielerreichung",
+     "erreichter Wert"
+    ],
+    "fr": [
+     "résultats obtenus",
+     "taux d'atteinte"
+    ]
+   }
+  },
+  {
+   "id": "px_discretion_used",
+   "name": "Discretion used",
+   "type": "boolean",
+   "definition": "The committee changed a payout by its own decision.",
+   "not_to_use": "The right to do so.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "exercised discretion",
+     "discretionary adjustment",
+     "negative discretion"
+    ],
+    "de": [
+     "Ermessen ausgeübt",
+     "Ermessensanpassung"
+    ],
+    "fr": [
+     "pouvoir discrétionnaire exercé",
+     "ajustement discrétionnaire"
+    ]
+   }
+  },
+  {
+   "id": "px_discretion_reason",
+   "name": "Reason for the discretion",
+   "type": "string",
+   "definition": "The reason printed for that change.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "reason for the adjustment",
+     "the committee determined to adjust",
+     "in light of"
+    ],
+    "de": [
+     "Begründung der Anpassung",
+     "aufgrund"
+    ],
+    "fr": [
+     "motif de l'ajustement",
+     "en raison de"
+    ]
+   }
+  },
+  {
+   "id": "px_holder_talks",
+   "name": "Talks with shareholders after the vote",
+   "type": "boolean",
+   "definition": "The statement describes talks with shareholders about the last say-on-pay vote.",
+   "not_to_use": "Talks on other topics.",
+   "group": "Shareholder votes",
+   "keywords": {
+    "en": [
+     "shareholder engagement",
+     "we reached out to shareholders",
+     "say-on-pay feedback"
+    ],
+    "de": [
+     "Dialog mit Aktionären",
+     "Gespräche mit Investoren"
+    ],
+    "fr": [
+     "dialogue avec les actionnaires",
+     "échanges avec les investisseurs"
+    ]
+   }
+  },
+  {
+   "id": "px_changes_after_vote",
+   "name": "Changes after the vote",
+   "type": "boolean",
+   "definition": "The statement names changes to pay made after the last say-on-pay vote.",
+   "not_to_use": "Changes for other reasons.",
+   "group": "Shareholder votes",
+   "keywords": {
+    "en": [
+     "what we heard",
+     "changes in response to shareholder feedback",
+     "actions taken"
+    ],
+    "de": [
+     "Änderungen nach der Abstimmung",
+     "Rückmeldung der Aktionäre"
+    ],
+    "fr": [
+     "modifications à la suite du vote",
+     "réponse aux actionnaires"
+    ]
+   }
+  },
+  {
+   "id": "px_majority_proposal",
+   "name": "Shareholder proposal with a majority",
+   "type": "boolean",
+   "definition": "The statement says that a shareholder proposal won a majority at the previous meeting.",
+   "not_to_use": "Proposals of this meeting.",
+   "group": "Shareholder votes",
+   "keywords": {
+    "en": [
+     "shareholder proposal received majority support",
+     "majority of votes cast",
+     "proposal passed"
+    ],
+    "de": [
+     "Aktionärsantrag mit Mehrheit",
+     "angenommener Aktionärsantrag"
+    ],
+    "fr": [
+     "résolution d'actionnaires adoptée",
+     "majorité des voix"
+    ]
+   }
+  },
+  {
+   "id": "px_proposal_done",
+   "name": "Majority proposal carried out",
+   "type": "boolean",
+   "definition": "The statement says that this proposal was carried out.",
+   "not_to_use": "A plan to look at it.",
+   "group": "Shareholder votes",
+   "keywords": {
+    "en": [
+     "implemented the shareholder proposal",
+     "adopted in response",
+     "amended our bylaws"
+    ],
+    "de": [
+     "Aktionärsantrag umgesetzt",
+     "Satzung geändert"
+    ],
+    "fr": [
+     "résolution mise en œuvre",
+     "statuts modifiés"
+    ]
+   }
+  },
+  {
+   "id": "px_supermajority_charter",
+   "name": "Supermajority for charter or bylaws",
+   "type": "boolean",
+   "definition": "A supermajority is needed to change the charter or bylaws.",
+   "not_to_use": "Mergers.",
+   "group": "Shareholder votes",
+   "keywords": {
+    "en": [
+     "supermajority vote to amend",
+     "amend the bylaws",
+     "amendment of the certificate of incorporation"
+    ],
+    "de": [
+     "qualifizierte Mehrheit",
+     "Satzungsänderung"
+    ],
+    "fr": [
+     "majorité qualifiée",
+     "modification des statuts"
+    ]
+   }
+  },
+  {
+   "id": "px_supermajority_merger",
+   "name": "Supermajority for a merger",
+   "type": "boolean",
+   "definition": "A supermajority is needed for a merger.",
+   "not_to_use": "Charter or bylaws.",
+   "group": "Shareholder votes",
+   "keywords": {
+    "en": [
+     "supermajority vote for merger",
+     "approval of a merger",
+     "business combination vote"
+    ],
+    "de": [
+     "Mehrheit für Verschmelzung",
+     "Zustimmung zur Fusion"
+    ],
+    "fr": [
+     "majorité pour une fusion",
+     "approbation de la fusion"
+    ]
+   }
+  },
+  {
+   "id": "px_audit_committee",
+   "name": "Audit committee",
+   "type": "boolean",
+   "definition": "The board has an audit committee, also under another name or combined.",
+   "group": "Board",
+   "keywords": {
+    "en": [
+     "audit committee",
+     "audit and risk committee",
+     "audit and finance committee"
+    ],
+    "de": [
+     "Prüfungsausschuss",
+     "Prüfungs- und Risikoausschuss"
+    ],
+    "fr": [
+     "comité d'audit",
+     "comité d'audit et des risques"
+    ]
+   }
+  },
+  {
+   "id": "px_pay_committee",
+   "name": "Compensation committee",
+   "type": "boolean",
+   "definition": "The board has a compensation or remuneration committee, also under another name or combined.",
+   "group": "Board",
+   "keywords": {
+    "en": [
+     "compensation committee",
+     "remuneration committee",
+     "human capital committee"
+    ],
+    "de": [
+     "Vergütungsausschuss",
+     "Personalausschuss"
+    ],
+    "fr": [
+     "comité des rémunérations",
+     "comité de rémunération"
+    ]
+   }
+  },
+  {
+   "id": "px_nomination_committee",
+   "name": "Nomination committee",
+   "type": "boolean",
+   "definition": "The board has a nomination committee, also under another name or combined.",
+   "group": "Board",
+   "keywords": {
+    "en": [
+     "nominating committee",
+     "nominating and governance committee",
+     "nomination committee"
+    ],
+    "de": [
+     "Nominierungsausschuss",
+     "Präsidialausschuss"
+    ],
+    "fr": [
+     "comité des nominations",
+     "comité de gouvernance"
+    ]
+   }
+  },
+  {
+   "id": "px_bonus_cap",
+   "name": "Cap on the annual bonus",
+   "type": "boolean",
+   "definition": "The annual bonus has a printed maximum payout.",
+   "not_to_use": "The long-term plan.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "maximum annual incentive",
+     "bonus capped at",
+     "maximum payout of target bonus"
+    ],
+    "de": [
+     "Höchstbetrag des Jahresbonus",
+     "Bonus begrenzt auf"
+    ],
+    "fr": [
+     "plafond du bonus annuel",
+     "bonus maximum"
+    ]
+   }
+  },
+  {
+   "id": "px_long_term_cap",
+   "name": "Cap on the long-term plan",
+   "type": "boolean",
+   "definition": "The long-term incentive plan has a printed maximum payout.",
+   "not_to_use": "The annual bonus.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "performance share units maximum payout",
+     "long-term incentive capped at",
+     "maximum number of shares earned"
+    ],
+    "de": [
+     "Höchstbetrag der langfristigen Vergütung",
+     "LTI begrenzt auf"
+    ],
+    "fr": [
+     "plafond de la rémunération à long terme",
+     "nombre maximum d'actions"
+    ]
+   }
+  },
+  {
+   "id": "px_exec_pay_by_name",
+   "name": "Executive pay by name",
+   "type": "boolean",
+   "definition": "The pay of every named executive is shown by component.",
+   "not_to_use": "Totals only.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "summary compensation table",
+     "named executive officers",
+     "total compensation"
+    ],
+    "de": [
+     "Vergütung der Vorstandsmitglieder",
+     "individuelle Vorstandsvergütung"
+    ],
+    "fr": [
+     "rémunération des dirigeants",
+     "tableau récapitulatif des rémunérations"
+    ]
+   }
+  },
+  {
+   "id": "px_director_pay_by_name",
+   "name": "Director pay by name",
+   "type": "boolean",
+   "definition": "The pay of every non-executive director is shown by component.",
+   "not_to_use": "Totals only.",
+   "group": "Director pay",
+   "keywords": {
+    "en": [
+     "director compensation table",
+     "fees earned or paid in cash",
+     "non-employee director compensation"
+    ],
+    "de": [
+     "Vergütung der Aufsichtsratsmitglieder",
+     "individuelle Aufsichtsratsvergütung"
+    ],
+    "fr": [
+     "rémunération des administrateurs",
+     "tableau des rémunérations des administrateurs"
+    ]
+   }
+  },
+  {
+   "id": "px_target_bonus",
+   "name": "Target annual bonus of the CEO",
+   "type": "currency_amount",
+   "definition": "The CEO's target annual bonus as an amount.",
+   "not_to_use": "The bonus paid.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "target annual incentive",
+     "target bonus",
+     "estimated payouts under non-equity incentive plan awards"
+    ],
+    "de": [
+     "Zielbonus",
+     "Zielbetrag der Jahresvergütung"
+    ],
+    "fr": [
+     "bonus cible",
+     "rémunération variable annuelle cible"
+    ]
+   }
+  },
+  {
+   "id": "px_target_long_term",
+   "name": "Target long-term award of the CEO",
+   "type": "currency_amount",
+   "definition": "The CEO's target long-term incentive award as an amount.",
+   "not_to_use": "The value realised.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "target long-term incentive award",
+     "target equity award value",
+     "annual equity grant"
+    ],
+    "de": [
+     "Zielbetrag der langfristigen Vergütung",
+     "LTI-Zielwert"
+    ],
+    "fr": [
+     "rémunération à long terme cible",
+     "valeur cible des actions"
+    ]
+   }
+  },
+  {
+   "id": "px_ownership_guideline",
+   "name": "Share ownership required",
+   "type": "boolean",
+   "definition": "Executives must hold a minimum of company shares.",
+   "not_to_use": "A holding period only.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "stock ownership guidelines",
+     "share ownership requirement",
+     "multiple of base salary"
+    ],
+    "de": [
+     "Aktienhalteverpflichtung",
+     "Eigeninvestment"
+    ],
+    "fr": [
+     "obligation de détention d'actions",
+     "politique de détention"
+    ]
+   }
+  },
+  {
+   "id": "px_unvested_count",
+   "name": "Unvested awards count",
+   "type": "boolean",
+   "definition": "Unvested or unearned awards count towards that minimum.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "unvested awards count toward",
+     "shares counted toward the guidelines",
+     "unearned performance shares"
+    ],
+    "de": [
+     "nicht unverfallbare Aktien zählen",
+     "anrechenbare Aktien"
+    ],
+    "fr": [
+     "actions non acquises prises en compte",
+     "actions comptabilisées"
+    ]
+   }
+  },
+  {
+   "id": "px_top_supplement",
+   "name": "Highest committee or chair fee",
+   "type": "currency_amount",
+   "definition": "The highest committee or chair fee paid to one non-executive director.",
+   "not_to_use": "The sum of all directors.",
+   "group": "Director pay",
+   "keywords": {
+    "en": [
+     "committee chair fee",
+     "additional retainer",
+     "lead director retainer"
+    ],
+    "de": [
+     "Zusatzvergütung für Ausschussvorsitz",
+     "Ausschussvergütung"
+    ],
+    "fr": [
+     "rémunération de président de comité",
+     "rémunération supplémentaire"
+    ]
+   }
+  },
+  {
+   "id": "px_top_supplement_total",
+   "name": "Total pay of that director",
+   "type": "currency_amount",
+   "definition": "The total pay of that same director.",
+   "not_to_use": "The pay of another director.",
+   "group": "Director pay",
+   "keywords": {
+    "en": [
+     "total director compensation",
+     "director compensation total",
+     "total fees and stock awards"
+    ],
+    "de": [
+     "Gesamtvergütung des Aufsichtsratsmitglieds",
+     "Gesamtbezüge Aufsichtsrat"
+    ],
+    "fr": [
+     "rémunération totale de l'administrateur",
+     "total perçu par l'administrateur"
+    ]
+   }
+  },
+  {
+   "id": "px_auditor_reason",
+   "name": "Reason to keep the auditor",
+   "type": "string",
+   "definition": "The reason printed for reappointing the auditor.",
+   "not_to_use": "The recommendation alone.",
+   "group": "Auditor",
+   "keywords": {
+    "en": [
+     "reasons for reappointing the auditor",
+     "in the best interests of shareholders",
+     "evaluation of the independent auditor"
+    ],
+    "de": [
+     "Begründung der Wiederbestellung",
+     "Beurteilung des Abschlussprüfers"
+    ],
+    "fr": [
+     "motifs du renouvellement",
+     "évaluation du commissaire aux comptes"
+    ]
+   }
+  },
+  {
+   "id": "px_auditor_changed",
+   "name": "Auditor changed",
+   "type": "boolean",
+   "definition": "The statement says that the auditor changed since the last annual meeting.",
+   "not_to_use": "A change of the lead partner.",
+   "group": "Auditor",
+   "keywords": {
+    "en": [
+     "change in auditor",
+     "dismissed as auditor",
+     "newly appointed auditor"
+    ],
+    "de": [
+     "Wechsel des Abschlussprüfers",
+     "neuer Abschlussprüfer"
+    ],
+    "fr": [
+     "changement de commissaire aux comptes",
+     "nouveau commissaire aux comptes"
+    ]
+   }
+  },
+  {
+   "id": "px_auditor_change_reason",
+   "name": "Reason for the change",
+   "type": "string",
+   "definition": "The reason printed for the change of auditor.",
+   "group": "Auditor",
+   "keywords": {
+    "en": [
+     "reason for the change of auditor",
+     "competitive tender process",
+     "no disagreements with the former auditor"
+    ],
+    "de": [
+     "Grund des Prüferwechsels",
+     "Ausschreibung der Abschlussprüfung"
+    ],
+    "fr": [
+     "motif du changement d'auditeur",
+     "appel d'offres d'audit"
+    ]
+   }
+  },
+  {
+   "id": "px_peer_percentile",
+   "name": "Pay against peers, percentile",
+   "type": "number",
+   "unit": "percentile",
+   "range": [
+    0,
+    100
+   ],
+   "definition": "The CEO's total pay as a percentile of the peer group, as printed.",
+   "not_to_use": "Target pay.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "percentile of the peer group",
+     "peer group median",
+     "market positioning of CEO pay"
+    ],
+    "de": [
+     "Perzentil der Vergleichsgruppe",
+     "Marktvergleich"
+    ],
+    "fr": [
+     "percentile du groupe de référence",
+     "positionnement par rapport aux pairs"
+    ]
+   }
+  },
+  {
+   "id": "px_min_vesting_years",
+   "name": "Shortest vesting period",
+   "type": "number",
+   "unit": "years",
+   "definition": "Shortest time until the CEO's long-term awards vest.",
+   "not_to_use": "The performance period.",
+   "group": "Executive pay",
+   "keywords": {
+    "en": [
+     "vesting period",
+     "vests over",
+     "minimum vesting",
+     "vest in equal annual installments"
+    ],
+    "de": [
+     "Sperrfrist",
+     "Erdienungszeitraum"
+    ],
+    "fr": [
+     "période d'acquisition",
+     "acquisition des droits"
+    ]
+   }
+  },
+  {
+   "id": "px_lead_partner_named",
+   "name": "Lead partner named",
+   "type": "boolean",
+   "definition": "The lead audit partner is named.",
+   "not_to_use": "The year, which is lead_partner_years.",
+   "group": "Auditor",
+   "keywords": {
+    "en": [
+     "lead audit partner",
+     "lead engagement partner",
+     "audit engagement partner"
+    ],
+    "de": [
+     "verantwortlicher Wirtschaftsprüfer",
+     "verantwortlicher Prüfungspartner"
+    ],
+    "fr": [
+     "associé responsable de l'audit",
+     "associé signataire"
+    ]
+   }
+  }
+ ],
+ "object_types": [
+  {
+   "type_id": "director",
+   "name": "Director",
+   "standard_refs": [],
+   "dated": false,
+   "description": "One object is one person up for election to the board at this meeting. Name the person as printed in the list of nominees. Directors who are not up for election are no object.",
+   "search_queries": [
+    "nominees for election as directors",
+    "director since age committees other public company boards",
+    "director independence determination of the board",
+    "attendance at board and committee meetings at least 75%",
+    "audit committee members chair of the compensation committee nominating committee",
+    "Wahl der Aufsichtsratsmitglieder Kandidaten Lebenslauf Mandate",
+    "unabhängige Mitglieder Ausschüsse Sitzungsteilnahme",
+    "élection des administrateurs candidats mandats indépendance"
+   ],
+   "max_pages": 20,
+   "features": [
+    {
+     "id": "pxd_independent",
+     "name": "Independent",
+     "type": "boolean",
+     "definition": "The statement calls this person independent. No only when it says not independent.",
+     "not_to_use": "Your own view.",
+     "keywords": {
+      "en": [
+       "independent director",
+       "independent nominee",
+       "not independent"
+      ],
+      "de": [
+       "unabhängiges Mitglied",
+       "unabhängig"
+      ],
+      "fr": [
+       "administrateur indépendant",
+       "indépendant"
+      ]
+     }
+    },
+    {
+     "id": "pxd_executive",
+     "name": "Executive",
+     "type": "boolean",
+     "definition": "The person is an employee or executive of the company.",
+     "not_to_use": "Former executives.",
+     "keywords": {
+      "en": [
+       "chief executive officer",
+       "executive officer",
+       "employee director"
+      ],
+      "de": [
+       "Vorstandsvorsitzender",
+       "Vorstandsmitglied"
+      ],
+      "fr": [
+       "directeur général",
+       "dirigeant mandataire"
+      ]
+     }
+    },
+    {
+     "id": "pxd_mandates",
+     "name": "Board seats",
+     "type": "number",
+     "unit": "count",
+     "definition": "Number of public-company boards this director sits on, the company's own board included, as stated.",
+     "keywords": {
+      "en": [
+       "other public company boards",
+       "current public company directorships",
+       "other directorships"
+      ],
+      "de": [
+       "weitere Aufsichtsratsmandate",
+       "Mandate in börsennotierten Gesellschaften"
+      ],
+      "fr": [
+       "autres mandats",
+       "mandats dans des sociétés cotées"
+      ]
+     }
+    },
+    {
+     "id": "pxd_attendance_pct",
+     "name": "Attendance",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The printed share of meetings this person attended.",
+     "not_to_use": "\"At least 75 %\".",
+     "keywords": {
+      "en": [
+       "attendance rate",
+       "attended percent of meetings",
+       "meeting attendance"
+      ],
+      "de": [
+       "Teilnahmequote",
+       "Sitzungsteilnahme"
+      ],
+      "fr": [
+       "taux de présence",
+       "assiduité aux réunions"
+      ]
+     }
+    },
+    {
+     "id": "pxd_attended_75",
+     "name": "Attended at least 75 %",
+     "type": "boolean",
+     "definition": "The statement says that this person attended at least 75 % of the meetings. No only when it says less.",
+     "keywords": {
+      "en": [
+       "attended at least 75%",
+       "75% or more of the meetings",
+       "attended fewer than 75%"
+      ],
+      "de": [
+       "mindestens 75 % der Sitzungen",
+       "weniger als 75 %"
+      ],
+      "fr": [
+       "au moins 75 % des réunions",
+       "moins de 75 %"
+      ]
+     }
+    },
+    {
+     "id": "pxd_absence_reason",
+     "name": "Reason for absence",
+     "type": "string",
+     "definition": "The reason printed for low attendance.",
+     "keywords": {
+      "en": [
+       "due to illness",
+       "unable to attend",
+       "scheduling conflict"
+      ],
+      "de": [
+       "krankheitsbedingt",
+       "entschuldigt"
+      ],
+      "fr": [
+       "pour raison de santé",
+       "absence excusée"
+      ]
+     }
+    },
+    {
+     "id": "pxd_since",
+     "name": "Director since",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      1900,
+      2100
+     ],
+     "definition": "The year the person joined the board.",
+     "not_to_use": "The year of a committee seat.",
+     "keywords": {
+      "en": [
+       "director since",
+       "joined the board",
+       "first elected"
+      ],
+      "de": [
+       "Mitglied seit",
+       "erstmals gewählt"
+      ],
+      "fr": [
+       "administrateur depuis",
+       "première nomination"
+      ]
+     }
+    },
+    {
+     "id": "pxd_board_chair",
+     "name": "Chairs the board",
+     "type": "boolean",
+     "definition": "The person chairs the board.",
+     "not_to_use": "A committee chair. The lead director.",
+     "keywords": {
+      "en": [
+       "chair of the board",
+       "chairman of the board",
+       "board chair"
+      ],
+      "de": [
+       "Aufsichtsratsvorsitzender",
+       "Vorsitz im Aufsichtsrat"
+      ],
+      "fr": [
+       "président du conseil",
+       "présidente du conseil"
+      ]
+     }
+    },
+    {
+     "id": "pxd_nomination_chair",
+     "name": "Chairs the nomination committee",
+     "type": "boolean",
+     "definition": "The person chairs the nomination committee.",
+     "not_to_use": "A plain member.",
+     "keywords": {
+      "en": [
+       "chair of the nominating committee",
+       "nominating and governance committee chair",
+       "nominating chair"
+      ],
+      "de": [
+       "Vorsitz im Nominierungsausschuss",
+       "Vorsitzender des Nominierungsausschusses"
+      ],
+      "fr": [
+       "président du comité des nominations",
+       "présidente du comité des nominations"
+      ]
+     }
+    },
+    {
+     "id": "pxd_pay_chair",
+     "name": "Chairs the compensation committee",
+     "type": "boolean",
+     "definition": "The person chairs the compensation committee.",
+     "not_to_use": "A plain member.",
+     "keywords": {
+      "en": [
+       "chair of the compensation committee",
+       "compensation committee chair",
+       "remuneration committee chair"
+      ],
+      "de": [
+       "Vorsitz im Vergütungsausschuss",
+       "Vorsitzender des Vergütungsausschusses"
+      ],
+      "fr": [
+       "président du comité des rémunérations",
+       "présidente du comité des rémunérations"
+      ]
+     }
+    },
+    {
+     "id": "pxd_audit_member",
+     "name": "Sits on the audit committee",
+     "type": "boolean",
+     "definition": "The person is a member or the chair of the audit committee.",
+     "keywords": {
+      "en": [
+       "audit committee member",
+       "member of the audit committee",
+       "audit committee chair"
+      ],
+      "de": [
+       "Mitglied des Prüfungsausschusses",
+       "Vorsitz im Prüfungsausschuss"
+      ],
+      "fr": [
+       "membre du comité d'audit",
+       "président du comité d'audit"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
