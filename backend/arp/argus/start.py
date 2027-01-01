@@ -20,7 +20,7 @@ def start_request(
     profile: tuple[ProfileSettings, str] | None = None, *, by_reference: bool,
 ) -> tuple[dict, dict[str, set[str]]]:
     """The `StartRequest` body for the flow, and the kept content keys per company in it (`only`).
-    `profile` is the flow's settings profile with this run's overrides on top, and its label (`profiles.resolve`); without one the flow's own
+    `profile` is the flow's settings profile with this run's overrides on top, and its label (`profiles.resolve_picked`); without one the flow's own
     `mode` and `evidence_passages` apply, as before profiles. `by_reference` starts the stored schema version by
     reference (a pinned choice, or a schema that cannot be sent as a body) instead of sending its body."""
     choice = flow.schema_choice

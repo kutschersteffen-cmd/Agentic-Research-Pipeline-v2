@@ -31,10 +31,11 @@ The owner's words of 2026-12-30 and 2026-12-31:
 | Step settings (`step_settings` of a start request; environment `ARP_…`) | `evidence_reading` | `passages`, `pages`, new: `checked` | `passages` |
 | | `checked_read_together` | `groups`, `all`, `single` | `groups` |
 | | `checked_fields_per_call` | 2 to 40 | 30 |
-| Environment only (`ARP_CHECKED_ASK_AGAIN`) | `checked_ask_again` | `true`, `false` | `true` |
+| | `checked_ask_again` | `true`, `false` | `true` |
 | Step settings | `second_model` | `true`, `false`, `open`, unset | unset: off with `checked`, on otherwise. `open`: see "The second model"; with another reading it counts as `true` |
 | Extraction profile (`settings` of `/api/argus/profiles`) | `reading` | as `evidence_reading` | unset: the app's setting |
 | | `read_together`, `fields_per_call` | as the two above | unset: the app's setting |
+| | `ask_again` | `true`, `false` | unset: as `checked_ask_again` |
 | | `second_model` | `true`, `false`, `open` | unset: as the step setting |
 | | `quote_match` (how closely a quote must match the report; step setting `grounding_fuzzy_threshold`) | 0.5 to 1 | unset: 0.92 |
 | | `tagged_first` (values tagged in SEC filings come before the model; `xbrl_facts_enabled`) | `true`, `false` | unset: `true` |
@@ -151,6 +152,7 @@ Object types, segments and plan actions have their own reader and no second mode
 - Slice 5, a currency printed on another page only: AC-57 to AC-59
 - Slice 6, what the model is told when it is asked again: AC-60 to AC-63
 - Slice 7, reports without pages: AC-72 to AC-74
+- Slice 8, asking again is a setting of the profile, and the default template counts for every new extraction: AC-75, AC-76
 
 ## Acceptance
 
@@ -234,5 +236,7 @@ the number fields `spills`, `fines`, `water` (keywords Spills, Fines, Water), st
 | AC-72 | `checked`, a number field, a report without pages whose table has the lines "Emissions \| 2025 \| 2024" and "Scope 1 (tCO2e) \| 1,200 \| 1,350" | the evidence is built | the first block names number 1,200, its row, its column and the year 2025, its text is the report's own; the best sentences follow | unit |
 | AC-73 | the rows of such a table have cells for "$" and ")" that its header leaves out | its numbers are read | each stands in the year of its column; a dash, or an empty cell in a row with as many cells as the header, keeps its column | unit |
 | AC-74 | a line of bare numbers below a line that is only a label | its numbers are read | they carry that label; a line with numbers or with more than 16 words is none | unit |
+| AC-75 | a profile with `reading` `checked` and `ask_again` false | a run starts with it, then one that overrides `ask_again` with true | the first records `checked_ask_again` false, the second true; a profile without the key records none | unit |
+| AC-76 | a template with `reading` `checked` was made the default; an extraction whose settings nobody touched, so its step 3 shows that template | it starts | the run reads with `checked` and records the template's name; while the default is the untouched `Standard`, the run starts as before | unit |
 
 Must not change: today's reading and its default (AC-30, AC-31), reuse of values from earlier runs (AC-32), stored schemas (AC-16, AC-33).

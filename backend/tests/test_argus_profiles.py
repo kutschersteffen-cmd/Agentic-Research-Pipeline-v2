@@ -13,7 +13,7 @@ from arp.schemas.datapoints import DataPointSchema
 
 KEYS = {"parser": None, "search": None, "reranker": None, "rerank_candidates": None, "verifier_model": None,
         "adjudicator_model": None, "reading": None, "pages_per_field": None, "read_together": None,
-        "fields_per_call": None, "second_model": None, "quote_match": None, "tagged_first": None, "vision_model": None}  # spec argus-profile-keys: unset means the app's setting
+        "fields_per_call": None, "ask_again": None, "second_model": None, "quote_match": None, "tagged_first": None, "vision_model": None}  # spec argus-profile-keys: unset means the app's setting
 ALL = {"mode": "normal", "passages_per_field": 12, "batch_size": 0, "send_below_score": 0.6, "model": None, "ocr": "auto",
        "cost_limit_usd": 25, **KEYS}
 QUICK = {"mode": "cheap", "passages_per_field": 3, "batch_size": 2, "send_below_score": 0.6, "model": "m-1", "ocr": "always",
@@ -158,3 +158,14 @@ def test_an_override_that_makes_the_profile_invalid_is_refused(settings):
     store.create("Custom", ProfileSettings(**{**ALL, "model": "gemini-helium", "mode": "max"}))
     with _pytest.raises(ValueError, match="differ from the verifier"):
         resolve(store, "Custom", ProfileOverrides(mode="normal"))
+
+
+def test_a_profile_says_whether_the_model_is_asked_again(client, settings):  # argus-checked-reading AC-75
+    checked = {**ALL, "reading": "checked", "ask_again": False}
+    assert client.post("/api/argus/profiles", json={"name": "Checked", "settings": checked}).status_code == 201
+    used, label = resolve(ProfileStore(settings.postgres_dsn), "Checked", ProfileOverrides())
+    recorded = run_params(used, label)["settings"]
+    assert (recorded["evidence_reading"], recorded["checked_ask_again"]) == ("checked", False)
+    again, _ = resolve(ProfileStore(settings.postgres_dsn), "Checked", ProfileOverrides(ask_again=True))
+    assert run_params(again, "x")["settings"]["checked_ask_again"] is True
+    assert "checked_ask_again" not in run_params(ProfileSettings(**ALL), "Standard")["settings"]

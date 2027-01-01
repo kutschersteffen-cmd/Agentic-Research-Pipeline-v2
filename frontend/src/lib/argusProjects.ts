@@ -213,6 +213,7 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "batch_size", label: "Fields per call", kind: "number", min: 0, max: 20, step: 1 },
   { key: "read_together", label: "Checked fields read together", kind: "choice", choices: READ_TOGETHER },
   { key: "fields_per_call", label: "Checked fields per call, at most", kind: "number", min: 2, max: 40, step: 1 },
+  { key: "ask_again", label: "Ask again when unsure", kind: "flag" },
   { key: "second_model", label: "Second model checks", kind: "flag" },
   { key: "verifier_model", label: "Verifier model", kind: "text" },
   { key: "adjudicator_model", label: "Adjudicator model", kind: "text" },

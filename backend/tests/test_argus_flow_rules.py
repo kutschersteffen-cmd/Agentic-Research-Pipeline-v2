@@ -131,6 +131,6 @@ def test_app_settings_name_the_real_values_per_mode(client, settings):
     got = client.get("/api/argus/profiles/app-settings").json()
     assert got["normal"] == {"parser": "docling", "search": "words_and_meaning", "reranker": "off", "rerank_candidates": 30,
                              "model": "gemini-3.8-flash", "verifier_model": "gemini-helium", "adjudicator_model": "gemini-helium",
-                             "reading": "passages", "pages_per_field": 6, "read_together": "groups", "fields_per_call": 30, "second_model": None,
+                             "reading": "passages", "pages_per_field": 6, "read_together": "groups", "fields_per_call": 30, "ask_again": True, "second_model": None,
                              "quote_match": 0.92, "tagged_first": True, "vision_model": "gemini-helium"}
     assert got["max"]["reranker"] == "cross-encoder"

@@ -153,6 +153,9 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
               </select>
             </Row>
           )}
+          <Row id="fs-again" label="Ask again when unsure">
+            <OnOff id="fs-again" value={now.ask_again} appSetting={app("ask_again")} app={appSettings.ask_again} busy={busy} onChange={(ask_again) => change({ ask_again })} />
+          </Row>
         </>
       ) : (
         <Row id="fs-group" label="Fields per call">
