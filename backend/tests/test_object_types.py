@@ -586,6 +586,23 @@ async def test_shares_of_a_portfolio_over_100_percent_wait_for_a_person(shares, 
     assert [not r.review_reasons for r in rows] == [free, free], [(r.review_reasons, r.verifier_notes) for r in rows]
 
 
+@pytest.mark.parametrize(("rows", "totals"), [
+    ((("Wind A", 20), ("Wind B", 31), ("All wind", 51), ("Solar", 40), ("Everything", 91)), {"All wind", "Everything"}),
+    ((("Everything", 91), ("Wind", 51), ("Solar", 40)), {"Everything"}),
+    ((("Wind", 51), ("Subtotal wind", 51), ("Solar", 0)), {"Subtotal wind"}),
+    ((("Wind", 51), ("Solar", 0), ("Hydro", 51)), set()),
+    ((("Total", 51),), set()),
+])
+async def test_a_total_beside_its_parts_waits_for_a_person_and_the_parts_do_not(rows, totals):  # AC-89 of argus-checked-reading
+    spec = _spec("power", "project", "number", "MW", distinguish={"level": ["bond", "portfolio"]})
+    lines = [f"{name} has {value} MW" for name, value in rows]
+    objects = [ObjectDraft(name=name, facts=[_fact(value, line, field_id="power", unit="MW", year=None, level="portfolio" if name in totals else "bond")])
+               for (name, value), line in zip(rows, lines, strict=True)]
+    project = ObjectType(type_id="project", name="Project", description="One project.", search_queries=["MW"], dated=False)
+    found = await _run(_Models(lambda *_: objects), _schema(spec, types=(project,)), _document([_page("\n".join(lines))]), evidence_reading="checked")
+    assert len(found) == len(rows) and {r.object_name for r in found if r.review_reasons} == totals, [(r.object_name, r.verifier_notes) for r in found]
+
+
 async def test_a_failed_second_question_is_no_silent_report():
     def answer(reading, _prompt):
         if reading == "ObjectPagesReading":

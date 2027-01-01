@@ -10,6 +10,7 @@ import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from itertools import accumulate
 from pathlib import Path
 
 from arp.checks.numeric import candidates, numbers_in
@@ -44,6 +45,7 @@ MIN_ROW_WORDS, ROW_WORDS_SHARE = 5, 0.9  # a table row found on its page word by
 _WORD = re.compile(r"\w[\w.,%/-]*\w|\w")
 _NUMBER_TEXT = re.compile(r"[-+(]?\d[\d.,\s'’]*\)?")
 _ISIN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}\d\b")
+_TOTAL = re.compile(r"\b(?:(?:sub|sous)-?)?total\b|\b(?:zwischen)?summe\b|\b(?:ins)?gesamt\b", re.IGNORECASE)
 _YES_NO = {"yes": True, "true": True, "no": False, "false": False}
 
 
@@ -94,6 +96,7 @@ def compared(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContex
     rows = _printed_once(rows)
     _check_sums(rows, ctx.evidence)
     _check_shares(rows)
+    _mark_totals(rows)
     _check_pages(rows, ctx.documents_by_id, ctx.evidence)
     return rows
 
@@ -134,6 +137,25 @@ def _check_shares(rows: list[Row]) -> None:
         if total > 100 + 0.5 * len(shares):  # rounding
             for row in shares:
                 row.shares_total = total
+
+
+def _mark_totals(rows: list[Row]) -> None:
+    """A total beside its parts would count them twice: a row named so, or one that is the sum of the rows right before or after it."""
+    tables: dict[tuple, list[Row]] = {}
+    for row in rows:
+        f = row.fact
+        if f.field.unit != "%" and type(f.typed.value) in (int, float) and f.typed.value:  # shares have `_check_shares`
+            apart = tuple((k, v) for k, v in f.answers.items() if k not in ("level", "timing"))  # a total and its parts can differ in these
+            tables.setdefault((_page_of(f), f.field.field_id, f.typed.period_end, apart), []).append(row)
+    for table in tables.values():
+        for in_order in (table, table[::-1]):
+            parts: list[float] = []  # the nearest first
+            for row in in_order:
+                value = float(row.fact.typed.value)
+                row.is_total |= len(table) > 1 and bool(_TOTAL.search(row.fact.object_name))
+                row.is_total |= any(n > 1 and math.isclose(value, total, rel_tol=1e-9) for n, total in enumerate(accumulate(parts), 1))
+                if not row.is_total:
+                    parts.insert(0, value)
 
 
 def _check_pages(rows: list[Row], documents_by_id: dict[str, SourceDocument], evidence: list[DocumentChunk]) -> None:
@@ -454,6 +476,7 @@ def _extracted(row: Row, cases: list[SpecialCase], provenance: ProvenanceInfo, o
         (ReasonCode.CITES_EXCLUDED_KEYWORD, contains_phrase(fact.citation.quote, fact.field.exclusion_keywords), None),
         (ReasonCode.CHECK_FAILED, bool(needed), f"The report does not say: {', '.join(needed)}."),
         (ReasonCode.CHECK_FAILED, row.shares_total is not None, f"The shares of the portfolio add up to {row.shares_total or 0:g} %."),
+        (ReasonCode.CHECK_FAILED, row.is_total, "This is a total of other rows: counted with them, it would count twice."),
         *((KINDS[c.kind].reason, c.needs_person, f"Special case, {KINDS[c.kind].name}: {c.detail}" if c.kind != UNKNOWN else None) for c in cases),
     ]
     reasons = list(dict.fromkeys(code for code, applies, _ in problems if applies))

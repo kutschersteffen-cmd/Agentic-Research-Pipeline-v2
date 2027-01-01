@@ -55,6 +55,7 @@ class Row:
     disputed: dict[str, tuple[str, str]] = field(default_factory=dict)  # distinction -> this reading's answer, the twin's
     fits_as: float | None = None  # the number with which its table adds up to the printed total, when the one read does not
     shares_total: float | None = None  # what the shares of the whole portfolio add up to, when that is more than 100 %
+    is_total: bool = False  # the total of other rows, by its name or its number
     settled: bool = False  # the readings differ and the table on the page supports this one
     footnotes: list[Note] = field(default_factory=list)  # those marked at the number on its page
     contradicted: dict[str, str] = field(default_factory=dict)  # distinction -> what the page says about the number against its answer
