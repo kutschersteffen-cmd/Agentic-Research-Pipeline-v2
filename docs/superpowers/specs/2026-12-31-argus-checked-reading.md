@@ -134,7 +134,8 @@ change. Lists of a schema (`object_types`) keep the two models they have today w
 confirm the rows of a list, and with one model fewer of them are found. `second_model` `false` turns the second reading off there too.
 
 A report's year comes from its title, else from its text. Where the text names several years, its first one counts only if the report names it most
-often as its own (`Annual Report 2025`, `year ended`, `31 December 2025`). Otherwise no period is planned and a row printed without a year has none:
+often as its own (`Annual Report 2025`, `year ended`, `31 December 2025`) or,
+where it names none that way, if more than half of all years in it are that one. Otherwise no period is planned and a row printed without a year has none:
 no year is better than a wrong one.
 
 With `second_model` `open` and the checked reading, code first confirms what it can. The fields that then have no value, or one with

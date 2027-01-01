@@ -97,6 +97,8 @@ def test_two_years_in_title_is_ambiguous():
     ("scan", "Revenue 2025 and 2024\nFinancial statements for the year ended March 31, 2025", True),
     ("scan", "Scope 1 in 2025", True),
     ("scan", "Bonds of 2016 and 2019.", False),
+    ("scan", "Annual Report 2024, Annual Report 2025", False),
+    ("扫描", "2025 年度报告\n2025 2024", True),
 ])
 def test_the_first_year_of_a_text_is_sure_only_where_the_report_repeats_it(title, text, sure):
     assert reporting_year_is_sure(title, text) is sure

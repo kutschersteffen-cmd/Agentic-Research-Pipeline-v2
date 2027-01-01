@@ -45,11 +45,15 @@ def reporting_year(title: str, text: str) -> int | None:
 
 
 def reporting_year_is_sure(title: str, text: str) -> bool:
-    """False where `reporting_year` only took the first of several years and is not the one the report names most often as its own."""
-    if _YEAR.search(title) or len(set(_YEAR.findall(text))) == 1:
+    """False where `reporting_year` only took the first of several years and is not the one the report names most often as its own.
+    A report that names none that way, such as one in another language, is sure of a year that more than half of its years are."""
+    if _YEAR.search(title):
         return True
-    named = Counter(_REPORT_YEAR.findall(text))
-    return bool(named) and int(named.most_common(1)[0][0]) == reporting_year(title, text)
+    named, years = Counter(_REPORT_YEAR.findall(text)), _YEAR.findall(text)
+    guess = str(reporting_year(title, text))
+    if not named:
+        return years.count(guess) * 2 > len(years)
+    return all(named[guess] > count for year, count in named.items() if year != guess)
 
 
 def family_id_for(company_id: str, doc_type: str, year: int) -> str:
