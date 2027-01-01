@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import threading
 import zipfile
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
@@ -114,6 +115,17 @@ async def test_a_failed_write_gives_the_answer_and_keeps_the_prompt_out_of_the_l
     assert answer.value == 1
     (said,) = [r for r in caplog.records if r.levelno >= logging.WARNING]
     assert said.getMessage() == f"could not store a model call of step {STEP}: OperationalError" and said.exc_info is None
+
+
+async def test_a_database_that_hangs_does_not_hold_up_the_answer(pg, tmp_path, fakes, recorder, monkeypatch, caplog):  # noqa: F811
+    hang = threading.Event()
+    monkeypatch.setattr(recorder, "record_call", lambda call: hang.wait(20))
+    monkeypatch.setattr(call_log, "MAX_STORE_SECONDS", 0.05)
+    try:
+        answer, _ = await asyncio.wait_for(ask(build_llm_client(llm_settings(tmp_path))), 10)
+    finally:
+        hang.set()
+    assert answer.value == 1 and f"could not store a model call of step {STEP}: TimeoutError" in caplog.text
 
 
 def _answer_type() -> type[BaseModel]:

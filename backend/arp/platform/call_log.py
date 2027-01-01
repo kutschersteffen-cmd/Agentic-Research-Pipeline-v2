@@ -20,6 +20,7 @@ from arp.platform.trace import CallRecord, get_trace_recorder
 
 logger = logging.getLogger(__name__)
 MAX_ERROR_CHARS = 500
+MAX_STORE_SECONDS = 2.0  # about 2 ms is normal; a database that hangs must not hold up each answer
 
 _asked_by: ContextVar[str | None] = ContextVar("call_log_asked_by", default=None)
 _job_id: ContextVar[int | None] = ContextVar("call_log_job_id", default=None)
@@ -101,10 +102,10 @@ def logged(client: LLMClient, configured_model: str) -> LLMClient:
 
 
 async def _store(call: CallRecord) -> None:
-    """Writes off the event loop. A failed write never reaches the caller, and its message stays out of the log: a
+    """Writes off the event loop. A failed or slow write never reaches the caller, and its message stays out of the log: a
     database error can carry the whole prompt."""
     try:
-        await asyncio.to_thread(get_trace_recorder().record_call, call)
+        await asyncio.wait_for(asyncio.to_thread(get_trace_recorder().record_call, call), MAX_STORE_SECONDS)
     except NotConfigured:
         pass  # no database: nothing to record in
     except Exception as exc:  # noqa: BLE001 - see the docstring
