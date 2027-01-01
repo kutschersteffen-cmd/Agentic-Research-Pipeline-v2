@@ -231,19 +231,19 @@ def test_the_word_itself_still_labels_the_row(name, line, keywords):
     assert _labelled(name, line, keywords) == "pass"
 
 
-_PAY_TABLE = "| Year | Salary | Total compensation |\n| --- | --- | --- |\n| 2024 | 1,234 | 5,678 |\n| 2025 | 2,345 | 6,789 |\n| Board | 3,456 | 7,890 |\n|  | 4,567 | 8,901 |\n"
+_PAY_TABLE = "| Year | Salary | Total compensation of the chair |\n| --- | --- | --- |\n| 2024 | 1,234 | 5,678 |\n| 2025 | 2,345 | 6,789 |\n| Board | 3,456 | 7,890 |\n|  | 4,567 | 8,901 |\n"
 
 
-@pytest.mark.parametrize(("quote", "value", "outcome"), [
-    ("| 6,789 |", 6789.0, "pass"), ("| 2,345 |", 2345.0, "fail"), ("| 7,890 |", 7890.0, "fail"), ("| 8,901 |", 8901.0, "fail")])
-def test_the_heading_names_the_value_of_a_year_but_not_one_of_the_next_column_or_of_a_part(quote, value, outcome):
+@pytest.mark.parametrize(("quote", "value", "person", "outcome"), [
+    ("| 6,789 |", 6789.0, "Chair", "pass"), ("| 6,789 |", 6789.0, None, "fail"), ("| 2,345 |", 2345.0, "Chair", "fail"), ("| 6,789 |", 6789.0, "Deputy", "fail")])
+def test_the_heading_names_the_value_of_a_year_only_for_the_object_it_names(quote, value, person, outcome):
     spec = _spec(name="Total compensation")
-    assert _run(check_row_label, spec, f"Pay of the board\n\n{_PAY_TABLE}", quote, value=value, raw=quote).outcome == outcome
+    assert _run(check_row_label, spec, f"Pay of the board\n\n{_PAY_TABLE}", quote, value=value, raw=quote, name=person).outcome == outcome
 
 
 def test_a_heading_with_only_one_word_of_the_field_does_not_name_it():
     spec = _spec(name="Approved compensation")
-    assert _run(check_row_label, spec, _PAY_TABLE, "| 6,789 |", value=6789.0, raw="6,789").outcome == "fail"
+    assert _run(check_row_label, spec, _PAY_TABLE, "| 6,789 |", value=6789.0, raw="6,789", name="Chair").outcome == "fail"
 
 
 _TWO_PEOPLE = "| Name | Year | Base salary |\n| --- | --- | --- |\n| A. Smith | 2025 | 1,234 |\n| B. Jones | 2025 | 2,345 |\n|  | 2024 | 3,456 |\n"
@@ -257,7 +257,7 @@ def test_a_row_without_a_name_goes_on_under_the_one_above_it(person, outcome):
 
 @pytest.mark.parametrize(("text", "outcome"), [
     ("The plan runs from 2030 to 2050.\n", "not_applicable"), ("| Plan | Base year | Target year |\n| --- | --- | --- |\n| Gas | 2030 | 2050 |\n", "fail"),
-    ("| Base year | Target year |\n| --- | --- |\n| 2030 | 2050 |\n", "pass")])
+    ("| Target year | 2030 | 2050 |\n", "pass")])
 def test_a_year_is_checked_against_its_table_and_not_against_a_sentence(text, outcome):
     assert _run(check_row_label, _spec(name="Target year", unit="year"), text, "2050", value=2050.0, raw="2050").outcome == outcome
 
