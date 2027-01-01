@@ -64,7 +64,7 @@ def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path): 
 
 def test_the_preset_list_ends_with_the_general_and_the_sector_preset():  # AC-2
     ids = [line.split("\t")[0] for line in CliRunner().invoke(extract_app, ["presets", "list"]).output.splitlines()]
-    assert ids == list(PRESETS) and ids[ids.index("sch_facts_esg_general") + 1] == "sch_facts_esg_sector" and ids[-1] == "sch_facts_esg_sector"
+    assert ids == list(PRESETS) and ids[ids.index("sch_facts_esg_general") + 1] == "sch_facts_esg_sector" and ids[-3:] == ["sch_facts_esg_sector", "sch_ai", "sch_proxy"]
 
 
 def test_the_preset_is_installed_and_released(pg, tmp_path):  # AC-3

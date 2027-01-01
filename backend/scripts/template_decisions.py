@@ -21,11 +21,11 @@ KINDS: dict[str, str] = {
         fp_safeguard_reach_years fp_safeguard_build_up_years fp_safeguard_after_leaving_years fp_metric_weight_pct fp_metric_multiplier_min fp_metric_multiplier_max ta_action_year ta_action_ghg_saving
         ta_action_capex_needed ta_action_capex_allocated ta_assumed_carbon_price ta_assumed_h2_cost gbf_avoided_co2 gbf_capacity gbf_generation gbf_heat_generation
         gbf_energy_savings lv_abatement_t lv_target_share_pct cr_amount cr_amount_low cr_amount_high ec_amount ns_amount au_amount fe_share_pct
-        sk_steel_hydrogen_capacity_t cm_dcf_cutoff_year sk_food_deforestation_cutoff_year sk_fin_sector_targets""", "either"),
+        sk_steel_hydrogen_capacity_t cm_dcf_cutoff_year sk_food_deforestation_cutoff_year sk_fin_sector_targets aim_year px_target_bonus px_target_long_term""", "either"),
     "hc_guidance": "target",
     **_each("fp_exec_planned_base_salary fp_exec_planned_target_total fp_exec_planned_short_term fp_exec_planned_long_term", "target"),
     "ta_target_base_emissions": "base_year",
-    "tp_year": "actual", "fo_growth": "actual",
+    "tp_year": "actual", "fo_growth": "actual", "px_severance_control": "actual",
 }
 
 # --- What does not count: these sentences stand in place of the general one ------------------------------------------------------------
@@ -75,6 +75,15 @@ NOT_COUNTED: dict[str, str] = {
     "fp_gov_vote_year": "The year the vote was about, when it differs.",
     **_each("ta_operates_eu ta_operates_us ta_operates_cn tc_new_unabated_coal tc_new_blast_furnace tc_new_oil_gas_project",
             "A statement about a supplier, a customer or a company outside the group."),
+    "ai_revenue": "A target, a plan or a forecast for a later year.",
+    "aim_year": "A year of another measure.",
+    "px_auditor_since": "The year of the statement.",
+    **_each("""px_women_pct px_women_count px_severance_termination px_severance_control px_target_bonus px_target_long_term px_top_supplement
+        px_top_supplement_total px_peer_percentile px_min_vesting_years""", "A figure of an earlier year."),
+    **_each("pxd_mandates pxd_attendance_pct pxd_since", "A figure of another person."),
+    **_each("""pxd_independent pxd_executive pxd_attended_75 pxd_board_chair pxd_nomination_chair pxd_pay_chair pxd_audit_member""",
+            "A statement about another person."),
+    "air_material": "A statement about another risk.",
 }
 
 # --- Whose value, and in percent of what -----------------------------------------------------------------------------------------------
@@ -106,6 +115,9 @@ KEYS: dict[str, dict] = {
     "gbf_taxonomy_aligned_portfolio_share": {"measured_against": "the green portfolio"},
     "wn_loss_pct": {"measured_against": "the water put into the network"},
     "fo_growth": {"measured_against": None},
+    "ai_revenue": {"whose": "either"},  # a report may print it for one business line
+    "px_women_pct": {"measured_against": "all directors up for election"},
+    "pxd_attendance_pct": {"measured_against": "the meetings of the year"},
     "ga_share_pct": {"measured_against": "the group total of the same measure"},
 }
 
@@ -205,6 +217,12 @@ SAYS: dict[str, str] = {
     "wn_loss_pct": "Leakage and water losses count. If only non-revenue water is printed, leave it empty.",
     "ns_amount": "A comparison figure belongs to its own year, never to the report year.",
     "sk_auto_fleet_co2_eu": "New cars sold in the European Union.",
+    # each proxy field is also read on its own, so it names what "that" and "those" point to
+    "px_results_printed": "The goals are those of the last completed incentive plans.",
+    "px_discretion_reason": "The change is a payout the committee changed by its own decision.",
+    "px_proposal_done": "The proposal is a shareholder proposal that won a majority at the previous meeting.",
+    "px_unvested_count": "The minimum is the company shares executives must hold.",
+    "px_top_supplement_total": "The director is the non-executive director with the highest committee or chair fee.",
 }
 
 # --- Added to what does not count ------------------------------------------------------------------------------------------------------
