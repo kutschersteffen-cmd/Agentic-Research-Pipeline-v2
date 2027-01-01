@@ -206,8 +206,10 @@ def launcher(tmp_path):
     for f in (shim, node, npm):
         f.chmod(0o755)
     port = _free_port()
+    users = tmp_path / "users.json"  # `up` wants the users file local sign-in reads
+    users.write_text("{}")
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("ARP_")}
-    env.update(PATH=f"{copy / 'bin'}:{env['PATH']}", TMPDIR=str(tmp_path), ARP_LAUNCH_PORT=str(port),
+    env.update(PATH=f"{copy / 'bin'}:{env['PATH']}", TMPDIR=str(tmp_path), ARP_LAUNCH_PORT=str(port), ARP_USERS_FILE=str(users),
                ARP_LAUNCH_SANDBOX_PORT=str(_free_port()), ARP_POSTGRES_DSN="x", ARP_LLM_MODEL="m",
                ARP_LLM_VERIFIER_MODEL="m")
 
@@ -225,6 +227,11 @@ def launcher(tmp_path):
 
 
 REFUSAL = "ARP_AUTH_MODE must be local for this launch"
+
+
+def test_up_without_a_mode_needs_the_users_file(launcher):  # local sign-in is the default: say what is missing before the API fails
+    r = launcher.launch("up", ARP_USERS_FILE=str(launcher.copy / "no_users.json"))
+    assert (r.returncode, "no_users.json does not exist" in r.stderr, REFUSAL in r.stderr, launcher.serving()) == (1, True, True, False), r
 
 
 def test_up_refuses_a_live_server_that_signs_in_without_token(launcher):  # code + security review of #569
