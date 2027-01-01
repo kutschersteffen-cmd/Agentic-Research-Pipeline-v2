@@ -1,6 +1,6 @@
 """The plan step `read_reports` (spec task-files, P8): the real step, executor and project run start on Postgres. The start may crash
 after it made its run (the process dies, or an error fails the step), the run may outlive a lost step, and the plan is run again.
-P8: one attempt of the step never has two runs, and it never fails because of its own run."""
+P8: the step starts a second run only after its earlier ones failed or were cancelled, and it never fails because of its own run."""
 
 from __future__ import annotations
 
@@ -59,9 +59,12 @@ class ReadReportsMachine(RuleBasedStateMachine):
         self.runs: list[str] = []
         self.crash: type[BaseException] | None = None
         self.run_ends: str | None = None
+        self.twice = False
 
     def _create(self, req, _by, _settings, run_store) -> str:
         """Stands for the extraction start: the run exists under the step's launch key, then the start may crash."""
+        before = [run_store.load_manifest(r).status.value for r in self.runs]
+        self.twice = self.twice or any(status not in {"failed", "cancelled"} for status in before)
         run_id = JobManager(run_store).create_run("extraction", req.profile_params.manifest_params(), 1, companies=req.companies).run_id
         self.runs.append(run_id)
         crash, self.crash = self.crash, None
@@ -93,9 +96,8 @@ class ReadReportsMachine(RuleBasedStateMachine):
             self._end(run_id, status)
 
     @invariant()
-    def p8_one_run_per_attempt_and_never_in_its_own_way(self):
-        keys = [self.run_store.load_manifest(r).params["launch_key"] for r in self.runs]
-        assert len(keys) == len(set(keys)) or "P8" in KNOWN_BROKEN, f"P8: an attempt has two runs: {keys}"
+    def p8_one_run_and_never_in_its_own_way(self):
+        assert not self.twice or "P8" in KNOWN_BROKEN, f"P8: a second run was started beside one that goes on or ended well: {self.runs}"
         error = self.plans.get(self.plan_id)["error"] or ""
         assert STILL_GOING not in error or "P8" in KNOWN_BROKEN, f"P8: the step failed because of its own run: {error}"
 

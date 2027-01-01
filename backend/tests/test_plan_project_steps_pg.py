@@ -1,7 +1,7 @@
 """The plan steps read_reports and list_gaps on an Argus project (spec task-files, decisions 6 and 7)."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -146,6 +146,15 @@ def test_a_field_nobody_found_is_a_gap_until_a_person_confirms_it(project, run_s
     assert _by_name(_gaps(settings, run_store, 2025).gaps)["Alpha"] == {"state": "read", "not_approved": 1, "not_disclosed": 1}
 
 
+def test_a_miss_without_a_period_that_a_person_confirmed_counts_for_every_year(project, run_store, settings):  # noqa: F811
+    """Such a row lands in the year before its run, by a guess: the older, undecided one must not hide the confirmed one."""
+    a = project[0]
+    for run_id, started in (("extraction_1", datetime(2026, 12, 20, tzinfo=UTC)), ("extraction_2", datetime(2027, 1, 5, tzinfo=UTC))):
+        _run(run_store, run_id, [a], {a: [_field("f1", 10), {**_field("f2", None), "period_end": None}]}, started=started)
+    _decide(run_store, "extraction_2", a, "f2", decision="reject", reason_code="not_disclosed", item_key=f"{a}:esg__f2:unspecified")
+    assert _by_name(_gaps(settings, run_store, 2025).gaps)["Alpha"] == {"state": "read", "not_approved": 1, "not_disclosed": 1}
+
+
 def test_a_field_that_does_not_apply_is_no_gap(project, run_store, settings):  # noqa: F811
     a = project[0]
     _run(run_store, "extraction_1", [a], {a: [_field("f1", 10), {**_field("f2", None), "value_state": "not_applicable"}]}, started=NOW + timedelta(minutes=1))
@@ -187,6 +196,25 @@ def test_nothing_new_makes_no_run_and_all_reads_again(plans, project, run_store)
     plans.reads = lambda run_id: plans.end(run_id, JobStatus.COMPLETED)
     again = plans.store.calls(plans.run(step("r", "read_reports", project_id="esg", scope="all")))[0]
     assert again["status"] == "done" and [str(c.entity_id) for c in run_store.load_companies(again["run_id"])] == list(project[:2])
+
+
+@pytest.mark.parametrize("scope", ["new", "all"])
+def test_a_resumed_step_waits_for_the_review_of_the_run_it_started_before(plans, project, run_store, scope):  # noqa: F811
+    a, b, _ = project
+
+    def reads(run_id):
+        for company, fields in _found(a, b).items():
+            run_store.append_result(run_id, {"company_id": _key(company), "name": company, "issuer_key": company, "fields": fields, "documents": []})
+        queue_for_review(run_store, run_id, f"{a}:esg__f2:2025-12-31", {"why": "low confidence"})
+        plans.end(run_id, JobStatus.COMPLETED)
+        raise ConnectionError("lost after the run ended")
+
+    plans.reads = reads
+    plan_id = plans.run(step("r", "read_reports", project_id="esg", scope=scope))
+    assert plans.store.get(plan_id)["status"] == "failed"
+    plans.reads = lambda run_id: None
+    plans.again(plan_id)
+    assert plans.store.get(plan_id)["status"] == "awaiting_review" and len(run_store.extraction_runs()) == 1
 
 
 def test_a_run_that_is_going_fails_the_plan(plans, project, run_store):  # noqa: F811  AC-35

@@ -164,12 +164,15 @@ def _identity_step(settings: Settings, run_store: RunStore) -> Step:
     return _background(settings, run_store, identity_create)
 
 
+_BROKEN_OFF = {"failed", "cancelled"}
+
+
 def _launched_before(run_store: RunStore, launch_key: str) -> str | None:
-    """The run this attempt of a step already started, or one an earlier attempt left unfinished."""
+    """The run this attempt of a step already started, or an earlier attempt's, unless that one failed or was cancelled."""
     step, _, attempt = launch_key.rpartition(":a")
     for n in range(int(attempt), 0, -1):
         run_id = run_store.find_launch_key(f"{step}:a{n}")
-        if run_id and (n == int(attempt) or not _finished(run_store, run_id)):
+        if run_id and (n == int(attempt) or run_store.load_manifest(run_id).status.value not in _BROKEN_OFF):
             return run_id
     return None
 
@@ -197,7 +200,7 @@ def _read_reports_step(settings: Settings, run_store: RunStore) -> Step:
             if not _finished(run_store, run_id):
                 raise
         status = run_store.load_manifest(run_id).status.value
-        if status in {"failed", "cancelled"}:
+        if status in _BROKEN_OFF:
             raise RuntimeError(f"The run ended {status}.")
         return _result(run_id, run_store)
 

@@ -50,7 +50,9 @@ def _reason(view: YearCells, at: tuple[str, str]) -> Reason | None:
     """Why this field of a company is missing in the year; None when it is not, or does not apply to the company."""
     if _has_value(view, at):
         return None
-    cell = view.cells.get(at) or (view.undated.get(at) if view.year else None)
+    cell = view.cells.get(at)
+    if view.year and (cell is None or (cell.value is None and not cell.dated)):  # its year is a guess: any run's row counts, a confirmed one first
+        cell = view.undated.get(at, cell)
     if cell is None:
         return "nothing_found"
     if cell.status == "needs_you":
