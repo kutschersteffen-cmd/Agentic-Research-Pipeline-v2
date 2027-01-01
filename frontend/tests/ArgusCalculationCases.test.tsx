@@ -137,7 +137,7 @@ describe("the case in the panel", () => {
     const w = stub({ rows: [row("a"), row("b", { value: true, unit: null, worked: "yes = yes: yes", inputs: [empty("fp", "Plan approved"), empty("fd", "Report date"), empty("fk", "Coal class"), empty("fc", "Country")] })] });
     mount();
     expect(await (await panel()).findByText("Yes")).toBeTruthy();
-    for (const [name, value] of [["Plan approved", "No"], ["Report date", "2025-03-31"], ["Coal class", "high"], ["Country", "Peru"]]) {
+    for (const [name, value] of [["Plan approved", "No"], ["Report date", "31 Mar 2025"], ["Coal class", "high"], ["Country", "Peru"]]) {
       const one = await inputRow(name);
       fireEvent.click(one.getByRole("button", { name: "Change" }));
       const list = one.queryByRole("combobox", { name: "Own value" });

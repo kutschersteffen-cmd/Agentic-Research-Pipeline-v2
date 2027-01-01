@@ -1,3 +1,4 @@
+import { DayField } from "../../../components/DayField";
 import { Select } from "../../../components/ui/Select";
 import { anyText, objectText, type CalcInput, type StoredValue } from "../../../lib/argusCalculations";
 import { reviewHref } from "../../../lib/argusFlow";
@@ -15,8 +16,9 @@ const kindOf = (f: FieldDefinition | undefined): OwnKind => (f?.data_type === "b
 function OwnInput({ field, value, unitId, onChange }: { field: FieldDefinition | undefined; value: string; unitId: string | undefined; onChange: (own: string) => void }) {
   const choices = field?.data_type === "boolean" ? [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] : field?.data_type === "enum" ? (field.allowed_values ?? []).map((v) => ({ value: v, label: v })) : null;
   if (choices) return <Select value={value} options={[{ value: "", label: "Choose", disabled: true }, ...choices]} onChange={onChange} />;
+  if (field?.data_type === "date") return <DayField value={value} noDayIsEmpty onChange={onChange} />;
   const number = kindOf(field) === "number";
-  return <input type={number ? "number" : field?.data_type === "date" ? "date" : "text"} step={number ? "any" : undefined} inputMode={number ? "decimal" : undefined} maxLength={number ? undefined : 300}
+  return <input type={number ? "number" : "text"} step={number ? "any" : undefined} inputMode={number ? "decimal" : undefined} maxLength={number ? undefined : 300}
     value={value} aria-describedby={unitId} onChange={(e) => onChange(e.target.value)} />;
 }
 
