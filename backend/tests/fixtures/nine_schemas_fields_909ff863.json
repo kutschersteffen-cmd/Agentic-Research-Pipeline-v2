@@ -1,0 +1,5086 @@
+{
+"act_revenue_high": [
+4,
+"e0a699e2fe97081a"
+],
+"act_revenue_low": [
+4,
+"5f8d428ebeb2ec72"
+],
+"am_class": [
+2,
+"6bda309a8271c8a9"
+],
+"am_rule": [
+2,
+"4f80d73b77e9da2e"
+],
+"am_share_pct": [
+2,
+"564a2c584e11bf87"
+],
+"am_without_pct": [
+2,
+"32ed0164646e488a"
+],
+"ar_framework_use": [
+2,
+"f01eabaf2f0a7d51"
+],
+"ar_integrated": [
+2,
+"80b922d46306a439"
+],
+"ar_kind": [
+2,
+"c94dfe26f0d7ebb9"
+],
+"ar_policy_status": [
+2,
+"1afefadda83aa5b4"
+],
+"ar_process": [
+2,
+"6f8cac093f632c3c"
+],
+"ar_scope": [
+2,
+"61662f2d3d4a9a8e"
+],
+"as_covers_plan": [
+2,
+"188b8ec647eba8ea"
+],
+"as_level": [
+2,
+"3ab7399d9b088f37"
+],
+"as_provider": [
+2,
+"f284ef3aa41f3729"
+],
+"as_standard": [
+2,
+"b2b7c7a536abfe59"
+],
+"as_subject": [
+2,
+"2854b97e8d160784"
+],
+"at_opportunity": [
+2,
+"9f86d974d0cbdbeb"
+],
+"at_risk": [
+2,
+"25a53e1e7eceb96b"
+],
+"at_side": [
+2,
+"b5a742f1112961c3"
+],
+"at_text": [
+2,
+"3831af6ca50d65b4"
+],
+"au_amount": [
+4,
+"86afdc79f09a4922"
+],
+"au_amount_kind": [
+2,
+"afb478b2494c4297"
+],
+"au_amount_state": [
+2,
+"25cb31d4a08cf70e"
+],
+"au_area": [
+2,
+"51b2afad16f31055"
+],
+"au_role": [
+2,
+"d820a63e0f3414d0"
+],
+"au_status": [
+2,
+"4eb0ae4c248be287"
+],
+"audit_chair_financial_expert": [
+2,
+"cf10eddcc7398a13"
+],
+"audit_committee_independence_pct": [
+2,
+"7a6debb343685dbe"
+],
+"audit_fees": [
+2,
+"1b4dcd4ec6d8ac1a"
+],
+"audit_fees_itemised": [
+2,
+"008a61e2add2b014"
+],
+"auditor_change_unexplained": [
+2,
+"709ff043013315eb"
+],
+"auditor_name": [
+2,
+"18ca8f6a36bff67e"
+],
+"auditor_retention_explained": [
+2,
+"30a9ecbe8070b35f"
+],
+"auditor_tenure_years": [
+3,
+"6f0cf19ecd284656"
+],
+"average_tenure_years": [
+3,
+"17078ddb4817a2e1"
+],
+"awards_outstanding": [
+2,
+"49fbd34f9ba943ac"
+],
+"bd_certificate": [
+2,
+"9000bd5ad342b823"
+],
+"bd_certified_pct": [
+2,
+"01c913db78702f7b"
+],
+"bd_coverage_pct": [
+2,
+"a0565b0c8a0c90be"
+],
+"bd_embodied": [
+2,
+"c7cf5d30c1af5860"
+],
+"bd_energy": [
+2,
+"3c0be9c3d6b44f05"
+],
+"bd_lfl_pct": [
+2,
+"5d02439ae56dfdde"
+],
+"bd_operational": [
+2,
+"5867c76d797a3734"
+],
+"bd_primary": [
+2,
+"c58763dbe0a2e225"
+],
+"bd_rating": [
+2,
+"ac46b75b1b250d68"
+],
+"bd_rating_pct": [
+2,
+"23418901c6ee54a3"
+],
+"bf_capacity": [
+2,
+"d92b13a0dab83708"
+],
+"bf_certified_pct": [
+2,
+"39eca43e4098624c"
+],
+"bf_kind": [
+2,
+"d35866e85f01fc03"
+],
+"bf_lifecycle": [
+2,
+"9ca06f89cabcb986"
+],
+"bf_palm_pct": [
+2,
+"db886b20edeedf07"
+],
+"bf_production": [
+2,
+"8b26e8e1b26bf67f"
+],
+"board_independence_pct": [
+2,
+"46c43f45c05dbf5f"
+],
+"bonus_exceeds_long_term": [
+2,
+"0d7cdaa64f7a5b48"
+],
+"buyback_max_premium_pct": [
+2,
+"c79e3a8a03022b77"
+],
+"buyback_pct_of_shares": [
+2,
+"63015bb7cc9cee9b"
+],
+"capex_total": [
+5,
+"776941cdd0fa530d"
+],
+"cc_action": [
+2,
+"a2199088ff0e549b"
+],
+"cc_counts": [
+2,
+"827ac30d9308648e"
+],
+"cc_programme": [
+2,
+"cd7350c932537373"
+],
+"cc_restriction": [
+2,
+"c2665e5c519ef512"
+],
+"cc_type": [
+2,
+"6dd13abbbf7d3373"
+],
+"cc_use": [
+2,
+"dec325e8d3f6ee43"
+],
+"cc_volume_t": [
+5,
+"6632fdd7f1d7b311"
+],
+"ceo_pay_peer_percentile": [
+2,
+"a4d53b7593349ba5"
+],
+"ceo_pay_ratio": [
+2,
+"410b5a6ffc8226fb"
+],
+"ceo_total_pay": [
+2,
+"85395b7099ca5ae9"
+],
+"chair_ceo_combined": [
+2,
+"a56216d1ff21e130"
+],
+"chair_is_former_ceo": [
+2,
+"a274d91e30cfc21e"
+],
+"clawback_in_place": [
+2,
+"218902a23cc85da5"
+],
+"climate_metric_in_pay": [
+2,
+"d683924ee1e8e8eb"
+],
+"cm_amount_t": [
+3,
+"3b9369524e3b96fb"
+],
+"cm_certification": [
+2,
+"32d683cf1ccc18c2"
+],
+"cm_dcf_cutoff_year": [
+3,
+"3848ea9874200336"
+],
+"cm_dcf_pct": [
+2,
+"9621845f1e7b15ea"
+],
+"cm_dcf_verified": [
+2,
+"c482be234d506d31"
+],
+"cm_high_impact": [
+2,
+"df5cd9cb2a6b8d95"
+],
+"cm_name": [
+2,
+"3448c0489f3cce22"
+],
+"cm_origin": [
+2,
+"84388c9d3eec1176"
+],
+"cm_sustainable_pct": [
+2,
+"e63eae888cfd9d8c"
+],
+"co_low_pct": [
+2,
+"f289ef5c61b4bd3c"
+],
+"co_projects": [
+2,
+"7fa5fe99f58846f5"
+],
+"co_revenue_pct": [
+2,
+"abc050f983fa064a"
+],
+"compensation_committee_independence_pct": [
+2,
+"4c904c15082110e2"
+],
+"controlled_company": [
+2,
+"26e6fb11a8505ec5"
+],
+"cp_business_description": [
+2,
+"23dbf421ee6bb624"
+],
+"cp_employees": [
+3,
+"0a3f1dad2659dfd6"
+],
+"cr_affected": [
+2,
+"b89d2866847082d2"
+],
+"cr_amount": [
+4,
+"c97a2780c48d790f"
+],
+"cr_amount_high": [
+4,
+"284e67037f864cf0"
+],
+"cr_amount_low": [
+4,
+"3e859ff9bc915f5d"
+],
+"cr_amount_t": [
+3,
+"dada865e9924ca41"
+],
+"cr_explained": [
+2,
+"a09d235e667e3f18"
+],
+"cr_feedstock": [
+2,
+"40ffcbcae3be165e"
+],
+"cr_item": [
+2,
+"3d8e0b0f1be9a4b6"
+],
+"cr_kind": [
+2,
+"ee67c943c469bb6e"
+],
+"cr_no_amount": [
+3,
+"06419a2eb8796982"
+],
+"cr_product": [
+2,
+"a4bbbdd04557a7bb"
+],
+"cr_share_pct": [
+2,
+"bb9bbe081963d17e"
+],
+"cr_side": [
+2,
+"5ff38af26a7bff50"
+],
+"cs_stock": [
+4,
+"713ca26024a31039"
+],
+"cs_store": [
+2,
+"dc703e0b3928c209"
+],
+"cs_year": [
+3,
+"c385a337d60f87c8"
+],
+"ct_achieved_base_year": [
+3,
+"4c81e02540db7b6e"
+],
+"ct_achieved_pct": [
+3,
+"fdc417d15d88335a"
+],
+"ct_base_value": [
+3,
+"b35783af09a5b649"
+],
+"ct_base_year": [
+3,
+"5b87bad7e88448f1"
+],
+"ct_boundary": [
+2,
+"a02a178051582768"
+],
+"ct_coverage_pct": [
+3,
+"8870a2716c1c0043"
+],
+"ct_current_value": [
+3,
+"2c0b9af216e6e4db"
+],
+"ct_current_year": [
+3,
+"9a1bd6a00c8644c9"
+],
+"ct_kind": [
+2,
+"bb0ebfc295e42448"
+],
+"ct_on_track": [
+2,
+"520ec67416afac24"
+],
+"ct_pathway": [
+2,
+"45b7aad52ae17414"
+],
+"ct_reduction_pct": [
+3,
+"030898435967c3e3"
+],
+"ct_residuals": [
+2,
+"813278957f2013ef"
+],
+"ct_sbti": [
+2,
+"c488afff65d92b9b"
+],
+"ct_scopes": [
+2,
+"109e59a4cb0e7690"
+],
+"ct_target_value": [
+3,
+"4feaa67f40052f3f"
+],
+"ct_target_year": [
+2,
+"e2f9fb2170730148"
+],
+"ct_temperature": [
+2,
+"f9a1027d70973c06"
+],
+"cu_capacity": [
+4,
+"600595bd81976dfb"
+],
+"cu_captured": [
+4,
+"088bb1a20816072a"
+],
+"cu_rate_pct": [
+3,
+"ce7a72532660d6cf"
+],
+"cu_start_year": [
+3,
+"dea8f91b73cf7dd6"
+],
+"cu_status": [
+2,
+"1236949095db2063"
+],
+"cx_net_of_disposals": [
+4,
+"3516f5ec54489ff0"
+],
+"cx_part_pct": [
+2,
+"9417d2f5562461e7"
+],
+"cx_per": [
+2,
+"007092ffe14b2468"
+],
+"cx_planned": [
+5,
+"7fadf97f4b09d8c2"
+],
+"cx_planned_high": [
+4,
+"a6a525b7ac3599d0"
+],
+"cx_planned_low": [
+4,
+"ab6dcdb7865e3470"
+],
+"cx_planned_part": [
+4,
+"fbe6c137da4382c9"
+],
+"cx_product": [
+2,
+"7f324ec0a59d57ae"
+],
+"cx_total": [
+5,
+"2135a7f3c97d2641"
+],
+"cx_years": [
+3,
+"68f46e7b5e8af1a0"
+],
+"dc_cooling": [
+2,
+"d53ac0c750d5f297"
+],
+"dc_water": [
+3,
+"f876ac03ced32242"
+],
+"dc_withdrawn": [
+3,
+"629efe10039d2484"
+],
+"dc_wue": [
+2,
+"2578eb33eef253b4"
+],
+"director_10_attendance_explained": [
+2,
+"a128a9099dcb5ddb"
+],
+"director_10_attendance_pct": [
+2,
+"91dd886c5a591614"
+],
+"director_10_director_since_year": [
+2,
+"51a0059812d100a6"
+],
+"director_10_independent": [
+2,
+"85637e0ddb3b8fcc"
+],
+"director_10_is_executive": [
+2,
+"1c73a2861f2307bd"
+],
+"director_10_mandates": [
+2,
+"30e15344288cd3e6"
+],
+"director_10_name": [
+2,
+"c5976c91a0349a9c"
+],
+"director_10_roles": [
+2,
+"a5d3255528df4b0d"
+],
+"director_11_attendance_explained": [
+2,
+"1f414713c0ec6d14"
+],
+"director_11_attendance_pct": [
+2,
+"af27b5636a4fc95d"
+],
+"director_11_director_since_year": [
+2,
+"a2826c74160111c0"
+],
+"director_11_independent": [
+2,
+"02351f713e2af354"
+],
+"director_11_is_executive": [
+2,
+"e3ef4680de36b303"
+],
+"director_11_mandates": [
+2,
+"ad5f39f8e8cd2062"
+],
+"director_11_name": [
+2,
+"901b3028d58b49d6"
+],
+"director_11_roles": [
+2,
+"8e804cbc96933870"
+],
+"director_12_attendance_explained": [
+2,
+"cf9a3b573f0bd2fc"
+],
+"director_12_attendance_pct": [
+2,
+"e8718158b2093661"
+],
+"director_12_director_since_year": [
+2,
+"5ce80aeff6188a6d"
+],
+"director_12_independent": [
+2,
+"efadca37c427c92f"
+],
+"director_12_is_executive": [
+2,
+"9e489773610305d2"
+],
+"director_12_mandates": [
+2,
+"277c81f67810a814"
+],
+"director_12_name": [
+2,
+"ac6b2a120cb60ca1"
+],
+"director_12_roles": [
+2,
+"43a5e74bf2c2c970"
+],
+"director_13_attendance_explained": [
+2,
+"85ac5d622767ebf7"
+],
+"director_13_attendance_pct": [
+2,
+"b901e34fda97840f"
+],
+"director_13_director_since_year": [
+2,
+"dd3f6d0685c256ee"
+],
+"director_13_independent": [
+2,
+"ade9d8dca123d2cd"
+],
+"director_13_is_executive": [
+2,
+"56f958f7c614a6ae"
+],
+"director_13_mandates": [
+2,
+"234d68625330ae6f"
+],
+"director_13_name": [
+2,
+"b3987ccf3c04c32b"
+],
+"director_13_roles": [
+2,
+"3a2831c9ea63c375"
+],
+"director_14_attendance_explained": [
+2,
+"c1a7be5501ea334f"
+],
+"director_14_attendance_pct": [
+2,
+"343ecbdf093c87b9"
+],
+"director_14_director_since_year": [
+2,
+"38f0f01c4ba3f336"
+],
+"director_14_independent": [
+2,
+"5a72c65c4f536ff2"
+],
+"director_14_is_executive": [
+2,
+"91b9c7ab5ca98bd8"
+],
+"director_14_mandates": [
+2,
+"99b1be67daf07e12"
+],
+"director_14_name": [
+2,
+"add066455f5b8b73"
+],
+"director_14_roles": [
+2,
+"547400bcf64126db"
+],
+"director_15_attendance_explained": [
+2,
+"b4e06dd9b822af8b"
+],
+"director_15_attendance_pct": [
+2,
+"a2078c884f909b4c"
+],
+"director_15_director_since_year": [
+2,
+"13d6538d2e62471b"
+],
+"director_15_independent": [
+2,
+"e306a7e29b828af8"
+],
+"director_15_is_executive": [
+2,
+"c9ade75826d8e545"
+],
+"director_15_mandates": [
+2,
+"e171bfb59be596b0"
+],
+"director_15_name": [
+2,
+"38982a6c5393eb5c"
+],
+"director_15_roles": [
+2,
+"d27fdf7565dfb2b9"
+],
+"director_16_attendance_explained": [
+2,
+"64ad467636c38245"
+],
+"director_16_attendance_pct": [
+2,
+"422e0f9f8cdfde78"
+],
+"director_16_director_since_year": [
+2,
+"73bc16770fd48abc"
+],
+"director_16_independent": [
+2,
+"3bb872235ae60193"
+],
+"director_16_is_executive": [
+2,
+"58ccd15b965f7825"
+],
+"director_16_mandates": [
+2,
+"6b7226608e82d407"
+],
+"director_16_name": [
+2,
+"35bc3effb08069df"
+],
+"director_16_roles": [
+2,
+"1efee7a207bbec5c"
+],
+"director_17_attendance_explained": [
+2,
+"8c29eee7ba4e4d37"
+],
+"director_17_attendance_pct": [
+2,
+"d26f1c98473a7d21"
+],
+"director_17_director_since_year": [
+2,
+"a6c212dbdbebf65a"
+],
+"director_17_independent": [
+2,
+"b8e80517393fbe39"
+],
+"director_17_is_executive": [
+2,
+"f9c5fc6ce2cd799b"
+],
+"director_17_mandates": [
+2,
+"61df586cfe6bf640"
+],
+"director_17_name": [
+2,
+"c10fb38e9b48270f"
+],
+"director_17_roles": [
+2,
+"4ba6ed4e64e6b993"
+],
+"director_18_attendance_explained": [
+2,
+"d4dcc01ce7c9eb7d"
+],
+"director_18_attendance_pct": [
+2,
+"707c40a8a4d7073c"
+],
+"director_18_director_since_year": [
+2,
+"72962f5930ef124d"
+],
+"director_18_independent": [
+2,
+"48c9b7d1b96240ee"
+],
+"director_18_is_executive": [
+2,
+"eb02702106eef7ed"
+],
+"director_18_mandates": [
+2,
+"f1898acdac31013a"
+],
+"director_18_name": [
+2,
+"93b10e212c00b1b5"
+],
+"director_18_roles": [
+2,
+"704d5f5b5436084b"
+],
+"director_19_attendance_explained": [
+2,
+"a1536e480fe5c8e9"
+],
+"director_19_attendance_pct": [
+2,
+"9c72878c41fe7b77"
+],
+"director_19_director_since_year": [
+2,
+"ca20990065dfd30a"
+],
+"director_19_independent": [
+2,
+"2cfd18302338c58a"
+],
+"director_19_is_executive": [
+2,
+"bd92dfacada4a1e6"
+],
+"director_19_mandates": [
+2,
+"eb49244b88944caf"
+],
+"director_19_name": [
+2,
+"e416bd9f6d55299c"
+],
+"director_19_roles": [
+2,
+"b53279d9ac716cf4"
+],
+"director_1_attendance_explained": [
+2,
+"abbb1ca14b2a496e"
+],
+"director_1_attendance_pct": [
+2,
+"0b6aaeac275ae391"
+],
+"director_1_director_since_year": [
+2,
+"a7ceed9561a8131a"
+],
+"director_1_independent": [
+2,
+"b220f357bc92ca7d"
+],
+"director_1_is_executive": [
+2,
+"393225f498d24d74"
+],
+"director_1_mandates": [
+2,
+"a5971efa0bd35413"
+],
+"director_1_name": [
+2,
+"dd694b1140e1a328"
+],
+"director_1_roles": [
+2,
+"83e7f31616d9a400"
+],
+"director_20_attendance_explained": [
+2,
+"39c6779f5020d9d1"
+],
+"director_20_attendance_pct": [
+2,
+"14755db104782b28"
+],
+"director_20_director_since_year": [
+2,
+"43bb447cc8bbc331"
+],
+"director_20_independent": [
+2,
+"f98576c76598c816"
+],
+"director_20_is_executive": [
+2,
+"19c5d891f1040387"
+],
+"director_20_mandates": [
+2,
+"77972379d06b7693"
+],
+"director_20_name": [
+2,
+"dc660b05500ec83a"
+],
+"director_20_roles": [
+2,
+"ad1303379c6cdd0e"
+],
+"director_2_attendance_explained": [
+2,
+"475f46ce1bae47e5"
+],
+"director_2_attendance_pct": [
+2,
+"f23d02e50b191d96"
+],
+"director_2_director_since_year": [
+2,
+"ae96226f49ab1e44"
+],
+"director_2_independent": [
+2,
+"326de15e7e6af797"
+],
+"director_2_is_executive": [
+2,
+"0b95208b3e24a07f"
+],
+"director_2_mandates": [
+2,
+"afbf5ec58ab3f930"
+],
+"director_2_name": [
+2,
+"f49b7f37e4be7ed7"
+],
+"director_2_roles": [
+2,
+"78ab7e3c5fefc658"
+],
+"director_3_attendance_explained": [
+2,
+"d89c785709fa6237"
+],
+"director_3_attendance_pct": [
+2,
+"e390f7bbfc137f22"
+],
+"director_3_director_since_year": [
+2,
+"c0d135e12759192c"
+],
+"director_3_independent": [
+2,
+"3f44fab01163707d"
+],
+"director_3_is_executive": [
+2,
+"1fbf0c4c0404177d"
+],
+"director_3_mandates": [
+2,
+"34c30ae97645bf4d"
+],
+"director_3_name": [
+2,
+"71f1e64923631887"
+],
+"director_3_roles": [
+2,
+"bd59f7742cce2e26"
+],
+"director_4_attendance_explained": [
+2,
+"f2ef77391d12742a"
+],
+"director_4_attendance_pct": [
+2,
+"001d9fc3b17f29e1"
+],
+"director_4_director_since_year": [
+2,
+"791be2668174677e"
+],
+"director_4_independent": [
+2,
+"19e9cafc8c804a4f"
+],
+"director_4_is_executive": [
+2,
+"c49f2dbcd26be5a1"
+],
+"director_4_mandates": [
+2,
+"2c4d8e4197b06810"
+],
+"director_4_name": [
+2,
+"d1483f9c057adfd1"
+],
+"director_4_roles": [
+2,
+"4eb82b603178b08c"
+],
+"director_5_attendance_explained": [
+2,
+"d24b3e0866e7c99d"
+],
+"director_5_attendance_pct": [
+2,
+"1c6dd79c3867bf95"
+],
+"director_5_director_since_year": [
+2,
+"ac643c648390e792"
+],
+"director_5_independent": [
+2,
+"6ce07cb26c1ed083"
+],
+"director_5_is_executive": [
+2,
+"75b4bfe430a2f602"
+],
+"director_5_mandates": [
+2,
+"7009df3b4db2ce86"
+],
+"director_5_name": [
+2,
+"98cbc6cc3ef041eb"
+],
+"director_5_roles": [
+2,
+"e31b885925b12f12"
+],
+"director_6_attendance_explained": [
+2,
+"d1cff5974987ebf2"
+],
+"director_6_attendance_pct": [
+2,
+"fbd491b220c0a8bf"
+],
+"director_6_director_since_year": [
+2,
+"64be8aec307b709e"
+],
+"director_6_independent": [
+2,
+"b6ce9097697bc6f2"
+],
+"director_6_is_executive": [
+2,
+"eb004090a929378c"
+],
+"director_6_mandates": [
+2,
+"36265dce902a1ba4"
+],
+"director_6_name": [
+2,
+"be4ae0768dde0416"
+],
+"director_6_roles": [
+2,
+"09226770b1f8d6ea"
+],
+"director_7_attendance_explained": [
+2,
+"4d76e92a74821b12"
+],
+"director_7_attendance_pct": [
+2,
+"f070f5bf1dfba4d4"
+],
+"director_7_director_since_year": [
+2,
+"e6083e293e8b202c"
+],
+"director_7_independent": [
+2,
+"c23c730c69b6bfb3"
+],
+"director_7_is_executive": [
+2,
+"9d2b2fa3890eadcf"
+],
+"director_7_mandates": [
+2,
+"f54eb3335996a940"
+],
+"director_7_name": [
+2,
+"548da91487f8b597"
+],
+"director_7_roles": [
+2,
+"bae6f5b97004c6cf"
+],
+"director_8_attendance_explained": [
+2,
+"68fc9c85c24f94fb"
+],
+"director_8_attendance_pct": [
+2,
+"924fc7d9b0f9ae3b"
+],
+"director_8_director_since_year": [
+2,
+"8427e50bfda28dfc"
+],
+"director_8_independent": [
+2,
+"1af9b471411ad2c4"
+],
+"director_8_is_executive": [
+2,
+"594243cb16f043ac"
+],
+"director_8_mandates": [
+2,
+"4cf286c016429511"
+],
+"director_8_name": [
+2,
+"72e226d8d105501a"
+],
+"director_8_roles": [
+2,
+"14894c4f61ae343e"
+],
+"director_9_attendance_explained": [
+2,
+"7becd4bc332778b1"
+],
+"director_9_attendance_pct": [
+2,
+"c084ea0b896619e0"
+],
+"director_9_director_since_year": [
+2,
+"20855a57d22c82f1"
+],
+"director_9_independent": [
+2,
+"18eab65fc61766ed"
+],
+"director_9_is_executive": [
+2,
+"866a0dabcfa2d2f9"
+],
+"director_9_mandates": [
+2,
+"ccd36e5bc3801274"
+],
+"director_9_name": [
+2,
+"e4c89cd0b4d7888a"
+],
+"director_9_roles": [
+2,
+"7daeec441b16f1f0"
+],
+"dissent_addressed": [
+2,
+"8987b005aedf6c1d"
+],
+"dual_class": [
+2,
+"2b4ab22db6b11449"
+],
+"dual_class_sunset_years": [
+3,
+"f29545e44d0a9442"
+],
+"ec_amount": [
+5,
+"67a3242835d9a632"
+],
+"ec_kind": [
+2,
+"61e85dd61792b2fb"
+],
+"ec_state": [
+2,
+"a8569ccd93e28bf3"
+],
+"ec_year": [
+3,
+"c87d138b3ac1fa6e"
+],
+"ei_denominator": [
+2,
+"43efa6c241c39ca9"
+],
+"ei_scope": [
+2,
+"57b5b4da90dcb65c"
+],
+"ei_value": [
+2,
+"0aa5a965d7c1eb57"
+],
+"en_fossil_mwh": [
+3,
+"39f76d8cd61dfe2a"
+],
+"en_nuclear_mwh": [
+3,
+"14c5e009955e8dc3"
+],
+"en_renewable_mwh": [
+3,
+"edb6cb1fc6e83375"
+],
+"en_renewable_power_share_pct": [
+2,
+"6c39e20c05bc1f58"
+],
+"en_renewable_share_pct": [
+2,
+"53afbba29102bd1e"
+],
+"en_total_mwh": [
+3,
+"612ddbd965e5bdd3"
+],
+"en_unspecified_mwh": [
+3,
+"203b9912c48a7450"
+],
+"eo_amount": [
+3,
+"43d4d4cfca3cd481"
+],
+"eo_boundary": [
+2,
+"c5f768e23e7e78e8"
+],
+"eo_net": [
+2,
+"b3ff52d5f325e203"
+],
+"eq_capacity": [
+2,
+"766d955512bf407e"
+],
+"eq_kind": [
+2,
+"3ee4f575866a659d"
+],
+"eq_units": [
+2,
+"70f3f19789828ddb"
+],
+"es_biogenic_t": [
+4,
+"f1806b40b79d771b"
+],
+"es_consolidation": [
+2,
+"11e91ea9a83bdc7d"
+],
+"es_s123_t": [
+4,
+"ba28262e85de51e2"
+],
+"es_s12_t": [
+4,
+"64aea47c1dc608c7"
+],
+"es_s1_t": [
+4,
+"bed1e71e5032068b"
+],
+"es_s2_certificates_mwh": [
+3,
+"1cc0639daf640435"
+],
+"es_s2_t": [
+4,
+"8b8af6bde4e2de48"
+],
+"es_s3_c01": [
+4,
+"a87289d6b5a933b6"
+],
+"es_s3_c02": [
+4,
+"24890e075a7ca155"
+],
+"es_s3_c03": [
+4,
+"7a18532597bd7c4e"
+],
+"es_s3_c04": [
+4,
+"616059faf2dceae2"
+],
+"es_s3_c05": [
+4,
+"47a702a722771d56"
+],
+"es_s3_c06": [
+4,
+"50b4460ac20c2959"
+],
+"es_s3_c07": [
+4,
+"437dbab9dacbc606"
+],
+"es_s3_c08": [
+4,
+"f435905d7646d1ea"
+],
+"es_s3_c09": [
+4,
+"e36d25e7d64f42fa"
+],
+"es_s3_c10": [
+4,
+"b33962acf3ff0c39"
+],
+"es_s3_c11": [
+4,
+"ef6df087dce4dc0e"
+],
+"es_s3_c12": [
+4,
+"ebf71874fa34ba33"
+],
+"es_s3_c13": [
+4,
+"c4cffad4e8a68c77"
+],
+"es_s3_c14": [
+4,
+"8937294436156a2b"
+],
+"es_s3_c15": [
+4,
+"65996f2132695be8"
+],
+"es_s3_t": [
+4,
+"fa61caa9d3e5aa08"
+],
+"es_source": [
+2,
+"2153934ed1d9da79"
+],
+"esg_metric_in_pay": [
+2,
+"b576bc0c5c9b8576"
+],
+"eut_capex_aligned_bio_pct": [
+3,
+"153cb9d5dc30e519"
+],
+"eut_capex_aligned_cca_pct": [
+3,
+"a78a69e78f7eeb76"
+],
+"eut_capex_aligned_ccm_pct": [
+3,
+"60bb392667f47bfc"
+],
+"eut_capex_aligned_ce_pct": [
+3,
+"cb9ba57cd37a7e37"
+],
+"eut_capex_aligned_pct": [
+4,
+"00328d848d2c729e"
+],
+"eut_capex_aligned_ppc_pct": [
+3,
+"8e2aed236082df29"
+],
+"eut_capex_aligned_wtr_pct": [
+3,
+"02ba003a5bda1e26"
+],
+"eut_capex_eligible_not_aligned_pct": [
+3,
+"2e9bc2d63863fb16"
+],
+"eut_capex_enabling_pct": [
+4,
+"7a2a9a8586fe8740"
+],
+"eut_capex_not_eligible_pct": [
+3,
+"af13c1bdcf5829d2"
+],
+"eut_capex_total_amount": [
+5,
+"39e8cd13d282aa2a"
+],
+"eut_capex_transitional_pct": [
+3,
+"39a9e9c88dfd8ae9"
+],
+"eut_nuclear_gas_reported": [
+3,
+"1f86e059a927db4b"
+],
+"eut_opex_aligned_bio_pct": [
+3,
+"88709d9f90bba680"
+],
+"eut_opex_aligned_cca_pct": [
+3,
+"7dd285d4dbf8ae69"
+],
+"eut_opex_aligned_ccm_pct": [
+3,
+"7be38623b3589ce4"
+],
+"eut_opex_aligned_ce_pct": [
+3,
+"cf34f331d951ab05"
+],
+"eut_opex_aligned_pct": [
+4,
+"1f85ae1bf2dbe100"
+],
+"eut_opex_aligned_ppc_pct": [
+3,
+"7c1885259c49e180"
+],
+"eut_opex_aligned_wtr_pct": [
+3,
+"dca2de42755a75b1"
+],
+"eut_opex_eligible_not_aligned_pct": [
+3,
+"54d8f85d1f21b5d0"
+],
+"eut_opex_enabling_pct": [
+4,
+"e00a27bf8b34a504"
+],
+"eut_opex_not_eligible_pct": [
+3,
+"9916e584349f2d45"
+],
+"eut_opex_total_amount": [
+5,
+"8a3a9c0c1ac83798"
+],
+"eut_opex_transitional_pct": [
+3,
+"4fdb59fe7754d5f7"
+],
+"eut_reporting_year": [
+3,
+"9ac3af40245bb300"
+],
+"eut_turnover_aligned_bio_pct": [
+3,
+"87f561e362a5748b"
+],
+"eut_turnover_aligned_cca_pct": [
+3,
+"2cd070d4856adad4"
+],
+"eut_turnover_aligned_ccm_pct": [
+3,
+"fbe08afd5f20ee90"
+],
+"eut_turnover_aligned_ce_pct": [
+3,
+"0c8777a3d2e2fc78"
+],
+"eut_turnover_aligned_pct": [
+4,
+"9d19e1fef5e11c46"
+],
+"eut_turnover_aligned_ppc_pct": [
+3,
+"c836d78e8b31c537"
+],
+"eut_turnover_aligned_wtr_pct": [
+3,
+"33cf6e4a95d3504d"
+],
+"eut_turnover_eligible_not_aligned_pct": [
+3,
+"7340e3a398eee17d"
+],
+"eut_turnover_enabling_pct": [
+4,
+"f159c7c100a5c24a"
+],
+"eut_turnover_not_eligible_pct": [
+3,
+"dcd5af3bd74e8cc3"
+],
+"eut_turnover_total_amount": [
+5,
+"1e62851b226a4e61"
+],
+"eut_turnover_transitional_pct": [
+3,
+"656cd8ccab0224ea"
+],
+"fb_certified_pct": [
+2,
+"8a91c4d4b31abc3d"
+],
+"fb_recovered_pct": [
+2,
+"db6e8df88d01a065"
+],
+"fb_total": [
+2,
+"cdd3df86c40394c9"
+],
+"fc_alt_fuel_pct": [
+2,
+"60233e6a356440ea"
+],
+"fc_amount": [
+4,
+"9f51a4617a8d02a9"
+],
+"fc_asset": [
+2,
+"dd2704bb2ece3edc"
+],
+"fc_cementitious_t": [
+3,
+"6a29e98b797bfac7"
+],
+"fc_clinker_factor_pct": [
+2,
+"2d022cb13e1d900e"
+],
+"fc_clinker_t": [
+3,
+"5c8d6dee02d84ecf"
+],
+"fc_expansion": [
+2,
+"cbc2e871b0b2f36c"
+],
+"fc_fuel": [
+2,
+"4ada4f054c55c17f"
+],
+"fc_project_abatement_t": [
+4,
+"82b1fd93430eb419"
+],
+"fc_project_capex": [
+4,
+"7d8d1c0f0caad232"
+],
+"fc_project_start_year": [
+3,
+"c063edeb4a6f7fbd"
+],
+"fc_project_status": [
+2,
+"da594a41092d2847"
+],
+"fc_project_technology": [
+2,
+"0dd7e45e1c9d3abc"
+],
+"fc_scope1_intensity": [
+4,
+"8bd1685f344dee04"
+],
+"fc_scope1_t": [
+4,
+"6817fca518471cb5"
+],
+"fc_scope2_t": [
+4,
+"ef0ecfeb649f4e93"
+],
+"fc_scope3_t": [
+4,
+"dfa89256c0e2800d"
+],
+"fc_share_pct": [
+2,
+"810277898be6fc68"
+],
+"fc_target_base_year": [
+3,
+"2dc34d60b3d5f0ff"
+],
+"fc_target_kind": [
+2,
+"7ace06c598b4bcde"
+],
+"fc_target_reduction_pct": [
+2,
+"f6623d1c5403c188"
+],
+"fc_target_sbti_validated": [
+2,
+"b1b924ee1f9c8968"
+],
+"fc_target_scopes": [
+2,
+"7bf1fb104a3eb353"
+],
+"fc_target_year": [
+2,
+"ed16a0713947adf2"
+],
+"fc_thermal_energy_intensity": [
+2,
+"076d035bb2664552"
+],
+"fe_fuel": [
+2,
+"84f1f31a09c6fbd3"
+],
+"fe_how": [
+2,
+"fd0ce9a9ef13f76d"
+],
+"fe_share_pct": [
+3,
+"3f9e4521029f7264"
+],
+"fe_year": [
+2,
+"fa14d43b17c22827"
+],
+"fees_fiscal_period": [
+2,
+"cf1d0bf8062457a0"
+],
+"fi_amount_t": [
+3,
+"818ff3abaffe0756"
+],
+"fi_certificate": [
+2,
+"7d9770cce0337913"
+],
+"fi_species": [
+2,
+"2b28252fdcbca5f6"
+],
+"fi_stock": [
+2,
+"c3a321533b40ec93"
+],
+"fixed_pay_share_pct": [
+2,
+"2e4503a962ce63b6"
+],
+"fl_design_index": [
+2,
+"ae3c1e422a070f19"
+],
+"fl_low_pct": [
+2,
+"f56f25e23e5d8ef1"
+],
+"fl_low_units": [
+2,
+"8f4c76bfe595908e"
+],
+"fl_units": [
+2,
+"17e3526e736f7415"
+],
+"fo_growth": [
+3,
+"8c9744509703e74e"
+],
+"fo_harvest": [
+2,
+"d760975e84aaefb3"
+],
+"fo_inventory": [
+2,
+"d262bea2bc0a782b"
+],
+"fp_area": [
+3,
+"65e3d09507326b40"
+],
+"fp_component_cap_pct_of_target": [
+3,
+"3299a484ad1a9864"
+],
+"fp_component_deferred_pct": [
+3,
+"9fc75a498a159155"
+],
+"fp_component_esg_weight_pct": [
+2,
+"346811361e3a2737"
+],
+"fp_component_holding_years": [
+2,
+"0d59d762b9a552f8"
+],
+"fp_component_instrument": [
+2,
+"9f6a5d15d05a945f"
+],
+"fp_component_kind": [
+2,
+"965ea74b52cb54af"
+],
+"fp_component_max_pct_of_base": [
+3,
+"847460f6d708e767"
+],
+"fp_component_payout_pct_of_target": [
+3,
+"9c0ab4b4e08bff7c"
+],
+"fp_component_performance_years": [
+3,
+"82098837fb456039"
+],
+"fp_component_recipients": [
+3,
+"eca4fc2933919186"
+],
+"fp_component_state": [
+2,
+"d9e623082fd0fb19"
+],
+"fp_component_target_pct_of_base": [
+4,
+"a818b4f1ec1c0ab0"
+],
+"fp_component_terms_year": [
+2,
+"8e0b4e598af3cc8e"
+],
+"fp_component_vesting_years": [
+3,
+"0e57562a4b4f36ba"
+],
+"fp_exec_actually_paid": [
+3,
+"fe72e44e813b9fa2"
+],
+"fp_exec_base_salary": [
+5,
+"5aa12f5828d0cc93"
+],
+"fp_exec_benefits": [
+3,
+"c86e3a7538977c47"
+],
+"fp_exec_climate_share_total_pct": [
+2,
+"00ab5f34c0a7a619"
+],
+"fp_exec_climate_share_variable_pct": [
+2,
+"996fd812531a7a61"
+],
+"fp_exec_esg_share_variable_pct": [
+2,
+"06accd02a3a66a45"
+],
+"fp_exec_fixed_total": [
+3,
+"7f177d2a8d4c7bd0"
+],
+"fp_exec_long_term": [
+3,
+"d0be745fe49391eb"
+],
+"fp_exec_long_term_granted": [
+5,
+"f72a6202befa8d18"
+],
+"fp_exec_long_term_realised": [
+4,
+"2de9dbba57f03bdc"
+],
+"fp_exec_maximum_total": [
+3,
+"9590d2a2c56d5e4d"
+],
+"fp_exec_one_off": [
+3,
+"5482e6cb35f0d2b5"
+],
+"fp_exec_option_awards": [
+3,
+"1c3630ba12660a7b"
+],
+"fp_exec_ownership_multiple": [
+3,
+"95e188cc19611b2e"
+],
+"fp_exec_ownership_required": [
+2,
+"f3a9886f910a6d9a"
+],
+"fp_exec_pay_basis": [
+2,
+"0c0839cb3b762047"
+],
+"fp_exec_pension": [
+3,
+"f3c882f401589920"
+],
+"fp_exec_planned_base_salary": [
+3,
+"ba51051106d884fa"
+],
+"fp_exec_planned_long_term": [
+3,
+"889b763b2f45cd71"
+],
+"fp_exec_planned_short_term": [
+3,
+"930e1c3d0d8a577d"
+],
+"fp_exec_planned_target_total": [
+3,
+"c5b926ef476dfe82"
+],
+"fp_exec_role": [
+4,
+"f5dd50e6abafc88b"
+],
+"fp_exec_severance": [
+3,
+"e2e596c500fa494d"
+],
+"fp_exec_share_awards": [
+3,
+"ba52f3f00d1e81b1"
+],
+"fp_exec_short_term": [
+3,
+"ecbdc60aae503ed5"
+],
+"fp_exec_target_long_term": [
+4,
+"11706a7a2bb9b3a4"
+],
+"fp_exec_target_long_term_share_pct": [
+2,
+"e912cc8b42190e4a"
+],
+"fp_exec_target_short_term": [
+3,
+"cdd0278aff65867f"
+],
+"fp_exec_target_short_term_share_pct": [
+2,
+"6e8787a278124e42"
+],
+"fp_exec_target_total": [
+3,
+"effa15c7b996dc86"
+],
+"fp_exec_total_pay": [
+6,
+"aef51f4752f2cf31"
+],
+"fp_exec_variable_total": [
+3,
+"1bfb1720e219d5f0"
+],
+"fp_gov_changes_after_vote": [
+2,
+"f71d113dfc95e687"
+],
+"fp_gov_climate_in_pay": [
+2,
+"b667ff24c9fe0b1a"
+],
+"fp_gov_discretion_reason": [
+2,
+"aec50b2a1e334e9f"
+],
+"fp_gov_discretion_used": [
+2,
+"55cbac2070edadf7"
+],
+"fp_gov_esg_in_pay": [
+2,
+"aab894ec6d51308e"
+],
+"fp_gov_median_pay": [
+3,
+"b8bf8c8e0ea74363"
+],
+"fp_gov_pay_ratio": [
+2,
+"44bda18fb5063987"
+],
+"fp_gov_peers_named": [
+2,
+"bdcdd94fa42a9a58"
+],
+"fp_gov_planned_changes": [
+2,
+"3326a35dc785b918"
+],
+"fp_gov_policy_deviation": [
+2,
+"6bf545a1fea62388"
+],
+"fp_gov_vote_support_pct": [
+2,
+"9d97d56b789aa8e1"
+],
+"fp_gov_vote_year": [
+2,
+"5b7f90a79e6320a9"
+],
+"fp_horizon": [
+2,
+"5bf354e4df63415a"
+],
+"fp_metric_achievement_pct": [
+3,
+"f084b9f035b066e4"
+],
+"fp_metric_adjusted": [
+2,
+"faa531d1fb54197f"
+],
+"fp_metric_class": [
+2,
+"c058dd95ac0cb4ac"
+],
+"fp_metric_esg_topic": [
+2,
+"88c22a82bc706d4f"
+],
+"fp_metric_goal_text": [
+2,
+"56ddfb74b2667fb1"
+],
+"fp_metric_goal_year": [
+2,
+"05a60bd9379c3bc8"
+],
+"fp_metric_group_measures": [
+2,
+"dd70d4c8b5baea07"
+],
+"fp_metric_group_weight_pct": [
+2,
+"24a64dc0fa14b506"
+],
+"fp_metric_integration": [
+4,
+"19aaf8f37fda5779"
+],
+"fp_metric_maximum_value": [
+3,
+"b46dccf3a101c4e5"
+],
+"fp_metric_method_published": [
+2,
+"40962670209c07c5"
+],
+"fp_metric_multiplier_applied": [
+2,
+"a572d11e385fb8e3"
+],
+"fp_metric_multiplier_max": [
+3,
+"85692e746d7dd4d9"
+],
+"fp_metric_multiplier_min": [
+3,
+"eb57d6eecc68e0d4"
+],
+"fp_metric_outside_check": [
+2,
+"b0e7a041ccf4ea32"
+],
+"fp_metric_quantified": [
+3,
+"167f506007ef8331"
+],
+"fp_metric_result_before_adjustment": [
+3,
+"c1f22f456d3d86d9"
+],
+"fp_metric_result_value": [
+3,
+"81102b9668e1a440"
+],
+"fp_metric_scopes": [
+2,
+"a55e78025b3c7105"
+],
+"fp_metric_state": [
+2,
+"0f5ebc642d45123b"
+],
+"fp_metric_target_level": [
+2,
+"d4e5ddbd052e1287"
+],
+"fp_metric_target_value": [
+3,
+"7b22a79f9f3cd09b"
+],
+"fp_metric_term": [
+2,
+"56c35976bd621bf5"
+],
+"fp_metric_threshold_value": [
+3,
+"b0f5e33171a8826d"
+],
+"fp_metric_weight_in_group_pct": [
+2,
+"e458ecdeff344e34"
+],
+"fp_metric_weight_pct": [
+6,
+"7034cd66f8851101"
+],
+"fp_safeguard_applies": [
+2,
+"35bd549a15665c8d"
+],
+"fp_safeguard_kind": [
+5,
+"65ae0536ce42083e"
+],
+"fp_safeguard_limit_base": [
+2,
+"e9437f3e7a2a6f9f"
+],
+"fp_safeguard_limit_multiple": [
+2,
+"5448730694709e39"
+],
+"fp_safeguard_limit_years": [
+4,
+"ad7fa98f90f9121a"
+],
+"fp_safeguard_trigger": [
+2,
+"c0f16e8aa93ad071"
+],
+"fp_safeguard_used": [
+2,
+"3df5958123f4e6d4"
+],
+"fp_share_pct": [
+2,
+"5c595b5727a978f8"
+],
+"fp_value": [
+4,
+"c6523fee9fe7d487"
+],
+"fr_amount": [
+4,
+"c6f759d9e7386c7f"
+],
+"fr_framework": [
+2,
+"75f2babd1805ec82"
+],
+"fr_fuel": [
+2,
+"03c53ee8bd0761a5"
+],
+"fr_share_pct": [
+2,
+"7aa065e1b1982891"
+],
+"fr_stage": [
+2,
+"698663f82a4a2964"
+],
+"fr_use": [
+2,
+"cba51d18d4ce4375"
+],
+"gb_ai_discussed": [
+2,
+"53258acb11c536bd"
+],
+"gb_ai_responsible": [
+2,
+"3615c9c1116edd9b"
+],
+"gb_ai_topic": [
+2,
+"59843b462bf719b7"
+],
+"gb_allocated_amount": [
+4,
+"5dcfde65b57da1e5"
+],
+"gb_approves_plan": [
+2,
+"cbcb6254f1af0e4b"
+],
+"gb_avoided_co2": [
+3,
+"094e45a74ccff064"
+],
+"gb_climate": [
+2,
+"1beaf512647627d7"
+],
+"gb_climate_updates": [
+3,
+"aeda95bee19060a5"
+],
+"gb_impact_method": [
+3,
+"9a671b629331195b"
+],
+"gb_installed_capacity": [
+3,
+"08c5b9d93d2f3867"
+],
+"gb_issue_size": [
+4,
+"647cdbb41adacb89"
+],
+"gb_level": [
+2,
+"31046bd273b13b79"
+],
+"gb_nature": [
+2,
+"6dd7ce2d7ad84119"
+],
+"gb_nature_targets": [
+2,
+"5b2ac959d1869dda"
+],
+"gb_nature_topic": [
+2,
+"8c0de11ac30f13ab"
+],
+"gb_nature_updates": [
+3,
+"f59d9b0bf45bd169"
+],
+"gb_refinancing_share": [
+3,
+"169c875dc420e0e6"
+],
+"gb_reviews_plan": [
+2,
+"db260e3b2d248594"
+],
+"gb_reviews_targets": [
+2,
+"7cfc69afb0a63d92"
+],
+"gb_senior": [
+2,
+"1261e3aa172976eb"
+],
+"gb_unallocated_amount": [
+4,
+"3da2df43f634ff4a"
+],
+"gb_use_clean_transport": [
+4,
+"588008266f8e4a7a"
+],
+"gb_use_green_buildings": [
+4,
+"cfce8fea48391828"
+],
+"gb_use_other": [
+4,
+"e4a5ca25d5b19d07"
+],
+"gb_use_power_grids": [
+4,
+"8add85f7f41aed2d"
+],
+"gb_use_renewable_energy": [
+4,
+"f189e6352da8b56d"
+],
+"gbf_allocated": [
+4,
+"bd7ae2bbc4cdac91"
+],
+"gbf_avoided_co2": [
+5,
+"089d65aa5f1c8153"
+],
+"gbf_capacity": [
+3,
+"431632aac39ffc09"
+],
+"gbf_data_coverage": [
+3,
+"d2c9e0504fee73ec"
+],
+"gbf_eligible_assets": [
+4,
+"fb51f1d43009c612"
+],
+"gbf_energy_savings": [
+4,
+"e6caba1b8f1512ab"
+],
+"gbf_external_review": [
+2,
+"dc6971367ce94b73"
+],
+"gbf_framework_date": [
+2,
+"5f64a279d4e2657f"
+],
+"gbf_generation": [
+4,
+"5f9b427216ed750f"
+],
+"gbf_impact_method": [
+2,
+"802f7e6ce3315fe0"
+],
+"gbf_isin": [
+2,
+"ffb400d84aee11f1"
+],
+"gbf_net_proceeds": [
+5,
+"0d0a635b22395b2b"
+],
+"gbf_opinion_date": [
+2,
+"ff1c746e43678c6c"
+],
+"gbf_opinion_provider": [
+2,
+"6bfdb90b0853b56f"
+],
+"gbf_pillar_management": [
+3,
+"77c8bf39dcef2855"
+],
+"gbf_pillar_reporting": [
+2,
+"f0e314f03211ba18"
+],
+"gbf_pillar_selection": [
+3,
+"bbf1fdb44069588e"
+],
+"gbf_pillar_use": [
+3,
+"79ad80dd171eec74"
+],
+"gbf_reference_amount": [
+4,
+"aafb68017707b5e1"
+],
+"gbf_refinancing_share": [
+2,
+"b79514760f13bcf4"
+],
+"gbf_region_amount": [
+5,
+"cf6877df549d15f9"
+],
+"gbf_region_share": [
+4,
+"8d6d2cb93b6181b1"
+],
+"gbf_reporting_date": [
+2,
+"6961e14044bd5714"
+],
+"gbf_restated": [
+2,
+"1e09e2676cd05621"
+],
+"gbf_sdg": [
+2,
+"3f8fdc8e41ba44a7"
+],
+"gbf_taxonomy_aligned_share": [
+3,
+"a8700ea081985901"
+],
+"gbf_unallocated": [
+4,
+"320161ba80e2d80c"
+],
+"gbf_use_amount": [
+5,
+"a5bb608d3090bd99"
+],
+"gbf_use_category": [
+2,
+"1d58e015e038f26b"
+],
+"gbf_use_share": [
+3,
+"0a2f2ee0ad3c3cdd"
+],
+"gn_delivered": [
+2,
+"c01c8ea3741d6b20"
+],
+"gn_low_carbon": [
+2,
+"3a7c7fe869244ba6"
+],
+"green_capex_ccus": [
+5,
+"42af898dd9116c06"
+],
+"green_capex_circular_economy": [
+5,
+"e4f1c2005debfd9f"
+],
+"green_capex_clean_transport": [
+5,
+"98ff84ab97a8dde0"
+],
+"green_capex_definition": [
+3,
+"88eed6baf509417f"
+],
+"green_capex_energy_efficiency": [
+5,
+"8e0380e7c585c8e4"
+],
+"green_capex_eu_aligned": [
+5,
+"491dd801a5f8d2fd"
+],
+"green_capex_eu_eligible_not_aligned": [
+5,
+"9ff92d056d029a75"
+],
+"green_capex_eu_not_covered": [
+5,
+"e3996ee9616629f8"
+],
+"green_capex_framework": [
+4,
+"bf9fe39fd296b841"
+],
+"green_capex_green_buildings": [
+5,
+"f1cbbec3619667e8"
+],
+"green_capex_grids_storage": [
+5,
+"2b15e0047199239c"
+],
+"green_capex_hydrogen": [
+5,
+"ca6dc88f1cca98d7"
+],
+"green_capex_low_carbon_materials": [
+5,
+"082ab207f3447625"
+],
+"green_capex_renewable_energy": [
+5,
+"8be5d3e54b97991e"
+],
+"green_capex_share_pct": [
+5,
+"f2bd24b73b9ebe3a"
+],
+"green_capex_total": [
+5,
+"e01ac52b2f367a4a"
+],
+"green_capex_water_pollution": [
+5,
+"93375d299101247e"
+],
+"green_opex_ccus": [
+5,
+"b1c8b8207c28e419"
+],
+"green_opex_circular_economy": [
+5,
+"8840757dbb9ca675"
+],
+"green_opex_clean_transport": [
+5,
+"fde336f5ba9caa59"
+],
+"green_opex_definition": [
+3,
+"56f494e13c141280"
+],
+"green_opex_energy_efficiency": [
+5,
+"183ec6d7c501c548"
+],
+"green_opex_eu_aligned": [
+5,
+"4eff31d5d29388aa"
+],
+"green_opex_eu_eligible_not_aligned": [
+5,
+"acd9f1b56979f12d"
+],
+"green_opex_eu_not_covered": [
+5,
+"a96ab7bfd189c0e6"
+],
+"green_opex_framework": [
+4,
+"5f85dbb2a61da078"
+],
+"green_opex_green_buildings": [
+5,
+"7ab89b253978cd3d"
+],
+"green_opex_grids_storage": [
+5,
+"7d984f0ca1905f0a"
+],
+"green_opex_hydrogen": [
+5,
+"03ff5d0d1f30a94f"
+],
+"green_opex_low_carbon_materials": [
+5,
+"5037088b466a773a"
+],
+"green_opex_renewable_energy": [
+5,
+"05d8176ec6be828f"
+],
+"green_opex_share_pct": [
+5,
+"d7df4ee5282f2f94"
+],
+"green_opex_total": [
+5,
+"9fee1d36eec9980e"
+],
+"green_opex_water_pollution": [
+5,
+"2ff0f06caa5a5a06"
+],
+"green_revenue_ccus": [
+5,
+"15ab3760db7cf0a9"
+],
+"green_revenue_circular_economy": [
+5,
+"6142c7cf93780239"
+],
+"green_revenue_clean_transport": [
+5,
+"b24a76acbcbe633f"
+],
+"green_revenue_definition": [
+3,
+"5dfe2df6e713354b"
+],
+"green_revenue_energy_efficiency": [
+5,
+"08b68eaa33895614"
+],
+"green_revenue_eu_aligned": [
+5,
+"cda488506ff18831"
+],
+"green_revenue_eu_eligible_not_aligned": [
+5,
+"6d327b68a83d67de"
+],
+"green_revenue_eu_not_covered": [
+5,
+"4f46adcfd22126ee"
+],
+"green_revenue_framework": [
+4,
+"43a81489fcff414f"
+],
+"green_revenue_green_buildings": [
+5,
+"85d80b63deda73a4"
+],
+"green_revenue_grids_storage": [
+5,
+"881714523c335496"
+],
+"green_revenue_hydrogen": [
+5,
+"cbdefc6733b26277"
+],
+"green_revenue_low_carbon_materials": [
+5,
+"1383535c5ef61a20"
+],
+"green_revenue_renewable_energy": [
+5,
+"3ef8e09f1ce55fc3"
+],
+"green_revenue_share_pct": [
+5,
+"567a0694e97f1e95"
+],
+"green_revenue_total": [
+5,
+"d5e62fa214c2cbc3"
+],
+"green_revenue_water_pollution": [
+5,
+"b471f523bf5bc8dd"
+],
+"hc_guidance": [
+3,
+"763e417141f3f0e3"
+],
+"hc_guidance_change_pct": [
+2,
+"975a7a5e8b9a78e3"
+],
+"hc_guidance_year": [
+2,
+"35dfbd02404f7abd"
+],
+"hc_product": [
+2,
+"bef2aba3aab91e5b"
+],
+"hc_reserves": [
+2,
+"14dcedadb132270a"
+],
+"hc_sales": [
+2,
+"f44bf8b3aa8a57d0"
+],
+"hs_amount_t": [
+3,
+"5676c1fd9af2566a"
+],
+"hs_class": [
+2,
+"3df32da786d047b1"
+],
+"hs_phased_out": [
+2,
+"f9e588624ae30f0e"
+],
+"hs_revenue_pct": [
+2,
+"8e5395f4f855ac2d"
+],
+"hs_role": [
+2,
+"f66522846174189e"
+],
+"hs_substance": [
+2,
+"789b9fa10b4ee019"
+],
+"ic_count": [
+3,
+"02927492ff854cfc"
+],
+"ic_kind": [
+2,
+"075f309cad9b1c0b"
+],
+"ic_severity": [
+2,
+"a185592e79a97e14"
+],
+"ic_volume": [
+3,
+"20743d98cef8790b"
+],
+"incentive_caps_in_place": [
+2,
+"715e0996be203984"
+],
+"individual_pay_disclosed": [
+2,
+"b1eaa482d30d8629"
+],
+"ir_fpic": [
+2,
+"e2a2eb45b2f6b2ad"
+],
+"ir_instrument": [
+2,
+"81012f9ffc223855"
+],
+"ir_suppliers": [
+2,
+"02262e252415bac6"
+],
+"issuance_authority_years": [
+3,
+"5dd4358ad5bd28fe"
+],
+"issuance_with_preemption_pct": [
+2,
+"6759996b4cf795fc"
+],
+"issuance_without_preemption_pct": [
+2,
+"e9df07d0cbd49bd2"
+],
+"iv_all": [
+2,
+"f5333d306726b46e"
+],
+"iv_from": [
+3,
+"cc84acec17c1dee9"
+],
+"iv_kind": [
+2,
+"44c3d128c3771db1"
+],
+"key_committees_exist": [
+2,
+"c12c10bc1a400e41"
+],
+"kf_alternative_pct": [
+2,
+"272f896a505ee303"
+],
+"kf_biomass_pct": [
+2,
+"16689b2f7bad8b37"
+],
+"lc_area": [
+3,
+"fd020c5fb199d145"
+],
+"lc_from": [
+2,
+"738747ca91e5e2f0"
+],
+"lc_to": [
+2,
+"2ca1f795d8c3bba1"
+],
+"lead_independent_director": [
+2,
+"c9807d70adab68db"
+],
+"lead_partner_disclosed": [
+2,
+"8f078c3c7fc847b0"
+],
+"lead_partner_years": [
+3,
+"4662ea8ba08f402c"
+],
+"lo_associations": [
+2,
+"034d194fdd320e6a"
+],
+"lo_misaligned": [
+3,
+"4a4fbd6efc88c4e6"
+],
+"lo_paris": [
+2,
+"2cdf168ab197953a"
+],
+"lo_result": [
+2,
+"53e73027446c0103"
+],
+"lo_reviewed": [
+3,
+"5ee3d823b3a4ba49"
+],
+"long_term_share_pct": [
+2,
+"3a1babb934185836"
+],
+"long_term_share_price_only": [
+2,
+"5342e324aafaca8a"
+],
+"lp_class": [
+2,
+"978ccd73daa5ddb2"
+],
+"lp_market": [
+2,
+"a3f65304b5395437"
+],
+"lp_revenue_pct": [
+3,
+"7fc24cb79919a3e6"
+],
+"lu_area": [
+3,
+"767b3aec9757b0e0"
+],
+"lu_category": [
+2,
+"e3d53752047b643d"
+],
+"lu_share_pct": [
+2,
+"01b9b31bb040155c"
+],
+"lv_abatement_t": [
+4,
+"205db87c23e3a7d9"
+],
+"lv_activity": [
+2,
+"b531c3dbcfb4732d"
+],
+"lv_kind": [
+2,
+"66cc280cad72993c"
+],
+"lv_status": [
+2,
+"fa81507fd90f7586"
+],
+"lv_target": [
+2,
+"23ec7665708be2d6"
+],
+"lv_target_share_pct": [
+3,
+"edbb849401f9fd54"
+],
+"majority_proposal_ignored": [
+2,
+"e9926236840c09b3"
+],
+"majority_voting": [
+2,
+"7c0237c7bfdf3920"
+],
+"malus_in_place": [
+2,
+"e7c18ec8d97f9dfd"
+],
+"me_group": [
+2,
+"b5b9c3edbd7e6888"
+],
+"me_value": [
+2,
+"ea9e2e5c4d2e299a"
+],
+"min_vesting_years": [
+3,
+"624fb12700c55418"
+],
+"ml_area": [
+3,
+"74a889486a1698d9"
+],
+"ml_certificate": [
+2,
+"d2f4a87a4b3705fe"
+],
+"ml_owner": [
+2,
+"c9384ecc8b9561f3"
+],
+"ml_share_pct": [
+3,
+"6f27017354d21607"
+],
+"mn_name": [
+2,
+"834e6eca2d65e57b"
+],
+"mn_reserves": [
+2,
+"dd61dec938089e1c"
+],
+"mn_sales": [
+2,
+"bc0d86c175d45bf6"
+],
+"mn_share_of": [
+2,
+"626cae4f1514d07d"
+],
+"mn_transition": [
+2,
+"27ef7f7f2d8b4231"
+],
+"mn_transition_pct": [
+2,
+"7940172d097cb05b"
+],
+"mt_emissions_t": [
+3,
+"1ee7870d625686eb"
+],
+"mt_flared": [
+2,
+"02203961d1f62ece"
+],
+"mt_flaring_end_year": [
+3,
+"38b65881186874e9"
+],
+"mt_intensity": [
+2,
+"648faebf8f878c13"
+],
+"mt_level5_pct": [
+2,
+"5a475bbd12a35479"
+],
+"mt_ogmp_level": [
+2,
+"c3337305a20aea67"
+],
+"mt_ogmp_member": [
+2,
+"da636625c7612409"
+],
+"mt_site": [
+2,
+"bcf9853488a7a2f2"
+],
+"mt_technology": [
+2,
+"b0b804c3cfba61f8"
+],
+"mw_material": [
+2,
+"f86392223650852d"
+],
+"mw_value": [
+2,
+"34ece13debbf95fa"
+],
+"na_approach": [
+2,
+"0afeaff03ec14420"
+],
+"na_area_sensitive": [
+3,
+"b00ee790ab1b68da"
+],
+"na_area_total": [
+3,
+"2c94f2c8ee481228"
+],
+"na_beyond_tier1": [
+2,
+"9646bd6cee3de9a0"
+],
+"na_capex_nature": [
+4,
+"1eab87b942b0c925"
+],
+"na_coverage_pct": [
+3,
+"e76fca37cf45bae3"
+],
+"na_dcf_pct": [
+2,
+"43e17155d8efc271"
+],
+"na_fines": [
+4,
+"e6253abb80ed1349"
+],
+"na_land_converted": [
+3,
+"242d23ee07d395ca"
+],
+"na_land_restored": [
+3,
+"c1bd0135f20575ab"
+],
+"na_nitrogen_water_t": [
+3,
+"c8d882e3e91de1fb"
+],
+"na_nox_t": [
+3,
+"9fd75a697d3b8e22"
+],
+"na_performed": [
+2,
+"fbfd17822b195922"
+],
+"na_phosphorus_water_t": [
+3,
+"aeab1d8d7982d276"
+],
+"na_pm_t": [
+3,
+"674921f2f7c43f7d"
+],
+"na_result": [
+2,
+"77999daf4f4d58c1"
+],
+"na_revenue": [
+4,
+"207e4dacd378b3ad"
+],
+"na_revenue_at_risk": [
+4,
+"bf2132c34ea4fb07"
+],
+"na_sensitive_distance_km": [
+3,
+"25d6c0c0d6a15d52"
+],
+"na_sites_sensitive": [
+3,
+"57f6d119e0ee0da5"
+],
+"na_sites_total": [
+3,
+"2ce23e10a237e343"
+],
+"na_sox_t": [
+3,
+"6c4e58fa925da09f"
+],
+"na_stage": [
+2,
+"36d7f9b32df2eb5e"
+],
+"na_subject": [
+2,
+"0a417cf6af174707"
+],
+"na_target_base_year": [
+3,
+"8c6fe25bc59b7905"
+],
+"na_target_metric": [
+2,
+"ff622c9a8f224d58"
+],
+"na_target_year": [
+2,
+"564c8d37141bcde0"
+],
+"na_tnfd_aligned": [
+2,
+"40c821b918888467"
+],
+"na_tool": [
+2,
+"e61a93508a727e86"
+],
+"na_waste_disposed_t": [
+3,
+"5d6535db5761d5b0"
+],
+"na_waste_hazardous_t": [
+3,
+"4208f710cfde419c"
+],
+"na_waste_recovered_t": [
+3,
+"2657db073c0b3004"
+],
+"na_waste_total_t": [
+3,
+"92517bf80c9392fa"
+],
+"na_water_consumption": [
+3,
+"f310e6e0566c9487"
+],
+"na_water_discharge": [
+3,
+"ad7749b0ee0190c2"
+],
+"na_water_stress_share_pct": [
+2,
+"e1aa9c1f86655f08"
+],
+"na_water_withdrawal": [
+3,
+"73334df718dfbc27"
+],
+"na_water_withdrawal_stress": [
+3,
+"807793b68a1401b9"
+],
+"nc_applies": [
+2,
+"3de4971f53f012b8"
+],
+"nc_statement": [
+2,
+"902dd243aa0710ef"
+],
+"nc_strength": [
+2,
+"7dc3baac9c527923"
+],
+"nc_topic": [
+2,
+"8f834af0b1dad534"
+],
+"nn_status": [
+2,
+"32f20c6deb6707dc"
+],
+"nn_step": [
+2,
+"a64d06377c730edd"
+],
+"nomination_committee_independence_pct": [
+2,
+"28cb0ffcd75ca25e"
+],
+"non_audit_fees": [
+2,
+"dc0c7fcca0b0c463"
+],
+"non_audit_to_audit_fee_ratio": [
+2,
+"5721777b4d06dc65"
+],
+"nonexec_fee_change_pct": [
+2,
+"9712d92a80a43e5e"
+],
+"nonexec_performance_pay": [
+2,
+"d1e4016dfc3338c0"
+],
+"nonexec_supplement_share_pct": [
+2,
+"4e89176c8e6cba5c"
+],
+"nonfinancial_metric_in_pay": [
+2,
+"7f208f4206571d65"
+],
+"ns_amount": [
+5,
+"fc5e9e074b1e9457"
+],
+"ns_kind": [
+2,
+"f10ff1c4311e5a4e"
+],
+"ns_purpose": [
+2,
+"90f311d314dae9d3"
+],
+"ns_status": [
+2,
+"02fa58ba32eb857e"
+],
+"nt_amount": [
+4,
+"10d1c5ad6212474a"
+],
+"nt_category": [
+2,
+"9bd5e79ffc8728d7"
+],
+"nt_direction": [
+2,
+"e9402a0bf416587c"
+],
+"nt_driver": [
+2,
+"13f7b85d1766449c"
+],
+"nt_horizon": [
+2,
+"d1c1fdd078bd4ea0"
+],
+"nt_item": [
+2,
+"0ffefabf3c5573ac"
+],
+"nt_kind": [
+2,
+"323b38c6ca775879"
+],
+"nt_likelihood": [
+2,
+"8f06b705e66d99c5"
+],
+"nt_location": [
+2,
+"81a627481c18dd0e"
+],
+"nt_stage": [
+2,
+"4036c786dcbe7b54"
+],
+"nu_balance_t": [
+2,
+"66ffb7681da9fa41"
+],
+"nu_efficiency_pct": [
+2,
+"0d852c7cab08fb6a"
+],
+"nu_fertiliser_t": [
+3,
+"924ba5e86f0283fb"
+],
+"nu_nutrient": [
+2,
+"405f3a779308e89d"
+],
+"nx_base_value": [
+2,
+"ccac91ea6a275f23"
+],
+"nx_base_year": [
+3,
+"96b0823142495d33"
+],
+"nx_current_value": [
+2,
+"b85b03a0ee5b0c40"
+],
+"nx_current_year": [
+3,
+"94fce6fbea87a4e0"
+],
+"nx_metric": [
+2,
+"c8322b471ccbdda0"
+],
+"nx_status": [
+2,
+"248193bc2bce607c"
+],
+"nx_target_value": [
+2,
+"36e0aac11a94772e"
+],
+"nx_target_year": [
+2,
+"ac438bc99bb5e7e1"
+],
+"nx_theme": [
+2,
+"62290b49132e80d9"
+],
+"opex_total": [
+5,
+"e49d7ad1aaae4be6"
+],
+"ownership_guideline_in_place": [
+2,
+"239f0a67c8883894"
+],
+"pa_consequence": [
+2,
+"cd63f6c4584116b8"
+],
+"pa_statement": [
+2,
+"af21eb548bcd2807"
+],
+"pa_topic": [
+2,
+"e62f634138b39686"
+],
+"pay_fiscal_period": [
+2,
+"e7f0d8d2a9c8045b"
+],
+"pay_peer_group_disclosed": [
+2,
+"9dcedcd0908fa02f"
+],
+"pb_share_of": [
+2,
+"4aa813e5a6d91a57"
+],
+"pb_share_pct": [
+2,
+"44418a0f6b9abcbe"
+],
+"pd_boundary": [
+2,
+"2094f3e79210e206"
+],
+"pd_product": [
+2,
+"74efa83d2c086bf5"
+],
+"pd_volume": [
+2,
+"b5aa46be1671a3e1"
+],
+"performance_period_years": [
+3,
+"d60bb89a1c51be1d"
+],
+"pg_basis": [
+2,
+"f9e3b39daed6cbf0"
+],
+"pg_capacity": [
+3,
+"32b32fbd0876414e"
+],
+"pg_generation": [
+3,
+"a50a24eb99497eea"
+],
+"pg_intensity": [
+2,
+"ddc3a87116929d75"
+],
+"pg_share_pct": [
+2,
+"60d5e3eccd7296b3"
+],
+"pg_source": [
+2,
+"af9dc24db98faf7b"
+],
+"pk_amount_t": [
+3,
+"2ac7565418d17b15"
+],
+"pk_material": [
+2,
+"dc8979adc2d44def"
+],
+"pk_pcr_pct": [
+2,
+"8d5fa55b17b6854f"
+],
+"pl_amount_t": [
+3,
+"21fecb27f34dfe4c"
+],
+"pl_medium": [
+2,
+"9b4c872dcce11e6c"
+],
+"pl_substance": [
+2,
+"3027ce2e302117fd"
+],
+"plan_allows_repricing": [
+2,
+"665e11e11ccfb3fa"
+],
+"plan_available_shares": [
+2,
+"38514b1422f8a547"
+],
+"plan_new_shares": [
+2,
+"f212b3c037376075"
+],
+"prior_say_on_pay_support_pct": [
+2,
+"e0d6405a682c42bb"
+],
+"ps_amount_t": [
+3,
+"c2585eb99cdafa18"
+],
+"ps_class": [
+2,
+"a97a13766b68c4f2"
+],
+"ps_per_area": [
+2,
+"89befcd0ebf835f5"
+],
+"ps_substance": [
+2,
+"140cb352946d9744"
+],
+"pt_capacity": [
+3,
+"ac8d5f642e61d51e"
+],
+"pt_generation": [
+3,
+"4a847cbed995a471"
+],
+"pt_kind": [
+2,
+"5a244814cf08b621"
+],
+"pt_share_pct": [
+2,
+"764341d10bd02655"
+],
+"pt_source": [
+2,
+"f5262e6a056aebe7"
+],
+"pt_year": [
+2,
+"a848d3ab192ad5aa"
+],
+"related_party_reviewed": [
+2,
+"8b6ccf25bebfd096"
+],
+"revenue_total": [
+5,
+"5b34c0909b83d580"
+],
+"rm_amount_t": [
+3,
+"62d77bfeb48ea41f"
+],
+"rm_material": [
+2,
+"cd327af675608243"
+],
+"rm_recycled_pct": [
+3,
+"bad507b9b8a5819f"
+],
+"rm_recycled_t": [
+3,
+"9df29a4d34eacd68"
+],
+"rm_share_pct": [
+2,
+"b216f73b426fd6a2"
+],
+"rp_integrated": [
+2,
+"aa7ad54dc945ac69"
+],
+"rp_key_risk": [
+2,
+"e06e21b4ff104018"
+],
+"rv_amount": [
+4,
+"2f92668162f8e1a3"
+],
+"rv_basis": [
+2,
+"ff7503fb00fd1a7f"
+],
+"rv_kind": [
+2,
+"c90860a1916b27a1"
+],
+"sa_published": [
+2,
+"a63831d587a11ad5"
+],
+"sa_risk": [
+2,
+"5f9c8294af4f0fc4"
+],
+"sa_threshold": [
+2,
+"410a2261a812e14e"
+],
+"sc_effect": [
+2,
+"ef15f651d15b7908"
+],
+"sc_horizon": [
+3,
+"8b73f2b86ce9bd66"
+],
+"sc_purpose": [
+2,
+"9e5b4b3333d486c4"
+],
+"sc_sensitivity": [
+2,
+"7593ef3ad9e8d173"
+],
+"sc_temperature": [
+3,
+"6a09da022b0925df"
+],
+"seg_nace_share_pct": [
+3,
+"a4bc836c78d672a2"
+],
+"seg_revenue_external": [
+4,
+"d0d8bbb3efe049f3"
+],
+"seg_revenue_group": [
+4,
+"581e1a4d43d5ee7d"
+],
+"seg_revenue_internal": [
+4,
+"3539323431b732ca"
+],
+"seg_revenue_other": [
+4,
+"6f709110c05d2746"
+],
+"severance_multiple": [
+2,
+"99655d97f990c3eb"
+],
+"sf_kind": [
+2,
+"ca41cf47076fd9c5"
+],
+"sf_neat": [
+2,
+"56caf67e6af84514"
+],
+"sf_reduction_pct": [
+2,
+"ce1815819bb7400d"
+],
+"sf_share_pct": [
+2,
+"13f151350f0c3f62"
+],
+"sf_target_pct": [
+2,
+"bf6cdedddd4a9bdf"
+],
+"sf_target_year": [
+2,
+"c0558a8c98f299d2"
+],
+"shares_outstanding": [
+2,
+"cc961ff7067754c4"
+],
+"si_basin": [
+2,
+"66b0758955499e28"
+],
+"si_country": [
+2,
+"f5669cd8532f62c1"
+],
+"si_criterion": [
+2,
+"83fe071b69829614"
+],
+"si_priority": [
+2,
+"1795247cf7370b3d"
+],
+"si_sensitive": [
+2,
+"919efdb27ed342af"
+],
+"single_trigger": [
+2,
+"087eff9b543fa64a"
+],
+"sk_air_ask": [
+2,
+"78338a9d851f5c3d"
+],
+"sk_air_co2_per_fuel": [
+2,
+"55df3550984e0886"
+],
+"sk_air_fleet": [
+3,
+"7e1f19d289a410c5"
+],
+"sk_air_fleet_age": [
+2,
+"afb72ca15f871bda"
+],
+"sk_air_ftk": [
+2,
+"2fd032e2cf9e132c"
+],
+"sk_air_fuel_t": [
+3,
+"3280344fc5475aff"
+],
+"sk_air_load_factor_pct": [
+2,
+"d6d211959c3e6b99"
+],
+"sk_air_rpk": [
+2,
+"4da559f1960e4a61"
+],
+"sk_auto_battery_recycled_pct": [
+2,
+"24d09e64310b06c1"
+],
+"sk_auto_bev_share_pct": [
+2,
+"5343ee426284accc"
+],
+"sk_auto_capex_ev": [
+4,
+"7d9e13e410bca1eb"
+],
+"sk_auto_fleet_co2_eu": [
+3,
+"d0617c97958692b8"
+],
+"sk_auto_sales_bev": [
+3,
+"df7eba1cae24410a"
+],
+"sk_auto_sales_other": [
+3,
+"d1b6ce36e0c3c1cb"
+],
+"sk_auto_sales_phev": [
+3,
+"8d8dd4b9f201b44f"
+],
+"sk_auto_sales_total": [
+3,
+"3e284f584886588a"
+],
+"sk_cement_captured_t": [
+3,
+"9b43e4500493dc71"
+],
+"sk_cement_cementitious_t": [
+3,
+"2db3b1245f354cae"
+],
+"sk_cement_clinker_factor_pct": [
+2,
+"d8e5bd6e7a358fc2"
+],
+"sk_cement_clinker_t": [
+3,
+"5496bdeca2d8513b"
+],
+"sk_cement_gross_intensity": [
+2,
+"542501618be6faa7"
+],
+"sk_cement_net_intensity": [
+2,
+"8e244bcf1e7563ee"
+],
+"sk_chem_ammonia_t": [
+3,
+"76ba5fc24bd9b8bb"
+],
+"sk_chem_direct_sum": [
+2,
+"18ee7ed584a74a5b"
+],
+"sk_chem_energy_emissions": [
+3,
+"dd6dd5ffd638610c"
+],
+"sk_chem_energy_mwh": [
+3,
+"3685d4c115ad81ff"
+],
+"sk_chem_ethylene_t": [
+3,
+"15d527d88a925a8e"
+],
+"sk_chem_hazardous_revenue": [
+4,
+"b4ff406340b57de7"
+],
+"sk_chem_hydrogen_lc_pct": [
+2,
+"15055cb22d4d5e21"
+],
+"sk_chem_methanol_t": [
+3,
+"96f3a26be7b2b461"
+],
+"sk_chem_process_emissions": [
+3,
+"e850daa209a91dd2"
+],
+"sk_chem_revenue": [
+4,
+"5247ce71fe54d0d2"
+],
+"sk_consumer_audit_pct": [
+2,
+"33e3cc2a46af8fef"
+],
+"sk_consumer_food_waste_t": [
+3,
+"9c058305111372a6"
+],
+"sk_consumer_packaging_other_t": [
+3,
+"e64569677e614aa8"
+],
+"sk_consumer_packaging_paper_t": [
+3,
+"398ec27e54ca2064"
+],
+"sk_consumer_packaging_plastic_t": [
+3,
+"af30e5a5b129416e"
+],
+"sk_consumer_packaging_total_t": [
+3,
+"256284120350b15b"
+],
+"sk_consumer_plastic_recycled_pct": [
+2,
+"40de767a7010b499"
+],
+"sk_consumer_suppliers": [
+3,
+"881300a28da362d6"
+],
+"sk_consumer_suppliers_audited": [
+3,
+"6ebd0580648772cd"
+],
+"sk_fin_coal_exit_year": [
+2,
+"d83ad5f7a5286e08"
+],
+"sk_fin_coverage_pct": [
+3,
+"97a7d78cde8ad6a6"
+],
+"sk_fin_data_quality": [
+2,
+"0c9741a853752295"
+],
+"sk_fin_financed_equity_bonds": [
+3,
+"73ed131eb74408f2"
+],
+"sk_fin_financed_loans": [
+3,
+"5baaffecd99f366a"
+],
+"sk_fin_financed_mortgages": [
+3,
+"236dac5801421cb6"
+],
+"sk_fin_financed_other": [
+3,
+"1fa77d51313b4749"
+],
+"sk_fin_financed_total": [
+3,
+"1f1861f499b855b4"
+],
+"sk_fin_fossil_exposure": [
+4,
+"ffbd823138364dc5"
+],
+"sk_fin_sector_targets": [
+3,
+"4105204decdc036e"
+],
+"sk_food_cocoa_t": [
+3,
+"944857a6522a6893"
+],
+"sk_food_cocoa_traceable_pct": [
+2,
+"9b86b57ea475c814"
+],
+"sk_food_deforestation_cutoff_year": [
+3,
+"76f1a1e9ba33e61e"
+],
+"sk_food_flag_emissions": [
+3,
+"96b2f28a2cbc437d"
+],
+"sk_food_palm_certified_pct": [
+2,
+"541aca33dc922661"
+],
+"sk_food_palm_t": [
+3,
+"ff7c7861f25230b0"
+],
+"sk_food_regen_area": [
+3,
+"e4571dcb74c7efdb"
+],
+"sk_food_soy_dcf_pct": [
+2,
+"17adb14247f21fe9"
+],
+"sk_food_soy_t": [
+3,
+"ff1959b490f625b3"
+],
+"sk_health_access_people": [
+3,
+"84282d1c7aa435ec"
+],
+"sk_health_api_sites_ok_pct": [
+2,
+"6bd90cf87d5ed945"
+],
+"sk_health_recalls": [
+3,
+"9d9e374b6fd5dfd5"
+],
+"sk_health_solvent_recovered_t": [
+3,
+"f27d3f643982a031"
+],
+"sk_health_solvent_t": [
+3,
+"9376cbfc8b920d25"
+],
+"sk_health_trials": [
+3,
+"f8fdf2a5f95d72d4"
+],
+"sk_health_trials_reported_pct": [
+2,
+"f45a6288387bf265"
+],
+"sk_mining_aluminium_t": [
+3,
+"d0ee84fc3911b503"
+],
+"sk_mining_coal_met_t": [
+3,
+"54b49195a89308aa"
+],
+"sk_mining_coal_thermal_t": [
+3,
+"025336aa1e5d6bd5"
+],
+"sk_mining_copper_t": [
+3,
+"2c86d4f746aa661c"
+],
+"sk_mining_fatalities": [
+3,
+"e83652d5b34af9fb"
+],
+"sk_mining_iron_ore_t": [
+3,
+"9a8c80506dcf53fb"
+],
+"sk_mining_land_added": [
+3,
+"a7bc04b526ea0c2f"
+],
+"sk_mining_land_disturbed": [
+3,
+"8699612bff240662"
+],
+"sk_mining_land_rehabilitated": [
+3,
+"bb936dab9aeffd3c"
+],
+"sk_mining_tailings_high_risk": [
+3,
+"7a26936ef75a0911"
+],
+"sk_mining_tailings_sites": [
+3,
+"75199501ee2b5a51"
+],
+"sk_oilgas_capex_exploration": [
+4,
+"3f313a4c7362b8e7"
+],
+"sk_oilgas_capex_low_carbon": [
+4,
+"5d0a7e70ec805513"
+],
+"sk_oilgas_capex_total": [
+4,
+"3b5308a8faaf4e55"
+],
+"sk_oilgas_flaring_m3": [
+3,
+"8fd24ef2c091da3a"
+],
+"sk_oilgas_methane_intensity_pct": [
+2,
+"ce3368b12dae0397"
+],
+"sk_oilgas_methane_t": [
+3,
+"18804a9880bc2ab1"
+],
+"sk_oilgas_prod_gas": [
+3,
+"e2f2f981af5327b3"
+],
+"sk_oilgas_prod_oil": [
+3,
+"6b216591580cd119"
+],
+"sk_oilgas_prod_total": [
+3,
+"0071f08d55cc5319"
+],
+"sk_oilgas_reserve_life": [
+2,
+"59f99fc6f32895e0"
+],
+"sk_oilgas_reserves": [
+3,
+"aff03e93c0bc4b04"
+],
+"sk_power_cap_coal": [
+3,
+"db2e21b5e2b2ec3b"
+],
+"sk_power_cap_gas": [
+3,
+"3808d9f706257760"
+],
+"sk_power_cap_nuclear": [
+3,
+"7b42225595fa8f57"
+],
+"sk_power_cap_other": [
+3,
+"c6ca841274f41aef"
+],
+"sk_power_cap_renewable": [
+3,
+"25cd25855d1f1d0b"
+],
+"sk_power_cap_total": [
+3,
+"7ba0bc13a12445ab"
+],
+"sk_power_capex_grid": [
+4,
+"b0f1cbcf882bdc88"
+],
+"sk_power_co2_intensity": [
+3,
+"42061e093e0ba6f5"
+],
+"sk_power_coal_exit_year": [
+2,
+"7564813c4990c249"
+],
+"sk_power_coal_share_pct": [
+2,
+"280ecea6d77e2a39"
+],
+"sk_power_gen_coal": [
+3,
+"be40d7b402938939"
+],
+"sk_power_gen_gas": [
+3,
+"bbc59d140e29277d"
+],
+"sk_power_gen_nuclear": [
+3,
+"f5acc0d32bffd369"
+],
+"sk_power_gen_other": [
+3,
+"a080f7e3ecf79da0"
+],
+"sk_power_gen_renewable": [
+3,
+"dc46274f3b1ad2a7"
+],
+"sk_power_gen_total": [
+3,
+"d226daaa24559595"
+],
+"sk_power_scope1_per_mwh": [
+2,
+"d703f37ff0d8f5f6"
+],
+"sk_power_util_pct": [
+2,
+"41b4253305d17b98"
+],
+"sk_realestate_capex_retrofit": [
+4,
+"0fecfcc96c6cb5cd"
+],
+"sk_realestate_certified_pct": [
+2,
+"b0ea42c944ec34e7"
+],
+"sk_realestate_energy_intensity": [
+2,
+"a6ea02c2dc7e47b4"
+],
+"sk_realestate_energy_mwh": [
+3,
+"a9b1c366ee733559"
+],
+"sk_realestate_epc_ab_pct": [
+2,
+"b3d235f3bb6820e8"
+],
+"sk_realestate_floor_area": [
+3,
+"afde6c6011a4bea8"
+],
+"sk_realestate_tenant_data_pct": [
+2,
+"1c53f2c5927c910d"
+],
+"sk_road_co2_per_m3": [
+2,
+"2061806e1684ced7"
+],
+"sk_road_diesel_m3": [
+3,
+"583ba4b645241e3e"
+],
+"sk_road_distance_km": [
+2,
+"9a253b713ad1d371"
+],
+"sk_road_fleet_total": [
+3,
+"972099c14ed7a24d"
+],
+"sk_road_fleet_zero": [
+3,
+"7cd571c5556dc026"
+],
+"sk_road_transport_work": [
+2,
+"9d9526c7d812f26e"
+],
+"sk_ship_cii_de": [
+3,
+"667ed23e83e82bcc"
+],
+"sk_ship_co2_per_fuel": [
+2,
+"17a77f66eebde3cb"
+],
+"sk_ship_dual_fuel_orders": [
+3,
+"cb6dd2ce6da7ae49"
+],
+"sk_ship_fleet": [
+3,
+"a811e7172c8ab000"
+],
+"sk_ship_fuel_lng_t": [
+3,
+"1fe3de5d3d47589d"
+],
+"sk_ship_fuel_oil_t": [
+3,
+"cd7081726e376692"
+],
+"sk_ship_fuel_other_t": [
+3,
+"4afe79c011766c69"
+],
+"sk_ship_fuel_total_t": [
+3,
+"613409b0aef56631"
+],
+"sk_ship_transport_work": [
+2,
+"7cb7d202279a1b1c"
+],
+"sk_steel_co2_intensity": [
+2,
+"8eeb84f2745658bc"
+],
+"sk_steel_eaf_share_pct": [
+2,
+"d9222d2a311e8ad0"
+],
+"sk_steel_hydrogen_capacity_t": [
+3,
+"7e8c17810b7f7641"
+],
+"sk_steel_prod_bof": [
+3,
+"76827c82e43fb764"
+],
+"sk_steel_prod_dri": [
+3,
+"05ed4821ec035f2e"
+],
+"sk_steel_prod_eaf": [
+3,
+"6a28d7eb2e8d1bd2"
+],
+"sk_steel_prod_total": [
+3,
+"307b446a06870cb2"
+],
+"sk_steel_scope1_per_t": [
+2,
+"00902030119fa07b"
+],
+"sk_steel_scrap_share_pct": [
+2,
+"a1fa216db65ef1a4"
+],
+"sk_tech_dc_capacity_mw": [
+3,
+"44b351f1f08624b5"
+],
+"sk_tech_electricity_mwh": [
+3,
+"49449121c73aa750"
+],
+"sk_tech_ewaste_recycled_pct": [
+2,
+"db9a9ea6ed794264"
+],
+"sk_tech_ppa_mwh": [
+3,
+"b5a0fcb1101e3151"
+],
+"sk_tech_pue": [
+2,
+"26d900caaee9d453"
+],
+"sk_tech_renewable_mwh": [
+3,
+"a78162449b897f35"
+],
+"sk_tech_renewable_share_pct": [
+2,
+"39443e656261473c"
+],
+"sk_tech_water_m3": [
+3,
+"fdc7892519488f63"
+],
+"sm_boundary": [
+2,
+"3aa0dc9a13b707d6"
+],
+"sm_metric": [
+2,
+"1c84275e91ab0af0"
+],
+"sm_value": [
+2,
+"0ee94b3e2fcb3dbb"
+],
+"sn_count": [
+3,
+"5f4338e2fcee17f1"
+],
+"sn_list": [
+2,
+"349236b80062c2b3"
+],
+"sn_share_pct": [
+2,
+"6dc2e8dc23e08ab0"
+],
+"sn_total": [
+2,
+"4388d97dd39b823b"
+],
+"sr_strength": [
+2,
+"33316db3808dea63"
+],
+"sr_tier": [
+2,
+"f639303472662a9b"
+],
+"sr_topic": [
+2,
+"0ceb96da49f4c531"
+],
+"st_capacity_t": [
+3,
+"2cb4de10a54c51c9"
+],
+"st_intensity": [
+2,
+"9b720c848e8ca659"
+],
+"st_production_t": [
+3,
+"db3328c58ea61958"
+],
+"st_route": [
+2,
+"92863904a9192358"
+],
+"st_scrap_pct": [
+2,
+"961a5f28cbf2f361"
+],
+"st_scrap_t": [
+3,
+"0be3e48024d9b508"
+],
+"staggered_board": [
+2,
+"f5380c1c85734fd4"
+],
+"supermajority_required": [
+2,
+"45b30f3c965dd4f2"
+],
+"ta_action_capex_allocated": [
+4,
+"6ff6ba5d30048cb0"
+],
+"ta_action_capex_needed": [
+4,
+"37d11c46a8dda6f2"
+],
+"ta_action_ghg_saving": [
+3,
+"452e2a9391ea50ab"
+],
+"ta_action_id": [
+2,
+"f8bbd024505d3c63"
+],
+"ta_action_region": [
+2,
+"6ae5ad03aca0deb6"
+],
+"ta_action_status": [
+2,
+"7e198c5c65e99c50"
+],
+"ta_action_text": [
+2,
+"4e4ce6c4854eb7d2"
+],
+"ta_action_year": [
+3,
+"29aa35262ac414a6"
+],
+"ta_assumed_carbon_price": [
+3,
+"0d19e3a230aaf6c9"
+],
+"ta_assumed_h2_cost": [
+3,
+"ea00e68c58358eda"
+],
+"ta_metric": [
+2,
+"b7f073d2fe7225d3"
+],
+"ta_operates_cn": [
+3,
+"2bc447d8fe8e2801"
+],
+"ta_operates_eu": [
+3,
+"4f01b5ef0bc10b34"
+],
+"ta_operates_us": [
+3,
+"61481d1a67735988"
+],
+"ta_phaseout_activity": [
+2,
+"3c875b2f0114e926"
+],
+"ta_phaseout_method": [
+2,
+"fef352e5c40293bd"
+],
+"ta_phaseout_share_pct": [
+3,
+"4e97222cc84e9b89"
+],
+"ta_phaseout_year": [
+3,
+"18211c090c9b5562"
+],
+"ta_target_base_emissions": [
+3,
+"43777d4058d42736"
+],
+"ta_target_base_year": [
+3,
+"7b158b6868fdcc52"
+],
+"ta_target_pct": [
+3,
+"cfbc2640d1dce3ee"
+],
+"ta_target_scope": [
+3,
+"dc2d128d6d099759"
+],
+"ta_target_set_year": [
+3,
+"f76c22de53c5af66"
+],
+"ta_target_year": [
+3,
+"d158799df292e31b"
+],
+"ta_value": [
+2,
+"a17c16550d488b9f"
+],
+"targets_disclosed": [
+2,
+"8de34c2e378a5664"
+],
+"tb_collected_t": [
+3,
+"b035bf8feacdce3a"
+],
+"tb_covered_pct": [
+2,
+"4241e54a57ea0457"
+],
+"tb_product": [
+2,
+"19cd7a48ed11c54c"
+],
+"tb_units": [
+2,
+"6ce4742c49dc65e7"
+],
+"tc_alt_fuel_share_pct": [
+2,
+"5d7b0c3ee17a2bbf"
+],
+"tc_capex_denominator": [
+3,
+"3f569803fc3de9aa"
+],
+"tc_capex_total": [
+4,
+"1930e1a7b616de38"
+],
+"tc_capex_total_planned": [
+4,
+"4ad7825ad56bd069"
+],
+"tc_carbon_intensive_capex": [
+4,
+"3ea8fa19a0e166a4"
+],
+"tc_ccs_capex_share_pct": [
+2,
+"7ee2375915e90f11"
+],
+"tc_electrolysis_lc_power_pct": [
+2,
+"b017228bb5a32704"
+],
+"tc_fleet_lc_share_pct": [
+2,
+"b9ec3b3548480ae0"
+],
+"tc_lowcarbon_capex": [
+5,
+"20301569bbeb895e"
+],
+"tc_lowcarbon_capex_planned": [
+5,
+"d0b95f55a547742c"
+],
+"tc_lowcarbon_capex_share_pct": [
+3,
+"577524a1a6e2019a"
+],
+"tc_lowcarbon_capex_share_pct_planned": [
+3,
+"21cd5439bfb6acd7"
+],
+"tc_lowcarbon_rnd": [
+4,
+"bdeb3afd63f17834"
+],
+"tc_lowcarbon_rnd_early": [
+4,
+"a2f0adc442a0a7b1"
+],
+"tc_lowcarbon_rnd_share_pct": [
+3,
+"bcbdf35eb717116e"
+],
+"tc_meoh_electrolytic_pct": [
+2,
+"a797ab6970842138"
+],
+"tc_new_blast_furnace": [
+3,
+"75427abce6182f85"
+],
+"tc_new_oil_gas_project": [
+3,
+"9de1865814d5f1e9"
+],
+"tc_new_unabated_coal": [
+3,
+"14937f1011613a1a"
+],
+"tc_nh3_electrolytic_pct": [
+2,
+"92bf8913fcdcbcb1"
+],
+"tc_rnd_total": [
+5,
+"6833dd1254b3c981"
+],
+"tc_saf_share_pct": [
+2,
+"51d2826c4bd4433c"
+],
+"tc_ship_lc_fuel_share_pct": [
+2,
+"6d7e7e6d47271b0e"
+],
+"tc_zev_sales_share_pct": [
+2,
+"54ceca842dfb3022"
+],
+"tf_fuel": [
+2,
+"4f8c2b57397bf315"
+],
+"tf_share_pct": [
+2,
+"00be6551c97b061b"
+],
+"tf_volume": [
+2,
+"dbb1883ab6bf6a8b"
+],
+"tl_class": [
+2,
+"7b72692ed8ce4f0a"
+],
+"tl_conformance": [
+2,
+"ca3d824f10a506f8"
+],
+"tl_count": [
+3,
+"d63009348fab5283"
+],
+"tl_name": [
+2,
+"6abc4b3bf02c0586"
+],
+"tl_volume": [
+3,
+"d755d7fc824860fa"
+],
+"tn_assurance": [
+3,
+"8a6b926f529cb30a"
+],
+"tn_capex_share_pct": [
+2,
+"1616070251e977c9"
+],
+"tn_capex_total": [
+4,
+"839e14e1e57b03be"
+],
+"tn_capex_transition_invested": [
+4,
+"d419cb346d617fcb"
+],
+"tn_capex_transition_planned": [
+4,
+"6a7f23d7998044cd"
+],
+"tn_framework_aligned": [
+2,
+"49f5ecb6b0cd6d74"
+],
+"tn_interim_target": [
+2,
+"ae783d1d21b79cf6"
+],
+"tn_levers_reduction": [
+3,
+"65eef2c7a9e06ddb"
+],
+"tn_near_actual_rate_pct": [
+2,
+"a956d27e2baa98c3"
+],
+"tn_near_annual_rate_pct": [
+2,
+"f709cc8b764c65f1"
+],
+"tn_near_base_emissions": [
+3,
+"5514d542fc12b6ca"
+],
+"tn_near_base_year": [
+3,
+"c5da75eff19d9666"
+],
+"tn_near_coverage_pct": [
+3,
+"3af68f82afebde1d"
+],
+"tn_near_current_emissions": [
+3,
+"2aaf27676bddc8e4"
+],
+"tn_near_kind": [
+3,
+"77ff55047ed3badb"
+],
+"tn_near_path_gap_pct": [
+2,
+"d8bc486c3c10e3f3"
+],
+"tn_near_reduction_pct": [
+3,
+"f31148b81aaded2c"
+],
+"tn_near_scopes": [
+3,
+"cec5f40934199ab8"
+],
+"tn_near_target_year": [
+3,
+"b732ede4ffa75840"
+],
+"tn_netzero_target": [
+2,
+"1f8e1f5ea99bc865"
+],
+"tn_netzero_year": [
+2,
+"08c7c0398d7d4816"
+],
+"tn_offsets_used": [
+3,
+"7e788a8547adeb3a"
+],
+"tn_removals": [
+3,
+"08fd4181a74edced"
+],
+"tn_scope12_disclosed": [
+2,
+"d9b0be4b1b47403a"
+],
+"tn_scope3_disclosed": [
+2,
+"321d9915c539b603"
+],
+"tp_a_accountability_21": [
+3,
+"89edcefd09c214dd"
+],
+"tp_a_accountability_22": [
+3,
+"48009f15b6e8839d"
+],
+"tp_a_ambition_3": [
+4,
+"9c81ba2901c709a7"
+],
+"tp_a_ambition_4": [
+4,
+"b0eb01de2c0f19ce"
+],
+"tp_a_ambition_5": [
+5,
+"4e9cdabb9c4358ae"
+],
+"tp_a_biosphere_55": [
+3,
+"47bd403824029689"
+],
+"tp_a_biosphere_56": [
+3,
+"f4b7c21f5d87b394"
+],
+"tp_a_biosphere_57": [
+3,
+"c313aa7fb73d9360"
+],
+"tp_a_biosphere_58": [
+3,
+"f1261957588724fe"
+],
+"tp_a_capex_75": [
+3,
+"8b4697ab1f3817fc"
+],
+"tp_a_capex_77": [
+3,
+"4d5baafa7f5e4b33"
+],
+"tp_a_coverage_6": [
+6,
+"acbf5b12cf4097bf"
+],
+"tp_a_coverage_7": [
+5,
+"df368f445fac43a9"
+],
+"tp_a_coverage_8": [
+5,
+"6e7c2bb35899b1f0"
+],
+"tp_a_emissions_59": [
+3,
+"29539f1ae32978b1"
+],
+"tp_a_emissions_60": [
+3,
+"33cbeb238b385534"
+],
+"tp_a_emissions_61": [
+3,
+"96da367c105f2c7e"
+],
+"tp_a_emissions_62": [
+4,
+"33c47b4aecf204b0"
+],
+"tp_a_engagement_45": [
+3,
+"fe5c098e331a632a"
+],
+"tp_a_engagement_46": [
+3,
+"3c7a846519c6a657"
+],
+"tp_a_engagement_47": [
+4,
+"c00befcff2fe12a9"
+],
+"tp_a_engagement_48": [
+4,
+"278ab4e0e7eb8553"
+],
+"tp_a_engagement_49": [
+4,
+"a5f1a00a7d83cf50"
+],
+"tp_a_engagement_86": [
+3,
+"f3a3861afa11cc5d"
+],
+"tp_a_engagement_87": [
+3,
+"2da00a02b3426b2b"
+],
+"tp_a_fossil_fuels_50": [
+4,
+"b383b8754c5b683d"
+],
+"tp_a_fossil_fuels_51": [
+3,
+"62c32df1c787fab6"
+],
+"tp_a_fossil_fuels_52": [
+4,
+"b494257c67ea482e"
+],
+"tp_a_headline_1": [
+4,
+"33ff399998a48680"
+],
+"tp_a_headline_2": [
+4,
+"ae1505de41276565"
+],
+"tp_a_incentives_26": [
+3,
+"3e93d924fed92123"
+],
+"tp_a_just_transition_53": [
+4,
+"af0e7b721cece0dc"
+],
+"tp_a_just_transition_54": [
+4,
+"226f00925092338b"
+],
+"tp_a_management_32": [
+3,
+"0a7905c110ebaf8b"
+],
+"tp_a_management_33": [
+3,
+"45dbcaebe5747cb7"
+],
+"tp_a_management_34": [
+4,
+"7d5895334723c17d"
+],
+"tp_a_management_35": [
+4,
+"9bdbd6fbaae71bc5"
+],
+"tp_a_offsetting_13": [
+3,
+"d4080fe570aef308"
+],
+"tp_a_offsetting_14": [
+3,
+"706e517cafa5bcf3"
+],
+"tp_a_pathway_11": [
+4,
+"6fd660be10cfdb55"
+],
+"tp_a_pathway_12": [
+4,
+"26afdca4e2fd14bb"
+],
+"tp_a_planning_41": [
+3,
+"c379a64ddad4a77e"
+],
+"tp_a_planning_42": [
+3,
+"c2020def5cad9971"
+],
+"tp_a_planning_43": [
+3,
+"54dac8f7f47dff40"
+],
+"tp_a_planning_44": [
+3,
+"9b5e7a4c34cc0a65"
+],
+"tp_a_production_39": [
+4,
+"6acb67e38e2cefcd"
+],
+"tp_a_production_40": [
+4,
+"ad20c489e98a7805"
+],
+"tp_a_progress_66": [
+3,
+"8c305f6bdead378e"
+],
+"tp_a_progress_67": [
+5,
+"c42337dfb167230c"
+],
+"tp_a_progress_68": [
+5,
+"b8047ea3b05c6bc1"
+],
+"tp_a_progress_69": [
+5,
+"069d8a512ac99e44"
+],
+"tp_a_progress_70": [
+4,
+"7819d48456a1cfe1"
+],
+"tp_a_progress_71": [
+4,
+"c8cd3645fa2e55f2"
+],
+"tp_a_progress_72": [
+4,
+"f8ebf58c8fef1fa0"
+],
+"tp_a_progress_73": [
+3,
+"d2a0e4138182868e"
+],
+"tp_a_progress_74": [
+3,
+"ff0098aa43a187e8"
+],
+"tp_a_revenues_81": [
+3,
+"922ac702a864f501"
+],
+"tp_a_revenues_83": [
+3,
+"217ba4fe7a63ee02"
+],
+"tp_a_skills_17": [
+3,
+"7257126e6a67bb2a"
+],
+"tp_a_skills_18": [
+3,
+"d29974c648cf8796"
+],
+"tp_a_skills_19": [
+3,
+"b7fb2daa578297d7"
+],
+"tp_a_structure_15": [
+4,
+"de678abdb6f7057e"
+],
+"tp_a_transparency_29": [
+4,
+"6b3d9745474025b2"
+],
+"tp_a_transparency_30": [
+3,
+"c391498ba66e1b5e"
+],
+"tp_exists": [
+2,
+"40e35f426ece4591"
+],
+"tp_form": [
+2,
+"ae3680269a674104"
+],
+"tp_h_scope1_emissions": [
+3,
+"b61e339d70e1ecff"
+],
+"tp_h_scope1_intensity": [
+3,
+"bd1307a23b9c26b0"
+],
+"tp_h_scope2_emissions": [
+3,
+"71ec7fb39e457ef7"
+],
+"tp_h_scope2_intensity": [
+3,
+"b852990239601254"
+],
+"tp_h_scope3_emissions": [
+3,
+"380cc603ba100457"
+],
+"tp_h_scope3_intensity": [
+3,
+"d5316a45538fe953"
+],
+"tp_h_target_pct": [
+3,
+"f278bce3992b0ebf"
+],
+"tp_h_target_year": [
+3,
+"81d6e19990bbd36f"
+],
+"tp_year": [
+3,
+"87b6d12b5dfb875c"
+],
+"tr_audience": [
+2,
+"48e9aacfc64f00d2"
+],
+"tr_people": [
+2,
+"0c66c028f14d4f37"
+],
+"tr_topic": [
+2,
+"f93029e729f1510b"
+],
+"transition_capex_total": [
+5,
+"6ae829d865e2c925"
+],
+"transition_opex_total": [
+5,
+"1e32a8d89f11974a"
+],
+"transition_revenue_total": [
+5,
+"fc5559e8ae35f591"
+],
+"ts_amount": [
+5,
+"37d34da9a61648e1"
+],
+"ts_amount_high": [
+4,
+"28723ff231256267"
+],
+"ts_amount_low": [
+4,
+"af42c309662967e7"
+],
+"ts_end": [
+4,
+"63cc5b6a867e5044"
+],
+"ts_kind": [
+2,
+"5e00db4118f55a9c"
+],
+"ts_lever": [
+2,
+"8ef2bfa9f2de044f"
+],
+"ts_linked": [
+2,
+"9bf236e5ab5edbd2"
+],
+"ts_start": [
+3,
+"c5ac4d3fa2c9fd8e"
+],
+"ts_status": [
+2,
+"798cc271003c6ae1"
+],
+"tsr_company_value": [
+2,
+"10c52ea62b8356ec"
+],
+"tsr_peer_value": [
+2,
+"b634b46cf7a7150b"
+],
+"tx_aligned": [
+4,
+"d6c5bd49729796dc"
+],
+"tx_aligned_pct": [
+2,
+"c8a89a7ffcfbc1e0"
+],
+"tx_eligible_only_pct": [
+3,
+"90780cf8082ca4c3"
+],
+"tx_eligible_pct": [
+3,
+"bc9f34b4e5e7886c"
+],
+"tx_kpi": [
+2,
+"438a0c11c9ea5f98"
+],
+"tx_not_eligible_pct": [
+2,
+"f14e8f010ee901f7"
+],
+"tx_total": [
+4,
+"61730b2dc1d05428"
+],
+"unapproved_pill": [
+2,
+"259057051de24279"
+],
+"undisclosed_discretion": [
+2,
+"17b0fc06f635183f"
+],
+"virtual_only_meeting": [
+2,
+"739e177cc7260814"
+],
+"vs_combustion_end_year": [
+3,
+"6cc62bc0a726897e"
+],
+"vs_fleet_emission": [
+2,
+"3d0fd019f5e46a8d"
+],
+"vs_powertrain": [
+2,
+"7818b260438af4fb"
+],
+"vs_region": [
+2,
+"21935628791f8928"
+],
+"vs_share_pct": [
+2,
+"a3411b8652f0f514"
+],
+"vs_target_pct": [
+2,
+"f7db953b53a2a8f6"
+],
+"vs_target_year": [
+2,
+"39ef77b5bd3efb5a"
+],
+"vs_test_cycle": [
+2,
+"9c282280f2adb528"
+],
+"vs_units": [
+2,
+"87bf6ab398e0bd74"
+],
+"wa_consumption_m3": [
+3,
+"68523b5f9c55c762"
+],
+"wa_consumption_stress_m3": [
+3,
+"a21d680b10f23a6b"
+],
+"wa_discharge_m3": [
+3,
+"c96d9270e2e66cc8"
+],
+"wa_stress_share_pct": [
+2,
+"973745c850b0aee1"
+],
+"wa_withdrawal_m3": [
+3,
+"21d277e5277518ab"
+],
+"wa_withdrawal_stress_m3": [
+3,
+"710f6dfdd5377171"
+],
+"wh_cause": [
+2,
+"9de7113799cb945f"
+],
+"wh_count": [
+3,
+"946b1bcd7777e9af"
+],
+"wn_delivered": [
+2,
+"ea2eac9475d3288b"
+],
+"wn_loss_pct": [
+3,
+"4467b75aade510d1"
+],
+"wn_losses": [
+3,
+"a8260bfc761d4876"
+],
+"wn_overflow_count": [
+3,
+"1afd4184974eaccc"
+],
+"wn_overflow_volume": [
+2,
+"b44650d76eba8df0"
+],
+"wn_wastewater": [
+2,
+"a6bad1723619ac63"
+],
+"wo_collected_t": [
+3,
+"9b437d4e390d2feb"
+],
+"wo_managed_t": [
+3,
+"6dc3216b077d87a3"
+],
+"wo_recycled_pct": [
+2,
+"889ebab09c89f710"
+],
+"wo_recycled_t": [
+3,
+"55f96e108b18d917"
+],
+"women_on_board_pct": [
+2,
+"61a7026d5d3fe9f8"
+],
+"ws_diverted_share_pct": [
+2,
+"dc3203fbf29d51a8"
+],
+"ws_hazardous_t": [
+3,
+"47b864a0ce593885"
+],
+"ws_level": [
+2,
+"46dd6942efb1318c"
+],
+"ws_measure": [
+2,
+"001fb09ca2082f90"
+],
+"ws_nonhazardous_t": [
+3,
+"33a3ffef1b7e62b3"
+],
+"ws_place": [
+2,
+"0663bdf9f8283864"
+],
+"ws_total_t": [
+3,
+"2349c19644182c05"
+],
+"xs_from_year": [
+3,
+"a79a79a4204e853e"
+],
+"xs_status": [
+2,
+"d072fb414854fc42"
+],
+"xs_subject": [
+2,
+"eb49b5acd32bea4a"
+]
+}
