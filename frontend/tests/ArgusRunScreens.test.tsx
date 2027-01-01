@@ -261,6 +261,17 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(within(tab).getByText("Details for checking").closest("details")?.open).toBe(false);
   });
 
+  it("a stored empty text opens as not found; a text value is marked in the quote whatever its capitals", async () => {
+    const cited = (field_id: string, value: string, quote: string) => ({ ...field(field_id, null), value, raw_value_text: value, value_state: "found",
+      citations: [{ doc_id: "d", page: 7, quote, company_id: "c1", doc_type: "annual_report", source_filename: "ar.pdf" }] });
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": { total: 1, results: [{ ...record("c1", []), fields: [cited("f0", "", "No plan is given."), cited("f1", "hydrogen", "Hydrogen is our first choice.")] }] } });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.querySelector(".ev-value")?.textContent).toBe("Not found");
+    fireEvent.click(screen.getAllByRole("button", { name: "Company c1, Field f1" })[0]);
+    await waitFor(() => expect(document.querySelector(".ev-quote mark")?.textContent).toBe("Hydrogen"));
+  });
+
   it("the Value tab shows a broken rule that only leaves a note as a note, not as a failed check", async () => { // spec rule-formulas, AC-59c
     const check = (check_id: string, severity: string, detail: string) => ({ check_id, layer: 0, outcome: "fail", severity, detail });
     const noted = { ...field("f0", 5), checks: [check("rule.r1", "info", "A is not larger than B. Failed. Found A = 6."), check("rule.r2", "warn", "Too high.")] };

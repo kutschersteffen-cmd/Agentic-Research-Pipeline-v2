@@ -5,7 +5,6 @@
 import { api, API_BASE, fetchFile, saveBlob } from "../api/client";
 import type { AgentTurn, Exploration } from "../types";
 import { scanTurnDisclosure } from "./disclosureGuard";
-import { GAP } from "./gap.ts";
 
 type Row = Record<string, unknown>;
 /** `checked`: false where nobody checked the figures of the text against data, so that a file or a copy does not say so. */
@@ -178,7 +177,7 @@ export function buildTurnMarkdown(turn: AgentTurn): string {
   if (format) meta.push(`Format: ${format}`);
   if (turn.skill) meta.push(`Skill: ${turn.skill}`);
   if (turn.capability) meta.push(`Capability: ${turn.capability}`);
-  lines.push(`_${meta.join(GAP)}_`, "");
+  lines.push(`_${meta.join(" · ")}_`, "");
 
   const kpis = extractKpis(turn.result);
   if (kpis.length) {
@@ -247,7 +246,7 @@ export function buildTurnHtmlDocument(turn: TurnFile): string {
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(text)}</title>`
     + `<style>@page{margin:18mm;}body{font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#071426;margin:0;padding:24px;max-width:820px;}</style></head><body>`
-    + `<div style="font-size:11px;color:#455b6e;margin-bottom:4px;">ARP v2 Research &amp; Stewardship Brief${GAP}${today}${format ? `${GAP}${escHtml(format)}` : ""}</div>`
+    + `<div style="font-size:11px;color:#455b6e;margin-bottom:4px;">ARP v2 Research &amp; Stewardship Brief · ${today}${format ? ` · ${escHtml(format)}` : ""}</div>`
     + `<h1 style="margin:0 0 8px;font-size:20px;color:#071426;line-height:1.3;">${escHtml(text)}</h1>`
     + (badges.length ? `<div style="margin-bottom:12px;">${badges.map((b) => `<span style="display:inline-block;margin-right:6px;padding:2px 8px;border:1px solid #e9e8ea;border-radius:999px;font-size:11px;font-weight:600;color:#071426;background:#f4f4f4;">${escHtml(b)}</span>`).join("")}</div>` : "")
     + `<hr style="border:0;border-top:1px solid #e9e8ea;margin:10px 0 14px;" />`
@@ -255,7 +254,7 @@ export function buildTurnHtmlDocument(turn: TurnFile): string {
     + (body ? markdownBodyToHtml(body) : "")
     + tablesHtml
     + `<hr style="border:0;border-top:1px solid #e9e8ea;margin:18px 0 8px;" />`
-    + `<div style="font-size:11px;color:#455b6e;">${escHtml(notes.join(GAP))}</div>`
+    + `<div style="font-size:11px;color:#455b6e;">${escHtml(notes.join(" · "))}</div>`
     + `</body></html>`;
 }
 

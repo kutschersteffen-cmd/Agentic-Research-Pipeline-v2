@@ -106,7 +106,7 @@ function ValueDetails({ field, onClose, folded }: { field: ExtractedField; onClo
   );
   const cited = source ? <SourcePanel source={source} onClose={onClose} inPanel /> : <p className="muted">No source document is cited for this value.</p>;
   const known = hasValue(field) || EXCLUDED_LABEL[field.not_found_reason ?? ""] || field.value_state === "zero" || field.value_state === "not_applicable";
-  const label = known ? valueLabel(field) : "Not found";
+  const label = (known && valueLabel(field)) || "Not found";
   const quote = field.citations[0]?.quote;
   const why = waits(field) ? (field.review_reasons ?? []).map(reasonSentence).join(" ") || "ARP is not sure about this value." : null;
   const head = (
@@ -128,11 +128,11 @@ function ValueDetails({ field, onClose, folded }: { field: ExtractedField; onClo
 
 /** The sentence or table row the report says it in, with the figure marked. */
 function Quoted({ quote, value }: { quote: string; value: string }) {
-  const amount = value && quote.includes(value) ? value : /\d[\d,.]*\d|\d/.exec(value)?.[0] ?? "";
+  const amount = value && quote.toLowerCase().includes(value.toLowerCase()) ? value : /\d[\d,.]*\d|\d/.exec(value)?.[0] ?? "";
   const mark = (t: string) => {
     // The whole figure only: 5 is not marked inside 2025.
-    const at = amount ? t.search(new RegExp(`(?<![\\d.,])${amount.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![.,]?\\d)`)) : -1;
-    return at < 0 ? t : <>{t.slice(0, at)}<mark>{amount}</mark>{t.slice(at + amount.length)}</>;
+    const at = amount ? t.search(new RegExp(`(?<![\\d.,])${amount.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![.,]?\\d)`, "i")) : -1;
+    return at < 0 ? t : <>{t.slice(0, at)}<mark>{t.slice(at, at + amount.length)}</mark>{t.slice(at + amount.length)}</>;
   };
   const cells = quote.includes("|") ? quote.split("|").map((c) => c.trim()).filter(Boolean) : [];
   return cells.length > 1 ? <span className="ev-row">{cells.map((c, i) => <span key={i}>{mark(c)}</span>)}</span> : <>{mark(quote)}</>;

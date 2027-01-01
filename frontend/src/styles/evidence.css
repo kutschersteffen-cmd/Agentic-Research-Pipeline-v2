@@ -5,7 +5,7 @@
 .ev-why { display: grid; grid-template-columns: 6px 1fr; gap: 8px; margin: 8px 0 0; color: var(--arp-ink2); font-size: 13px; line-height: 1.5; }
 .ev-why i { width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--arp-amberDot); }
 #root .ev-quote { margin: 16px 0 0; padding: 16px 18px; border: 0; border-radius: var(--r-sm); background: var(--arp-paper); color: var(--arp-paper-ink); font: 400 17px/1.55 "Source Serif 4", Georgia, serif; text-wrap: pretty; }
-.ev-quote mark { padding: 1px 3px; border-radius: 3px; background: var(--paper-mark); color: inherit; }
+.ev-quote mark { padding: 1px 0; border-radius: 2px; background: var(--arp-paper-mark); color: inherit; }
 .ev-row { display: flex; flex-wrap: wrap; gap: 4px 20px; font-variant-numeric: tabular-nums; }
 .ev-row > span:first-child { flex: 1 0 100%; }
 .run-value-ev .source-excerpt { display: none; }
