@@ -162,19 +162,15 @@ def test_ac70_the_decided_definitions_stand_in_the_fields_they_concern():
 NOTHING_TO_TELL_APART = {
     "iv_from", "xs_from_year", "vs_combustion_end_year", "mt_flaring_end_year", "cm_dcf_cutoff_year", "sk_food_deforestation_cutoff_year",  # the year says it
     "sc_temperature", "sc_horizon", "ta_assumed_carbon_price", "ta_assumed_h2_cost",  # assumptions
-    "fp_component_cap_pct_of_target", "fp_component_target_pct_of_base", "fp_component_performance_years", "fp_component_vesting_years",  # terms of pay
-    "fp_safeguard_limit_years", "fp_metric_weight_pct", "fp_metric_multiplier_min", "fp_metric_multiplier_max",
-    "fp_component_max_pct_of_base", "fp_component_deferred_pct", "fp_component_holding_years", "fp_component_esg_weight_pct",
-    "fp_metric_group_weight_pct", "fp_metric_weight_in_group_pct", "fp_metric_group_measures", "fp_metric_threshold_value", "fp_metric_target_value",
-    "fp_metric_maximum_value", "fp_metric_goal_year", "fp_exec_target_total", "fp_exec_target_short_term", "fp_exec_target_long_term",
-    "fp_exec_target_short_term_share_pct", "fp_exec_target_long_term_share_pct", "fp_exec_maximum_total", "fp_exec_ownership_required",
-    "fp_safeguard_limit_multiple",  # the goal or the limit itself
+    "fp_safeguard_limit_years", "fp_safeguard_limit_multiple", "fp_exec_target_total", "fp_exec_target_short_term", "fp_exec_target_long_term",  # terms of pay
+    "fp_exec_target_short_term_share_pct", "fp_exec_target_long_term_share_pct", "fp_exec_maximum_total", "fp_exec_ownership_required",  # the plan has fields of its own
     "sk_steel_hydrogen_capacity_t", "sk_fin_sector_targets", "fe_share_pct",  # the definition asks for decided projects, targets, or an exit with its year
 }
 
 
 def test_ac71_an_entry_with_a_plan_or_a_fact_says_which_one_it_is():
     fields = [f for _, f in _fields()]
-    stated = {f.group for f in fields if f.field_id in ("ta_action_status", "fc_project_status", "lv_status", "ec_state", "ts_status", "ns_status", "au_amount_state", "cu_status")}
+    stated = {f.group for f in fields if f.field_id in ("ta_action_status", "fc_project_status", "lv_status", "ec_state", "ts_status", "ns_status", "au_amount_state", "cu_status",
+                                                           "fp_component_state", "fp_metric_state")}
     silent = {f.field_id for f in fields if f.value_kind == "either" and "timing" not in f.distinguish and f.group not in stated}
     assert silent == NOTHING_TO_TELL_APART

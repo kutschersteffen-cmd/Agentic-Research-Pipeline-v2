@@ -17,12 +17,13 @@ KINDS: dict[str, str] = {
         fp_component_max_pct_of_base fp_component_deferred_pct fp_component_holding_years fp_component_esg_weight_pct fp_metric_group_weight_pct
         fp_metric_weight_in_group_pct fp_metric_group_measures fp_metric_threshold_value fp_metric_target_value fp_metric_maximum_value
         fp_metric_goal_year fp_exec_target_total fp_exec_target_short_term fp_exec_target_long_term fp_exec_target_short_term_share_pct
-        fp_exec_target_long_term_share_pct fp_exec_maximum_total fp_exec_ownership_required fp_safeguard_limit_multiple
+        fp_exec_target_long_term_share_pct fp_exec_maximum_total fp_exec_ownership_required fp_component_terms_year fp_safeguard_limit_multiple
         fp_safeguard_limit_years fp_metric_weight_pct fp_metric_multiplier_min fp_metric_multiplier_max ta_action_year ta_action_ghg_saving
         ta_action_capex_needed ta_action_capex_allocated ta_assumed_carbon_price ta_assumed_h2_cost gbf_avoided_co2 gbf_capacity gbf_generation
         gbf_energy_savings lv_abatement_t lv_target_share_pct cr_amount cr_amount_low cr_amount_high ec_amount ns_amount au_amount fe_share_pct
         sk_steel_hydrogen_capacity_t cm_dcf_cutoff_year sk_food_deforestation_cutoff_year sk_fin_sector_targets""", "either"),
     "hc_guidance": "target",
+    **_each("fp_exec_planned_base_salary fp_exec_planned_target_total fp_exec_planned_short_term fp_exec_planned_long_term", "target"),
     "ta_target_base_emissions": "base_year",
     "tp_year": "actual", "fo_growth": "actual",
 }
@@ -54,14 +55,16 @@ NOT_COUNTED: dict[str, str] = {
     **_each("ct_current_year nx_current_year", "The year in which the target is to be reached."),
     "ec_year": "The year of the report, when the amount belongs to another year.",
     **_each("na_sensitive_distance_km tn_near_coverage_pct", _NO_SITE),
-    **_each("fp_component_max_pct_of_base fp_component_deferred_pct fp_component_holding_years fp_component_esg_weight_pct", "A term of another pay component."),
+    **_each("fp_component_max_pct_of_base fp_component_deferred_pct fp_component_holding_years fp_component_esg_weight_pct fp_component_terms_year", "A term of another pay component."),
     **_each("""fp_metric_group_weight_pct fp_metric_weight_in_group_pct fp_metric_group_measures fp_metric_threshold_value fp_metric_target_value
-        fp_metric_maximum_value fp_metric_result_value fp_metric_result_before_adjustment fp_metric_achievement_pct fp_metric_goal_year""",
+        fp_metric_maximum_value fp_metric_result_value fp_metric_result_before_adjustment fp_metric_multiplier_applied
+        fp_metric_achievement_pct fp_metric_goal_year""",
             "A figure of another measure, another plan or another tranche."),
-    **_each("""fp_exec_total_pay fp_exec_base_salary fp_exec_benefits fp_exec_pension fp_exec_fixed_total fp_exec_short_term fp_exec_long_term
+    **_each("""fp_exec_long_term_granted fp_exec_long_term_realised fp_exec_total_pay fp_exec_base_salary fp_exec_benefits fp_exec_pension fp_exec_fixed_total fp_exec_short_term fp_exec_long_term
         fp_exec_share_awards fp_exec_option_awards fp_exec_one_off fp_exec_variable_total fp_exec_actually_paid fp_exec_severance""",
             "A figure of another person or another year. A share of total pay in percent."),
-    **_each("fp_exec_target_total fp_exec_target_short_term fp_exec_target_long_term fp_exec_maximum_total", "A figure of another person or another year."),
+    **_each("""fp_exec_target_total fp_exec_target_short_term fp_exec_target_long_term fp_exec_maximum_total fp_exec_planned_base_salary
+        fp_exec_planned_target_total fp_exec_planned_short_term fp_exec_planned_long_term""", "A figure of another person or another year."),
     **_each("""fp_exec_climate_share_total_pct fp_exec_climate_share_variable_pct fp_exec_esg_share_variable_pct fp_exec_target_short_term_share_pct
         fp_exec_target_long_term_share_pct""", "A figure of another year."),
     **_each("fp_exec_ownership_required fp_safeguard_limit_multiple", "A figure for non-executive directors."),

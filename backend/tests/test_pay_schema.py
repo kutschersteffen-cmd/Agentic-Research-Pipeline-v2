@@ -85,6 +85,22 @@ def test_the_mix_of_target_pay_adds_up_to_no_more_than_all_of_it():  # AC-10
     assert mix == ["kept", "broken"]
 
 
+@pytest.mark.parametrize(("total", "outcome"), [(300, "kept"), (350, "kept"), (400, "broken")])
+def test_the_total_may_be_printed_with_or_without_pension(total, outcome):  # AC-17
+    assert _outcomes("executive", "fp_exec_", {"fixed_total": 100, "variable_total": 200, "pension": 50, "total_pay": total})["pay_r11"] == outcome
+
+
+@pytest.mark.parametrize("state", ["ended", "running", "planned"])
+@pytest.mark.parametrize(("value", "rule"), [("result_value", "pay_r20"), ("multiplier_applied", "pay_r21"), ("achievement_pct", "pay_r22")])
+def test_only_a_goal_that_has_ended_may_hold_a_realised_value(value, rule, state):  # AC-17a
+    assert _outcomes("pay_metric", "fp_metric_", {value: 1, "state": state})[rule] == ("kept" if state == "ended" else "broken")
+
+
+@pytest.mark.parametrize(("state", "outcome"), [("earlier", "kept"), ("reporting_year", "kept"), ("planned", "broken")])
+def test_planned_terms_hold_no_payout(state, outcome):  # AC-17b
+    assert _outcomes("pay_component", "fp_component_", {"payout_pct_of_target": 110, "state": state})["pay_r23"] == outcome
+
+
 def test_pay_is_asked_in_this_schema_only_and_the_others_say_so():  # AC-3, AC-4, AC-7
     for schema_id, gone in (("sch_facts_esg_general", {"pay_plan", "pay_total"}), ("sch_transition_numbers", {"tn_pay_climate_weight_pct"})):
         schema = PRESETS[schema_id]()

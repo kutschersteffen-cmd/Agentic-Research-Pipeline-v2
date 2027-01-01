@@ -11,11 +11,12 @@ from typer.testing import CliRunner
 
 import arp.presets.fact_vocabulary as vocabulary
 from arp.cli.extraction import extract_app
+from arp.db.fields import SchemaRegistry
 from arp.planning.applicability import plan_fields
 from arp.presets.fact_vocabulary import build_esg_general_facts_schema
 from arp.presets.registry import PRESETS
 from arp.schemas.common import CompanyRef
-from arp.schemas.datapoints import DataPointSchema
+from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.rules import FormulaRule
 from tests.test_presets_infra import _client
 
@@ -101,7 +102,7 @@ def test_a_type_without_a_sector_list_takes_the_one_of_the_file(tmp_path, monkey
 
 MAIN = {  # sha256 of the JSON of each preset (without `created_at`) as built on main a324d34, before the data file gained rules; pay as of spec executive-pay-schema
     "build_cement_facts_schema": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
-    "build_pay_facts_schema": "5cf923e3c013426cfa2a6a2e039dd0f5c0240b4c607cf10b19c746407b709f9e",
+    "build_pay_facts_schema": "ba2600b8f826610197e2f69e38038fb736cbfcf44f85e7a3a11002d925feae6c",
     "build_green_bond_facts_schema": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
 }
 
@@ -117,6 +118,15 @@ def test_the_preset_is_installed_and_released(pg, tmp_path):  # AC-20
     assert installed.status_code == 200
     released = _client(tmp_path, "approver").post(f"/api/extraction/schemas/sch_facts_esg_general/versions/{installed.json()['version']}/release")
     assert released.status_code == 200 and DataPointSchema.model_validate(released.json()).release_flag
+
+
+def test_the_version_that_asked_about_pay_keeps_its_fields(pg):  # executive-pay-schema AC-15
+    registry, now = SchemaRegistry(pg), PRESETS["sch_facts_esg_general"]()
+    pay = FieldDefinition(field_id="pp_target_value", name="Goal of the climate measure in pay", description="d", data_type="number", extraction_instructions="i")
+    registry.release_builtin(now.model_copy(update={"fields": [*now.fields, pay]}), released_by="a")
+    after, released = registry.release_builtin(now, released_by="a")
+    assert released and (after.version, len(after.fields)) == (2, 225)
+    assert registry.get("sch_facts_esg_general", 1).fields[-1].field_id == "pp_target_value"
 
 
 # --- A run with the preset and a stand-in for the model (AC-28, AC-29) ---

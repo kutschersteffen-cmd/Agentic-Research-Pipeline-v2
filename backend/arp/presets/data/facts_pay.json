@@ -19,13 +19,14 @@
     "SRD II Art. 9a"
    ],
    "dated": true,
-   "description": "One object is the base salary, one named incentive plan, or the pension of the executives. Name it as printed, for example 'Annual Incentive Plan' or 'Performance Share Units'. Where terms differ by executive, state those of the chief executive.",
+   "description": "One object is the base salary, one named incentive plan, or the pension of the executives. Name it as printed, for example 'Annual Incentive Plan' or 'Performance Share Units'. Where terms differ by executive, state those of the chief executive. Terms the report announces for a later year are an object of their own, for example 'Annual bonus (planned from 2026)'; never mix them with the terms of the year reported.",
    "search_queries": [
     "elements of executive compensation base salary annual incentive long-term incentive",
     "target award percentage of base salary",
     "maximum payout percent of target cap",
     "performance period vesting period years",
-    "payout percent of target achieved for the year"
+    "payout percent of target achieved for the year",
+    "remuneration for the coming year planned changes to base salary and incentive plans"
    ],
    "counter_queries": [
     "no annual incentive was paid",
@@ -49,6 +50,39 @@
       "annual incentive",
       "long-term incentive",
       "pension"
+     ]
+    },
+    {
+     "id": "fp_component_state",
+     "name": "Terms applied or planned",
+     "type": "enum",
+     "definition": "earlier: terms of a year before the one reported. reporting_year: terms that applied in the year reported. planned: terms announced or proposed for a later year.",
+     "values": [
+      "earlier",
+      "reporting_year",
+      "planned"
+     ],
+     "keywords": [
+      "from 2026",
+      "going forward",
+      "new remuneration system",
+      "applied in"
+     ]
+    },
+    {
+     "id": "fp_component_terms_year",
+     "name": "Year the terms apply to",
+     "type": "number",
+     "unit": "year",
+     "definition": "The year these terms apply to; for planned terms, the first year they apply.",
+     "range": [
+      1900,
+      2100
+     ],
+     "keywords": [
+      "with effect from",
+      "as of 1 January",
+      "financial year"
      ]
     },
     {
@@ -151,6 +185,26 @@
       "achieved",
       "earned",
       "percent of target"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r23",
+       "formula": "[fp_component_state] = \"earlier\" or [fp_component_state] = \"reporting_year\"",
+       "examples": [
+        {
+         "values": {
+          "fp_component_state": "reporting_year"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_component_state": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
      ]
     },
     {
@@ -271,7 +325,7 @@
     "IFRS S2 29(g)"
    ],
    "dated": true,
-   "description": "One object is one performance measure in one incentive plan. Name it by the measure and the plan as printed, for example 'Relative TSR (Performance Share Units)'; the same measure in two plans is two objects. List every measure with a name of its own, also one that is only a part of an ESG or strategy group. If the report shows several tranches of a plan, take the tranche that ends in the reporting year, and take goal and result from the same tranche.",
+   "description": "One object is one performance measure in one incentive plan. Name it by the measure and the plan as printed, for example 'Relative TSR (Performance Share Units)'; the same measure in two plans is two objects. List every measure with a name of its own, also one that is only a part of an ESG or strategy group. A tranche that ended in the reporting year, the tranche granted in it, and goals announced for a later year are separate objects: add the years to the name, for example 'CO2 intensity (LTI 2023-2025)', and take goal, weight and result from the same tranche.",
    "search_queries": [
     "performance measures weighting annual incentive",
     "relative total shareholder return modifier",
@@ -306,6 +360,24 @@
       "EBITDA",
       "emissions",
       "safety"
+     ]
+    },
+    {
+     "id": "fp_metric_state",
+     "name": "Ended, running or planned",
+     "type": "enum",
+     "definition": "ended: the performance period was over by the end of the year reported. running: granted, but the period is not over. planned: announced or proposed for a later year and not granted yet.",
+     "values": [
+      "ended",
+      "running",
+      "planned"
+     ],
+     "not_to_use": "The date of the report. What counts is the period of the goal.",
+     "keywords": [
+      "performance period",
+      "tranche",
+      "outstanding",
+      "for 2026"
      ]
     },
     {
@@ -405,6 +477,25 @@
       "calculated",
       "definition",
       "methodology"
+     ]
+    },
+    {
+     "id": "fp_metric_outside_check",
+     "name": "Can be checked from outside",
+     "type": "enum",
+     "definition": "Where a reader outside the company finds the measure's result. published_figure: the company also reports the figure outside its pay report, for example in the financial or sustainability statement. external_rating: a rating or index of a third party, such as CDP. internal_only: an index, score or assessment of the company's own that is published nowhere else.",
+     "values": [
+      "published_figure",
+      "external_rating",
+      "internal_only"
+     ],
+     "not_to_use": "A guess. Leave it empty when the report does not say where the figure comes from.",
+     "keywords": [
+      "sustainability statement",
+      "rating",
+      "CDP",
+      "internal index",
+      "assessment of the Supervisory Board"
      ]
     },
     {
@@ -681,6 +772,24 @@
          "expect": "broken"
         }
        ]
+      },
+      {
+       "rule_id": "pay_r20",
+       "formula": "[fp_metric_state] = \"ended\"",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_state": "ended"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_state": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
       }
      ]
     },
@@ -698,6 +807,60 @@
       "actually achieved",
       "before adjustments",
       "reported"
+     ]
+    },
+    {
+     "id": "fp_metric_multiplier_applied",
+     "name": "Multiplier applied",
+     "type": "number",
+     "definition": "The factor this measure led to for the year or the tranche that ended, as printed and in the same form as the lowest and highest factor, for example 1.05 or 105 %. Only for a measure that works as a multiplier.",
+     "not_to_use": "The lowest or highest possible factor; the payout in percent.",
+     "keywords": [
+      "multiplier",
+      "modifier",
+      "factor"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r19",
+       "formula": "[fp_metric_multiplier_min] <= [fp_metric_multiplier_applied] and [fp_metric_multiplier_applied] <= [fp_metric_multiplier_max]",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_multiplier_min": 0.8,
+          "fp_metric_multiplier_applied": 1.05,
+          "fp_metric_multiplier_max": 1.2
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_multiplier_min": 0.8,
+          "fp_metric_multiplier_applied": 1.5,
+          "fp_metric_multiplier_max": 1.2
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "pay_r21",
+       "formula": "[fp_metric_state] = \"ended\"",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_state": "ended"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_state": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
      ]
     },
     {
@@ -727,6 +890,26 @@
       "target achievement",
       "score",
       "payout"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r22",
+       "formula": "[fp_metric_state] = \"ended\"",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_state": "ended"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_state": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
      ]
     },
     {
@@ -764,7 +947,7 @@
     "summary compensation table total named executive officers",
     "remuneration awarded and due granted and owed individual board members",
     "single total figure of remuneration executive directors",
-    "target total remuneration board members base salary target bonus long-term target amount",
+    "target total remuneration board members base salary target bonus long-term target amount coming year",
     "maximum total remuneration members of the managing board",
     "percentage of remuneration recognised linked to climate-related considerations",
     "total remuneration individual member fringe benefits performance-based remuneration STI LTI",
@@ -1013,6 +1196,32 @@
      ]
     },
     {
+     "id": "fp_exec_long_term_granted",
+     "name": "Long-term awards granted",
+     "type": "currency_amount",
+     "definition": "Value, when granted, of all long-term awards given to the person in the year reported. What the person gets in the end is still open.",
+     "not_to_use": "Awards that vested or were paid in the year; the highest possible value.",
+     "keywords": [
+      "grant value",
+      "granted in the year",
+      "fair value at grant",
+      "allocation value"
+     ]
+    },
+    {
+     "id": "fp_exec_long_term_realised",
+     "name": "Long-term awards realised",
+     "type": "currency_amount",
+     "definition": "Value of the long-term awards whose performance period ended with the year reported, as vested or paid.",
+     "not_to_use": "Awards granted in the year; an estimate for a tranche that is still running.",
+     "keywords": [
+      "vested",
+      "paid out",
+      "value realized on vesting",
+      "payout amount"
+     ]
+    },
+    {
      "id": "fp_exec_one_off",
      "name": "One-off and other payments",
      "type": "currency_amount",
@@ -1227,6 +1436,78 @@
         }
        ]
       }
+     ]
+    },
+    {
+     "id": "fp_exec_planned_base_salary",
+     "name": "Planned base salary",
+     "type": "currency_amount",
+     "definition": "Base salary the report announces for the year after the one reported.",
+     "not_to_use": "The salary of the year reported.",
+     "keywords": [
+      "salary from 1 January",
+      "salary increase",
+      "for 2026"
+     ]
+    },
+    {
+     "id": "fp_exec_planned_target_total",
+     "name": "Planned target pay in total",
+     "type": "currency_amount",
+     "definition": "Pay at full target achievement the report announces for the year after the one reported, all parts together.",
+     "not_to_use": "Target pay of the year reported.",
+     "keywords": [
+      "target remuneration for 2026",
+      "for the coming year"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r24",
+       "formula": "sum_found([fp_exec_planned_base_salary], [fp_exec_planned_short_term], [fp_exec_planned_long_term]) <= 1.01 * [fp_exec_planned_target_total]",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_planned_target_total": 7200,
+          "fp_exec_planned_base_salary": 1900,
+          "fp_exec_planned_short_term": 1900,
+          "fp_exec_planned_long_term": 2800
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_planned_target_total": 4000,
+          "fp_exec_planned_base_salary": 1900,
+          "fp_exec_planned_short_term": 1900,
+          "fp_exec_planned_long_term": 2800
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_planned_short_term",
+     "name": "Planned target bonus",
+     "type": "currency_amount",
+     "definition": "Annual bonus at full target achievement the report announces for the year after the one reported.",
+     "not_to_use": "The target bonus of the year reported.",
+     "keywords": [
+      "bonus opportunity for 2026",
+      "for the coming year"
+     ]
+    },
+    {
+     "id": "fp_exec_planned_long_term",
+     "name": "Planned long-term award",
+     "type": "currency_amount",
+     "definition": "Long-term award at target the report announces for the year after the one reported.",
+     "not_to_use": "Awards granted in the year reported.",
+     "keywords": [
+      "award for 2026",
+      "to be granted",
+      "for the coming year"
      ]
     },
     {
@@ -1652,6 +1933,18 @@
       "deviation",
       "derogation",
       "remuneration policy"
+     ]
+    },
+    {
+     "id": "fp_gov_planned_changes",
+     "name": "Planned changes to the pay system",
+     "type": "string",
+     "definition": "What the report says will change in executive pay in a later year, as printed and in short, with the year.",
+     "not_to_use": "Changes that already applied in the year reported.",
+     "keywords": [
+      "new remuneration system",
+      "changes for 2026",
+      "will be submitted to the Annual General Meeting"
      ]
     },
     {
