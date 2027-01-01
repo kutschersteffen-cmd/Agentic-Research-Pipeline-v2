@@ -130,6 +130,13 @@ def test_start_released_schema_on_kept_files(client, fid, calls, settings, run_s
     assert sorted(names.values()) == ["aapl.pdf", "msft.pdf"]
 
 
+def test_the_default_year_is_kept_with_the_started_run(client, fid, calls, settings, monkeypatch):
+    monkeypatch.setattr("arp.argus.documents.default_reporting_year", lambda day: 2025)
+    assert client.patch(f"/api/argus/flows/{fid}", json={"reporting_year": None}).json()["reporting_year"] is None
+    _choose(client, fid, _schema(settings, released=True))
+    assert client.post(f"/api/argus/flows/{fid}/start").json()["reporting_year"] == 2025
+
+
 def test_draft_schema_is_a_trial_on_one_company(client, fid, calls, settings):
     _choose(client, fid, _schema(settings, released=False))
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200

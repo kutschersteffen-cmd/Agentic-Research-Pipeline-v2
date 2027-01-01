@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel
 from pypdf import PdfReader
 
-from arp.argus.flows import ArgusFlow
+from arp.argus.flows import ArgusFlow, default_reporting_year
 from arp.core.atomic_io import atomic_write_text
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db.doc_identity import reporting_year
@@ -54,7 +54,7 @@ class FlowFile(BaseModel):
 
 
 def expected_year(flow: ArgusFlow, today: date | None = None) -> int:
-    return flow.reporting_year or (today or date.today()).year - 1
+    return flow.reporting_year or default_reporting_year(today or date.today())
 
 
 def check_text(

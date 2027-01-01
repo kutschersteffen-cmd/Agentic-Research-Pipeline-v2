@@ -24,13 +24,16 @@ test("identifiers: the company's own first, then master ones not already shown; 
 });
 
 test("step 2 continue counts kept files and their companies", async () => {
-  const { continueFilesLabel, previousYear } = await import("../src/lib/argusFlow.ts");
+  const { continueFilesLabel, defaultReportingYear } = await import("../src/lib/argusFlow.ts");
   const f = (company_id: string, state: "kept" | "removed" | null) => ({ company_id, state }) as never;
   assert.deepEqual(continueFilesLabel([f("a", "kept"), f("a", "kept"), f("b", "kept"), f("c", "kept"), f("c", "kept"), f("c", "kept"), f("c", "kept"), f("d", "removed"), f("e", null)]),
     { text: "Continue with 7 files for 3 companies", disabled: false });
   assert.deepEqual(continueFilesLabel([f("a", "kept")]), { text: "Continue with 1 file for 1 company", disabled: false });
   assert.deepEqual(continueFilesLabel([f("a", "removed")]), { text: "No file kept yet", disabled: true });
-  assert.equal(previousYear(new Date("2026-11-09")), 2025);
+  assert.equal(defaultReportingYear(new Date(2026, 10, 9)), 2025);
+  assert.equal(defaultReportingYear(new Date(2027, 0, 1)), 2025);  // most reports for 2026 come out in spring
+  assert.equal(defaultReportingYear(new Date(2027, 2, 31)), 2025);
+  assert.equal(defaultReportingYear(new Date(2027, 3, 1)), 2026);
 });
 
 test("the repeat gate of step 3", async () => {

@@ -900,6 +900,7 @@ async def start_flow(
 
     def apply(f: ArgusFlow) -> None:
         f.run_id, f.step, f.starting = started["run_id"], max(f.step, 4), False
+        f.reporting_year = expected_year(f)  # kept with the run: the default moves on with the calendar
 
     flow = store.update(flow_id, apply)  # first: if a write below fails, the flow still points at its run
     return view(flow)

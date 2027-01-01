@@ -154,7 +154,8 @@ export function continueFilesLabel(files: Pick<FlowFile, "company_id" | "state">
   return { text: kept.length === 0 ? "No file kept yet" : `Continue with ${kept.length} ${kept.length === 1 ? "file" : "files"} for ${m} ${m === 1 ? "company" : "companies"}`, disabled: kept.length === 0 };
 }
 
-export const previousYear = (today: Date) => today.getFullYear() - 1;
+/** The reporting year a new extraction expects; `default_reporting_year` in the backend is the same rule. Until the end of March most annual reports for last year are not out yet. */
+export const defaultReportingYear = (today: Date) => today.getFullYear() - (today.getMonth() < 3 ? 2 : 1);
 
 
 /** Under step 3's start button for a draft: a trial covers one company, and Release is what makes it the full run. */
