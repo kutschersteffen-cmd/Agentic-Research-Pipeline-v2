@@ -137,7 +137,9 @@ async def run_job(
             raise Conflict("Copy a schema first.")
         ref = project.schema_ref
         schema = await asyncio.to_thread(lambda: SchemaRegistry(dsn).get(ref.schema_id, ref.version))
-        if schema_check and llm is not None:
+        if schema_check:
+            if llm is None:
+                raise ValueError("A schema check needs a model.")
             result = await before_reading(schema, cid, llm)
         else:
             result = await analyse(project, schema, cid, settings, run_store, llm)

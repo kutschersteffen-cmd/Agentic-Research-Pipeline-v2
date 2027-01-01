@@ -66,7 +66,7 @@ class DryRunRequest(BaseModel):
 
     companies: list[str] = Field(min_length=MIN_COMPANIES, max_length=MAX_COMPANIES, description="Registry company ids of the project's universe.")
     variant: Variant | None = None
-    from_proposal: str | None = Field(default=None, description="A proposal of the project's latest finished calibration, used as the variant.")
+    from_proposal: str | None = Field(default=None, description="A proposal of the project's latest finished calibration or schema check, used as the variant.")
 
     @model_validator(mode="after")
     def _one_of_variant_and_proposal(self) -> DryRunRequest:

@@ -32692,7 +32692,7 @@ export interface components {
             companies: string[];
             /**
              * From Proposal
-             * @description A proposal of the project's latest finished calibration, used as the variant.
+             * @description A proposal of the project's latest finished calibration or schema check, used as the variant.
              */
             from_proposal?: string | null;
             variant?: components["schemas"]["Variant"] | null;

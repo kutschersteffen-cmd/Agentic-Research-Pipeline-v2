@@ -43966,7 +43966,7 @@
         "type": "null"
        }
       ],
-      "description": "A proposal of the project's latest finished calibration, used as the variant.",
+      "description": "A proposal of the project's latest finished calibration or schema check, used as the variant.",
       "title": "From Proposal"
      },
      "variant": {

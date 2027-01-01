@@ -36,4 +36,4 @@ Left out until they are needed: a second model call that checks the findings, hi
 | AC-7 | a viewer | 403 on the start; the last result can be read, without the button | unit |
 | AC-8 | an analysis without `schema_check` | as before; `GET .../calibration/latest` never returns a check | unit |
 | AC-9 | the schema moved to another version after the check | the page says to check it again | unit |
-| AC-10 | the 60 measured fields, read by the check model of the app | at least 80 % of the breaches found, at most 10 % of the facts named | golden, by hand; a paid run the owner agrees to first |
+| AC-10 | the 60 measured fields, read by the check model of the app | at least 80 % of the breaches found, at most 10 % of the facts named | golden: `python scripts/schema_check_golden.py` from `backend/`; a paid run the owner agrees to first. The expected answers are a larger model's reading of the owner's rule, checked by no person; 7 disputed fields do not count |

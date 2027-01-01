@@ -59,6 +59,7 @@ function Found({ check, cost, project, canEdit }: { check: Check; cost: number; 
         {now.version !== check.schema_version && <> The project now uses version <span className="mono">{now.version}</span>, so check it again.</>}
       </p>
       {check.unchecked.length > 0 && <p className="error-text">Not checked, because the model left them out: {check.unchecked.join(", ")}.</p>}
+      {check.findings.length > 0 && canEdit && <p className="muted">To change a field, open the schema and release a new version. Then choose that version under <a href={projectHref(project.project_id, "setup")}>Setup</a> and check again.</p>}
       {check.findings.length === 0 && <p className="scr-empty">Nothing found in the checked fields.</p>}
       {GROUPS.map(([kind, title, todo]) => {
         const findings = check.findings.filter((f) => f.kind === kind);
