@@ -121,10 +121,16 @@ def stale() -> int:
     return 2 if unknown else 1 if found else 0
 
 
+def edits(bug: dict) -> list[tuple[str, str]]:
+    """The bug's edits of its file: `find` -> `replace`, and those in `also` where the code guards a rule twice."""
+    return [(bug["find"], bug["replace"]), *bug.get("also", [])]
+
+
 def check_finds() -> bool:
     ok = True
     for bug in BUGS:
-        if (BACKEND / bug["file"]).read_text().count(bug["find"]) != 1:
+        code = (BACKEND / bug["file"]).read_text()
+        if any(code.count(find) != 1 for find, _ in edits(bug)):
             print(f"{bug['id']}: bad find")
             ok = False
     return ok
@@ -138,7 +144,10 @@ def run_bug(bug: dict) -> str:
         copy = Path(tmp) / "backend"
         shutil.copytree(BACKEND, copy, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.egg-info"))
         target = copy / bug["file"]
-        target.write_text(target.read_text().replace(bug["find"], bug["replace"]))
+        code = target.read_text()
+        for find, replace in edits(bug):
+            code = code.replace(find, replace)
+        target.write_text(code)
         env = {**os.environ, "PYTHONPATH": str(copy), "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
         run = subprocess.run(
             [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", bug["test"]],

@@ -23,6 +23,8 @@ TIERS = ["High", "Medium", "Low", "None", "Unclear"]
 BASE = {"A": "High", "B": "None", "C": "Low", "D": "None"}  # what the four are rated without any choice of links
 DECIDED = {"belongs": "Low", "left_out": "None"}  # the level of the fifth company, flagged and undecided, once a person decided; nothing the links say changes it
 
+REACHED = {"submitted": 0}  # a model that never gets a list submitted checks nothing of TW11
+
 
 def counted(company: str, chosen: list[str] | None) -> str:
     """The rating the spec's rules give a company that nobody corrected: A includes with `makes`, B excludes with `supplies`, C includes with `uses`, D has no link."""
@@ -107,8 +109,10 @@ class LinksMachine(RuleBasedStateMachine):
         for company, rating in self.ratings():
             if rating == "Unclear" and company in BASE:
                 self.set_level(company, "Low")
+        self.env.approve_clear(at(self.state))  # the clear results are approved first (spec theme-lab-three-pages)
         before = self.ratings()  # read before the submit, so a submit that changes a rating shows
         if self.post(ANA, "/ratings-submit").status_code == 200:
+            REACHED["submitted"] += 1
             self.snapshot = before
 
     @rule()
@@ -142,3 +146,22 @@ def test_theme_lab_links(six):  # noqa: F811
     # 40 sequences, not 60: the test took 250 to 300 s in CI, at the limit of 300 s, and a timeout there fails any backend run. All four planted bugs are still caught.
     profile = settings(settings.get_profile("state-models"), max_examples=40, phases=[p for p in settings.get_profile("state-models").phases if p is not Phase.shrink])
     run_state_machine_as_test(lambda: LinksMachine(six), settings=profile)
+    assert REACHED["submitted"] > 5, f"the sequences submitted only {REACHED['submitted']} lists"
+
+
+def test_a_correction_taken_back_stays_gone_when_the_links_change(six):  # noqa: F811
+    """TW12: written out, because the sequences rarely change the links right after a correction was taken back (TW12-1 and TW12-2 survived them)."""
+    machine = LinksMachine(six)
+    machine.choose_and_apply(["makes"])
+    machine.correct_and_take_back("A", "Low")
+    machine.choose_and_apply(["uses"])
+    machine.a_draft_holds_what_people_decided_and_corrected_and_else_what_the_chosen_links_give()
+
+
+def test_the_list_is_submitted_with_the_chosen_links(six):  # noqa: F811
+    """TW11: written out, because a submit that forgets the chosen links is refused, which the sequences take for a normal answer (TW11-1 survived them)."""
+    machine = LinksMachine(six)
+    machine.choose_and_apply(["makes"])
+    machine.submit()
+    assert machine.snapshot is not None, "TW11: the list with the chosen links could not be submitted"
+    machine.a_list_that_waits_or_is_approved_holds_what_was_submitted()
