@@ -9,6 +9,7 @@ from arp.api.deps import settings_dep
 from arp.argus.profiles import (
     AppSettings,
     DefaultProfile,
+    PictureTables,
     Profile,
     ProfileCreate,
     ProfileExists,
@@ -24,6 +25,7 @@ from arp.argus_bench.profile_test import INTERRUPTED, ProfileTest, ProfileTestSt
 from arp.config import Settings
 from arp.db.session import require_dsn
 from arp.extraction.steps import MODES
+from arp.ingestion import picture_tables
 from arp.job_runtime.jobs import enqueue, settings_patch
 
 router = APIRouter(prefix="/api/argus/profiles", tags=["argus"])
@@ -46,6 +48,12 @@ def list_profiles(store: ProfileStore = Depends(profile_store)) -> ProfileList:
 def get_app_settings(settings: Settings = Depends(settings_dep)) -> dict[str, AppSettings]:
     """Per mode: what a run uses for a key its profile leaves empty."""
     return {mode: app_settings(settings, mode) for mode in MODES}
+
+
+@router.get("/picture-tables", dependencies=[Depends(current_user)])
+def get_picture_tables() -> PictureTables:
+    """Whether the PDF reader `docling_pictures` finds a graphics card here; without one it reads as Docling does."""
+    return PictureTables(available=picture_tables.available())
 
 
 @router.get("/templates", dependencies=[Depends(current_user)])

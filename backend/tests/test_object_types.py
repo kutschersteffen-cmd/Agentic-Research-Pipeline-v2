@@ -14,6 +14,7 @@ from arp.extraction.object_reading import (
     ObjectQuestion,
     ObjectReading,
     ObjectSecondReading,
+    feature,
     read_objects,
 )
 from arp.extraction.object_rows import slug_of
@@ -22,7 +23,7 @@ from arp.extraction.pipeline import _extract_company
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import CheckConfig, DataPointSchema, FieldDefinition, FieldQuality, FieldStatus
-from arp.schemas.object_types import ObjectType
+from arp.schemas.object_types import DISTINGUISH, ObjectType
 from arp.schemas.review import period_key
 from tests.pdf_fixtures import FILLER, make_pdf
 from tests.test_extraction_pipeline import _FixedDocSource
@@ -104,11 +105,11 @@ class _Models:
         return output_model(objects=self.answer(output_model.__name__, prompt), **named), LLMUsage(model=output_model.__name__)
 
 
-async def _run(llm, schema, *documents, company=COMPANY, traces=None, **settings):
+async def _run(llm, schema, *documents, company=COMPANY, traces=None, verifier_llm=None, **settings):
     settings = Settings(**{"evidence_profile": "fulltext", **settings})
     documents = list(documents or [REPORT])
     result = await _extract_company(
-        company, schema, registry=DocumentSourceRegistry([_FixedDocSource(documents)]), llm=llm, verifier_llm=llm, settings=settings,
+        company, schema, registry=DocumentSourceRegistry([_FixedDocSource(documents)]), llm=llm, verifier_llm=verifier_llm or llm, settings=settings,
         documents=documents, traces=traces,
         qualities={(f.field_id, f.version): FieldQuality(field_id=f.field_id, version=f.version, first_audit_passed=True) for f in schema.fields})
     return result.record.fields
@@ -163,7 +164,7 @@ def test_long_and_empty_names_end_in_a_hash():  # AC-41b
 
 # --- Two readings, one row per fact ---
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 
 async def test_each_distinction_is_a_row_of_its_own(fake_llm):  # AC-33, AC-35
@@ -527,7 +528,7 @@ async def test_the_walkthrough_shows_both_readings(fake_llm):
 
 async def _calls_and_values(answers: dict, **settings) -> tuple[list[str], list]:
     llm = _Models(lambda reading, _prompt: answers[reading])
-    rows = await _run(llm, _schema(SCOPE1), **{"evidence_reading": "checked", "second_model": "off", **settings})
+    rows = await _run(llm, _schema(SCOPE1), **{"evidence_reading": "checked", "second_model": False, **settings})
     return llm.calls, [r.value for r in rows]
 
 
@@ -550,13 +551,100 @@ async def test_the_reading_by_passages_asks_no_further_time():  # AC-55
     assert "ObjectPagesReading" not in calls and values == [None]
 
 
+@pytest.mark.parametrize(("chosen", "both"), [(None, False), (True, True), (False, False)])
+async def test_one_model_reads_a_list_unless_a_second_one_is_switched_on(chosen, both):  # AC-84 of argus-checked-reading
+    first, second = (_Models(lambda *_: [_object(_gross())]) for _ in range(2))
+    row, = await _run(first, _schema(SCOPE1), verifier_llm=second, evidence_reading="checked", second_model=chosen)
+    assert (row.value, row.review_reasons) == (61.3, [])
+    assert (first.calls, second.calls) == ((["ObjectReading"], ["ObjectSecondReading"]) if both else ([], ["ObjectReading"]))
+
+
+@pytest.mark.parametrize("wrong", [{"quote": "Gross Scope 1 emissions of the group 99.9 Mt"}, {"answers": {}}, {"unit": "apples"}])
+async def test_a_row_read_once_that_fails_a_check_waits_for_a_person(wrong):  # AC-85 of argus-checked-reading
+    llm = _Models(lambda *_: [_object(_gross().model_copy(update={**wrong, **({"answers": Answers()} if "answers" in wrong else {})}))])
+    row, = await _run(llm, _schema(SCOPE1), evidence_reading="checked")
+    assert row.review_reasons and "unverified_list_item" not in row.review_reasons
+
+
+@pytest.mark.parametrize(("title", "year"), [("Acme Cement AG Sustainability Report 2025", "2025-12-31"), ("Acme Cement AG", None)])
+async def test_a_guessed_report_year_is_left_out(title, year):  # AC-86 of argus-checked-reading
+    undated = EMISSIONS.model_copy(update={"dated": False})
+    llm = _Models(lambda *_: [_object(_gross().model_copy(update={"year": None}))])
+    document = _document([_page(f"Bonds of 2016 and 2019.\n{GROSS}")]).model_copy(update={"title": title})
+    row, = await _run(llm, _schema(SCOPE1, types=(undated,)), document, evidence_reading="checked")
+    assert (row.period_end, row.review_reasons) == (year, [])
+
+
+@pytest.mark.parametrize(("shares", "free"), [((60, 40), True), ((60, 41), True), ((94, 23), False)])
+async def test_shares_of_a_portfolio_over_100_percent_wait_for_a_person(shares, free):  # AC-88 of argus-checked-reading
+    spec = _spec("share", "region", "percentage", "%", distinguish={"level": ["bond", "portfolio"]})
+    lines = [f"Country {name} holds {share}% of the proceeds" for name, share in zip("AB", shares, strict=True)]
+    objects = [ObjectDraft(name=f"Country {name}", facts=[_fact(share, line, field_id="share", unit="%", year=None, level="portfolio")])
+               for name, share, line in zip("AB", shares, lines, strict=True)]
+    region = ObjectType(type_id="region", name="Region", description="One country.", search_queries=["proceeds"], dated=False)
+    rows = await _run(_Models(lambda *_: objects), _schema(spec, types=(region,)), _document([_page("\n".join(lines))]), evidence_reading="checked")
+    assert [not r.review_reasons for r in rows] == [free, free], [(r.review_reasons, r.verifier_notes) for r in rows]
+
+
+@pytest.mark.parametrize(("rows", "totals"), [
+    ((("Wind A", 20), ("Wind B", 31), ("All wind", 51), ("Solar", 40), ("Everything", 91)), {"All wind", "Everything"}),
+    ((("Everything", 91), ("Wind", 51), ("Solar", 40)), {"Everything"}),
+    ((("Wind", 51), ("Subtotal wind", 51), ("Solar", 0)), {"Subtotal wind"}),
+    ((("Wind", 51), ("Solar", 0), ("Hydro", 51)), set()),
+    ((("Total", 51),), set()),
+])
+async def test_a_total_beside_its_parts_waits_for_a_person_and_the_parts_do_not(rows, totals):  # AC-89 of argus-checked-reading
+    spec = _spec("power", "project", "number", "MW", distinguish={"level": ["bond", "portfolio"]})
+    lines = [f"{name} has {value} MW" for name, value in rows]
+    objects = [ObjectDraft(name=name, facts=[_fact(value, line, field_id="power", unit="MW", year=None, level="portfolio" if name in totals else "bond")])
+               for (name, value), line in zip(rows, lines, strict=True)]
+    project = ObjectType(type_id="project", name="Project", description="One project.", search_queries=["MW"], dated=False)
+    found = await _run(_Models(lambda *_: objects), _schema(spec, types=(project,)), _document([_page("\n".join(lines))]), evidence_reading="checked")
+    assert len(found) == len(rows) and {r.object_name for r in found if r.review_reasons} == totals, [(r.object_name, r.verifier_notes) for r in found]
+
+
+@pytest.mark.parametrize(("quote", "value", "unit", "values"), [
+    ("Gross Scope 1 emissions of the group 99.9 Mt", 99.9, "Mt CO2e", [61.3, 99.9]),  # another line
+    (None, 99.9, "Mt CO2e", [61.3]),  # the same line read twice
+    ("Gross Scope 1 emissions of the group 61.3 Mt again", 61.3, "Mt CO2e", [61.3]),  # the same number on another line
+])
+async def test_two_lines_of_one_name_with_other_numbers_are_two_rows_for_a_person(quote, value, unit, values):  # AC-87 of argus-checked-reading
+    first = _gross()
+    second = first.model_copy(update={"value": value, "unit": unit, "quote": quote or first.quote})
+    document = _document([_page(f"{GROSS}\n{quote or ''}")])
+    rows = await _run(_Models(lambda *_: [_object(first), _object(second)]), _schema(SCOPE1), document, evidence_reading="checked")
+    assert [r.value for r in rows] == values
+    assert len({r.basis for r in rows}) == len(values) and {r.object_name for r in rows} == {rows[0].object_name}
+    assert ["conflict" in r.review_reasons for r in rows] == [value != 61.3] * len(values)
+
+
+async def test_the_second_line_of_a_name_is_not_the_row_of_the_object_named_with_a_2():  # AC-87 of argus-checked-reading
+    first = _gross()
+    quotes = ["Gross Scope 1 emissions of the group 99.9 Mt", "Gross Scope 1 emissions of Group 2 7.0 Mt"]
+    others = [first.model_copy(update={"value": v, "quote": q}) for v, q in zip([99.9, 7.0], quotes, strict=True)]
+    drafts = [_object(first, name="Group"), _object(others[0], name="Group"), _object(others[1], name="Group 2")]
+    rows = await _run(_Models(lambda *_: drafts), _schema(SCOPE1), _document([_page("\n".join([GROSS, *quotes]))]), evidence_reading="checked")
+    assert sorted(r.value for r in rows) == [7.0, 61.3, 99.9] and len({r.basis for r in rows}) == 3
+
+
+
+async def test_a_total_waits_also_where_it_stands_for_something_else_than_its_parts():  # AC-89 of argus-checked-reading
+    spec = _spec("power", "project", "number", "MW", distinguish={"share": ["financed", "whole_project"]})
+    lines = ["Wind has 20 MW", "Solar has 31 MW", "Total 51 MW"]
+    objects = [ObjectDraft(name=name, facts=[_fact(value, line, field_id="power", unit="MW", year=None, share=share)])
+               for name, value, share, line in zip(("Wind", "Solar", "Total"), (20, 31, 51), ("financed", "financed", "whole_project"), lines, strict=True)]
+    project = ObjectType(type_id="project", name="Project", description="One project.", search_queries=["MW"], dated=False)
+    found = await _run(_Models(lambda *_: objects), _schema(spec, types=(project,)), _document([_page("\n".join(lines))]), evidence_reading="checked")
+    assert [r.object_name for r in found if r.review_reasons] == ["Total"]
+
+
 async def test_a_failed_second_question_is_no_silent_report():
     def answer(reading, _prompt):
         if reading == "ObjectPagesReading":
             raise RuntimeError("no answer")
         return []
 
-    row, = await _run(_Models(answer), _schema(SCOPE1), evidence_reading="checked", second_model="off", traces=(traces := {}))
+    row, = await _run(_Models(answer), _schema(SCOPE1), evidence_reading="checked", second_model=False, traces=(traces := {}))
     assert (row.value, traces["fields"]["fc_scope1_t"]["not_found_reason"]) == (None, "extraction_failed")
 
 
@@ -597,3 +685,10 @@ async def test_a_page_with_a_unit_of_its_own_takes_none_from_another(header):  #
 
 async def test_a_printed_currency_wins_over_the_one_of_another_page():  # AC-59
     assert (await _amount(_page("Total allocated proceeds (USDm) 3,461"), unit="EUR m")).canonical_unit == "EUR"
+
+
+def test_the_distinctions_are_asked_in_the_order_the_answer_has_them():
+    """A model that writes keys in the order of the schema cannot go back to one it has passed."""
+    asked = feature(_spec("x", distinguish={"effect": ["avoided"], "span": ["year", "total"], "level": ["portfolio"], "timing": ["measured"]}))
+    assert "Distinctions: level: portfolio; timing: measured; effect: avoided; span: year, total" in asked
+    assert list(Answers.model_fields) == list(DISTINGUISH)

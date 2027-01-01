@@ -39,7 +39,7 @@ function stub(w: World) {
     w.calls.push({ method, path, search: url.search, body });
     if (path === "/api/me") return json({ user_id: "u1", role: w.role ?? "analyst", name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [] });
-    if (path === "/api/extraction/schemas") return json([{ schema_id: "src", version: 3, name: "Allocation", release_flag: true, saved_at: "2026-12-01T00:00:00Z", field_count: 1 }]);
+    if (path === "/api/extraction/schemas") return json([{ schema_id: "src", version: 3, name: "Allocation", description: "Green bonds, in full.", release_flag: true, saved_at: "2026-12-01T00:00:00Z", field_count: 1 }]);
     const stored = path.match(/^\/api\/extraction\/schemas\/(.+)$/);
     if (stored) return json(w.schemas[`${stored[1]}@${url.searchParams.get("version")}`]);
     if (path === "/api/argus/projects/esg/addons" && method === "POST") {
@@ -106,6 +106,15 @@ const PLAN = { blocked: [], schema_ref: { schema_id: "esg__s", version: 1 }, cos
 
 describe("add-on schemas on Setup", () => {
   const row = (label: string) => screen.findByRole("row", { name: new RegExp(`^${label}`) });
+
+  it("executive-pay-schema AC-13: a picked version shows what the schema is about", async () => {
+    mount(world(), "setup");
+    fireEvent.click(await screen.findByRole("button", { name: "Add schema" }));
+    await screen.findByRole("option", { name: /Allocation/ });
+    expect(screen.queryByText("Green bonds, in full.")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Released schema version"), { target: { value: "src@3" } });
+    expect(screen.getByText("Green bonds, in full.")).toBeTruthy();
+  });
 
   it("argus-project-screens AC-88: Add schema, pick a version, a label and Confirm; the Schema part then lists the add-on with version 1", async () => {
     const w = world();

@@ -388,6 +388,8 @@ def _line(row: store.Row, schemas: ProjectSchemas, counts: Counter) -> Calculati
 
 
 def listing(project: Project, run_store: RunStore, flows: FlowStore) -> CalculationList:
+    # read before the results: a calculation that ends in between is still "running", so the screen reads again
+    running = has_active_job(get_settings().postgres_dsn, store.KIND, "project_id", project.project_id)
     rows = store.list_rows(project.project_id)
     schemas = project_schemas(project)
     results_of = store.current_results(r.calculation_id for r in rows)
@@ -404,8 +406,7 @@ def listing(project: Project, run_store: RunStore, flows: FlowStore) -> Calculat
         for row in rows]
     last = store.finished_last(project.project_id)
     return CalculationList(
-        year=year, last_run_at=last.isoformat() if last else None, calculations=lines,
-        running=has_active_job(get_settings().postgres_dsn, store.KIND, "project_id", project.project_id))
+        year=year, last_run_at=last.isoformat() if last else None, calculations=lines, running=running)
 
 
 def results(project: Project, calculation_id: str, year: int | None, run_store: RunStore, flows: FlowStore, company_id: str | None = None) -> Results:

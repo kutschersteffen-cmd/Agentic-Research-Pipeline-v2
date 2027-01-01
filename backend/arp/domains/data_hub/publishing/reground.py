@@ -45,7 +45,7 @@ def _current_version(old: str, settings, app_version: str) -> tuple[str, object 
     """The parser version `old`'s reader has now, and the settings that read PDFs with that reader (None: the app's own,
     as before profiles chose a reader). The reader is read from the version a citation was stamped with."""
     reader = ("text" if old.endswith(("|pdf=text", "|pdf=text-pypdf")) else "hybrid" if "|hybrid=tables|" in old
-              else "docling")
+              else "docling_pictures" if "|pictures=" in old else "docling")
     if reader == settings.pdf_parser:
         return app_version, None
     own = settings.model_copy(update={"pdf_parser": reader})

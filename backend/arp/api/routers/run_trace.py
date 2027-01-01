@@ -1,12 +1,13 @@
 """The run trace over HTTP (spec argus-run-backend, slice 1): a run's attempts, its progress per company and stage, its
 model calls, and one call with its prompt and answer. Raw prompts and answers need the role `analyst`; a `viewer`
-sees summaries, tokens and timing."""
+sees summaries, tokens and timing. Also the log of the calls outside a run (spec model-call-log), whose text only the
+person who asked can read."""
 
 from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
@@ -69,10 +70,43 @@ class CallSummary(BaseModel):
 
 
 class CallDetail(CallSummary):
+    attempt_no: int | None  # null, as the next three, for a call outside a run
+    company_id: str | None
+    stage: str | None
+    role: str | None
+    step: str | None
+    job_id: int | None
     system: str | None
     prompt: str | None
     answer: dict | list | None
     redacted: bool
+
+
+class StepTotals(BaseModel):
+    step: str
+    calls: int
+    failed: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+    last_at: datetime
+
+
+class OwnCall(BaseModel):
+    """A call outside the Argus run trace. Whoever reads the list learns only whether a call is their own, not whose it is."""
+
+    call_id: int
+    step: str
+    job_id: int | None
+    model: str
+    provider: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+    seconds: float
+    failed: bool
+    mine: bool
+    created_at: datetime
 
 
 def _summary(row: ModelCall, chunks: list[ModelCallChunk]) -> dict:
@@ -123,6 +157,26 @@ def read_calls(
         return [_summary(row, chunks) for row, chunks in rows]
 
 
+@router.get("/api/model-calls/steps", response_model=list[StepTotals])
+def read_steps(days: int = Query(30, ge=1, le=365)) -> list[StepTotals]:
+    with transaction() as s:
+        return [StepTotals.model_validate(row, from_attributes=True) for row in trace_store.step_totals(s, days)]
+
+
+@router.get("/api/model-calls", response_model=list[OwnCall])
+def read_own_calls(limit: int = Query(100, ge=1, le=500), user: Principal = Depends(current_user)) -> list[dict]:
+    with transaction() as s:
+        return [{name: getattr(row, name) for name in OwnCall.model_fields if name not in ("failed", "mine")}
+                | {"failed": row.error is not None, "mine": row.asked_by == user.user_id}
+                for row in trace_store.own_calls(s, limit)]
+
+
+def _may_read_text(row: ModelCall, user: Principal) -> bool:
+    if row.run_id is None:
+        return row.asked_by == user.user_id  # no role opens somebody else's question
+    return ROLE_RANK[user.role] >= ROLE_RANK["analyst"]
+
+
 @router.get("/api/model-calls/{call_id}", response_model=CallDetail)
 def read_call(call_id: int, user: Principal = Depends(current_user)) -> dict:
     with transaction() as s:
@@ -130,7 +184,9 @@ def read_call(call_id: int, user: Principal = Depends(current_user)) -> dict:
         if row is None:
             raise HTTPException(404, "Model call not found")
         chunks = trace_store.call_chunks(s, call_id)
-        redacted = ROLE_RANK[user.role] < ROLE_RANK["analyst"]
+        redacted = not _may_read_text(row, user)
         raw = {"system": None, "prompt": None, "answer": None} if redacted else {
             "system": row.system, "prompt": row.prompt, "answer": row.answer}
-        return {**_summary(row, chunks), **raw, "redacted": redacted}
+        if redacted and row.run_id is None:
+            raw["error"] = None  # it can quote the question
+        return {**_summary(row, chunks), "step": row.step, "job_id": row.job_id, **raw, "redacted": redacted}

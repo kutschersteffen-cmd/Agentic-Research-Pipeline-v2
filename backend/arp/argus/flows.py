@@ -8,7 +8,7 @@ import hashlib
 import logging
 import re
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
@@ -34,6 +34,12 @@ def safe_key(value: str) -> str:
         digest = hashlib.sha1(value.encode()).hexdigest()[:8]
         slug = re.sub(r"[^a-z0-9._-]+", "-", value.lower()).strip("-._")[:100].rstrip("-._")
         return f"{slug}-{digest}" if slug else f"company-{digest}"
+
+
+def default_reporting_year(day: date) -> int:
+    """The year a flow expects when nobody set one: the year before `day`, and until the end of March the one before that,
+    as most annual reports for last year are not out yet."""
+    return day.year - (2 if day.month < 4 else 1)
 
 
 class SkippedUpload(BaseModel):
@@ -88,7 +94,7 @@ class ArgusFlow(BaseModel):
     companies_confirmed: bool | None = None  # the user confirmed the list; None: never asked (flows from before this field)
     identity_run_id: str | None = None
     # step 2
-    reporting_year: int | None = None  # None reads as the previous calendar year
+    reporting_year: int | None = None  # None reads as `default_reporting_year`
     source: Literal["upload", "import", "filings", "filings_web"] | None = None
     discovery_run_id: str | None = None
     earlier_discovery_runs: list[str] = []  # the runs before it, oldest first: a search of one company leaves the others' notes there

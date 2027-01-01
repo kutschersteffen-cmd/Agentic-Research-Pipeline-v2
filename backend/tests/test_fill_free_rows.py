@@ -118,7 +118,7 @@ def test_the_setting_is_off_and_counts_only_for_the_checked_reading():  # AC-3, 
     assert Settings().checked_fill_rows is False
     assert input_settings(Settings(evidence_reading="checked", checked_fill_rows=True))["checked_fill_rows"] is True
     assert "checked_fill_rows" not in input_settings(Settings(evidence_reading="checked"))
-    assert input_settings(Settings(checked_fill_rows=True)) == input_settings(Settings())
+    assert input_settings(Settings(evidence_reading="passages", checked_fill_rows=True)) == input_settings(Settings(evidence_reading="passages"))
 
 
 @pytest.mark.usefixtures("pg")

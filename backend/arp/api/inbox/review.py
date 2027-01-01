@@ -323,7 +323,7 @@ def _value_part(ctx: Context, item: ReviewItem, names: _Names) -> Part:
     if (confidence := value.get("confidence")) is not None:
         facts.append(PartFact(label="Confidence", value=percent(confidence)))
     sections.append(Section(title="From the report", lines=[value.get("basis") or ""]))
-    quotes = [Quote(text=e["quote"] or "", place=f"Page {e['page']}" if e["page"] else e["title"] or "") for e in bundle["evidence"]]
+    quotes = [Quote(text=e["quote"] or "", place=_quoted_at(e)) for e in bundle["evidence"]]
     buttons = [APPROVE, CHANGE, REJECT]
     if conflict:
         buttons = [Button(verb="approve", label="Take the new value"), Button(verb="reject", label="Keep the old value")]
@@ -469,6 +469,11 @@ def _plain_decision(ctx: Context, item: ReviewItem, req: DecisionIn) -> dict:
         raise _refused(exc) from exc
 
 
+def _quoted_at(evidence: dict) -> str:
+    place = f"Page {evidence['page']}" if evidence["page"] else evidence["title"] or ""
+    return f"Critical review, {place}" if evidence.get("doubt") else place
+
+
 def _corrected(ctx: Context, item: ReviewItem, req: DecisionIn, shown_part: Part) -> dict:
     typed, bundle = (req.value or "").strip(), _bundle(ctx, item)
     if not typed:
@@ -476,16 +481,17 @@ def _corrected(ctx: Context, item: ReviewItem, req: DecisionIn, shown_part: Part
     make = _CODE_VALUE.get(item.kind.value)
     if make:
         tries: list[Citation | None] = [None]
-        corrected = make(typed)
+        corrected, pasted = make(typed), ""
     else:
         corrected = _corrected_value(typed, bundle, shown_part.change)
-        tries = _citations(bundle, (req.quote or "").strip())
+        tries = _citations(bundle, pasted := (req.quote or "").strip())
+    # a pasted sentence is looked for in one document after the other, the new number in one quote after the other
+    elsewhere = (review.NOT_IN_SOURCE, review.NO_TEXT) if pasted else (review.NOT_IN_SOURCE, review.NO_TEXT, review.NOT_IN_QUOTE)
     for citation in tries:
         try:
             return _send(ctx, item, bundle["etag"], "correct", "wrong_value", req.reason, corrected, citation)
         except review.DecisionError as exc:
-            # a pasted sentence is looked for in one document after the other
-            if citation is tries[-1] or exc.message not in (review.NOT_IN_SOURCE, review.NO_TEXT):
+            if citation is tries[-1] or exc.message not in elsewhere:
                 raise _refused(exc) from exc
     raise HTTPException(422, "Paste the sentence that states it.")
 
@@ -506,7 +512,7 @@ def _corrected_value(typed: str, bundle: dict, change: Change) -> dict:
 def _citations(bundle: dict, pasted: str) -> list[Citation | None]:
     if pasted:
         return [Citation(doc_id=d["doc_id"], doc_type=d["doc_type"], quote=pasted) for d in bundle["documents"]]
-    return [Citation(doc_id=e["doc_id"], doc_type=e["doc_type"], quote=e["quote"]) for e in bundle["evidence"][:1]]
+    return [Citation(doc_id=e["doc_id"], doc_type=e["doc_type"], quote=e["quote"]) for e in bundle["evidence"]]
 
 
 def _identity(typed: str) -> dict:

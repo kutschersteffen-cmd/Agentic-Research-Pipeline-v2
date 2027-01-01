@@ -552,6 +552,7 @@ reaches huggingface.co (or a mirror in `HF_ENDPOINT`), run
 copy `~/.arp/models` across. `up` starts everything with `HF_HUB_OFFLINE=1`,
 so nothing tries huggingface.co during the demo; `check` lists each model.
 `ARP_LAUNCH_MODELS` names other registry keys (`backend/arp/models/registry.json`).
+The PDF reader "Docling + tables in pictures" needs a graphics card and two more keys: `picture_layout picture_reader`.
 
 Create the sign-in tokens once, add the two lines the command prints to
 `backend/.env` (as in the block above), then start, check, stop:

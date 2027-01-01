@@ -28,6 +28,7 @@ from arp.db.engine import _CONNECT_TIMEOUT_SECONDS, get_engine
 from arp.db.runs import RunStore
 from arp.db.session import retrying
 from arp.job_runtime.job_manager import JobManager
+from arp.platform.call_log import asked_by, note_job
 
 if TYPE_CHECKING:
     from arp.config import Settings
@@ -108,11 +109,11 @@ def enqueue(dsn: str, kind: str, params: dict, *, run_id: str | None = None, bat
     if kind not in _KINDS:
         raise ValueError(f"Unknown job kind {kind!r}")
     insert = text(
-        "INSERT INTO jobs (kind, params, run_id, status, batch_id, batch_index, max_attempts) "
-        "VALUES (:kind, CAST(:params AS jsonb), :run_id, 'queued', :batch_id, :batch_index, :max_attempts) RETURNING id"
+        "INSERT INTO jobs (kind, params, run_id, status, batch_id, batch_index, max_attempts, asked_by) "
+        "VALUES (:kind, CAST(:params AS jsonb), :run_id, 'queued', :batch_id, :batch_index, :max_attempts, :asked_by) RETURNING id"
     )
     values = {"kind": kind, "params": json.dumps(params), "run_id": run_id, "batch_id": batch_id,
-              "batch_index": batch_index, "max_attempts": _KINDS[kind].max_attempts}
+              "batch_index": batch_index, "max_attempts": _KINDS[kind].max_attempts, "asked_by": asked_by()}
     try:
         with get_engine(dsn).begin() as conn:
             job_id = conn.execute(insert, values).scalar_one()
@@ -294,7 +295,7 @@ _CLAIM = text("""
                 SELECT 1 FROM jobs b WHERE b.batch_id = j.batch_id AND (b.batch_index, b.id) < (j.batch_index, j.id)
                 AND b.status IN ('queued', 'running')))
         ORDER BY j.created_at, j.id LIMIT 1 FOR UPDATE SKIP LOCKED)
-    RETURNING id, kind, params, run_id, attempts
+    RETURNING id, kind, params, run_id, attempts, asked_by
 """)
 _FINISH = text("""
     UPDATE jobs SET status = :status, error = :error, finished_at = now(), lease_owner = NULL, lease_expires_at = NULL
@@ -554,7 +555,7 @@ class _Runner:
             row = conn.execute(_CLAIM, {"owner": self.owner, "lease": self.settings.job_lease_seconds, "only": only,
                                         "kinds": list(_KINDS)}).first()
         return None if row is None else {"id": row.id, "kind": row.kind, "params": row.params, "run_id": row.run_id,
-                                          "attempts": row.attempts}
+                                          "attempts": row.attempts, "asked_by": row.asked_by}
 
     def finish(self, job_id: int, status: str, error: str | None) -> bool:
         with get_engine(self.dsn).begin() as conn:
@@ -576,6 +577,7 @@ class _Runner:
         params = {**job["params"], "_job_id": job_id, "_run_id": job["run_id"], "_attempt": job["attempts"]}
         status, error, give_up = "done", None, False
         _HELD_JOB.set((job_id, self.owner, self.dsn))  # this task's own context: its threads inherit it
+        note_job(job_id, job["asked_by"])
         try:
             try:
                 async with asyncio.timeout(kind.timeout_s) as timeout:

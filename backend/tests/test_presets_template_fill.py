@@ -69,7 +69,7 @@ def test_ac18_a_field_that_gained_keys_is_one_version_higher_and_the_rest_are_as
     for sid, build in PRESETS.items():
         old = {f.field_id: f for f in BUILDERS[sid]().fields}
         for f in build().fields:
-            most = _fills().get(f.field_id, {}).get("raised", 1) + bool(set(f.check_config.unit_texts) & {"m", "per year"})  # an amount that learned what "m" means is raised once more
+            most = _fills().get(f.field_id, {}).get("raised", 1) + bool(set(f.check_config.unit_texts) & {"m", "per year"}) + ("mass" in f.check_config.unit_texts)  # once more for each thing its unit learned
             assert f.version in (old[f.field_id].version, old[f.field_id].version + most), f.field_id
             assert (f.model_dump() == old[f.field_id].model_dump()) == (f.version == old[f.field_id].version), f.field_id
 
@@ -162,14 +162,15 @@ def test_ac70_the_decided_definitions_stand_in_the_fields_they_concern():
 NOTHING_TO_TELL_APART = {
     "iv_from", "xs_from_year", "vs_combustion_end_year", "mt_flaring_end_year", "cm_dcf_cutoff_year", "sk_food_deforestation_cutoff_year",  # the year says it
     "sc_temperature", "sc_horizon", "ta_assumed_carbon_price", "ta_assumed_h2_cost",  # assumptions
-    "fp_component_cap_pct_of_target", "fp_component_target_pct_of_base", "fp_component_performance_years", "fp_component_vesting_years",  # terms of pay
-    "fp_safeguard_limit_years", "fp_metric_weight_pct", "fp_metric_multiplier_min", "fp_metric_multiplier_max", "pt_short_term_share_pct", "pt_long_term_share_pct",
+    "fp_safeguard_limit_years", "fp_safeguard_limit_multiple", "fp_exec_target_total", "fp_exec_target_short_term", "fp_exec_target_long_term",  # terms of pay
+    "fp_exec_target_short_term_share_pct", "fp_exec_target_long_term_share_pct", "fp_exec_maximum_total", "fp_exec_ownership_required",  # the plan has fields of its own
     "sk_steel_hydrogen_capacity_t", "sk_fin_sector_targets", "fe_share_pct",  # the definition asks for decided projects, targets, or an exit with its year
 }
 
 
 def test_ac71_an_entry_with_a_plan_or_a_fact_says_which_one_it_is():
     fields = [f for _, f in _fields()]
-    stated = {f.group for f in fields if f.field_id in ("ta_action_status", "fc_project_status", "lv_status", "ec_state", "ts_status", "ns_status", "au_amount_state", "cu_status")}
+    stated = {f.group for f in fields if f.field_id in ("ta_action_status", "fc_project_status", "lv_status", "ec_state", "ts_status", "ns_status", "au_amount_state", "cu_status",
+                                                           "fp_component_state", "fp_metric_state")}
     silent = {f.field_id for f in fields if f.value_kind == "either" and "timing" not in f.distinguish and f.group not in stated}
     assert silent == NOTHING_TO_TELL_APART

@@ -1,13 +1,14 @@
 """The run trace in Postgres (spec argus-run-backend, slice 1): the `TraceRecorder` that wire() registers, and the
-reads behind `/api/runs/{id}/attempts`, `/calls` and `/api/model-calls/{id}`. Prompts and answers are masked before
+reads behind `/api/runs/{id}/attempts`, `/calls` and `/api/model-calls`. Prompts and answers are masked before
 they are written (`arp.core.secrets_mask`)."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import Row, delete, func, select, text, update
 from sqlalchemy.orm import Session, defer
 
 from arp.config import get_settings
@@ -60,7 +61,7 @@ class PostgresTraceRecorder:
         with transaction() as s:
             row = ModelCall(
                 run_id=call.run_id, attempt_no=call.attempt_no, company_key=call.company_key,
-                company_id=_company_uuid(call.run_id, call.company_key), field_id=call.field_id,
+                company_id=_company_uuid(call.run_id, call.company_key) if call.run_id else None, field_id=call.field_id,
                 field_ids=call.field_ids, stage=call.stage, role=call.role, provider=call.provider, model=call.model,
                 configured_model=call.configured_model, prompt_version=call.prompt_version,
                 system=_jsonb_safe(mask_secrets(call.system, secrets)), prompt=_jsonb_safe(mask_secrets(call.prompt, secrets)),
@@ -69,7 +70,7 @@ class PostgresTraceRecorder:
                 cache_creation_tokens=call.cache_creation_tokens,
                 cost_usd=None if call.cost_usd is None else Decimal(str(call.cost_usd)), seconds=call.seconds,
                 error=call.error and _jsonb_safe(mask_secrets(call.error, secrets)), fallback_from=call.fallback_from or None,
-                retry_no=call.retry_no)
+                retry_no=call.retry_no, step=call.step, job_id=call.job_id, asked_by=call.asked_by)
             s.add(row)
             s.flush()
             # only chunks of the stored index can be referenced
@@ -157,6 +158,23 @@ def calls(s: Session, run_id: str, *, company_key: str | None, field_id: str | N
     for c in chunks:
         by_call[c.call_id].append(c)
     return [(r, by_call[r.call_id]) for r in rows]
+
+
+def own_calls(s: Session, limit: int) -> list[ModelCall]:
+    """The newest calls outside the Argus run trace, without their text."""
+    return list(s.scalars(
+        select(ModelCall).options(defer(ModelCall.system), defer(ModelCall.prompt), defer(ModelCall.answer))
+        .where(ModelCall.run_id.is_(None)).order_by(ModelCall.created_at.desc(), ModelCall.call_id.desc()).limit(limit)))
+
+
+def step_totals(s: Session, days: int) -> Sequence[Row]:
+    """Calls, failures, tokens and known cost per step over the last `days` days; a row without a step counts under its role."""
+    step, last_at = func.coalesce(ModelCall.step, ModelCall.role).label("step"), func.max(ModelCall.created_at).label("last_at")
+    return s.execute(
+        select(step, func.count().label("calls"), func.count(ModelCall.error).label("failed"),
+               func.sum(ModelCall.input_tokens).label("input_tokens"), func.sum(ModelCall.output_tokens).label("output_tokens"),
+               func.sum(ModelCall.cost_usd).label("cost_usd"), last_at)
+        .where(ModelCall.created_at >= datetime.now(UTC) - timedelta(days=days)).group_by(step).order_by(last_at.desc(), step)).all()
 
 
 def call(s: Session, call_id: int) -> ModelCall | None:

@@ -1,9 +1,9 @@
 import logging
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AliasChoices, Field, IPvAnyNetwork, field_validator, model_validator
+from pydantic import AliasChoices, BeforeValidator, Field, IPvAnyNetwork, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from arp.core.fixed_model import refuse_latest
@@ -16,6 +16,10 @@ KNOWN_FILING_REGISTERS = ("fr", "br")  # each slice of spec national-filing-regi
 
 def _register_names(value: str) -> list[str]:
     return [n.strip().lower() for n in value.split(",") if n.strip()]
+
+
+# "open" is a former choice that saved profiles and runs may still name: it did what an unset key does now.
+SecondModel = Annotated[bool | None, BeforeValidator(lambda v: None if v == "open" else v)]
 
 
 class Settings(BaseSettings):
@@ -262,11 +266,13 @@ class Settings(BaseSettings):
         "only for scans), blank pages skipped, finished pages checkpointed. Needs the [parsing] extra. "
         "Off: Docling reads the whole document. A compute service must run with the same setting.",
     )
-    pdf_parser: Literal["docling", "hybrid", "text"] = Field(
+    pdf_parser: Literal["docling", "hybrid", "text", "docling_pictures"] = Field(
         default="docling",
         description="Which reader parses PDFs (a settings profile can choose it per run, spec argus-profile-keys): "
         "docling = Docling (or the hybrid parse when pdf_hybrid_routing_enabled is on); hybrid = the hybrid parse with "
-        "the `tables` preset; text = PyMuPDF's page text only (fastest, no tables, no OCR).",
+        "the `tables` preset; text = PyMuPDF's page text only (fastest, no tables, no OCR); "
+        "docling_pictures = docling, plus PaddleOCR-VL for tables that stand in the PDF only as a picture "
+        "(arp/ingestion/picture_tables.py); without a graphics card it reads as docling does.",
     )
     pdf_hybrid_preset: Literal["high_recall", "balanced", "tables"] = Field(
         default="high_recall",
@@ -377,11 +383,12 @@ class Settings(BaseSettings):
         le=250,
         description="Texts per Gemini embedding call. Lower it (down to 1) if a gateway rejects batched calls.",
     )
-    rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert"] = Field(
+    rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert", "learned"] = Field(
         default="cross-encoder",
         description="Which reranker runs when rerank_enabled: auto picks minilm-en for local CPU English and "
         "cross-encoder otherwise; cross-encoder uses bge-reranker; minilm-en uses ms-marco-MiniLM-L-6-v2; "
-        "colbert runs on arp-models only.",
+        "colbert runs on arp-models only; learned orders number fields by a weighted sum learned on tagged annual reports "
+        "(arp/retrieval/learned_ranking.py), needs no model and leaves every other field as it is.",
     )
     # Cloud Run GPU services (arp/compute/). Empty = compute locally.
     compute_parse_url: str | None = Field(default=None, description="arp-parse service URL: PDF parsing on a GPU.")
@@ -409,16 +416,16 @@ class Settings(BaseSettings):
     )
     evidence_max_chunks: int = Field(default=12, description="Chunks of evidence handed to the extractor per field.")
     evidence_reading: Literal["passages", "pages", "checked"] = Field(
-        default="passages",
-        description="What the extractor, verifier and adjudicator read: the best passages, or the whole pages they stand "
-        "on, each as text and image (arp/extraction/page_evidence.py). Or checked: the numbers and sentences that code found, "
-        "checked and ranked first (arp/extraction/checked_evidence.py).",
+        default="checked",
+        description="What the extractor reads. checked: the numbers and sentences that code found, checked and ranked first "
+        "(arp/extraction/checked_evidence.py). Or what extractor, verifier and adjudicator read: passages: the best passages; pages: "
+        "the whole pages they stand on, each as text and image (arp/extraction/page_evidence.py).",
     )
-    second_model: Literal["open"] | bool | None = Field(
+    second_model: SecondModel = Field(
         default=None,
         description="Whether a second model verifies every answer, with an adjudicator on a disagreement. Unset: it does, "
-        "except when evidence_reading is checked, where code confirms the answer (arp/extraction/confirmed_reading.py). open: "
-        "there it only reads the fields without a confirmed value (arp/extraction/second_opinion.py); with another reading, as true.",
+        "except when evidence_reading is checked, where code confirms the answer (arp/extraction/confirmed_reading.py); lists of a "
+        "schema (`object_types`) are then read by the verifier model alone.",
     )
     evidence_max_pages: int = Field(default=6, ge=1, le=20, description="Pages per field when evidence_reading is pages.")
     evidence_profile: Literal["fulltext", "lean", "rerank"] = Field(
@@ -439,19 +446,15 @@ class Settings(BaseSettings):
         "a field the group call leaves out, or a failed group call, falls back to its own call. 0 or 1: one call per field.",
     )
 
-    checked_read_together: Literal["groups", "all", "single"] = Field(
-        default="groups",
-        description="Used when evidence_reading is checked: which fields share a model call, each naming its own evidence. groups: the fields of "
-        "one group of the schema (`FieldDefinition.group`), the fields without a group together; all: fill calls up in schema order; "
-        "single: one call per field. Code confirms every answer on its own, and the next call asks only for those it could not "
-        "confirm. A field the call leaves out, or a failed call, falls back to its own call.",
-    )
-    checked_fields_per_call: int = Field(default=30, ge=2, le=40, description="The most fields one such call asks for; a larger group is split.")
-    checked_ask_again: bool = Field(
-        default=True,
-        description="Used when evidence_reading is checked: whether an empty or doubted answer goes back to the model, at most twice. Off: the "
-        "first answer stands with its doubts, and only a shared call that found no value at all is repeated. On 475 fields of seven reports "
-        "asking again took two thirds of the cost and brought 7 of about 215 right values.",
+    checked_fields_per_call: int = Field(default=30, ge=2, le=40, description="Used when evidence_reading is checked: the most fields one call asks for, "
+                                          "each naming its own evidence. Code confirms every answer on its own; a doubted one goes to a person. "
+                                          "A field the call leaves out, or a failed call, falls back to its own call.")
+
+    critical_review: bool = Field(
+        default=False,
+        description="Opt-in: after the code checks the verifier model sees all values of a company at once, with the schema and the full text of its "
+        "reports. A value it shows to be wrong, with a quote found in the report, goes to review. One call per company, about 0.22 USD per report with "
+        "gemini-helium, the only model measured.",
     )
     checked_fill_rows: bool = Field(
         default=False,
@@ -794,11 +797,6 @@ class Settings(BaseSettings):
     def has_second_model(self) -> bool:
         """Whether a second model checks every answer."""
         return self.second_model is True or (self.evidence_reading != "checked" and self.second_model is not False)
-
-    @property
-    def second_model_reads_open(self) -> bool:
-        """Whether it reads only what stayed open. Never on the extractor's own model: that would repeat its mistakes."""
-        return self.evidence_reading == "checked" and self.second_model == "open" and self.llm_verifier_model != self.llm_model
 
     @property
     def gemini_available(self) -> bool:

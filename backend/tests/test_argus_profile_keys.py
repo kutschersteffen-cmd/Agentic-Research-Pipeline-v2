@@ -91,7 +91,7 @@ def test_a_profile_with_keys_round_trips_and_a_bad_value_is_422(client):  # AC-3
 
 def test_the_extractor_must_differ_from_a_chosen_verifier_and_a_reranker_needs_search_by_meaning(client):  # AC-5, AC-6
     def post(**keys):
-        r = client.post("/api/argus/profiles", json={"name": "P", "settings": standard_settings().model_dump() | keys})
+        r = client.post("/api/argus/profiles", json={"name": "P", "settings": standard_settings().model_dump() | {"reading": "passages"} | keys})
         return r.status_code, str(r.json().get("detail"))
 
     code, detail = post(model="m-x", verifier_model="m-x")

@@ -45,7 +45,7 @@ const MODE_NAMES: Record<string, string> = { cheap: "Cheap", normal: "Normal", m
 export function profileLine(p: Pick<ThemeProfile, "label" | "settings"> & Partial<Pick<ThemeProfile, "app">>): string {
   const s = p.settings as unknown as ArgusProfileSettings;
   const checked = (s.reading ?? p.app?.reading) === "checked"; // this reading has its own numbers (`value_calls` on the server)
-  const together = !checked ? s.batch_size : (s.read_together ?? p.app?.read_together) === "single" ? 1 : (s.fields_per_call ?? p.app?.fields_per_call ?? 1);
+  const together = checked ? (s.fields_per_call ?? p.app?.fields_per_call ?? 1) : s.batch_size;
   const calls = together > 1 ? `up to ${together} values per call` : "one value per call";
   return `${p.label}. ${MODE_NAMES[s.mode] ?? s.mode} quality, ${calls}, a person looks below ${Math.round(s.send_below_score * 100)} %.`;
 }

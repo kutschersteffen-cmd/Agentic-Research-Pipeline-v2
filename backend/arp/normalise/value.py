@@ -31,6 +31,11 @@ from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue, 
 from arp.schemas.review import ReasonCode
 
 COUNT_UNIT = "1"
+_OF_SALARY = re.compile(r"(?:%|per\s?cent|percent)\s+of\s+(?:\w+\s+){0,3}salary", re.IGNORECASE)  # "200 % of base salary" is 2 x
+_PLAIN_UNITS = {  # units a report prints in words or not at all: what may stand there; anything else ("days", "shares") waits for a person
+    "year": re.compile(r"(?:(?:fiscal|financial|calendar)\s+)?year|FY", re.IGNORECASE),
+    "x": re.compile(rf"(?:x|×|times)(?:\s.*)?|(?::|to)\s*1|{_OF_SALARY.pattern}", re.IGNORECASE),  # "times base salary", "303:1"
+}
 NUMERIC = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 PRINTED = re.compile(r"\d[\d.,]*\d|\d")
@@ -51,6 +56,8 @@ _PREFIX_SCALE = {"T": "thousand ", "k": "thousand ", "K": "thousand ", "m": "mil
 _YEARLY = re.compile(r"\s*(?:/|\b(?:per|pro|par|al|a)\b)\s*(?:years?|yr|y|a|annum|an|année|jahr|año|anno)\s*\.?\s*$|"
                      r"[\s,]*(?:\bp\.?\s?a\b\.?|\bannually|\byearly|\bjährlich)\s*\.?\s*$", re.IGNORECASE)
 PER_YEAR = "per year"  # the key of `unit_texts` for a field that holds a yearly amount: "tCO2e/year", "MWh p.a." are its tCO2e, MWh
+MASS = "mass"  # the key of `unit_texts` for a field that holds a gas: "tonnes", "kg/tonne" are its tonnes of CO2e, kg of CO2e per tonne
+_OTHER_GAS = re.compile(r"\b(?:methane|CH[4₄]|nitrous|N[2₂]O|SF[6₆]|HFCs?|PFCs?|NF[3₃]|[NS]Ox|SO[2₂])\b", re.IGNORECASE)
 _PER_UNIT_FIELD = re.compile(r"share|\beps\b|dividend|aktie|\bper\b|price|\barpu\b", re.IGNORECASE)
 
 
@@ -224,7 +231,7 @@ def without_year(unit_text: str) -> str:
     return _YEARLY.sub("", unit_text)
 
 
-def _unit_as_meant(field: FieldDefinition, unit_text: str | None) -> str | None:
+def _unit_as_meant(field: FieldDefinition, unit_text: str | None, pv: PeriodValue) -> str | None:
     """The unit text as this field means it: what its `unit_texts` say a printed text or a scale word in it stands for."""
     if not unit_text or not field.check_config.unit_texts:
         return unit_text
@@ -234,14 +241,30 @@ def _unit_as_meant(field: FieldDefinition, unit_text: str | None) -> str | None:
     else:  # a scale word counts beside any currency: "m" -> "million" reads "EUR m", "€m" and "SEKm", not "EUR/m" or "p.m."
         for word in filter(lookup_scale, meant):
             unit_text = re.sub(rf"(?<![/.])(?<!/ )(?:(?<=[$€£¥])|(?<=\b[A-Z]{{3}})|\b){re.escape(word)}(?!\w)", f" {meant[word]} ", unit_text).strip()
-    return without_year(unit_text) if PER_YEAR in meant else unit_text
+    unit_text = without_year(unit_text) if PER_YEAR in meant else unit_text
+    other_gas = any(_OTHER_GAS.search(c.quote or "") for c in pv.citations)  # "Methane emissions (tonnes)" are no tonnes of CO2e
+    return _mass_of_gas(unit_text, meant[MASS]) if MASS in meant and not other_gas else unit_text
+
+
+def _mass_of_gas(unit_text: str, gas: str) -> str:
+    """A plain mass, or one per something else, as that mass of the gas: "million tonnes" -> "million tonnes CO2e"."""
+    above, per, below = re.split(r"(\s*/\s*|\s+per\s+)", unit_text, maxsplit=1) if _PER.search(unit_text) else (unit_text, "", "")
+    info = lookup_unit(_split(above)[2] or "")
+    return f"{above} {gas}{per}{below}" if info is not None and info.dimension == "mass" else unit_text
+
+
+def _needs_no_conversion(unit: str, printed: str | None) -> bool:
+    """A count takes any unknown unit ("sites"), a year or a multiple only its own spellings; none of them needs a printed unit."""
+    if unit == COUNT_UNIT:
+        return printed is None or not is_known(printed)
+    return unit in _PLAIN_UNITS and (printed is None or bool(_PLAIN_UNITS[unit].fullmatch(printed)))
 
 
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None, currency: str | None):
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
     if field.unit is None and _is_duration(pv.unit_text):  # a year takes no scale: "cut 5 million tonnes by 2030"
         return value, pv.unit_text, 1.0, None
-    unit_text = _unit_as_meant(field, pv.unit_text or unit_from_raw(pv.raw_value_text, duration=_is_duration(field.unit)))
+    unit_text = _unit_as_meant(field, pv.unit_text or unit_from_raw(pv.raw_value_text, duration=_is_duration(field.unit)), pv)
     scale, base = _stated_scale(unit_text, pv.raw_value_text)
     is_money = field.data_type == FieldDataType.CURRENCY_AMOUNT
     if scale != 1.0 and not is_money and _CURRENCY_NAME.fullmatch(base or ""):
@@ -259,8 +282,8 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
         amount = value * scale
     if field.unit is None:  # no conversion: only a known factor-1 unit is renamed to its canonical code ("€" -> "EUR")
         return amount, src.canonical if src and src.factor == 1 else base, scale, None
-    if field.unit == COUNT_UNIT and (base is None or not is_known(base)):
-        return amount, COUNT_UNIT, scale, None  # a count: a missing or unknown unit counts as factor 1
+    if _needs_no_conversion(field.unit, base):
+        return amount / (100 if _OF_SALARY.fullmatch(base or "") else 1), field.unit, scale, None
     if base is None:
         raise _CheckFailed(f"no unit stated or readable in the raw text; cannot convert to {field.unit}")
 

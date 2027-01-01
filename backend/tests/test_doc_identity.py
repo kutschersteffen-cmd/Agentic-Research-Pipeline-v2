@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from arp.db.doc_identity import assign_identity, published_at_for, reporting_year
+from arp.db.doc_identity import assign_identity, published_at_for, reporting_year, reporting_year_is_sure
 from arp.ingestion.local_files import LocalFileDocumentSource
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.discovery import CaptureRecord
@@ -88,6 +88,20 @@ def test_same_year_no_marker_no_dates_is_low_confidence():
 def test_two_years_in_title_is_ambiguous():
     assert reporting_year("Report 2022 vs 2023", "") is None
     assert reporting_year("Report", "intro 2021 and 2022") == 2021
+
+
+@pytest.mark.parametrize(("title", "text", "sure"), [
+    ("Report 2025", "first bond in 2016", True),
+    ("scan", "Bonds issued since 2016.\nAnnual Report 2025", False),
+    ("scan", "Outlook\nAnnual Report 2025\nAs at 31 December 2025", True),
+    ("scan", "Revenue 2025 and 2024\nFinancial statements for the year ended March 31, 2025", True),
+    ("scan", "Scope 1 in 2025", True),
+    ("scan", "Bonds of 2016 and 2019.", False),
+    ("scan", "Annual Report 2024, Annual Report 2025", False),
+    ("扫描", "2025 年度报告\n2025 2024", True),
+])
+def test_the_first_year_of_a_text_is_sure_only_where_the_report_repeats_it(title, text, sure):
+    assert reporting_year_is_sure(title, text) is sure
 
 
 def test_published_at_from_capture_header(tmp_path):

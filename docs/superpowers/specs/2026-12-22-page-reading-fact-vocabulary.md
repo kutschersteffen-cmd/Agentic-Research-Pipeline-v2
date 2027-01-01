@@ -162,7 +162,8 @@ keep their content hash.
 `distinguish` names what separates two values of one feature, with the allowed answers. Keys, in this order: `level`
 (`group`, `segment`, `region`, `country`, `site`, `product`), `net` (`gross`, `net`), `gas` (`co2`, `co2e`), `per`
 (what a rate is divided by, for example `t_cementitious`), `s2` (`location`, `market`). `per` allows any ids of
-`[a-z0-9_]+`.
+`[a-z0-9_]+`. The question names the keys of a field in the order the answer format has them, whatever the order in the schema: a
+model writes them in that order and leaves out a key it has passed (amended 2027-01-01).
 
 A schema is refused when an object type has no field, a field names an unknown object type, a `distinguish` key or
 value is not in the list above, or a field of an object type has typed rules, `xbrl_tags`, `derived_rule`,

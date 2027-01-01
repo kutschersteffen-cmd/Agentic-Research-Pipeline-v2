@@ -20,6 +20,7 @@ from arp.db.companies import ensure_universe_company
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import transaction
 from arp.domains.argus.involvement import collect as involvement
+from arp.domains.argus.involvement import overview as overview_module
 from arp.domains.argus.involvement import reading, review
 from arp.domains.argus.involvement.collect import NAMESPACE
 from arp.domains.argus.involvement.model import Evidence, Item, Passage, SearchRecord, TextSource
@@ -417,6 +418,23 @@ def test_the_state_of_a_collection(collected):
     assert job("failed", "old", timedelta(days=1)) == ("done", None)  # the evidence is newer
     assert job("failed", "RuntimeError: model down", timedelta()) == ("failed", "RuntimeError: model down")
     assert job("queued", None, timedelta()) == ("running", None)
+
+
+def test_a_collection_that_ends_while_the_overview_is_read_still_counts_as_running(collected, monkeypatch):
+    """Else the answer has no evidence and no running collection, and the screen stops asking (Journeys run 53133604256)."""
+    with transaction(collected.dsn) as s:
+        s.execute(text("DELETE FROM app_documents WHERE namespace = :n"), {"n": NAMESPACE})
+        s.execute(text("INSERT INTO jobs (kind, params, status) VALUES (:k, CAST(:p AS jsonb), 'running')"), {"k": involvement.JOB, "p": json.dumps({"company_id": str(collected.company)})})
+    load = overview_module.load
+
+    def load_then_end(*args):
+        found = load(*args)
+        with transaction(collected.dsn) as s:
+            s.execute(text("UPDATE jobs SET status = 'done' WHERE kind = :k"), {"k": involvement.JOB})
+        return found
+
+    monkeypatch.setattr(overview_module, "load", load_then_end)
+    assert state(collected.client, collected.url)["collection"] == "running"
 
 
 def test_confirmations_are_kept_as_a_list(client):

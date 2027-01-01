@@ -14,12 +14,11 @@ from arp.config import Settings, get_settings
 from arp.extraction.adjudicator import AdjudicatorOutput, adjudicate, disagreement
 from arp.extraction.aggregator import build_extracted_fields, no_evidence_field
 from arp.extraction.checked_evidence import PASSAGES, CheckedEvidence, checked_evidence
-from arp.extraction.confirmed_reading import Confirmed, Question, read_until_confirmed
+from arp.extraction.confirmed_reading import Confirmed, Question, read_one
 from arp.extraction.evidence_gate import GateResult, current_gate
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field
 from arp.extraction.graph_shape import build_extract_verify_graph
 from arp.extraction.page_evidence import PageChunk, passages_wanted, ranked_pages, with_images
-from arp.extraction.second_opinion import with_second_model
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
 from arp.extraction.vision_check import chart_candidate_pages, check_on_page, read_chart_pages
 from arp.ingestion.outline import pages_of
@@ -43,6 +42,7 @@ from arp.retrieval.evidence import (
 )
 from arp.retrieval.index import index_documents
 from arp.retrieval.keywords_de import with_german
+from arp.retrieval.learned_ranking import NumberField
 from arp.schemas.common import Citation, DocType, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
@@ -77,7 +77,7 @@ class FieldState(TypedDict):
     confidence_review_threshold: float
     evidence: list[DocumentChunk]
     evidence_unranked: bool
-    evidence_rest: list[DocumentChunk]  # checked evidence only: what a second reading gets on top
+    evidence_rest: list[DocumentChunk]  # checked evidence only: what the model gets on top when a shared call found nothing
     doubts: list[str]  # checked evidence only: why code could not confirm the answer
     draft: ExtractionDraft | None
     verifier: VerifierOutput | None
@@ -176,18 +176,20 @@ def field_evidence(
     doc_ids = [d.doc_id for d in routed]
     versions = {d.doc_id: d.parser_version or "none" for d in routed}  # how index_documents keys a document without one
     profile = "rerank" if settings.rerank_enabled and settings.evidence_profile == "lean" else None  # Max mode reranks
+    is_number = field.data_type in _NUMERIC_FIELD_TYPES
+    by_id = {d.doc_id: d for d in routed}
     package = find_evidence(EvidenceRequest(
         doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}",
         queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
         keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
         field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile,
-        tables=TABLE_PLACES if field.data_type in _NUMERIC_FIELD_TYPES else 0, best_first=best_first), settings)
+        tables=TABLE_PLACES if is_number else 0, best_first=best_first,
+        number_field=NumberField(field.name, field.description, field.seed_keywords, by_id) if is_number else None), settings)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
         passages = first_passages(versions, settings.evidence_max_chunks, settings, field.exclusion_keywords)
         if on_unranked_fallback:
             on_unranked_fallback()
-    by_id = {d.doc_id: d for d in routed}
     if explain is not None:
         _explain_package(explain, package, passages, by_id)
     return [_prompt_chunk(p, by_id[p.doc_id]) for p in passages]
@@ -367,28 +369,15 @@ async def _extract(state: FieldState) -> dict:
 
 
 async def _read_checked(state: FieldState) -> Confirmed:
-    question = Question(state["field"], state["evidence"], state["evidence_rest"])
-    read = await read_until_confirmed(
-        question.field, question.first, question.rest, state["documents_by_id"], state["fuzzy_threshold"],
-        lambda field, evidence: extract_field(state["company_name"], field, evidence, state["llm"], state["planned_periods"]),
-        ask_again=state["settings"].checked_ask_again)
-    if not state["settings"].second_model_reads_open:
-        return read
-
-    async def ask(asked):
-        [(field, evidence)] = asked
-        draft, usage = await extract_field(state["company_name"], field, evidence, state["verifier_llm"], state["planned_periods"])
-        return {field.field_id: draft}, usage
-
-    field_id = question.field.field_id
-    return (await with_second_model([question], {field_id: read}, state["documents_by_id"], state["fuzzy_threshold"], ask))[field_id]
+    return await read_one(
+        Question(state["field"], state["evidence"], state["evidence_rest"]), state["documents_by_id"], state["fuzzy_threshold"],
+        lambda field, evidence: extract_field(state["company_name"], field, evidence, state["llm"], state["planned_periods"]))
 
 
 def _confirmed_update(state: FieldState, read: Confirmed) -> dict:
     run_trace.note_evidence(read.evidence, (state.get("explain") or {}).get("near_miss_chunks", []))
-    reader = read.second if read.from_second else next(u for u in reversed(read.usages) if u is not read.second)
     return {"draft": read.draft, "evidence": read.evidence, "doubts": read.doubts, "usages": state["usages"] + read.usages,
-            "extractor_usage": reader.model_copy(update={"call_ids": joined_call_ids(*read.usages)}), "verifier_usage": read.second}
+            "extractor_usage": read.usages[-1].model_copy(update={"call_ids": joined_call_ids(*read.usages)})}
 
 
 async def _verify(state: FieldState) -> dict:

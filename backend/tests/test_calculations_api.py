@@ -432,3 +432,21 @@ def test_a_way_with_an_error_keeps_its_number_and_a_group_list_has_its_own_names
     for choices in (["A", "A"], ["A", "Not assigned"], ["Leave out", "A"], ["Not in a segment", "A"]):
         bad = p.client.put(f"{CALC}/{made['calculation_id']}/draft", json={"rev": made["rev"], "body": {"ways": [S], "group": {"name": "Industry", "choices": choices}}})
         assert bad.status_code == 422, choices
+
+
+def test_a_run_that_ends_while_the_list_is_read_still_counts_as_running(p, monkeypatch):
+    """Else the list has the old results and nothing running, and the screen stops asking."""
+    from arp.domains.argus.calculations import store
+
+    with transaction() as session:
+        session.execute(text("INSERT INTO jobs (kind, params, status) VALUES (:k, CAST(:p AS jsonb), 'running')"), {"k": store.KIND, "p": f'{{"project_id": "{ESG.rsplit("/", 1)[-1]}"}}'})
+    real = store.current_results
+
+    def read_then_end(*args):
+        found = list(args[0]) if args else []
+        with transaction() as session:
+            session.execute(text("UPDATE jobs SET status = 'done', finished_at = now() WHERE kind = :k"), {"k": store.KIND})
+        return real(found)
+
+    monkeypatch.setattr(store, "current_results", read_then_end)
+    assert p.client.get(CALC).json()["running"] is True

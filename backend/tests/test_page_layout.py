@@ -13,6 +13,8 @@ from arp.schemas.review import ReasonCode
 from tests.test_object_types import _document, _page, _run, _schema, _script
 from tests.test_report_tables import USE
 
+pytestmark = pytest.mark.usefixtures("reads_passages")
+
 LABEL, FIRST, SECOND = 60, 300, 420
 
 

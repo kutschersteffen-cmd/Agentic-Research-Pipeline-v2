@@ -537,6 +537,8 @@ export interface EvidenceSpan {
   char_end: number;
   page_start: number | null;
   page_text: string | null;
+  /** Cited by the critical review against the value, not read as its source. */
+  doubt?: boolean;
 }
 
 /** Where a span sits on a PDF page, as fractions of the page size (top-left origin). */

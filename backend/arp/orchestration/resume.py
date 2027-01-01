@@ -17,6 +17,10 @@ if TYPE_CHECKING:
     from arp.platform.llm.base import LLMClient
 
 
+# What the app read with before the checked reading became its default, for a run that stored its settings before this key existed.
+_BEFORE_2027 = {"evidence_reading": "passages"}
+
+
 class NotResumable(ClientInputError):
     """This run cannot be resumed; the message says why."""
 
@@ -81,6 +85,7 @@ def _run_clients(settings: Settings, manifest: RunManifest, run_store: RunStore,
     them, and the models it started on) and its two LLM clients."""
     saved = run_store.get_input(manifest.run_id, "step_settings")
     if saved is not None:  # `StepSettings.effective(...)`: each key names a setting
+        saved = _BEFORE_2027 | saved
         settings = settings.model_copy(update={k: v for k, v in saved.items() if v is not None and k in type(settings).model_fields})
     run_settings = settings.model_copy(update=manifest.model_settings())
     run_settings = batch_settings(run_settings, bool(manifest.params.get("batch")))

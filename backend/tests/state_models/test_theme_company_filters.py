@@ -29,6 +29,7 @@ FILTERS = [
     {"models": "max", "whole_report": True}, {"without_report": "leave_out"}, {"without_report": "leave_out", "industry_codes": ["27"]},
 ]
 TIERS = ["High", "Medium", "Low", "None"]
+REACHED = {"submitted": 0}  # a model that never gets a list submitted checks nothing of TW9
 
 
 class FiltersMachine(RuleBasedStateMachine):
@@ -80,8 +81,10 @@ class FiltersMachine(RuleBasedStateMachine):
 
     @rule()
     def submit(self):
+        self.env.approve_clear(at(self.state))  # the clear results are approved first (spec theme-lab-three-pages)
         before = self.ratings()  # read before the submit, so a submit that drops a company shows
         if self.post(ANA, "/ratings-submit").status_code == 200:
+            REACHED["submitted"] += 1
             self.snapshot = before
 
     @rule()
@@ -109,3 +112,4 @@ def test_theme_company_filters(six):  # noqa: F811
     # No shrinking: each example runs the real API on Postgres, so shrinking a failure would run past the 300 s test timeout and hide the assertion.
     profile = settings(settings.get_profile("state-models"), phases=[p for p in settings.get_profile("state-models").phases if p is not Phase.shrink])
     run_state_machine_as_test(lambda: FiltersMachine(six), settings=profile)
+    assert REACHED["submitted"] > 5, f"the sequences submitted only {REACHED['submitted']} lists"

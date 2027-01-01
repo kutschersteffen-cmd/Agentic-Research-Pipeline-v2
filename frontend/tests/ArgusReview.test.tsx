@@ -85,6 +85,19 @@ describe("Review pills and rows", () => {
     }
   });
 
+  it("says in the list and beside the buttons what the critical review found, and lists it first", async () => {
+    const doubted = value("z", ["verifier_disagrees", "check_failed"]);
+    Object.assign(doubted.payload.field as object, { checks: [{ check_id: "critical_review", layer: 5, outcome: "fail", severity: "warn", detail: "Critical review: The eligible amount. Report, page 2." }] });
+    stub([...ITEMS, doubted]);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Critical review 1" }));
+    expect([...document.querySelectorAll(".chips button")][2].textContent).toBe("Critical review 1");
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0].textContent).toContain("Critical review: The eligible amount. Report, page 2.");
+    fireEvent.click(rows()[0]);
+    expect((await screen.findByRole("region", { name: "Critical review" })).textContent).toBe("Critical reviewThe eligible amount. Report, page 2.");
+  });
+
   it("the rows stand under their company, a list field's object under its own name, with Value of, Reads and Year", async () => {
     const object = { ...value("b", []), payload: { ...value("b", []).payload, name: "Co a", field: { ...(value("b", []).payload.field as object), object_name: "Annual incentive" } } };
     stub([value("a", []), value("c", []), object]);
@@ -576,6 +589,28 @@ describe("Review: open the full document", () => {
     const mark = document.querySelector("mark.rv-mark")!;
     expect(mark.textContent).toBe("Capex 2025   1,561.4   61.4");
     expect(mark.querySelector(".rv-mark-value")?.previousSibling?.textContent).toBe("Capex 2025   1,561.4   ");
+  });
+
+  it("opens on the original page, first on the one the critical review cites; the text says it is not the original", async () => {
+    stub(ITEMS, (i) => { const c = context(i); const e = { ...c.evidence![0], company_id: "c", source_filename: "r.pdf" }; return { ...c, evidence: [e, { ...e, page: 2, quote: "Eligible portfolio", char_start: 5, doubt: true }] }; });
+    mount();
+    expect(await screen.findAllByRole("img", { name: "Page 2" })).toBeTruthy(); // the page and its small picture
+    const passages = [...document.querySelectorAll(".rv-passages li")].map((l) => l.textContent);
+    expect(passages[0]).toContain("Critical review: Eligible portfolio");
+    expect(passages[1]).not.toContain("Critical review");
+    expect(screen.queryByText("This is the text ARP read, not the original page.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Passage" }));
+    expect(screen.getByText("This is the text ARP read, not the original page.")).toBeTruthy();
+  });
+
+  it.each([["900", "allocated 900 million"], ["61.0", "Scope 1 was 61.0"]])("a change to %s cites the passage that holds the number", async (typed, quote) => {
+    const sent = stub(ITEMS, (i) => { const c = context(i); const e = c.evidence![0]; return { ...c, evidence: [{ ...e, quote: "Scope 1 was 61.0" }, { ...e, quote: "allocated 900 million", char_start: 5, doubt: true }] }; });
+    mount();
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.change(await screen.findByLabelText("Corrected value"), { target: { value: typed } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(sent[0]).toMatchObject({ decision: "correct", correction_citation: { quote } }));
   });
 
   it("a document whose pages cannot be shown falls back to the quote", async () => {

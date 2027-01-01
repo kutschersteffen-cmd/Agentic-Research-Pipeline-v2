@@ -188,6 +188,7 @@ def test_the_reading_of_a_company_that_fails_leaves_the_others_and_is_the_only_o
     assert [c for c, _ in reader.asked] == ["B"] and view(six)["missing"] == 0
 
 
+@pytest.mark.usefixtures("reads_passages")
 def test_the_schema_has_to_be_approved_and_the_cost_estimate_counts_the_calls_of_the_busiest_activity(six):  # AC-14, AC-31
     listed = choose(six)
     fields = len(field_ids(six))
@@ -249,6 +250,8 @@ def test_an_answer_is_not_stated_failed_doubtful_or_clear():  # AC-20, AC-21, AC
     assert status(stored(review_reasons=["verifier_disagrees", "auto_corrected", "adjudicator_unresolved"], conflicting=True), 0.6) == ("doubtful", [
         "The second model does not agree.", "ARP corrected the unit or the period.", "ARP marks this value for a check.", "The sources contradict each other."])
     assert status(stored(checks=[values.StoredCheck(check_id="rule.share_le_100", layer=2, severity="warn")], confidence=0.4), 0.6) == ("doubtful", ["A rule is broken: share_le_100.", "ARP is not sure."])
+    reviewed = values.StoredCheck(check_id="critical_review", layer=5, severity="warn", detail="Another segment.")
+    assert status(stored(checks=[reviewed]), 0.6) == ("doubtful", ["Another segment."])  # spec critical-review
 
 
 # --- where the run does not show -------------------------------------------------------------------------------------------
@@ -407,6 +410,7 @@ def read(fields: list[FieldDefinition], model: Model, wanted: list[str] | None =
     return {v["field_id"]: values.StoredValue.model_validate(v) for v in asyncio.run(go()).row["values"]}
 
 
+@pytest.mark.usefixtures("reads_passages")
 def test_twenty_nine_values_take_four_reading_calls_and_a_check_each_and_are_read_word_for_word():  # AC-18
     fields = [number(f"item{i}") for i in range(29)]
     model = Model({f"item{i}": (i + 1, f"The item{i} of Alpha AG was {i + 1} in FY2025.") for i in range(29)})

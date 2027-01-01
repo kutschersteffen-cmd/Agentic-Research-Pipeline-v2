@@ -1,4 +1,4 @@
-"""`evidence_reading` "checked" with many fields in one call: which fields share it, what the prompt says, and what is asked again."""
+"""`evidence_reading` "checked" with many fields in one call: which fields share it, what the prompt says, and what is repeated."""
 
 import json
 import re
@@ -14,10 +14,12 @@ from arp.extraction.shared_reading import answer_model, extract_questions
 from arp.extraction.steps import StepSettings
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import DocumentChunk
-from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.schemas.datapoints import DataPointSchema, FieldDataType
 from tests.test_extraction_grouping import _COMPANY, _DOC, _FINES, _SPILLS, _WATER, _draft, _field
 from tests.test_extraction_pipeline import _FixedDocSource, _settings
 from tests.test_gemini_and_modes import _response, _Scripted
+
+pytestmark = pytest.mark.usefixtures("reads_passages")
 
 NAMES = ("spills", "fines", "water")
 DOUBT = "does not contain the number"  # code's own doubt; the entity check of this short document marks every row
@@ -59,66 +61,55 @@ async def test_one_call_reads_all_fields_and_each_names_its_own_evidence(fake_ll
 
 
 @pytest.mark.usefixtures("pg")
-async def test_only_the_open_fields_are_asked_again_together_with_the_reason(fake_llm, tmp_path):
-    wrong = answers(spills=_draft(9, "Spills: 7 incidents"), fines=_draft(8, "Fines: 3 penalties"), water=_WATER)
-    llm = fake_llm({"GroupDraft": [wrong, answers(spills=_SPILLS, fines=_FINES)]})
-    rows, _ = await run(llm, tmp_path)
-    assert [asked(p) for p in llm.prompts] == [["spills", "fines", "water"], ["spills", "fines"]]
-    assert "does not contain the number 9" in llm.prompts[1]
-    assert [rows[n].value for n in NAMES] == [7, 3, 42]
-
-
-@pytest.mark.usefixtures("pg")
-async def test_an_answer_never_confirmed_is_asked_for_three_times_and_goes_to_a_person(fake_llm, tmp_path):
-    bad = _draft(9, "Spills: 7 incidents")
-    llm = fake_llm({"GroupDraft": [answers(**{**GOOD, "spills": bad}), answers(spills=bad), answers(spills=bad)]})
-    rows, _ = await run(llm, tmp_path)
-    assert [asked(p) for p in llm.prompts[1:]] == [["spills"], ["spills"]]
-    assert DOUBT in rows["spills"].verifier_notes and rows["spills"].review_reasons
-    assert DOUBT not in (rows["water"].verifier_notes or "")
-
-
-@pytest.mark.usefixtures("pg")
-async def test_a_withdrawn_value_leaves_the_loop_and_is_kept_while_the_others_are_asked_again(fake_llm, tmp_path):
-    first = answers(spills=_draft(9, "Spills: 7 incidents"), fines=_draft(8, "Fines: 3 penalties"), water=_WATER)
-    second = answers(spills=ExtractionDraft(value=None, confidence=0.9), fines=_draft(8, "Fines: 3 penalties"))
-    llm = fake_llm({"GroupDraft": [first, second, answers(fines=_FINES)]})
-    rows, _ = await run(llm, tmp_path)
-    assert [asked(p) for p in llm.prompts[1:]] == [["spills", "fines"], ["fines"]]
-    assert [rows[n].value for n in NAMES] == [9, 3, 42]
-    assert "gave no value when it was asked again" in rows["spills"].verifier_notes and rows["spills"].review_reasons
-
-
-@pytest.mark.usefixtures("pg")
-async def test_without_asking_again_the_first_answers_stand_with_their_doubts(fake_llm, tmp_path):  # AC-69
+async def test_the_first_answers_stand_with_their_doubts(fake_llm, tmp_path):  # AC-69
     first = answers(spills=_draft(9, "Spills: 7 incidents"), fines=ExtractionDraft(value=None, confidence=0.9), water=_WATER)
     llm = fake_llm({"GroupDraft": [first]})
-    rows, _ = await run(llm, tmp_path, checked_ask_again=False)
+    rows, _ = await run(llm, tmp_path)
     assert llm.calls == ["GroupDraft"]
     assert [rows[n].value for n in NAMES] == [9, None, 42]
     assert "does not contain the number 9" in rows["spills"].verifier_notes and rows["spills"].review_reasons
 
 
 @pytest.mark.usefixtures("pg")
-async def test_without_asking_again_a_call_that_found_nothing_is_repeated(fake_llm, tmp_path):  # AC-70
+async def test_a_call_that_found_nothing_is_repeated(fake_llm, tmp_path):  # AC-70
     nothing = answers(**dict.fromkeys(NAMES, ExtractionDraft(value=None, confidence=0.9)))
     llm = fake_llm({"GroupDraft": [nothing, answers(spills=_draft(9, "Spills: 7 incidents"))]})
-    rows, _ = await run(llm, tmp_path, checked_ask_again=False)
+    rows, _ = await run(llm, tmp_path)
     assert [asked(p) for p in llm.prompts] == [list(NAMES), list(NAMES)]
     assert [rows[n].value for n in NAMES] == [9, None, None]
 
 
 @pytest.mark.usefixtures("pg")
-async def test_without_asking_again_a_field_read_on_its_own_is_read_once(fake_llm, tmp_path):  # AC-71
+async def test_a_repeated_call_with_much_evidence_is_split_and_a_failed_one_leaves_its_fields_empty(fake_llm, tmp_path, monkeypatch):  # AC-70
+    monkeypatch.setattr("arp.extraction.confirmed_reading.AGAIN_CHARS", 10)
+    nothing = answers(**dict.fromkeys(NAMES, ExtractionDraft(value=None, confidence=0.9)))
+    llm = fake_llm({"GroupDraft": [nothing, answers(spills=_SPILLS), answers(fines=_FINES)]})  # nothing scripted for the third part
+    rows, _ = await run(llm, tmp_path)
+    assert [asked(p) for p in llm.prompts[1:]] == [["spills"], ["fines"], ["water"]]
+    assert [rows[n].value for n in NAMES] == [7, 3, None]
+
+
+def test_a_call_is_filled_up_in_schema_order_whatever_the_groups():
+    items = [(_field(f"f{i}").model_copy(update={"group": g}), None, []) for i, g in enumerate("ABABA")]
+    assert [[f.field_id for f, _, _ in b] for b in bundles(items, Settings(checked_fields_per_call=4))] == [["f0", "f1", "f2", "f3"], ["f4"]]
+
+
+def test_a_profile_or_run_that_names_a_former_option_still_loads():
+    from arp.argus.profiles import ProfileOverrides, ProfileSettings, standard_settings
+
+    former = {"read_together": "single", "ask_again": True, "second_model": "open"}
+    for stored in (ProfileSettings(**{**standard_settings().model_dump(), **former}), ProfileOverrides(**former)):
+        assert stored.second_model is None and not {"read_together", "ask_again"} & stored.model_dump().keys()
+    steps = StepSettings(checked_read_together="single", checked_ask_again=True, second_model="open", evidence_reading="checked")
+    assert steps.model_dump(exclude_none=True) == {"evidence_reading": "checked"}
+
+
+@pytest.mark.usefixtures("pg")
+async def test_a_field_read_on_its_own_is_read_once(fake_llm, tmp_path):  # AC-71
     llm = fake_llm({"ExtractionDraft": [_draft(9, "Spills: 7 incidents")]})
-    rows, _ = await run(llm, tmp_path, fields=[_field("spills")], checked_ask_again=False)
+    rows, _ = await run(llm, tmp_path, fields=[_field("spills")])
     assert llm.calls == ["ExtractionDraft"]
     assert rows["spills"].value == 9 and "does not contain the number 9" in rows["spills"].verifier_notes
-
-
-def test_not_asking_again_makes_another_input_hash_only_when_it_is_set():
-    assert "checked_ask_again" not in input_settings(Settings(evidence_reading="checked"))
-    assert input_settings(Settings(evidence_reading="checked", checked_ask_again=False))["checked_ask_again"] is False
 
 
 @pytest.mark.usefixtures("pg")
@@ -141,37 +132,6 @@ async def test_a_failed_first_call_reads_one_by_one_and_a_failed_later_one_keeps
     assert DOUBT in rows["spills"].verifier_notes and rows["spills"].review_reasons
 
 
-@pytest.mark.usefixtures("pg")
-async def test_open_fields_with_much_evidence_are_asked_again_in_several_calls(fake_llm, tmp_path, monkeypatch):
-    monkeypatch.setattr("arp.extraction.confirmed_reading.AGAIN_CHARS", 10)
-    wrong = answers(spills=_draft(9, "Spills: 7 incidents"), fines=_draft(8, "Fines: 3 penalties"), water=_WATER)
-    llm = fake_llm({"GroupDraft": [wrong, answers(spills=_SPILLS), answers(fines=_FINES)]})
-    rows, _ = await run(llm, tmp_path)
-    assert [asked(p) for p in llm.prompts[1:]] == [["spills"], ["fines"]]
-    assert [rows[n].value for n in NAMES] == [7, 3, 42]
-
-
-@pytest.mark.usefixtures("pg")
-async def test_the_groups_of_the_schema_decide_which_fields_share_a_call(fake_llm, tmp_path):
-    fields = [_field(n).model_copy(update={"group": g}) for n, g in zip(NAMES, ("Safety", "Safety", None), strict=True)]
-    llm = fake_llm({"GroupDraft": [answers(**GOOD)], "ExtractionDraft": [_WATER]})
-    rows, _ = await run(llm, tmp_path, fields=fields)
-    assert asked(next(p for p, c in zip(llm.prompts, llm.calls, strict=True) if c == "GroupDraft")) == ["spills", "fines"]
-    assert [rows[n].value for n in NAMES] == [7, 3, 42]
-
-
-def test_bundles_follow_the_groups_fill_up_or_stay_single():
-    items = [(FieldDefinition(**{**_field(f"f{i}").model_dump(), "group": g}), None, []) for i, g in enumerate("ABABA")]
-
-    def ids(**settings):
-        return [[f.field_id for f, _, _ in b] for b in bundles(items, Settings(**settings))]
-
-    assert ids() == [["f0", "f2", "f4"], ["f1", "f3"]]
-    assert ids(checked_fields_per_call=2) == [["f0", "f2"], ["f4"], ["f1", "f3"]]
-    assert ids(checked_read_together="all", checked_fields_per_call=4) == [["f0", "f1", "f2", "f3"], ["f4"]]
-    assert ids(checked_read_together="single") == [["f0"], ["f1"], ["f2"], ["f3"], ["f4"]]
-
-
 def test_unset_settings_and_groups_change_nothing_stored():
     assert "group" not in _field("spills").model_dump()
     assert not {"checked_read_together", "checked_fields_per_call"} & input_settings(Settings()).keys()
@@ -180,13 +140,13 @@ def test_unset_settings_and_groups_change_nothing_stored():
         StepSettings(checked_fields_per_call=41)
 
 
-def test_an_extraction_profile_sets_both():
+def test_an_extraction_profile_sets_the_fields_per_call():
     from arp.argus.profiles import standard_settings, step_overrides
 
     unset = step_overrides(standard_settings())
-    assert (unset.checked_read_together, unset.checked_fields_per_call) == (None, None)
-    chosen = step_overrides(standard_settings().model_copy(update={"reading": "checked", "read_together": "all", "fields_per_call": 10}))
-    assert (chosen.evidence_reading, chosen.checked_read_together, chosen.checked_fields_per_call) == ("checked", "all", 10)
+    assert unset.checked_fields_per_call is None
+    chosen = step_overrides(standard_settings().model_copy(update={"reading": "checked", "fields_per_call": 10}))
+    assert (chosen.evidence_reading, chosen.checked_fields_per_call) == ("checked", 10)
 
 
 def test_a_profile_holds_every_extraction_setting_that_is_not_in_the_schema():
@@ -204,7 +164,7 @@ def test_a_profile_holds_every_extraction_setting_that_is_not_in_the_schema():
 def test_without_a_second_model_the_extractor_may_be_the_verifier_model():
     from arp.argus.profiles import ProfileSettings, standard_settings
 
-    same = {**standard_settings().model_dump(), "model": "gemini-helium"}
+    same = {**standard_settings().model_dump(), "model": "gemini-helium", "reading": "passages"}
     with pytest.raises(ValidationError, match="must differ"):
         ProfileSettings(**same)
     ProfileSettings(**{**same, "second_model": False})
@@ -284,100 +244,6 @@ async def test_a_number_given_only_as_printed_is_read_by_code(tmp_path, raw, tex
     drafts, _ = await extract_questions("Acme", [(_field("spills"), [BLOCKS[0].model_copy(update={"text": text})])],
                                         _Scripted(tmp_path, [_response(json.dumps({"fields": answer}))]))
     assert drafts["spills"].values[0].value == value
-
-
-def test_a_reading_says_whose_answer_it_shows():
-    from arp.extraction.confirmed_reading import Confirmed
-    from arp.extraction.second_opinion import _settled
-    from arp.platform.llm.base import LLMUsage
-
-    first, second = LLMUsage(model="first"), LLMUsage(model="second")
-    kept = _settled(Confirmed(_draft(9, "Spills: 7 incidents"), [], [first], [DOUBT]), _SPILLS, [], [], second)
-    assert (kept.from_second, kept.second, kept.usages) == (False, second, [first, second])
-    taken = _settled(Confirmed(_draft(7, "no such sentence"), [], [first], ["No quote"]), _SPILLS, [], [], second)
-    assert taken.from_second and taken.doubts == []
-
-
-async def run_with_second(fake_llm, tmp_path, second_answer, *, first=None, **settings):
-    """The first model leaves `spills` with a number its quote does not hold, three times; the other two are right."""
-    first = first or _draft(9, "Spills: 7 incidents")
-    llm = fake_llm({"GroupDraft": [answers(**{**GOOD, "spills": first}), answers(spills=first), answers(spills=first)]})
-    second = fake_llm({"GroupDraft": [second_answer] if second_answer else []})
-    traces: dict = {}
-    rows, result = await run(llm, tmp_path, verifier_llm=second, traces=traces, second_model="open", **settings)
-    return rows, result, second, traces
-
-
-@pytest.mark.usefixtures("pg")
-async def test_the_second_model_reads_only_the_open_fields_and_never_the_first_answer(fake_llm, tmp_path):
-    seven = _draft(7, "Spills: 7 incidents")
-    rows, result, second, traces = await run_with_second(fake_llm, tmp_path, answers(spills=seven), first=ExtractionDraft(value=None, confidence=0.9))
-    assert [asked(p) for p in second.prompts] == [["spills"]]
-    assert "This is another reading" not in second.prompts[0]
-    assert (rows["spills"].value, rows["spills"].grounded) == (7, True) and "Only the second model found this value." in rows["spills"].verifier_notes
-    assert "check_failed" in rows["spills"].review_reasons
-    assert [rows[n].value for n in NAMES] == [7, 3, 42]
-    assert result.usage.input_tokens == 30  # two calls of the first model, one of the second
-    assert traces["fields"]["spills"]["verifier"] is None  # its answer is the row's own, there is no verdict on another one
-
-
-@pytest.mark.usefixtures("pg")
-async def test_two_models_that_differ_leave_the_value_to_a_person_who_sees_both(fake_llm, tmp_path):
-    rows, _, _, _ = await run_with_second(fake_llm, tmp_path, answers(spills=_draft(7, "Spills: 7 incidents")))
-    assert rows["spills"].value == 9 and "check_failed" in rows["spills"].review_reasons
-    assert DOUBT in rows["spills"].verifier_notes and "The second model read 7." in rows["spills"].verifier_notes
-
-
-@pytest.mark.usefixtures("pg")
-@pytest.mark.parametrize("second_answer", [None, answers()])
-async def test_a_second_model_that_fails_or_leaves_the_field_out_changes_nothing(fake_llm, tmp_path, second_answer):
-    rows, _, second, _ = await run_with_second(fake_llm, tmp_path, second_answer)
-    assert len(second.calls) == 1
-    assert rows["spills"].value == 9 and DOUBT in rows["spills"].verifier_notes and "second model" not in rows["spills"].verifier_notes
-
-
-@pytest.mark.usefixtures("pg")
-@pytest.mark.parametrize("settings", [{"llm_verifier_model": "same", "llm_model": "same"}, {"second_model": False}])
-async def test_no_second_model_when_it_is_off_or_the_first_one_itself(fake_llm, tmp_path, settings):
-    llm = fake_llm({"GroupDraft": [answers(**{**GOOD, "spills": _draft(9, "Spills: 7 incidents")})] * 3})
-    second = fake_llm({})
-    await run(llm, tmp_path, verifier_llm=second, **{"second_model": "open", **settings})
-    assert second.calls == []
-
-
-@pytest.mark.usefixtures("pg")
-async def test_a_field_read_on_its_own_goes_to_the_second_model_on_its_own(fake_llm, tmp_path):
-    bad = _draft(9, "Spills: 7 incidents")
-    llm, second = fake_llm({"ExtractionDraft": [bad, bad, bad]}), fake_llm({"ExtractionDraft": [_draft(9, "Spills: 7 incidents")]})
-    rows, _ = await run(llm, tmp_path, fields=[_field("spills")], verifier_llm=second, second_model="open", checked_read_together="single")
-    assert second.calls == ["ExtractionDraft"]
-    assert "The second model read 9." in rows["spills"].verifier_notes  # it agrees, but code cannot confirm it either
-
-
-@pytest.mark.usefixtures("pg")
-async def test_the_agreeing_second_answer_that_code_confirms_stands(fake_llm, tmp_path):
-    rows, _, _, _ = await run_with_second(fake_llm, tmp_path, answers(spills=_SPILLS), first=_draft(7, "no such sentence"))
-    assert (rows["spills"].value, rows["spills"].grounded) == (7, True) and "word for word" not in (rows["spills"].verifier_notes or "")
-
-
-def test_open_is_a_choice_of_the_profile_and_checks_every_answer_with_another_reading():
-    from arp.argus.profiles import ProfileSettings, step_overrides
-
-    same = {"mode": "normal", "passages_per_field": 12, "batch_size": 0, "send_below_score": 0.6, "model": "gemini-helium", "ocr": "auto",
-            "cost_limit_usd": 5, "reading": "checked", "second_model": "open"}
-    with pytest.raises(ValidationError, match="must differ"):
-        ProfileSettings(**same)
-    settings = step_overrides(ProfileSettings(**{**same, "model": None})).apply(Settings())
-    assert settings.second_model == "open" and not settings.has_second_model
-    assert settings.model_copy(update={"evidence_reading": "passages"}).has_second_model
-    assert input_settings(settings)["second_model"] == "open"
-
-
-def test_large_numbers_that_differ_only_at_the_end_are_two_values():
-    from arp.extraction.second_opinion import _values
-
-    assert _values(_draft(44_017_123.0, "q")) != _values(_draft(44_017_124.0, "q"))
-    assert _values(_draft(7, "q")) == _values(_draft(7.0, "q"))
 
 
 async def test_a_number_says_its_row_and_whom_it_covers(fake_llm):  # AC-67

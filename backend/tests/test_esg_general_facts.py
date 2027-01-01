@@ -11,17 +11,18 @@ from typer.testing import CliRunner
 
 import arp.presets.fact_vocabulary as vocabulary
 from arp.cli.extraction import extract_app
+from arp.db.fields import SchemaRegistry
 from arp.planning.applicability import plan_fields
 from arp.presets.fact_vocabulary import build_esg_general_facts_schema
 from arp.presets.registry import PRESETS
 from arp.schemas.common import CompanyRef
-from arp.schemas.datapoints import DataPointSchema
+from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.rules import FormulaRule
 from tests.test_presets_infra import _client
 
 DATA = Path(vocabulary.__file__).parent / "data"
-HASH = "782e54add51da516d37ef61f733a5b2e7a66a018cbd27520284e6766cd4c1949"
-EVERYONE = {"governance_body", "pay_plan", "capital_spend", "ai_use", "ai_topic", "ai_rules", "ai_training", "revenue_split"}
+HASH = "1cb5df46f2264322afe7af940bb54d993b3cc20514cff9f11c4d9db57a560da5"
+EVERYONE = {"governance_body", "capital_spend", "ai_use", "ai_topic", "ai_rules", "ai_training", "revenue_split"}
 SCHEMA = build_esg_general_facts_schema()
 
 
@@ -34,9 +35,9 @@ def test_the_data_file_is_the_one_the_spec_names():  # AC-25
     assert hashlib.sha256((DATA / "facts_esg_general.json").read_bytes()).hexdigest() == HASH
 
 
-def test_the_preset_has_39_types_246_fields_and_54_formula_rules():  # AC-18
+def test_the_preset_has_37_types_225_fields_and_48_formula_rules():  # AC-18
     rules = [r for f in SCHEMA.fields for r in f.rules]
-    assert (len(SCHEMA.object_types), len(SCHEMA.fields), len(rules), len({r.rule_id for r in rules})) == (39, 246, 54, 54)
+    assert (len(SCHEMA.object_types), len(SCHEMA.fields), len(rules), len({r.rule_id for r in rules})) == (37, 225, 48, 48)
     assert all(isinstance(r, FormulaRule) for r in rules)
 
 
@@ -45,7 +46,7 @@ def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path): 
     assert body.status_code == 200
     schema = body.json()
     rules = [r for f in schema["fields"] for r in f.get("rules", [])]
-    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (39, 246, 62, 62)
+    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (37, 225, 55, 55)
     assert {r["kind"] for r in rules} == {"formula"}
 
 
@@ -53,7 +54,7 @@ def test_the_preset_list_keeps_the_earlier_presets_and_adds_the_new_one():  # AC
     out = CliRunner().invoke(extract_app, ["presets", "list"]).output.splitlines()
     ids = [line.split("\t")[0] for line in out]
     assert ids == list(PRESETS) and ids[ids.index("sch_facts_green_bonds") + 1] == "sch_facts_esg_general"
-    assert "sch_facts_esg_general\tESG general facts\t246 fields" in out
+    assert "sch_facts_esg_general\tESG general facts\t225 fields" in out
 
 
 def test_a_company_in_cement_is_asked_everything():  # AC-21
@@ -62,11 +63,11 @@ def test_a_company_in_cement_is_asked_everything():  # AC-21
 
 def test_a_hotel_is_asked_only_what_has_no_sector():  # AC-22
     asked = set(_asked("5510"))
-    assert asked == {f.field_id for f in SCHEMA.fields if f.object_type in EVERYONE} and len(asked) == 55
+    assert asked == {f.field_id for f in SCHEMA.fields if f.object_type in EVERYONE} and len(asked) == 41
 
 
 def test_a_company_without_a_sector_code_is_asked_everything():  # AC-23
-    assert len(_asked(None)) == 246
+    assert len(_asked(None)) == 225
 
 
 def test_every_rule_does_what_its_examples_say_and_has_both_kinds():  # AC-24
@@ -99,10 +100,10 @@ def test_a_type_without_a_sector_list_takes_the_one_of_the_file(tmp_path, monkey
     assert vocabulary._schema("x.json").fields[0].applicability_rules.sector_codes == ["24"]
 
 
-MAIN = {  # sha256 of the JSON of each preset (without `created_at`) as built on main a324d34, before the data file gained rules
+MAIN = {  # sha256 of the JSON of each preset (without `created_at`) as built on main a324d34, before the data file gained rules; pay as of spec executive-pay-schema; green bonds as of 2027-01-01 (loans, eligible amounts and regions told apart)
     "build_cement_facts_schema": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
-    "build_pay_facts_schema": "0d9799a0768f32e5a5e6d82a159aab0b4c69566dedfb53941df845d70bec79ad",
-    "build_green_bond_facts_schema": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
+    "build_pay_facts_schema": "374905d3f76bc0da5c45d7850a5d459d1b863f2b3c5d5846b9dc7d2b1dfda4e3",
+    "build_green_bond_facts_schema": "85729a50672ee71814a880e89eb0a2923d86964bc7c5025d40afa88ace0e8eb7",
 }
 
 
@@ -117,6 +118,15 @@ def test_the_preset_is_installed_and_released(pg, tmp_path):  # AC-20
     assert installed.status_code == 200
     released = _client(tmp_path, "approver").post(f"/api/extraction/schemas/sch_facts_esg_general/versions/{installed.json()['version']}/release")
     assert released.status_code == 200 and DataPointSchema.model_validate(released.json()).release_flag
+
+
+def test_the_version_that_asked_about_pay_keeps_its_fields(pg):  # executive-pay-schema AC-15
+    registry, now = SchemaRegistry(pg), PRESETS["sch_facts_esg_general"]()
+    pay = FieldDefinition(field_id="pp_target_value", name="Goal of the climate measure in pay", description="d", data_type="number", extraction_instructions="i")
+    registry.release_builtin(now.model_copy(update={"fields": [*now.fields, pay]}), released_by="a")
+    after, released = registry.release_builtin(now, released_by="a")
+    assert released and (after.version, len(after.fields)) == (2, 225)
+    assert registry.get("sch_facts_esg_general", 1).fields[-1].field_id == "pp_target_value"
 
 
 # --- A run with the preset and a stand-in for the model (AC-28, AC-29) ---

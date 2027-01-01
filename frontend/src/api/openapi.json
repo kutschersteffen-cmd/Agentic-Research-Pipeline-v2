@@ -3528,6 +3528,10 @@
       "title": "Earlier Discovery Runs",
       "type": "array"
      },
+     "expected_year": {
+      "title": "Expected Year",
+      "type": "integer"
+     },
      "field_rules": {
       "additionalProperties": {
        "additionalProperties": true,
@@ -3810,7 +3814,8 @@
      "created_at",
      "updated_at",
      "started_by",
-     "started_by_name"
+     "started_by_name",
+     "expected_year"
     ],
     "title": "ArgusFlowView",
     "type": "object"
@@ -13868,8 +13873,15 @@
       "title": "Answer"
      },
      "attempt_no": {
-      "title": "Attempt No",
-      "type": "integer"
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attempt No"
      },
      "cache_creation_tokens": {
       "title": "Cache Creation Tokens",
@@ -13891,8 +13903,15 @@
       "type": "array"
      },
      "company_id": {
-      "title": "Company Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
      },
      "configured_model": {
       "anyOf": [
@@ -13965,6 +13984,17 @@
       "title": "Input Tokens",
       "type": "integer"
      },
+     "job_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Job Id"
+     },
      "model": {
       "title": "Model",
       "type": "string"
@@ -14012,16 +14042,41 @@
       "type": "integer"
      },
      "role": {
-      "title": "Role",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
      },
      "seconds": {
       "title": "Seconds",
       "type": "number"
      },
      "stage": {
-      "title": "Stage",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
      },
      "system": {
       "anyOf": [
@@ -14059,6 +14114,8 @@
      "retry_no",
      "created_at",
      "chunks",
+     "step",
+     "job_id",
      "system",
      "prompt",
      "answer",
@@ -14239,6 +14296,90 @@
     "title": "CallSummary",
     "type": "object"
    },
+   "OwnCall": {
+    "description": "A call outside the Argus run trace. Whoever reads the list learns only whether a call is their own, not whose it is.",
+    "properties": {
+     "call_id": {
+      "title": "Call Id",
+      "type": "integer"
+     },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "failed": {
+      "title": "Failed",
+      "type": "boolean"
+     },
+     "input_tokens": {
+      "title": "Input Tokens",
+      "type": "integer"
+     },
+     "job_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Job Id"
+     },
+     "mine": {
+      "title": "Mine",
+      "type": "boolean"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "output_tokens": {
+      "title": "Output Tokens",
+      "type": "integer"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "number"
+     },
+     "step": {
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "call_id",
+     "step",
+     "job_id",
+     "model",
+     "provider",
+     "input_tokens",
+     "output_tokens",
+     "cost_usd",
+     "seconds",
+     "failed",
+     "mine",
+     "created_at"
+    ],
+    "title": "OwnCall",
+    "type": "object"
+   },
    "RunProgress": {
     "properties": {
      "companies": {
@@ -14253,6 +14394,57 @@
      "companies"
     ],
     "title": "RunProgress",
+    "type": "object"
+   },
+   "StepTotals": {
+    "properties": {
+     "calls": {
+      "title": "Calls",
+      "type": "integer"
+     },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
+     "failed": {
+      "title": "Failed",
+      "type": "integer"
+     },
+     "input_tokens": {
+      "title": "Input Tokens",
+      "type": "integer"
+     },
+     "last_at": {
+      "format": "date-time",
+      "title": "Last At",
+      "type": "string"
+     },
+     "output_tokens": {
+      "title": "Output Tokens",
+      "type": "integer"
+     },
+     "step": {
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "calls",
+     "failed",
+     "input_tokens",
+     "output_tokens",
+     "cost_usd",
+     "last_at"
+    ],
+    "title": "StepTotals",
     "type": "object"
    },
    "CompanyError": {
@@ -27272,8 +27464,8 @@
       "title": "Adjudicator Model",
       "type": "string"
      },
-     "ask_again": {
-      "title": "Ask Again",
+     "critical_review": {
+      "title": "Critical Review",
       "type": "boolean"
      },
      "fields_per_call": {
@@ -27292,7 +27484,8 @@
       "enum": [
        "docling",
        "hybrid",
-       "text"
+       "text",
+       "docling_pictures"
       ],
       "title": "Parser",
       "type": "string"
@@ -27300,15 +27493,6 @@
      "quote_match": {
       "title": "Quote Match",
       "type": "number"
-     },
-     "read_together": {
-      "enum": [
-       "groups",
-       "all",
-       "single"
-      ],
-      "title": "Read Together",
-      "type": "string"
      },
      "reading": {
       "enum": [
@@ -27328,7 +27512,8 @@
        "off",
        "cross-encoder",
        "minilm-en",
-       "colbert"
+       "colbert",
+       "learned"
       ],
       "title": "Reranker",
       "type": "string"
@@ -27343,10 +27528,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -27379,15 +27560,27 @@
      "adjudicator_model",
      "reading",
      "pages_per_field",
-     "read_together",
      "fields_per_call",
-     "ask_again",
      "second_model",
+     "critical_review",
      "quote_match",
      "tagged_first",
      "vision_model"
     ],
     "title": "AppSettings",
+    "type": "object"
+   },
+   "PictureTables": {
+    "properties": {
+     "available": {
+      "title": "Available",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "available"
+    ],
+    "title": "PictureTables",
     "type": "object"
    },
    "Profile": {
@@ -27464,17 +27657,6 @@
       ],
       "title": "Adjudicator Model"
      },
-     "ask_again": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ask Again"
-     },
      "batch_size": {
       "anyOf": [
        {
@@ -27499,6 +27681,17 @@
        }
       ],
       "title": "Cost Limit Usd"
+     },
+     "critical_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical Review"
      },
      "fields_per_call": {
       "anyOf": [
@@ -27575,7 +27768,8 @@
         "enum": [
          "docling",
          "hybrid",
-         "text"
+         "text",
+         "docling_pictures"
         ],
         "type": "string"
        },
@@ -27610,22 +27804,6 @@
        }
       ],
       "title": "Quote Match"
-     },
-     "read_together": {
-      "anyOf": [
-       {
-        "enum": [
-         "groups",
-         "all",
-         "single"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Read Together"
      },
      "reading": {
       "anyOf": [
@@ -27663,7 +27841,8 @@
          "off",
          "cross-encoder",
          "minilm-en",
-         "colbert"
+         "colbert",
+         "learned"
         ],
         "type": "string"
        },
@@ -27690,10 +27869,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -27772,17 +27947,6 @@
       ],
       "title": "Adjudicator Model"
      },
-     "ask_again": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ask Again"
-     },
      "batch_size": {
       "maximum": 20.0,
       "minimum": 0.0,
@@ -27793,6 +27957,17 @@
       "exclusiveMinimum": 0.0,
       "title": "Cost Limit Usd",
       "type": "number"
+     },
+     "critical_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical Review"
      },
      "fields_per_call": {
       "anyOf": [
@@ -27855,7 +28030,8 @@
         "enum": [
          "docling",
          "hybrid",
-         "text"
+         "text",
+         "docling_pictures"
         ],
         "type": "string"
        },
@@ -27883,22 +28059,6 @@
        }
       ],
       "title": "Quote Match"
-     },
-     "read_together": {
-      "anyOf": [
-       {
-        "enum": [
-         "groups",
-         "all",
-         "single"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Read Together"
      },
      "reading": {
       "anyOf": [
@@ -27936,7 +28096,8 @@
          "off",
          "cross-encoder",
          "minilm-en",
-         "colbert"
+         "colbert",
+         "learned"
         ],
         "type": "string"
        },
@@ -27963,10 +28124,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -40561,6 +40718,15 @@
       "title": "Rules",
       "type": "array"
      },
+     "schema_notes": {
+      "default": [],
+      "description": "Where the critical review of the newest run found two readings of the schema.",
+      "items": {
+       "$ref": "#/components/schemas/SchemaNote"
+      },
+      "title": "Schema Notes",
+      "type": "array"
+     },
      "settled_cases": {
       "default": 0,
       "title": "Settled Cases",
@@ -41005,17 +41171,6 @@
       ],
       "title": "Adjudicator Model"
      },
-     "ask_again": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Ask Again"
-     },
      "batch_size": {
       "anyOf": [
        {
@@ -41040,6 +41195,17 @@
        }
       ],
       "title": "Cost Limit Usd"
+     },
+     "critical_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical Review"
      },
      "fields_per_call": {
       "anyOf": [
@@ -41116,7 +41282,8 @@
         "enum": [
          "docling",
          "hybrid",
-         "text"
+         "text",
+         "docling_pictures"
         ],
         "type": "string"
        },
@@ -41151,22 +41318,6 @@
        }
       ],
       "title": "Quote Match"
-     },
-     "read_together": {
-      "anyOf": [
-       {
-        "enum": [
-         "groups",
-         "all",
-         "single"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Read Together"
      },
      "reading": {
       "anyOf": [
@@ -41204,7 +41355,8 @@
          "off",
          "cross-encoder",
          "minilm-en",
-         "colbert"
+         "colbert",
+         "learned"
         ],
         "type": "string"
        },
@@ -41231,10 +41383,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -43108,6 +43256,30 @@
      "sources"
     ],
     "title": "SourceList",
+    "type": "object"
+   },
+   "SchemaNote": {
+    "description": "A place where the critical review of the newest run found that the schema allows two readings.",
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "field_id",
+     "text",
+     "values"
+    ],
+    "title": "SchemaNote",
     "type": "object"
    },
    "SpecialCaseCount": {
@@ -71578,7 +71750,7 @@
         "type": "null"
        }
       ],
-      "description": "Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+      "description": "Fields with the same group belong together.",
       "title": "Group"
      },
      "high_risk": {
@@ -71907,17 +72079,6 @@
       ],
       "title": "Adjudicator Model"
      },
-     "checked_ask_again": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Checked Ask Again"
-     },
      "checked_fields_per_call": {
       "anyOf": [
        {
@@ -71931,22 +72092,6 @@
       ],
       "title": "Checked Fields Per Call"
      },
-     "checked_read_together": {
-      "anyOf": [
-       {
-        "enum": [
-         "groups",
-         "all",
-         "single"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Checked Read Together"
-     },
      "confidence_review_threshold": {
       "anyOf": [
        {
@@ -71959,6 +72104,17 @@
        }
       ],
       "title": "Confidence Review Threshold"
+     },
+     "critical_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical Review"
      },
      "evidence_gate_model": {
       "anyOf": [
@@ -72110,7 +72266,8 @@
         "enum": [
          "docling",
          "hybrid",
-         "text"
+         "text",
+         "docling_pictures"
         ],
         "type": "string"
        },
@@ -72182,7 +72339,8 @@
          "auto",
          "cross-encoder",
          "minilm-en",
-         "colbert"
+         "colbert",
+         "learned"
         ],
         "type": "string"
        },
@@ -72194,10 +72352,6 @@
      },
      "second_model": {
       "anyOf": [
-       {
-        "const": "open",
-        "type": "string"
-       },
        {
         "type": "boolean"
        },
@@ -81984,7 +82138,7 @@
       "additionalProperties": {
        "type": "string"
       },
-      "description": "What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount.",
+      "description": "What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount, '%' -> '%' for a number that may be a percentage.",
       "title": "Unit Texts",
       "type": "object"
      }
@@ -82315,7 +82469,7 @@
         "type": "null"
        }
       ],
-      "description": "Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+      "description": "Fields with the same group belong together.",
       "title": "Group"
      },
      "high_risk": {
@@ -99943,6 +100097,28 @@
      }
     },
     "summary": "Get App Settings",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles/picture-tables": {
+   "get": {
+    "description": "Whether the PDF reader `docling_pictures` finds a graphics card here; without one it reads as Docling does.",
+    "operationId": "get_picture_tables_api_argus_profiles_picture_tables_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PictureTables"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Picture Tables",
     "tags": [
      "argus"
     ]
@@ -123593,6 +123769,104 @@
      }
     },
     "summary": "Me"
+   }
+  },
+  "/api/model-calls": {
+   "get": {
+    "operationId": "read_own_calls_api_model_calls_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OwnCall"
+         },
+         "title": "Response Read Own Calls Api Model Calls Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Own Calls",
+    "tags": [
+     "run trace"
+    ]
+   }
+  },
+  "/api/model-calls/steps": {
+   "get": {
+    "operationId": "read_steps_api_model_calls_steps_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "days",
+      "required": false,
+      "schema": {
+       "default": 30,
+       "maximum": 365,
+       "minimum": 1,
+       "title": "Days",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/StepTotals"
+         },
+         "title": "Response Read Steps Api Model Calls Steps Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Steps",
+    "tags": [
+     "run trace"
+    ]
    }
   },
   "/api/model-calls/{call_id}": {

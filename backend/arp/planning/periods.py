@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from arp.db.doc_identity import reporting_year
+from arp.db.doc_identity import reporting_year, reporting_year_is_sure
 from arp.normalise.period import resolve_period
 from arp.schemas.common import PeriodPlan, SourceDocument
 
@@ -51,7 +51,7 @@ def plan_periods(doc: SourceDocument, *, fiscal_year_end: str | None, recorded: 
     # ponytail: year-token heuristic, use parsed table headers once the parser exposes tables
     split = _split_year(doc, fiscal_year_end)
     year = split or reporting_year(doc.title, doc.full_text)
-    if year is None:
+    if year is None or not (split or reporting_year_is_sure(doc.title, doc.full_text)):  # no year is better than a wrong one
         return PeriodPlan()
     text = doc.full_text
     lines = text.splitlines()

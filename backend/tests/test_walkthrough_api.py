@@ -36,7 +36,7 @@ from tests.test_transition_alignment_plan_extraction import _plan, _record, _scr
 from tests.test_walkthrough_pipeline import DOC, SCHEMA, TEXT, _ac1_llm, _num_field, _run
 from tests.transition_alignment_helpers import ta_dirs  # noqa: F401 - fixture
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 FIELD_ID = SCHEMA.fields[0].field_id
 KDOC = DOC.model_copy(update={"content_key": "k-walk", "parser_version": "p-walk"})

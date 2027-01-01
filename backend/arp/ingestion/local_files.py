@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
+from itertools import accumulate
 from pathlib import Path
 from typing import Literal
 
@@ -25,7 +26,7 @@ from arp.core.pdf_text import CODED_DIGIT, DIGIT_OF_CODE, PAGE_TEXT_VERSION, dig
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.core.zip_guard import check_zip
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
-from arp.ingestion import esef
+from arp.ingestion import esef, picture_tables
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.docling_tables import keep_the_picture
 from arp.ingestion.html_text import extract_html_text
@@ -101,6 +102,9 @@ def parser_version(settings: Settings | None = None) -> str:
     Read it after the parse: a service that failed during it (cooldown) leaves the local key.
     The text reader (`pdf_parser="text"`) has its own key. `settings`: the run's (None: the app's)."""
     settings = settings if settings is not None else get_settings()
+    if settings.pdf_parser == "docling_pictures":  # without a graphics card the reading is docling's, and so is its key
+        pictures = f"|pictures={picture_tables.VERSION}" if picture_tables.available() else ""
+        return parser_version(_as_docling(settings)) + pictures
     if settings.pdf_parser == "text":
         reader = "text" if _pymupdf_importable() else "text-pypdf"
         return _remote_parser_version() + f"|raised={PAGE_TEXT_VERSION}|pdf={reader}"
@@ -154,6 +158,10 @@ def stored_reading(content_store: DocumentContentStore, content_key: str, settin
 def other_reader(settings: Settings | None) -> Settings | None:
     """`settings` when its PDF reader is not the app's, else None: callers then parse exactly as the app does."""
     return settings if settings is not None and settings.pdf_parser != get_settings().pdf_parser else None
+
+
+def _as_docling(settings: Settings) -> Settings:
+    return settings.model_copy(update={"pdf_parser": "docling"})
 
 
 def _hybrid_preset(settings: Settings) -> str | None:
@@ -422,6 +430,8 @@ def _extract_pdf_text(path: Path, settings: Settings | None = None) -> tuple[str
     settings = settings if settings is not None else get_settings()
     if settings.pdf_parser == "text":
         return _extract_pdf_text_pages(path)
+    if settings.pdf_parser == "docling_pictures":
+        return _with_pictures(path, *_extract_pdf_text(path, _as_docling(settings)))
     remote = compute_client.parse_pdf(path, _remote_parser_version()) if settings.pdf_parser == "docling" else None
     if remote is not None:
         _parse_facts.compute = True
@@ -435,6 +445,28 @@ def _extract_pdf_text(path: Path, settings: Settings | None = None) -> tuple[str
                            type(exc).__name__, exc)
     _parse_facts.plain = True
     return _extract_pdf_text_plain(path)
+
+
+def _with_pictures(path: Path, text: str, page_breaks: list[int], spans: list[TableSpan]) -> tuple[str, list[int], list[TableSpan]]:
+    """Docling's reading with the tables in its pictures added at the end of their pages."""
+    added = {n: "\n\n" + tables for n, tables in picture_tables.read_pictures(path).items()}
+    if not added:
+        return text, page_breaks, spans
+    before = list(accumulate((len(added.get(n, "")) for n in range(1, len(page_breaks) + 1)), initial=0))  # added before page n + 1
+
+    def moved(offset: int) -> int:
+        return offset + before[bisect.bisect_right(page_breaks, offset) - 1]
+
+    def moved_span(span):  # a table that runs over several pages has cells on each
+        ends = {"char_start": moved(span.char_start), "char_end": moved(span.char_end - 1) + 1}
+        return span.model_copy(update=ends | ({"cells": [moved_span(c) for c in span.cells]} if isinstance(span, TableSpan) else {}))
+
+    ends = [b - 2 for b in page_breaks[1:]] + [len(text)]  # pages are joined with "\n\n"
+    pages = [text[start:end] + added.get(n, "") for n, (start, end) in enumerate(zip(page_breaks, ends, strict=True), 1)]
+    starts = [moved(b) for b in page_breaks]
+    pictured = [_shift_span(s, starts[n - 1] + ends[n - 1] - page_breaks[n - 1]).model_copy(update={"table_id": f"picture_{n}_{i}"})
+                for n, tables in added.items() for i, s in enumerate(extract_markdown_table_spans(tables))]
+    return "\n\n".join(pages), starts, sorted([*map(moved_span, spans), *pictured], key=lambda s: s.char_start)
 
 
 def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]]:

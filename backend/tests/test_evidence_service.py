@@ -21,6 +21,8 @@ from arp.retrieval.index import index_documents
 from arp.schemas.common import DocType, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
+pytestmark = pytest.mark.usefixtures("reads_passages")
+
 STATIONS = "# Item 1. Business\nWe operate 774 gas stations. We also sell coffee.\n"
 
 

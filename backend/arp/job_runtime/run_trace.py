@@ -21,7 +21,8 @@ from pydantic import BaseModel
 
 from arp.db.runs import RunStore
 from arp.job_runtime.step_tally import current_company, record_step
-from arp.platform.cost_tracker import estimate_cost_usd
+from arp.platform import call_log
+from arp.platform.call_log import MAX_ERROR_CHARS
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.platform.trace import CallRecord, ChunkRef, StageRecord, TraceRecorder, get_trace_recorder
 from arp.schemas.common import DocumentChunk
@@ -36,7 +37,6 @@ _ROLE_BY_ANSWER = {"AdjudicatorOutput": "adjudicator", "PageReading": "vision", 
 # The nodes of the field graph, grouped into the stages the monitor shows, in order.
 _NODES_BY_STAGE = (("find", ("try_tagged", "gather_evidence")), ("extract", ("extract",)),
                    ("check", ("verify", "adjudicate", "aggregate")))  # a stage is finished when its last node ran
-_MAX_ERROR_CHARS = 500
 
 
 @dataclass(frozen=True)
@@ -171,7 +171,7 @@ def field_stage_events(
         ended = clock + timedelta(seconds=spent)
         events.append(StageRecord(
             run.run_id, run.attempt_no, company_key, stage, status, clock, None if status == "not_reached" else ended,
-            field_id=field_id, error=str(error)[:_MAX_ERROR_CHARS] if status == "failed" else None))
+            field_id=field_id, error=str(error)[:MAX_ERROR_CHARS] if status == "failed" else None))
         clock = ended
     return events
 
@@ -192,7 +192,7 @@ async def company_stage(stage: str) -> AsyncIterator[None]:
         status = None  # stopped half way: not done, not failed
         raise
     except Exception as exc:
-        status, error = "failed", str(exc)[:_MAX_ERROR_CHARS]
+        status, error = "failed", str(exc)[:MAX_ERROR_CHARS]
         raise
     finally:
         if status is not None:
@@ -252,11 +252,12 @@ class RecordingClient:
         company = current_company()
         if run is None or company is None or (scope is None and role is None):
             return await self._client.complete_structured(system=system, prompt=prompt, output_model=output_model, **options)
-        record = _CallBuilder(run, company, role or self._role, self._configured, scope or _Scope([]), system, prompt)
+        record = _CallBuilder(run, company, role or self._role, self._configured, scope or _Scope([]), system, prompt, output_model)
         started = time.perf_counter()
         try:
-            answer, usage = await self._client.complete_structured(
-                system=system, prompt=prompt, output_model=output_model, **options)
+            with call_log.stored_by_run_trace():
+                answer, usage = await self._client.complete_structured(
+                    system=system, prompt=prompt, output_model=output_model, **options)
         except Exception as exc:
             await _write(run.recorder.record_call, record.failed(exc, time.perf_counter() - started))
             raise
@@ -273,26 +274,21 @@ class _CallBuilder:
     scope: _Scope
     system: str
     prompt: str
+    output_model: type[BaseModel]
 
-    def _call(self, seconds: float, **found: Any) -> CallRecord:
+    def _call(self, outcome: dict[str, Any]) -> CallRecord:
         ids = self.scope.field_ids
         chunks = [ChunkRef(c, rank, True) for rank, c in enumerate(self.scope.sent, 1)]
         chunks += [ChunkRef(c, rank, False) for rank, c in enumerate(self.scope.unsent, len(chunks) + 1)]
         return CallRecord(
             self.run.run_id, self.run.attempt_no, self.company_key, self.role, ids[0] if len(ids) == 1 else None, ids,
-            self.system, self.prompt, seconds=seconds, configured_model=self.configured_model, chunks=chunks, **found)
+            self.system, self.prompt, chunks=chunks, **call_log.origin(self.output_model), **outcome)
 
     def answered(self, answer: BaseModel, usage: LLMUsage, seconds: float) -> CallRecord:
-        model = usage.model or self.configured_model or ""
-        return self._call(
-            seconds, answer=answer.model_dump(mode="json"), model=model, provider=usage.provider,
-            prompt_version=usage.prompt_version, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens,
-            cache_read_tokens=usage.cache_read_tokens, cache_creation_tokens=usage.cache_creation_tokens,
-            cost_usd=estimate_cost_usd(model, usage), fallback_from=usage.fallback_from or None,
-            retry_no=max(usage.attempts - 1, 0))
+        return self._call(call_log.answered(answer, usage, seconds, self.configured_model))
 
     def failed(self, exc: Exception, seconds: float) -> CallRecord:
-        return self._call(seconds, answer=None, model=self.configured_model or "", error=str(exc)[:_MAX_ERROR_CHARS])
+        return self._call(call_log.failed(exc, seconds, self.configured_model))
 
 
 def recording(client: LLMClient, role: str, configured_model: str | None) -> RecordingClient:

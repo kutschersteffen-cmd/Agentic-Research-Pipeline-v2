@@ -1469,6 +1469,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/profiles/picture-tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Picture Tables
+         * @description Whether the PDF reader `docling_pictures` finds a graphics card here; without one it reads as Docling does.
+         */
+        get: operations["get_picture_tables_api_argus_profiles_picture_tables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/profiles/templates": {
         parameters: {
             query?: never;
@@ -9639,6 +9659,40 @@ export interface paths {
         };
         /** Me */
         get: operations["me_api_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/model-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Own Calls */
+        get: operations["read_own_calls_api_model_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/model-calls/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Steps */
+        get: operations["read_steps_api_model_calls_steps_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -19022,6 +19076,8 @@ export interface components {
              * @default []
              */
             earlier_discovery_runs: string[];
+            /** Expected Year */
+            expected_year: number;
             /**
              * Field Rules
              * @default {}
@@ -22540,7 +22596,7 @@ export interface components {
                 [key: string]: unknown;
             } | unknown[] | null;
             /** Attempt No */
-            attempt_no: number;
+            attempt_no: number | null;
             /** Cache Creation Tokens */
             cache_creation_tokens: number;
             /** Cache Read Tokens */
@@ -22550,7 +22606,7 @@ export interface components {
             /** Chunks */
             chunks: components["schemas"]["CallChunk"][];
             /** Company Id */
-            company_id: string;
+            company_id: string | null;
             /** Configured Model */
             configured_model: string | null;
             /** Cost Usd */
@@ -22570,6 +22626,8 @@ export interface components {
             field_ids: string[];
             /** Input Tokens */
             input_tokens: number;
+            /** Job Id */
+            job_id: number | null;
             /** Model */
             model: string;
             /** Model Revision */
@@ -22587,11 +22645,13 @@ export interface components {
             /** Retry No */
             retry_no: number;
             /** Role */
-            role: string;
+            role: string | null;
             /** Seconds */
             seconds: number;
             /** Stage */
-            stage: string;
+            stage: string | null;
+            /** Step */
+            step: string | null;
             /** System */
             system: string | null;
         };
@@ -22647,10 +22707,63 @@ export interface components {
             /** Stage */
             stage: string;
         };
+        /**
+         * OwnCall
+         * @description A call outside the Argus run trace. Whoever reads the list learns only whether a call is their own, not whose it is.
+         */
+        OwnCall: {
+            /** Call Id */
+            call_id: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failed */
+            failed: boolean;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Job Id */
+            job_id: number | null;
+            /** Mine */
+            mine: boolean;
+            /** Model */
+            model: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Provider */
+            provider: string;
+            /** Seconds */
+            seconds: number;
+            /** Step */
+            step: string;
+        };
         /** RunProgress */
         RunProgress: {
             /** Companies */
             companies: components["schemas"]["RunCompanyProgress"][];
+        };
+        /** StepTotals */
+        StepTotals: {
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Failed */
+            failed: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Step */
+            step: string;
         };
         /** CompanyError */
         CompanyError: {
@@ -26724,8 +26837,8 @@ export interface components {
         AppSettings: {
             /** Adjudicator Model */
             adjudicator_model: string;
-            /** Ask Again */
-            ask_again: boolean;
+            /** Critical Review */
+            critical_review: boolean;
             /** Fields Per Call */
             fields_per_call: number;
             /** Model */
@@ -26736,14 +26849,9 @@ export interface components {
              * Parser
              * @enum {string}
              */
-            parser: "docling" | "hybrid" | "text";
+            parser: "docling" | "hybrid" | "text" | "docling_pictures";
             /** Quote Match */
             quote_match: number;
-            /**
-             * Read Together
-             * @enum {string}
-             */
-            read_together: "groups" | "all" | "single";
             /**
              * Reading
              * @enum {string}
@@ -26755,20 +26863,25 @@ export interface components {
              * Reranker
              * @enum {string}
              */
-            reranker: "off" | "cross-encoder" | "minilm-en" | "colbert";
+            reranker: "off" | "cross-encoder" | "minilm-en" | "colbert" | "learned";
             /**
              * Search
              * @enum {string}
              */
             search: "words" | "words_and_meaning";
             /** Second Model */
-            second_model: "open" | boolean | null;
+            second_model: boolean | null;
             /** Tagged First */
             tagged_first: boolean;
             /** Verifier Model */
             verifier_model: string;
             /** Vision Model */
             vision_model: string;
+        };
+        /** PictureTables */
+        PictureTables: {
+            /** Available */
+            available: boolean;
         };
         /** Profile */
         Profile: {
@@ -26799,12 +26912,12 @@ export interface components {
         ProfileOverrides: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
-            /** Ask Again */
-            ask_again?: boolean | null;
             /** Batch Size */
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /** Mode */
@@ -26816,23 +26929,21 @@ export interface components {
             /** Pages Per Field */
             pages_per_field?: number | null;
             /** Parser */
-            parser?: ("docling" | "hybrid" | "text") | null;
+            parser?: ("docling" | "hybrid" | "text" | "docling_pictures") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
             /** Quote Match */
             quote_match?: number | null;
-            /** Read Together */
-            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
-            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: "open" | boolean | null;
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
             /** Tagged First */
@@ -26846,12 +26957,12 @@ export interface components {
         ProfileSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
-            /** Ask Again */
-            ask_again?: boolean | null;
             /** Batch Size */
             batch_size: number;
             /** Cost Limit Usd */
             cost_limit_usd: number;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /**
@@ -26869,23 +26980,21 @@ export interface components {
             /** Pages Per Field */
             pages_per_field?: number | null;
             /** Parser */
-            parser?: ("docling" | "hybrid" | "text") | null;
+            parser?: ("docling" | "hybrid" | "text" | "docling_pictures") | null;
             /** Passages Per Field */
             passages_per_field: number;
             /** Quote Match */
             quote_match?: number | null;
-            /** Read Together */
-            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
-            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: "open" | boolean | null;
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score: number;
             /** Tagged First */
@@ -31327,6 +31436,12 @@ export interface components {
              */
             rules: components["schemas"]["LearnedRule"][];
             /**
+             * Schema Notes
+             * @description Where the critical review of the newest run found two readings of the schema.
+             * @default []
+             */
+            schema_notes: components["schemas"]["SchemaNote"][];
+            /**
              * Settled Cases
              * @default 0
              */
@@ -31554,12 +31669,12 @@ export interface components {
         ProjectSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
-            /** Ask Again */
-            ask_again?: boolean | null;
             /** Batch Size */
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /** Mode */
@@ -31571,23 +31686,21 @@ export interface components {
             /** Pages Per Field */
             pages_per_field?: number | null;
             /** Parser */
-            parser?: ("docling" | "hybrid" | "text") | null;
+            parser?: ("docling" | "hybrid" | "text" | "docling_pictures") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
             /** Quote Match */
             quote_match?: number | null;
-            /** Read Together */
-            read_together?: ("groups" | "all" | "single") | null;
             /** Reading */
             reading?: ("passages" | "pages" | "checked") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
-            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
-            second_model?: "open" | boolean | null;
+            second_model?: boolean | null;
             /** Send Below Score */
             send_below_score?: number | null;
             /** Tagged First */
@@ -32269,6 +32382,18 @@ export interface components {
         SourceList: {
             /** Sources */
             sources: components["schemas"]["arp__domains__argus__projects__model__Source"][];
+        };
+        /**
+         * SchemaNote
+         * @description A place where the critical review of the newest run found that the schema allows two readings.
+         */
+        SchemaNote: {
+            /** Field Id */
+            field_id: string;
+            /** Text */
+            text: string;
+            /** Values */
+            values: number;
         };
         /**
          * SpecialCaseCount
@@ -41872,7 +41997,7 @@ export interface components {
             graph_keywords?: string[];
             /**
              * Group
-             * @description Fields with the same group belong together and can be read in one call (`checked_read_together`).
+             * @description Fields with the same group belong together.
              */
             group?: string | null;
             /**
@@ -42008,14 +42133,12 @@ export interface components {
         StepSettings: {
             /** Adjudicator Model */
             adjudicator_model?: string | null;
-            /** Checked Ask Again */
-            checked_ask_again?: boolean | null;
             /** Checked Fields Per Call */
             checked_fields_per_call?: number | null;
-            /** Checked Read Together */
-            checked_read_together?: ("groups" | "all" | "single") | null;
             /** Confidence Review Threshold */
             confidence_review_threshold?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Evidence Gate Model */
             evidence_gate_model?: string | null;
             /** Evidence Max Chunks */
@@ -42039,7 +42162,7 @@ export interface components {
             /** Llm Verifier Model */
             llm_verifier_model?: string | null;
             /** Pdf Parser */
-            pdf_parser?: ("docling" | "hybrid" | "text") | null;
+            pdf_parser?: ("docling" | "hybrid" | "text" | "docling_pictures") | null;
             /** Pre Content Search Enabled */
             pre_content_search_enabled?: boolean | null;
             /** Pre Document Mgmt Enabled */
@@ -42051,9 +42174,9 @@ export interface components {
             /** Rerank Enabled */
             rerank_enabled?: boolean | null;
             /** Rerank Model */
-            rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Second Model */
-            second_model?: "open" | boolean | null;
+            second_model?: boolean | null;
             /** Tree Summary Model */
             tree_summary_model?: string | null;
             /** Vision Fallback Enabled */
@@ -45698,7 +45821,7 @@ export interface components {
             sum_tolerance: number;
             /**
              * Unit Texts
-             * @description What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount.
+             * @description What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount, '%' -> '%' for a number that may be a percentage.
              */
             unit_texts?: {
                 [key: string]: string;
@@ -45856,7 +45979,7 @@ export interface components {
             graph_keywords?: string[];
             /**
              * Group
-             * @description Fields with the same group belong together and can be read in one call (`checked_read_together`).
+             * @description Fields with the same group belong together.
              */
             group?: string | null;
             /**
@@ -53711,6 +53834,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["AppSettings"];
                     };
+                };
+            };
+        };
+    };
+    get_picture_tables_api_argus_profiles_picture_tables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PictureTables"];
                 };
             };
         };
@@ -69208,6 +69351,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Principal"];
+                };
+            };
+        };
+    };
+    read_own_calls_api_model_calls_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnCall"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_steps_api_model_calls_steps_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepTotals"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

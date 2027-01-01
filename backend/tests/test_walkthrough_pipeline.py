@@ -40,7 +40,7 @@ from tests.test_extraction_pipeline import _FixedDocSource, _schema, _settings
 from tests.test_transition_alignment_plan_extraction import _plan, _record, _script
 from tests.transition_alignment_helpers import ta_dirs  # noqa: F401 - fixture
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 COMPANY = CompanyRef(company_id="c1", name="Acme Corp", ticker="ACME")
 TEXT = "Acme Corp report. In fiscal 2025, we invested $120 million in green capex across our facilities."

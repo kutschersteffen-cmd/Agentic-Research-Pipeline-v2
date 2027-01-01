@@ -70,7 +70,7 @@ def test_snapshot_and_index_written(pg, settings):
 
     snap = load_run_schema(store, run_id)
     (row,) = SchemaRegistry(pg).list_index()
-    assert row["schema_id"] == snap.schema_id and row["version"] == 1
+    assert row["schema_id"] == snap.schema_id and row["version"] == 1 and row["description"] == snap.description
     assert load_run_schema(store, "missing") is None
 
 

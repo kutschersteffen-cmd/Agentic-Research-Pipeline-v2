@@ -25,6 +25,7 @@ from arp.core.auth import (
     Principal as Principal,
 )
 from arp.core.errors import NotConfigured
+from arp.platform.call_log import note_person
 
 LOOPBACK_HOSTS = {"127.0.0.1", "::1"}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -119,6 +120,13 @@ def _dev_trusted(host: str, settings: Settings) -> bool:
 
 
 async def current_user(request: Request, settings: Settings = Depends(settings_dep)) -> Principal:
+    """The signed-in person, noted for the model calls and jobs of this request."""
+    user = _signed_in(request, settings)
+    note_person(user.user_id)
+    return user
+
+
+def _signed_in(request: Request, settings: Settings) -> Principal:
     origin = request.headers.get("Origin")
     # A browser on a foreign site can still send simple cross-origin requests
     # (no preflight) to loopback; those carry its Origin, so no bypass for them.
