@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EvidenceRow } from "../../../../components/EvidencePane";
+import { filingSrc } from "../reviews";
 import { Icon } from "../../../../components/Icon";
 import { Suggest } from "../../../../components/ui/Combobox";
 import { deskApi, deskKeys, type Committee, type CommitteeIn } from "../deskApi";
@@ -43,13 +45,14 @@ export function Committees({ meetingId, documentId, people, canWrite }: { meetin
       {list.isError && <p className="error-text" role="alert">{errorDetail(list.error)}</p>}
       {list.isSuccess && committees.length === 0 && <p>No committee entered yet.</p>}
       <ul className="dk-committee-list">
-        {committees.map((c) => (
+        {committees.map((c, n) => (
           <li key={c.name}>
             <strong>{c.name}</strong>
             <span className="pd-quiet"> {c.topics.map((t) => TOPICS.find(([k]) => k === t)?.[1] ?? t).join(", ")}</span>
             <div>Chair: {c.chair}</div>
             {c.members.length > 0 && <div className="pd-quiet">Members: {c.members.join(", ")}</div>}
-            <blockquote className="pd-quote"><span className="pd-quiet">{c.page != null ? `Page ${c.page}, ` : ""}entered by {c.by}</span>“{c.quote}”</blockquote>
+            <div className="pd-quiet">Entered by {c.by}</div>
+            <EvidenceRow open={n === 0} source={{ title: "Proxy statement", src: filingSrc(c.document_id), page: c.page, quote: c.quote }} />
             {canWrite && (
               <div className="dk-committee-actions">
                 <button type="button" className="secondary" onClick={() => edit(c)}><Icon name="Edit" />Edit</button>

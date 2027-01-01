@@ -92,8 +92,10 @@ def test_review_decisions_count_as_checked_values(env):
     run_id = _run(env, {a: [{**_money(5, canonical=5e6), "period_end": "2024-12-31"}, {**_money(8, canonical=8e6), "period_end": "2023-12-31"}]})
     for year, kind in (("2024", "approve"), ("2023", "reject")):
         env.store.append_decision_row(run_id, {"item_key": f"own0:f1:{year}-12-31", "decision": kind, "decided_at": "2026-12-01T00:00:00+00:00", "user_id": "x"})
-    m = _analyse(env)["measured"]
+    body = _analyse(env)
+    m = body["measured"]
     assert (m["learning"]["right"], m["learning"]["wrong"]) == (1, 1)
+    assert [e["item_key"] for e in body["errors"]] == ["own0:f1:2023-12-31"]  # the item of the run that shows the source
 
 
 def _dry_run(env, ids: list[str], variant: dict, a: list[dict], b: list[dict]) -> str:

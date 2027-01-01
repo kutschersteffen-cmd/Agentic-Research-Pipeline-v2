@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
+import { EvidencePane } from "../../../../components/EvidencePane";
 import { Icon } from "../../../../components/Icon";
-import { checkReason, checks, DIRECTION, factName, ruleId, ruleName, withFactNames, type VoteRating } from "../reviews";
+import { checkReason, checks, DIRECTION, factName, filingSrc, ruleId, ruleName, withFactNames, type VoteRating } from "../reviews";
 import type { MeetingFact, MeetingItem, TraceEntry } from "../votes";
 import { isAgainst } from "./format";
 
@@ -157,7 +158,7 @@ function Checks({ rows, label, facts, onOpenInFiling }: { rows: TraceEntry[]; la
                 <td>{fact?.page != null ? <button type="button" className="link-button" aria-expanded={quote === id} onClick={() => setQuote(quote === id ? null : id)}>Page {fact.page}</button> : "–"}</td>
               </tr>
               {fact && quote === id && (
-                <tr className="bt-quote"><td colSpan={5}><q>{fact.quote}</q>{fact.document_id && <button type="button" className="link-button" onClick={() => onOpenInFiling(fact)}>Open in the filing</button>}</td></tr>
+                <tr className="bt-quote"><td colSpan={5}><EvidencePane sources={[{ title: factName(fact.fact_key), src: filingSrc(fact.document_id), page: fact.page, quote: fact.quote! }]} value={fact.value_num} />{fact.document_id && <button type="button" className="link-button" onClick={() => onOpenInFiling(fact)}>Open in the filing</button>}</td></tr>
               )}
             </Fragment>
           );

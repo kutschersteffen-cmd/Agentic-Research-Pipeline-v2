@@ -43,8 +43,8 @@ from arp.api.review_endpoints import submit_review
 from arp.checks.numeric import NUMERIC_TYPES, parse_number
 from arp.core.amounts import amount_text
 from arp.core.auth import is_author
+from arp.grounding import cited_document
 from arp.job_runtime.review_queue import FINAL_STATES, live_decisions, public_decision
-from arp.research.company_links import cited_document
 from arp.review import decide as review
 from arp.review.context import build_context, run_field_names
 from arp.review.items import REVIEWABLE_RUN_TYPES, get_item, list_open_items, run_items

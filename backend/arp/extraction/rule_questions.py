@@ -16,7 +16,7 @@ from arp.checks.types import CheckContext
 from arp.config import Settings
 from arp.extraction.extractor_agent import format_evidence
 from arp.extraction.field_graph import document_evidence
-from arp.grounding import ground_citations
+from arp.grounding import cited_document, ground_citations
 from arp.job_runtime.step_tally import record_call_cost
 from arp.platform.cost_tracker import estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -63,7 +63,8 @@ def _with_place(question: str, said: RuleAnswer, passages: list[DocumentChunk], 
         claim = Citation(doc_id=doc_id, doc_type=by_id[doc_id].doc_type, quote=said.quote)
         (cited,) = ground_citations([claim], by_id, fuzzy, passages=shown)
         if cited.match_method in ("exact", "normalised") and _whole_words(by_id[doc_id].full_text, cited):
-            return RuleQuestionAnswer(question=question, answer=said.answer, quote=said.quote, page=cited.page, document=by_id[doc_id].title)
+            return RuleQuestionAnswer(question=question, answer=said.answer, quote=said.quote, page=cited.page, document=by_id[doc_id].title,
+                                      src=cited_document(cited.model_dump())[1])  # fmt: skip
     return None
 
 

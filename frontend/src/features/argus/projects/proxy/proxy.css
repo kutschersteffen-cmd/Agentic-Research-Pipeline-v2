@@ -118,22 +118,6 @@
   margin: 0;
 }
 
-.pxu-passage {
-  display: grid;
-  gap: 6px;
-}
-
-.pxu-passage > * {
-  margin: 0;
-}
-
-.pxu-passage blockquote {
-  padding: 0;
-  color: var(--arp-ink);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
 .pxu-rules,
 .pxu-plain {
   display: grid;

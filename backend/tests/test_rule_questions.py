@@ -67,9 +67,10 @@ YES, NO = RuleAnswer(answer="yes", quote=QUOTE), RuleAnswer(answer="no", quote=Q
 
 
 async def test_a_yes_keeps_the_rule_and_is_stored_with_its_place(fake_llm, read):  # AC-61
-    check, _ = await _one(fake_llm, f'answer("{FIRM}")', YES)
+    web = "https://example.org/report.pdf"
+    check, _ = await _one(fake_llm, f'answer("{FIRM}")', YES, documents=[_report(source_url=web)])
     assert (check.outcome, check.detail) == ("pass", "")
-    assert check.model_dump()["answers"] == [{"question": FIRM, "answer": "yes", "quote": QUOTE, "page": 2, "document": "Report d1"}]
+    assert check.model_dump()["answers"] == [{"question": FIRM, "answer": "yes", "quote": QUOTE, "page": 2, "document": "Report d1", "src": web}]
 
 
 async def test_a_no_breaks_it(fake_llm, read):  # AC-62

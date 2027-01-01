@@ -1,7 +1,7 @@
-import { OriginalLink } from "../../../../components/OriginalPage";
+import { EvidencePane } from "../../../../components/EvidencePane";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { checkReason, checkResult, checks, factName, ruleId, ruleName } from "../../../stewardiq/proxybeacon/reviews";
+import { checkReason, checkResult, checks, factName, filingSrc, ruleId, ruleName } from "../../../stewardiq/proxybeacon/reviews";
 import { errorDetail, type MeetingFact } from "../../../stewardiq/proxybeacon/votes";
 import { useCanEdit } from "../useCanEdit";
 import { byHand, deciderOf, directionText, factsHref, meetingApi, providerText, suggestedReason, useMeetingsChanged, valueText, type Line, type MeetingPage } from "./meetings";
@@ -12,16 +12,11 @@ const MIN_BY_HAND = 20;
 const MIN_REASON = 10;
 const DIRECTIONS = ["for", "against", "abstain"];
 
-/** Where a value was read: the page, the passage and a link to the filing. */
-function Passage({ fact, page }: { fact: MeetingFact; page: MeetingPage }) {
+/** The filing a value was read from, and the value in words. */
+function sourceOf(fact: MeetingFact, page: MeetingPage) {
   const filing = fact.document_id === page.document?.document_id ? page.document : null;
-  return (
-    <div className="pxu-passage">
-      <p className="muted">{[factName(fact.fact_key), fact.director_name, filing?.form, fact.page != null && `p. ${fact.page}`].filter(Boolean).join(", ")}: {valueText(fact)}</p>
-      {fact.quote && <blockquote>{fact.quote}</blockquote>}
-      {filing?.source_url && <OriginalLink title={filing.title ?? "Filing"} src={filing.source_url} quote={fact.quote} page={fact.page}>Open the filing</OriginalLink>}
-    </div>
-  );
+  const where = [factName(fact.fact_key), fact.director_name, filing?.form, fact.page != null && `p. ${fact.page}`].filter(Boolean).join(", ");
+  return { title: filing?.title ?? "Filing", src: filingSrc(fact.document_id), web: filing?.source_url, page: fact.page, quote: fact.quote ?? "", place: `${where}: ${valueText(fact)}` };
 }
 
 function Recommendation({ page, line }: { page: MeetingPage; line: Line }) {
@@ -38,7 +33,7 @@ function Recommendation({ page, line }: { page: MeetingPage; line: Line }) {
         {byHand(line) && <><dt>Decided by</dt><dd>{rec!.override_by}</dd><dt>Reason</dt><dd>{rec!.override_reason}</dd></>}
         {line.reason && <><dt>Why ARP differs</dt><dd>{line.reason.text} <span className="muted">({line.reason.by})</span></dd></>}
       </dl>
-      {!!decider?.facts.length && <section><h3 className="aprj-sub">Source</h3>{decider.facts.map((f) => <Passage key={f.fact_id} fact={f} page={page} />)}</section>}
+      {!!decider?.facts.length && <section><h3 className="aprj-sub">Source</h3><EvidencePane key={line.item.item_id} sources={decider.facts.map((f) => sourceOf(f, page))} /></section>}
     </>
   );
 }

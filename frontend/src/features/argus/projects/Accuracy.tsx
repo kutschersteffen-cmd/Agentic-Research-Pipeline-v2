@@ -1,3 +1,5 @@
+import { Fragment, useState } from "react";
+import { CellSource } from "./CellSource";
 import { useListSearch } from "../../../lib/useListSearch";
 import { CAUSES, foundShare, rightShare } from "../../../lib/accuracy";
 import type { Measured, OpenError } from "../../../types";
@@ -44,14 +46,15 @@ export function Accuracy({ measured, errors, fieldName }: { measured: Measured; 
           <ul className="aprj-prop-change">
             {causes.map(([cause, n]) => <li key={cause}><span className="mono">{n}</span> {CAUSES[cause]}</li>)}
           </ul>
-          <OpenErrors errors={errors} fieldName={fieldName} />
+          <OpenErrors runId={measured.run_id} errors={errors} fieldName={fieldName} />
         </section>
       )}
     </>
   );
 }
 
-function OpenErrors({ errors, fieldName }: { errors: OpenError[]; fieldName: (fieldId: string) => string }) {
+function OpenErrors({ runId, errors, fieldName }: { runId: string; errors: OpenError[]; fieldName: (fieldId: string) => string }) {
+  const [open, setOpen] = useState<OpenError | null>(null);
   const { shown, search } = useListSearch(errors, (e) => `${e.company} ${fieldName(e.field_id)} ${CAUSES[e.cause]}`, "Search the errors");
   return (
     <>
@@ -63,13 +66,16 @@ function OpenErrors({ errors, fieldName }: { errors: OpenError[]; fieldName: (fi
           </thead>
           <tbody>
             {shown.map((e, n) => (
-              <tr key={n}>
+              <Fragment key={n}>
+              <tr>
                 <th scope="row">{e.company}<small className="aprj-route">{fieldName(e.field_id)}</small></th>
-                <td className="mono">{e.expected}</td>
+                <td className="mono">{e.item_key ? <button type="button" className="link-button" aria-expanded={open === e} onClick={() => setOpen(open === e ? null : e)}>{e.expected}</button> : e.expected}</td>
                 <td className="mono">{e.read ?? "–"}</td>
                 <td className="aprj-dry-cell">{CAUSES[e.cause]}{e.detail && <small className="aprj-route">{e.detail}</small>}</td>
                 <td>{NEXT[e.fix]}</td>
               </tr>
+              {open === e && <tr><td colSpan={5}><CellSource cell={{ run_id: runId, item_key: e.item_key }} /></td></tr>}
+              </Fragment>
             ))}
           </tbody>
         </table>

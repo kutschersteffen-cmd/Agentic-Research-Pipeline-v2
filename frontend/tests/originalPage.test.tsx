@@ -133,6 +133,24 @@ describe("a filing laid out as pages", () => {
   };
   const PAGES = '<a id="page-1" data-y="0"></a><a id="page-2" data-y="1000"></a><mark id="quote" data-y="1500">q</mark><a id="page-3" data-y="2000"></a>';
 
+  it("stays readable in a narrow pane and scrolls sideways to the quote", () => {
+    for (const [fitMark, zoom, left] of [[true, 560 / 864, 392], [false, 300 / 864, 0]] as const) {
+      show(<HtmlOriginal html="" fitMark={fitMark} />);
+      const doc = document.implementation.createHTMLDocument();
+      doc.body.innerHTML = '<mark id="quote">q</mark>';
+      Object.defineProperties(doc.documentElement, { clientWidth: { value: 300 }, scrollWidth: { value: 300 } });
+      doc.getElementById("quote")!.getBoundingClientRect = () => ({ top: 90, left: fitMark ? 400 : 200, right: fitMark ? 500 : 250 }) as DOMRect;
+      const scrollTo = vi.fn();
+      Object.defineProperty(doc, "defaultView", { value: { innerHeight: 300, innerWidth: 300, scrollX: 0, scrollY: 0, scrollTo } });
+      const frame = screen.getByTitle("Original filing");
+      Object.defineProperty(frame, "contentDocument", { value: doc });
+      fireEvent.load(frame);
+      expect(Number(doc.documentElement.style.getPropertyValue("zoom"))).toBeCloseTo(zoom);
+      expect(scrollTo).toHaveBeenCalledWith(left, 0);
+      cleanup();
+    }
+  });
+
   it("opens at the quote, turns its pages and comes back to the passage", () => {
     load(PAGES);
     expect(screen.getByText("Page 2 of 3")).toBeTruthy();

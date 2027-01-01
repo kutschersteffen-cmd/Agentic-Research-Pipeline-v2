@@ -225,7 +225,7 @@ def test_release_refuses_other_content_than_the_person_saw(api):  # noqa: F811 -
 
 
 def test_a_question_shows_what_the_report_answered():  # spec rule-formulas, slice 3
-    said = {"question": "Is it firm?", "answer": "no", "quote": "We aim to exit coal.", "page": 4, "document": "Report 2024"}
+    said = {"question": "Is it firm?", "answer": "no", "quote": "We aim to exit coal.", "page": 4, "document": "Report 2024", "src": None}
     checks = [{"check_id": "rule.r1", "layer": 3, "outcome": "fail", "severity": "warn", "answers": [said]}]
     schema = _formula_schema(test={"call": "answer", "question": "Is it firm?"})
     (rule,) = _answers(_company("c1", [_amount("b", 6, checks=checks)]), _company("c2", [_amount("b", 6)]), schema=schema).rules

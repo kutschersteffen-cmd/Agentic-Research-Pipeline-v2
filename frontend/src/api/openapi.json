@@ -40510,6 +40510,18 @@
       "title": "Fix",
       "type": "string"
      },
+     "item_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The review item that checked the value, in the measured run; none for a saved value.",
+      "title": "Item Key"
+     },
      "read": {
       "anyOf": [
        {
@@ -83389,6 +83401,18 @@
      "quote": {
       "title": "Quote",
       "type": "string"
+     },
+     "src": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The address of that document; none in an answer from before 2027.",
+      "title": "Src"
      }
     },
     "required": [
@@ -124718,7 +124742,8 @@
         "barrier",
         "bond",
         "research",
-        "rfp"
+        "rfp",
+        "vote"
        ],
        "title": "Kind",
        "type": "string"
@@ -124804,7 +124829,8 @@
         "barrier",
         "bond",
         "research",
-        "rfp"
+        "rfp",
+        "vote"
        ],
        "title": "Kind",
        "type": "string"
@@ -124880,7 +124906,8 @@
         "barrier",
         "bond",
         "research",
-        "rfp"
+        "rfp",
+        "vote"
        ],
        "title": "Kind",
        "type": "string"
@@ -124953,7 +124980,8 @@
         "barrier",
         "bond",
         "research",
-        "rfp"
+        "rfp",
+        "vote"
        ],
        "title": "Kind",
        "type": "string"
