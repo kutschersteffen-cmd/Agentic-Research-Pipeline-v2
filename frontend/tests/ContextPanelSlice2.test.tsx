@@ -160,6 +160,8 @@ describe("The chosen item in the panel", () => {
     const source = within(await screen.findByRole("tabpanel", { name: "source" }));
     const next = await source.findByRole("button", { name: "Next passage" });
     expect(source.getByText("ar.pdf")).toBeTruthy();
+    expect(source.getByRole("region", { name: "Page viewer" })).toBeTruthy(); // the original page comes first
+    fireEvent.click(source.getByRole("button", { name: "Passage" }));
     fireEvent.click(next);
     expect(source.getByText("second quote", { selector: "mark" })).toBeTruthy();
     fireEvent.click(source.getByRole("button", { name: "Previous passage" }));

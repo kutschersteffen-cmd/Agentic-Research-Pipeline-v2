@@ -120,36 +120,37 @@ def _shown(key: str, row: ExtractedField) -> str:
         "page": quote and quote.page, "quote": quote and quote.quote}, ensure_ascii=False)
 
 
-def _detail(finding: ReviewFinding, documents: list[SourceDocument], fuzzy: float) -> str | None:
-    """The finding in words with the place of its quote; None when no document holds the quote."""
+def _proof(finding: ReviewFinding, documents: list[SourceDocument], fuzzy: float) -> tuple[str, Citation] | None:
+    """The finding in words and the place of its quote; None when no document holds the quote."""
     by_id = {d.doc_id: d for d in documents}
     for doc in documents:
         (cited,) = ground_citations([Citation(doc_id=doc.doc_id, doc_type=doc.doc_type, quote=finding.quote)], by_id, fuzzy)
         if cited.grounded:
             place = f"{doc.title}, page {cited.page}" if cited.page else doc.title
             proposed = f" Proposed: {finding.should_be.rstrip('.')}." if finding.should_be.strip() else ""
-            return f'Critical review: {finding.what_is_wrong} {place}: "{cited.quote}"{proposed}'
+            return f'Critical review: {finding.what_is_wrong} {place}: "{cited.quote}"{proposed}', cited
     return None
 
 
-def _proven(findings: list[ReviewFinding], documents: list[SourceDocument], fuzzy: float) -> dict[tuple[str, str], list[str]]:
-    """Per kind and value id the details of the findings whose quote stands in a document."""
-    out: dict[tuple[str, str], list[str]] = defaultdict(list)
+def _proven(findings: list[ReviewFinding], documents: list[SourceDocument], fuzzy: float) -> dict[tuple[str, str], list[tuple[str, Citation]]]:
+    """Per kind and value id the proofs of the findings whose quote stands in a document."""
+    out: dict[tuple[str, str], list[tuple[str, Citation]]] = defaultdict(list)
     for finding in findings:
-        if detail := _detail(finding, documents, fuzzy):
+        if proof := _proof(finding, documents, fuzzy):
             for key in dict.fromkeys(finding.ids):
-                out[finding.kind, key].append(detail)
+                out[finding.kind, key].append(proof)
     return out
 
 
-def _check(check_id: str, outcome: CheckOutcome, severity: Severity = Severity.INFO, detail: str = "") -> CheckResult:
-    return CheckResult(check_id=check_id, layer=5, outcome=outcome, severity=severity, detail=detail)
+def _failed(check_id: str, severity: Severity, proofs: list[tuple[str, Citation]]) -> CheckResult:
+    details, citations = zip(*proofs, strict=True)
+    return CheckResult(check_id=check_id, layer=5, outcome=CheckOutcome.FAIL, severity=severity, detail=" ".join(details), citations=list(citations))
 
 
-def _checks(wrong: list[str], open_: list[str]) -> list[CheckResult]:
+def _checks(wrong: list[tuple[str, Citation]], open_: list[tuple[str, Citation]]) -> list[CheckResult]:
     """A value's checks from the findings on it. A note (`info`) is no reason for review."""
-    first = _check(WRONG, CheckOutcome.FAIL, Severity.WARN, " ".join(wrong)) if wrong else _check(WRONG, CheckOutcome.PASS)
-    return [first, _check(OPEN, CheckOutcome.FAIL, detail=" ".join(open_))] if open_ else [first]
+    first = _failed(WRONG, Severity.WARN, wrong) if wrong else CheckResult(check_id=WRONG, layer=5, outcome=CheckOutcome.PASS)
+    return [first, _failed(OPEN, Severity.INFO, open_)] if open_ else [first]
 
 
 def _with_checks(row: ExtractedField, new: list[CheckResult]) -> ExtractedField:
@@ -185,7 +186,7 @@ async def review_values(
             "Review all values of this run. Return the list of findings; an empty list if there are none."])
         answer = await _ask(prompt, llm, settings, limit)
     if answer is None:
-        new = dict.fromkeys(values, [_check(NOT_RUN, CheckOutcome.FAIL, detail="The critical review did not run.")])
+        new = dict.fromkeys(values, [CheckResult(check_id=NOT_RUN, layer=5, outcome=CheckOutcome.FAIL, detail="The critical review did not run.")])
     else:
         found = await asyncio.to_thread(_proven, answer[0].findings, documents, settings.grounding_fuzzy_threshold)
         new = {key: _checks(found["value_wrong", key], found["schema_open", key]) for key in values}

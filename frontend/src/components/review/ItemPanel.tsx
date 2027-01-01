@@ -61,8 +61,8 @@ function Quote({ text, value }: { text: string; value: unknown }) {
 }
 
 /** The pane for a list of cited passages: the review item's.
- * Supports switching between the marked quote passage and full-document PDF page navigation with zoom and Open PDF in a new window.
- * A quote from a table opens on the page itself: its text alone has lost the columns. */
+ * It opens on the original page with the quote marked, the only evidence; the text ARP read is a press away, and what is left when no
+ * original can be shown. */
 function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: unknown; fullHref: string | null }) {
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(ZOOM.start);
@@ -77,7 +77,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
   // Its pages are drawn here only for a PDF with a known page; anything else finds its own page in the original.
   const paged = !!rawUrl && !!line?.page && /\.pdf$/i.test(line.evidence.source_filename ?? "");
   const [noPages, setNoPages] = useState<string | null>(null); // the document whose pages the server could not show
-  const viewMode = chosenView ?? (paged && rawUrl !== noPages && isTableText(line.evidence.quote) ? "pdf" : "passage");
+  const viewMode = chosenView ?? (rawUrl && rawUrl !== noPages ? "pdf" : "passage");
   const [before, after] = line ? aroundQuote(line.evidence) : ["", ""];
   useEffect(() => {
     setPdfPage(line?.page ?? 1);
@@ -112,8 +112,8 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
       <div className="rv-source-bar">
         {rawUrl && (
           <span className="seg" role="group" aria-label="Source view">
-            <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
             <button type="button" aria-pressed={viewMode === "pdf"} onClick={() => setViewMode("pdf")}>{/\.pdf$/i.test(line?.evidence.source_filename ?? "") ? "Full PDF" : "Original"}</button>
+            <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
           </span>
         )}
         {viewMode === "passage" && (
@@ -139,6 +139,8 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
           thumbs={citedPages}
         />
       ) : (
+        <>
+        {line && <p className="help-text">This is the text ARP read, not the original page.</p>}
         <div ref={page} className="rv-page" role="region" aria-label="Page of the report" tabIndex={0} data-box="paper" style={{ fontSize: `${zoom}%` }}>
           {line ? (
             <p>
@@ -150,6 +152,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
             <p className="rv-empty">No passage was cited for this value.</p>
           )}
         </div>
+        </>
       )}
       {lines.length > 0 && (
         <div className="rv-passages">
@@ -163,10 +166,10 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
           </div>
           <ul>
             {lines.map((l, i) => (
-              <li key={`${l.evidence.doc_id}/${l.evidence.char_start}`}>
+              <li key={`${l.evidence.doubt ? "doubt/" : ""}${l.evidence.doc_id}/${l.evidence.char_start}`}>
                 <button type="button" aria-current={i === at} title={l.chunk ?? undefined} onClick={() => setAt(i)}>
                   <span>p. {l.page ?? "—"}</span>
-                  <span className="rv-passage-quote">{plainTable(decodeEntities(l.evidence.quote))}</span>
+                  <span className="rv-passage-quote">{l.evidence.doubt && <b>{CRITICAL_REVIEW}: </b>}{plainTable(decodeEntities(l.evidence.quote))}</span>
                   <span>{l.score === null ? "" : l.score.toFixed(2)}</span>
                 </button>
               </li>

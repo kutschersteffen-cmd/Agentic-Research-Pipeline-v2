@@ -119,9 +119,11 @@ export const valueHead = (r: ReviewRow) => ({ title: `${r.company}, ${r.field}`,
 /** One line of the Passages list: a quoted passage with the page, chunk and score its citation gave. */
 export interface PassageLine { page: number | null; chunk: string | null; score: number | null; evidence: EvidenceSpan }
 
+/** What the critical review cites against the value comes first. */
 export function passageLines(ctx: ItemContext): PassageLine[] {
   const citations = ctx.value?.citations ?? [];
-  return (ctx.evidence ?? []).map((e) => {
+  const evidence = ctx.evidence ?? [];
+  return [...evidence.filter((e) => e.doubt), ...evidence.filter((e) => !e.doubt)].map((e) => {
     const c = citations.find((x) => x.doc_id === e.doc_id && (x.page ?? null) === e.page);
     return { page: e.page, chunk: c?.passage_id ?? null, score: c?.match_score ?? null, evidence: e };
   });

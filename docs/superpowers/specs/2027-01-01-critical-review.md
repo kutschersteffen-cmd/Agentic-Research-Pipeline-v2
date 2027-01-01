@@ -21,6 +21,7 @@ Code checks every value Argus reads, but one value at a time. It cannot see that
 8. **No new learning path.** What a person corrects or rejects is learned by the calibration agent as today.
 9. **The setting is not part of a field's input hash**: turning it on does not make a run read its values again. A value the critical review held back is read again by the next run, as after any failed check.
 10. **A finding is seen without a click** (owner, 2027-01-01). On the Review page a doubted value has its own chip "Critical review", first after "Needs you"; its row says what was found, and the open value repeats it in full above Approve, Change and Reject. This reason stands before any other reason of the value.
+11. **The original page is the evidence** (owner, 2027-01-01). The Source tab of every review item opens on the original page with the quote marked. A finding keeps the place of its quote, and that place opens first. The text ARP read stays a press away under "Passage" and says that it is not the original.
 
 ## Non-goals
 
@@ -63,5 +64,6 @@ All rows use a stand-in model. "Value" is a row of the run's results.
 | AC-15 | A value held back as in AC-2 | the reviewer opens it on the Review page | "Failed checks" shows the detail of AC-2 | evaluator |
 | AC-16 | A project with a checked value, whose newest run holds one `schema_open` finding on three values of one field | calibration ran, the user opens the Calibration page | the findings book lists "Open in the schema": one row with the field, the note's text and 3 values; without such a note the list is absent | unit |
 | AC-17 | A value held back as in AC-2 and others without a finding | the user opens the Review page | the third chip is "Critical review 1"; the row reads "Critical review:" and the finding; the opened value shows the finding with page and quote above the buttons | unit, evaluator |
+| AC-18 | A value held back as in AC-2, read from a stored PDF | the user opens it on the Review page | the Source tab shows the image of page 2 of the PDF with the finding's quote marked; "Passage" shows the text with "This is the text ARP read, not the original page." | unit, evaluator |
 
 Must not change: results, calls and cost with the setting off (AC-1); stored profiles from before (AC-14).

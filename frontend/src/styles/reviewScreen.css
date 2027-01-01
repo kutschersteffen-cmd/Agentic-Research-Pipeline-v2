@@ -130,7 +130,7 @@
   .rv-tools .list-search { flex: 1 0 100%; }
   .rv-field dl { grid-template-columns: minmax(0, 1fr); }
 }
-.rv-finding h3, .rv-finding-line b { color: var(--arp-amber); font-weight: 600; }
+.rv-finding h3, .rv-finding-line b, .rv-passage-quote b { color: var(--arp-amber); font-weight: 600; }
 .rv-finding { margin-bottom: 12px; }
 .rv-finding h3 { margin: 0 0 4px; font-size: 13px; }
 .rv-finding p { margin: 0; max-height: 20vh; overflow-y: auto; overflow-wrap: anywhere; }

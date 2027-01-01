@@ -10,6 +10,7 @@ from arp.extraction import critical_review
 from arp.extraction.critical_review import CriticalReview, ReviewFinding
 from arp.extraction.pipeline import _extract_company
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.review.context import _doubt_evidence
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import CheckOutcome, CheckResult, ExtractedField, Severity
 from tests.postgres_helpers import pg_dsn  # noqa: F401  (the pg fixture)
@@ -70,6 +71,9 @@ async def test_a_wrong_value_waits_for_a_person_unchanged(tmp_path, monkeypatch,
     assert (held.route, held.route_reasons) == ("review", ["check_failed", "check:critical_review"])
     check = _mine(held)["critical_review"]
     assert (check.outcome, check.severity, check.detail) == (CheckOutcome.FAIL, Severity.WARN, DETAIL)
+    assert [(c.doc_id, c.page, c.quote) for c in check.citations] == [("d1", 2, QUOTE)]
+    (shown,) = _doubt_evidence(held.model_dump(mode="json"), [], None)  # the Review page opens the report there
+    assert (shown["doubt"], shown["page"], shown["quote"], shown["company_id"]) == (True, 2, QUOTE, "c1")
     assert (held.value, held.unit, held.period_end, held.review_reasons, held.verifier_notes) == (7000.0, "million", "2024-12-31", ["check_failed"], None)
     assert (other.route, _mine(other)["critical_review"].outcome) == ("auto_accept", CheckOutcome.PASS)
     assert result.usage.input_tokens == 10

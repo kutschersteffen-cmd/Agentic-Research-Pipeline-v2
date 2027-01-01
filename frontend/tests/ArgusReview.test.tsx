@@ -591,6 +591,18 @@ describe("Review: open the full document", () => {
     expect(mark.querySelector(".rv-mark-value")?.previousSibling?.textContent).toBe("Capex 2025   1,561.4   ");
   });
 
+  it("opens on the original page, first on the one the critical review cites; the text says it is not the original", async () => {
+    stub(ITEMS, (i) => { const c = context(i); const e = { ...c.evidence![0], company_id: "c", source_filename: "r.pdf" }; return { ...c, evidence: [e, { ...e, page: 2, quote: "Eligible portfolio", char_start: 5, doubt: true }] }; });
+    mount();
+    expect(await screen.findAllByRole("img", { name: "Page 2" })).toBeTruthy(); // the page and its small picture
+    const passages = [...document.querySelectorAll(".rv-passages li")].map((l) => l.textContent);
+    expect(passages[0]).toContain("Critical review: Eligible portfolio");
+    expect(passages[1]).not.toContain("Critical review");
+    expect(screen.queryByText("This is the text ARP read, not the original page.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Passage" }));
+    expect(screen.getByText("This is the text ARP read, not the original page.")).toBeTruthy();
+  });
+
   it("a document whose pages cannot be shown falls back to the quote", async () => {
     const quote = "| Capex 2025 | 61.4 |";
     stub(ITEMS, (i) => { const c = context(i); return { ...c, evidence: [{ ...c.evidence![0], quote, page_text: quote, company_id: "c", source_filename: "r.pdf" }] }; });
