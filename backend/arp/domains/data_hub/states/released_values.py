@@ -30,7 +30,8 @@ RELEASED = "data_hub_datasets"
 
 
 class HandedOver(BaseModel):
-    """`values`: rows of an Argus dataset (company_id, company, field_id, field, value, unit, status, run_id, item_key, page, quote)."""
+    """`values`: rows of an Argus dataset (company_id, company, field_id, field, value, unit, status, run_id, item_key, page, quote,
+    item, basis)."""
 
     head: DatasetHead
     values: list[dict]

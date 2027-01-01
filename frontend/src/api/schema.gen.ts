@@ -31657,6 +31657,11 @@ export interface components {
         };
         /** DatasetValue */
         DatasetValue: {
+            /**
+             * Basis
+             * @description What tells the row from the field's others, as stored (`object:…`, `segment:…`); null for a single value.
+             */
+            basis?: string | null;
             calculation?: components["schemas"]["DatasetCalculation"] | null;
             /** Company */
             company: string;
@@ -31666,6 +31671,11 @@ export interface components {
             field: string;
             /** Field Id */
             field_id: string;
+            /**
+             * Item
+             * @description A row of a field with several rows per company: the name of its object as printed, or of its segment; null for a single value.
+             */
+            item?: string | null;
             /** Item Key */
             item_key: string | null;
             /** Page */
@@ -32334,6 +32344,23 @@ export interface components {
              */
             min_right_pct: number;
         };
+        /**
+         * HandOverYear
+         * @description What a dataset of the year would count now.
+         */
+        HandOverYear: {
+            /**
+             * Approved
+             * @description Approved and calculated values, each row of a field with several rows by itself.
+             */
+            approved: number;
+            /** Not Disclosed */
+            not_disclosed: number;
+            /** Open */
+            open: number;
+            /** Year */
+            year: number;
+        };
         /** MatrixCell */
         MatrixCell: {
             /** @description Set for a `calculated` value this step made: `run_id` and `item_key` are null then. */
@@ -32398,11 +32425,16 @@ export interface components {
             companies: components["schemas"]["MatrixCompany"][];
             /**
              * Default Year
-             * @description The year of `results`: the one with the most cells, the newer on a tie.
+             * @description The year of `results`: the one with the most cells, the newer on a tie. Where that is null, the one with the most rows of fields with several rows.
              */
             default_year: number | null;
             /** Fields */
             fields: components["schemas"]["MatrixField"][];
+            /**
+             * Hand Over
+             * @description Every year with something to hand over, newest first, whatever `years` says.
+             */
+            hand_over: components["schemas"]["HandOverYear"][];
             /**
              * Units
              * @description A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.
@@ -34820,6 +34852,8 @@ export interface components {
         };
         /** ReleasedValue */
         ReleasedValue: {
+            /** Basis */
+            basis?: string | null;
             /** Company */
             company: string;
             /** Company Id */
@@ -34828,6 +34862,8 @@ export interface components {
             field: string;
             /** Field Id */
             field_id: string;
+            /** Item */
+            item?: string | null;
             /** Item Key */
             item_key: string;
             /** Page */

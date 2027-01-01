@@ -441,6 +441,15 @@ describe("released Argus values", () => {
     expect(screen.queryByRole("region")).toBeNull();
   });
 
+  it("name the object of a row below its field (gaps-and-handover-of-rows, AC-26)", async () => {
+    values = [{ ...VALUE, field: "Risk", item: "Bias" }, { ...VALUE, field: "Risk", item: "Outage", item_key: "other" }];
+    const openSource = vi.fn();
+    show(<ReleasedFromArgus company="c1" name="Alpha" openSource={openSource} />);
+    expect((await screen.findByText("Bias")).closest("td")!.textContent).toBe("RiskBias");
+    fireEvent.click(screen.getByTitle("Source of Risk: Outage"));
+    expect(openSource.mock.calls[0][0].title).toBe("Risk: Outage");
+  });
+
   it("count the companies held with a value, and their share of the weight", async () => {
     const held = (company_id: string, market_value_eur: number) => ({ company_id, market_value_eur });
     const positions = [held("c1", 60), held("c2", 30), held("c3", 10)] as unknown as Parameters<typeof coverOf>[1];

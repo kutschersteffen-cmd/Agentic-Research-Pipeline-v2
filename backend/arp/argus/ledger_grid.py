@@ -80,11 +80,16 @@ class _Candidate(NamedTuple):
 _FIELD_KEYS = ("field_id", "field_name", "value", "unit", "route", "value_state", "period_end", "basis", "canonical_value", "canonical_unit",
                "computed_used", "raw_value_text", "object_name")
 _RECORD_KEYS = ("company_id", "name", "issuer_key")
-_scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # store -> run id -> (cache key, candidates)
-_segment_scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # the same for the rows for segments
-_object_scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # and for the rows of objects
-Kind = Literal["single", "segment", "object"]
-_SCANS: dict[Kind, WeakKeyDictionary] = {"single": _scans, "segment": _segment_scans, "object": _object_scans}
+
+
+class _RunScan(NamedTuple):
+    """The candidates of one run."""
+
+    singles: list[_Candidate]  # per company, field and year the one with the latest `period_end`, then the first
+    rows: list[_Candidate]  # the rows with a basis of `LIST_ITEM_BASES` (for a segment, of an object …), each with its own key
+
+
+_scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, _RunScan]]] = WeakKeyDictionary()  # store -> run id -> (cache key, scan)
 
 
 def _instant(iso: str) -> datetime:
@@ -95,13 +100,20 @@ def _instant(iso: str) -> datetime:
     return t if t.tzinfo else t.replace(tzinfo=UTC)
 
 
-def _year_of(f: dict, flow_year: int | None, created_at: str) -> int:
-    """The year of a field: its `period_end`, else the reporting year of the flow that started the run (or its batch),
-    else the year before the run was created."""
+def _named_year(f: dict) -> int | None:
+    """The year of the field's own `period_end`."""
     end = str(f.get("period_end") or "")
-    if end[:4].isdigit():
-        return int(end[:4])
-    return flow_year or _instant(created_at).year - 1
+    return int(end[:4]) if end[:4].isdigit() else None
+
+
+def _years_without_period(records: list[dict], flow_year: int | None, created_at: str) -> dict[str, int]:
+    """Company -> the year of its values without a period: the reporting year of the flow that started the run (or its batch), else the
+    year most of its values in the run name, the newer on a tie and none after the run was created, else the year before the run."""
+    created = _instant(created_at).year
+    named: dict[str, list[int]] = defaultdict(list)
+    for record in records:
+        named[str(record.get("company_id") or "").lower()] += [y for f in record.get("fields", []) if (y := _named_year(f)) and y <= created]
+    return {company: flow_year or busiest_year(years) or created - 1 for company, years in named.items()}
 
 
 def _is_dropped(state: ItemState | None) -> bool:
@@ -109,73 +121,47 @@ def _is_dropped(state: ItemState | None) -> bool:
                 and state.effective.get("reason_code") != "not_disclosed")
 
 
-def _is_kind(basis: str, kind: Kind) -> bool:
-    if kind == "segment":
-        return basis.startswith(SEGMENT_BASIS)
-    if kind == "object":
-        return basis.startswith(BASIS_PREFIX)
-    return not basis.startswith(LIST_ITEM_BASES)
-
-
-def _run_candidates(run_store: RunStore, m: RunManifest, flow_year: int | None) -> list[_Candidate]:
-    """The candidates of one run: per company, field and year the field with the latest `period_end`, then the first."""
-    return _candidates(run_store, m, flow_year, "single")
-
-
-def _run_segments(run_store: RunStore, m: RunManifest, flow_year: int | None) -> list[_Candidate]:
-    """The rows of one run for a segment, each with its own key."""
-    return _candidates(run_store, m, flow_year, "segment")
-
-
-def _run_objects(run_store: RunStore, m: RunManifest, flow_year: int | None) -> list[_Candidate]:
-    """The rows of one run of an object, each with its own key."""
-    return _candidates(run_store, m, flow_year, "object")
-
-
-def _candidates(run_store: RunStore, m: RunManifest, flow_year: int | None, kind: Kind) -> list[_Candidate]:
-    """The candidates of one run: per company, field and year the field with the latest `period_end`, then the first; the rows for segments
-    and of objects each with its own key."""
+def _run_candidates(run_store: RunStore, m: RunManifest, flow_year: int | None) -> _RunScan:
     states = item_states(run_store, m.run_id)
     queued = {r["item_key"] for r in run_store.read_review_queue(m.run_id) if r.get("item_key")}
     schema = load_run_schema(run_store, m.run_id)
     derived = {f.field_id for f in schema.fields if f.derived_rule or f.computed_from} if schema else set()
-    best: dict[tuple, tuple[str, _Candidate]] = {}
-    for full in run_store.read_results(m.run_id):
+    records = run_store.read_results(m.run_id)
+    without_period = _years_without_period(records, flow_year, m.created_at)
+    singles: dict[tuple, tuple[str, _Candidate]] = {}
+    rows: dict[tuple, tuple[str, _Candidate]] = {}
+    for full in records:
         company_id = str(full.get("company_id") or "")
         if not company_id:
             continue
         record = {k: full[k] for k in _RECORD_KEYS if k in full}
         for full_f in full.get("fields", []):
-            basis = str(full_f.get("basis") or "")
-            if not _is_kind(basis, kind):
-                continue
             f = {k: full_f[k] for k in _FIELD_KEYS if k in full_f}
-            year = _year_of(f, flow_year, m.created_at)
+            year = _named_year(f) or without_period[company_id.lower()]
             key = results_field_key(record, f)
             state = states.get(key)
-            slot = (company_id.lower(), f["field_id"], year, *((key,) if kind != "single" else ()))
+            is_row = str(f.get("basis") or "").startswith(LIST_ITEM_BASES)
+            best, slot = (rows, (company_id.lower(), f["field_id"], year, key)) if is_row else (singles, (company_id.lower(), f["field_id"], year))
             end = str(f.get("period_end") or "")
             if slot not in best or end > best[slot][0]:
                 when = _instant(state.rows[-1].get("decided_at", "") if state else m.created_at)
                 best[slot] = (end, _Candidate(m.run_id, company_id, record, f, year, key, state, key in queued, when,
                                               _is_dropped(state), f["field_id"] in derived))
-    return [c for _, c in best.values()]
+    return _RunScan([c for _, c in singles.values()], [c for _, c in rows.values()])
 
 
-def _scan(run_store: RunStore, runs: list[RunManifest], flow_years: dict[str, int], kind: Kind = "single") -> list[list[_Candidate]]:
+def _scan(run_store: RunStore, runs: list[RunManifest], flow_years: dict[str, int]) -> list[_RunScan]:
     """The candidates of every run, newest run first; a run is read again only when its rows or its year changed.
-    Requests run in threads, so a call never changes the dict it reads: it builds a new one and swaps it in.
-    `kind`: the rows for segments or of objects instead of the single values."""
-    kept_scans = _SCANS[kind]
-    kept = kept_scans.get(run_store, {})
+    Requests run in threads, so a call never changes the dict it reads: it builds a new one and swaps it in."""
+    kept = _scans.get(run_store, {})
     stamps = run_store.content_stamps([m.run_id for m in runs])
-    fresh: dict[str, tuple[tuple, list[_Candidate]]] = {}
+    fresh: dict[str, tuple[tuple, _RunScan]] = {}
     for m in runs:
         flow_year = flow_years.get(m.run_id) or flow_years.get(str(m.params.get("batch_id")))
         key = (stamps[m.run_id], flow_year, m.created_at)
         old = kept.get(m.run_id)
-        fresh[m.run_id] = old if old and old[0] == key else (key, {"single": _run_candidates, "segment": _run_segments, "object": _run_objects}[kind](run_store, m, flow_year))
-    kept_scans[run_store] = fresh  # a run that is gone drops out here
+        fresh[m.run_id] = old if old and old[0] == key else (key, _run_candidates(run_store, m, flow_year))
+    _scans[run_store] = fresh  # a run that is gone drops out here
     return [fresh[m.run_id][1] for m in runs]
 
 
@@ -215,7 +201,7 @@ def _cell(c: _Candidate, company_id: str) -> GridCell:
     return GridCell(company_id=company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
                     unit=unit, status=status, run_id=c.run_id, item_key=c.item_key, basis=c.field.get("basis") or None,
                     object_name=c.field.get("object_name") or None,
-                    dated=str(c.field.get("period_end") or "")[:4].isdigit(), applies=c.field.get("value_state") != "not_applicable",
+                    dated=_named_year(c.field) is not None, applies=c.field.get("value_state") != "not_applicable",
                     # a correction is in the unit the value had, so only a new unit settles the scale
                     hidden_scale=unit == c.field.get("unit") and hides_scale(unit, c.field.get("raw_value_text")))
 
@@ -302,8 +288,8 @@ def companies_with_value(run_store: RunStore, flow_years: dict[str, int], *, fie
     """The companies (lower-case keys) for which `cells_keeping_decided` has a value or a confirmed "not disclosed", in any year.
     Stops at a company's first one, so it is much quicker than building every cell."""
     slots: dict[str, dict[tuple[str, int], list[_Candidate]]] = defaultdict(lambda: defaultdict(list))
-    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years):
-        for c in candidates:
+    for scan in _scan(run_store, run_store.extraction_runs(), flow_years):
+        for c in scan.singles:
             company = c.company_id.lower()
             if company in companies and c.field["field_id"] in fields and not c.dropped:
                 slots[company][c.field["field_id"], c.year].append(c)
@@ -320,8 +306,8 @@ def _ranked(run_store: RunStore, flow_years: dict[str, int], fields: set[str], c
     nobody has decided), and what each run stored in each slot."""
     ranked: dict[_Slot, list[_Candidate]] = defaultdict(list)
     values: dict[tuple[str, _Slot], dict] = {}
-    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years):  # newest run first, so a time tie goes to it
-        for c in candidates:
+    for scan in _scan(run_store, run_store.extraction_runs(), flow_years):  # newest run first, so a time tie goes to it
+        for c in scan.singles:
             if c.field["field_id"] not in fields or c.company_id.lower() not in companies:
                 continue
             slot = (c.company_id.lower(), c.field["field_id"], c.year)
@@ -352,22 +338,46 @@ def stored_values(run_store: RunStore, flow_years: dict[str, int], *, fields: se
     return {slot: [_cell(c, c.company_id) for c in rows] for slot, rows in _ranked(run_store, flow_years, fields, companies)[0].items()}
 
 
+def _wanted_rows(scan: _RunScan, fields: set[str], companies: set[str]) -> list[_Candidate]:
+    return [c for c in scan.rows if c.field["field_id"] in fields and c.company_id.lower() in companies]
+
+
+def _cells_with_basis(run_store: RunStore, flow_years: dict[str, int], fields: set[str], companies: set[str], prefix: str) -> list[GridCell]:
+    return [_cell(c, c.company_id) for scan in _scan(run_store, run_store.extraction_runs(), flow_years)
+            for c in _wanted_rows(scan, fields, companies) if not c.dropped and c.field["basis"].startswith(prefix)]
+
+
 def segment_cells(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> list[GridCell]:
     """Every row for a segment (`basis` `segment:…`) a person did not reject, newest run first; a company's rows of one field, year and
     run come together. `companies`: keys in lower case. Values are not held to decisions: a row is settled or open as its own status says."""
-    out = []
-    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years, "segment"):
-        out += [_cell(c, c.company_id) for c in candidates if c.field["field_id"] in fields and c.company_id.lower() in companies and not c.dropped]
-    return out
+    return _cells_with_basis(run_store, flow_years, fields, companies, SEGMENT_BASIS)
 
 
 def object_cells(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> list[GridCell]:
     """Every row of an object (`basis` `object:…`) a person did not reject, newest run first, each with its own key and the object's name as
     printed. `companies`: keys in lower case. Like the rows for segments, a row is settled or open as its own status says."""
-    out = []
-    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years, "object"):
-        out += [_cell(c, c.company_id) for c in candidates if c.field["field_id"] in fields and c.company_id.lower() in companies and not c.dropped]
-    return out
+    return _cells_with_basis(run_store, flow_years, fields, companies, BASIS_PREFIX)
+
+
+def standing_rows(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> list[GridCell]:
+    """The one row that stands per company, field, year and basis (spec gaps-and-handover-of-rows, decision 2): the one a person settled
+    last, else the open one of the newest run that has a row of the field for the company. `companies`: keys in lower case.
+    A row is never `calculated`: it is `approved` only when a person approved it."""
+    never = _instant("")
+    newest_run: dict[tuple[str, str], str] = {}  # (company, field) -> the newest run with a row of it
+    best: dict[tuple, tuple[tuple, _Candidate]] = {}
+    for scan in _scan(run_store, run_store.extraction_runs(), flow_years):  # newest run first
+        for c in _wanted_rows(scan, fields, companies):
+            of_field = (c.company_id.lower(), c.field["field_id"])
+            is_newest = newest_run.setdefault(of_field, c.run_id) == c.run_id
+            settled = _is_settled(c)
+            if c.dropped or not (settled or is_newest):
+                continue
+            slot = (*of_field, c.year, c.field["basis"])
+            rank = (settled, c.time if settled else never, str(c.field.get("period_end") or ""))
+            if slot not in best or rank > best[slot][0]:
+                best[slot] = (rank, c)
+    return [_cell(c._replace(derived=False), c.company_id) for _, c in best.values()]
 
 
 def _csv_list(raw: str | None) -> set[str]:
@@ -383,8 +393,8 @@ def build_grid(run_store: RunStore, flow_years: dict[str, int], *, year: int | N
     names: dict[str, str] = {}  # company key -> name and id spelling, field id -> name: the newest run holding them
     spelling: dict[str, str] = {}
     field_names: dict[str, str] = {}
-    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years):  # newest run first, so a time tie goes to it
-        for c in candidates:
+    for scan in _scan(run_store, run_store.extraction_runs(), flow_years):  # newest run first, so a time tie goes to it
+        for c in scan.singles:
             if (want_companies and c.company_id.lower() not in want_companies) or (want_fields and c.field["field_id"].lower() not in want_fields):
                 continue
             names.setdefault(c.company_id.lower(), c.record.get("name") or c.company_id)

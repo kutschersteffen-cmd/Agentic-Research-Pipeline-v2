@@ -14,11 +14,14 @@ type Released = S["ReleasedValue"];
 const isYear = (value: unknown) => Number.isInteger(value) && Number(value) >= 1900 && Number(value) <= 2100;
 const shownValue = ({ value, unit }: Released) => (value === null ? "Not disclosed" : !unit && isYear(value) ? String(value) : valueText(value, unit));
 
+/** A row of a field with several rows is named with its object. */
+const titleOf = (v: Released) => (v.item ? `${v.field}: ${v.item}` : v.field);
+
 /** The values Argus projects handed over and an approver released, each with the page it was read on; nothing without any. */
 export function ReleasedFromArgus({ company, name, openSource }: { company: string; name: string; openSource: OpenSource }) {
   const query = useQuery(releasedValuesQuery({ company }));
   const values = query.data ?? [];
-  const { shown, search } = useListSearch(values, (v) => `${v.project} ${v.field} ${v.year}`, "Search released values");
+  const { shown, search } = useListSearch(values, (v) => `${v.project} ${v.field} ${v.item ?? ""} ${v.year}`, "Search released values");
   if (lacksHoldingsAccess(query.error) || (!query.isError && values.length === 0)) return null;
   return (
     <section className="wb-section" aria-label="Released from Argus">
@@ -32,11 +35,11 @@ export function ReleasedFromArgus({ company, name, openSource }: { company: stri
               <tbody>
                 {shown.map((v) => (
                   <tr key={`${v.project_id}/${v.field_id}/${v.year}/${v.item_key}`}>
-                    <td>{v.field}</td>
+                    <td>{v.field}{v.item && <small className="muted released-item">{v.item}</small>}</td>
                     <td>{v.project}</td>
                     <td>{v.year}</td>
                     <td className="r">{shownValue(v)}</td>
-                    <td className="r"><button type="button" className="link-button" title={`Source of ${v.field}`} onClick={() => openSource({ title: v.field, detail: name, node: () => <Source value={v} /> })}>{v.page ?? "Source"}</button></td>
+                    <td className="r"><button type="button" className="link-button" title={`Source of ${titleOf(v)}`} onClick={() => openSource({ title: titleOf(v), detail: name, node: () => <Source value={v} /> })}>{v.page ?? "Source"}</button></td>
                   </tr>
                 ))}
               </tbody>
