@@ -52,7 +52,7 @@ Ask:
 5. Do parts and totals, or the same figure under two fields, fit together?
 6. Does an allowed answer fit the definition of that answer, or only its name?
 
-Check each suspicion at the place in the report before you write it down. A finding needs: the ids of the values, what is wrong, the \
+Check each doubt at the place in the report before you write it down. A finding needs: the ids of the values, what is wrong, the \
 exact quote that proves it, and what the value should be. Copy the quote word for word from one place: never shorten it with "..." and \
 never join two places.
 
