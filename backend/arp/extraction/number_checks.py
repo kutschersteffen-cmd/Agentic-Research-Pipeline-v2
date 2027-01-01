@@ -35,6 +35,7 @@ _BARE = re.compile(r"\W*\d{1,2}\W*")  # a day, a note or the number of a chapter
 _LOWERED = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
 _LETTERS = re.compile(r"[^\W\d_]{2,}")
 _LONE_NUMBER = re.compile(r"(?<!\w)\d+(?!\w)")  # the 1 of "Scope 1", not the 2 of "CO2"
+_NAME_AND_NUMBER = re.compile(r"([^\W\d_]+)[\s:‐‑–-]+(\d+)(?!\w)")  # "scope 1", "scope-1"
 _PERCENT = re.compile(r"\s*%")
 _DECLARED_AHEAD = re.compile(r"target|goal|reduc|planned|baseline|base year|avoid|saving", re.IGNORECASE)
 
@@ -60,6 +61,7 @@ class Wording:
 
     words: frozenset[str]
     numbers: frozenset[str]
+    named: frozenset[tuple[str, str]]  # a word and the number behind it: scope, 1
 
 
 @dataclass(frozen=True)
@@ -134,18 +136,35 @@ def wanted(field: FieldDefinition, siblings: Sequence[FieldDefinition] = ()) -> 
 
 def _wording(text: str) -> Wording:
     text = text.lower().translate(_LOWERED)
-    words = _LETTERS.findall(text)
-    return Wording(frozenset(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words), frozenset(_LONE_NUMBER.findall(text)))
+    return Wording(frozenset(map(_singular, _LETTERS.findall(text))), frozenset(_LONE_NUMBER.findall(text)),
+                   frozenset((_singular(word), number) for word, number in _NAME_AND_NUMBER.findall(text)))
+
+
+def _singular(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
 
 
 def nearness(n: PrintedNumber, want: Wanted) -> float:
     """How much of its wording the number's row shares with the field's nearest phrase, from 0 to 1. It also finds "provided by (used in)
-    operating activities", which holds no phrase word for word. A number in the phrase has to stand in the row: Scope 2 is not Scope 1."""
-    row = _wording(n.near)
-    if not row.words:  # a "$" alone
-        row = _wording(n.left[-110:])
-    return max((2 * len(row.words & w.words) / (len(row.words) + len(w.words)) for w in want.wordings
-                if row.words and w.numbers <= row.numbers), default=0.0)
+    operating activities", which holds no phrase word for word. The text at the number may be a unit alone, so the whole row counts too."""
+    texts = _wording(n.near), _wording(n.left[-110:])
+    if any(_names_another(text, want.wordings) for text in texts):
+        return 0.0
+    return max(_shared(text, phrase) for text in texts for phrase in want.wordings)
+
+
+def _shared(text: Wording, phrase: Wording) -> float:
+    both = text.words & phrase.words
+    if sum(len(word) > 2 for word in both) < 2 or not phrase.numbers <= text.numbers:  # "total" alone fits everything
+        return 0.0
+    return 2 * len(both) / (len(text.words) + len(phrase.words))
+
+
+def _names_another(text: Wording, phrases: Sequence[Wording]) -> bool:
+    """Scope 2 is not Scope 1, whichever phrase of the field fits otherwise."""
+    asked = {pair for phrase in phrases for pair in phrase.named} if text.named else set()
+    unlike = {word for word, _ in text.named - asked} & {word for word, _ in asked}
+    return bool(unlike - {word for word, _ in text.named & asked})
 
 
 def asks_for_the_company(field: FieldDefinition) -> bool:
@@ -182,6 +201,10 @@ def _against(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> Iterabl
         yield "range"
 
 
+def is_bare(n: PrintedNumber) -> bool:
+    return bool(_BARE.fullmatch(n.text)) and not n.percent and not dimensions_of(n.right[:20])
+
+
 def _points(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> float:
     beside, near = n.left[-110:], n.near[-90:]
     label = _label_points(n, want, beside)
@@ -197,7 +220,7 @@ def _points(n: PrintedNumber, want: Wanted, fiscal_year: int | None) -> float:
     this_year = fiscal_year is not None and n.year in (fiscal_year, fiscal_year + 1)  # a year to March 2026 is called 2025 or 2026
     points += this_year
     points += 0.7 if n.place == 0 else 0.0 if this_year else -0.8  # without a year the first number of a row is the current one
-    if _BARE.fullmatch(n.text) and not n.percent and not dimensions_of(n.right[:20]):
+    if is_bare(n):
         points -= 2.0
     elif len(re.sub(r"\D", "", n.text).strip("0")) < 2:
         points -= 0.7

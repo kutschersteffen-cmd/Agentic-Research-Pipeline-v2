@@ -1,5 +1,6 @@
 """Spec checked-reading-fill-free-rows: places that stay free among the rows go to the numbers worded most like the field."""
 
+import re
 from functools import partial
 
 import pymupdf
@@ -39,11 +40,11 @@ def _text_report(lines: list[str]) -> SourceDocument:
 @pytest.fixture
 def pdf(tmp_path):
     """Makes a one-page PDF report of lines whose cells stand in columns. `sign`: a "$" of its own before each amount of the cash line."""
-    def make(lines: list[str], name: str = "a", sign: bool = False) -> SourceDocument:
+    def make(lines: list[str], name: str = "a", sign: bool = False, columns: tuple[int, ...] = COLUMNS) -> SourceDocument:
         with pymupdf.open() as document:
             page = document.new_page()
             for i, line in enumerate(lines):
-                for x, cell in zip(COLUMNS, line.split(" | "), strict=False):
+                for x, cell in zip(columns, re.split(r" \| ?", line), strict=False):
                     page.insert_text((x, 60 + 20 * i), cell, fontsize=10)
                     if sign and cell in ("812", "790"):
                         page.insert_text((x - 15, 60 + 20 * i), "$", fontsize=10)
@@ -177,11 +178,11 @@ async def test_a_value_from_a_filled_row_goes_to_a_person(fake_llm, pdf):  # AC-
     assert where.kind == RouteKind.REVIEW and "check_failed" in where.reasons
 
 
-@pytest.mark.parametrize("names", [("Total liabilities", "Total assets"), ("Total assets", "Total liabilities")])
+@pytest.mark.parametrize("names", [("Total current liabilities", "Total current assets"), ("Total current assets", "Total current liabilities")])
 async def test_fields_read_in_one_call_keep_their_own_notes(pdf, fake_llm, names):
     """A call sends a block that two fields bring once, with the first field's note."""
-    report = pdf([HEAD, "Total assets | 9,812 | 8,400"])
-    asked = [(f, _evidence([report], field=f).first) for f in (_field(n, n.lower()).model_copy(update={"field_id": n.split()[1]}) for n in names)]
+    report = pdf([HEAD, "Total current assets | 9,812 | 8,400"])
+    asked = [(f, _evidence([report], field=f).first) for f in (_field(n, n.lower()).model_copy(update={"field_id": n.split()[-1]}) for n in names)]
     nothing = {"values": [], "conflicting_sources": False, "confidence": 0}
     answer = answer_model([f for f, _ in asked]).model_validate({"fields": {f.field_id: nothing for f, _ in asked}})
     llm = fake_llm({"GroupDraft": [answer]})
@@ -192,3 +193,42 @@ async def test_fields_read_in_one_call_keep_their_own_notes(pdf, fake_llm, names
         notes = [line for line in prompt.splitlines() if line.split(" ")[0] in blocks and "unit_note=number" in line]
         assert len(notes) == 2
         assert all(("doubt: label" in note) == (field.field_id == "liabilities") for note in notes)
+
+
+YEARS, GASES = "USD million | | 2025 | 2024", "tCO2e | | 2025 | 2024"
+SCOPE_1 = _field("Scope 1 emissions", "scope 1 emissions", FieldDataType.NUMBER, unit="tCO2e")
+DIRECT = SCOPE_1.model_copy(update={"seed_keywords": ["scope 1 emissions", "direct greenhouse gas emissions"]})
+SCOPE_2 = _field("Scope 2 emissions", "scope 2 emissions", FieldDataType.NUMBER, unit="tCO2e")
+CASH_LINE = CASH.split(" | ")[0]
+
+
+@pytest.mark.parametrize("field, lines, rows", [  # spec fill-free-rows-fixes
+    pytest.param(CASH_FLOW, [YEARS, f"{CASH_LINE} | US$ | 812 | 790"], ["812", "790"], id="AC-1 a currency column"),
+    pytest.param(SCOPE_1, [GASES, "Scope 1 GHG emissions | tCO2e | 7,210 | 7,450"], ["7,210", "7,450"], id="AC-2 a unit column"),
+    pytest.param(DIRECT, [GASES, "Scope 2 greenhouse gas emissions | | 5,120 | 5,340", "Scope 1 greenhouse gas emissions | | 7,210 | 7,450"],
+                 ["7,210", "7,450"], id="AC-3 a phrase without a number"),
+    pytest.param(SCOPE_1, [GASES, "Scope 2 GHG emissions 1 | | 5,120 | 5,340"], [], id="AC-4 a footnote"),
+    pytest.param(SCOPE_1, [GASES, "Scope 1 and 2 GHG emissions | | 7,210 | 7,450"], ["7,210", "7,450"], id="AC-5 a sum"),
+    pytest.param(CASH_FLOW, ["USD million | Note | Group | Parent", f"{CASH_LINE} | 5 | 5,021 | 790"], ["5,021", "790"], id="AC-6 a note like the amount"),
+    pytest.param(CASH_FLOW, ["USD million | Note | 2025 | 2024", f"{CASH_LINE} | 5 | 812 | 790"], ["812", "790", "5"], id="AC-7 a note"),
+    pytest.param(_field("Members on the board", "members on the supervisory board", FieldDataType.NUMBER),
+                 ["Number | | 2025 | 2024", "Members of the supervisory board | | 12 | 11"], ["12", "11"], id="AC-8 small numbers"),
+    pytest.param(_field("R&D expenses", "r&d expenses"), [YEARS, "Interest expenses | | 91 | 88.5", "Personnel expenses | | 455 | 430"], [], id="AC-9 R&D"),
+    pytest.param(_field("Total liabilities", "total liabilities"), [YEARS, "Total assets | | 9,812 | 8,400"], [], id="AC-10 one common word"),
+    pytest.param(DIRECT, [GASES, "Scope 2 | Greenhouse gas emissions | 5,120 | 5,340"], [], id="AC-11 the scope in a column of its own"),
+    pytest.param(DIRECT, [GASES, "Scope-2 greenhouse gas emissions | | 5,120 | 5,340"], [], id="AC-13 a hyphen"),
+    pytest.param(SCOPE_2, [GASES, "Scope 1 and 2 GHG emissions | | 7,210 | 7,450"], [], id="AC-14 a sum is not Scope 2"),
+    pytest.param(SCOPE_1, [GASES, "GHG emissions | | 7,210 | 7,450"], [], id="AC-15 no scope named"),
+    pytest.param(_field("Share of renewable power", "share of renewable power used", FieldDataType.PERCENTAGE),
+                 ["% | | 2025 | 2024", "Share of renewable electric power used | | 45% | 41%", "Renewable power used in all of the plants | | 812 | 790"],
+                 ["45%", "41%", "812", "790"], id="AC-16 small percentages"),
+    pytest.param(_field("Scope 1 emissions of ships", "emissions of all ships in the fleet", FieldDataType.NUMBER, unit="tCO2e"),
+                 ["Ships | | 2025 | 2024", "Emissions of all our ships in the fleet | | 12 tCO2e | 11 tCO2e", "Emissions of ships in the whole fleet and planes | | 812 | 790"],
+                 ["12", "11", "812", "790"], id="AC-17 small numbers with a unit"),
+])
+def test_what_takes_a_free_place(pdf, field, lines, rows):
+    assert _rows([pdf(lines, columns=(60, 330, 400, 480))], field=field) == rows
+
+
+def test_a_scope_in_brackets_is_another_scope(pdf):  # AC-12 of fill-free-rows-fixes
+    assert _rows([pdf(["tCO2e | 2025 | 2024", "Greenhouse gas emissions (Scope 2) | 5,120 | 5,340"])], field=DIRECT) == ["2)"]
