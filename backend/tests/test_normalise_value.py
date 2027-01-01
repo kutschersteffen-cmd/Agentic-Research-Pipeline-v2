@@ -177,6 +177,20 @@ def test_unit_read_from_raw_text_when_unit_text_missing():
     assert (t.canonical_value, t.canonical_unit, t.scale_applied, t.reasons) == (1_234_000.0, "t", 1000.0, [])
 
 
+@pytest.mark.parametrize(("unit_text", "raw", "want"), [("1,000 tCO2e", "2,507", 2_507_000.0), ("1 000 tCO2e", "2,507", 2_507_000.0),
+                                                       ("1000 tCO2e", "2,507", 2_507_000.0)])
+def test_a_heading_that_counts_in_1000_is_a_scale(unit_text, raw, want):
+    tv = typed_value(_field(unit="tCO2e"), PeriodValue(value=2507.0, raw_value_text=raw, unit_text=unit_text),
+                     fiscal_year_end="12-31", decimal="point")
+    assert (tv.canonical_value, tv.scale_applied, tv.reasons) == (want, 1000.0, [])
+
+
+def test_the_value_1000_beside_its_unit_is_no_scale():
+    tv = typed_value(_field(unit="tCO2e"), PeriodValue(value=1000.0, raw_value_text="1,000 tCO2e", unit_text="1,000 tCO2e"),
+                     fiscal_year_end="12-31", decimal="point")
+    assert tv.canonical_value is None and tv.reasons == [ReasonCode.CHECK_FAILED]
+
+
 def test_no_unit_anywhere_is_check_failed():
     tv = typed_value(_field(unit="tCO2e"), PeriodValue(value=1234.0, raw_value_text="1,234"), fiscal_year_end="12-31",
                      decimal="point")

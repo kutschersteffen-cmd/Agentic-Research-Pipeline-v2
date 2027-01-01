@@ -134,8 +134,13 @@ def unit_from_raw(raw: str | None, *, duration: bool = False) -> str | None:
     return None
 
 
+_COUNTED_IN_THOUSANDS = re.compile(r"1[,.\u00a0 ]?000(?= ?[^\W\d])")  # the "1,000 tCO2e" of a table's heading
+
+
 def _stated_scale(unit_text: str | None, raw_text: str | None) -> tuple[float, str | None]:
     """The scale word's factor and the unit without it ("$ billion" -> 1e9, "$"); raises _CheckFailed when unclear."""
+    if unit_text and (m := _COUNTED_IN_THOUSANDS.match(unit_text.strip())) and m[0] not in (raw_text or ""):  # else it is the value
+        unit_text = "thousand " + unit_text.strip()[m.end():]
     unit_scale, unit_amb, base = _split(unit_text) if unit_text else (1.0, False, None)
     info = lookup_unit(base) if base else None
     bare = info is not None and info.dimension in ("percent", "duration")  # "cut 5 million tonnes or 15 percent"

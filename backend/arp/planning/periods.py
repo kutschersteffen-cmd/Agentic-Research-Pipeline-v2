@@ -10,6 +10,7 @@ from arp.normalise.period import resolve_period
 from arp.schemas.common import PeriodPlan, SourceDocument
 
 MAX_COMPARATIVES = 4
+_SPLIT_YEAR = re.compile(r"(?<!\d)(20\d\d) ?[-–/] ?(?:20)?(\d\d)(?!\d)")  # "2025-26", "2025/2026"
 
 
 def _end(year: int, fye: str | None) -> str | None:
@@ -17,17 +18,36 @@ def _end(year: int, fye: str | None) -> str | None:
     return d.isoformat() if d else None
 
 
+def _split_year(doc: SourceDocument, fye: str | None) -> int | None:
+    """The year a report "2025-26" ends in: 2026. Only for a company whose year does not end with the calendar year."""
+    if fye in (None, "12-31"):
+        return None
+    for text in (doc.title, doc.full_text[:3000]):
+        if m := next((m for m in _SPLIT_YEAR.finditer(text) if (int(m[1]) + 1) % 100 == int(m[2])), None):
+            return int(m[1]) + 1
+    return None
+
+
+def _token(year: int, split: bool) -> str:
+    """How the text names `year`; `split`: as "2025-26" for 2026, where the "2025" alone does not name 2025."""
+    if not split:
+        return rf"(?<!\d){year}(?!\d)"
+    joined = r" ?[-–/] ?(?:20)?"
+    return rf"(?<!\d)(?:{year}(?!{joined}{(year + 1) % 100:02d}(?!\d))|{year - 1}{joined}{year % 100:02d})(?!\d)"
+
+
 def plan_periods(doc: SourceDocument, *, fiscal_year_end: str | None, recorded: set[str]) -> PeriodPlan:
     # ponytail: year-token heuristic, use parsed table headers once the parser exposes tables
-    year = reporting_year(doc.title, doc.full_text)
+    split = _split_year(doc, fiscal_year_end)
+    year = split or reporting_year(doc.title, doc.full_text)
     if year is None:
         return PeriodPlan()
     text = doc.full_text
     lines = text.splitlines()
     comparatives: list[str] = []
     for y in range(year - 1, year - MAX_COMPARATIVES - 1, -1):
-        token = rf"(?<!\d){y}(?!\d)"
-        header = any(re.search(rf"(?<!\d){year}(?!\d)", ln) and re.search(token, ln) for ln in lines)
+        token = _token(y, bool(split))
+        header = any(re.search(_token(year, bool(split)), ln) and re.search(token, ln) for ln in lines)
         stated = header or re.search(rf"FY ?{y}(?!\d)|year ended[^\n]*{token}", text, re.I)
         if stated and (end := _end(y, fiscal_year_end)):
             comparatives.append(end)

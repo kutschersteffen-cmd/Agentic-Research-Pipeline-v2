@@ -31,6 +31,19 @@ def test_april_fye_plan():
     assert plan.current == "2024-04-30"
 
 
+def test_a_report_over_two_calendar_years_is_named_by_the_year_it_ends_in():
+    text = "Founded 2005\nIntegrated report 2025-26\nScope 1 emissions   2025-26   2024-25"
+    plan = plan_periods(_doc("Steel report", text), fiscal_year_end="03-31", recorded=set())
+    assert plan.planned == ["2026-03-31", "2025-03-31"]
+    assert plan_periods(_doc("Report 2025/2026", ""), fiscal_year_end="06-30", recorded=set()).current == "2026-06-30"
+
+
+def test_two_years_in_a_calendar_year_report_change_nothing():
+    plan = plan_periods(_doc("Annual Report 2024", "Strategy 2024-25"), fiscal_year_end="12-31", recorded=set())
+    assert plan.planned == ["2024-12-31"]
+    assert plan_periods(_doc("Annual Report 2024", "Targets 2024-2030"), fiscal_year_end="03-31", recorded=set()).current == "2024-03-31"
+
+
 def test_union_planned_latest_first():
     a = plan_periods(_doc(), fiscal_year_end=None, recorded=set())
     b = plan_periods(_doc("Report 2023", "FY2022 comparatives"), fiscal_year_end=None, recorded=set())
