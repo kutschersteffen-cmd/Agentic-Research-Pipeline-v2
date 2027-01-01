@@ -26755,7 +26755,7 @@ export interface components {
              * Reranker
              * @enum {string}
              */
-            reranker: "off" | "cross-encoder" | "minilm-en" | "colbert";
+            reranker: "off" | "cross-encoder" | "minilm-en" | "colbert" | "learned";
             /**
              * Search
              * @enum {string}
@@ -26828,7 +26828,7 @@ export interface components {
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
-            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
@@ -26881,7 +26881,7 @@ export interface components {
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
-            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
@@ -31583,7 +31583,7 @@ export interface components {
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
-            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            reranker?: ("off" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Search */
             search?: ("words" | "words_and_meaning") | null;
             /** Second Model */
@@ -42051,7 +42051,7 @@ export interface components {
             /** Rerank Enabled */
             rerank_enabled?: boolean | null;
             /** Rerank Model */
-            rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert") | null;
+            rerank_model?: ("auto" | "cross-encoder" | "minilm-en" | "colbert" | "learned") | null;
             /** Second Model */
             second_model?: "open" | boolean | null;
             /** Tree Summary Model */

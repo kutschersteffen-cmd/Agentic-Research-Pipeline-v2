@@ -18,7 +18,7 @@ export const READINGS = [["passages", "Best passages"], ["pages", "Whole pages"]
 export const READ_TOGETHER = [["groups", "By schema group"], ["all", "As many as fit"], ["single", "One field per call"]] as const;
 export const ON_OFF = [["on", "On"], ["off", "Off"]] as const;
 export const OPEN_ONLY = ["open", "Only values still open"] as const;
-export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"]] as const;
+export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"], ["learned", "Learned (number fields)"]] as const;
 
 /** A quality change takes the quality's own evidence count, fields per call and review threshold, as choosing it always did. */
 export function modePatch(mode: ArgusProfileSettings["mode"], modes: Record<string, StepSettings> | null): Partial<ArgusProfileSettings> {

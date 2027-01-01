@@ -35,7 +35,7 @@ def resolve_rerank_model(model: str, language: str | None = None) -> str:
 
     Returns `"minilm-en"` when `model == "minilm-en"` or (`model == "auto"` and
     `not compute_client.models_configured()` and `language == "en"`), else
-    `"colbert"` when `model == "colbert"`, else `"cross-encoder"`.
+    `"colbert"` or `"learned"` when `model` is that, else `"cross-encoder"`.
     """
     if model == "minilm-en":
         return "minilm-en"
@@ -43,8 +43,8 @@ def resolve_rerank_model(model: str, language: str | None = None) -> str:
         if not compute_client.models_configured() and (language or "").lower() == "en":
             return "minilm-en"
         return "cross-encoder"
-    if model == "colbert":
-        return "colbert"
+    if model in ("colbert", "learned"):  # learned has no model here: see learned_ranking.py
+        return model
     return "cross-encoder"
 
 

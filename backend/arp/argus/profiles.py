@@ -20,7 +20,7 @@ Parser = Literal["docling", "hybrid", "text"]
 Reading = Literal["passages", "pages", "checked"]
 ReadTogether = Literal["groups", "all", "single"]
 Search = Literal["words", "words_and_meaning"]
-Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert"]
+Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert", "learned"]
 SecondModel = Literal["open"] | bool  # open: only the fields without a confirmed value
 ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
