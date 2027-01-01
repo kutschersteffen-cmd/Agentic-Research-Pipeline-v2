@@ -170,14 +170,16 @@ def _place_in_table(text: str, start: int, end: int) -> tuple[str, str]:
         if _RULE.match(line):
             cells = lines[-1].split("|") if lines else []
             return cells[column].strip() if column < len(cells) else "", name
-        name = name or next((c.strip() for c in line.split("|")[1:2] if _HAS_A_WORD.search(c)), "")
+        name = name or next((c.strip() for i, c in enumerate(line.split("|")) if i != column and _HAS_A_WORD.search(c)), "")
     return "", ""
 
 
 def _heads_the_column(spec: FieldDefinition, heading: str) -> bool:
-    """A heading names the field by a search word or by all of its name: one word of it, such as "Compensation", heads many columns."""
-    words = telling_words(spec.name)
-    return any(says(heading, k) for k in spec.seed_keywords) or bool(words) and all(says(heading, w[:STEM]) for w in words)
+    """A heading names the field by a search word that heads few other columns or by all of its name: "Total" or one word of the name,
+    such as "Compensation", heads many."""
+    words = [w for w in telling_words(spec.name) if w.casefold() not in _COMMON]
+    return (says(heading, spec.name) or any(says(heading, k) for k in spec.seed_keywords if len(k) >= STEM and k.casefold() not in _COMMON)
+            or bool(words) and all(says(heading, w[:STEM]) for w in words))
 
 
 def names_another(spec: FieldDefinition, text: str, fields: Iterable[FieldDefinition]) -> str | None:
@@ -219,7 +221,9 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
     heading, row_name = _place_in_table(t, c.char_start, c.char_end)
     if c.table_ref and _HAS_A_WORD.search(c.table_ref.row_label or ""):
         row_name = c.table_ref.row_label
-    of_year_or_object = not row_name or any(w.casefold() in row_name.casefold() for w in of_object)  # another row can be a part, or another person's
-    if of_year_or_object and any(h and _heads_the_column(spec, h) for h in (c.table_ref and c.table_ref.col_label, heading)):
-        return _result(cid, Severity.WARN, CheckOutcome.PASS)
+    for h in filter(None, (c.table_ref and c.table_ref.col_label, heading)):
+        # another row or column can be a part, or another person's: with an object, one of the two names it; without one, the row has no name
+        in_place = any(w.casefold() in f"{row_name} {h}".casefold() for w in of_object) if name else not row_name
+        if in_place and _heads_the_column(spec, h):
+            return _result(cid, Severity.WARN, CheckOutcome.PASS)
     return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"row {line.strip()!r} has no label matching {spec.name!r}")

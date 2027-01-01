@@ -313,3 +313,22 @@ def test_the_name_of_an_object_in_the_quote_does_not_make_up_for_a_row_of_anothe
     ctx = CheckContext(company=CompanyRef(company_id="c1", name="A"), issuer_key="k", schema=DataPointSchema(name="s", fields=[_spec(name="Share")]),
                        documents_by_id={"d1": doc}, record_fields=[field])
     assert check_row_label(_spec(name="Share"), field, ctx)[0].outcome == "fail"
+
+
+_PAY = (
+    "| Year | Compensation table total for Jane Roe | Compensation actually paid to Jane Roe | Average compensation actually paid to the others "
+    "| Total shareholder return |\n|---|---|---|---|---|\n| 2024 | 9,100 | 8,200 | 2,800 | 120 |\n"
+)
+
+
+@pytest.mark.parametrize("name, keywords, text, value, outcome", [
+    ("Compensation actually paid", ["compensation actually paid"], _PAY, "8,200", "pass"),
+    ("Compensation actually paid", ["compensation actually paid"], _PAY, "2,800", "fail"),
+    ("Total pay", ["total"], _PAY, "120", "fail"),
+    ("Base salary", ["salary"], "| Year | Jane Roe: salary | John Doe: salary |\n|---|---|---|\n| 2024 | 900 | 600 |\n", "600", "fail"),
+    ("Base salary", ["salary"], "| Year | Name | Salary |\n|---|---|---|\n| 2024 | John Doe | 600 |\n| 2024 | Jane Roe | 900 |\n", "600", "fail"),
+])
+def test_a_heading_counts_only_for_the_person_it_or_the_row_names(name, keywords, text, value, outcome):
+    spec = _spec(name=name, seed_keywords=keywords)
+    quote = f"| {value} |"
+    assert _run(check_row_label, spec, text, quote, value=float(value.replace(",", "")), raw=value, name="Jane Roe").outcome == outcome
