@@ -5,10 +5,16 @@ from pathlib import Path
 
 import pytest
 
+from arp.checks.runner import CheckContext, check_format
 from arp.extraction import number_checks
+from arp.extraction.extractor_agent import PeriodValue
+from arp.normalise.value import typed_value
 from arp.presets.registry import PRESETS
+from arp.schemas.common import CompanyRef
+from arp.schemas.datapoints import ExtractedField
 
 PAY = PRESETS["sch_facts_pay"]()
+FIELDS = {f.field_id: f for f in PAY.fields}
 
 # Chief executive, 2025 (Siemens: target pay of fiscal 2025), as the main pay table prints it.
 EXECUTIVES = {
@@ -122,3 +128,25 @@ def test_every_number_has_search_words_in_three_languages():  # AC-14
     listed = json.loads(Path(number_checks.__file__).with_name("field_words.json").read_text(encoding="utf-8"))
     full = {i for entry in listed.values() if all(entry.get(language) for language in ("en", "de", "fr")) for i in entry["fields"]}
     assert [f.field_id for f in PAY.fields if f.data_type in number_checks.NUMBER_TYPES and f.field_id not in full] == []
+
+
+@pytest.mark.parametrize(("field_id", "printed", "unit_text", "value"), [
+    ("fp_component_terms_year", 2025, None, 2025), ("fp_exec_ownership_required", 6, "x", 6), ("fp_exec_ownership_required", 6, "times base salary", 6),
+    ("fp_gov_pay_ratio", 303, ":1", 303)])
+def test_a_year_or_a_multiple_needs_no_unit(field_id, printed, unit_text, value):
+    read = PeriodValue(value=printed, raw_value_text=str(printed), unit_text=unit_text, period_text="2025")
+    typed = typed_value(FIELDS[field_id], read, fiscal_year_end=None)
+    assert (typed.canonical_value, typed.canonical_unit) == (value, FIELDS[field_id].unit)
+
+
+def test_a_multiple_printed_as_a_percentage_waits_for_a_person():
+    read = PeriodValue(value=600, raw_value_text="600", unit_text="%", period_text="2025")
+    assert typed_value(FIELDS["fp_exec_ownership_required"], read, fiscal_year_end=None).canonical_value != 600
+
+
+def test_a_goal_may_be_a_percentage_but_a_number_of_measures_may_not():
+    def outcome(field_id):
+        row = ExtractedField(field_id=field_id, field_name=field_id, value=12.0, unit="%", confidence=0.9)
+        return check_format(FIELDS[field_id], row, CheckContext(CompanyRef(company_id="c", name="C"), "c", PAY, {}, [row]))[0].outcome
+    assert outcome("fp_metric_target_value") == outcome("fp_metric_result_value") == "pass"
+    assert outcome("fp_metric_group_measures") == "fail"

@@ -5556,8 +5556,9 @@
    "max_value": 1000000000000000.0
   },
   "does_not_count": "Awards that vested or were paid in the year; the highest possible value. A figure of another person or another year. A share of total pay in percent.",
-  "extraction_instructions": "Value, when granted, of all long-term awards given to the person in the year reported. What the person gets in the end is still open.",
+  "extraction_instructions": "Value, when granted, of all long-term awards given to the person in the year reported. What the person gets in the end is still open. In a US summary compensation table this is the figure under 'Stock awards' or, when only options were granted, under 'Option awards': give it here as well, although it also counts as share or option awards. When both columns are filled, leave it empty unless a sum is printed.",
   "group": "Executive",
+  "raised": 2,
   "value_kind": "actual"
  },
  "fp_exec_long_term_realised": {
@@ -5565,8 +5566,9 @@
    "max_value": 1000000000000000.0
   },
   "does_not_count": "Awards granted in the year; an estimate for a tranche that is still running. A figure of another person or another year. A share of total pay in percent.",
-  "extraction_instructions": "Value of the long-term awards whose performance period ended with the year reported, as vested or paid.",
+  "extraction_instructions": "Value of the long-term awards whose performance period ended with the year reported, as vested or paid. The value the report estimates for the ended awards in its table of vesting details counts too.",
   "group": "Executive",
+  "raised": 2,
   "value_kind": "actual"
  },
  "fp_exec_maximum_total": {
@@ -5711,8 +5713,9 @@
    "prior_change_max": null
   },
   "does_not_count": "The maximum or the amount paid. A figure of another person or another year.",
-  "extraction_instructions": "Long-term award for the year if every target is met exactly.",
+  "extraction_instructions": "Long-term award for the year if every target is met exactly. An amount of money, for example the column 'Target ($)' of the table of awards for the year.",
   "group": "Executive",
+  "raised": 2,
   "value_kind": "either"
  },
  "fp_exec_target_long_term_share_pct": {
@@ -5912,11 +5915,15 @@
  },
  "fp_metric_maximum_value": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "%": "%"
+   }
   },
   "does_not_count": "The payout in percent at that value. A figure of another measure, another plan or another tranche.",
   "extraction_instructions": "The result at which the highest payout is reached, with its unit.",
   "group": "Pay metric",
+  "raised": 2,
   "unit_as_printed": true,
   "value_kind": "either"
  },
@@ -5926,20 +5933,29 @@
   "group": "Pay metric"
  },
  "fp_metric_multiplier_applied": {
+  "check_config": {
+   "unit_texts": {
+    "%": "%"
+   }
+  },
   "does_not_count": "The lowest or highest possible factor; the payout in percent. A figure of another measure, another plan or another tranche.",
   "extraction_instructions": "The factor this measure led to for the year or the tranche that ended, as printed and in the same form as the lowest and highest factor, for example 1.05 or 105 %. Only for a measure that works as a multiplier.",
   "group": "Pay metric",
+  "raised": 2,
   "unit_as_printed": true,
   "value_kind": "actual"
  },
  "fp_metric_multiplier_max": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "%": "%"
+   }
   },
   "does_not_count": "A payout range of a weighted measure. A figure for something else than the item the entry names.",
   "extraction_instructions": "The highest factor the measure can apply to the award, as printed, for example 1.2 or 120 %.",
   "group": "Pay metric",
-  "raised": 2,
+  "raised": 3,
   "seed_keywords": [
    "multiplier",
    "modifier",
@@ -5950,12 +5966,15 @@
  },
  "fp_metric_multiplier_min": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "%": "%"
+   }
   },
   "does_not_count": "A payout range of a weighted measure. A figure for something else than the item the entry names.",
   "extraction_instructions": "The lowest factor the measure can apply to the award; a cut of 20 % is stated as printed, for example 0.8 or 80 %.",
   "group": "Pay metric",
-  "raised": 2,
+  "raised": 3,
   "rules": [
    {
     "examples": [
@@ -5995,16 +6014,28 @@
   "group": "Pay metric"
  },
  "fp_metric_result_before_adjustment": {
+  "check_config": {
+   "unit_texts": {
+    "%": "%"
+   }
+  },
   "does_not_count": "The result used for the payout. A figure of another measure, another plan or another tranche.",
   "extraction_instructions": "The result before the board adjusted it, with its unit. Only when the report prints both.",
   "group": "Pay metric",
+  "raised": 2,
   "unit_as_printed": true,
   "value_kind": "actual"
  },
  "fp_metric_result_value": {
+  "check_config": {
+   "unit_texts": {
+    "%": "%"
+   }
+  },
   "does_not_count": "The payout in percent, or a result before adjustment. A figure of another measure, another plan or another tranche.",
   "extraction_instructions": "The result that was used for the payout, with its unit. If the board adjusted the result, this is the adjusted one.",
   "group": "Pay metric",
+  "raised": 2,
   "unit_as_printed": true,
   "value_kind": "actual"
  },
@@ -6021,11 +6052,15 @@
  },
  "fp_metric_target_value": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "%": "%"
+   }
   },
   "does_not_count": "The payout in percent at that value, or a goal of another tranche. A figure of another measure, another plan or another tranche.",
   "extraction_instructions": "The result that pays 100 % of target, with its unit.",
   "group": "Pay metric",
+  "raised": 2,
   "unit_as_printed": true,
   "value_kind": "either"
  },
@@ -6035,11 +6070,15 @@
  },
  "fp_metric_threshold_value": {
   "check_config": {
-   "prior_change_max": null
+   "prior_change_max": null,
+   "unit_texts": {
+    "%": "%"
+   }
   },
   "does_not_count": "The payout in percent at that value. A figure of another measure, another plan or another tranche.",
   "extraction_instructions": "The result at which the payout begins, with its unit.",
   "group": "Pay metric",
+  "raised": 2,
   "unit_as_printed": true,
   "value_kind": "either"
  },

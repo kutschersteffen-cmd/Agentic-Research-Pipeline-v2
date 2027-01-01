@@ -31,6 +31,7 @@ from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue, 
 from arp.schemas.review import ReasonCode
 
 COUNT_UNIT = "1"
+PLAIN_UNITS = {COUNT_UNIT, "year", "x"}  # a count, a calendar year, a multiple: reports print these without a unit, or as "times" and "303:1"
 NUMERIC = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 PRINTED = re.compile(r"\d[\d.,]*\d|\d")
@@ -259,8 +260,8 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
         amount = value * scale
     if field.unit is None:  # no conversion: only a known factor-1 unit is renamed to its canonical code ("€" -> "EUR")
         return amount, src.canonical if src and src.factor == 1 else base, scale, None
-    if field.unit == COUNT_UNIT and (base is None or not is_known(base)):
-        return amount, COUNT_UNIT, scale, None  # a count: a missing or unknown unit counts as factor 1
+    if field.unit in PLAIN_UNITS and (base is None or not is_known(base)):
+        return amount, field.unit, scale, None  # a missing or unknown unit counts as factor 1
     if base is None:
         raise _CheckFailed(f"no unit stated or readable in the raw text; cannot convert to {field.unit}")
 
