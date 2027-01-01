@@ -38279,6 +38279,155 @@
     "title": "TaxonomyUse",
     "type": "object"
    },
+   "CollectionVersion": {
+    "properties": {
+     "collected_at": {
+      "title": "Collected At",
+      "type": "string"
+     },
+     "current": {
+      "title": "Current",
+      "type": "boolean"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "collected_at",
+     "current"
+    ],
+    "title": "CollectionVersion",
+    "type": "object"
+   },
+   "StoredCollection": {
+    "description": "A collection with everything in it: documents, texts, answers, passages and items.",
+    "properties": {
+     "activity_hashes": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Activity Hashes",
+      "type": "object"
+     },
+     "blocks": {
+      "items": {
+       "$ref": "#/components/schemas/Block"
+      },
+      "title": "Blocks",
+      "type": "array"
+     },
+     "collected_at": {
+      "title": "Collected At",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "consolidation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RevenueAmount"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "current": {
+      "title": "Current",
+      "type": "boolean"
+     },
+     "documents": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/SearchedDocument"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Documents"
+     },
+     "dropped_corrections": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/DroppedCorrection"
+      },
+      "title": "Dropped Corrections",
+      "type": "array"
+     },
+     "findings": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "fits": {
+      "items": {
+       "$ref": "#/components/schemas/Fit"
+      },
+      "title": "Fits",
+      "type": "array"
+     },
+     "group_revenue": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RevenueAmount"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Item"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "searches": {
+      "items": {
+       "$ref": "#/components/schemas/SearchRecord"
+      },
+      "title": "Searches",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "year",
+     "collected_at",
+     "group_revenue",
+     "consolidation",
+     "blocks",
+     "fits",
+     "searches",
+     "items",
+     "activity_hashes",
+     "version",
+     "current"
+    ],
+    "title": "StoredCollection",
+    "type": "object"
+   },
    "Block": {
     "description": "A text of the company an activity could be part of. Without `text` nothing can be said about it.",
     "properties": {
@@ -38410,6 +38559,115 @@
      "corrected_by"
     ],
     "title": "DroppedCorrection",
+    "type": "object"
+   },
+   "Finding": {
+    "description": "A rule of the schema that an answer or a computed share broke, with its sentence; `row` is the block, the item or the activity.",
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "row": {
+      "title": "Row",
+      "type": "string"
+     },
+     "rule": {
+      "title": "Rule",
+      "type": "string"
+     },
+     "sentence": {
+      "title": "Sentence",
+      "type": "string"
+     }
+    },
+    "required": [
+     "row",
+     "field_id",
+     "rule",
+     "level",
+     "sentence"
+    ],
+    "title": "Finding",
+    "type": "object"
+   },
+   "Fit": {
+    "description": "What the model says about one activity in one block, with the raw signals `level.py` reads.",
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "answer": {
+      "enum": [
+       "stated",
+       "denied",
+       "possible",
+       "unlikely",
+       "unclear"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "block": {
+      "title": "Block",
+      "type": "string"
+     },
+     "corrected_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrected By"
+     },
+     "entailment": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entailment"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     }
+    },
+    "required": [
+     "block",
+     "activity",
+     "answer"
+    ],
+    "title": "Fit",
     "type": "object"
    },
    "Item": {
@@ -38594,6 +38852,172 @@
      "value"
     ],
     "title": "RevenueAmount",
+    "type": "object"
+   },
+   "SearchPassage": {
+    "properties": {
+     "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "sort": {
+      "anyOf": [
+       {
+        "enum": [
+         "sells",
+         "own_use",
+         "mention",
+         "denied"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sort"
+     },
+     "source": {
+      "$ref": "#/components/schemas/arp__domains__argus__involvement__model__TextSource"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "chunk_id",
+     "text",
+     "source"
+    ],
+    "title": "SearchPassage",
+    "type": "object"
+   },
+   "SearchRecord": {
+    "properties": {
+     "activity": {
+      "title": "Activity",
+      "type": "string"
+     },
+     "documents": {
+      "title": "Documents",
+      "type": "integer"
+     },
+     "passages": {
+      "items": {
+       "$ref": "#/components/schemas/SearchPassage"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "search_complete": {
+      "title": "Search Complete",
+      "type": "boolean"
+     },
+     "words": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Words",
+      "type": "array"
+     }
+    },
+    "required": [
+     "activity",
+     "words",
+     "documents",
+     "passages",
+     "search_complete"
+    ],
+    "title": "SearchRecord",
+    "type": "object"
+   },
+   "SearchedDocument": {
+    "description": "A document of the company at the time of the collection. Only one that is indexed is searched; of the others the text is\nnot known.",
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "empty_pages": {
+      "default": [],
+      "items": {
+       "type": "integer"
+      },
+      "title": "Empty Pages",
+      "type": "array"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "searched": {
+      "title": "Searched",
+      "type": "boolean"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "words_fit": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Words Fit"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "year",
+     "searched"
+    ],
+    "title": "SearchedDocument",
     "type": "object"
    },
    "arp__domains__argus__involvement__model__TextSource": {
@@ -38799,6 +39223,20 @@
       ],
       "title": "Collection Error"
      },
+     "documents": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/SearchedDocument"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Documents"
+     },
      "dropped_corrections": {
       "items": {
        "$ref": "#/components/schemas/DroppedCorrection"
@@ -38866,6 +39304,7 @@
      "rules_version",
      "unexplained_pct",
      "group_revenue",
+     "documents",
      "blocks",
      "dropped_corrections",
      "activities"
@@ -106404,6 +106843,137 @@
      }
     },
     "summary": "Collect Involvement Evidence",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/collections": {
+   "get": {
+    "description": "The current collection of the year and the ones it replaced, newest first; by default of the newest year with evidence.",
+    "operationId": "list_involvement_collections_api_companies__ref__involvement_collections_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CollectionVersion"
+         },
+         "title": "Response List Involvement Collections Api Companies  Ref  Involvement Collections Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Involvement Collections",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/involvement/collections/{version}": {
+   "get": {
+    "description": "One collection as it was, with its documents, passages, answers and items.",
+    "operationId": "get_involvement_collection_api_companies__ref__involvement_collections__version__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "year",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoredCollection"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Involvement Collection",
     "tags": [
      "companies"
     ]

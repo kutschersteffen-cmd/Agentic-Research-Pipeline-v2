@@ -1,4 +1,4 @@
-"""The controversial activities of one company (spec non-involvement-verdict, V1 to V5): collections that run, fail or are asked
+"""The controversial activities of one company (spec non-involvement-verdict, V1 to V5; spec nine-fact-schemas, V6): collections that run, fail or are asked
 for twice, items added and rejected, fits corrected, rules saved and verdicts confirmed, in any order and also while a
 collection runs. The language model, the published figures and the word search are stand-ins; the rest is the real code."""
 
@@ -18,9 +18,9 @@ from arp.db.companies import ensure_universe_company
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import transaction
 from arp.domains.argus.involvement import collect as involvement
-from arp.domains.argus.involvement import reading, review
+from arp.domains.argus.involvement import history, reading, review
 from arp.domains.argus.involvement.facts import Published, Segment
-from arp.domains.argus.involvement.model import Block, Item, Passage, RevenueAmount, SearchRecord, TextSource
+from arp.domains.argus.involvement.model import Block, Item, RevenueAmount, SearchPassage, SearchRecord, TextSource
 from arp.domains.argus.involvement.overview import overview
 from arp.domains.argus.involvement.rules import newest_rules, save_rules
 from arp.domains.argus.involvement.schema import build_involvement_schema
@@ -30,7 +30,7 @@ from arp.platform.llm.base import LLMUsage
 KNOWN_BROKEN: dict[str, str] = {}
 
 # The production files this model checks (from backend/) and the commit they were last read against.
-COVERS = ("arp/domains/argus/involvement/collect.py", "arp/domains/argus/involvement/merge.py",
+COVERS = ("arp/domains/argus/involvement/collect.py", "arp/domains/argus/involvement/history.py", "arp/domains/argus/involvement/merge.py",
           "arp/domains/argus/involvement/review.py", "arp/domains/argus/involvement/verdict.py")
 SYNC = "11de7832d"
 
@@ -59,6 +59,7 @@ class InvolvementMachine(RuleBasedStateMachine):
         self.added: set[str] = set()  # ids of the items a person added
         self.rejected: set[tuple] = set()  # what a person rejected and did not take back
         self.confirmed: list[str] = []
+        self.replaced: dict[int, dict] = {}  # version -> the collection as it was when a newer one replaced it
         monkeypatch.setattr(involvement, "published", lambda company: FACTS)
         monkeypatch.setattr(involvement, "with_entailment", lambda fits, blocks, activities: [f.model_copy(update={"entailment": 0.1}) for f in fits])
         monkeypatch.setattr(involvement, "_blocks", self._blocks)
@@ -70,8 +71,8 @@ class InvolvementMachine(RuleBasedStateMachine):
         return ([Block(id="segment-1", kind="segment", segment="A", text=self.text, source=SOURCE, nace=["29.10"], amount=RevenueAmount(value=100, unit="EUR")),
                 Block(id="profile", kind="profile", text="Cars.", source=SOURCE, nace=["29.10"])], [])
 
-    async def _searches(self, company, name, year, activities, llm) -> list[SearchRecord]:
-        passages = [Passage(chunk_id="1", text="Casino night.", source=SOURCE, sort=self.found)] if self.found != "nothing" else []
+    async def _searches(self, name, documents, year, activities, tools) -> list[SearchRecord]:
+        passages = [SearchPassage(chunk_id="1", text="Casino night.", source=SOURCE, sort=self.found)] if self.found != "nothing" else []
         return [SearchRecord(activity=a.id, words=a.search_words, documents=1, passages=passages if a.id == ACTIVITY else [], search_complete=True) for a in activities]
 
     async def complete_structured(self, **_):
@@ -84,6 +85,10 @@ class InvolvementMachine(RuleBasedStateMachine):
     def items(self) -> list[Item]:
         evidence, _ = review.load(self.dsn, self.company, YEAR)
         return [i for i in evidence.items if i.activity == ACTIVITY] if evidence else []
+
+    def stored(self) -> tuple[int | None, dict | None]:
+        evidence, version = review.load(self.dsn, self.company, YEAR)
+        return version, evidence and evidence.model_dump()
 
     # --- steps
 
@@ -127,9 +132,13 @@ class InvolvementMachine(RuleBasedStateMachine):
     def finish(self, segment, profile, found, fails, adds):
         """The queued collection runs. A person may add an item meanwhile; the model may fail after that."""
 
+        before = self.stored()
+
         def during():
+            nonlocal before
             if adds and self.items():
                 self.add("for", YEAR)
+            before = self.stored()
             if fails:
                 raise RuntimeError("model down")
 
@@ -138,6 +147,10 @@ class InvolvementMachine(RuleBasedStateMachine):
             asyncio.run(involvement.collect(self.company, involvement.Tools(self.settings, self, None, build_involvement_schema())))
         except RuntimeError:
             assert fails, "V5: a collection failed by itself"
+        else:
+            version, collection = before
+            if version is not None:
+                self.replaced[version] = collection
         with transaction(self.dsn) as s:
             s.execute(text("UPDATE jobs SET status = :s"), {"s": "failed" if fails else "done"})
         self.running = False
@@ -220,6 +233,14 @@ class InvolvementMachine(RuleBasedStateMachine):
         with transaction(self.dsn) as s:
             active = s.scalar(text("SELECT count(*) FROM jobs WHERE status IN ('queued', 'running')"))
         assert active == self.running, "V5: more than one collection of the company"
+
+    @invariant()
+    def v6_a_replaced_collection_stays_readable(self):
+        listed = history.collections(self.dsn, self.company, YEAR)
+        assert [c.version for c in listed if not c.current] == sorted(self.replaced, reverse=True), "V6: a replaced collection is not listed"
+        for version, collection in self.replaced.items():
+            kept = history.one_collection(self.dsn, self.company, YEAR, version).model_dump(exclude={"version", "current"})
+            assert kept == collection, "V6: a replaced collection changed"
 
 
 def test_involvement(pg, monkeypatch):

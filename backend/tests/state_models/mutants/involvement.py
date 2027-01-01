@@ -13,5 +13,7 @@ MUTANTS = [
     {"id": "V4-3", "file": "arp/domains/argus/involvement/verdict.py", "find": "if answer == \"denied\" and rejections and all(rejections):", "replace": "if False:"},
     {"id": "V4-4", "file": "arp/domains/argus/involvement/verdict.py", "find": "    if to_settle:\n", "replace": "    if outdated:\n"},
     {"id": "V5-1", "file": "arp/domains/argus/involvement/collect.py", "find": "if has_active_job(dsn, JOB, \"company_id\", str(company_id)):", "replace": "if False:"},
+    {"id": "V6-1", "file": "arp/domains/argus/involvement/collect.py", "find": "if old is not None:", "replace": "if False:"},
+    {"id": "V6-2", "file": "arp/domains/argus/involvement/collect.py", "find": "f\"{key}:{version}\", lambda _: old", "replace": "f\"{key}:{version}\", lambda _: joined(old)"},
 ]
 # fmt: on

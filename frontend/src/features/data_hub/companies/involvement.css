@@ -120,6 +120,9 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low):is(.inv-preview *
 .inv-item b { font-weight: 500; }
 .inv-item { display: grid; gap: 8px; padding: 8px 0 12px; }
 .inv-item + .inv-item { padding-top: 12px; border-top: 1px solid var(--arp-line); }
+.inv-documents { max-height: 320px; overflow-y: auto; font-size: 13px; }
+.inv-documents li { display: grid; gap: 2px; padding: 8px 0; }
+.inv-documents li + li { border-top: 1px solid var(--arp-line); }
 .inv-item[data-rejected] blockquote { opacity: 0.7; text-decoration: line-through; }
 .inv-line { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .inv-line > :first-child { min-width: 0; }

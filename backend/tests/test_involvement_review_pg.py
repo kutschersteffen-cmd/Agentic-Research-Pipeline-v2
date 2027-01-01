@@ -23,7 +23,7 @@ from arp.domains.argus.involvement import collect as involvement
 from arp.domains.argus.involvement import overview as overview_module
 from arp.domains.argus.involvement import reading, review
 from arp.domains.argus.involvement.collect import NAMESPACE
-from arp.domains.argus.involvement.model import Evidence, Item, Passage, SearchRecord, TextSource
+from arp.domains.argus.involvement.model import Evidence, Item, SearchPassage, SearchRecord, TextSource
 from arp.domains.argus.involvement.overview import _search
 from arp.domains.argus.involvement.rules import RulesChanged, newest_rules, save_rules, standard_rules
 from tests.test_involvement_collect_pg import A_TEXT, B_TEXT, REPORT, world  # noqa: F401
@@ -97,7 +97,7 @@ def test_the_overview_counts_the_sorts_and_has_the_group_revenue(client):  # inv
 
 def test_a_rejected_passage_clears_itself_and_no_other():  # involvement-evidence-map AC-29, AC-35
     def passage(quote, sort="sells"):
-        return Passage(chunk_id=quote, text=quote, source=TextSource(doc_id="ar", doc_year=2024), sort=sort, quote=quote)
+        return SearchPassage(chunk_id=quote, text=quote, source=TextSource(doc_id="ar", doc_year=2024), sort=sort, quote=quote)
 
     def uncleared(passages, *rejected):
         items = [Item(activity="oil", effect="for", kind="passage", quote=q, doc_id="ar", rejected_by="Ana") for q in rejected]
@@ -120,8 +120,8 @@ def test_the_export_has_the_verdicts_the_evidence_and_the_rules(client):  # AC-6
     answer = client.get(f"{DEMO}/export.xlsx")
     assert answer.status_code == 200 and "Involvement%20Demo%20Motors" in answer.headers["content-disposition"]
     book = load_workbook(BytesIO(answer.content))
-    assert book.sheetnames == ["Verdicts", "Evidence", "Rules"]
-    verdict_rows, evidence_rows, rule_rows = ([[c.value for c in row] for row in sheet] for sheet in book)
+    assert book.sheetnames == ["Verdicts", "Evidence", "Searched documents", "Rules"]
+    verdict_rows, evidence_rows, _, rule_rows = ([[c.value for c in row] for row in sheet] for sheet in book)
     by_name = {row[2]: row for row in verdict_rows[1:]}
     assert len(by_name) == 22 and by_name["Gambling"][3:8] == ["Not involved, derived", "high", None, "Not involved, derived", "Ana"]
     assert by_name["Tobacco production"][5] == "Open evidence items: 1."
