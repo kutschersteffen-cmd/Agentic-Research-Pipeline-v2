@@ -8,6 +8,7 @@ from typing import Literal, get_args
 from uuid import UUID
 
 from pydantic import BaseModel
+from sqlalchemy import Row
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.argus.involvement.collect import JOB, NAMESPACE
@@ -78,8 +79,7 @@ class RulesPreview(BaseModel):
     after: dict[VerdictName, int]
 
 
-def _collection(dsn: str, company_id: UUID, evidence: Evidence | None) -> dict:
-    job = latest_job(dsn, JOB, "company_id", str(company_id))
+def _collection(job: Row | None, evidence: Evidence | None) -> dict:
     if job and job.status in ("queued", "running"):
         return {"collection": "running"}
     if job and job.status == "failed" and (evidence is None or job.created_at > datetime.fromisoformat(evidence.collected_at)):
@@ -114,13 +114,14 @@ def _activity(evidence: Evidence | None, activity: Activity, rules: VerdictRules
 
 def overview(dsn: str, company_id: UUID, year: int | None) -> InvolvementOverview:
     rules = newest_rules(dsn)
+    job = latest_job(dsn, JOB, "company_id", str(company_id))  # before the evidence: one that ends in between is still "running", so the screen reads again
     year = year or newest_year(dsn, company_id)
     evidence, version = load(dsn, company_id, year)
     confirmed = confirmations(dsn, company_id, year, [a.id for a in rules.activities])
     facts = published(company_id)
     return InvolvementOverview(
         year=year, newer_year_available=facts is not None and (year is None or facts.year > year),
-        **_collection(dsn, company_id, evidence), collected_at=evidence and evidence.collected_at,
+        **_collection(job, evidence), collected_at=evidence and evidence.collected_at,
         evidence_version=version, rules_version=rules.version, unexplained_pct=evidence and unexplained_pct(evidence),
         group_revenue=evidence and evidence.group_revenue,
         blocks=evidence.blocks if evidence else [], dropped_corrections=evidence.dropped_corrections if evidence else [],
