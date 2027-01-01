@@ -33,6 +33,7 @@ import { Icon } from "../components/Icon";
 import { useConfirm } from "../lib/useConfirm";
 import { LoadError } from "../components/LoadError";
 import { apiMessage } from "../lib/apiError";
+import { GAP } from "../lib/gap";
 
 const AUDIENCE_LEVELS: AudienceLevel[] = ["executive", "technical", "general"];
 const TONES: Tone[] = ["formal", "conversational", "persuasive", "neutral_analytical"];
@@ -76,20 +77,23 @@ function groupBySlide(findings: Finding[]): [number, string[]][] {
  * that slide and downloads again. */
 function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
   const [error, setError] = useState<Error | null>(null);
+  const [notApproved, setNotApproved] = useState<Error | null>(null);
   const [approving, setApproving] = useState(false);
   const url = api.reportDownloadUrl(reportId, file);
   const download = () => {
     setError(null);
+    setNotApproved(null);
     return downloadFile(url, file).catch(setError);
   };
   const slide = error && reviewSlide(error.message);
   async function approve(n: number) {
     setApproving(true);
+    setNotApproved(null);
     try {
       await api.approveSlide(reportId, n);
       await download();
     } catch (err) {
-      setError(err as Error);
+      setNotApproved(err as Error);
     } finally {
       setApproving(false);
     }
@@ -110,6 +114,7 @@ function DeckDownload({ reportId, file }: { reportId: string; file: string }) {
           Approve slide {slide}
         </button>
       )}
+      {notApproved && <span className="error-text" role="alert">{apiMessage(notApproved)}</span>}
     </>
   );
 }
@@ -793,7 +798,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
                 <button type="button" aria-pressed={picked === i} onClick={() => pick(i)}>
                   <span className="mono">{i + 1}</span>
                   <span>{section.heading || "(no heading)"}</span>
-                  <span className="muted">{section.layout_hint}{section.appendix ? " · appendix" : ""}</span>
+                  <span className="muted">{section.layout_hint}{section.appendix ? `${GAP}appendix` : ""}</span>
                 </button>
               </li>
             ))}

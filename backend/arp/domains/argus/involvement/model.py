@@ -96,6 +96,16 @@ class Item(BaseModel):
     added_by: str | None = None
 
 
+class Finding(BaseModel):
+    """A rule of the schema that an answer or a computed share broke, with its sentence; `row` is the block, the item or the activity."""
+
+    row: str
+    field_id: str
+    rule: str
+    level: int
+    sentence: str
+
+
 class Evidence(BaseModel):
     company_id: str
     year: int
@@ -108,3 +118,4 @@ class Evidence(BaseModel):
     items: list[Item]
     activity_hashes: dict[str, str]  # activity -> hash of the definition and search words this was collected with
     dropped_corrections: list[DroppedCorrection] = []
+    findings: list[Finding] = []  # empty for evidence collected before the schema checks

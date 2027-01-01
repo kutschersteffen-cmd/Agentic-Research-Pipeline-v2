@@ -1,3 +1,5 @@
+import { HiddenRows } from "../../../components/ui/HiddenRows";
+import { Select } from "../../../components/ui/Select";
 import "../../../styles/portfolios.css";
 import { useContext, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -99,9 +101,7 @@ function PortfolioList({ portfolios, style, onStyle }: { portfolios: Portfolio[]
       <div className="pf-filters">
         <ListFilters portfolios={portfolios} filters={filters} onChange={setFilters} />
         <label className="pf-field">Group by
-          <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)}>
-            {Object.entries(GROUPS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
+          <Select value={groupBy} options={Object.entries(GROUPS).map(([id, label]) => ({ value: id as GroupBy, label }))} onChange={setGroupBy} />
         </label>
         <button type="button" className="wg-button pf-end" onClick={() => setPanel("style")}>Style</button>
         <LoadHoldingsLink />
@@ -119,6 +119,7 @@ function PortfolioList({ portfolios, style, onStyle }: { portfolios: Portfolio[]
             onPanel={(next) => (next ? setPanel(next) : close())}
           />
         )}
+      <HiddenRows hidden={portfolios.length - shown.length} unit={["portfolio is", "portfolios are"]} onShowAll={() => setFilters(NO_FILTERS)} />
       {panel === "style" && <StylePanel style={style} onChange={onStyle} onClose={close} />}
     </>
   );
@@ -138,10 +139,7 @@ function keyFigures(portfolios: Portfolio[]) {
 function ListFilters({ portfolios, filters, onChange }: { portfolios: Portfolio[]; filters: Filters; onChange: (filters: Filters) => void }) {
   const choice = (label: string, value: string, options: string[], change: (value: string) => void) => (
     <label className="pf-field">{label}
-      <select value={value} onChange={(e) => change(e.target.value)}>
-        <option value="">All</option>
-        {options.map((option) => <option key={option}>{option}</option>)}
-      </select>
+      <Select value={value} options={[{ value: "", label: "All" }, ...options.map((option) => ({ value: option, label: option }))]} onChange={change} />
     </label>
   );
   return (

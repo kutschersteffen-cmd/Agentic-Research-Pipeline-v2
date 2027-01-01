@@ -21,6 +21,7 @@ from arp.platform.llm.base import LLMUsage
 from arp.research.match_graph import match_company_activity
 from arp.research.matcher_agents import AdjudicatorOutput
 from arp.research.pipeline import CompanyMatchesResult, _match_company, create_theme_run
+from arp.research.wide_search import Hits, WideSearch
 from arp.schemas.common import CompanyRef, DocType, SourceDocument
 from arp.schemas.thematic import ActivityDefinition, AgentOpinion, ExposureEstimate, MatchVerdict, ThemeDefinition
 from tests import test_theme_builder_api as api
@@ -33,6 +34,9 @@ SIX = [CompanyRef(company_id=c, name=n, country=k, sector=s) for c, n, k, s in (
     ("D", "Delta", "DE", "Industrials"), ("E", "Epsilon", "US", "Industrials"), ("F", "Zeta", "US", "Industrials"))]
 CODES = {"A": "27.11", "B": "27.90", "C": "35.11", "E": "28.11", "F": "28.29"}  # D has none
 INDEX = {"source_id": "index:H2"}
+NO_WAYS = {"schema_values": False, "can_find": [], "must_match": [], "meaning_top": 50, "small_models": None, "code_must_match": False,  # the ways of a run (theme-lab-wide-search)
+           "find_in": ["segments", "pages", "earlier"], "near_words": True,  # and the defaults of theme-lab-known-data
+           "models": "normal", "whole_report": False}  # and of theme-lab-three-pages
 
 
 @pytest.fixture
@@ -191,7 +195,7 @@ def test_a_run_takes_the_settings_of_the_theme_and_a_retry_the_ones_of_the_newes
     assert six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"], "retry": True}, 409)["detail"] == "There is no run to repeat."
     choose(six, passages=24, search_words=False, reported_revenue=True, company_reading=False)
     first = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"]}, 201)
-    assert first["settings"] == {"search_words": False, "passages": 24, "reported_revenue": True, "company_reading": False}
+    assert first["settings"] == {"search_words": False, "passages": 24, "reported_revenue": True, "company_reading": False, "link_types": True, **NO_WAYS}
     JobManager(six.runs).finish_run(first["run_id"])
     choose(six)
     again = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"], "retry": True}, 201)
@@ -201,7 +205,7 @@ def test_a_run_takes_the_settings_of_the_theme_and_a_retry_the_ones_of_the_newes
 def test_a_run_with_the_defaults_reads_the_default_number_of_passages(six):
     choose(six)
     started = six.call("POST", f"{at(six.state)}/run", {"company_ids": ["A"]}, 201)
-    assert started["settings"] == {"search_words": True, "passages": 12, "reported_revenue": False, "company_reading": True}
+    assert started["settings"] == {"search_words": True, "passages": 12, "reported_revenue": False, "company_reading": True, "link_types": True, **NO_WAYS}
 
 
 # --- profiles and studies ----------------------------------------------------------------------------------------
@@ -268,7 +272,7 @@ def test_a_company_rated_under_two_ids_is_left_out_and_taken_back_under_both(env
     rated = lab.Rated([rating("E"), rating("DE000E")], ["E"])
     listed = lab.ThemeCompanies.model_construct(rows=[], left_out=[lab.LeftOut(company_id="DE000E", name="Epsilon", by="industry_code")])
     assert {c.company_id: c.left_out_by for c in lab.applied_entries(listed, rated)} == {"E": "industry_code", "DE000E": "industry_code"}
-    passing = lab.ThemeCompanies.model_construct(rows=[lab.CompanyRow.model_construct(company_id="DE000E", name="Epsilon", action="has_result")], left_out=[])
+    passing = lab.ThemeCompanies.model_construct(rows=[lab.CompanyRow.model_construct(company_id="DE000E", name="Epsilon", action="has_result", filing="Report")], left_out=[])
     assert {c.company_id: c.left_out_by for c in lab.applied_entries(passing, rated)} == {"E": None, "DE000E": None}  # the filter is taken off again
 
 
@@ -352,7 +356,7 @@ class _Assessor:
         self.calls: list[dict] = []
 
     async def __call__(self, company, theme, *, registry, llm, verifier_llm=None, settings, **kwargs):
-        self.calls.append({k: kwargs[k] for k in ("search_words", "passages")})
+        self.calls.append({k: kwargs[k] for k in ("search_words", "passages", "wide")})
         return CompanyMatchesResult([], LLMUsage(), 0.0, isic_code="X", isic_from_model=True)
 
 
@@ -363,12 +367,13 @@ async def test_a_resumed_run_goes_on_with_the_settings_it_started_with(pg, tmp_p
                         theme_revenue_share_enabled=True)  # the default now is the opposite of what the run asked for
     store, theme = RunStore(pg, settings.runs_dir), ThemeDefinition(name="T", description="")
     company = CompanyRef(company_id="c1", name="Co 1")
+    ways = WideSearch(can_find=["code"], hits={"c1": Hits(code=True)})  # theme-lab-wide-search: a continued run keeps them too
     run_id = create_theme_run(theme, [company], settings, store, search_words=False, passages=24, theme_revenue_share=False,
-                              extraction_schema=registered_schema(*theme.activities))
+                              extraction_schema=registered_schema(*theme.activities), wide=ways)
     params = store.load_manifest(run_id).params
     assert (params["search_words"], params["passages"], params["theme_revenue_share"]) == (False, 24, False)
     JobManager(store).request_cancel(run_id)  # stopped before the company was read
 
     llm = object()
     await resume_run(run_id, llm=llm, verifier_llm=llm, registry=DocumentSourceRegistry([]), settings=settings, run_store=store)
-    assert assessor.calls == [{"search_words": False, "passages": 24}]
+    assert assessor.calls == [{"search_words": False, "passages": 24, "wide": ways}]

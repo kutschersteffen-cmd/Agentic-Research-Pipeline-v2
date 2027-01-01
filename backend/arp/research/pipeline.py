@@ -12,15 +12,20 @@ from arp.config import Settings
 from arp.db.company_universe import with_registry_ids
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
+from arp.db.schema_choice import choice_of_schema
 from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
-from arp.ingestion.edgar import newest_stale_filing, without_stale_filings
+from arp.ingestion.base import filed_by_day
+from arp.ingestion.edgar import newest_document, newest_stale_filing, without_later_documents, without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch, until_stopped
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.step_tally import cancel_requested, tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
+from arp.platform.hooks import get_schema
 from arp.platform.llm.base import BatchRequestFailed, LLMClient, LLMUsage
+from arp.research import meaning_search
+from arp.research.company_links import StoredLinks, read_links
 from arp.research.company_reading import StoredReading, read_company
 from arp.research.field_budget import request_budgeted_fields
 from arp.research.funnel import FunnelQuery, funnel_query
@@ -34,11 +39,12 @@ from arp.research.revenue_exposure.catalogue import by_company as catalogue_by_c
 from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.risk_assessment import assess_risk
+from arp.research.wide_search import PLACES, WAYS, WideSearch
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.revenue_exposure import ActivityCatalogueMapping
 from arp.schemas.review import sector_item_key
-from arp.schemas.thematic import CompanyMatch, RiskAssessment, ThemeDefinition
+from arp.schemas.thematic import CompanyMatch, FunnelRecord, RiskAssessment, ThemeDefinition
 from arp.storage.issuer_sectors import IssuerSectorStore, apply_master_all
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_company_universe
@@ -50,7 +56,8 @@ class CompanyMatchesResult:
     def __init__(
         self, matches: list[CompanyMatch], usage: LLMUsage, cost_usd: float,
         isic_code: str | None = None, isic_from_model: bool = False, risk: RiskAssessment | None = None,
-        reading: StoredReading | None = None, older_report: str | None = None,
+        reading: StoredReading | None = None, older_report: str | None = None, links: StoredLinks | None = None,
+        found_by: list[str] | None = None, small_models_failed: bool = False, report: dict | None = None,
     ) -> None:
         self.matches = matches
         self.usage = usage
@@ -59,7 +66,11 @@ class CompanyMatchesResult:
         self.isic_from_model = isic_from_model
         self.risk = risk
         self.reading = reading
+        self.links = links
+        self.found_by = found_by  # the ways that found the company, over its activities; none for a run that has no ways
         self.older_report = older_report  # the title of the newest filing that was too old to read, when that left no document
+        self.report = report  # `doc_id`, `title` and `published_at` of the newest document the matching used; none without one
+        self.small_models_failed = small_models_failed  # the run asked the small models, and one gave no score for a pair that reached them
 
 
 class Screening(BaseModel):
@@ -138,6 +149,12 @@ def theme_review_items(company: CompanyRef, r: CompanyMatchesResult) -> list[tup
     return rows
 
 
+def _report_of(documents: list) -> dict | None:
+    """The newest document the matching used, as a result row names it."""
+    newest = newest_document(documents)
+    return None if newest is None else {"doc_id": newest.doc_id, "title": newest.title, "published_at": newest.published_at}
+
+
 async def _match_company(
     company: CompanyRef,
     theme: ThemeDefinition,
@@ -156,8 +173,11 @@ async def _match_company(
     budget: int | None = None,
     screening: bool = False,
     company_reading: bool = False,
+    link_types: bool = False,
     search_words: bool = True,
     passages: int | None = None,
+    wide: WideSearch | None = None,
+    cut_off: str | None = None,
 ) -> CompanyMatchesResult:
     """One company's matches. Three ways to run it. Alone: every pair goes the whole way. With `screening`: the
     screening phase, where a pair that would go to the debate stops before it (`not_assessed`). With the company's
@@ -167,8 +187,9 @@ async def _match_company(
     if screen is not None and theme.kind != "risk" and not any(
             (company.company_id, a.activity_id) in deep for a in theme.activities):  # no debate left to run
         return _from_screen(screen, budget)
-    fetched = await registry.fetch_all(company)
-    documents = without_stale_filings(fetched)
+    with filed_by_day(cut_off):  # the SEC then gives the newest filing on or before that day
+        fetched = await registry.fetch_all(company)
+    documents = without_later_documents(without_stale_filings(fetched), cut_off)  # the day itself counts; the others are not looked up for an earlier day
     older = None if documents or screen is not None or (stale := newest_stale_filing(fetched)) is None else stale.title  # a budgeted run does not store it
     documents_by_id = {d.doc_id: d for d in documents}
     usages: list[LLMUsage] = []
@@ -186,7 +207,8 @@ async def _match_company(
         usages.append(u_sector)
     company_sectors = company_nace_sectors(company) or ({company_sector} if company_sector else set())
 
-    funnel_on = settings.models_universe_funnel_enabled
+    small_models = wide.small_models if wide else None  # the run's own choice over the server's setting (spec theme-lab-wide-search)
+    funnel_on = settings.models_universe_funnel_enabled if small_models is None else small_models
     funnel_thresholds = None if funnel_on is False else thresholds_for(
         theme.theme_id, settings.funnel_thresholds_path, tuned_only=funnel_on is None)
     for i, activity in enumerate(theme.activities):
@@ -223,19 +245,28 @@ async def _match_company(
             screen_only=screening,
             screened=screen.matches[i] if screen else None,
             search_words=search_words,
+            wide=wide,
+            small_models=small_models is True,
+            funnel=wide.scores.get(company.company_id, {}).get(activity.activity_id) if wide and funnel_thresholds is not None else None,
         )
         matches.append(match)
         usages.extend(activity_usages)
-    if not documents and (unread := registry.unread_error(company)) and all(m.evidence_status == "no_documents" for m in matches):
+    if not documents and (unread := registry.unread_error(company)) and all(m.evidence_status in ("no_documents", "known_only") for m in matches):
         raise unread  # a report that could not be read is an error, not a missing report
+    if wide and any(m.evidence_status == "known_only" for m in matches):  # the company waits for a person through that pair alone
+        matches = [m.model_copy(update={"flagged_for_review": False}) if m.evidence_status == "no_documents" else m for m in matches]
     risk = None
     if theme.kind == "risk" and not screening:  # the screening phase has no final matches to assess
         risk, risk_usages = await assess_risk(theme, documents, matches, llm)
         usages.extend(risk_usages)
+    links = None
+    if link_types and theme.kind == "activity" and not screening and any(m.evidence_status == "selected" for m in matches):
+        links, link_usages = await read_links(theme, company.name, documents, matches, schema=get_schema("company_link_type"), llm=llm, settings=settings)
+        usages.extend(link_usages)
     reading = None
     if company_reading and theme.kind == "activity" and not screening:
         reading, reading_usages = await read_company(
-            theme, company.name, documents, matches, llm=llm, verifier_llm=verifier_llm, settings=settings)
+            theme, company.name, documents, matches, schema=get_schema("company_reading"), llm=llm, verifier_llm=verifier_llm, settings=settings)
         usages.extend(reading_usages)
 
     # Per-usage-model cost (see extraction/pipeline.py for the same fix):
@@ -246,9 +277,22 @@ async def _match_company(
     isic_from_model = company_sector is not None
     result = CompanyMatchesResult(
         matches, combine_usage(*usages) if usages else LLMUsage(), cost, isic_code=company_sector, isic_from_model=isic_from_model,
-        risk=risk, reading=reading, older_report=older,
+        risk=risk, reading=reading, older_report=older, links=links, report=_report_of(documents),
+        found_by=None if wide is None else [w for w in (*WAYS, *PLACES[1:]) if any(w in (m.found_by or ()) for m in matches)],
+        small_models_failed=small_models is True and any(
+            m.evidence_status in ("selected", "not_assessed") and (m.funnel is None or m.funnel.rerank_max is None) for m in matches),
     )
     return _with_screen_cost(result, screen)
+
+
+def _earlier_scores(run_store: RunStore, run_id: str) -> dict[str, dict[str, FunnelRecord]]:
+    """The small models' scores of a run: company id -> activity id -> the record, for a pair they gave a score for."""
+    scores: dict[str, dict[str, FunnelRecord]] = {}
+    for row in run_store.read_results(run_id):
+        for match in row.get("company_matches") or []:
+            if (funnel := match.get("funnel")) and funnel.get("rerank_max") is not None:
+                scores.setdefault(match["company_id"], {})[match["activity_id"]] = FunnelRecord.model_validate(funnel)
+    return scores
 
 
 def create_theme_run(
@@ -269,9 +313,17 @@ def create_theme_run(
     field_request_budget: int = 0,
     resolver_extract: bool = False,
     company_reading: bool = False,
+    link_types: bool = False,
     search_words: bool = True,
     passages: int | None = None,
     theme_revenue_share: bool | None = None,
+    wide: WideSearch | None = None,
+    meaning_refs: list[CompanyRef] | None = None,
+    cut_off: str | None = None,
+    model_choice: str = "normal",
+    cost_limit_usd: float | None = None,
+    search: str | None = None,
+    schema_values: bool = False,
 ) -> str:
     """Creates the run manifest synchronously (fast, file-only) so an API
     caller gets a run_id back immediately; execute_theme_run does the actual
@@ -312,8 +364,17 @@ def create_theme_run(
             "deep_check_budget": deep_check_budget,
             "field_request_budget": field_request_budget,
             "company_reading": company_reading,
+            "link_types": link_types,  # one more model call per company: the types of link to the theme
             "search_words": search_words,  # false: the model also reads a company whose reports hold none of the search words
             "passages": passages,  # per activity; null: the setting `evidence_max_chunks`
+            **(wide.model_dump(mode="json") if wide else {}),  # the ways that find a company (spec theme-lab-wide-search)
+            "cut_off": cut_off,  # reports published after this day are not used (spec theme-lab-quarterly-review); a resumed run keeps it
+            "model_choice": model_choice,  # the Theme Builder's `models` setting: `normal` is the app's models, else the two models of that mode
+            "llm_model": settings.llm_model,
+            "llm_verifier_model": settings.llm_verifier_model,
+            "cost_limit_usd": cost_limit_usd,  # the run stops when finished companies cost that much; null: no limit
+            **({"search": search} if search else {}),  # the search the run was started with: every, narrow or wide
+            **({"schema_values": True} if schema_values else {}),  # its job reads the values of the schema afterwards (spec theme-lab-values)
         },
         len(companies),
         model=settings.llm_model,
@@ -321,6 +382,8 @@ def create_theme_run(
         companies=companies,
     )
     run_store.put_input(manifest.run_id, "theme", theme.model_dump(mode="json"))
+    if meaning_refs:  # the companies Similar meaning ranks; the params hold their ids
+        meaning_search.save_companies(settings, manifest.run_id, meaning_refs)
     if catalogue_mapping:
         (run_store.run_dir(manifest.run_id) / "catalogue_mapping.json").write_text(json.dumps([m.model_dump(mode="json") for m in catalogue_mapping], indent=2))
     return manifest.run_id
@@ -472,14 +535,23 @@ async def execute_theme_run(
         schema = SchemaRegistry(settings.postgres_dsn).get(params["extraction_schema_id"], params["extraction_schema_version"])
 
     # Build once per activity, not once per issuer and screening phase.
-    search_plans = {a.activity_id: funnel_query(theme, a, schema) for a in theme.activities} if schema else None
+    choice = choice_of_schema(settings.postgres_dsn, schema.schema_id, schema.version) if schema else None  # what the theme's schema was built with
+    search_plans = {a.activity_id: funnel_query(theme, a, schema, choice) for a in theme.activities} if schema else None
+
+    wide = WideSearch.from_params(params) if "can_find" in params else None
+    if wide is not None and "meaning" in (*wide.can_find, *wide.must_match):  # before the first company: the ranks need all of them
+        wide.meaning = await meaning_search.meaning_hits(run_id, theme, wide, registry=registry, settings=settings, run_store=run_store, cut_off=params.get("cut_off"))
+
+    if wide is not None and wide.small_models and wide.meaning_from:  # a repeated run: only the pairs without a score go to the small models
+        wide.scores = _earlier_scores(run_store, wide.meaning_from)
 
     def match(company: CompanyRef, **phase) -> Awaitable[CompanyMatchesResult]:
         return _match_company(
             company, theme, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings, indirect_model=indirect_model,
             revenue_resolver=revenue_resolver, rd_resolver=rd_resolver, schema=schema, search_plans=search_plans,
-            company_reading=bool(params.get("company_reading")), search_words=params.get("search_words", True),
-            passages=params.get("passages"), **phase)
+            company_reading=bool(params.get("company_reading")), link_types=bool(params.get("link_types")), search_words=params.get("search_words", True),
+            passages=params.get("passages"),
+            wide=wide, cut_off=params.get("cut_off"), **phase)
 
     budget = params.get("deep_check_budget")
     field_budget = params.get("field_request_budget") or 0
@@ -521,7 +593,11 @@ async def execute_theme_run(
                 "company_matches": [m.model_dump(mode="json") for m in r.matches],
                 **({"risk": r.risk.model_dump(mode="json")} if theme.kind == "risk" else {}),
                 **({"company_reading": r.reading.model_dump(mode="json")} if r.reading else {}),
+                **({"company_links": r.links.model_dump(mode="json")} if r.links else {}),
+                **({"found_by": r.found_by} if r.found_by is not None else {}),
+                **({"small_models_failed": True} if r.small_models_failed else {}),
                 **({"older_report": r.older_report} if r.older_report else {}),
+                **({"report": r.report} if r.report else {}),
             },
             review_items=theme_review_items,
             cost_usd=lambda r: r.cost_usd,

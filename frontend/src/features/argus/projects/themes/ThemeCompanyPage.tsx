@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { CompanyCell } from "../../../../components/ui/CompanyLogo";
 import { errorDetail } from "../../../../lib/barrier";
 import { matrixQuery } from "../../../../lib/argusProjects";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../../../../lib/contextPanel";
@@ -9,6 +10,7 @@ import { CellSource } from "../CellSource";
 import { SearchList } from "../SearchList";
 import { CompanyStatus } from "./CompanyStatus";
 import { revenueShares, themeHref, valueText, width, type Cell, type ThemeCompany } from "./themeData";
+import { GAP } from "../../../../lib/gap";
 
 const STATUS: Record<Cell["status"], string> = { approved: "Approved", needs_you: "Needs you", calculated: "Calculated", not_disclosed: "Not disclosed", unreviewed: "Not reviewed" };
 
@@ -40,7 +42,7 @@ function Rating({ company }: { company: ThemeCompany }) {
     <section aria-labelledby="ath-rating">
       <h2 id="ath-rating" className="aprj-sub">Why {company.rating}</h2>
       {text("quote") ? <blockquote className="ath-quote">{text("quote")}</blockquote> : <p className="scr-empty">Theme Lab sent no passage.</p>}
-      <p className="muted">{where && `${where} · `}Rated {dateText(company.rated_at)}</p>
+      <p className="muted">{where && `${where}${GAP}`}Rated {dateText(company.rated_at)}</p>
     </section>
   );
 }
@@ -80,7 +82,7 @@ export function ThemeCompanyPage({ project, theme, companyId }: { project: Proje
   const error = values.error ?? shares.error;
   return (
     <div className="aprj-body">
-      <p className="aprj-back"><a href={themeHref(project, theme)}>← {theme.name}</a> <strong>{company.name}</strong> <span className="muted">{company.rating}</span> <CompanyStatus project={project} theme={theme} company={company} /> <a href={`#/companies/${encodeURIComponent(companyId)}`}>Open company page</a></p>
+      <p className="aprj-back"><a href={themeHref(project, theme)}>← {theme.name}</a> <CompanyCell company={companyId} name={company.name}><strong>{company.name}</strong></CompanyCell> <span className="muted">{company.rating}</span> <CompanyStatus project={project} theme={theme} company={company} /> <a href={`#/companies/${encodeURIComponent(companyId)}`}>Open company page</a></p>
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
       {values.isPending && <p className="muted loading" role="status">Loading…</p>}
       {(shares.data || !theme.revenue_share) && <ShareYears theme={theme} matrix={shares.data} companyId={companyId} />}

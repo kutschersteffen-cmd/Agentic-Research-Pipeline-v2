@@ -38,7 +38,7 @@ describe("the audit trail in the app", () => {
   it("shows who worked in each step, the figures calculated again, the values and where each number stands", async () => {
     await opened();
     expect(screen.getByText("Record 7. Unchanged since it was stored.")).toBeTruthy();
-    expect(screen.getByText("Stored data and fixed arithmetic · 0.4 s")).toBeTruthy();
+    expect(screen.getByText("Stored data and fixed arithmetic 0.4 s")).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Figures calculated again" })).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Votes", "5", "5", "number of rows", "Yes"]);
     expect(within(screen.getByRole("region", { name: "Values used" })).getAllByRole("row")).toHaveLength(201);
     expect(screen.getByText("The first 200 of 250 rows. The Excel file has all.")).toBeTruthy();

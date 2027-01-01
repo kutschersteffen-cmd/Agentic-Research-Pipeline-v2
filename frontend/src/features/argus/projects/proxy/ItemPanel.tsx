@@ -1,3 +1,4 @@
+import { OriginalLink } from "../../../../components/OriginalPage";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { checkReason, checkResult, checks, factName, ruleId, ruleName } from "../../../stewardiq/proxybeacon/reviews";
@@ -5,6 +6,7 @@ import { errorDetail, type MeetingFact } from "../../../stewardiq/proxybeacon/vo
 import { useCanEdit } from "../useCanEdit";
 import { byHand, deciderOf, directionText, factsHref, meetingApi, providerText, suggestedReason, useMeetingsChanged, valueText, type Line, type MeetingPage } from "./meetings";
 import { Icon } from "../../../../components/Icon";
+import { GAP } from "../../../../lib/gap";
 
 const MIN_BY_HAND = 20;
 const MIN_REASON = 10;
@@ -17,7 +19,7 @@ function Passage({ fact, page }: { fact: MeetingFact; page: MeetingPage }) {
     <div className="pxu-passage">
       <p className="muted">{[factName(fact.fact_key), fact.director_name, filing?.form, fact.page != null && `p. ${fact.page}`].filter(Boolean).join(", ")}: {valueText(fact)}</p>
       {fact.quote && <blockquote>{fact.quote}</blockquote>}
-      {filing?.source_url && <a href={filing.source_url} target="_blank" rel="noreferrer">Open the filing</a>}
+      {filing?.source_url && <OriginalLink title={filing.title ?? "Filing"} src={filing.source_url} quote={fact.quote} page={fact.page}>Open the filing</OriginalLink>}
     </div>
   );
 }
@@ -28,7 +30,7 @@ function Recommendation({ page, line }: { page: MeetingPage; line: Line }) {
   return (
     <>
       <dl className="aprj-facts">
-        <dt>Recommendation</dt><dd><strong data-need={line.open || undefined}>{directionText(line.direction)}</strong>{byHand(line) && " · By hand"}</dd>
+        <dt>Recommendation</dt><dd><strong data-need={line.open || undefined}>{directionText(line.direction)}</strong>{byHand(line) && `${GAP}By hand`}</dd>
         {decider && <><dt>Rule</dt><dd>{decider.rule}</dd></>}
         {decider?.value && <><dt>Value</dt><dd>{decider.value}</dd></>}
         {decider?.limit && <><dt>Limit</dt><dd>{decider.limit}</dd></>}

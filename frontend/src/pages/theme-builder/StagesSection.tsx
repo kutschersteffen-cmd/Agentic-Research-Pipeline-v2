@@ -1,8 +1,8 @@
 import { memo, useMemo, useState } from "react";
 import { ShowSwitch } from "../../components/charts/widget/Widget";
-import { stepHref } from "./address";
+import { companiesHref } from "./address";
 import { Failure, Loading, Section } from "./parts";
-import { settingsLine, same, OUTCOMES, OUTCOME_NAMES, STAGE_NAMES, dotUnit, dotsOf, fieldsOf, keyText, layout, reasonLines, whyOf, withOutcome, wordsOf, HEIGHT, WIDTH, type Choice, type Field } from "./stagesLogic";
+import { settingsLine, usesWays, same, OUTCOMES, OUTCOME_NAMES, dotUnit, dotsOf, fieldsOf, heldLines, keyText, layout, reasonLines, whyOf, withOutcome, wordsOf, HEIGHT, WIDTH, type Choice, type Field } from "./stagesLogic";
 import { refOf, useProfiles, type FullScope, type RunView, type StageCompany, type Stages, type ThemeState } from "./themeApi";
 
 const n = (x: number) => x.toLocaleString("en-US");
@@ -50,10 +50,18 @@ const Chart = memo(function Chart({ fields, outs, total, unit, choice, picked, o
         <div className="tb-field" key={f.stage}>
           <p className="tb-num"><b>{n(f.inside.length)}</b>{" "}<span>{f.words}</span></p>
           <Dots field={f} all={total} unit={unit} picked={picked} onPick={onPick} onChoose={onChoose} />
-          <button type="button" className="tb-drop" disabled={f.out.length === 0} aria-pressed={same(choice, { kind: "stage", stage: f.stage })} onClick={() => onChoose({ kind: "stage", stage: f.stage })}>
-            <strong>{f.button}</strong>
-            {reasonLines(f).map((line) => <span key={line}>{line}</span>)}
-          </button>
+          {(f.out.length > 0 || f.held.length === 0) && (
+            <button type="button" className="tb-drop" disabled={f.out.length === 0} aria-pressed={same(choice, { kind: "stage", stage: f.stage })} onClick={() => onChoose({ kind: "stage", stage: f.stage })}>
+              <strong>{f.button}</strong>
+              {reasonLines(f).map((line) => <span key={line}>{line}</span>)}
+            </button>
+          )}
+          {f.held.length > 0 && (
+            <button type="button" className="tb-drop" aria-pressed={same(choice, { kind: "held", stage: f.stage })} onClick={() => onChoose({ kind: "held", stage: f.stage })}>
+              <strong>{f.heldButton}</strong>
+              {heldLines(f).map((line) => <span key={line}>{line}</span>)}
+            </button>
+          )}
         </div>
       ))}
       <div className="tb-field">
@@ -80,10 +88,10 @@ function StageTable({ fields, choice, onChoose }: { fields: Field[]; choice: Cho
       <tbody>
         {fields.map((f) => (
           <tr key={f.stage}>
-            <th scope="row">{STAGE_NAMES[f.stage]}</th>
+            <th scope="row">{f.name}</th>
             <td className="tb-number" data-label="Companies in">{n(f.inside.length)}</td>
             <td className="tb-number" data-label="Dropped out">{f.out.length ? <button type="button" className="link" aria-pressed={same(choice, { kind: "stage", stage: f.stage })} onClick={() => onChoose({ kind: "stage", stage: f.stage })}>{n(f.out.length)}</button> : 0}</td>
-            <td data-label="Why">{f.out.length ? reasonLines(f).join("; ") : "–"}</td>
+            <td data-label="Why">{f.out.length || f.held.length ? [...(f.out.length ? reasonLines(f) : []), ...(f.held.length ? [`${f.heldButton}: ${heldLines(f).join("; ")}`] : [])].join("; ") : "–"}</td>
             <td className="tb-number" data-label="Go on">{n(f.inside.length - f.out.length)}</td>
           </tr>
         ))}
@@ -96,7 +104,7 @@ function StageTable({ fields, choice, onChoose }: { fields: Field[]; choice: Cho
 export const StagesSection = memo(function StagesSection({ theme, stages, run, choice, picked, onChoose, onPick }: Props) {
   const [show, setShow] = useState<"chart" | "table">("chart");
   const profiles = useProfiles();
-  const fields = useMemo(() => fieldsOf(stages.companies, stages.list_stored), [stages]);
+  const fields = useMemo(() => fieldsOf(stages.companies, stages.list_stored, usesWays(run?.settings)), [stages, run?.settings]);
   const outs = useMemo(() => stages.companies.filter((c) => c.outcome), [stages]);
   const total = stages.companies.length;
   const unit = dotUnit(total);
@@ -105,8 +113,8 @@ export const StagesSection = memo(function StagesSection({ theme, stages, run, c
     <Section title="How the list came about" actions={<ShowSwitch show={show} onShow={setShow} />}>
       {scope && (
         <p className="tb-settings-line">
-          {settingsLine(scope, profiles.data ? profiles.data.find((p) => p.name === scope.profile) : null, run?.settings ? run.settings.search_words : null)}{" "}
-          <a className="button-link secondary" href={stepHref("companies", refOf(theme))}>Change filters</a>
+          {settingsLine(scope, profiles.data ? profiles.data.find((p) => p.name === scope.profile) : null, run?.settings ? run.settings.search_words : null, run?.settings)}{" "}
+          <a className="button-link secondary" href={companiesHref(refOf(theme))}>Change filters</a>
         </p>
       )}
       {show === "chart" ? <Chart fields={fields} outs={outs} total={total} unit={unit} choice={choice} picked={picked} onChoose={onChoose} onPick={onPick} /> : <StageTable fields={fields} choice={choice} onChoose={onChoose} />}

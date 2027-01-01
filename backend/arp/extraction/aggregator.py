@@ -194,7 +194,7 @@ def _verifier_notes(
 def build_extracted_fields(
     field: FieldDefinition,
     draft: ExtractionDraft,
-    verifier: VerifierOutput,
+    verifier: VerifierOutput | None,
     documents_by_id: dict[str, SourceDocument],
     fuzzy_threshold: float,
     confidence_review_threshold: float,
@@ -209,8 +209,11 @@ def build_extracted_fields(
     hard programmatic grounding check to each value on top of both LLM
     opinions. An entry needs review when it has any review_reasons.
     `adjudicator`, when the third call ran, settles values[0] only with a
-    grounded citation.
+    grounded citation. `verifier` is None when no second model ran: the extractor's answer and confidence stand, and
+    `verifier_confidence` stays empty.
     """
+    verifier_confidence = verifier.confidence if verifier else None
+    verifier = verifier or VerifierOutput(agrees=True, confidence=draft.confidence, notes="")
     values = draft.values
     if not values:
         if verifier.agrees:
@@ -219,7 +222,7 @@ def build_extracted_fields(
             # The verifier confidence marks the row as checked by a second pass (routing reads it).
             return [f.model_copy(update={
                 "grounded": True, "verifier_notes": "The extractor found no disclosed value.",
-                "extractor_confidence": draft.confidence, "verifier_confidence": verifier.confidence,
+                "extractor_confidence": draft.confidence, "verifier_confidence": verifier_confidence,
             })]
         # The verifier says a value exists: keep that claim visible (ungrounded) for review.
         values = [PeriodValue(state=ValueState.NOT_FOUND)]
@@ -281,7 +284,7 @@ def build_extracted_fields(
                 citations=final_citations,
                 confidence=final_confidence,
                 extractor_confidence=draft.confidence,
-                verifier_confidence=verifier.confidence,
+                verifier_confidence=verifier_confidence,
                 alternatives=resolved.alternatives,
                 grounded=all_grounded,
                 verifier_notes=verifier_notes,

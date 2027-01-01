@@ -2,6 +2,7 @@ import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { dateText } from "../../../lib/runs";
 import { needsHoldings, readAgain, reason, undoChange, type Change } from "./queries";
 import { Icon } from "../../../components/Icon";
+import { afterwards } from "../../../lib/storing";
 
 const WHOLE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 export const euros = (value: number | null) => (value === null ? "–" : `EUR ${WHOLE.format(value)}`);
@@ -29,7 +30,7 @@ export function useUndo(onUndone?: () => void) {
   return useMutation({
     mutationFn: async (ids: string[]) => { for (const id of [...ids].reverse()) await undoChange(id); },
     onSuccess: onUndone,
-    onSettled: () => readAgain(queryClient),
+    onSettled: (_, error) => afterwards(error, readAgain(queryClient)),
   });
 }
 

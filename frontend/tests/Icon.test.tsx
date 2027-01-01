@@ -31,9 +31,9 @@ describe("Icon", () => {
 
   it("shows a status with its icon, or with the square alone when it has none", () => {
     render(<><StatusPill status="partially_completed" role="status" /><StatusPill status="draft" /></>);
-    expect(screen.getByRole("status").textContent).toBe("partially completed");
+    expect(screen.getByRole("status").textContent).toBe("Partially completed");
     expect(screen.getByRole("status").querySelector("svg.icon")).toBeTruthy();
-    expect(screen.getByText("draft").querySelector("svg")).toBeNull();
+    expect(screen.getByText("Draft").querySelector("svg")).toBeNull();
   });
 
   it("knows what an Inbox task is about by its id, and has an icon for any other", () => {

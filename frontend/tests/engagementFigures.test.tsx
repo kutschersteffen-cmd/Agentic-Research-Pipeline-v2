@@ -15,6 +15,7 @@ import { FiguresPage, figureYears } from "../src/features/stewardiq/desk/figures
 import { engagement, figuresOf } from "./engagementFigures.fixture";
 import { PanelHost } from "./PanelHost";
 import { pickIn } from "./pick";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const NOW = new Date("2026-05-20T00:00:00Z");
 const shownOf = (...years: number[]): Shown => ({ years: years.map((y) => figuresOf(y)), counts: "engagements" });
@@ -91,6 +92,19 @@ describe("the figures", () => {
     expect(first(2026, 7)).toEqual(["3 of 7", "with 3 companies, 4 to go until the end of the year"]);
     expect(first(2026, 3)).toEqual(["3 of 3", "with 3 companies, target reached"]);
     expect(first(2025, 7)).toEqual(["3 of 7", "with 3 companies, 4 below the target"]);
+  });
+
+  // spec nine-medium-ux-findings, AC-48 to AC-52, AC-90
+  it("names the open engagements, and says so when there is no engagement list", () => {
+    const hint = (year: number, over: Parameters<typeof figuresOf>[1]) => keyFigures(figuresOf(year, over), NOW).map((k) => [k.value, k.hint]);
+    const none = { engagements: [], open: 2 };
+    expect(hint(2026, none)[0]).toEqual(["0", "answered, 2 open"]);
+    expect(hint(2026, { ...none, targets: { version: 1, total: 400, themes: {} } })[0]).toEqual(["0 of 400", "answered, 2 open, 400 to go until the end of the year"]);
+    expect(hint(2026, { open: 2 })[0]).toEqual(["3", "with 3 companies, 2 open"]);
+    expect(hint(2026, {})[0]).toEqual(["3", "with 3 companies"]);
+    expect(hint(2025, { engagements: [], open: 0 })[0]).toEqual(["0", "with 0 companies"]);
+    expect(hint(2026, { list: [] })[1]).toEqual(["–", "No engagement list for 2026 yet"]);
+    expect(hint(2026, {})[1]).toEqual(["2 of 3", "engaged in 2026"]);
   });
 
   it("draws the targets of the engagements, but none for the list and none while years are compared", () => {
@@ -281,4 +295,14 @@ describe("the board", () => {
     press("List");
     await waitFor(() => expect(screen.queryByRole("heading", { name: "By theme" })).toBeNull());
   });
+});
+
+it("says after 30 s that saving the target got no answer, and keeps what was typed (spec recheck-findings, AC-13)", async () => {
+  open(REPORT);
+  await screen.findByRole("heading", { name: "By theme" });
+  fireEvent.click(widget("Financed emissions under Transition engagement").getByRole("button", { name: "Edit" }));
+  choose("June", "30");
+  answerWrites(/target$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Save target for everyone" }));
+  expect((screen.getByLabelText("June") as HTMLInputElement).value).toBe("30");
 });

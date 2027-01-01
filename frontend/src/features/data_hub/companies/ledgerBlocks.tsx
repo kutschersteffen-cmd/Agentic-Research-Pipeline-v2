@@ -12,6 +12,7 @@ import type { useHolders } from "./companyQueries";
 import { dateText, lastActivity, lastAgm, type EngagementRow, type Meeting } from "./companyStewardship";
 import { hasEvidence, notInvolved, type ActivityVerdict, type Overview } from "./involvement";
 import { industryOf, orderedAxes, pctText, risksByTheme, segmentName, valueText, weightText } from "./ledgerFormat";
+import { GAP } from "../../../lib/gap";
 
 /** One topic of the ledger. `body` is null when nothing is stored for it. */
 export type Block = { id: string; title: string; summary?: string; count?: string; body: ReactNode | null };
@@ -28,7 +29,7 @@ export type LedgerData = {
 };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const line = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
+const line = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(GAP);
 
 function company({ head, profile, activities, groups }: LedgerData, onFact: OpenFact): Block {
   const isin = head.identifiers.find((i) => i.scheme === "ISIN")?.value;
@@ -63,7 +64,7 @@ function involvement({ head, involvement: o }: LedgerData, onOpen: (a: ActivityV
   return {
     id: "involvement", title: "Controversial activities", count: o && hasEvidence(o) ? `FY${o.year}` : undefined,
     summary: o && (hasEvidence(o) ? `Not involved in ${notInvolved(o)} of ${o.activities.length} activities` : "No evidence yet"),
-    body: o ? <ControversialActivities companyId={head.id} overview={o} open={open} onOpen={onOpen} /> : null,
+    body: o ? <ControversialActivities companyId={head.id} company={head.name} overview={o} open={open} onOpen={onOpen} /> : null,
   };
 }
 

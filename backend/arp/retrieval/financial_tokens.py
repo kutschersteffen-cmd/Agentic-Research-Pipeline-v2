@@ -20,6 +20,14 @@ FIN_TOKEN_RE = re.compile(
 
 _SAFE_WORD_RE = re.compile(r"[^\W_]+", re.UNICODE)
 
+# words every chunk has: they match everywhere and say nothing (the `simple` search configuration drops none)
+STOPWORDS = frozenset(re.findall(
+    r"\w+", "a an the and or of to in on at by for with from as is are was were be been being does do did has have had it its this "
+    "that these those which who whom what when where how not no than then there their they them his her he she we our us you "
+    "your i if into over under about per also can could may might will would shall should s "
+    "der die das den dem des ein eine einer einem einen und oder von zu im am auf bei für mit aus als ist sind war waren "
+    "wird werden wurde wurden hat haben es sich dass nicht kein keine welche wie auch nach über unter durch zur zum"))
+
 # Canonical UK -> US ESG & climate-finance normalization map.
 UK_TO_US: dict[str, str] = {
     "decarbonisation": "decarbonization",

@@ -17,6 +17,10 @@ if TYPE_CHECKING:
     from arp.platform.llm.base import LLMClient
 
 
+# What the app read with before the checked reading became its default, for a run that stored its settings before this key existed.
+_BEFORE_2027 = {"evidence_reading": "passages"}
+
+
 class NotResumable(ClientInputError):
     """This run cannot be resumed; the message says why."""
 
@@ -46,7 +50,7 @@ def check_resumable(run_store: RunStore, run_id: str, *, use_current_settings: b
         raise NotResumable("Transition-plan runs can no longer be resumed: start a new transition-plan assessment.")
     if manifest.status == JobStatus.COMPLETED and _reached_every_company(run_store, manifest):
         raise NotResumable("already completed")  # a completed run that missed companies resumes for them
-    if manifest.run_type not in RESUMABLE:
+    if manifest.run_type not in _RESUME:
         raise NotResumable(f"{manifest.run_type} runs are not resumable; start a new run")
     if manifest.run_type == "theme" and not manifest.params.get("extraction_schema_id"):
         raise NotResumable("Started before taxonomy schemas; start a new run.")
@@ -81,6 +85,7 @@ def _run_clients(settings: Settings, manifest: RunManifest, run_store: RunStore,
     them, and the models it started on) and its two LLM clients."""
     saved = run_store.get_input(manifest.run_id, "step_settings")
     if saved is not None:  # `StepSettings.effective(...)`: each key names a setting
+        saved = _BEFORE_2027 | saved
         settings = settings.model_copy(update={k: v for k, v in saved.items() if v is not None and k in type(settings).model_fields})
     run_settings = settings.model_copy(update=manifest.model_settings())
     run_settings = batch_settings(run_settings, bool(manifest.params.get("batch")))
@@ -108,7 +113,7 @@ async def execute_stored_run(
     """The run type's stored execution over everything its creator stored (manifest params, companies.json): what
     `resume_run` runs, without its checks and without marking the run restarted, so a fresh run is not."""
     manifest = run_store.load_manifest(run_id)
-    if manifest is None or manifest.run_type not in RESUMABLE:
+    if manifest is None or manifest.run_type not in _RESUME:
         raise NotResumable(f"{manifest.run_type if manifest else 'Unknown'} runs cannot be started from what they stored")
     run_settings, llm, verifier_llm = _run_clients(settings, manifest, run_store, llm, verifier_llm)
     return await _execute(run_id, manifest, run_store.load_companies(run_id), run_settings, run_store, registry, llm, verifier_llm)
@@ -184,4 +189,9 @@ _RESUME: dict[str, Callable[..., Awaitable[str]]] = {
     "discovery": _resume_discovery,
     "xbrl_fetch": _resume_xbrl_fetch,
 }
-RESUMABLE = frozenset(_RESUME)
+
+
+def register_run_type(run_type: str, execute: Callable[..., Awaitable[str]]) -> None:
+    """How a run type of a domain is executed and resumed; `wire()` registers it, so this module imports nothing of the domain.
+    `execute(run_id, manifest, companies, *, settings, run_store, llm, verifier_llm, registry)` finishes the run's work."""
+    _RESUME[run_type] = execute

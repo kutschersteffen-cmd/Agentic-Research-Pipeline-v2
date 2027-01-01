@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { AsksItself } from "./DeskForm";
 
 /** What a stored contact changed, and where to go from here. */
 export function Stored({ rows, links }: { rows: [what: string, now: ReactNode][]; links: [label: string, href: string][] }) {
@@ -25,13 +26,14 @@ export function ChooseFirst({ read }: { read: string }) {
 
 /** Reads the notes or the files, or lets a person fill the fields in. */
 export function ReadOrFill({ read, ready, missing, pending, onRead, onFill }: { read: string; ready: boolean | undefined; missing: boolean; pending: boolean; onRead: () => void; onFill: () => void }) {
+  const asking = useContext(AsksItself);
   return (
     <>
       {ready === false && <p className="muted">No model is set up. Fill in by hand.</p>}
       <div className="dk-actions">
         <button type="button" className={ready ? "btn-primary" : "wg-button"} disabled={!ready || missing || pending} aria-busy={pending} onClick={onRead}>{read}</button>
         <button type="button" className={ready ? "wg-button" : "btn-primary"} disabled={pending} onClick={onFill}>Fill in by hand</button>
-        <a className="wg-button" href="#/stewardiq">Cancel</a>
+        <a className="wg-button" href="#/stewardiq" onClick={asking?.release}>Cancel</a>
       </div>
     </>
   );

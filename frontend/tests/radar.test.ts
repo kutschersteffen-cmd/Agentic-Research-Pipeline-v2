@@ -26,11 +26,11 @@ test("filters combine with OR inside a group and AND across groups", () => {
 });
 
 test("source mix lists the non-zero counts in key order", () => {
-  assert.equal(sourceMixText({ jobs: 0, regulators: 4, news: 10, filings: 6, research: 0 }), "news 10 · filings 6 · regulators 4");
+  assert.equal(sourceMixText({ jobs: 0, regulators: 4, news: 10, filings: 6, research: 0 }), "news 10\u2003filings 6\u2003regulators 4");
 });
 
 test("the flag line names the burst and the shares; a new theme says it has no growth rate yet", () => {
-  assert.equal(flagLine(theme("a", { flag: "accelerating", burst: 73.6362, share: 0.2, baseline_share: 0.05 })), "Accelerating · jump 73.6 · share 20.0% vs 5.0% baseline");
+  assert.equal(flagLine(theme("a", { flag: "accelerating", burst: 73.6362, share: 0.2, baseline_share: 0.05 })), "Accelerating\u2003jump 73.6\u2003share 20.0% vs 5.0% baseline");
   assert.equal(flagLine(theme("a", { flag: "new" })), "New this scan: no growth rate until its second scan.");
 });
 

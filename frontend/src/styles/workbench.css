@@ -24,7 +24,8 @@
 .wb-pane-grip:hover::before, .wb-pane-grip:focus-visible::before, .wb-pane-grip[data-drag]::before { border-color: var(--arp-run); }
 .wb-pane-grip:focus-visible { outline: var(--focus-ring); outline-offset: 0; } /* the 2 px bar alone is faint (audit F2-20) */
 
-/* The rail: the workspaces with their name under the icon, and More for everything else. */
+/* The rail: the workspaces and More for everything else. With a mouse only the icons, the name comes as a tooltip (block below);
+   a touch screen has the name under the icon. */
 .wb-rail { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; box-sizing: border-box; width: var(--nav-w); height: 100%; padding: 8px 0; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
 .wb-rail a, .wb-rail button { position: relative; display: flex; flex: none; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 30px; margin: 0; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .wb-rail :is(a, button):hover { background: var(--arp-hover); color: var(--arp-ink); }
@@ -40,23 +41,22 @@ a[data-state] :is(.wb-icon, .wb-page-icon)::after { content: ""; box-sizing: con
 a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--arp-amber); }
 .wb-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-rail hr { width: 100%; height: 0; margin: 6px 0; border: 0; border-top: 1px solid var(--arp-line); }
-.wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-mono); text-align: center; }
+.wb-count { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--arp-amber); color: var(--arp-ground); font: 600 11px/18px var(--font-sans); text-align: center; font-variant-numeric: tabular-nums; }
 /* Nobody knows whether something waits: the place of the count, without the signal. */
-.wb-unknown { flex: none; box-sizing: border-box; min-width: 18px; border: 1px solid var(--arp-cardEdge); border-radius: 999px; background: var(--arp-card); color: var(--arp-ink2); font: 600 11px/16px var(--font-mono); text-align: center; }
+.wb-unknown { flex: none; box-sizing: border-box; min-width: 18px; border: 1px solid var(--arp-cardEdge); border-radius: 999px; background: var(--arp-card); color: var(--arp-ink2); font: 600 11px/16px var(--font-sans); text-align: center; font-variant-numeric: tabular-nums; }
 .wb-spot .wb-unknown { position: absolute; top: 2px; right: 10px; }
+@media (hover: hover) and (min-width: 760px) {
+  .app-shell-linear { --nav-w: 52px; }
+  .wb-rail .wb-logo { width: 40px; }
+  .wb-rail .wb-logo .arp-lockup { gap: 0; }
+  .wb-rail .wb-logo .arp-lockup-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .wb-rail .wb-spot { width: 40px; height: 40px; }
+  .wb-spot .wb-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .wb-spot :is(.wb-count, .wb-unknown) { top: 0; right: 0; }
+}
 /* The list of More (on a phone: of Menu) and the account, beside the rail. The top keeps the whole list in a low window. */
 .wb-menu-pop, .wb-account-pop { position: fixed; top: clamp(8px, 100dvh - 420px, 200px); left: calc(var(--nav-w) + 4px); z-index: 80; box-sizing: border-box; max-height: calc(100dvh - 16px); overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-menu); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
 .wb-menu-pop { width: 208px; padding: 8px; }
-.wb-rail-runs .wb-icon.loading { color: var(--arp-run); }
-.wb-rail-runs .wb-icon.loading::before { margin: 0; }
-.wb-runs-pop { width: 296px; padding: 12px 8px; }
-.wb-runs-pop :is(h2, p) { margin: 0; padding: 0 8px; color: var(--arp-ink3); font: 400 13px/18px var(--font-sans); }
-.wb-runs-pop h2 { padding-bottom: 4px; font-weight: 500; }
-.wb-runs-pop ul { margin: 0 0 8px; padding: 0; list-style: none; }
-.wb-runs-pop * + h2 { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--arp-line); }
-.wb-runs-pop ul:last-child { margin: 0; }
-.wb-rail .wb-runs-pop a { display: grid; gap: 2px; height: auto; padding: 6px 8px; font-size: 13px; line-height: 18px; white-space: normal; }
-.wb-runs-pop b { overflow: hidden; color: var(--arp-ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .wb-account-pop { top: clamp(8px, 100dvh - 420px, 312px); display: grid; gap: 10px; width: 280px; padding: 12px; color: var(--arp-ink2); font-size: 12px; }
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
@@ -84,11 +84,14 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-list li a { display: flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); color: var(--arp-ink2); text-decoration: none; }
 .wb-list li a:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .wb-list li a[aria-current] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
-.wb-list ul.wb-list-views { margin-left: 16px; }
-/* The level under a page or a group: words without icons, held together by a thin line under the parent's icon. */
-.wb-sub { position: relative; }
-.wb-list .wb-sub li a { padding-left: 32px; }
-.wb-sub::before { content: ""; position: absolute; top: 0; bottom: 0; left: 15.5px; border-left: 1px solid var(--arp-segLine); }
+/* What hangs under a parent (the level under a page, the figures of a page, the conditions of a group), app-wide: a line runs
+   down beside the items and bends to each name; at the last one it ends in the bend. `--bend` is how far down a name stands,
+   `--branch-gap` the space between two items. */
+.branch > li { --bend: 50%; --branch-gap: 0px; position: relative; margin-left: 28px; }
+.branch > li::before, .branch > li::after { content: ""; position: absolute; left: -12.5px; box-sizing: border-box; border: 0 solid var(--arp-segLine); pointer-events: none; }
+.branch > li::before { top: 0; bottom: calc(-1 * var(--branch-gap)); border-left-width: 1px; }
+.branch > li:last-child::before { bottom: calc(100% - var(--bend) + 9px); }
+.branch > li::after { top: calc(var(--bend) - 9px); width: 11px; height: 10px; border-width: 0 0 1px 1px; border-bottom-left-radius: 10px; }
 .wb-back { display: none; }
 /* A list-pane row with a trailing chip or note (a thread and its status), and a plain note under a group. */
 .wb-list .wb-note { margin: 4px 8px; font-size: 13px; }
@@ -105,7 +108,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .key-figures div { display: grid; gap: 2px; }
 .key-figures dt { color: var(--arp-ink3); font: 13px var(--font-sans); }
 .key-figures dt::first-letter { text-transform: uppercase; }
-.key-figures dd { margin: 0; color: var(--arp-ink); font: 20px var(--font-mono); }
+.key-figures dd { margin: 0; color: var(--arp-ink); font: 20px var(--font-sans); font-variant-numeric: tabular-nums; }
 .key-figures a { color: var(--arp-ink2); font-size: 12px; }
 /* On an object page: two lines per figure, its Source beside the label. */
 .wb-page .key-figures { gap: 4px 32px; padding: 8px 0; }
@@ -129,14 +132,14 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-list-sub { margin: 10px 0 2px; padding: 0 8px; color: var(--arp-ink3); font-size: 12px; }
 .wb-list-action { margin: 0 8px; height: 32px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; font-size: var(--text-control); }
 .wb-list-action:hover { background: var(--arp-hover); }
-.wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
+.wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
 .wb-list li a { gap: 8px; }
 /* A page the work has not reached: the same row, grey and without a link. */
 .wb-row-off { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 8px; box-sizing: border-box; color: var(--arp-ink3); }
 .wb-row-off .icon { margin-right: 0; }
 /* What waits for a person on a page, at the right end of its row. */
 .wb-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-waits { flex: none; margin-left: auto; color: var(--arp-amber); font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+.wb-waits { flex: none; margin-left: auto; color: var(--arp-amber); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
 .wb-list a > .icon { margin-right: 0; }
 .wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
 /* The icon of a page keeps the page's own colour, open or not. */
@@ -185,7 +188,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .wb-section h2 { margin: 0 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-title { display: flex; align-items: baseline; gap: 12px; }
 .wb-title a { margin-left: auto; color: var(--arp-teal); font-size: 13px; }
-.wb-section h3 { margin: 12px 0 4px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.wb-section h3 { margin: 12px 0 4px; color: var(--arp-ink3); font: 500 13px/1.4 var(--font-sans); }
 .wb-lines { margin: 0; padding: 0; list-style: none; }
 .wb-lines li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
 .wb-page .wb-lines { font-size: 14px; }
@@ -243,9 +246,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
   .wb-rail { position: fixed; top: auto; right: 0; bottom: 0; left: 0; flex-direction: row; align-items: center; width: auto; height: 56px; padding: 0 6px; overflow: hidden; border-top: 1px solid var(--arp-line); border-right: 0; }
   .wb-bar-areas { display: flex; flex: 1 1 0; gap: 2px; min-width: 0; }
   .wb-bar-areas .wb-label { display: none; }
-  .wb-menu, .wb-rail-runs { flex: none; }
-  .wb-rail .wb-rail-runs > .wb-spot { width: 44px; height: 44px; }
-  .wb-rail-runs .wb-spot .wb-label { display: none; }
+  .wb-menu { flex: none; }
   .wb-menu > button[data-here="true"] { background: var(--arp-sel); color: var(--arp-ink); }
   .wb-rail a, .wb-rail button { justify-content: center; width: 44px; height: 44px; padding: 0; }
   .wb-rail .wb-unknown { position: absolute; top: 2px; right: 2px; }
@@ -254,7 +255,6 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
   .wb-rail-end { display: flex; flex: none; gap: 2px; padding: 0 0 0 6px; box-shadow: -1px 0 0 var(--arp-line); }
   .wb-account-pop, .wb-menu-pop { top: auto; right: 8px; bottom: 64px; left: 8px; width: auto; max-height: calc(100dvh - 128px); }
   .wb-rail .wb-menu-pop :is(a, button) { justify-content: flex-start; width: 100%; padding: 0 12px; font-size: 15px; }
-  .wb-rail .wb-runs-pop a { justify-content: stretch; height: auto; min-height: 44px; padding: 8px 12px; }
   .app-shell-linear { align-content: start; } /* the empty rail row takes no share of the free height */
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
   .wb-list-body { padding-bottom: 72px; } /* the last row stays clear of the bar */
@@ -300,6 +300,12 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 :has(> .run-grid) { scroll-padding-left: 240px; } /* a focused cell stops beside the company, not under it */
 @media (max-width: 760px) { .ag-pd-main table.plain-table.run-grid :is(thead, tbody) tr > th:first-child { max-width: 140px; } :has(> .run-grid) { scroll-padding-left: 140px; } }
 .run-cell { height: auto; margin: 0; padding: 0; color: var(--arp-ink); line-height: inherit; text-align: left; vertical-align: top; }
+/* A value is text to press, not a link; the picked one has the fill of a picked row. */
+#main .ag-pd-main .run-grid td .run-cell { display: inline-flex; align-items: center; gap: 0.3em; margin-inline: -8px; padding-inline: 8px; border-radius: 6px; color: var(--arp-ink); font-weight: 400; text-decoration: none; }
+#main .ag-pd-main .run-grid td .run-cell:hover { background: var(--arp-hover); }
+#main .ag-pd-main .run-grid td .run-cell[aria-pressed="true"] { background: var(--arp-sel); }
+.run-waits { display: inline-block; flex: none; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--arp-amberDot); vertical-align: 2px; } /* waits for a person */
+.run-grid td:not(.r) .run-waits { order: 1; margin: 0 0 0 4px; } /* after a text, so that the texts share their left edge */
 .run-value-facts { display: grid; gap: 0; margin: 8px 0 16px; font-size: 13px; }
 .run-value-facts > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); }
 .run-value-facts dt { color: var(--arp-ink3); }
@@ -335,7 +341,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 .run-tab { display: grid; gap: 16px; }
 .run-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .run-tab .run-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* here each fact is one cell; `auto` gave the long run id all the room */
-.run-facts dt { color: var(--arp-ink3); font: 12px var(--font-mono); }
+.run-facts dt { color: var(--arp-ink3); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
 .run-facts dd { margin: 0; overflow-wrap: anywhere; }
 .run-decision { display: grid; gap: 8px; }
 .run-decision p { margin: 0; }
@@ -347,7 +353,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 
 /* The flow: its Setup tab and Check step. */
 .flow-setup { display: grid; gap: 12px; }
-.flow-setup h3 { margin: 12px 0 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.flow-setup h3 { margin: 12px 0 0; color: var(--arp-ink3); font: 500 13px/1.4 var(--font-sans); }
 .flow-set-row { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
 .flow-set-row select { width: 100%; }
 .argus-docs-head { margin: 32px 0 8px; font: 600 16px var(--font-display); }
@@ -404,7 +410,7 @@ a[data-state="waiting"] :is(.wb-icon, .wb-page-icon)::after { background: var(--
 /* Left pane: SEC filings */
 .wb-filings { margin-top: 10px; }
 .wb-filings h3 { margin: 0 0 4px 16px; color: var(--arp-ink3); font: 500 13px var(--font-sans); }
-.wb-filings ul.wb-list-views { max-height: 280px; }
+.wb-filings ul { max-height: 280px; }
 .wb-filings a { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .wb-filings a > span:nth-child(2), .wb-filings a > span:first-child:last-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-ticker { flex: none; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--arp-ink2); }

@@ -58,6 +58,7 @@ export function runHref(run: RunManifest): string {
   if (type === "theme") return `#/theme/${id}`;
   if (type === "presentation" && run.params?.report_id) return `#/agent?mode=presentation&id=${encodeURIComponent(String(run.params.report_id))}`;
   if (type === "rfp" && run.params?.project_id) return `#/agent?mode=rfp&project=${run.params.project_id}`;
+  if (type === "report_draft" && run.params?.report_id) return `#/stewardiq/reports/reports/${encodeURIComponent(String(run.params.report_id))}`;
   return type === "extraction" || type === "transition_plan" ? `#/argus/run/${id}` : `#/argus/runs?run=${id}`;
 }
 
@@ -65,6 +66,7 @@ export function runHref(run: RunManifest): string {
  * project; the run of an uploaded RFP does not know its project, so every RFP page counts. */
 export function onRunPage(run: RunManifest, hash: string): boolean {
   if (run.run_type === "presentation" && run.params?.report_id) return hash.includes(encodeURIComponent(String(run.params.report_id)));
+  if (run.run_type === "report_draft" && run.params?.report_id) return hash.includes(encodeURIComponent(String(run.params.report_id)));
   if (run.run_type !== "rfp") return hash.includes(encodeURIComponent(run.run_id));
   const page = new URLSearchParams(hash.split("?")[1]);
   return page.get("mode") === "rfp" && (!run.params?.project_id || page.get("project") === String(run.params.project_id));

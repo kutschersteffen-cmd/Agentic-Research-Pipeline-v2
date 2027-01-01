@@ -18,7 +18,7 @@ const CATEGORIES: Record<string, string> = {
   "OTHER SOCIAL ISSUES": "Other social issues", "COMPENSATION": "Compensation", "HUMAN RIGHTS OR HUMAN CAPITAL/WORKFORCE": "Human rights and workforce",
   "DIVERSITY, EQUITY, AND INCLUSION": "Diversity and inclusion", "INVESTMENT COMPANY MATTERS": "Investment company matters",
 };
-const VOTES: Record<string, string> = { for: "For", against: "Against", abstain: "Abstain", withhold: "Withhold", do_not_vote: "Did not vote", one_year: "One year" };
+export const VOTES: Record<string, string> = { for: "For", against: "Against", abstain: "Abstain", withhold: "Withhold", do_not_vote: "Did not vote", one_year: "One year" };
 const PILLARS: Record<string, string> = { E: "Environment", S: "Social", G: "Governance" };
 const PROPONENTS: Record<string, string> = { issuer: "Management proposals", shareholder: "Shareholder proposals" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

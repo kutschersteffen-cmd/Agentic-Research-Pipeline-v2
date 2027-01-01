@@ -5,6 +5,7 @@ import { dateText } from "../../lib/runs";
 import type { StewardPolicyId, StewardPolicyInfo } from "../../types";
 import { Icon } from "../../components/Icon";
 import { apiMessage } from "../../lib/apiError";
+import { GAP } from "../../lib/gap";
 
 export const words = (s: string) => s.replace(/_/g, " ");
 
@@ -125,11 +126,11 @@ export function VersionsPanel({
                   <td>{v.note || "—"}</td>
                   <td>
                     {v.created_by}
-                    {v.created_at ? ` · ${dateText(v.created_at)}` : ""}
+                    {v.created_at ? `${GAP}${dateText(v.created_at)}` : ""}
                   </td>
                   <td>
                     {active ? <strong>active</strong> : "inactive"}
-                    {act ? <span className="muted"> · approved by {act.approved_by}</span> : null}
+                    {act ? <span className="muted">{GAP}approved by {act.approved_by}</span> : null}
                   </td>
                   <td>
                     <div className="row-actions">

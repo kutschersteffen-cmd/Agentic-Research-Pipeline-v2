@@ -6,6 +6,7 @@ from arp.config import Settings
 from arp.discovery.site_finder import WebSearchClient
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.cost_tracker import combine_usage
+from arp.platform.hooks import get_schema
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.rd_exposure.news_scoring import score_news_mentions
@@ -43,6 +44,8 @@ async def resolve_rd_intensity(
     specific activity (see research/taxonomy_schema.py).
     """
     field_id = field_id_for(schema, activity.activity_id, "rd")
+    if field_id not in {f.field_id for f in schema.fields}:  # switched off: no model call (spec theme-lab-draft-schema)
+        return MetricExposure(source="unresolved"), LLMUsage()
     extracted, usage = await extract_schema_fields(
         company, schema, [field_id], documents=documents, registry=registry, llm=llm, settings=settings
     )
@@ -74,7 +77,7 @@ async def resolve_news_mentions(
     if not results:
         return MetricExposure(value_pct=0.0, source="news", notes="No search results found."), LLMUsage()
 
-    score, relevant_results, usage = await score_news_mentions(company.name, activity, results, llm)
+    score, relevant_results, usage = await score_news_mentions(company.name, activity, results, llm, get_schema("news_relevance"))
     notes = f"{len(relevant_results)}/{len(results)} search result(s) judged relevant."
     if relevant_results:
         notes += " " + "; ".join(r.url for r in relevant_results[:3])

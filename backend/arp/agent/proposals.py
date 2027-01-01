@@ -42,16 +42,21 @@ class ChangeRow(BaseModel):
 
 
 class ChangeProposal(BaseModel):
-    """A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval."""
+    """A prepared change as the turn stores it. `action_id` and `state` are set once the person sent it for approval; the `state` of a
+    suggestion or a run is what its button did (spec calculation-workbench, "In the chat")."""
 
     title: str
     subject: str
     changes: list[ChangeRow]
-    request: ActionProposal
+    request: ActionProposal | None = None
     action_id: str | None = None
-    state: Literal["PENDING_APPROVAL", "APPROVED", "REJECTED", "EXECUTED", "FAILED"] | None = None
+    state: Literal["PENDING_APPROVAL", "APPROVED", "REJECTED", "EXECUTED", "FAILED", "SAVED", "STARTED", "ALREADY_WAITING"] | None = None
     decided_by: str | None = None
     note: str | None = None
+    kind: Literal["approval", "suggestion", "run", "new_field"] = "approval"  # a suggestion or a run is no action: it never reaches the Inbox
+    command: dict[str, Any] | None = None  # what its button does, for a suggestion or a run
+    link: str | None = None  # where the button led, once it was pressed
+    pressed_by: str | None = None
 
 
 def prepare(change: str | None, raw: dict[str, Any] | None, question: str, context: dict[str, Any], who: Principal) -> dict[str, Any]:

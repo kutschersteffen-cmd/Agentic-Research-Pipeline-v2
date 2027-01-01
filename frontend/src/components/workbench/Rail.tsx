@@ -6,11 +6,10 @@ import { RAIL_OBJECTS, RAIL_WORKSPACES, areaOf } from "../../lib/workbench";
 import { LineIcon } from "../LineIcon";
 import { ArpLockup } from "../ArpLockup";
 import { PhoneBar } from "./PhoneBar";
-import { RunningNow } from "./RunningNow";
 import { AccountPopover, InboxBadge, ObjectLink, WorkspaceLink, inboxText, type RailProps } from "./railParts";
 
-/** The main navigation: a narrow rail with the five workspaces, each with its name under its icon, and More for everything else
- * (Steffen 2026-12-27). Agent ARP is the one entry for questions and search: the search stands in its left pane. A phone gets a bar at the bottom instead. */
+/** The main navigation: a narrow rail with the icons of the five workspaces and More for everything else. A name shows when the mouse
+ * rests on its icon or the keyboard reaches it; a touch screen, which has no hover, keeps the names under the icons (Steffen 2026-12-29). Agent ARP is the one entry for questions and search: the search stands in its left pane. A phone gets a bar at the bottom instead. */
 export function Rail({ phone = false, ...props }: RailProps & { phone?: boolean }) {
   const me = useMe();
   const [reviewer, setReviewer] = useReviewer();
@@ -27,7 +26,6 @@ export function Rail({ phone = false, ...props }: RailProps & { phone?: boolean 
       </a>
       {RAIL_WORKSPACES.map((id) => <WorkspaceLink key={id} id={id} hash={props.hash} stateOf={props.stateOf} className="wb-spot" />)}
       <More {...props} />
-      <RunningNow running={props.running ?? []} ended={props.ended ?? []} />
     </nav>
   );
 }
@@ -58,7 +56,7 @@ function More({ hash, inbox, panelShown, onPanel, leftShown, onToggleLeft }: Rai
 
   return (
     <div className="wb-rail-more" ref={box} onBlur={onBlur}>
-      <button ref={button} type="button" className="wb-spot" aria-label={inbox ? `More, ${inboxText(inbox)}` : "More"} title={inbox === "?" ? "The Inbox could not be read. ARP tries again by itself." : undefined} aria-expanded={open !== null} aria-current={here || undefined} onClick={() => setOpen(open ? null : "more")}>
+      <button ref={button} type="button" className="wb-spot" data-icon-name={open ? undefined : "More"} aria-label={inbox ? `More, ${inboxText(inbox)}` : "More"} title={inbox === "?" ? "The Inbox could not be read. ARP tries again by itself." : undefined} aria-expanded={open !== null} aria-current={here || undefined} onClick={() => setOpen(open ? null : "more")}>
         <span className="wb-icon"><LineIcon name="More" size={16} /></span>
         <span className="wb-label">More</span>
         <InboxBadge count={inbox} />

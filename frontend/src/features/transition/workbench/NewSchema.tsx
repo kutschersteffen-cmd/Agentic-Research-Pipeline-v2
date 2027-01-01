@@ -3,27 +3,31 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
+import { parseList } from "../../../lib/draftInput";
 import { WORKBENCH, schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow } from "../../../types";
 import { copySchema, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import { LibraryPicker } from "./LibraryPicker";
-import { NOTHING_PICKED, type Picked, type StartWith, type Way } from "./schemaStart";
-import { activitySchema, describeSchema, indicatorSchema, useVersions } from "./queries";
+import { ReadyMade } from "./ReadyMade";
+import { NO_ACTIVITY, NOTHING_PICKED, type Activity, type Picked, type StartWith, type Way } from "./schemaStart";
+import { activitySchema, describeSchema, indicatorSchema, readyMadeSchema, readyValuesQuery, useVersions } from "./queries";
 import { keepOrigin } from "./tables";
-import type { Arrival } from "./useArrival";
+import type { Arrival } from "./place";
 import { WideSplit } from "./WideSplit";
 import { Icon } from "../../../components/Icon";
+import { readFirst } from "../../../lib/storing";
 
 const WAYS: [Way, string, string][] = [
   ["describe", "Describe it", "ARP writes the fields from your own words."],
   ["upload", "Upload a document", "ARP reads a standard or policy and writes the fields."],
   ["library", "Reference Library", "Pick indicators or a taxonomy activity."],
+  ["ready", "Ready-made values", "How a company is involved in one activity."],
   ["copy", "Copy a schema", "Start from one you have."],
 ];
-const WRITTEN = "ARP writes the fields with type, unit, instructions and keywords. You read and change them before anything is used.";
-const AT_ONCE = "The draft opens at once with all fields filled in.";
+const WRITTEN = "ARP fills what the template asks for. What your text leaves open is marked as missing.";
+const AT_ONCE = "The draft opens at once. What the template still asks for is marked as missing.";
 
-/** `New schema`: a name and one of four ways to start. A copy or a pick from the library is saved as v1 and opened; a description or a
+/** `New schema`: a name and one of five ways to start. A copy or a pick from the library is saved as v1 and opened; a description or a
  * document starts a draft that ARP writes in the background. `onTyped` hears whether the form holds input that leaving would lose. */
 export function NewSchema({ schemas, drafts, themeName, onTyped }: {
   schemas: SchemaOverviewRow[]; drafts: SchemaDraftRow[]; themeName: string | null; onTyped: (typed: boolean) => void;
@@ -40,11 +44,12 @@ export function NewSchema({ schemas, drafts, themeName, onTyped }: {
   const [kind, setKind] = useState<SchemaDraftKind>("disclosures");
   const [focus, setFocus] = useState("");
   const [picked, setPicked] = useState<Picked>(NOTHING_PICKED);
+  const [activity, setActivity] = useState<Activity>(NO_ACTIVITY);
   const [source, setSource] = useState<Source>({ schemaId: schemas[0]?.schema_id ?? "", version: null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const typed = !busy && (typedName !== (start?.name ?? null) || text !== (start?.text ?? "") || !!file || !!focus || !!picked.keys.length || picked.activity !== null);
+  const typed = !busy && (typedName !== (start?.name ?? null) || text !== (start?.text ?? "") || !!file || !!focus || !!picked.keys.length || picked.activity !== null || !!activity.name || !!activity.words || !!activity.keys);
   useEffect(() => {
     onTyped(typed);
     return () => onTyped(false);
@@ -65,6 +70,13 @@ export function NewSchema({ schemas, drafts, themeName, onTyped }: {
     return null;
   }
 
+  /** The chosen values of the activity as fields; without a choice the recommended ones. */
+  async function readyFields(): Promise<DataPointSchema> {
+    const values = (await client.fetchQuery(readyValuesQuery)).flatMap((g) => g.values);
+    const keys = activity.keys ?? values.filter((v) => v.recommended).map((v) => v.key);
+    return readyMadeSchema({ name, activity: activity.name, words: parseList(activity.words), keys });
+  }
+
   /** Starts the draft ARP writes in the background and answers its address. */
   async function startDraft(): Promise<string> {
     const draft = way === "describe"
@@ -77,13 +89,14 @@ export function NewSchema({ schemas, drafts, themeName, onTyped }: {
   /** The picked or copied fields as a schema that is not saved yet. */
   async function filledSchema(): Promise<DataPointSchema> {
     if (way === "copy") return copySchema(await api.getSchema(source.schemaId, source.version ?? undefined), id, name);
+    if (way === "ready") return readyFields();
     if (picked.activity !== null) return copySchema(await client.fetchQuery(activitySchema(picked.activity)), id, name);
     return indicatorSchema({ name, indicator_keys: picked.keys });
   }
 
   /** Saves the picked or copied fields as v1 and answers the schema's address. */
   async function saveFilled(): Promise<string> {
-    await api.registerSchema(await filledSchema(), 0);
+    await api.registerSchema(await readFirst(filledSchema), 0);
     void client.invalidateQueries({ queryKey: ["schema-overview"] });
     return keepOrigin(schemaPath(id), search);
   }
@@ -145,6 +158,7 @@ export function NewSchema({ schemas, drafts, themeName, onTyped }: {
           </>
         )}
         {way === "library" && <LibraryPicker picked={picked} onPicked={setPicked} />}
+        {way === "ready" && <ReadyMade activity={activity} onActivity={setActivity} />}
         {way === "copy" && <SourceFields schemas={schemas} source={source} onSource={setSource} />}
         <div className="toolbar">
           {error && <p className="error-text" role="alert">{error}</p>}

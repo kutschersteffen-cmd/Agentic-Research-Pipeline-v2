@@ -37,7 +37,7 @@ def test_ac28_running_status_is_run_blue(page):  # noqa: F811
     assert _style(pill, "color") == _probe(page, "--run")
     box = pill.locator("svg.icon").bounding_box()  # the icon of the status takes the place of the square
     assert box and [box["width"], box["height"]] == [16, 16], box
-    assert pill.inner_text().strip() == "running"
+    assert pill.inner_text().strip() == "Running"
 
 
 # #/rdLab has the fixed 44px page bar of every screen (Steffen 2026-12-22), without a drawing.
@@ -62,7 +62,7 @@ def test_drawing_now_accent(page):  # noqa: F811
     _runs_stub(page, [{"run_id": "e2e-cal-now", "run_type": "taxonomy_research", "status": "running"}])
     _open(page, "/#/rdLab")
     steps = page.get_by_role("navigation", name="Theme Lab").get_by_role("group", name="Theme", exact=True).locator("li")
-    assert steps.count() == 6  # Overview and the five steps
+    assert steps.count() == 3  # the three pages of a theme
     assert page.locator(HEAD_BAR).count() == 1
 
 

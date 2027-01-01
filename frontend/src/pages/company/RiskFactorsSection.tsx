@@ -3,6 +3,7 @@ import { api } from "../../api/client";
 import type { CompanyRiskFactors } from "../../types";
 import { riskMeta, themeLabel, themeOptions } from "./riskFactors";
 import { apiMessage } from "../../lib/apiError";
+import { GAP } from "../../lib/gap";
 
 const LIMIT = 10;
 
@@ -45,7 +46,7 @@ export function RiskFactorsSection({ companyRef, onOpenTrail }: { companyRef: st
               <li key={r.fact_id}>
                 <p className="risk-heading">“{r.heading}”</p>
                 <div className="risk-meta-row">
-                  <p className="muted risk-theme">{r.category ? `${themeLabel(r.theme)} · ${r.category}` : themeLabel(r.theme)}</p>
+                  <p className="muted risk-theme">{r.category ? `${themeLabel(r.theme)}${GAP}${r.category}` : themeLabel(r.theme)}</p>
                   <button type="button" className="secondary" aria-label={`Trail of risk ${r.risk_id}`} onClick={(e) => onOpenTrail(r.fact_id, e.currentTarget)}>
                     Trail
                   </button>

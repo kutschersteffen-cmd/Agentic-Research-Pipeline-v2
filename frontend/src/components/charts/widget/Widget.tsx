@@ -24,7 +24,7 @@ export type WidgetProps = {
   onExport: () => void;
   /** The handle a WidgetGrid moves it by. */
   grip?: ReactNode;
-  note?: string;
+  note?: ReactNode;
 };
 
 type FrameProps = Pick<WidgetProps, "subtitle" | "editing" | "note"> & {

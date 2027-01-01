@@ -49,6 +49,7 @@ _JOIN = r"(?: (?:of|de|di|d['’]) ?|-|\.)"
 _MASS_OF_CO2 = re.compile(
     rf"\b(?:({'|'.join(sorted(_MASS, key=len, reverse=True))}|(?-i:k?g))(?:{_JOIN}| )?|((?-i:[Mk]?t)){_JOIN})(?=CO2)", re.IGNORECASE)
 _TONS_AGAIN = re.compile(r"(?<=tCO2)(e?) (?:metric )?ton(?:ne)?s\b")  # "9,396 tCO2 tons" names its unit twice
+_OF_THOUSAND = re.compile(r"^(.*CO2[a-z .]*?) ?/ ?['’]?000$", re.IGNORECASE)  # "tCO2eq/000": counted in thousands
 _EDGE = re.compile(r"^[-–(\s]+|[-–(,;:\s]+$")
 
 
@@ -60,7 +61,7 @@ def _mass_of_co2(m: re.Match) -> str:
 def _clean(text: str) -> str:
     text = _EDGE.sub("", re.sub(r"\s+", " ", text.translate(_DIGITS)))
     text = _MASS_OF_CO2.sub(_mass_of_co2, _SPACED_CO2.sub("CO2", text))
-    text = _THOUSANDS.sub(r"thousand \1", text)
+    text = _OF_THOUSAND.sub(r"thousand \1", _THOUSANDS.sub(r"thousand \1", text))
     return _CO2E.sub(lambda m: "CO2e" if m[0][:3].upper() == "CO2" else "e", _TONS_AGAIN.sub(r"\1", text))
 
 

@@ -65,5 +65,6 @@ export function firstWords(page: OnePage): { subject: string; text: string } {
     "We look forward to your answer.",
     `Kind regards${page.lead ? `\n${page.lead}` : ""}`,
   ];
-  return { subject: `${last ? "Reminder: " : ""}${page.theme}`, text: paragraphs.filter(Boolean).join("\n\n") };
+  const goal = page.goal?.replace(/\s*\n\s*/g, " ").trim().replace(/\.$/, "");
+  return { subject: goal ? `${last ? "Reminder: " : ""}${goal}` : "", text: paragraphs.filter(Boolean).join("\n\n") };
 }

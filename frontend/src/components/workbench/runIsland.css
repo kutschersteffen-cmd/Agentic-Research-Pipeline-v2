@@ -1,0 +1,45 @@
+/* The island of the background work (RunIsland): it floats, so it is round and has a shadow; the list opens in its place. It stands in the
+   middle of the page's column and is no wider, so it never lies over the buttons of a panel beside it. */
+#main { anchor-name: --page; }
+.run-island { position: fixed; z-index: 70; bottom: 16px; left: anchor(--page center, calc(50% + var(--nav-w) / 2)); display: grid; justify-items: center; width: max-content; max-width: calc(anchor-size(--page width, 100vw) - 24px); translate: -50% 0; transition: opacity var(--dur) var(--ease); }
+.run-island[data-high] { bottom: 208px; } /* above the chat box */
+.run-island[data-covered] { top: 52px; bottom: auto; }
+:root:root .run-island-body { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 44px; max-width: min(420px, 100%); margin: 0; padding: 0 18px; border: 1px solid var(--arp-ghostEdge); border-radius: 22px; background: var(--arp-rail); box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font: 400 14px/20px var(--font-sans); text-align: left; }
+body:has(.ibx-collect) .run-island { bottom: 96px; } /* above the bar that approves several */
+:root:root button.run-island-body:hover { background: var(--arp-hover); }
+.run-island-body b { overflow: hidden; color: var(--arp-ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.run-island-body > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.run-island-body .loading { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--arp-run); font-size: 0; }
+.run-island-body .loading::before { margin: 0; }
+.run-island-news { padding-right: 6px; }
+:root:root .run-island-news { padding-right: 6px; padding-block: 6px; }
+.run-island-news > span { color: var(--arp-ink); white-space: normal; overflow-wrap: anywhere; }
+.run-island-news > .icon { flex: none; margin: 0; color: var(--arp-green); }
+.run-island-news[data-failed] > .icon { color: var(--arp-red); }
+.run-island a { color: var(--arp-teal); font-weight: 500; }
+:root:root:root .run-island :is(.run-island-news, .run-island-head) button { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--arp-ink2); }
+:root:root:root .run-island :is(.run-island-news, .run-island-head) button:hover { background: var(--arp-hover); }
+.run-island button .icon { margin: 0; }
+:root:root .run-island-list { display: block; width: 340px; max-height: min(420px, 100dvh - 160px); padding: 10px 10px 14px; overflow-y: auto; }
+.run-island-head { display: flex; align-items: center; justify-content: space-between; }
+.run-island-list :is(h2, p) { margin: 0; padding: 0 8px; color: var(--arp-ink3); font: 500 13px/18px var(--font-sans); }
+.run-island-list p { padding-top: 8px; font-weight: 400; }
+.run-island-list ul { margin: 0; padding: 0; list-style: none; }
+.run-island-list ul + h2 { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--arp-line); }
+.run-island-list li a { display: grid; gap: 2px; padding: 8px; border-radius: var(--r-sm); color: var(--arp-ink2); font-size: 13px; font-weight: 400; line-height: 18px; text-decoration: none; }
+.run-island-list li a:hover { background: var(--arp-hover); }
+@media (max-width: 1499px) { :root:has(.toasts > .toast) .run-island { margin-bottom: 88px; } } /* a page has a message of its own: both can be read */
+@media (max-width: 759px) {
+  .run-island, .run-island[data-high] { bottom: 68px; left: 50%; } /* above the bar at the bottom */
+  .run-island[data-high] { display: none; } /* between the chat box and the title there is room for the answer only */
+  .run-island[data-high]:has(.run-island-news) { display: grid; top: 104px; bottom: auto; } /* below the buttons under the page bar */
+  body:has(.ibx-collect) .run-island { display: none; } /* the bar stands in its place here */
+  body:has(.ibx-collect) .run-island:has(.run-island-news) { display: grid; top: 52px; bottom: auto; }
+  .run-island[data-covered] { top: 52px; bottom: auto; }
+  .run-island[data-away] { opacity: 0; pointer-events: none; }
+}
+@media (pointer: coarse) { :root:root:root .run-island :is(.run-island-news, .run-island-head) button { width: 44px; height: 44px; border-radius: 22px; } }
+@media (prefers-reduced-motion: no-preference) { .run-island-body { animation: ui-in var(--dur) var(--ease); } }
+@media (prefers-reduced-motion: reduce) { .run-island { transition: none; } }
+body:has(.ag-mention) .run-island { opacity: 0; pointer-events: none; } /* the list of companies needs the place */
+@media print { .run-island { display: none; } }

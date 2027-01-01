@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CompanyCell } from "../../../components/ui/CompanyLogo";
 import { ThemeEvidenceList } from "../../../components/ThemeEvidenceList";
 import { roleText } from "../../../lib/themeTracking";
 import type { CompanyRating, S } from "../../../types";
@@ -10,6 +11,7 @@ import type { useHolders } from "./companyQueries";
 import type { LedgerData } from "./ledgerBlocks";
 import { dateText, isUpcoming, meetingName, sourceNote, voteSummary, type EngagementRow, type Meeting } from "./companyStewardship";
 import { exposureShareText, ledgerHref, pctText, relationText, sourceCountText, storedText, valueText, weightText, type risksByTheme } from "./ledgerFormat";
+import { GAP } from "../../../lib/gap";
 
 type Row = S["ValueRow"];
 
@@ -25,7 +27,7 @@ function Value({ row, onFact }: { row: Row; onFact: OpenFact }) {
 
 function Table({ caption, head, className, children }: { caption: string; head: string[]; className?: string; children: ReactNode }) {
   return (
-    <div className={className ? `table-wrap ${className}` : "table-wrap"}>
+    <div className={className ? `table-wrap ${className}` : "table-wrap"} role="region" aria-label={caption} tabIndex={0}>
       <table className="data-table">
         <caption className="visually-hidden">{caption}</caption>
         <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -47,7 +49,7 @@ function TrackedThemes({ themes }: { themes: S["TrackedThemeLine"][] }) {
         {themes.map((t) => (
           <li key={t.candidate_id}>
             <strong>{t.name}</strong>{" "}
-            <span className="muted">{t.flag} · {roleText(t.role, t.in_company_search)} · {t.mention_count} {t.mention_count === 1 ? "text" : "texts"} · {t.period}</span>
+            <span className="muted">{t.flag}{GAP}{roleText(t.role, t.in_company_search)}{GAP}{t.mention_count} {t.mention_count === 1 ? "text" : "texts"}{GAP}{t.period}</span>
             <ThemeEvidenceList evidence={t.evidence} />
           </li>
         ))}
@@ -167,7 +169,7 @@ export function Relations({ c }: { c: S["RelationsContent"] }) {
             {rows.map((r) => (
               <tr key={`${r.kind}:${r.company.id}:${r.effective_date}`}>
                 <td>{relationText(r.kind, dir)}</td>
-                <td><a href={ledgerHref(r.company.id)}>{r.company.name}</a></td>
+                <td><CompanyCell company={r.company.id} name={r.company.name}><a href={ledgerHref(r.company.id)}>{r.company.name}</a></CompanyCell></td>
                 <td className="mono">{r.share_pct != null ? `${r.share_pct}%` : "—"}</td>
                 <td className="muted">{r.source}</td>
                 <td>{r.quote ? <q>{r.quote}</q> : "—"}{!r.grounded && <small className="ledger-mark">not verified</small>}</td>
@@ -195,8 +197,8 @@ export function TransitionValues({ rows, onFact }: { rows: Row[]; onFact: OpenFa
 }
 
 export function RiskFactors({ groups }: { groups: ReturnType<typeof risksByTheme<S["RiskFactorOut"]>> }) {
-  return <div className="scroll-box scroll-groups">{groups.map(([theme, risks]) => (
-    <Section key={theme} title={`${theme} · ${risks.length}`}>
+  return <div className="scroll-box scroll-groups" role="region" aria-label="Risk factors" tabIndex={0}>{groups.map(([theme, risks]) => (
+    <Section key={theme} title={`${theme}, ${risks.length}`}>
       <ul className="ledger-list">{risks.map((r) => <li key={r.risk_id}>{r.heading}</li>)}</ul>
     </Section>
   ))}</div>;

@@ -105,9 +105,9 @@ describe("the list", () => {
 
   it("filters the escalated ones and those with a vote to check", async () => { // AC-22, AC-23
     show(<EngagementList state="open" rows={[row("e1", "Alpha", [{ step: "escalation_to_chair" }]), row("e2", "Beta")]} />);
-    press("Escalated, 1");
+    press("Escalated 1");
     expect(screen.getAllByRole("link", { name: /Alpha|Beta/ }).map((a) => a.textContent)).toEqual(["Alpha"]);
-    fireEvent.click(await screen.findByRole("button", { name: "Vote to check, 1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Vote to check 1" }));
     const beta = screen.getByRole("link", { name: "Beta" }).closest("tr")!;
     expect(within(beta).getByText("Vote to check").className).toBe("dk-amber");
     expect(screen.queryByText("Alpha")).toBeNull();

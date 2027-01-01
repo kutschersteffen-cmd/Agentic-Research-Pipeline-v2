@@ -1,3 +1,4 @@
+import { OriginalPage } from "../components/OriginalPage";
 import { fieldTitle } from "../lib/fieldNames";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
@@ -6,10 +7,11 @@ import { reviewHref } from "../lib/argusFlow";
 import { ZOOM } from "../lib/pageZoom";
 import type { ArgusFlow as Flow, ItemContext, ItemPassages, ItemSource } from "../types";
 import { apiMessage } from "../lib/apiError";
+import { GAP } from "../lib/gap";
 
 /** The passage as the list shows it: "p. 102 · score 0.91 · used". */
 export const passageLabel = (p: { page: number; score: number | null; used: boolean }) =>
-  [`p. ${p.page}`, p.score != null && `score ${p.score.toFixed(2)}`, p.used && "used"].filter(Boolean).join(" · ");
+  [`p. ${p.page}`, p.score != null && `score ${p.score.toFixed(2)}`, p.used && "used"].filter(Boolean).join(GAP);
 
 /** Page text with every match of `q` marked; `current` is the match (counted within this page) to stress. */
 function Marked({ text, q, current }: { text: string; q: string; current: number | null }) {
@@ -45,7 +47,10 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
   const [view, setView] = useState<"page" | "text">("page");
   const docId = found?.doc_id;
   const isPdf = !!found?.source_filename?.toLowerCase().endsWith(".pdf");
-  const showPage = isPdf && view === "page"; // not a PDF: the page text only
+  const isFiling = /\.html?$/i.test(found?.source_filename ?? "");
+  const searching = query.trim() !== "";
+  // A Word or Excel file has no page to show, and a search in a filing steps through its text.
+  const showPage = (isPdf || (isFiling && !searching)) && view === "page";
 
   useEffect(() => {
     let live = true;
@@ -106,7 +111,7 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
       <div className="argus-detail-bar">
         {back}
         <span className="argus-detail-sep" aria-hidden="true">|</span>
-        <span className="argus-detail-crumb">{company} / <strong>{ctx.value ? fieldTitle(ctx.value.field_name) : itemKey}</strong>{period ? ` · ${period}` : ""} / {found.title ?? found.source_filename}</span>
+        <span className="argus-detail-crumb">{company} / <strong>{ctx.value ? fieldTitle(ctx.value.field_name) : itemKey}</strong>{period ? `${GAP}${period}` : ""} / {found.title ?? found.source_filename}</span>
       </div>
       <div className="argus-source-grid">
         <aside className="argus-source-list" aria-label="Passages found">
@@ -133,14 +138,17 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
                 </span>
               </>
             )}
-            {isPdf && <button type="button" className="secondary argus-source-toggle" onClick={() => setView(showPage ? "text" : "page")}>{showPage ? "Show text" : "Show page"}</button>}
+            {(isPdf || (isFiling && !searching)) && <button type="button" className="secondary argus-source-toggle" onClick={() => setView(showPage ? "text" : "page")}>{showPage ? "Show text" : "Show page"}</button>}
             <label className="argus-filter">
               <input type="search" aria-label="Search the document" placeholder="Search the document…" value={query} onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && matches.length > 0 && (e.preventDefault(), move((at + 1) % matches.length))} />
             </label>
-            {query.trim() && <span className="muted" aria-live="polite">{matches.length > 0 ? `${at + 1} of ${matches.length}` : "no match"}</span>}
+            {searching && <span className="muted" aria-live="polite">{matches.length > 0 ? `${at + 1} of ${matches.length}` : "no match"}</span>}
           </div>
-          {showPage ? (
+          {showPage && isFiling ? (
+            <OriginalPage title={found.title ?? found.source_filename ?? ""} src={api.documentRawUrl(found.company_id ?? "", found.doc_type ?? "", found.source_filename ?? "")}
+              quote={(found.passages.find((p) => p.page === page) ?? found.passages[0])?.quote} />
+          ) : showPage ? (
             <PdfPageView
               rawUrl={api.documentRawUrl(found.company_id ?? "", found.doc_type ?? "", found.source_filename ?? "")}
               page={page} pages={pages} onPage={setPage} zoom={zoom} onZoom={setZoom}

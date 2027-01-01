@@ -31,6 +31,7 @@
 .dk-engaged:not([data-state="engaged"]) { color: var(--arp-ink2); }
 .dk-engaged[data-state="engaged"] .st-mark { color: var(--arp-teal); }
 .dk-who-leads { white-space: nowrap; }
+.dk-table .dk-who-leads .error-text { color: var(--low); white-space: normal; contain: inline-size; } /* a refusal moves no column */
 .dk-engaged .st-mark { flex: none; width: 9px; height: 9px; border-width: 1.5px; }
 .dk-stage > span { display: inline-flex; gap: 4px; }
 .dk-stage i { box-sizing: border-box; width: 7px; height: 7px; border: 1px solid var(--arp-ink3); border-radius: 50%; }
@@ -46,10 +47,13 @@
 .dk-add { display: grid; gap: 14px; max-width: 900px; font-size: 14px; }
 .dk-add > :is(.dk-row, label, fieldset) { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 4px 16px; align-items: start; margin: 0; padding: 0; border: 0; color: var(--arp-ink2); font-size: 14px; }
 .dk-add :is(p, dl) { margin: 0; color: var(--arp-ink); }
+.dk-add .error-text { color: var(--low); }
 .page.dk-page .dk-add :is(input:not([type="checkbox"], [type="radio"]), textarea) { width: 100%; max-width: none; margin: 0; }
 .dk-themes { margin: 0; padding: 0; border: 0; }
 .dk-themes label { display: flex; margin: 0; align-items: center; gap: 8px; color: var(--arp-ink); font-size: 14px; }
 .page.dk-page .dk-themes input { height: auto; min-height: 0; margin: 0; }
+.dk-portfolios label { min-height: 28px; } /* a row to press, not the box alone */
+@media (min-width: 760px) and (pointer: fine) { .page.dk-page .dk-portfolios input[type="checkbox"]:not(#none#none) { width: 18px; height: 18px; } }
 .dk-add > .dk-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-left: 200px; position: relative; }
 .dk-add > .dk-themes legend { position: absolute; left: -200px; padding: 0; }
 .dk-picked { display: flex; gap: 12px; }
@@ -91,7 +95,7 @@
 .dk-profile p { margin: 4px 0 0; }
 .dk-profile small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .dk-profile section > button { margin-top: 10px; }
-.dk-who { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.dk-who { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .dk-who p { margin: 0; line-height: 1.4; }
 .dk-who a { align-self: start; }
 .dk-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 10px 0; border-block: 1px solid var(--arp-line); }
@@ -150,7 +154,7 @@
 .dk-choice label { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font-size: 14px; }
 .page.dk-page .dk-choice input { flex: none; height: auto; min-height: 0; margin: 0; }
 .dk-field { display: grid; gap: 4px; }
-.dk-offers { display: grid; justify-items: start; gap: 6px; }
+.dk-offers { display: grid; justify-items: start; gap: 7px; } /* each goal is 24px to press */
 .wb-page.pf-page .dk-offers .link-button { text-align: left; white-space: normal; }
 .dk-choice small { margin-left: 22px; }
 .dk-row > label { margin: 0; color: inherit; font-size: inherit; }
@@ -232,9 +236,9 @@
 .dk-row > .dk-tick { color: var(--arp-ink); }
 .dk-source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .dk-source textarea { flex: 1 0 100%; }
-.dk-source label.wg-button { display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
+:is(.dk-source, .uk-drop) label.wg-button { display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
 .page.dk-page .dk-source input.dk-file { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; opacity: 0; }
-.dk-source label:has(+ .dk-file:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
+.dk-source label:has(+ .dk-file:focus-visible), .uk-drop label.wg-button:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 0; }
 .dk-questions { display: grid; justify-items: start; gap: 10px; margin: 0; padding: 0; border: 0; }
 .dk-add > .dk-questions { grid-template-columns: minmax(0, 1fr); }
 .dk-questions legend { padding: 0 0 4px; }
@@ -276,7 +280,7 @@
 .dk-fact-card dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 .dk-fact-card dt { color: var(--arp-ink2); }
 .dk-fact-card dd { margin: 0; text-align: right; }
-.dk-fact-card a { display: inline-block; margin-top: 6px; }
+.dk-fact-card a { display: inline-block; margin: 2.5px 0 -3.5px; padding-block: 3.5px; } /* 24px to press, 6px below the figures */
 
 /* The engagement ledger: the mark says whether a line may be reported (green yes, amber a person must confirm, grey no level yet). */
 .ledger-gate { display: inline-flex; align-items: center; gap: 6px; }
@@ -290,3 +294,18 @@
 .rep-line dd { margin: 2px 0 0; }
 .toolbar .rep-csv { margin-left: auto; }
 @media (max-width: 760px) { .toolbar .rep-csv { margin-left: 0; } }
+
+/* The engagements by stage */
+.dk-board { position: relative; display: flex; gap: 12px; align-items: start; overflow-x: auto; padding-bottom: 12px; scroll-snap-type: x proximity; }
+.dk-board > section { flex: 1 0 190px; scroll-snap-align: start; }
+.dk-board h3 { display: flex; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+.dk-board h3 > span { color: var(--arp-ink3); font-variant-numeric: tabular-nums; }
+.dk-board ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dk-board li { box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); font-size: 14px; }
+.dk-board li:has(a:hover) { border-color: var(--arp-segLine); }
+.dk-board a { display: grid; gap: 2px; color: var(--arp-ink); text-decoration: none; overflow-wrap: anywhere; }
+.dk-board a > b { font-weight: 500; }
+.dk-board a > span, .dk-board p { color: var(--arp-ink2); font-size: 13px; }
+.dk-board p { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin: 6px 0 0; }
+.dk-board .ui-avatar { width: 24px; height: 24px; }
+@media (max-width: 759px) { .dk-board > section { flex-basis: 74%; } .dk-board > section:not(:has(li)) { flex-basis: 40%; } }

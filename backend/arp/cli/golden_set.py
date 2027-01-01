@@ -305,6 +305,23 @@ def golden_set_company_reading(
         raise typer.Exit(1)
 
 
+@golden_set_app.command("links")
+def golden_set_links(
+    cases: Path = typer.Option(..., "--cases", exists=True, dir_okay=False, help="A JSON list with one case per company: company, theme, passages (passage_id, text, page) and types."),
+    min_score: float = typer.Option(..., "--min-score", help="Exit 1 below this share of companies whose set of types is exactly right."),
+) -> None:
+    """Names the links of each case's company to its theme with the real model and compares the types with the person's. By hand only; it costs money."""
+    from arp.domains.rd_lab.theme_builder.links_golden import load_cases, run_links
+
+    settings = get_settings()
+    report = asyncio.run(run_links(load_cases(cases), build_llm_client(settings), settings))
+    for r in report.results:
+        typer.echo(f"{'ok  ' if r.right else 'FAIL'} {r.company}: expected {', '.join(r.expected) or '-'}, got {', '.join(r.got) or '-'}")
+    typer.echo(f"exactly right {report.score:.0%} of {len(report.results)}; cost {report.cost_usd:.2f} USD")
+    if report.score < min_score:
+        raise typer.Exit(1)
+
+
 @golden_set_app.command("run-roles")
 def golden_set_run_roles(
     cases_file: Path = typer.Option(
@@ -401,6 +418,7 @@ def golden_set_precision(
 class Reading(StrEnum):
     PASSAGES = "passages"
     PAGES = "pages"
+    CHECKED = "checked"
 
 
 def _percent(share: float | None) -> str:
@@ -430,7 +448,7 @@ def golden_set_tagged(
     companies_file: Path = typer.Option(..., "--companies", exists=True, dir_okay=False, help="JSON array of CompanyRef objects."),
     documents_dir: Path = typer.Option(..., "--documents-dir", help="Directory holding <company_id>/ document folders."),
     schema_file: Path = typer.Option(DEFAULT_SCHEMA, "--schema-file", exists=True, dir_okay=False, help="A DataPointSchema JSON file whose fields have XBRL tags. Defaults to seven key financials."),
-    reading: Reading | None = typer.Option(None, "--reading", help="What the model reads: the best passages or whole pages. Defaults to the app's setting."),
+    reading: Reading | None = typer.Option(None, "--reading", help="What the model reads: the best passages, whole pages, or what code checked first. Defaults to the app's setting."),
     out: Path = typer.Option(None, "--out", help="Write the full report (JSON) here."),
     baseline: Path = typer.Option(None, "--baseline", exists=True, dir_okay=False, help="An earlier --out file: exit 1 when fewer of the fields scored in both are right."),
     min_precision: float = typer.Option(0.0, "--min-precision", min=0, max=1, help="Exit 1 below this share of right values among the read ones."),

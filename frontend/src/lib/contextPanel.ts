@@ -113,7 +113,11 @@ export function useContextPanel(workspace = "app") {
   /** `byPerson`: the rail button, the key or an Ask button (remembered while docked). A page's pick opens it for the route only. */
   const show = useCallback((tab?: string, byPerson = true) => {
     if (tab) setChosen(tab);
-    if (shown) return;
+    if (shown) { // another pick beside the open panel: closing goes back to this one, not to the first
+      const from = document.activeElement;
+      if (from instanceof HTMLElement && from !== document.body && !from.closest(".ctx-panel")) returnTo.current = from;
+      return;
+    }
     returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setOpen(true, byPerson);
     // A panel the page opens on load took no button away, so it takes no focus either.

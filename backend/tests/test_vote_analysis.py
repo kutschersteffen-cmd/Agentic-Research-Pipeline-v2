@@ -12,6 +12,7 @@ from sqlalchemy import text
 from arp.config import get_settings
 from arp.domains.stewardiq import vote_analysis
 from arp.domains.stewardiq.vote_analysis import Answer
+from arp.domains.stewardiq.vote_dossier_schema import build_ballot_schema
 from arp.stewardship import voting_analysis
 from tests.test_stewardship_voting_api import (  # noqa: F401
     BASE,
@@ -64,7 +65,7 @@ def analyses_cleared(db):
 
 def analyse(db, llm, item="M1-3"):
     voting_analysis.queue(dsn(db), item, "M1", "analyst1")
-    asyncio.run(vote_analysis.run_job(dsn(db), get_settings(), llm, item))
+    asyncio.run(vote_analysis.run_job(dsn(db), get_settings(), llm, item, build_ballot_schema()))
     return voting_analysis.get(dsn(db), item)
 
 

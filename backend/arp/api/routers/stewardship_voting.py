@@ -164,6 +164,7 @@ class MeetingDetail(BaseModel):
     company_name: str | None
     isin: str | None
     meeting_date: datetime | None
+    held: bool  # the meeting's day has passed (UTC)
     meeting_type: str | None
     frozen_at: datetime | None
     record_date: date | None

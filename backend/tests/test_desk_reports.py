@@ -35,8 +35,15 @@ def _filled(api, report: dict) -> dict:  # noqa: F811
     return _write(api, report, sections=[{"key": p["section"], "text": "We did."} for p in report["open_points"]])
 
 
+def _drawn(report: dict) -> list[dict]:
+    """What the browser sends for the charts of a report."""
+    charts = report["code"]["charts"] if report["code"] else []
+    return [{"chart_id": c["id"], "title": c["widget"]["title"], "columns": ["Group", "Count"], "rows": [["A", 1]]} for c in charts]
+
+
 def _step(api, report: dict, step: str, status=200, user=ANALYST) -> dict:  # noqa: F811
-    return api("POST", f"/reports/{report['id']}/{step}", status, user=user, json={"version": report["version"]})
+    more = {"pictures": _drawn(report)} if step == "review" else {}
+    return api("POST", f"/reports/{report['id']}/{step}", status, user=user, json={"version": report["version"], **more})
 
 
 def _approved(api, report: dict) -> dict:  # noqa: F811

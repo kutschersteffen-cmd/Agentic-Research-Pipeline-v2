@@ -16,8 +16,8 @@ const ROW = {
   issuer_ref: "iss_volt", company: "Volt Power AG", sector: "Power & Utilities", region: "European Union",
   walk_talk: { walk_pct: 40, talk_pct: 60 },
   capex: { actual_pct: 55, benchmark_pct: 95, gap_pp: -40, benchmark_status: "bundled" },
-  redlines: { breached: 1, flags: 2, barrier_rating: "M" },
-  abatement_on_l_or_m_tech_pct: 60,
+  redlines: { breached: 1, rules: 1, checked: 1, entered: false, flags: 2, barrier_rating: "M" },
+  abatement_on_l_or_m_tech_pct: 60, lever_count: 3,
   coverage: { pct: 70, presets: { transition_plan_indicators: { pct: 100, missing: [] }, sch_transition_capex: { pct: 20, missing: ["tc_capex_total"] } } },
 };
 let cell = { code: "PWR-T1", region: "European Union", rating: "H", status: "bundled", proposed: null as null | Record<string, unknown> };
@@ -115,5 +115,19 @@ describe("workbench helpers", () => {
       { source_id: "src_eurlex", doc_id: null, page: null, quote: "Directive 2023/2413", field: "evidence", title: "EUR-Lex", url: "https://eur-lex.europa.eu/x" },
     ];
     expect(citationsOf(slice2)).toEqual([{ doc_id: "doc_9", page: 3, quote: "LCOE of EUR 45/MWh", title: "IEA WEI 2023.pdf" }]);
+  });
+});
+
+describe("Plan Assessments: the search in the address (nine-medium-ux-findings, slice 2, AC-16)", () => {
+  it("fills the field from q and lists only the companies that match", async () => {
+    renderAt("/transition/plans?q=nope");
+    const field = await screen.findByRole("searchbox", { name: "Search companies" });
+    expect((field as HTMLInputElement).value).toBe("nope");
+    expect(screen.queryByText("Volt Power AG")).toBeNull();
+    fireEvent.change(field, { target: { value: "volt" } });
+    expect(await screen.findByText("Volt Power AG")).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 600)); // the address is written; the app takes it in without touching the field
+    expect((screen.getByRole("searchbox", { name: "Search companies" }) as HTMLInputElement).value).toBe("volt");
+    expect(screen.getByText("Volt Power AG")).toBeTruthy();
   });
 });

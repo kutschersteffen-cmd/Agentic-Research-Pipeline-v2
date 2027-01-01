@@ -70,7 +70,7 @@ describe("Outlook & Tracker", () => {
     expect(within(screen.getByRole("group", { name: "State" })).getAllByRole("button").map((b) => b.textContent)).toEqual(["2Missing in tracker", "1To check", "2Upcoming", "1In tracker", "1Not an engagement"]);
     expect(screen.getByText("Reminder 1 on 8 Dec 2026, then reminder 2 from 15 Dec 2026")).toBeTruthy();
     await pick(/In tracker/);
-    expect(screen.getByText("Delta note · RN-1 · linked by Ana")).toBeTruthy();
+    expect(screen.getByText("Delta note RN-1 linked by Ana")).toBeTruthy();
     expect(screen.queryByText("Alpha call")).toBeNull();
     await pick(/Not an engagement/);
     click("Take back");
@@ -83,6 +83,9 @@ describe("Outlook & Tracker", () => {
     expect(await screen.findByText("No meetings yet")).toBeTruthy();
     expect(screen.getAllByText("Not connected").length).toBe(2);
     expect(within(screen.getByRole("region", { name: "Reminders" })).getByText("Off")).toBeTruthy();
+    // ten-small-ux-findings AC-32: Log a contact is the blue one
+    expect(screen.getByRole("link", { name: "Turn on in Settings" }).classList.contains("secondary")).toBe(true);
+    expect(screen.getByRole("link", { name: "Log a contact" }).classList.contains("secondary")).toBe(false);
     const fold = screen.getByText("For the administrator").closest("details")!;
     expect(fold.open).toBe(false);
     fireEvent.click(fold.querySelector("summary")!);

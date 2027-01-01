@@ -1,4 +1,6 @@
 // The test and the release of a schema in the Schema Workbench (spec schema-workbench-a, slice 4).
+import { FILLED } from "./filledField";
+import { holdOn } from "./hold";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -109,7 +111,7 @@ const path = () => screen.getByTestId("path").textContent;
 
 describe("Schema Workbench: test", () => {
   it("proposes three companies, adds and removes one, and starts the test", async () => { // AC-70
-    await open("", /^v1 · draft/);
+    await open("", /^v1 draft/);
     click("Test");
     await screen.findByRole("button", { name: "Remove Alpha" });
     expect(table("Chosen companies")).toEqual([["Alpha", "Annual report"], ["Beta", "Annual report, Sustainability report"], ["Gamma", "Annual report"]]);
@@ -180,9 +182,9 @@ describe("Schema Workbench: test", () => {
     await open("/test", /5 of 6 found/);
     click("Rules in this test");
     expect(screen.getByText("Capex plan, draft v1. 1 rule broken.")).toBeTruthy();
-    expect(table("Rules in this test")).toEqual([[RULE, "After", "Kept", "Broken", "No answer"]]);
+    expect(table("Rules in this test")).toEqual([[RULE, "Kept", "Broken", "No answer"]]);
     expect(details()).toContain(`${RULE}BetaResultBrokenGreen capex6 EUR, page 88Total capex4 EUR, page 12`);
-    expect(details()).toContain("or let the rule apply during extraction.");
+    expect(details()).not.toContain("during extraction"); // schema-template AC-18
     cell(0, 2);
     expect(details()).toContain("there was nothing to check");
     click("Change the rule");
@@ -199,7 +201,7 @@ describe("Schema Workbench: test", () => {
       { ...unchecked, company_id: "c2", reason: "does_not_apply", detail: "Other sector." }, rule.outcomes[0]] }] });
     await open("/test", /5 of 6 found/);
     click("Rules in this test");
-    expect(table("Rules in this test")).toEqual([[RULE, "After", "Not checked", "Does not apply", "Kept"]]);
+    expect(table("Rules in this test")).toEqual([[RULE, "Not checked", "Does not apply", "Kept"]]);
     cell(0, 0);
     expect(details()).toContain("ResultNot checkedGreen capex6 EUR, page 88WhyNot found: Total capex.");
     cell(0, 1);
@@ -223,7 +225,7 @@ describe("Schema Workbench: test", () => {
     await open("/test", /5 of 6 found/);
     click("Rules in this test");
     expect(screen.getByText("Capex plan, draft v1. No rule broken.")).toBeTruthy();
-    expect(table("Rules in this test")[0].slice(1, 3)).toEqual(["During", "Kept, read twice"]);
+    expect(table("Rules in this test")[0].slice(1, 2)).toEqual(["Kept, read twice"]);
     expect(details()).toContain("First reading12 EUR, page 9Second reading5 EUR, page 88If the second reading breaks it too");
   });
 
@@ -233,7 +235,7 @@ describe("Schema Workbench: test", () => {
     cleanup();
     answers = done();
     await open("/test", /5 of 6 found/);
-    for (const name of ["Run again", "Test other companies", "Change the field", "Release"]) expect(button(name)).toBeNull();
+    for (const name of ["Run again", "Test other companies", "Change the field", /release$/i]) expect(button(name)).toBeNull();
     expect(button("Rules in this test")).toBeTruthy();
   });
 
@@ -252,6 +254,17 @@ describe("Schema Workbench: test", () => {
 });
 
 describe("Schema Workbench: release", () => {
+  beforeEach(() => { stored = { ...stored, fields: stored.fields.map((f) => ({ ...f, ...FILLED, check_config: { ...f.check_config!, max_value: 1e12 } })) }; });
+
+  it("cannot release while an entry of the template is missing", async () => { // spec schema-template AC-39
+    role = "approver";
+    stored = { ...stored, fields: stored.fields.map((f) => (f.field_id === "b" ? { ...f, whose: null } : f)) };
+    await open("/release", "1 field misses something the template asks for. Fill it in before the release.");
+    expect(table("What is missing").map((r) => r.slice(0, 2))).toEqual([["Green capex", "Whose value"]]);
+    expect(button(/^Hold to release$/)!.disabled).toBe(true);
+    expect(screen.queryByText(/You can still release/)).toBeNull();
+  });
+
   it("releases what the page shows", async () => { // AC-77
     role = "approver";
     answers = done();
@@ -260,24 +273,24 @@ describe("Schema Workbench: release", () => {
     const shown = stored;
     await open("/release", "1 of 1 match");
     expect(table("Before the release")).toEqual([
-      ["Fields", "2"], ["Rules", "1, 1 broken in the last test"], ["Last test", "5 of 6 answers found"], ["Not found in any report", "None"], ["Reference cases", "1 of 1 match"], ["Used by", "1 run"],
+      ["Fields", "2"], ["Filled as the template asks", "All 2"], ["Rules", "3, 1 broken in the last test"], ["Last test", "5 of 6 answers found"], ["Not found in any report", "None"], ["Reference cases", "1 of 1 match"], ["Used by", "1 run"],
     ]);
     expect(screen.getByText("1 answer was not found in the test. You can still release.")).toBeTruthy();
-    click("Release");
+    await holdOn("Release");
     await screen.findByText("Released. You can now choose it in Argus View.");
     expect(sent).toEqual([{ url: "/api/extraction/schemas/sch_s/versions/1/release", body: { expected: shown } }]);
     expect(path()).toBe("/transition/workbench/sch_s");
-    expect(screen.getByText(/^v1 · released/)).toBeTruthy();
+    expect(screen.getByText(/^v1 released/)).toBeTruthy();
   });
 
   it("says when nothing was tested, and shows why a release was refused", async () => { // AC-79, AC-79b
     role = "approver";
     released = { status: 409, detail: "Capex plan was changed since you opened it. Reload before releasing." };
     await open("/release", "No test for this version. You can still release.");
-    expect(table("Before the release").slice(1)).toEqual([["Rules", "1"], ["Last test", "No test yet"], ["Not found in any report", "—"], ["Used by", "No run yet"]]);
-    click("Release");
+    expect(table("Before the release").slice(2)).toEqual([["Rules", "3"], ["Last test", "No test yet"], ["Not found in any report", "—"], ["Used by", "No run yet"]]);
+    await holdOn("Release");
     await screen.findByText(released.detail);
-    expect(button("Release")!.disabled).toBe(false);
+    expect(button(/^Hold to release$/)!.disabled).toBe(false);
   });
 
   it("says that the last test failed", async () => {
@@ -289,14 +302,14 @@ describe("Schema Workbench: release", () => {
     role = "approver";
     await open("/release", "No test for this version. You can still release.");
     vi.mocked(api.getSchema).mockImplementation(async () => ({ ...stored, version: 2, release_flag: false }));
-    click("Release");
+    await holdOn("Release");
     await screen.findByText("v1 is released. You can now choose it in Argus View.");
-    expect(screen.getByText(/^v2 · draft/)).toBeTruthy();
+    expect(screen.getByText(/^v2 draft/)).toBeTruthy();
   });
 
   it("has no button for an analyst", async () => { // AC-78
     await open("/release", "An approver releases schemas.");
-    expect(button("Release")).toBeNull();
+    expect(button(/release$/i)).toBeNull();
     click("Back to the draft");
     expect(path()).toBe("/transition/workbench/sch_s");
   });

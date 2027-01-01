@@ -13,6 +13,7 @@ from arp import models as local_models
 from arp.domains.argus.involvement import golden, reading
 from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, RevenueAmount, SearchRecord
 from arp.domains.argus.involvement.rules import VerdictRules, standard_rules
+from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.domains.argus.involvement.verdict import unexplained_pct, verdict_of
 from arp.platform.llm.base import LLMUsage
 
@@ -79,7 +80,8 @@ def test_a_denial_must_be_young_enough_and_have_a_year():  # AC-27
 def test_the_derivation_needs_every_block():  # AC-28, AC-29, AC-30
     assert say(evidence()) == ("not_involved_derived", "high")
     one_medium = evidence(fits=(HIGH, MEDIUM, HIGH))
-    assert say(one_medium) == ("not_involved_derived", "medium") and say(one_medium, min_confidence="high") == ("limited", None)
+    assert say(one_medium, nli_threshold=0.8) == ("not_involved_derived", "medium")
+    assert say(one_medium, nli_threshold=0.8, min_confidence="high") == ("limited", None)
 
 
 def test_unexplained_revenue_has_a_limit():  # AC-31, AC-32, AC-33
@@ -195,7 +197,7 @@ def _golden(tmp_path, monkeypatch, labels: dict[str, str], answers: dict | None 
             "passages": {"gambling": [{"chunk_id": "1", "text": "We run no casinos.", "source": {"doc_id": "ar", "doc_year": 2025}}]}}
     file = tmp_path / "cases.jsonl"
     file.write_text(json.dumps(case) + "\n\n")
-    return asyncio.run(golden.score(golden.load_cases(file), rules(use_profile=False), _Model()))
+    return asyncio.run(golden.score(golden.load_cases(file), rules(use_profile=False), _Model(), build_involvement_schema()))
 
 
 def test_the_golden_set_has_ten_companies_and_ten_denied_pairs():  # AC-58

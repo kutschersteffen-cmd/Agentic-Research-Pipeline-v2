@@ -16,6 +16,7 @@ from arp.job_runtime.job_manager import JobManager
 from arp.schemas.common import CompanyRef, JobStatus, PeriodPlan, SourceDocument
 from arp.schemas.datapoints import CheckConfig, ComputedFrom, DataPointSchema, ExtractedField, FieldDefinition
 from tests.rules_fixtures import schema_f_with_r1_r6
+from tests.schema_filled import filled
 from tests.test_schema_trials import ROLE, _seed, api  # noqa: F401 -- the fixture
 
 TRIAL = {"trial_id": "t1", "run_id": "r1"}
@@ -211,7 +212,7 @@ def test_a_draft_that_changes_while_its_test_starts_is_not_tested(api, monkeypat
 
 def test_release_refuses_other_content_than_the_person_saw(api):  # noqa: F811 -- AC-79b
     c, _, registry, _ = api
-    seen = registry.save(_schema())
+    seen = registry.save(filled(_schema()))
     ROLE["role"] = "approver"
     now = registry.save_draft(seen, seen.model_copy(update={"description": "changed meanwhile"}))
     message = "Alpha was changed since you opened it. Reload before releasing."

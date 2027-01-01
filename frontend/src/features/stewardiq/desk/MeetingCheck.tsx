@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
 import { toggledList } from "../../../lib/toggledList";
 import { contactPath, dated, wasDue } from "../../data_hub/companies/stewardshipPage";
@@ -15,7 +14,9 @@ import { useThemeNames } from "./standardsApi";
 import { Stored } from "./Stored";
 import { saveMeeting, useStore } from "./todayApi";
 import { useFields } from "./useFields";
+import { DayField, LOG_FORM } from "../../../components/DayField";
 import { Icon } from "../../../components/Icon";
+import { SaveFailed, useNoAnswer } from "../../../components/NoAnswer";
 
 type Question = { question: string; theme: ThemeId | ""; answer: string };
 
@@ -54,7 +55,7 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
   })));
   const [others, setOthers] = useState<ThemeId[]>((read.themes ?? []).map((t) => t.theme_id));
   const [adding, setAdding] = useState<ThemeId[]>([]);
-  const { form, bind } = useFields({ summary: read.summary?.text ?? "", nextStep: "", nextStepDue: "", reason: "" });
+  const { form, bind, fill } = useFields({ summary: read.summary?.text ?? "", nextStep: "", nextStepDue: "", reason: "" });
   const asked = new Set(rows.map((r) => r.theme));
   const themes = THEME_IDS.filter((id) => asked.has(id) || others.includes(id));
   const listed = list?.companies.find((c) => c.company_uuid === company.id)?.themes ?? [];
@@ -71,9 +72,10 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
   const [ticks, setTicks] = useState<Partial<Record<ThemeId, boolean>>>({});
   const isDone = ({ id, step }: (typeof planned)[number]) => ticks[id] ?? wasDue(step, date);
   const save = useStore(saveMeeting);
+  const { late, press } = useNoAnswer(save.isPending);
   if (save.data) {
-    const added = save.variables.add_to_list?.themes ?? []; // the list has them by now, so `missing` does not
-    const ended = save.variables.steps_done ?? [];
+    const added = save.variables?.add_to_list?.themes ?? []; // the list has them by now, so `missing` does not
+    const ended = save.variables?.steps_done ?? [];
     return (
       <Stored
         rows={[
@@ -96,7 +98,7 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
   }, { onSuccess: onStored });
   const passage = (id: ThemeId) => read.themes?.find((t) => t.theme_id === id)?.passage;
   return (
-    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form id={LOG_FORM} className="dk-add" onSubmit={(e) => { e.preventDefault(); press(); submit(); }}>
       <Field label="Summary" note={read.summary ? `From the text: “${read.summary.passage}”` : undefined}><textarea rows={4} required placeholder="Two or three sentences" {...bind("summary")} /></Field>
       <Questions rows={rows} onChange={setRows} />
       {answers.trim() && <details className="dk-given"><summary>The answers as given</summary><p>{answers}</p></details>}
@@ -118,11 +120,11 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
         </div></div>
       )}
       <Field label="Next step"><input required={!!form.nextStepDue} placeholder="Optional" {...bind("nextStep")} /></Field>
-      <Field label="Next step due"><input type="date" {...bind("nextStepDue")} /></Field>
+      <Field label="Next step due"><DayField value={form.nextStepDue} onChange={(nextStepDue) => fill({ nextStepDue })} /></Field>
       {themes.length === 0 && <p className="muted">Choose at least one theme.</p>}
-      {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
+      <SaveFailed error={save.isError ? save.error : null} late={late} list="#/engagements" />
       <div className="dk-actions">
-        <button type="submit" className="btn-primary" disabled={themes.length === 0 || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
+        <button type="submit" className="btn-primary" disabled={themes.length === 0 || (save.isPending && !late)} aria-busy={save.isPending && !late}><Icon name="Save" />{late ? "Save again" : "Save"}</button>
         <button type="button" className="wg-button" onClick={onBack}><Icon name="Back" />Back to the texts</button>
       </div>
     </form>

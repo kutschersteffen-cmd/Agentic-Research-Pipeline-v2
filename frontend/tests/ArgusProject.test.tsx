@@ -1,12 +1,13 @@
 // Argus projects, slice 3 (spec argus-projects): the list pane group, the overview, results, settings, and the project's Runs and Review.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
 import { SETUP, STANDARD } from "./projectSetup";
 import { ArgusMeridianLeftPane } from "../src/components/argus_workbench/ArgusMeridianLeftPane";
 import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import { setMe } from "../src/lib/auth";
+import { canLeave, setLeaveGuard } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
 import { deviates, isProjectRun, withSetting } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
@@ -14,6 +15,7 @@ import { ProjectOverview } from "../src/features/argus/projects/ProjectOverview"
 import { ArgusReview } from "../src/pages/ArgusReview";
 import type { ArgusProfileOverrides, ArgusProfileSettings, Project, ProjectResults, ProjectSummary, ReviewItem } from "../src/types";
 
+const leave = () => { let ok = true; act(() => { ok = canLeave(); }); return ok; };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
 const SUMMARIES: ProjectSummary[] = [
@@ -50,6 +52,7 @@ function stub(w: World) {
     if (path === "/api/review/items") return json({ items: [item("esg-run", "a"), item("std-run", "b"), item("dry-run", "c")] });
     if (path === "/api/extraction/schemas/esg__s") return json({ schema_id: "esg__s", name: "ESG", description: "", version: 1, release_flag: true, created_at: "", fields: [] });
     if (path === "/api/argus/flows") return json({ flows: [] });
+    if (path === "/api/extraction/schemas") return json([]);
     return json({});
   }));
 }
@@ -149,6 +152,36 @@ describe("a new project", () => {
     fireEvent.click(create);
     await waitFor(() => expect(window.location.hash).toBe("#/argus/projects/water-risk"));
     expect(w.calls.filter((c) => c.method === "POST")).toEqual([{ method: "POST", path: "/api/argus/projects", body: { name: "Water risk" } }]);
+  });
+  it("asks before the typed name is lost, and not after Create project", async () => {
+    open(world());
+    expect(leave()).toBe(true);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Water" } });
+    expect(leave()).toBe(false);
+    expect(screen.getByText("What you changed here is lost.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/projects/water-risk"));
+    expect(leave()).toBe(true);
+    setLeaveGuard(null);
+  });
+  it("says so when the save gets no answer for 30 seconds, and may be sent again (AC-68)", async () => {
+    open(world());
+    const answer = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => (new Request(input, init).method === "POST" ? new Promise<Response>(() => {}) : answer(input, init)));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Water" } });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create project" })); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+      expect(screen.getByRole("alert").textContent).toContain("No answer yet. It may have been saved.");
+      expect(screen.getByRole("link", { name: "See the list" }).getAttribute("href")).toBe("#/argus/projects");
+      expect((screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement).disabled).toBe(false);
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Water");
+    } finally {
+      vi.useRealTimers();
+      setLeaveGuard(null);
+    }
   });
   it("says when the name is taken, and stays on the form", async () => {
     open(world());

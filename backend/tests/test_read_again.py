@@ -10,7 +10,7 @@ from arp.platform.llm.base import LLMUsage
 from tests.test_object_types import GROSS, NET, _document, _fact, _gross, _object, _page, _reasons, _run, _schema, _spec
 from tests.test_page_layout import _table, report  # noqa: F401 -- the fixture that prints a table into a PDF
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 SHARED = _spec("fc_avoided_t", unit="t", distinguish={"share": ["financed", "whole_project"]})
 AVOIDED = "Avoided emissions of the wind park were 500 t in 2025"

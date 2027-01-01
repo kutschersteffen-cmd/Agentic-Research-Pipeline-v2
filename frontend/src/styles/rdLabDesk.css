@@ -55,7 +55,7 @@
 .desk-page .desk-table td { height: 60px; padding: 0 10px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink); font-size: 14px; line-height: 1.4; vertical-align: middle; }
 .desk-table th:first-child { width: 180px; }
 .desk-table th:last-child { width: 104px; }
-.desk-table td:last-child { color: var(--arp-ink2); font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
+.desk-table td:last-child { color: var(--arp-ink2); font-family: var(--font-mono); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .desk-table.desk-recent th:first-child { width: auto; }
 .desk-table.desk-recent th:nth-child(2) { width: 260px; }
 .desk-table.desk-recent th:last-child { width: 140px; }
@@ -64,7 +64,7 @@
 .desk-table tr[data-opens] { cursor: pointer; }
 .desk-table tr[data-opens]:hover { background: var(--arp-hover); }
 .desk-table tr[aria-selected="true"], .desk-table tr[aria-selected="true"]:hover { background: var(--arp-sel); }
-.desk-page.scr-page .desk-table .desk-name { display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 500; text-align: left; white-space: normal; }
+.desk-page.scr-page .desk-table .desk-name { display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 500; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .desk-two { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .desk-table td[data-status="not_found"] { color: var(--arp-ink3); }
 .desk-table td[data-status="reading"] { color: var(--arp-run); }

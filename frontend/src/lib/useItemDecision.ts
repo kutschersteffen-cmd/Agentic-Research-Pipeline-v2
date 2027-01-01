@@ -3,10 +3,11 @@ import { api } from "../api/client";
 import { apiMessage } from "./apiError";
 import { announce } from "./announce";
 import { itemTitle } from "./itemTitle";
-import type { DecidedAs } from "./reviewRows";
+import { numberInQuote, type DecidedAs } from "./reviewRows";
 import type { ItemContext, ItemDecisionBody, ReviewItem } from "../types";
+import { readFirst } from "./storing";
 
-const SPOKEN = { approve: "Approved", reject: "Rejected", correct: "Corrected", escalate: "Escalated" };
+const SPOKEN = { approve: "Approved", reject: "Rejected", correct: "Changed", escalate: "Escalated" };
 
 /** What the server refuses, as the person who typed the value reads it. */
 const REFUSED = {
@@ -21,11 +22,11 @@ const valueOf = (i: ReviewItem) => {
 
 /** Approving a value without opening it: its context is read for the etag, then the approval goes the way `Approve` sends it. */
 export async function approveValue(item: ReviewItem): Promise<DecidedAs> {
-  const { etag, item: now } = await api.getItemContext(item.run_id, item.item_key);
+  const { etag, item: now } = await readFirst(() => api.getItemContext(item.run_id, item.item_key));
   if (now && valueOf(now) !== valueOf(item)) throw new Error("The value changed after the list was loaded. Open it and decide it there.");
-  const { state } = await api.decideItem(item.run_id, item.item_key, { decision: "approve", reason_code: "confirmed", corrected_value: null, correction_citation: null, comment: null, context_etag: etag });
+  const { state, decided_at } = await api.decideItem(item.run_id, item.item_key, { decision: "approve", reason_code: "confirmed", corrected_value: null, correction_citation: null, comment: null, context_etag: etag });
   announce(`Approved: ${itemTitle(item)}`);
-  return { decision: "approve", state };
+  return { decision: "approve", state, at: decided_at };
 }
 
 /** Deciding one value of an Argus run through the review decision route. `decide` keeps its identity, so a selection that calls it
@@ -41,15 +42,16 @@ export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | unde
     if (!item || !ctx || busy) return;
     setBusy(true);
     setError(null);
-    const evidence = ctx.evidence?.[0];
+    // A new number is cited from the passage that holds it, which can be one the critical review quotes; else from the value's own.
+    const evidence = ctx.evidence?.find((e) => numberInQuote(e.quote, extra.corrected_value?.value)) ?? ctx.evidence?.[0];
     const body: ItemDecisionBody = {
       decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: note.current.trim() || null, context_etag: ctx.etag, ...extra,
     };
     if (decision === "correct" && evidence) body.correction_citation = { doc_id: evidence.doc_id, doc_type: evidence.doc_type, quote: evidence.quote };
     try {
-      const { state } = await api.decideItem(item.run_id, item.item_key, body);
+      const { state, decided_at } = await api.decideItem(item.run_id, item.item_key, body);
       announce(`${SPOKEN[decision]}: ${itemTitle(item)}`);
-      onDone({ decision, state });
+      onDone({ decision, state, at: decided_at });
     } catch (err) {
       const text = (err as Error).message;
       setError(text.includes("corrected number not in the cited text")

@@ -3,6 +3,7 @@ import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { detailOf } from "../../../lib/board";
 import type { S } from "../../../types";
+import { storing, afterwards } from "../../../lib/storing";
 
 // What the Release pages read and send (spec data-hub, slice 6). Every key starts with "data-hub".
 
@@ -42,21 +43,21 @@ export const releasedValuesQuery = (of: { company: string } | { portfolio: strin
   queryFn: () => typedApi.GET("/api/data-hub/datasets/values", { params: { query: of } }).then((r) => unwrap(r).values),
 });
 
-export const sendState = (id: string, body: S["SendState"]) => typedApi.POST("/api/data-hub/states/{state_id}/send", { params: at(id), body }).then((r) => unwrap(r));
-export const takeBack = (id: string) => typedApi.POST("/api/data-hub/states/{state_id}/take-back", { params: at(id) }).then((r) => unwrap(r));
-export const release = (id: string) => typedApi.POST("/api/data-hub/states/{state_id}/release", { params: at(id) }).then((r) => unwrap(r));
-export const retry = (id: string) => typedApi.POST("/api/data-hub/states/{state_id}/retry", { params: at(id) }).then((r) => unwrap(r));
-export const sendBack = (id: string, reason: string) => typedApi.POST("/api/data-hub/states/{state_id}/send-back", { params: at(id), body: { reason } }).then((r) => unwrap(r));
-export const askToGoBack = (id: string, reason: string) => typedApi.POST("/api/data-hub/states/{state_id}/go-back", { params: at(id), body: { reason } }).then((r) => unwrap(r));
-export const approveGoingBack = (id: string) => typedApi.POST("/api/data-hub/states/{state_id}/go-back/approve", { params: at(id) }).then((r) => unwrap(r));
-export const refuseGoingBack = (id: string, reason: string) => typedApi.POST("/api/data-hub/states/{state_id}/go-back/refuse", { params: at(id), body: { reason } }).then((r) => unwrap(r));
-export const withdrawGoingBack = (id: string) => typedApi.POST("/api/data-hub/states/{state_id}/go-back/withdraw", { params: at(id) }).then((r) => unwrap(r));
+export const sendState = (id: string, body: S["SendState"]) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/send", { params: at(id), body }).then((r) => unwrap(r)));
+export const takeBack = (id: string) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/take-back", { params: at(id) }).then((r) => unwrap(r)));
+export const release = (id: string) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/release", { params: at(id) }).then((r) => unwrap(r)));
+export const retry = (id: string) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/retry", { params: at(id) }).then((r) => unwrap(r)));
+export const sendBack = (id: string, reason: string) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/send-back", { params: at(id), body: { reason } }).then((r) => unwrap(r)));
+export const askToGoBack = (id: string, reason: string) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/go-back", { params: at(id), body: { reason } }).then((r) => unwrap(r)));
+export const approveGoingBack = (id: string) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/go-back/approve", { params: at(id) }).then((r) => unwrap(r)));
+export const refuseGoingBack = (id: string, reason: string) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/go-back/refuse", { params: at(id), body: { reason } }).then((r) => unwrap(r)));
+export const withdrawGoingBack = (id: string) => storing(() => typedApi.POST("/api/data-hub/states/{state_id}/go-back/withdraw", { params: at(id) }).then((r) => unwrap(r)));
 
 /** One step on a state. Everything on screen is read again afterwards, also when it was refused: a release changes the figures of
  * every workspace, and a refusal mostly means that someone else was faster. */
 export function useStep<A = void>(run: (input: A) => Promise<unknown>, onDone?: () => void) {
   const cache = useQueryClient();
-  return useMutation({ mutationFn: run, onSuccess: onDone, onSettled: () => cache.invalidateQueries() });
+  return useMutation({ mutationFn: run, onSuccess: onDone, onSettled: (_, error) => afterwards(error, cache.invalidateQueries()) });
 }
 
 type InTheWay = { message: string; blocked_by: { title: string }[] };

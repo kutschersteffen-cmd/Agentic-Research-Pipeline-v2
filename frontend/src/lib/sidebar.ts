@@ -43,19 +43,16 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Theme Lab: the overview and the five steps from a theme graph to approved ratings (Steffen 2026-12-22). */
+/** Theme Lab: the overview and the three pages of a list: Theme Machine, Companies, Search & Results. */
 export const RD_LAB_GROUPS: SidebarGroup[] = [
-  { title: "All themes", links: [["#/rdLab", "Themes & Radar"], ["#/research", "Research"]] },
+  { title: "All themes", links: [["#/rdLab", "Overview"], ["#/research", "Research"]] },
   { title: "Company risks", links: [["#/risks", "Collection"], ["#/risks/all", "All risks"], ["#/risks/similar", "Similar risks"], ["#/risks/sectors", "By sector"], ["#/risks/companies", "By company"]] },
   {
     title: "Theme",
     links: [
-      ["#/rdLab/overview", "Overview"],
-      ["#/rdLab/graph", "Theme Graph"],
-      ["#/rdLab/activities", "Activities"],
-      ["#/rdLab/schema", "Schema"],
+      ["#/rdLab/machine", "Theme Machine"],
       ["#/rdLab/companies", "Companies"],
-      ["#/rdLab/results", "Results"],
+      ["#/rdLab/search", "Search & Results"],
     ],
   },
 ];
@@ -82,6 +79,7 @@ export const DATA_HUB_GROUPS: SidebarGroup[] = [
       ["#/dataHub", "Overview"],
       ["#/feeds", "Feeds"],
       ["#/securityMaster", "Security Master"],
+      ["#/checks", "Data Checks"],
       ["#/release", "Release"],
       ["#/library", "Data Library"],
     ],

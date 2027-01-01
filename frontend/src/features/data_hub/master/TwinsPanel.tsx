@@ -5,6 +5,7 @@ import { keepApart, mergeInto, mergePreviewQuery, readAgain, schemeName, type Ch
 import type { Done } from "./SecurityMasterPage";
 import { Failure, NotRead, count, euros } from "./Shared";
 import { Icon } from "../../../components/Icon";
+import { afterwards } from "../../../lib/storing";
 
 const about = (e: TwinEntry): [string, string][] => [
   ...e.identifiers.map((i): [string, string] => [schemeName(i.scheme), i.value]),
@@ -30,7 +31,7 @@ export function TwinsPanel({ group, onDone, onClose }: { group: TwinGroup; onDon
       return changes;
     },
     onSuccess: (changes, how) => onDone(how === "merge" ? `${group.name} is one company now.` : `${group.name} stays apart, under different names.`, changes),
-    onSettled: () => readAgain(queryClient),
+    onSettled: (_, error) => afterwards(error, readAgain(queryClient)),
   });
   const preview = useQuery({ ...mergePreviewQuery(main, drops), enabled: step === "merge" && save.isIdle }); // not again once they are merged
   const back = <button type="button" className="wg-button" onClick={() => { save.reset(); setStep("compare"); }}><Icon name="Back" />Back</button>;

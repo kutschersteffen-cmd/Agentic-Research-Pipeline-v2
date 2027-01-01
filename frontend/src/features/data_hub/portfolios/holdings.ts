@@ -1,6 +1,6 @@
 // The Holdings view: which companies of one portfolio, or of two, it lists and in which order (spec portfolios-workspace).
 import type { WidgetChartType } from "../../../components/charts/widget/figure";
-import type { Measure } from "./figures";
+import { isCompany, type Measure } from "./figures";
 import type { WidgetRow } from "./widgets";
 
 export type HeldIn = "either" | "both" | "first" | "second";
@@ -27,6 +27,9 @@ export const ALL_HOLDINGS: Holdings = {
 };
 export const PLACES = [{ id: "sector", label: "Sector" }, { id: "region", label: "Region" }, { id: "country", label: "Country" }] as const;
 
+/** The filters that show their counts as bars. */
+export const FACETS = [{ id: "sector", label: "Sector" }, { id: "country", label: "Country" }] as const;
+
 const weightIn = (row: WidgetRow, side: number) => row.sides[side].weight ?? 0;
 
 /** What the rows can be sorted by; the first is the usual one. */
@@ -44,7 +47,10 @@ export function ordersFor(names: string[]): Order[] {
   ];
 }
 
-const holds = (row: WidgetRow, side: number) => (row.sides[side]?.holdings ?? 0) > 0;
+const holds = (row: WidgetRow, side: number) => row.held[side] === true;
+
+/** The rows that are companies: the cash row is not a holding. */
+export const companiesIn = (rows: WidgetRow[]): WidgetRow[] => rows.filter((row) => isCompany(row.positions[0]));
 
 /** The rows that the filters leave, in their order; a missing figure comes last. */
 export function listed(rows: WidgetRow[], holdings: Holdings, names: string[]): WidgetRow[] {
@@ -62,11 +68,20 @@ export function listed(rows: WidgetRow[], holdings: Holdings, names: string[]): 
 
 /** How much of two portfolios is the same, and how many companies they share. */
 export function overlap(rows: WidgetRow[]) {
-  const count = (test: (row: WidgetRow) => boolean) => rows.filter(test).length;
+  const count = (test: (row: WidgetRow) => boolean) => companiesIn(rows).filter(test).length;
   return {
     weight: rows.reduce((total, row) => total + Math.min(weightIn(row, 0), weightIn(row, 1)), 0),
     both: count((row) => holds(row, 0) && holds(row, 1)),
     first: count((row) => !holds(row, 1)),
     second: count((row) => !holds(row, 0)),
   };
+}
+
+/** The values of one filter with the number of companies the other filters leave, the most in the whole portfolio first, so that a choice moves no line. Cash is not counted; a value that only cash has stays with 0. */
+export function facetRows(rows: WidgetRow[], holdings: Holdings, names: string[], id: (typeof FACETS)[number]["id"]): { value: string; count: number }[] {
+  const count = (of: WidgetRow[]) => of.reduce((all, row) => all.set(row.positions[0][id], (all.get(row.positions[0][id]) ?? 0) + (isCompany(row.positions[0]) ? 1 : 0)), new Map<string, number>());
+  const left = count(listed(rows, { ...holdings, [id]: "" }, names));
+  const whole = count(rows);
+  if (holdings[id] && !whole.has(holdings[id])) whole.set(holdings[id], 0); // chosen on another portfolio: it stays, also when this one has nothing there
+  return [...whole].sort(([a, n], [b, m]) => m - n || a.localeCompare(b)).map(([value]) => ({ value, count: left.get(value) ?? 0 }));
 }

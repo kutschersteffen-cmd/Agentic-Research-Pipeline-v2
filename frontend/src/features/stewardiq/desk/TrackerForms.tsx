@@ -4,7 +4,7 @@ import { dayMonth } from "../../../lib/issuer360";
 import { FindCompany, type Picked } from "./AddCompany";
 import { DeskForm, Field } from "./DeskForm";
 import { Waiting } from "./DeskPage";
-import type { Meeting } from "./tracker";
+import { TRACKER, type Meeting } from "./tracker";
 import { tracker, useDraft, useTrackerChange } from "./trackerApi";
 
 export type Act = "create" | "link" | "dismiss" | "assign" | "lead";
@@ -16,7 +16,7 @@ function EntryForm({ meeting, draft, onDone }: Props & { draft: S["EntryDraft"] 
   const [looked, setLooked] = useState(false);
   const send = useTrackerChange();
   return (
-    <DeskForm title="Create entry in Aladdin" save="Create entry" onCancel={onDone} pending={send.isPending} error={send.error}
+    <DeskForm list={TRACKER} title="Create entry in Aladdin" save="Create entry" onCancel={onDone} pending={send.isPending} error={send.error}
       onSave={() => send.mutate(() => tracker.create(meeting.id, { subject, text, looked }), { onSuccess: onDone })}>
       <div className="dk-row"><span>Company</span><p>{meeting.company}</p></div>
       <div className="dk-row"><span>Code in Aladdin</span><p>{draft.company_code ?? "None known, so the entry cannot be created from here"}</p></div>
@@ -42,7 +42,7 @@ function Link({ meeting, onDone }: Props) {
   const [id, setId] = useState("");
   const send = useTrackerChange();
   return (
-    <DeskForm title="Link an entry" save="Link entry" onCancel={onDone} pending={send.isPending} error={send.error}
+    <DeskForm list={TRACKER} title="Link an entry" save="Link entry" onCancel={onDone} pending={send.isPending} error={send.error}
       onSave={() => send.mutate(() => tracker.link(meeting.id, id.trim()), { onSuccess: onDone })}>
       <div className="dk-row"><span>Meeting</span><p>{meeting.title}, {dayMonth(meeting.day)}</p></div>
       {meeting.free_entries.length > 0 && (
@@ -61,7 +61,7 @@ function Dismiss({ meeting, onDone }: Props) {
   const [reason, setReason] = useState("");
   const send = useTrackerChange();
   return (
-    <DeskForm title="Not an engagement" save="Leave out" onCancel={onDone} pending={send.isPending} error={send.error}
+    <DeskForm list={TRACKER} title="Not an engagement" save="Leave out" onCancel={onDone} pending={send.isPending} error={send.error}
       onSave={() => send.mutate(() => tracker.dismiss(meeting.id, reason), { onSuccess: onDone })}>
       <div className="dk-row"><span>Meeting</span><p>{meeting.title}, {dayMonth(meeting.day)}</p></div>
       <Field label="Why" note="It then needs no entry and nobody is reminded. You can take this back."><input required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
@@ -73,7 +73,7 @@ function Assign({ meeting, onDone }: Props) {
   const [company, setCompany] = useState<Picked | null>(meeting.company_uuid ? { id: meeting.company_uuid, name: meeting.company ?? "", isin: null } : null);
   const send = useTrackerChange();
   return (
-    <DeskForm title="An engagement with" save={company ? "Save" : undefined} onCancel={onDone} pending={send.isPending} error={send.error}
+    <DeskForm list={TRACKER} title="An engagement with" save={company ? "Save" : undefined} onCancel={onDone} pending={send.isPending} error={send.error}
       onSave={() => company && send.mutate(() => tracker.assign(meeting.id, { company_uuid: company.id }), { onSuccess: onDone })}>
       <div className="dk-row"><span>Meeting</span><p>{meeting.title}, {dayMonth(meeting.day)}</p></div>
       <div className="dk-row"><span>Company</span>
@@ -87,7 +87,7 @@ function Lead({ meeting, team, onDone }: Props & { team: string[] }) {
   const [lead, setLead] = useState("");
   const send = useTrackerChange();
   return (
-    <DeskForm title="Engagement lead" save="Save" onCancel={onDone} pending={send.isPending} error={send.error}
+    <DeskForm list={TRACKER} title="Engagement lead" save="Save" onCancel={onDone} pending={send.isPending} error={send.error}
       onSave={() => send.mutate(() => tracker.assign(meeting.id, { lead }), { onSuccess: onDone })}>
       <div className="dk-row"><span>Meeting</span><p>{meeting.title}, {dayMonth(meeting.day)}</p></div>
       <Field label="Who led it" note="They get the reminders."><select required value={lead} onChange={(e) => setLead(e.target.value)}><option value="">Choose</option>{team.map((n) => <option key={n}>{n}</option>)}</select></Field>

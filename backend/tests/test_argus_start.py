@@ -130,6 +130,24 @@ def test_start_released_schema_on_kept_files(client, fid, calls, settings, run_s
     assert sorted(names.values()) == ["aapl.pdf", "msft.pdf"]
 
 
+def test_the_default_year_is_kept_with_the_started_run(client, fid, calls, settings):
+    """A flow made on 31 March expects 2025, also when it is started in April: its kept reports are for 2025."""
+    from arp.argus.flows import FlowStore
+
+    FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows").update(fid, lambda f: f.__dict__.update(reporting_year=None, created_at="2027-03-31T20:00:00+00:00"))
+    flow = client.get(f"/api/argus/flows/{fid}").json()
+    assert (flow["reporting_year"], flow["expected_year"]) == (None, 2025)
+    _choose(client, fid, _schema(settings, released=True))
+    assert client.post(f"/api/argus/flows/{fid}/start").json()["reporting_year"] == 2025
+
+
+def test_a_year_set_by_hand_survives_the_start(client, fid, calls, settings):
+    assert client.patch(f"/api/argus/flows/{fid}", json={"reporting_year": 2023}).status_code == 200
+    assert client.post(f"/api/argus/flows/{fid}/files", json={"all": True, "state": "kept"}).status_code == 200
+    _choose(client, fid, _schema(settings, released=True))
+    assert client.post(f"/api/argus/flows/{fid}/start").json()["reporting_year"] == 2023
+
+
 def test_draft_schema_is_a_trial_on_one_company(client, fid, calls, settings):
     _choose(client, fid, _schema(settings, released=False))
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
@@ -329,6 +347,19 @@ def test_a_flow_without_a_profile_starts_as_before(client, fid, calls, settings)
     assert (kwargs["settings"].llm_model, kwargs["settings"].rerank_enabled, req.profile_params) == ("gemini-4-carbon", True, None)
 
 
+def test_a_flow_without_a_profile_starts_with_the_default_a_person_set(client, fid, calls, settings):  # argus-checked-reading AC-76
+    """Step 3 shows the default template as the one in use, so the run takes it."""
+    from arp.argus.profiles import ProfileStore, standard_settings
+
+    store = ProfileStore(settings.postgres_dsn)
+    store.create("Checked", standard_settings().model_copy(update={"reading": "checked"}))
+    _choose(client, fid, _schema(settings, released=True))
+    store.make_default("Checked")
+    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
+    _, req, kwargs = calls[0]
+    assert (kwargs["settings"].evidence_reading, req.profile_params.settings_profile) == ("checked", "Checked")
+
+
 def test_a_deleted_profile_stops_the_start(client, fid, calls, settings):
     _choose(client, fid, _schema(settings, released=True), profile="Gone")
     r = client.post(f"/api/argus/flows/{fid}/start")
@@ -340,7 +371,7 @@ def test_an_override_the_extractor_equals_the_verifier_stops_the_start(client, f
     from arp.argus.profiles import ProfileSettings, ProfileStore
 
     s = {"mode": "max", "passages_per_field": 20, "batch_size": 0, "send_below_score": 0.8, "model": "gemini-helium", "ocr": "auto",
-         "cost_limit_usd": 25}
+         "cost_limit_usd": 25, "reading": "passages"}
     ProfileStore(settings.postgres_dsn).create("Opus", ProfileSettings(**s))
     _choose(client, fid, _schema(settings, released=True), profile="Opus", overrides={"mode": "normal"})
     r = client.post(f"/api/argus/flows/{fid}/start")

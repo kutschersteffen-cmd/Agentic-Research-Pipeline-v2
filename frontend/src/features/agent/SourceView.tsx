@@ -1,3 +1,4 @@
+import { OriginalPage } from "../../components/OriginalPage";
 import { useState } from "react";
 import { PdfPageView } from "../../components/PdfPageView";
 import { ReadResult } from "../../components/TurnCard";
@@ -16,8 +17,8 @@ export function SourceView({ source: s, onBack }: { source: Source; onBack: () =
       <p className="ag-lead">{s.detail}</p>
       {s.figure ? <FigureTable figure={s.figure} />
         : !s.rawUrl ? <div className="ag-read"><ReadResult result={{ rows: s.rows ?? [] }} csvName="source.csv" /></div>
-        : /\/raw($|#)/.test(s.rawUrl) ? <PdfPageView rawUrl={s.rawUrl} page={page} pages={null} onPage={setPage} zoom={zoom} onZoom={setZoom} mark={page === s.page ? s.quote : undefined} />
-        : <p><a href={s.rawUrl} target="_blank" rel="noreferrer">Open the document on the publisher’s page</a></p>}
+        : /\.pdf\/raw($|#)/i.test(s.rawUrl) && s.page ? <PdfPageView rawUrl={s.rawUrl} page={page} pages={null} onPage={setPage} zoom={zoom} onZoom={setZoom} mark={page === s.page ? s.quote : undefined} />
+        : <OriginalPage title={s.title} src={s.rawUrl} quote={s.quote} page={s.page} />}
     </article>
   );
 }

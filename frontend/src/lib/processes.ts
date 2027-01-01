@@ -156,7 +156,7 @@ export const WORKSPACES: Workspace[] = [
         steps: [
           { tab: "feeds", sub: "load/holdings", label: "Load holdings", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
           { tab: "portfolios", sub: "alerts", label: "Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
-          { tab: "engagements", label: "StewardIQ · Engagements", does: "Open alerts raise stewardship triggers; prioritise and open engagements in StewardIQ." },
+          { tab: "engagements", label: "StewardIQ, Engagements", does: "Open alerts raise stewardship triggers; prioritise and open engagements in StewardIQ." },
         ],
       },
       {
@@ -168,7 +168,7 @@ export const WORKSPACES: Workspace[] = [
           { tab: "portfolios", sub: "all", label: "Portfolio analytics", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
           { tab: "transitionBarrier", label: "Transition Barriers", does: "Sector × jurisdiction barriers: what can a company in this sector realistically commit to?", handsOn: "Sector context", runTypes: ["transition_barrier_refresh"] },
           { tab: "transition", sub: "plans", label: "Transition Plan", does: "64 indicators per issuer, walk vs. talk, each with a grounded citation (run by Argus).", handsOn: "Indicator scores", carried: true, runTypes: ["transition_plan"] },
-          { tab: "engagements", label: "StewardIQ · Engagements", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Who to engage next" },
+          { tab: "engagements", label: "StewardIQ, Engagements", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Who to engage next" },
           { tab: "agent", sub: "?mode=presentation", label: "Presentations & Reports", does: "Committee pack: the assessment with its evidence." },
         ],
       },
@@ -210,6 +210,7 @@ export const WORKSPACES: Workspace[] = [
     screens: [
       ["#/feeds", "Feeds"],
       ["#/securityMaster", "Security Master"],
+      ["#/checks", "Data Checks"],
       ["#/release", "Release"],
       ["#/library", "Data Library"],
     ],

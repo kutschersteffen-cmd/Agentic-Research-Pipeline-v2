@@ -1,10 +1,11 @@
+import { OriginalLink } from "../../../../../components/OriginalPage";
 import { LoadError } from "../../../../../components/LoadError";
 import { dayMonth } from "../../../../../lib/issuer360";
 import type { Project } from "../../../../../types";
 import { Figure } from "../../ProjectOverview";
 import { SearchList } from "../../SearchList";
 import { SumLines, SumPages } from "./Calculation";
-import { useBond, useImpact, useSums, type BondDetail, type Criterion, type ReportedFigure } from "./impactApi";
+import { reportUrl, useBond, useImpact, useSums, type BondDetail, type Criterion, type ReportedFigure } from "./impactApi";
 import { Assignment, BondChecks } from "./BondChecks";
 import { GoalLines } from "./GoalLines";
 import { TaxonomyUses } from "./TaxonomyUses";
@@ -35,7 +36,7 @@ function Figures({ figures }: { figures: ReportedFigure[] }) {
               <tr key={f.ref}>
                 <td>{fieldName(f.field)}<small className="muted gbo-under">{about(f)}</small></td>
                 <td className="gbo-num"><span className="mono">{valueText(f)}</span>{measured(f) && <small className="muted gbo-under">{f.not_counted ? `Not counted: ${f.not_counted}` : `Counted, for ${f.reference_currency} ${millions(f.reference_amount!)}`}</small>}{f.stages && f.stages.length > 0 && <small className="muted gbo-under">{f.stages.map((s) => STAGES[s.stage].name).join(" and ")}</small>}{f.share_open ? <small className="muted gbo-under">The report does not say that this is the financed part</small> : f.financed_part && <small className="muted gbo-under">Financed part: {f.financed_part}</small>}{f.rule && <small className="muted gbo-under">Rule {f.rule.number}: {f.rule.source}</small>}{f.doubt && (f.not_counted ? <small className="muted gbo-under">{f.doubt}</small> : <small className="gbo-under" data-need>Look again: {f.doubt}</small>)}</td>
-                <td>{f.document_url ? <a href={f.document_url} target="_blank" rel="noreferrer">Page {f.page}</a> : `Page ${f.page}`}<small className="muted gbo-under">{f.quote ? `“${f.quote}”` : "Read from a picture on the page"}</small></td>
+                <td>{f.document_url ? <OriginalLink title={f.document} src={reportUrl(f.document)} web={f.document_url} quote={f.quote} page={f.page}>Page {f.page}</OriginalLink> : `Page ${f.page}`}<small className="muted gbo-under">{f.quote ? `“${f.quote}”` : "Read from a picture on the page"}</small></td>
               </tr>
             ))}
           </tbody>
@@ -91,7 +92,7 @@ function CriteriaTable({ title, note, criteria }: { title: string; note?: string
 
 function CriterionSource({ criterion: c }: { criterion: Criterion }) {
   const page = `page ${c.page}`;
-  return <>{c.said_by!.charAt(0).toUpperCase() + c.said_by!.slice(1)}, {c.document_url ? <a href={c.document_url} target="_blank" rel="noreferrer">{page}</a> : page}<small className="muted gbo-under">“{c.quote}” {c.document}</small></>;
+  return <>{c.said_by!.charAt(0).toUpperCase() + c.said_by!.slice(1)}, {c.document_url ? <OriginalLink title={c.document!} src={reportUrl(c.document!)} web={c.document_url} quote={c.quote} page={c.page}>{page}</OriginalLink> : page}<small className="muted gbo-under">“{c.quote}” {c.document}</small></>;
 }
 
 type UseInScope = NonNullable<BondDetail["criteria"]["uses"]>[number];
@@ -127,7 +128,7 @@ function OperatingCosts({ stated }: { stated: BondDetail["criteria"]["operating_
     <section aria-label="Operating costs">
       <h3 className="aprj-sub">Operating costs (OpEx)</h3>
       <p>{!stated ? "Not stated" : stated.share === null ? "Among the uses, but the report does not say how much" : `${stated.share.toLocaleString("en", { maximumFractionDigits: 1 })} % of the allocated proceeds`}</p>
-      {stated && <p className="muted">{stated.note && `${stated.note}. `}{stated.document}, {stated.document_url ? <a href={stated.document_url} target="_blank" rel="noreferrer">{page}</a> : page}: “{stated.quote}”</p>}
+      {stated && <p className="muted">{stated.note && `${stated.note}. `}{stated.document}, {stated.document_url ? <OriginalLink title={stated.document!} src={reportUrl(stated.document!)} web={stated.document_url} quote={stated.quote} page={stated.page}>{page}</OriginalLink> : page}: “{stated.quote}”</p>}
       <p className="muted">Running costs work only in the year they are paid, assets for many years. ICMA allows supporting expenditure. The European standard allows only some costs, such as maintenance, research and renovation, from the three years before the issue.</p>
     </section>
   );

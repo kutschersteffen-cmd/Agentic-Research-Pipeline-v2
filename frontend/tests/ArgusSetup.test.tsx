@@ -217,8 +217,8 @@ describe("New extraction setup", () => {
     fireEvent.click(screen.getByText("All settings"));
     expect((await screen.findByText("Quality")).nextElementSibling?.textContent).toBeTruthy(); // the settings of the profile, one per line
     expect(screen.getByText("Settings template").nextElementSibling?.textContent).toBe("Standard");
-    expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
-    expect(screen.getByText("2 companies · 1 without a report yet")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document\u20031 company has no document and is left out");
+    expect(screen.getByText("2 companies 1 without a report yet")).toBeTruthy();
   });
 
   it("Check keeps Skip and Run again in the row's menu with the link to the earlier extraction, and Remove beside it", async () => {
@@ -441,7 +441,7 @@ describe("New extraction setup", () => {
     const get = vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ step: 2, companies_confirmed: true, source: "upload", files: [file("a", null, false)] }) as never);
     mount("1");
     const strip = await screen.findByLabelText("Documents of this run");
-    expect(strip.textContent).toMatch(/1 document.*0 kept.*1 needs a look.*1 company without a file.*Continue with 0 files for 0 companies/);
+    expect(strip.textContent).toMatch(/1 document.*0 kept.*1 needs a look.*1 company without a file.*No file kept yet/);
     expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     get.mockResolvedValue(flow({ step: 2, companies_confirmed: true, source: "upload", files: [file("a", "kept", true)] }) as never);
@@ -494,7 +494,7 @@ describe("New extraction setup", () => {
     const box = within(await screen.findByRole("group", { name: "Single companies" }));
     const acme = (await box.findByRole("checkbox", { name: /Acme/ })) as HTMLInputElement;
     expect([acme.checked, acme.disabled]).toEqual([true, true]);
-    expect((box.getByRole("button", { name: "Add 0 companies" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((box.getByRole("button", { name: "Add companies" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(box.getByRole("searchbox"), { target: { value: "de util" } });
     expect(box.getAllByRole("listitem").map((r) => r.textContent)).toEqual(["RWE AGUtilitiesDE", "E.ON SEUtilitiesDE"]);
     fireEvent.click(box.getByRole("checkbox", { name: "Select all 2" }));
@@ -502,7 +502,7 @@ describe("New extraction setup", () => {
     await waitFor(() => expect(add).toHaveBeenCalledWith("F", { company_ids: ["id-r", "id-e"] }));
     await waitFor(() => expect((box.getByRole("button", { name: "Add 2 companies" }) as HTMLButtonElement).disabled).toBe(false)); // it failed: the ticks stay
     fireEvent.click(box.getByRole("button", { name: "Add 2 companies" }));
-    await box.findByRole("button", { name: "Add 0 companies" });
+    await box.findByRole("button", { name: "Add companies" });
     fireEvent.change(box.getByRole("searchbox"), { target: { value: "nobody" } });
     expect(box.getByText("No company matches.")).toBeTruthy();
     expect(box.getByText("0 shown of 4")).toBeTruthy();
@@ -524,15 +524,33 @@ describe("New extraction setup", () => {
     fireEvent.click(select);
     const groups = within(await screen.findByRole("listbox")).getAllByRole("group").slice(1); // the first holds "Choose one…"
     expect(groups.map((g) => [g.querySelector("p")!.textContent, within(g).getAllByRole("option").map((o) => o.textContent)])).toEqual([
-      ["Indices", ["DAX · 40 companies"]], ["Portfolios", ["Core Equity · 1 company"]], ["Saved universes", ["EU utilities · 12 companies"]]]);
+      ["Indices", ["DAX, 40 companies"]], ["Portfolios", ["Core Equity, 1 company"]], ["Saved universes", ["EU utilities, 12 companies"]]]);
     fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
-    await pickIn(select, "DAX · 40 companies");
+    await pickIn(select, "DAX, 40 companies");
     fireEvent.click(screen.getByRole("button", { name: "Add 40 companies" }));
     await waitFor(() => expect(add).toHaveBeenCalledWith("F", { list_id: "portfolio:dax" }));
     await waitFor(() => expect(select.textContent).toBe("Choose one…")); // added: ready for the next one
-    await pickIn(select, "EU utilities · 12 companies");
+    await pickIn(select, "EU utilities, 12 companies");
     fireEvent.click(screen.getByRole("button", { name: "Add 12 companies" }));
     await waitFor(() => expect(add).toHaveBeenLastCalledWith("F", { universe_path: "runs/_universes/eu.json" }));
+  });
+
+  it("a list with no company has no button with a zero: Add companies stays off (ten-small-ux-findings AC-36)", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
+    vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({
+      data: path === "/api/argus/company-lists" ? [{ kind: "portfolio", id: "portfolio:e", name: "Empty fund", companies: 0 }] : [],
+      response: new Response(),
+    })) as never);
+    mount("1");
+    fireEvent.click(await screen.findByRole("button", { name: "Portfolio or index" }));
+    const select = await screen.findByLabelText("Index, portfolio or saved universe");
+    await waitFor(() => expect(select.textContent).toBe("Choose one…"));
+    await pickIn(select, "Empty fund, 0 companies");
+    const add = screen.getByRole("button", { name: "Add companies" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Add 0/ })).toBeNull();
   });
 
   it("the companies are confirmed first: then the documents open and the list is closed; Change companies opens it again", async () => {
@@ -545,6 +563,9 @@ describe("New extraction setup", () => {
     expect(screen.queryByRole("table", { name: "Files" })).toBeNull();
     expect(screen.getByText("Confirm the companies first")).toBeTruthy(); // why Continue is closed
     expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
+    // ten-small-ux-findings AC-32: Continue is the blue button, Confirm is outlined
+    expect(bar.getByRole("button", { name: "Confirm 2 companies" }).classList.contains("secondary")).toBe(true);
+    expect(screen.getByRole("button", { name: "Continue to extraction profile" }).classList.contains("secondary")).toBe(false);
     fireEvent.click(bar.getByRole("button", { name: "Confirm 2 companies" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { companies_confirmed: true }));
     expect(await screen.findByRole("table", { name: "Files" })).toBeTruthy();

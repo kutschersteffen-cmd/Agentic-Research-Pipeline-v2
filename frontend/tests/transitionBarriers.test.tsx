@@ -8,6 +8,7 @@ import { AppEntry } from "../src/App";
 import { setToken } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { pickIn } from "./pick";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const rated = (code: string, region: string, rating: string, over: Record<string, unknown> = {}) => ({ code, region, rating, confidence: "high", evidence: `Evidence ${code} ${region}`, status: "bundled", proposed: null, ...over });
@@ -86,11 +87,11 @@ describe("Transition Barriers", () => {
     PROJECT_MATRIX.cells["CEM-R1"]["European Union"] = rated("CEM-R1", "European Union", "L", { proposed: { rating: "M", origin: "analyst_assessment", by: "analyst1", rationale: "r" } });
     try {
       await open();
-      expect(screen.getByText("2 of 2 · 1 open proposal")).toBeTruthy();
+      expect(screen.getByText("2 of 2 1 open proposal")).toBeTruthy();
       cleanup();
       PROJECT_MATRIX.cells["STL-T1"]["European Union"] = rated("STL-T1", "European Union", "H", { proposed: { rating: "M", origin: "analyst_assessment", by: "analyst1", rationale: "r" } });
       await open();
-      expect(screen.getByText("2 of 2 · 2 open proposals")).toBeTruthy();
+      expect(screen.getByText("2 of 2 2 open proposals")).toBeTruthy();
     } finally {
       PROJECT_MATRIX.cells["CEM-R1"]["European Union"] = rated("CEM-R1", "European Union", "L");
       PROJECT_MATRIX.cells["STL-T1"]["European Union"] = rated("STL-T1", "European Union", "H");
@@ -143,9 +144,23 @@ describe("Transition Barriers", () => {
     cleanup();
     render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/transitionBarrier?tab=pathways"]}><AppEntry /></MemoryRouter></QueryClientProvider>);
     await screen.findByText("Steel");
-    expect(screen.getByRole("img", { name: "Steel: 80%" })).toBeTruthy();
-    expect(screen.getByText("Proposed 97%")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Steel: 80.0%" })).toBeTruthy();
+    expect(screen.getByText("Proposed 97.0%")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Propose change" })[0].getAttribute("href")).toBe("#/transitionBarrier/pathways/Steel");
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
   });
+});
+
+it("says after 30 s that approving a rating got no answer (spec recheck-findings, AC-13)", async () => {
+  role = "approver";
+  const cell = PROJECT_MATRIX.cells["STL-T1"]["European Union"] as Record<string, unknown>;
+  cell.proposed = { rating: "M", origin: "analyst_assessment", by: "analyst1", rationale: "Cheaper power" };
+  try {
+    await open("/transitionBarrier?condition=STL-T1");
+    await screen.findByRole("button", { name: "Approve" });
+    answerWrites(/ratify$/, never);
+    await pressUnanswered(() => screen.getByRole("button", { name: "Approve" }));
+  } finally {
+    delete cell.proposed;
+  }
 });

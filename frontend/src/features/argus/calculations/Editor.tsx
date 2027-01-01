@@ -5,6 +5,7 @@ import { FormulaText } from "../../transition/workbench/FormulaText";
 import { inFormula, listName, readable } from "../../transition/workbench/formulaForm";
 import { ProposedTag } from "../../../components/ProposedTag";
 import { LoadError } from "../../../components/LoadError";
+import { HoldButton } from "../../../components/ui/HoldButton";
 import { Select } from "../../../components/ui/Select";
 import {
   MAX_WAYS, whenStepEnds, calcApi, calcHref, calcKeys, calcListQuery, calcQuery, numberText, sameBody, unknownName, valueText, yearOf, type CalcResult, type CalculationBody,
@@ -39,6 +40,16 @@ const choicesOf = (text: string) => text.split("\n").map((c) => c.trim()).filter
 const wayLabel = (i: number, n: number) => (n === 1 ? "Formula" : i === 0 ? "Way 1" : `Way ${i + 1}, used when way ${i} lacks an input`);
 const asProblem = (e: { message: string; start: number; end: number } | null): Problem | null => (e ? { part: "formula", message: e.message, start: e.start, end: e.end, unknown: null } : null);
 
+/** What a key of `distinguish` asks, in words, and the answer read when none is chosen. */
+const FIGURE_KEYS: Record<string, string> = { level: "level", net: "gross or net", gas: "gas", s2: "Scope 2 method", share: "share counted", timing: "timing", effect: "effect", span: "period" };
+const DEFAULTS: Record<string, string> = { level: "group", net: "gross" };
+
+/** A choice map with `key` set to `value`, or without it when the value is empty; undefined when nothing is left. */
+const withKey = (map: Record<string, string> | null | undefined, key: string, value: string) => {
+  const next = Object.fromEntries(Object.entries({ ...map, [key]: value }).filter(([, v]) => v));
+  return Object.keys(next).length ? next : undefined;
+};
+
 /** `#/argus/projects/<id>/calculations/<calculation id>[/<company id>]`: the formula, what it gives for every company, and one company's page. */
 export function Editor({ project, calculationId, companyId, search }: { project: Project; calculationId: string; companyId: string | null; search: string }) {
   const id = project.project_id;
@@ -49,7 +60,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const list = useQuery(calcListQuery(id));
   // Only for the company names, under a key of its own: the Results page's copy of the same answer is not the editor's to refresh.
   const names = useQuery({ queryKey: [...calcKeys.all(id), "names"], queryFn: () => projectApi.results(id), staleTime: 60_000 });
-  const { fields } = useProjectFields(project);
+  const { fields, objectTypes: typeNames } = useProjectFields(project);
   const defs = useMemo(() => fields.map((f) => f.field), [fields]);
 
   const view = calc.data;
@@ -61,6 +72,10 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const asked = useDebounced(body, 400);
   const [scopeOpen, setScopeOpen] = useState<boolean | null>(null); // null: open while a scope, a group list or `shares` is in use; a person's own choice wins
   const [choiceText, setChoiceText] = useState<string | null>(null); // the choices as typed, with their empty lines; the body holds the others
+  const objectFields = defs.filter((f) => f.object_type && body.ways.some((w) => w.toLowerCase().includes(inFormula(f, defs).toLowerCase())));
+  const answerKeys = [...new Set(objectFields.flatMap((f) => Object.keys(f.distinguish ?? {})))];
+  const objectTypes = [...new Set(objectFields.map((f) => f.object_type!))];
+  const withNames = (type: string) => [...new Set(rows.flatMap((r) => r.objects?.filter((o) => o.type_id === type).flatMap((o) => o.options) ?? []))].sort();
   const groupIncomplete = !!body.group && body.group.choices.length < 2;
   const checking = edit !== null && !sameBody(asked, body); // the 400 ms before the typed text is checked
 
@@ -139,7 +154,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const showPanel = useShowPanel();
   // After the address changed: the shell closes a panel a page opened when the route changes, so the pick cannot open it itself.
   useEffect(() => { if (companyId) showPanel(); }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useCompanyPanel({ project, calc: view, companyId, name: companyId ? nameOf.get(companyId) ?? companyId : null, year, result: rowOf, ways, title: `${view?.name ?? ""} · ${year}`, canEdit });
+  useCompanyPanel({ project, calc: view, companyId, name: companyId ? nameOf.get(companyId) ?? companyId : null, year, result: rowOf, ways, title: `${view?.name ?? ""}, ${year}`, canEdit });
 
   if (calc.isError) return <LoadError what="The calculation" error={calc.error} />;
   if (!view) return <p className="muted loading" role="status">Loading…</p>;
@@ -163,7 +178,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
           <div className="scr-actions">
             {released && (unsaved || view.draft) && <button type="button" className="secondary" disabled={discard.isPending} onClick={() => discard.mutate()}>Discard changes</button>}
             <button type="button" className="secondary" disabled={!unsaved || groupIncomplete || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save draft</button>
-            <button type="button" disabled={(!unsaved && !view.draft) || broken || release.isPending} aria-busy={release.isPending} onClick={() => release.mutate()}>Release</button>
+            <HoldButton disabled={(!unsaved && !view.draft) || broken || release.isPending} aria-busy={release.isPending} onHold={() => release.mutate()}>Release</HoldButton>
           </div>
         )}
       </div>
@@ -238,7 +253,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
         <summary>What a formula can do</summary>
         <ul className="swb-functions">{FUNCTIONS.map(([call, meaning]) => <li key={call}><span className="mono">{call}</span> <span className="muted">{meaning}</span></li>)}</ul>
       </details>
-      <details className="calc-more" open={scopeOpen ?? (!!body.scope || !!body.group || body.ways.some((w) => /shares\(/.test(w)))} onToggle={(e) => setScopeOpen(e.currentTarget.open)}>
+      <details className="calc-more" open={scopeOpen ?? (!!body.scope || !!body.group || objectFields.length > 0 || body.ways.some((w) => /shares\(/.test(w)))} onToggle={(e) => setScopeOpen(e.currentTarget.open)}>
         <summary>Scope and group list</summary>
         <div className="calc-form">
           <label className="field-label">Scope the inputs must cover
@@ -255,6 +270,24 @@ export function Editor({ project, calculationId, companyId, search }: { project:
             </label>
           )}
           {groupIncomplete && <p className="muted" role="status">A group list needs at least two choices.</p>}
+          {answerKeys.map((key) => {
+            const answers = [...new Set(objectFields.flatMap((f) => f.distinguish?.[key] ?? []))];
+            const word = FIGURE_KEYS[key] ?? key;
+            return (
+              <label key={key} className="field-label">Which figures: {word}
+                <Select name={`Which figures, ${word}`} value={body.figures?.[key] ?? ""} disabled={!canEdit}
+                  options={[{ value: "", label: DEFAULTS[key] ? `Not chosen: ${DEFAULTS[key]}` : "Not chosen" }, ...answers.map((a) => ({ value: a, label: a }))]}
+                  onChange={(a) => change({ ...body, figures: withKey(body.figures, key, a) })} />
+              </label>
+            );
+          })}
+          {objectTypes.map((type) => (
+            <label key={type} className="field-label">Which object{objectTypes.length > 1 ? `: ${typeNames[type] ?? type}` : ""}
+              <input value={body.objects?.[type] ?? ""} maxLength={200} disabled={!canEdit} list={`objects-${type}`} placeholder="Name as printed; empty: the only one there is"
+                onChange={(e) => change({ ...body, objects: withKey(body.objects, type, e.target.value) })} />
+              <datalist id={`objects-${type}`}>{withNames(type).map((n) => <option key={n} value={n} />)}</datalist>
+            </label>
+          ))}
         </div>
       </details>
 

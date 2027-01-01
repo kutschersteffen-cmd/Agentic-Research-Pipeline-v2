@@ -95,8 +95,11 @@ export interface CompanyRow {
   region: Region | null;
   walk_talk: { walk_pct: number | null; talk_pct: number | null };
   capex: { actual_pct: number | null; benchmark_pct: number | null; gap_pp: number | null; benchmark_status: OverlayStatus | null };
-  redlines: { breached: number; flags: number; barrier_rating: Rating | null };
+  /** `rules`: the red lines of the sector; `checked`: those with data; `entered`: an analyst gave `breached`. */
+  redlines: { breached: number; rules: number; checked: number; entered: boolean; flags: number; barrier_rating: Rating | null };
   abatement_on_l_or_m_tech_pct: number | null;
+  /** Without levers the cell says so; with levers but no share it says the plan states none. */
+  lever_count: number;
   coverage: { pct: number; presets: Record<string, { pct: number; missing: string[] }> };
 }
 export interface Analysis {
@@ -280,4 +283,17 @@ export const PRESET_LABEL: Record<string, string> = {
   sch_transition_delivery_kpis: "KPIs",
 };
 
-export const fmtPct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 10) / 10}%`);
+/** What the Red lines cell says. Without a rule or without data it does not say "none": nothing was checked. */
+export function redlineState({ breached, flags, rules, checked, entered }: CompanyRow["redlines"]) {
+  if (breached > 0) return { kind: "crossed" as const, text: `${breached} crossed`, tip: null };
+  if (flags > 0) return { kind: "flags" as const, text: `${flags} flag${flags === 1 ? "" : "s"}`, tip: null };
+  if (entered || checked > 0) return { kind: "none" as const, text: "none crossed", tip: entered || checked === rules ? "Checked, not crossed" : `${checked} of ${rules} checked, none crossed` };
+  if (rules === 0) return { kind: "no rule" as const, text: "no rule", tip: "No red line applies to this sector" };
+  return { kind: "not checked" as const, text: "not checked", tip: "The report was not read for this red line yet" };
+}
+/** The companies whose red lines are known (a rule or an entered number) and those of them that were checked. */
+export function redlineCoverage(rows: CompanyRow[]) {
+  const known = rows.filter((r) => r.redlines.rules > 0 || r.redlines.entered);
+  return { checked: known.filter((r) => r.redlines.entered || r.redlines.checked > 0).length, known: known.length };
+}
+export const fmtPct = (v: number | null | undefined) => (v == null ? "—" : `${v.toFixed(1)}%`);

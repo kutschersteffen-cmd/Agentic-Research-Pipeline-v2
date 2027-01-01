@@ -5,10 +5,12 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import type { components } from "../../../api/schema.gen";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
-import { RANK, canRatify, e8Label, ledgerGate, ledgerLevel, ledgerPart } from "./reporting";
+import { RANK, canRatify, e8Label, heldBackCount, ledgerGate, ledgerLevel, ledgerPart } from "./reporting";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
 import { apiMessage } from "../../../lib/apiError";
+import { storing } from "../../../lib/storing";
+import { GAP } from "../../../lib/gap";
 
 type Audience = "external" | "internal_audit";
 type Framework = "fir_voice" | "uksc" | "srd2" | "sfdr";
@@ -43,6 +45,7 @@ export function LayerA() {
     queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/reporting/layer-a", { params: { query: { audience } } })),
   });
   const d = q.data;
+  const heldBack = d ? heldBackCount(d.rows) : 0;
   const [pickedLine, setPickedLine] = useState<string | null>(null);
   const pick = useRowPick();
   const lineKey = (row: Record<string, string | number | null>) => `${row.case_id}:${row.objective_id}`;
@@ -84,7 +87,7 @@ export function LayerA() {
         </div>
         {d && (
           <span className="muted" role="status">
-            {d.row_count} rows, {d.column_count} columns in the file{d.masked_l3_count > 0 && ` · ${d.masked_l3_count} held back`}{d.excluded_dialogues_count > 0 && ` · ${d.excluded_dialogues_count} ${d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} left out`}
+            {d.row_count} rows, {d.column_count} columns in the file{heldBack > 0 && `${GAP}${heldBack} held back`}{d.excluded_dialogues_count > 0 && `${GAP}${d.excluded_dialogues_count} ${d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} left out`}
           </span>
         )}
         <button className="secondary rep-csv" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
@@ -94,6 +97,7 @@ export function LayerA() {
           PDF
         </button>
       </div>
+      {d && <p className="muted">A level goes into the file once its goal is closed, as on VOICE influence.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {q.isError && <LoadError what="The ledger" error={q.error} />}
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
@@ -179,8 +183,8 @@ export function LayerB() {
     onError: (e: Error) => setError(apiMessage(e)),
   });
   const save = useMutation({
-    mutationFn: async (markdown: string) =>
-      unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs", { body: { ...(used ?? { framework, toggles }), markdown } })),
+    mutationFn: (markdown: string) =>
+      storing(async () => unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs", { body: { ...(used ?? { framework, toggles }), markdown } }))),
     onSuccess: (_run, markdown) => {
       setError(null);
       setSavedText(markdown);
@@ -194,14 +198,15 @@ export function LayerB() {
   const saveDraft = () => {
     if (saving.current || text === savedText) return;
     saving.current = true;
+    setError(null);
     save.mutate(text);
   };
   // Runs this page has sent a ratify for: their button stays off until the list shows them ratified.
   const [ratifying, setRatifying] = useState<Set<string>>(new Set());
   const ratifyClicked = useRef(new Set<string>());
   const ratify = useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs/{run_id}/ratify", { params: { path: { run_id: id } } })),
+    mutationFn: (id: string) =>
+      storing(async () => unwrap(await typedApi.POST("/api/stewardship/reporting/layer-b/runs/{run_id}/ratify", { params: { path: { run_id: id } } }))),
     onSuccess: () => {
       setError(null);
       qc.invalidateQueries({ queryKey: ["stewardiq", "layer-b-runs"] });
@@ -215,6 +220,7 @@ export function LayerB() {
   const ratifyRun = (id: string) => {
     if (ratifyClicked.current.has(id)) return;
     ratifyClicked.current.add(id);
+    setError(null);
     setRatifying((s) => new Set(s).add(id));
     ratify.mutate(id);
   };
@@ -227,8 +233,8 @@ export function LayerB() {
   const selection = useMemo<PanelSelection | null>(() => {
     if (!run) return null;
     return {
-      title: `${frameworkLabel(run.framework)} · ${run.created_at?.slice(0, 16).replace("T", " ") ?? ""}`,
-      detail: `${run.status} · written by ${run.generated_by}`,
+      title: `${frameworkLabel(run.framework)}, ${run.created_at?.slice(0, 16).replace("T", " ") ?? ""}`,
+      detail: `${run.status}, written by ${run.generated_by}`,
       panes: [{
         id: "ratify",
         label: "Ratify",
@@ -260,6 +266,7 @@ export function LayerB() {
 
   return (
     <section aria-label="Layer B narrative">
+      <h2 className="visually-hidden">Outcome texts</h2>
       <div className="toolbar">
         <label>
           Framework{" "}

@@ -14,7 +14,7 @@ from arp.checks.plausibility import check_percentage
 from arp.cli.extraction import extract_app
 from arp.planning.applicability import plan_fields
 from arp.presets.fact_vocabulary import build_esg_general_facts_schema, build_esg_sector_facts_schema
-from arp.presets.registry import PRESETS
+from arp.presets.registry import BUILDERS, PRESETS
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition
 from arp.schemas.rules import FormulaRule
@@ -24,7 +24,7 @@ HASH = "6674e9b102c87f029f07c9318b60f2110241bfedafa072474c2c2a1e82a65c47"
 SCHEMA, GENERAL = build_esg_sector_facts_schema(), build_esg_general_facts_schema()
 CEMENT_TYPES = {"sector_intensity", "product_output", "land_use", "land_conversion", "recycled_material", "ccus", "fossil_capex", "fossil_exit", "kiln_fuel",
                 "low_carbon_product"}
-EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) as built on the base of this change
+EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) as built on the base of this change; pay and transition numbers as of spec executive-pay-schema
     "sch_green_lowcarbon": "2a70210ca7fd04bcfbdb7342ca58e474d6ad85850bfe5969d61ef3990a12e619",
     "sch_eu_taxonomy": "9082c80319783f362e0d4b75b4a40c5e354d017cf2d13373dced990c3b6faa71",
     "transition_plan_indicators": "129822801ed17521c58968e4455f8efe51fed3cc40e2ff44551daeca0726d0d0",
@@ -33,15 +33,15 @@ EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) 
     "sch_transition_delivery_kpis": "c59c025b97c242041cc0f57220f983b8a98f8d05603613cea1b84c7a7f2a2fc6",
     "sch_sector_kpis": "719aabd0527d17ebb06d94d0de9284edb3f6870e51540fdc290300fb661f77e6",
     "sch_segment_revenue": "3d44bb72bfb5cc2479aaeafcfefce563230aed50147dce084ce2da4c97edc324",
-    "sch_transition_numbers": "3e0643adac5547ae711081161af79412ec186231a695a33e3eac5bf97e7bb690",
+    "sch_transition_numbers": "6cd8734a6a1f76c337274da28e6144bb2cfcc000ffcaec4302e4fc32ac0faead",
     "sch_nature_numbers": "84425cc0177d7f0d68ed2261348fe708c9cbe2c9a1a7e8e65afceb067618fdb2",
     "sch_company_profile": "be33cb1f75ffe0899a9be1c0e5ac4c785732dc1093ed7dd27d98416538336289",
     "sch_green_bond_report": "acba8d67b5512f48ac166f3573c90ec24102b5afbab975e10ed974676fdc221f",
     "sch_facts_cement": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
-    "sch_facts_pay": "0d9799a0768f32e5a5e6d82a159aab0b4c69566dedfb53941df845d70bec79ad",
-    "sch_facts_green_bonds": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
+    "sch_facts_pay": "374905d3f76bc0da5c45d7850a5d459d1b863f2b3c5d5846b9dc7d2b1dfda4e3",
+    "sch_facts_green_bonds": "85729a50672ee71814a880e89eb0a2923d86964bc7c5025d40afa88ace0e8eb7",
 }
-GENERAL_WITHOUT_REVENUE = "806cb61cdff7b9d1d5ee2d8ff01058ced983944a152af9266621413493dd4bcb"  # the general preset without `rv_amount`, after the corrections of its first run
+GENERAL_WITHOUT_REVENUE = "d73023b61864e29dadfd862896801e5918cfa40f49067bdb5bf2fd2d8a037446"  # the general preset without `rv_amount`, after the corrections of its first run
 
 
 def _asked(isic_code: str) -> list[str]:
@@ -58,7 +58,7 @@ def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path): 
     assert body.status_code == 200
     schema = body.json()
     rules = [r for f in schema["fields"] for r in f.get("rules", [])]
-    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (56, 237, 90, 90)
+    assert (len(schema["object_types"]), len(schema["fields"]), len(rules), len({r["rule_id"] for r in rules})) == (56, 237, 91, 91)
     assert {r["kind"] for r in rules} == {"formula"}
 
 
@@ -105,7 +105,7 @@ def test_the_data_file_is_the_one_the_spec_names():  # AC-8
 
 @pytest.mark.parametrize("preset_id", EARLIER)
 def test_the_earlier_presets_are_as_before(preset_id):  # AC-9
-    dump = PRESETS[preset_id]().model_dump(mode="json", exclude={"created_at"})
+    dump = BUILDERS[preset_id]().model_dump(mode="json", exclude={"created_at"})  # the builders; PRESETS adds the template keys
     assert hashlib.sha256(json.dumps(dump, sort_keys=True).encode()).hexdigest() == EARLIER[preset_id]
 
 

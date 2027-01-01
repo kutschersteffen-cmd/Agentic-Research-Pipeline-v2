@@ -3,6 +3,19 @@
 import type { AskThread, Exploration, InboxRow, PresentationRow, RefineHistoryItem, RefineThread, RefineTurn, TurnThread } from "../types";
 import type { Plan } from "./plans";
 
+/** What a suggestion or a run says once its button was pressed (spec calculation-workbench, "In the chat"). */
+const PRESSED: Record<string, string> = { SAVED: "Saved as a suggestion.", STARTED: "The calculations are running.", ALREADY_WAITING: "A run is already waiting." };
+
+/** What a card of calculations says once its button was pressed; a new field was added first. */
+export const pressedText = (p: { kind?: string; state?: string | null }): string | undefined =>
+  p.state ? (p.kind === "new_field" && p.state === "SAVED" ? "Field added, saved as a suggestion." : PRESSED[p.state]) : undefined;
+
+/** The short form of a prepared change: what is true of it now. */
+export function proposalNote(p: { kind?: string; state?: string | null } | null | undefined): string {
+  if (p?.kind === "suggestion" || p?.kind === "run" || p?.kind === "new_field") return pressedText(p) || "Nothing is changed yet.";
+  return p?.state ? "It was sent for approval." : "Nothing is changed yet.";
+}
+
 /** A chip: a plan or step status as a person reads it (`awaiting_review` reads `awaiting review`). */
 export const chipLabel = (status: string): string => status.replace(/_/g, " ");
 

@@ -17,6 +17,7 @@ import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { Fold } from "../components/workbench/Fold";
 import { useListSearch } from "../lib/useListSearch";
+import { GAP } from "../lib/gap";
 
 export type GlasboxMode = "overview" | "flow" | "matrix";
 
@@ -84,9 +85,9 @@ function durationSec(started: string | null | undefined, ended: string | null | 
 }
 
 const STAGE_TECH: Record<Stage, string> = {
-  read: "Docling · Hybrid OCR",
+  read: `Docling${GAP}Hybrid OCR`,
   find: "Vector + BM25 → Rerank",
-  extract: "Gemini · Claude",
+  extract: `Gemini${GAP}Claude`,
   check: "Cross-Model Verify",
   combine: "Adjudicate & Commit",
 };
@@ -272,7 +273,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           </li>
         ))}
       </ul>
-      {currentRunId && <p><a href={`#/argus/review/${encodeURIComponent(currentRunId)}`}>Open completed in Review →</a></p>}
+      {currentRunId && <p><a href={`#/argus/review/${encodeURIComponent(currentRunId)}`}>Open completed in Review</a></p>}
     </>
   ), [buckets.done, currentRunId]);
 
@@ -286,7 +287,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           </div>
           <div className="gb-wf-track"><div className={`gb-wf-bar gb-wf-${r.tone}`} style={{ width: `${r.pct}%` }} /></div>
           <span className="muted">
-            {STAGE_TECH[r.stage]} · {r.failed > 0 ? `${r.failed} failed` : r.running > 0 ? `${r.running} active` : `${r.done}/${r.total} done`}
+            {STAGE_TECH[r.stage]}{GAP}{r.failed > 0 ? `${r.failed} failed` : r.running > 0 ? `${r.running} active` : `${r.done}/${r.total} done`}
           </span>
         </li>
       ))}
@@ -302,7 +303,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       const maxDur = Math.max(1, ...STAGES.map((s) => durationSec(c.stages[s]?.started_at, c.stages[s]?.ended_at) ?? 0));
       return {
         title: c.name,
-        detail: `${c.company_id}${c.percent != null ? ` · ${Math.round(c.percent)}%` : ""}`,
+        detail: `${c.company_id}${c.percent != null ? `, ${Math.round(c.percent)}%` : ""}`,
         clearOnEscape: () => setSelected(null),
         actions: (
           <div className="gb-panel-actions">
@@ -354,8 +355,8 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       const here = buckets.byStage[stage];
       const st = stageNodeState(companies, stage);
       return {
-        title: `Stage · ${STAGE_LABEL[stage]}`,
-        detail: `${here.length} active · ${companies.filter((c) => c.stages[stage]?.status === "done").length} done of ${companies.length}`,
+        title: `Stage, ${STAGE_LABEL[stage]}`,
+        detail: `${here.length} active, ${companies.filter((c) => c.stages[stage]?.status === "done").length} done of ${companies.length}`,
         clearOnEscape: () => setSelected(null),
         actions: st === "failed" ? (
           <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}><Icon name="Refresh" />
@@ -385,7 +386,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
     }
     return {
       title: "Progress",
-      detail: `${buckets.done.length} done · ${activeCompanies.length} running · ${failedCompanies.length} failed`,
+      detail: `${buckets.done.length} done, ${activeCompanies.length} running, ${failedCompanies.length} failed`,
       tabs: {},
       panes: [
         { id: "waterfall", label: "Waterfall", content: runWaterfall },
@@ -449,10 +450,10 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
         {currentRunId && read && <div className="gb-summary mono muted">
           <span>{companies.length} {companies.length === 1 ? "company" : "companies"}</span>
-          <span>· {buckets.done.length} done</span>
-          {activeCompanies.length > 0 && <span className="gb-st-running">· {activeCompanies.length} running</span>}
-          {failedCompanies.length > 0 && <span className="gb-st-failed">· {failedCompanies.length} failed</span>}
-          {activeRun?.status === "cancelled" && buckets.waiting.length > 0 && <span>· {buckets.waiting.length} not read</span>}
+          <span>{GAP}{buckets.done.length} done</span>
+          {activeCompanies.length > 0 && <span className="gb-st-running">{GAP}{activeCompanies.length} running</span>}
+          {failedCompanies.length > 0 && <span className="gb-st-failed">{GAP}{failedCompanies.length} failed</span>}
+          {activeRun?.status === "cancelled" && buckets.waiting.length > 0 && <span>{GAP}{buckets.waiting.length} not read</span>}
         </div>}
 
         <div className="gb-actions">
@@ -503,7 +504,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
                       <span className="gb-node-step mono">0{idx + 1}</span>
                       <span className="gb-node-title">{STAGE_LABEL[stage]}</span>
                       <span className="gb-node-count mono">
-                        {doneHere}/{companies.length} done{inStage.length > 0 ? ` · ${inStage.length} ${st === "failed" ? "failed" : "active"}` : ""}
+                        {doneHere}/{companies.length} done{inStage.length > 0 ? `${GAP}${inStage.length} ${st === "failed" ? "failed" : "active"}` : ""}
                       </span>
                     </button>
                     {inStage.length > 0 && (
@@ -604,7 +605,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       {read && mode !== "overview" && <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
         <button type="button" className="gb-stream-toggle" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
           <span>Log</span>
-          <span>{streamEntries.length} events · {streamOpen ? "Hide" : "Show"}<Icon name="Deeper" /></span>
+          <span>{streamEntries.length} events{GAP}{streamOpen ? "Hide" : "Show"}<Icon name="Deeper" /></span>
         </button>
         {streamOpen && streamList}
       </section>}

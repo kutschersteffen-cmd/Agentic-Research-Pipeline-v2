@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import (
     ColumnElement,
@@ -267,6 +267,25 @@ def stats(
     return {"totals": _figures(total), "rows": [{"key": r.key, **split(r), **_figures(r)} for r in found]}
 
 
+class OwnVotes(NamedTuple):
+    meetings: int  # with at least one vote
+    voted: int
+    against: int  # against management
+    proposals: int  # voted items put forward by shareholders
+    supported: int
+
+
+def own_votes(session: Session, year: int) -> OwnVotes:
+    """The votes of our own funds in a year, each item once; an item we chose not to vote on is no vote."""
+    by_shareholder = _proponent == "shareholder"
+    query = _items(
+        func.count(distinct(_I.meeting_id)), func.count(), func.count().filter(_against), func.count().filter(by_shareholder),
+        func.count().filter(by_shareholder, func.lower(_LATEST.c.vote) == "for"),
+        flt=VoteFilter(source=[HOUSE_SOURCE], year=[year]),
+    ).join(_LATEST, _LATEST.c.item_id == _I.item_id).where(func.lower(func.coalesce(_LATEST.c.vote, "")) != "do_not_vote")
+    return OwnVotes(*_read(session, query).one())
+
+
 def _agenda_order() -> tuple[ColumnElement, ...]:
     """Item numbers by the value of their parts (2 before 10, 4.2 before 4.10); without a number, the order of the file."""
     digits = func.btrim(func.regexp_replace(_I.item_number, r"\D+", " ", "g"))
@@ -291,9 +310,9 @@ def _line_query(*columns, flt: VoteFilter, sort: str, desc: bool):
     ).order_by(*_line_order(sort, desc))  # fmt: skip
 
 
-def _page(session: Session, query) -> list[dict[str, Any]]:
+def _with_decisions(session: Session, rows: Result) -> list[dict[str, Any]]:
     """The lines of one page. Their decisions are read by item: folding all decisions for 100 lines took most of the time."""
-    found = [dict(row) for row in _read(session, query).mappings()]
+    found = [dict(row) for row in rows.mappings()]
     decisions: dict[str, list[VoteDecisionModel]] = defaultdict(list)
     for decision in session.scalars(select(_D).where(_D.item_id.in_([line["item_id"] for line in found])).order_by(_D.decision_id)):
         decisions[decision.item_id].append(decision)
@@ -341,7 +360,13 @@ def lines(
     query = _line_query(flt=flt, sort=sort, desc=desc).limit(limit).offset(offset)
     if sort == "vote":
         query = query.outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id)
-    return [_with_labels(line) for line in _page(session, query)]
+    return [_with_labels(line) for line in _with_decisions(session, _read(session, query))]
+
+
+def own_lines(session: Session, year: int, item_ids: list[str]) -> list[dict[str, Any]]:
+    """Those of the items on which our own funds voted in the year."""
+    query = _line_query(flt=VoteFilter(source=[HOUSE_SOURCE], year=[year], item_ids=item_ids), sort="date", desc=True)
+    return [line for line in _with_decisions(session, session.execute(query)) if line["vote"] and line["vote"].lower() != "do_not_vote"]
 
 
 __all__ = ["ALL_SOURCES", "EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "facts", "lines", "stats"]

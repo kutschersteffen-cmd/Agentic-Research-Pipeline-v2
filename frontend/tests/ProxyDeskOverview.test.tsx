@@ -19,12 +19,12 @@ import { WithPanel } from "./panelHarness";
 
 const ANALYST = { user_id: "analyst1", name: "analyst1", role: "analyst" as const };
 const VIEWER = { user_id: "viewer1", name: "viewer1", role: "viewer" as const };
-const M = { meeting_id: "M1", company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", items: 3, for_items: 1, against_items: 1, abstain_items: 0, refer_items: 1, rated: 1, to_confirm: 1 };
+const M = { meeting_id: "M1", company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", held: false, items: 3, for_items: 1, against_items: 1, abstain_items: 0, refer_items: 1, rated: 1, to_confirm: 1 };
 const M2 = { ...M, meeting_id: "M2", company_name: "Other Co", meeting_date: "2025-06-02T00:00:00Z", items: 2, for_items: 2, against_items: 0, refer_items: 0, rated: 0, to_confirm: 2 };
 const PROFILE = {
   cik: "123", company: "Test Corp", ticker: "TC", sector: null, summary: null, meeting_date: M.meeting_date, record_date: null, filings: [], later_filings: [], kept: [], unplaced: [],
   figures: { fiscal_year: 2025, revenue: 12e9, revenue_change_pct: 4, operating_income: null, net_income: null, quarter: null, series: [], tsr_pct: 8, peer_tsr_pct: null },
-  key_figures: { auditor: null, auditor_tenure_years: null, ceo_pay: 56e6, ceo_pay_change_pct: null, ceo_pay_ratio: 420, chair_ceo_combined: null, independence_pct: 75, non_audit_fee_pct: null, prior_say_on_pay_support_pct: null, women_pct: null },
+  key_figures: { auditor: null, auditor_tenure_years: null, ceo_pay: 56e6, ceo_pay_argus: null, ceo_pay_change_pct: null, ceo_pay_ratio: 420, chair_ceo_combined: null, chair_ceo_fact_id: null, independence_pct: 75, non_audit_fee_pct: null, prior_say_on_pay_support_pct: null, women_pct: null },
 } as MeetingProfile;
 const HOUSE = { version: 1, name: "House policy", description: null, rules_on: 3, rules_total: 3, example: false, status: "active", author: "system", created_at: null, changed_limits: [], numbers: null } as VotingPolicy;
 const load = (over: Partial<FilingsLog> = {}): FilingsLog => ({
@@ -78,6 +78,24 @@ describe("Overview & Ingestion", () => {
     expect(within(row).getByText("1 open")).toBeTruthy();
     expect(screen.getByText("SEC filing sets").nextElementSibling?.textContent).toBe("2");
     expect(screen.getByText("Ballot items evaluated").nextElementSibling?.textContent).toBe("5");
+    expect(screen.getByText("Open for analysts").nextElementSibling?.textContent).toBe("1");
+    expect(screen.getByText("3 more to confirm")).toBeTruthy();
+  });
+
+  it("counts no meeting that is over as open, and says so", async () => { // AC-20, AC-21, AC-22
+    vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [{ ...M, held: true }], total_meetings: 1 });
+    mount();
+    const row = (await screen.findByText("Test Corp")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("1 / 3 against")).toBeTruthy();
+    expect(within(row).getByText("Meeting held")).toBeTruthy();
+    expect(within(row).queryByText(/open$/)).toBeNull();
+    const figure = screen.getByText("Open for analysts").nextElementSibling as HTMLElement;
+    expect(figure.textContent).toBe("0");
+    expect(screen.getByText("No meeting ahead")).toBeTruthy();
+    cleanup();
+    vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [{ ...M, held: true }, { ...M2, meeting_date: "2099-05-14T00:00:00Z", refer_items: 1, to_confirm: 3 }], total_meetings: 2 });
+    mount();
+    await screen.findByText("Other Co");
     expect(screen.getByText("Open for analysts").nextElementSibling?.textContent).toBe("1");
     expect(screen.getByText("3 more to confirm")).toBeTruthy();
   });
@@ -213,6 +231,12 @@ describe("Audit Trail & Export", () => {
     expect(screen.getByText("Test Corp:")).toBeTruthy();
     expect(screen.getByText("Item 1.1: FOR")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Company"), { target: { value: "nucor" } });
+    await waitFor(() => expect(deskApi.log).toHaveBeenLastCalledWith("nucor", null));
+  });
+
+  it("takes the company search from the address (nine-medium-ux-findings AC-16)", async () => {
+    mount("/proxybeacon/audit?q=nucor");
+    expect((await screen.findByLabelText("Company") as HTMLInputElement).value).toBe("nucor");
     await waitFor(() => expect(deskApi.log).toHaveBeenLastCalledWith("nucor", null));
   });
 

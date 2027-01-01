@@ -6,6 +6,11 @@ import csv
 from dataclasses import dataclass
 from pathlib import Path
 
+GICS_SECTORS = (
+    "Communication Services", "Consumer Discretionary", "Consumer Staples", "Energy", "Financials", "Health Care",
+    "Industrials", "Information Technology", "Materials", "Real Estate", "Utilities",
+)
+
 # The classification of the older company list names some GICS sectors differently from the rest.
 _SECTOR_ALIASES = {"tech": "Information Technology", "technology": "Information Technology",
                    "telecommunications": "Communication Services", "unknown": "Unclassified"}

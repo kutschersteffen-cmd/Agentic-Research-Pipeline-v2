@@ -109,7 +109,7 @@ it("a line's panel has the fields, then the source, then the stored attributes i
   expect(fold.textContent).toContain("Field id"); // the codes are in the fold
   const quote = await within(panel).findByText(/The bonus is paid in cash\./);
   expect(fold.compareDocumentPosition(quote) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy(); // the quote stands above the fold
-  expect(screen.getByText("Company c1 · 2025")).toBeTruthy();
+  expect(screen.getByText("Company c1, 2025")).toBeTruthy();
   fireEvent.click(screen.getByRole("tab", { name: "Measures" }));
   fireEvent.click(within(screen.getByRole("region", { name: "Objects" })).getByRole("rowheader", { name: "Free cash flow" }));
   await waitFor(() => expect(document.querySelector(".ctx-head p")?.textContent).toBe("Company c1")); // a kind without years: no year beside the company, though the fact carries one

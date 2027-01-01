@@ -9,6 +9,7 @@ import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
 import { firstWords } from "../src/features/stewardiq/desk/letters";
 import type { OnePage } from "../src/features/stewardiq/desk/engagements";
 import { PanelHost } from "./PanelHost";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const PAGE = {
@@ -83,15 +84,25 @@ const leave = (label: string, value: string) => { type(label, value); fireEvent.
 describe("the first words of a letter", () => {
   it("come from the goal, what falls short with its source, and the next step", () => {
     const { subject, text } = firstWords(PAGE as unknown as OnePage);
-    expect(subject).toBe("Transition");
+    expect(subject).toBe("Publish a target");
     for (const words of ["by 30 Jun 2027: Publish a target.", "We expect: Suppliers are audited.\nWe found: 40 % (source: Annual report, page 12).", "Call in March.", "Kind regards\nAna"]) expect(text).toContain(words);
   });
 
   it("remind when nobody answered, and leave our own reminder out", () => {
     const { subject, text } = firstWords({ ...PAGE, no_reply_days: 61, next_step: { text: "Check for a reply", due: null } } as unknown as OnePage);
-    expect(subject).toBe("Reminder: Transition");
+    expect(subject).toBe("Reminder: Publish a target");
     expect(text).toContain("We wrote to you on 28 Oct 2026");
     expect(text).not.toContain("Check for a reply");
+  });
+
+  // Spec nine-medium-ux-findings, slice 1 (AC-3, AC-81): the goal is the subject, never the theme
+  it("have an empty subject without a goal, also after an earlier letter", () => {
+    expect(firstWords({ ...PAGE, goal: null, no_reply_days: 61 } as unknown as OnePage).subject).toBe("");
+  });
+
+  it("make one line of the goal and drop one full stop at its end", () => {
+    expect(firstWords({ ...PAGE, goal: "Exit coal\nby 2030!" } as unknown as OnePage).subject).toBe("Exit coal by 2030!");
+    expect(firstWords({ ...PAGE, goal: "2030 coal exit in Germany." } as unknown as OnePage).subject).toBe("2030 coal exit in Germany");
   });
 });
 
@@ -102,7 +113,7 @@ describe("one letter", () => {
     expect(((await screen.findByLabelText("Text")) as HTMLTextAreaElement).value).toContain("Suppliers are audited");
     type("Kind", "email"); type("Recipient", "Chair"); type("Text", "Hello");
     await press("Save");
-    await waitFor(() => expect(sent).toEqual([["POST", "", { type: "email", recipient: "Chair", subject: "Transition", text: "Hello", company_id: "isin_A", issue_id: "e1" }]]));
+    await waitFor(() => expect(sent).toEqual([["POST", "", { type: "email", recipient: "Chair", subject: "Publish a target", text: "Hello", company_id: "isin_A", issue_id: "e1" }]]));
   });
 
   it("shows what to look at before it goes out: pressure, facts and the legal check (AC-87, 136)", async () => {
@@ -285,4 +296,13 @@ describe("letters to many companies", () => {
     await press("Remind 1 still waiting");
     await waitFor(() => expect(sent.map(([, path]) => path)).toEqual(["/g1/reply", "/g1/remind"]));
   });
+});
+
+it("says after 30 s that sending a letter back got no answer, and keeps the reason (spec recheck-findings, AC-13)", async () => {
+  signIn("ben", "approver");
+  open("/e1/letter");
+  await press("Send back"); type("What should change", "Shorter");
+  answerWrites(/send-back$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Send back" }));
+  expect((screen.getByLabelText("What should change") as HTMLInputElement).value).toBe("Shorter");
 });

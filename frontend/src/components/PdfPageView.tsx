@@ -8,7 +8,7 @@ import "../styles/pdfPageView.css";
 
 const MAX_THUMBS = 20;
 const BOX_DELAY_MS = 300;
-const FIT_MAX = 400;
+const FIT_MAX = 200; // a short quote keeps what stands around it in view
 
 /** The page numbers of the thumbnail strip: ascending, no duplicates, at most 20. */
 const stripPages = (thumbs: number[]) => [...new Set(thumbs)].sort((a, b) => a - b).slice(0, MAX_THUMBS);

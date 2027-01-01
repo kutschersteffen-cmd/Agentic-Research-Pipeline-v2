@@ -13,12 +13,14 @@ break: it is not a proof.
 | `test_vote_recommendation.py` | vote recommendation sign-off and its audit chain | V1..V6 |
 | `test_vote_shadow.py` | vote shadow season: freeze and reopen of a meeting, class of a disagreement | F1..F4 |
 | `test_schema_draft.py` | a schema draft's status (from a document or a description), also when it is stopped | SD1, SD2, SD3 |
-| `test_schema_versions.py` | an extraction schema's versions: save, save over a draft, release, used by a run | SV1, SV2 |
+| `test_schema_versions.py` | an extraction schema's versions: save, save over a draft, release, used by a run | SV1, SV2, SV3 |
 | `test_rule_formulas.py` | a formula rule and its examples: save, edit, copy into a project, release | F1 |
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
 | `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |
 | `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
 | `test_theme_ratings.py` | Theme Lab ratings with a company reading: corrections (also back to Unclear), submit, take back, send back, approve, a new run and a run that reads anew, in any order | TW8 |
+| `test_theme_lab_links.py` | Theme Lab choice of link types: saved and applied, corrections (also taken back), submit, take back, approve, in any order | TW11, TW12 |
+| `test_theme_lab_review.py` | Theme Lab quarterly review: starts, runs, corrections, filters, decisions, submits, take-backs, send-backs, approvals and cancels in any order | TW13, TW14 |
 | `test_argus_flow.py` | Argus draft flow: companies, keep or remove, schema, Start that dispatches or dies, delete | AF1..AF6 |
 | `test_policy_versions.py` | house policy versions: save (with or without rules), activate with a second person | PV1..PV5 |
 | `test_backtests.py` | backtests of policy versions: queued, running, done or failed, retries and late workers; comparisons of policies move the same way | BT1, BT2, C1 |
@@ -47,6 +49,7 @@ break: it is not a proof.
 | `test_research_folders.py` | a research folder and its watch: steps saved, approved and outdated, old versions, the agent started, stopped and late, figures from a person, reports read and decided on | RF1..RF5 |
 | `test_involvement.py` | the controversial activities of a company: collections that run, fail or are asked for twice, items added and rejected, fits corrected and corrections dropped, rules saved, verdicts confirmed | V1..V5 |
 | `test_calculations.py` | a project's stored calculations: inputs and a printed value stored and decided, versions released, the step run, queued twice or run by two workers at once; one company's cases saved and decided by two people who sign in | C1..C8 |
+| `test_data_checks.py` | a check of the ontology rules (Data Checks page): queued by a request, a release or the worker's clock, also two requests at once; runs, fails, times out or loses its worker | DC1, DC2 |
 
 ## Run
 

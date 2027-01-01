@@ -17,10 +17,10 @@ export function Loads({ feed }: { feed?: FeedName }) {
   return (
     <>
       {search}
-      <div className="scroll-box dh-points-box">
+      <div className="scroll-box dh-points-box" role="region" aria-label="Loads" tabIndex={0}>
         <table className="co-table dh-table">
           <caption className="visually-hidden">Loads</caption>
-          <thead><tr><th scope="col">What</th><th scope="col">When</th><th scope="col">Data as of</th><th scope="col">Rows</th><th scope="col">Status</th><th scope="col">By</th></tr></thead>
+          <thead><tr><th scope="col">What</th><th scope="col">When</th><th scope="col">Data as of</th><th scope="col" className="r">Rows</th><th scope="col">Status</th><th scope="col">By</th></tr></thead>
           <tbody>{shown.map((l) => <Row key={l.load_id} load={l} />)}</tbody>
         </table>
       </div>
@@ -38,7 +38,7 @@ function Row({ load }: { load: Load }) {
       <td>{page ? <a href={loadHref(load)}>{name}</a> : name}{load.file_name && load.file_name !== name && <small>{load.file_name}</small>}</td>
       <td data-head="When">{when(load.loaded_at)}</td>
       <td data-head="Data as of">{load.as_of ? dayText(load.as_of) : "–"}</td>
-      <td data-head="Rows">{load.rows ? load.rows.toLocaleString("en") : "–"}</td>
+      <td className="r" data-head="Rows">{load.rows ? load.rows.toLocaleString("en") : "–"}</td>
       <td data-head="Status"><LoadStatus load={load} />{load.detail && <small>{load.detail}</small>}</td>
       <td data-head="By">{load.loaded_by ?? "–"}</td>
     </tr>

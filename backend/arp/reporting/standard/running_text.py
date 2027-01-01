@@ -3,6 +3,7 @@ divided so that it fits the slides of the shared deck. Nothing is cut in either.
 
 from __future__ import annotations
 
+from base64 import b64encode
 from collections.abc import Iterator
 from dataclasses import replace
 from html import escape
@@ -26,17 +27,22 @@ _CSS = """
 body { margin: 0; font: 10pt/1.45 %(font)s; color: %(ink)s; overflow-wrap: anywhere }
 h1 { margin: 0 0 1.5mm; font-size: 20pt; line-height: 1.2; font-weight: 600 }
 h2 { margin: 7mm 0 1.5mm; font-size: 12pt; font-weight: 600; break-after: avoid }
+h3 { margin: 3.5mm 0 1mm; font-size: 10pt; font-weight: 600; break-after: avoid }
 p { margin: 0 0 1.5mm }
 table { width: 100%%; border-collapse: collapse; font-size: 8.5pt }
 thead { display: table-row-group } /* said once, as in the other files, not again on every page */
 td, th { padding: 1mm 2mm 1mm 0; border-bottom: .2mm solid %(line)s; text-align: left; vertical-align: top; overflow-wrap: break-word }
 tr { break-inside: avoid }
 th { font-weight: 600 }
+img { display: block; max-width: 100%%; margin: 0 0 1.5mm; break-inside: avoid }
+thead, thead tr, p:has(+ img), p:has(+ table) { break-after: avoid }
 """
-_TAG = {"title": "h1", "heading": "h2", "text": "p"}
+_TAG = {"title": "h1", "heading": "h2", "part": "h3", "text": "p"}
 
 
 def _html(block: Block) -> str:
+    if p := block.picture:
+        return f'<img src="data:image/png;base64,{b64encode(p.png).decode()}" alt="{escape(clean(p.text))}" style="width: {p.width}in">'
     if block.kind != "table":
         return f"<{_TAG[block.kind]}>{escape(clean(block.text))}</{_TAG[block.kind]}>"
     head, *rows = [[escape(clean(shown(c))) for c in row] for row in grid(block.table)]

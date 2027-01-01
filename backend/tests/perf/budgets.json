@@ -94,6 +94,10 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/argus/profiles/picture-tables": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/argus/profiles/templates": {
     "flat": true,
     "max_sql": 0
@@ -167,6 +171,10 @@
   "GET /api/data-hub/changes": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/data-hub/checks": {
+    "flat": true,
+    "max_sql": 9
   },
   "GET /api/data-hub/companies/merge-preview": {
     "skip": "needs two company ids; it runs a whole merge and rolls it back"
@@ -308,6 +316,14 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/engagement/desk/report-documents": {
+    "flat": true,
+    "max_sql": 3
+  },
+  "GET /api/engagement/desk/report-words": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/engagement/desk/reports": {
     "flat": true,
     "max_sql": 1
@@ -362,6 +378,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/extraction/kinds": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/extraction/pipeline": {
     "flat": true,
     "max_sql": 0,
@@ -369,9 +389,21 @@
       "profile": "custom"
     }
   },
+  "GET /api/extraction/ready-made/activity": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/extraction/schema-cards": {
+    "flat": true,
+    "max_sql": 2
+  },
   "GET /api/extraction/schema-drafts": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/extraction/schema-template": {
+    "flat": true,
+    "max_sql": 0
   },
   "GET /api/extraction/schemas": {
     "flat": true,
@@ -431,6 +463,14 @@
   "GET /api/me": {
     "flat": true,
     "max_sql": 0
+  },
+  "GET /api/model-calls": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/model-calls/steps": {
+    "flat": true,
+    "max_sql": 1
   },
   "GET /api/outputs": {
     "flat": true,
@@ -900,6 +940,114 @@
   "GET /api/waiting": {
     "flat": true,
     "max_sql": 7
+  },
+  "POST /api/company-logos/query": {
+    "body": {
+      "companies": [
+        "d9dd8382-ba0b-5c18-8e87-9b738a21d498",
+        "bd7d29d4-e060-515c-9930-70dafe68f12d",
+        "20510526-e174-5690-9f5a-a7feb52e2141",
+        "616bcabf-c561-51f0-b9f7-0c57e7be0551",
+        "c0b795b9-634f-51f5-8f77-905521faca3b",
+        "1445f876-369f-5f40-a96b-0fe91c03602a",
+        "24d7a5e3-4257-5d9b-bf82-b28bc85e990f",
+        "f9c02ddb-1879-5eb4-822e-c06dfb844019",
+        "1694b51d-8558-516b-9a36-08dd031262f5",
+        "4da4afba-bbee-5e0c-ba95-047c40049303",
+        "c18e45d9-786f-58aa-8f7f-4743c13adda0",
+        "c148c0d4-9c0c-55a4-846f-4c44b2f33ca2",
+        "38d418a9-08e4-576a-8737-64398e0ddb0a",
+        "c8905266-5be7-59db-88e9-cfc44940c529",
+        "e1e27176-07c8-5662-98f8-dcb110c4794e",
+        "05f40b41-b627-539e-9d8e-81af1001419b",
+        "670aac60-7038-5b7c-812f-c3dd1aae5b23",
+        "5e6745fc-3e00-5a7b-be12-a78ac644065a",
+        "e78f7b93-4810-5a02-9ceb-0383b06e03c7",
+        "240ff549-0531-5105-93d1-adb8dac9f1ec",
+        "9fb166fa-4c92-5a0e-9f08-3b6174aee18c",
+        "82788acd-42f6-56af-ac5a-2ff808c07ba1",
+        "ae41875b-7b78-5335-a030-f07d4f6f67a6",
+        "62a25131-4de1-5234-89a2-2992e85141ea",
+        "e3e3bc5a-34e8-5eb7-b07b-4c0c5d7ad2f5",
+        "bd065d24-096a-5f2b-ab6a-facc9d1534ce",
+        "5958e104-0877-5e0e-8773-4184ec8b407c",
+        "1f0702b4-49e0-56f9-ba89-cb9763611726",
+        "7321a165-72ff-5631-a6a5-1dab302160a5",
+        "1865a1c7-ca31-5f58-bba3-13a373d95444",
+        "cc1c936b-7027-58d7-adba-4c3dd4439274",
+        "67b0ccf8-f1d4-57a6-9902-abcd19140b6b",
+        "e6d06b40-0424-5963-8d2f-5ae85a5da71f",
+        "25c6cbf2-1160-5c08-84d0-e4f3e91842fd",
+        "201aedd3-345b-5e90-8504-93470968370b",
+        "82b9e17d-ef4b-5a61-b638-279eb5d602b7",
+        "65314695-5f5d-550f-80ae-d1ecd14b571b",
+        "618ced5b-78f6-5b20-9d14-d21e46f3bbcd",
+        "74f1436c-bd88-57b2-9c84-93901a6ab6a8",
+        "f41d041c-d23a-58d8-938f-9eec485736b9",
+        "d5f21638-09e0-5fd7-bbb0-d822fc7f5b8f",
+        "26b73ffc-8b0f-5478-8f13-f8e4384b020a",
+        "a3250680-e127-522a-b639-d77318300311",
+        "3fb03ba9-a921-5043-93dc-7fe719f96d3c",
+        "72449c85-a46c-5cbc-874b-d5a7ff71c9df",
+        "1eb5fd60-af46-5513-8f7b-b6ae71023ab6",
+        "8e007d28-cd03-5ca5-8740-5514faeb9c6d",
+        "4c363e37-069d-5a09-9939-970b7755ef0b",
+        "f3908551-2caa-5b9c-8fe9-4c3ba64ad980",
+        "3146a05e-1bc5-5da4-8bcb-f0242f2d4930",
+        "0491541f-2c36-5cd5-bfeb-82ae636b37a6",
+        "07b487e1-b4d5-535c-9c88-322f98962165",
+        "26bc0281-f982-5853-bf56-402ad657fc29",
+        "32e83901-da2f-5dc9-ae6b-692f970134ac",
+        "cddd8c7a-b0bf-504c-b4be-d8f071036a8b",
+        "43d29042-b77e-51e1-971a-92626692c649",
+        "bf91673e-f4b9-5895-b98e-a40acd46121d",
+        "b614d387-4b05-5fd7-a861-248b421ab03c",
+        "df61b541-a27e-5e98-87d8-d579f15c3607",
+        "59e82811-6465-58d0-9f8f-e8c640e6a7c4",
+        "2bdf81b4-8e3e-541e-8f07-a9a44506dfba",
+        "a22b5f8f-6fc5-52f8-b949-69dcd71b6a66",
+        "80e4b324-fb8b-58bc-afa7-ec49d9c621ae",
+        "dcc124b1-a9d2-5b41-ad23-fc7037a8c571",
+        "766de671-ab2e-5eb7-ab2c-a15a0c676c66",
+        "dd75256e-2519-5b68-bbd8-06cc86be1b02",
+        "89c42db6-3aca-55c5-9436-2ec1f54599a0",
+        "2e293a8e-abac-5cda-a90d-6580ea2f6d12",
+        "a730abef-ea11-5134-b657-6a2900ebac2f",
+        "e695085f-228b-5f74-b126-79c4798154e0",
+        "e16409a5-decb-5798-b79b-f57b4535c3f2",
+        "bcb8788e-790c-5009-bb90-e57ae792271d",
+        "7e703c50-6519-5d67-94f1-0c1e8f42ff0d",
+        "4ece434e-3b35-5e86-bd30-58f43d6b3557",
+        "2368f43e-9665-54e7-aa34-f9228278a1a8",
+        "d206e40d-8e4c-5907-a9b9-56d164fcb820",
+        "c31642d4-363c-5fe1-97cf-47a2005af85a",
+        "2499414e-ebd5-57d9-9bae-268ff90bc061",
+        "6ecb9421-a222-5d0a-a76e-856ff183ea76",
+        "13975ef1-42a9-58a0-9ba7-b5ce786df0b6",
+        "fb1dec97-3b96-57e8-bdbb-4159d590f4ea",
+        "f784c90c-1ddc-5504-8cc6-d3de25e8fc13",
+        "8ac7b00e-e566-5ae9-abab-0f7f370bb42a",
+        "575bf905-7ed3-50de-a8d7-895cf1383239",
+        "c89bf9d4-17ee-5135-87f9-00c5b90c939b",
+        "7befbae5-037c-5d06-aca6-ccba7ff6bd4b",
+        "92e593e3-0fbf-5796-9af5-87c044f08113",
+        "c9cacf00-4dfb-53dd-a363-f81b77334abb",
+        "305f4189-79d7-55db-bbcf-78d96498ea0e",
+        "159ad062-8d69-505b-9efe-8038060e08a5",
+        "aca5eca2-7112-51c1-b324-74920f662479",
+        "b3d8df92-6094-51f5-907e-e3be02d9bda9",
+        "745d8914-a5bd-5589-ac4b-ba3818b69a5b",
+        "8e2d50d3-c895-513a-b422-b7db51f0f2f1",
+        "d3b0dfea-c90a-545c-acab-7fc0ada551e5",
+        "9daff420-5ef5-5057-a174-b44251f5c6eb",
+        "c1e58359-3810-5751-965b-79dee73a74a8",
+        "c5620c57-e69f-558e-b7a1-f5a478e32f18",
+        "fcd1840c-258e-5f23-b516-187b75e954ce",
+        "da8f34f1-fb3d-57cc-9ce2-403a5ea74ce8"
+      ]
+    },
+    "flat": true,
+    "max_sql": 3
   },
   "POST /api/design-studio/analytics": {
     "body": {

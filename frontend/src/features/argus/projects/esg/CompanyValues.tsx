@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { Project, ProjectMatrix } from "../../../../types";
+import { CompanyCell } from "../../../../components/ui/CompanyLogo";
 import { SearchList } from "../SearchList";
 import { cellLookup, changeOf, sectorOf, type Field } from "../compare";
 import { Status, useValuePick, Value, ValueCell } from "../ValueDetail";
@@ -21,7 +22,7 @@ export function CompanyValues({ project, matrix, companyId, backHref }: { projec
   if (!company) return <p className="scr-empty">This company is not in the project. <a href={backHref}>All companies</a></p>;
   return (
     <div className="aprj-body">
-      <p className="aprj-back"><a href={backHref}>← All companies</a> <strong>{company.name}</strong> <span className="muted">{company.sector ?? "No sector"}</span></p>
+      <p className="aprj-back"><a href={backHref}>← All companies</a> <CompanyCell company={companyId} name={company.name}><strong>{company.name}</strong></CompanyCell> <span className="muted">{company.sector ?? "No sector"}</span></p>
       <SearchList label="Indicators" items={rows} text={(r) => r.field.name}>
         {(shown) => (
           <table className="plain-table aprj-compared">

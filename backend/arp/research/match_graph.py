@@ -8,7 +8,7 @@ from functools import lru_cache
 from typing import TypedDict
 
 from arp.config import Settings
-from arp.domains.argus.public import document_evidence, merge_evidence
+from arp.domains.argus.public import closest_evidence, document_evidence, merge_evidence, whole_report_evidence
 from arp.grounding import _page_for_offset, ground_citations
 from arp.job_runtime import trace
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -19,9 +19,11 @@ from arp.research.indirect_exposure.company_mapper import company_nace
 from arp.research.indirect_exposure.exposure import compute_indirect_exposure
 from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.matcher_agents import run_adjudicator, run_advocate, run_opposing
+from arp.research.meaning_search import query_text, standin_scores
 from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company_activity_rd_exposure
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
 from arp.research.search_words import plain_words, words_not_found
+from arp.research.wide_search import PLACE_NAMES, WideSearch, way_names
 from arp.schemas.common import CompanyRef, DocumentChunk, SourceDocument
 from arp.schemas.exposure import IndirectExposureResult
 from arp.schemas.rd_exposure import RDExposureResult
@@ -36,6 +38,7 @@ from arp.schemas.thematic import (
     MatchVerdict,
 )
 
+WHOLE_REPORT_TOKENS = 400_000  # the most of a report the model gets with "the whole report" (spec theme-lab-three-pages)
 INDIRECT_EXPOSURE_REVIEW_THRESHOLD = 0.3  # structural exposure share above which a no-direct-evidence company is flagged
 
 logger = logging.getLogger(__name__)
@@ -69,8 +72,10 @@ class MatchState(TypedDict):
     indirect: IndirectExposureResult | None
     revenue_exposure: RevenueExposureResult | None
     rd_exposure: RDExposureResult | None
-    evidence: list[DocumentChunk]
+    evidence: list[DocumentChunk]  # what the model reads
+    selection: list[DocumentChunk]  # the best passages: what the small models score and the type of link gets; without "the whole report" the same as `evidence`
     evidence_explain: dict
+    report_cut: bool  # the whole report was longer than `WHOLE_REPORT_TOKENS`: its end is not in the evidence
     words_not_found: list[str]  # the search words, when no report holds any of them: the model does not read this pair
     phrase_hits: bool
     funnel_thresholds: dict[str, float] | None
@@ -78,6 +83,10 @@ class MatchState(TypedDict):
     funnel: FunnelRecord | None
     screened: CompanyMatch | None  # the pair's match from the screening phase: its resolver results and funnel score are reused
     search_words: bool  # false: the model reads a pair whose reports hold none of the search words
+    wide: WideSearch | None  # the ways the run finds a company by (spec theme-lab-wide-search); none outside the Theme Builder
+    words_hit: bool  # a report holds a search word, or the words could not be tested
+    not_read: str | None  # `not_found` (none of the ways in `wide.can_find` found the pair) or `no_similar_meaning`: the model does not read it
+    small_models: bool  # the two small models decide whether the large one reads the passages (the run's choice, not the server's setting)
     screen_only: bool  # stop before the debate: a deep-check budget picks the pairs that get one
     advocate: AgentOpinion | None
     opposing: AgentOpinion | None
@@ -198,14 +207,29 @@ async def _finalize_from_revenue(state: MatchState) -> dict:
 
 async def _gather_evidence(state: MatchState) -> dict:
     # Chunking and ranking are CPU-bound and wait on the embedding lock: on the event loop they froze the whole API.
-    if state["search_words"] and not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
+    wide, words_hit = state["wide"], True
+    ids = state["company"].company_id, state["activity"].activity_id
+    if (state["search_words"] or wide and "words" in wide.can_find) and not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
         plan = state["funnel_query"]
         missing = await asyncio.to_thread(
-            words_not_found, state["documents"], state["activity"].seed_keywords, plan.extra_keywords if plan else ())
-        if missing:
-            return {"evidence": [], "words_not_found": missing}
-    evidence, explain = await asyncio.to_thread(_select_evidence, state)
-    return {"evidence": evidence, "evidence_explain": explain}
+            words_not_found, state["documents"], state["activity"].seed_keywords, plan.extra_keywords if plan else (), bool(wide and wide.near_words))
+        words_hit = not missing
+        stored = bool(wide and missing and wide.stored_hit(*ids, search_words=state["search_words"]))  # what ARP stores counts as a hit of the words
+        if missing and state["search_words"] and not stored:
+            return {"evidence": [], "words_not_found": missing, "words_hit": False}
+        words_in = words_hit or stored
+    else:
+        words_in = words_hit
+    if wide and state["documents"]:
+        if "meaning" in wide.must_match and not wide.meaning_hit(*ids):
+            return {"evidence": [], "not_read": "no_similar_meaning", "words_hit": words_hit}
+        if not wide.reads(*ids, search_words=state["search_words"], words_hit=words_in):
+            return {"evidence": [], "not_read": "not_found", "words_hit": words_hit}
+    selection, explain = await asyncio.to_thread(_select_evidence, state)
+    evidence, cut = selection, False
+    if wide and wide.whole_report and not state["phrase_hits"]:
+        evidence, cut = await asyncio.to_thread(whole_report_evidence, state["documents"], state["settings"], WHOLE_REPORT_TOKENS)
+    return {"evidence": evidence, "selection": selection, "evidence_explain": explain, "words_hit": words_hit, "report_cut": cut}
 
 
 def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
@@ -214,7 +238,7 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
     plan = state["funnel_query"]
     keywords = list(activity.seed_keywords)
     if plan:
-        keywords = plan.keywords if state["funnel_thresholds"] is not None else [*keywords, *plan.extra_keywords]
+        keywords = plan.keywords if state["funnel_thresholds"] is not None and not state.get("small_models") else [*keywords, *plan.extra_keywords]
     explain: dict = {}
     chunks = document_evidence(
         state["documents"], f"{activity.name} {activity.in_scope_description}", keywords, state["settings"], explain,
@@ -229,10 +253,16 @@ def _select_evidence(state: MatchState) -> tuple[list[DocumentChunk], dict]:
         naming = document_evidence(state["documents"], " ".join(words), words, state["settings"], by_word)
         chunks = merge_evidence([naming, chunks], state["settings"].evidence_max_chunks)
         explain["scores"] = {**by_word["scores"], **explain["scores"]}
+    wide = state.get("wide")
+    if wide and not state["phrase_hits"] and wide.meaning_hit(state["company"].company_id, activity.activity_id):
+        by_meaning = closest_evidence(  # takes every second place, so a report that shares no word with the activity has passages too
+            state["documents"], query_text(activity), state["settings"], first=standin_scores(state["settings"]) is not None)
+        chunks = merge_evidence([by_meaning, chunks], state["settings"].evidence_max_chunks)
     return chunks, explain
 
 
-def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
+def _evidence_refs(state: MatchState, chunks: list[DocumentChunk] | None = None) -> list[EvidenceRef]:
+    """The passages the model read, or `chunks`, as a stored match names them."""
     scores = state["evidence_explain"].get("scores", {})
     ranks = state["evidence_explain"].get("ranks", {})
     return [
@@ -241,7 +271,7 @@ def _evidence_refs(state: MatchState) -> list[EvidenceRef]:
             page=c.page or _page_for_offset(state["documents_by_id"][c.doc_id].page_breaks, c.char_start),
             ranks=ranks.get(c.chunk_id, {}),
         )
-        for i, c in enumerate(state["evidence"], start=1)
+        for i, c in enumerate(state["evidence"] if chunks is None else chunks, start=1)
     ]
 
 
@@ -265,7 +295,7 @@ def _funnel_content_store(settings: Settings):
 async def _funnel(state: MatchState) -> dict:
     if state["funnel"] is not None:  # scored in the screening phase
         return {}
-    company, activity, evidence = state["company"], state["activity"], state["evidence"]
+    company, activity, evidence = state["company"], state["activity"], state["selection"] or state["evidence"]
     try:
         record = standin_record(state["settings"], company.company_id, activity.activity_id, evidence, state["funnel_thresholds"])
         if record is None:
@@ -277,7 +307,15 @@ async def _funnel(state: MatchState) -> dict:
     return {"funnel": record}
 
 
+def _screened_out(state: MatchState) -> bool:
+    """The two small models, switched on for this run, found no passage that states the business. A model that gave no score does not leave it out."""
+    funnel = state["funnel"]
+    return state["small_models"] and funnel is not None and funnel.rerank_max is not None and not funnel.passed
+
+
 def _route_after_funnel(state: MatchState) -> str:
+    if _screened_out(state):
+        return "finalize_screened_out"
     return "defer" if state["screen_only"] else "run_advocate"
 
 
@@ -306,13 +344,22 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
     # No document at all (a filer the sources don't cover, a blocked search) is "not assessed", not a confident "no".
     undocumented = not state["documents"]
     status, rationale = "no_matching_chunks", "No evidence of this activity was found in the available documents."
-    if undocumented:
+    known = state["wide"].stored_hit(company.company_id, activity.activity_id, search_words=state["search_words"]) if undocumented and state["wide"] else None
+    if known:  # no report to read, but what ARP stores names the activity: a person decides
+        status, rationale = "known_only", f"No report to read. ARP knows from {PLACE_NAMES[known[0]]}: “{known[1]}”."
+    elif undocumented:
         status, rationale = "no_documents", "No documents were found for this company, so this activity could not be assessed."
     elif state["words_not_found"]:
         status = "no_search_word"
         rationale = f"Not read by the model: the reports hold none of the search words ({', '.join(state['words_not_found'])})."
-    opinion = None if status == "no_search_word" else _no_evidence_opinion()
-    if structural_flag:
+    elif state["not_read"] == "not_found":
+        status = "not_found"
+        rationale = f"Not read by the model: none of the chosen ways found it ({way_names(state['wide'].can_find)})."
+    elif state["not_read"] == "no_similar_meaning":
+        status = "no_similar_meaning"
+        rationale = f"Not read by the model: its report is not among the {state['wide'].meaning_top} closest in meaning."
+    opinion = None if status in ("no_search_word", "not_found", "no_similar_meaning") else _no_evidence_opinion()
+    if structural_flag and not known:
         rationale += (
             " However, input-output propagation shows structural exposure to this activity's core "
             "sectors above the review threshold -- routed for a second look rather than excluded outright."
@@ -344,6 +391,18 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
         flagged_for_review=undocumented or structural_flag or arbitration.methods_disagree or arbitration.mid_band,
         evidence_status=status,
     )
+    return {"match": match}
+
+
+async def _finalize_screened_out(state: MatchState) -> dict:
+    """Left out by the small models: nobody reads it, and no indirect exposure flags it."""
+    company, activity = state["company"], state["activity"]
+    match = CompanyMatch(
+        company_id=company.company_id, ticker=company.ticker, name=company.name, activity_id=activity.activity_id, activity_name=activity.name,
+        verdict=MatchVerdict.EXCLUDE, exposure_estimate=ExposureEstimate.NONE, confidence=0.0,
+        adjudicator_rationale="Not read by the large model: the two small models found no passage that states this business.",
+        indirect_exposure=state["indirect"], revenue_exposure=state["revenue_exposure"], rd_exposure=state["rd_exposure"],
+        funnel=state["funnel"], evidence_status="screened_out", evidence=_cited_only(_evidence_refs(state), state, []), flagged_for_review=False)
     return {"match": match}
 
 
@@ -424,9 +483,20 @@ async def _run_adjudicator_node(state: MatchState) -> dict:
         flagged_for_review=flagged or arbitration.methods_disagree or arbitration.mid_band,
         funnel=state["funnel"],
         evidence_status="selected",
-        evidence=_evidence_refs(state),
+        evidence=_cited_only(_evidence_refs(state), state, [*grounded_citations, *advocate.citations, *opposing.citations]),
+        report_cut=state["report_cut"],
     )
+    match.set_selection(_evidence_refs(state, state["selection"]))
     return {"match": match, "usages": state["usages"] + [usage]}
+
+
+def _cited_only(refs: list[EvidenceRef], state: MatchState, citations: list) -> list[EvidenceRef]:
+    """A match from a whole report keeps the passages a citation names, not every chunk of the report."""
+    wide = state.get("wide")
+    if not (wide and wide.whole_report):
+        return refs
+    cited = {c.chunk_id for c in citations if c.chunk_id}
+    return [r for r in refs if r.chunk_id in cited]
 
 
 @lru_cache
@@ -442,6 +512,7 @@ def _compiled_graph():
     graph.add_node("finalize_no_evidence", _finalize_no_evidence)
     graph.add_node("funnel", _funnel)
     graph.add_node("defer", _defer_to_budget)
+    graph.add_node("finalize_screened_out", _finalize_screened_out)
     graph.add_node("run_advocate", _run_advocate_node)
     graph.add_node("run_opposing", _run_opposing_node)
     graph.add_node("run_adjudicator", _run_adjudicator_node)
@@ -455,10 +526,13 @@ def _compiled_graph():
     graph.add_edge("finalize_from_revenue", END)
     graph.add_conditional_edges(
         "gather_evidence", _route_after_evidence,
-        {"run_advocate": "run_advocate", "finalize_no_evidence": "finalize_no_evidence", "funnel": "funnel", "defer": "defer"},
+        {"run_advocate": "run_advocate", "finalize_no_evidence": "finalize_no_evidence", "funnel": "funnel", "defer": "defer",
+         "finalize_screened_out": "finalize_screened_out"},
     )
     graph.add_edge("finalize_no_evidence", END)
-    graph.add_conditional_edges("funnel", _route_after_funnel, {"run_advocate": "run_advocate", "defer": "defer"})
+    graph.add_conditional_edges(
+        "funnel", _route_after_funnel, {"run_advocate": "run_advocate", "defer": "defer", "finalize_screened_out": "finalize_screened_out"})
+    graph.add_edge("finalize_screened_out", END)
     graph.add_edge("defer", END)
     graph.add_edge("run_advocate", "run_opposing")
     graph.add_edge("run_opposing", "run_adjudicator")
@@ -484,7 +558,10 @@ async def match_company_activity(
     phrase_hits: bool = False,
     screen_only: bool = False,
     screened: CompanyMatch | None = None,
+    funnel: FunnelRecord | None = None,
     search_words: bool = True,
+    wide: WideSearch | None = None,
+    small_models: bool = False,
 ) -> tuple[CompanyMatch, list[LLMUsage]]:
     """Runs the full per-(company, activity) matching decision as a
     LangGraph graph: the zero-LLM indirect-exposure computation, the
@@ -503,7 +580,10 @@ async def match_company_activity(
     carries the match the screening phase made: its resolver results and funnel score are reused).
     With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence. In other themes a company
     whose reports hold none of the search words costs no model call: `evidence_status` `no_search_word`; with `search_words` false the
-    model reads it as any other, and a report with no passage that matches stays `no_matching_chunks`.
+    model reads it as any other, and a report with no passage that matches stays `no_matching_chunks`. With `wide` the ways of
+    `can_find` decide as well (`WideSearch.reads`): a pair none of them finds has `evidence_status` `not_found`, and the
+    match says by which ways it was found (`found_by`). With `small_models` (the run's choice, with `funnel_thresholds` of the theme) a pair
+    whose passages the funnel does not pass is left out without a reading: `evidence_status` `screened_out`.
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
     """
@@ -523,14 +603,20 @@ async def match_company_activity(
         "revenue_exposure": screened.revenue_exposure if screened else None,
         "rd_exposure": screened.rd_exposure if screened else None,
         "evidence": [],
+        "selection": [],
         "evidence_explain": {},
+        "report_cut": False,
         "words_not_found": [],
         "phrase_hits": phrase_hits,
         "funnel_thresholds": funnel_thresholds,
         "funnel_query": funnel_query,
-        "funnel": screened.funnel if screened else None,
+        "funnel": screened.funnel if screened else funnel,  # a repeated run keeps the score of the run it repeats
         "screened": screened,
         "search_words": search_words,
+        "wide": wide,
+        "words_hit": False,
+        "not_read": None,
+        "small_models": small_models,
         "screen_only": screen_only,
         "advocate": None,
         "opposing": None,
@@ -538,4 +624,8 @@ async def match_company_activity(
         "match": None,
     }
     final_state = await _compiled_graph().ainvoke(initial)
-    return final_state["match"], final_state["usages"]
+    match = final_state["match"]
+    if wide is not None:
+        found_by = wide.found_by(company.company_id, activity.activity_id, search_words=search_words, words_hit=final_state["words_hit"] and bool(documents))
+        match = match.model_copy(update={"found_by": found_by})
+    return match, final_state["usages"]

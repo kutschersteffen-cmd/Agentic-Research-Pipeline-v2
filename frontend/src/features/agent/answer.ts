@@ -1,6 +1,6 @@
 // What an answer of Agent ARP shows besides its text: the figure, the steps and the sources, read from the stored turn.
 import { companyTable, cleanQuestion, plainRows } from "../../lib/turnExport";
-import { resultTable } from "../../lib/agent";
+import { pressedText, resultTable } from "../../lib/agent";
 import { factCitation } from "../../lib/transitionWorkbench";
 import type { DryRunStep } from "../../lib/plans";
 import type { AgentTurn, EarlierRead, Exploration } from "../../types";
@@ -321,7 +321,7 @@ export function stepsOf(t: AgentTurn, exploration?: Exploration | null): Step[] 
       t.error === "stopped" ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "The question is kept" }];
   }
   if (t.route === "plan") return [{ mark: "ok", text: "Drafted a research plan" }, { mark: "wait", text: "Your approval", detail: "Nothing has run yet" }];
-  if (t.route === "act") return [{ mark: "ok", text: "Prepared the change" }, proposalStep(t.proposal)];
+  if (t.route === "act") return proposalSteps(t.proposal);
   if (t.route === "documents") return [{ mark: "ok", text: "Handed the question to the Research Desk" }];
   if (t.route === "code") return exploration ? explorationSteps(exploration) : [{ mark: "ok", text: "Wrote and ran the calculation" }];
   return [...read, ...figureCheck(t.narrative, t.narrative_unverified ?? []), ...(t.assignment ? [ASSIGNMENT_STEP[t.assignment.state]] : [])];
@@ -346,8 +346,14 @@ const PROPOSAL_STEP: Record<string, Step> = {
   PENDING_APPROVAL: { mark: "wait", text: "Waits for approval", detail: "In the Inbox" }, REJECTED: { mark: "flag", text: "Rejected" },
   FAILED: { mark: "flag", text: "Approved, but not carried out" }, EXECUTED: { mark: "ok", text: "Approved and written" }, APPROVED: { mark: "ok", text: "Approved" },
 };
-const proposalStep = (p: AgentTurn["proposal"]): Step =>
-  p?.state ? PROPOSAL_STEP[p.state] : { mark: "wait", text: "Your confirmation", detail: "Nothing is changed yet" };
+const proposalSteps = (p: AgentTurn["proposal"]): Step[] => {
+  if (p?.kind === "suggestion" || p?.kind === "run" || p?.kind === "new_field") {
+    const prepared = p.kind === "run" ? "Prepared a run" : "Prepared a suggestion";
+    const pressed = pressedText(p);
+    return pressed ? [{ mark: "ok", text: prepared }, { mark: "ok", text: pressed }] : [{ mark: "ok", text: prepared, detail: p.kind === "run" ? "Nothing has started yet" : "Nothing is saved yet" }];
+  }
+  return [{ mark: "ok", text: "Prepared the change" }, p?.state ? PROPOSAL_STEP[p.state] : { mark: "wait", text: "Your confirmation", detail: "Nothing is changed yet" }];
+};
 
 function figureCheck(narrative: string | null | undefined, unverified: number[]): Step[] {
   if (!narrative?.trim() && unverified.length === 0) return [];

@@ -1,13 +1,18 @@
+import { OriginalPage } from "./OriginalPage";
 import { decodeEntities } from "../lib/entities";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { api } from "../api/client";
 import { safeDecode } from "../lib/nav";
 import { excerptView, highlightParts } from "../lib/sourceText";
 import type { PageBox } from "../types";
-import { FileFrame, FileImg, FileLink } from "./FileLink";
+import { FileImg, FileLink } from "./FileLink";
 import { apiMessage } from "../lib/apiError";
 
 const isPdfUrl = (src: string) => !!src && safeDecode(src.split("#")[0]).toLowerCase().endsWith(".pdf/raw");
+
+const isHtmlUrl = (src: string) => /\.html?\/raw$/i.test(safeDecode(src.split("#")[0]));
+/** The page an address names (`#page=12`). */
+const pageIn = (src: string) => Number(/#page=(\d+)/.exec(src)?.[1]) || null;
 
 /** A page of a document's stored text, with the cited span when there is one. */
 interface SourceText {
@@ -32,7 +37,7 @@ export interface ActiveSource {
   /** A PDF's cited page: shown as the page image with `quote` boxed on it, not the plain file. */
   page?: number | null;
   onSelectQuote?: (c: { doc_id: string; doc_type: string; quote: string }) => void;
-  /** Where "Open full document ↗" goes when it is the app's own full-page viewer rather than the raw file. */
+  /** Where "Open full document" goes when it is the app's own full-page viewer rather than the raw file. */
   fullHref?: string;
 }
 
@@ -79,10 +84,8 @@ function centreMark(el: HTMLElement | null | undefined) {
 }
 
 /** The right-hand pane of the review split-screen: the original source
- * document (PDF/xlsx/HTML, streamed through the same backend endpoint
- * InspectorModal uses), scrolled to the citation's page via the URL's
- * #page= fragment where one is known. Docked and persistent -- unlike
- * InspectorModal's floating overlay -- specifically so a reviewer moving
+ * document at the cited page (OriginalPage). Docked and persistent -- unlike
+ * a window -- specifically so a reviewer moving
  * down a results table doesn't lose their place or re-open a modal for
  * every single citation; clicking a different "view source" link just
  * swaps this pane's contents in place. */
@@ -118,7 +121,7 @@ export function SourcePanel({ source, onClose, zoomable, inPanel }: Props) {
       ) : source.page && source.quote && isPdfUrl(source.src) ? (
         <PageImage source={source} page={source.page} quote={source.quote} />
       ) : (
-        <FileFrame className="source-panel-iframe" url={source.src} title={source.title} />
+        <OriginalPage key={`${source.src} ${source.quote ?? ""}`} title={source.title} src={source.src} quote={source.quote} page={source.page ?? pageIn(source.src)} />
       )}
       {inPanel && <button type="button" className="link-button source-panel-close" onClick={onClose}>Close source</button>}
     </div>
@@ -137,10 +140,10 @@ function PageBar({ page, pages, onPage, src, title, fullHref }: { page: number |
         </>
       )}
       {fullHref ? (
-        <a className="link-button source-pagebar-open" href={fullHref}>Open full document ↗</a>
+        <a className="link-button source-pagebar-open" href={fullHref}>Open full document</a>
       ) : src && (
         <FileLink url={src} name={title} open className="link-button source-pagebar-open">
-          Open full document ↗
+          Open full document
         </FileLink>
       )}
     </div>
@@ -165,7 +168,8 @@ function TextView({ source, initial }: { source: ActiveSource; initial: SourceTe
   const [text, setText] = useState(initial);
   const [error, setError] = useState("");
   const isPdf = isPdfUrl(source.src);
-  const [view, setView] = useState<"page" | "text">(isPdf ? "page" : "text");
+  const isFiling = isHtmlUrl(source.src);
+  const [view, setView] = useState<"page" | "text">(isPdf || isFiling ? "page" : "text");
   const markRef = useRef<HTMLElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
   const parts =
@@ -195,8 +199,8 @@ function TextView({ source, initial }: { source: ActiveSource; initial: SourceTe
 
   return (
     <>
-      <PageBar page={text.page} pages={text.pages} onPage={goTo} src={source.src} title={source.title} fullHref={source.fullHref} />
-      {isPdf && text.page != null && (
+      {!(isFiling && view === "page") && <PageBar page={text.page} pages={text.pages} onPage={goTo} src={source.src} title={source.title} fullHref={source.fullHref} />}
+      {(isFiling || (isPdf && text.page != null)) && (
         <div className="toolbar">
           <button className="secondary" onClick={() => setView(view === "page" ? "text" : "page")}>
             {view === "page" ? "Show text" : "Show page"}
@@ -205,7 +209,7 @@ function TextView({ source, initial }: { source: ActiveSource; initial: SourceTe
       )}
       {source.onSelectQuote && view === "text" && <p className="muted">Select text to use it as the correction's source.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
-      {view === "page" && text.page != null ? (
+      {isFiling && view === "page" ? <OriginalPage title={source.title} src={source.src} quote={source.quote} /> : view === "page" && text.page != null ? (
         <PageView rawUrl={source.src} page={text.page} mark={parts?.mark} />
       ) : (
         <pre

@@ -414,7 +414,7 @@ def test_a_change_can_answer_with_the_changed_letters_only(db, call, desk, lette
     change("PUT", "", [x], letters=[{"company_uuid": x, "recipient": "Board"}])
     change("PUT", "", [], name="Second letters")
     change("PUT", "", [us, x, y], passages=[{"key": page["passages"][0]["key"], "text": "We expect a plan."}])
-    change("POST", "/legal-check", [us], company_uuid=us, checked_by="Legal", checked_on=f"{Y0}-01-05", note="Fine")
+    change("POST", "/legal-check", [us], company_uuid=us, checked_by="Legal", checked_on=f"{Y0}-01-01", note="Fine")
     change("POST", "/review", [us, x, y])
     change("POST", "/read", [y], APPROVER, parts=["common", y])
     change("PUT", "", [us, x, y], letters=[{"company_uuid": x, "recipient": "Chair"}])  # back to draft: all follow the record again

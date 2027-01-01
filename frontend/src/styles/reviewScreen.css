@@ -5,17 +5,22 @@
 .rv-what { display: flex; gap: 16px; min-width: 0; margin: 0; }
 .rv-need { flex: none; }
 .rv-what .scr-run { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* beside the panel and the buttons the run name gives way */
-.rv-need { color: var(--arp-amber); font: 13px var(--font-mono); }
+.rv-need { color: var(--arp-amber); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 .rv-body { min-width: 0; }
 .rv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 16px 24px 24px; }
 .rv-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .rv-tools .list-search { flex: 0 1 420px; margin: 0; }
-#main .rv-tools .list-search + .rv-last { height: auto; } /* scroll.css gives the element after a search the height of a list window */
 .ag-pd-main p.rv-refused { margin: 0; color: var(--arp-red); }
 .rv-tools .chips { min-width: 0; max-width: 100%; }
 :root:root:root .rv-tools .chips > button { height: auto; max-width: 100%; padding-block: 5px; white-space: normal; text-align: left; } /* a long reason wraps in its chip */
 .rv-last { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
+/* What was decided last, with Undo, above the table: its room is kept from the start, so the table does not move when it appears (spec six-severe-ux-findings, slice 5). */
+.rv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 28px; }
+.rv-line .link-button { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 0; margin: 0; padding: 0; } /* the line keeps its 28 px with Undo in it */
+.rv-line.rv-line-panel { min-height: 0; margin-bottom: 8px; }
+.rv-last[data-failed] { color: var(--arp-red); }
+.rv-line-done { padding: 16px 24px 0; }
 
 /* The table scrolls sideways when narrow; its lines and rules come from .plain-table. */
 .rv-table { overflow-x: auto; }
@@ -33,7 +38,7 @@
 .rv-first input[type="checkbox"], .rv-tick { flex: none; width: 16px; height: 16px; margin: 0; align-self: center; }
 .rv-field-name { min-width: 0; }
 .rv-dim { color: var(--arp-ink3); }
-.rv-num { font-family: var(--font-mono); text-align: right; }
+.rv-num { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
 .rv-short { white-space: nowrap; }
 .rv-empty { margin: 16px 8px; color: var(--arp-ink3); }
 .rv-error { margin: 0; color: var(--arp-red); }
@@ -46,7 +51,7 @@
 .rv-note textarea { width: 100%; box-sizing: border-box; margin: 0; padding: 6px 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: var(--text-control) var(--font-display); resize: vertical; field-sizing: content; max-height: 160px; }
 .rv-field { padding: 16px 20px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); }
 .rv-field h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
-.rv-field h3 span { margin-left: 8px; color: var(--arp-ink3); font: 400 12px var(--font-mono); }
+.rv-field h3 span { margin-left: 8px; color: var(--arp-ink3); font: 400 12px var(--font-sans); }
 .rv-field dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; }
 .rv-field dt { color: var(--arp-ink3); }
 .rv-field dd { margin: 0; color: var(--arp-ink2); }
@@ -65,11 +70,11 @@
 .rv-actions .rv-reject { color: var(--arp-red); }
 :is(.rv-actions, .rv-override) button:not(.rv-ghost, :disabled):hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 :is(.rv-actions, .rv-override) button.rv-ghost:hover:not(:disabled) { background: var(--arp-hover); }
-.rv-override input { flex: 1; min-width: 120px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: var(--text-control) var(--font-mono); }
+.rv-override input { flex: 1; min-width: 120px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: var(--text-control) var(--font-sans); font-variant-numeric: tabular-nums; }
 .rv-unit { flex: 1 1 100%; color: var(--arp-ink2); font-size: 13px; }
 
 .rv-source { display: grid; gap: 10px; }
-.rv-source-bar { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); min-width: 0; font: 13px var(--font-mono); }
+.rv-source-bar { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); min-width: 0; font: 13px var(--font-sans); font-variant-numeric: tabular-nums; }
 .rv-source-bar a { flex: none; color: var(--arp-navy); font: 13px var(--font-sans); }
 .rv-source-zoom { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; }
 .rv-source-doc { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -108,7 +113,7 @@
 .rv-passages-head .rv-source-bar { white-space: nowrap; }
 .rv-passages h3 { margin: 0 0 6px; color: var(--arp-ink3); font: 400 13px var(--font-display); }
 .rv-passages ul { margin: 0; padding: 0; list-style: none; }
-.rv-passages li button { display: grid; grid-template-columns: 52px minmax(0, 1fr) 32px; gap: 12px; align-items: center; width: 100%; min-height: 36px; margin: 0; padding: 4px 6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); font: 13px var(--font-mono); text-align: left; cursor: pointer; }
+.rv-passages li button { display: grid; grid-template-columns: 52px minmax(0, 1fr) 32px; gap: 12px; align-items: center; width: 100%; min-height: 36px; margin: 0; padding: 4px 6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); font: 13px var(--font-sans); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
 .rv-passages li button:hover { background: var(--arp-hover); }
 .rv-passages li button[aria-current="true"] { background: var(--arp-sel); color: var(--arp-ink); }
 .rv-passages li button > span:first-child { white-space: nowrap; }
@@ -117,8 +122,16 @@
 /* Phone: the page head gives way to the phone bar. */
 @media (max-width: 640px) {
   .rv-main { padding-inline: 16px; }
+  .rv-line { min-height: 44px; } /* two lines: a long name with Undo wraps */
+  .rv-line-done { padding-inline: 16px; }
+  .rv-line.rv-line-panel { padding-inline: 16px; } /* the Undo line in the phone panel has side space */
   .ag-pd-main table.plain-table.rv-grid td { white-space: normal; overflow-wrap: anywhere; }
   .ag-pd-main table.plain-table.rv-grid td.rv-num { overflow-wrap: break-word; } /* a number stays whole */
   .rv-tools .list-search { flex: 1 0 100%; }
   .rv-field dl { grid-template-columns: minmax(0, 1fr); }
 }
+.rv-finding h3, .rv-finding-line b, .rv-passage-quote b { color: var(--arp-amber); font-weight: 600; }
+.rv-finding { margin-bottom: 12px; }
+.rv-finding h3 { margin: 0 0 4px; font-size: 13px; }
+.rv-finding p { margin: 0; max-height: 20vh; overflow-y: auto; overflow-wrap: anywhere; }
+.rv-field-name .rv-finding-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

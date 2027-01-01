@@ -8,11 +8,12 @@ from typing import Literal, get_args
 from uuid import UUID
 
 from pydantic import BaseModel
+from sqlalchemy import Row
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.argus.involvement.collect import JOB, NAMESPACE
 from arp.domains.argus.involvement.facts import published
-from arp.domains.argus.involvement.model import Block, DroppedCorrection, Evidence, Fit, Item, Level
+from arp.domains.argus.involvement.model import Block, DroppedCorrection, Evidence, Fit, Item, Level, RevenueAmount
 from arp.domains.argus.involvement.review import VerdictConfirmation, confirmations, load, newest_year
 from arp.domains.argus.involvement.rules import Activity, VerdictRules, newest_rules
 from arp.domains.argus.involvement.verdict import Verdict, VerdictName, denial, judged_fits, unexplained_pct, verdict_of
@@ -25,10 +26,22 @@ class JudgedFit(Fit):
     level: Level | None
 
 
+class SortCounts(BaseModel):
+    """How many passages the model gave each sort. A person's rejection does not change them."""
+
+    sells: int = 0
+    denied: int = 0
+    own_use: int = 0
+    mention: int = 0
+    unsorted: int = 0
+
+
 class SearchSummary(BaseModel):
     words: list[str]
     documents: int
     passages: int
+    sorts: SortCounts  # add up to `passages`
+    uncleared: int  # passages with a sale or without a sort that no person rejected
     search_complete: bool
 
 
@@ -53,6 +66,7 @@ class InvolvementOverview(BaseModel):
     evidence_version: int | None
     rules_version: int
     unexplained_pct: float | None
+    group_revenue: RevenueAmount | None
     blocks: list[Block]
     dropped_corrections: list[DroppedCorrection]
     activities: list[ActivityVerdict]
@@ -65,8 +79,7 @@ class RulesPreview(BaseModel):
     after: dict[VerdictName, int]
 
 
-def _collection(dsn: str, company_id: UUID, evidence: Evidence | None) -> dict:
-    job = latest_job(dsn, JOB, "company_id", str(company_id))
+def _collection(job: Row | None, evidence: Evidence | None) -> dict:
     if job and job.status in ("queued", "running"):
         return {"collection": "running"}
     if job and job.status == "failed" and (evidence is None or job.created_at > datetime.fromisoformat(evidence.collected_at)):
@@ -76,7 +89,14 @@ def _collection(dsn: str, company_id: UUID, evidence: Evidence | None) -> dict:
 
 def _search(evidence: Evidence, activity: str) -> SearchSummary | None:
     found = next((s for s in evidence.searches if s.activity == activity), None)
-    return found and SearchSummary(words=found.words, documents=found.documents, passages=len(found.passages), search_complete=found.search_complete)
+    if not found:
+        return None
+    sorts = SortCounts(**Counter(p.sort or "unsorted" for p in found.passages))
+    doubtful = Counter((p.source.doc_id, p.quote or p.text) for p in found.passages if p.sort in ("sells", None))
+    rejected = Counter((i.doc_id, i.quote) for i in evidence.items if i.activity == activity and i.kind == "passage" and i.rejected_by)
+    uncleared = (doubtful - rejected).total()  # a rejection from an earlier collection may have no passage any more, and clears no other
+    return SearchSummary(words=found.words, documents=found.documents, passages=len(found.passages), sorts=sorts, uncleared=uncleared,
+                         search_complete=found.search_complete)
 
 
 def _activity(evidence: Evidence | None, activity: Activity, rules: VerdictRules, confirmed: VerdictConfirmation | None) -> ActivityVerdict:
@@ -94,14 +114,16 @@ def _activity(evidence: Evidence | None, activity: Activity, rules: VerdictRules
 
 def overview(dsn: str, company_id: UUID, year: int | None) -> InvolvementOverview:
     rules = newest_rules(dsn)
+    job = latest_job(dsn, JOB, "company_id", str(company_id))  # before the evidence: one that ends in between is still "running", so the screen reads again
     year = year or newest_year(dsn, company_id)
     evidence, version = load(dsn, company_id, year)
     confirmed = confirmations(dsn, company_id, year, [a.id for a in rules.activities])
     facts = published(company_id)
     return InvolvementOverview(
         year=year, newer_year_available=facts is not None and (year is None or facts.year > year),
-        **_collection(dsn, company_id, evidence), collected_at=evidence and evidence.collected_at,
+        **_collection(job, evidence), collected_at=evidence and evidence.collected_at,
         evidence_version=version, rules_version=rules.version, unexplained_pct=evidence and unexplained_pct(evidence),
+        group_revenue=evidence and evidence.group_revenue,
         blocks=evidence.blocks if evidence else [], dropped_corrections=evidence.dropped_corrections if evidence else [],
         activities=[_activity(evidence, a, rules, confirmed.get(a.id)) for a in rules.activities])
 

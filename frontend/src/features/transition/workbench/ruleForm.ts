@@ -25,18 +25,17 @@ export interface RuleForm {
   tolerance: string;
   min: string;
   max: string;
-  during: boolean;
   /** Formula: what was changed so far; missing while it still is what it started with (`useFormula`). */
   formula?: FormulaInput;
 }
 
 export const newRuleForm = (kind: RuleKind): RuleForm =>
-  ({ kind, field: "", other: "", notSmaller: false, parts: [], tolerance: "1", min: "", max: "", during: false });
+  ({ kind, field: "", other: "", notSmaller: false, parts: [], tolerance: "1", min: "", max: "" });
 
 /** The form a stored rule is changed in, or null for a rule that has none. */
 export function formOfRule(rule: SchemaRule, fields: FieldDefinition[]): RuleForm | null {
   const field = fields.find((f) => f.field_id === rule.field_id)!;
-  const form = (kind: RuleKind, patch: Partial<RuleForm>): RuleForm => ({ ...newRuleForm(kind), field: rule.field_id, during: rule.during, ...patch });
+  const form = (kind: RuleKind, patch: Partial<RuleForm>): RuleForm => ({ ...newRuleForm(kind), field: rule.field_id, ...patch });
   const { min_value, max_value, sum_tolerance = 0.01 } = field.check_config ?? {};
   if (rule.key.startsWith("le_of:")) return form("compare", { other: rule.reads[0] });
   if (rule.key === "sum_of") return form("sum", { parts: rule.reads, tolerance: String(fractionToPercent(sum_tolerance)) });
@@ -45,9 +44,6 @@ export function formOfRule(rule: SchemaRule, fields: FieldDefinition[]): RuleFor
   if (typed?.kind === "formula") return form("formula", {});
   return typed?.kind === "requires" && typed.equals == null && typed.when == null ? form("needs", { other: typed.field }) : null;
 }
-
-/** The form `Edit rule` starts with. A rule without a form only has its `during`. */
-export const formToChange = (rule: SchemaRule, fields: FieldDefinition[]): RuleForm => formOfRule(rule, fields) ?? { ...newRuleForm("compare"), during: rule.during };
 
 // --- which fields can be chosen ----------------------------------------------------------------------------------
 
@@ -131,24 +127,18 @@ export function checkForm(form: RuleForm, fields: FieldDefinition[], old: Schema
   return { ok: true, problem: null };
 }
 
-/** Why a rule cannot apply during extraction. */
-export const NOT_DURING = {
-  made: "Not for a field that is made from other fields: ARP does not read it.",
-  asks: "Not possible here: a rule with a question to the report applies after extraction.",
-};
-const asks = (rule: FieldRule | undefined) => rule?.kind === "formula" && asksReport(rule);
+/** Whether ARP reads the report again when a value breaks the rule: not for a rule with a question to the report, and not for one that only leaves a note. */
+const readsAgain = (rule: FieldRule) => rule.kind !== "formula" || (!asksReport(rule) && rule.if_broken !== "note");
 
-/** Whether a rule of the schema could apply during extraction. */
-export function mayApplyDuring(rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]): boolean {
-  const holder = fields.find((f) => f.field_id === rule.field_id);
-  return !!holder && !isMade(holder) && !asks(typedRule(holder, rule.key));
+/** What happens with a value that breaks a rule. A field made from others is never read, so it cannot be read again. */
+export function brokenText(again: boolean, noteOnly: boolean): string {
+  if (noteOnly) return "A value that breaks the rule is kept with a note.";
+  return again ? "If a value breaks the rule, ARP reads the report once more. If it still breaks, a person sees it in Review."
+    : "A value that breaks the rule is kept, marked and sent to Review.";
 }
 
-/** A field that is made from other fields is never read, so the rules it holds can only apply afterwards. `rule` is one without a form. */
-export function onlyAfter(form: RuleForm, fields: FieldDefinition[], rule?: SchemaRule | null): boolean {
-  const holder = rule ? rule.field_id : placeOf(form).holder;
-  return fields.some((f) => f.field_id === holder && isMade(f));
-}
+/** The same for the rule the form would store. */
+export const brokenTextOf = (form: RuleForm, fields: FieldDefinition[]) => brokenText(!fields.some((f) => f.field_id === placeOf(form).holder && isMade(f)), false);
 
 // --- how it is stored --------------------------------------------------------------------------------------------
 
@@ -167,22 +157,19 @@ const change = (fields: FieldDefinition[], id: string, edit: (f: FieldDefinition
 const put = <T>(list: T[], old: T | undefined, item: T): T[] =>
   (old !== undefined && list.includes(old) ? list.map((x) => (x === old ? item : x)) : [...list, item]);
 
-/** The marks of `field` when `key` takes the place of `old` (the same key, when only the mark changes). */
-const marks = (field: FieldDefinition, old: string | undefined, key: string, during: boolean): string[] => {
+/** The rules of `field` whose break makes ARP read again, once `key` (in the place of `old`) is one of them, or is not. */
+export const marked = (field: FieldDefinition, key: string, on: boolean, old: string | undefined = key): string[] => {
   const list = field.during_extraction ?? [];
-  return during && !isMade(field) ? put(list, old, key) : list.filter((k) => k !== old);
+  return on && !isMade(field) ? put(list, old, key) : list.filter((k) => k !== old);
 };
-
-/** `fields` with the mark "during extraction" of `rule` set or taken away. */
-export const withApplies = (fields: FieldDefinition[], rule: SchemaRule, during: boolean) =>
-  change(fields, rule.field_id, (f) => ({ during_extraction: marks(f, rule.key, rule.key, during) }));
 
 /** `fields` without `rule`. */
 export function withoutRule(fields: FieldDefinition[], rule: SchemaRule): FieldDefinition[] {
-  return change(withApplies(fields, rule, false), rule.field_id, (f) => {
-    if (rule.key.startsWith("rule:")) return { rules: f.rules?.filter((r) => r !== typedRule(f, rule.key)) };
+  return change(fields, rule.field_id, (f) => {
+    const during_extraction = marked(f, rule.key, false);
+    if (rule.key.startsWith("rule:")) return { during_extraction, rules: f.rules?.filter((r) => r !== typedRule(f, rule.key)) };
     const cleared = rule.key.startsWith("le_of:") ? { le_of: f.check_config?.le_of?.filter((id) => `le_of:${id}` !== rule.key) } : CLEARED[rule.key];
-    return { check_config: { ...f.check_config, ...cleared } as Check };
+    return { during_extraction, check_config: { ...f.check_config, ...cleared } as Check };
   });
 }
 
@@ -192,25 +179,25 @@ export const typedId = (old: SchemaRule | null, newId: string) => (old?.key.star
 /** `fields` with the rule `key` at `holder`, in the place of `old` when it changes that one, and the `ruleIdOf` that rule. `edit` puts
  * the rule into the field; `oldKey` is the rule it replaces there. */
 function placed(
-  fields: FieldDefinition[], { holder, key }: { holder: string; key: string }, during: boolean, old: SchemaRule | null,
+  fields: FieldDefinition[], { holder, key }: { holder: string; key: string }, again: boolean, old: SchemaRule | null,
   edit: (f: FieldDefinition, oldKey: string | undefined) => Partial<FieldDefinition>,
 ): { fields: FieldDefinition[]; id: string } {
   const oldKey = old?.field_id === holder ? old.key : undefined;
-  const next = change(old && !oldKey ? withoutRule(fields, old) : fields, holder, (f) => ({ during_extraction: marks(f, oldKey, key, during), ...edit(f, oldKey) }));
+  const next = change(old && !oldKey ? withoutRule(fields, old) : fields, holder, (f) => ({ during_extraction: marked(f, key, again, oldKey), ...edit(f, oldKey) }));
   return { fields: next, id: ruleIdOf({ field_id: holder, key }) };
 }
 
 /** `fields` with a typed rule at `holder`, in the place of `old` when it changes that one, and the `ruleIdOf` that rule. */
-export function withTyped(fields: FieldDefinition[], holder: string, rule: FieldRule, during: boolean, old: SchemaRule | null) {
-  return placed(fields, { holder, key: `rule:${rule.rule_id}` }, during && !asks(rule), old, (f, oldKey) => ({ rules: put(f.rules ?? [], oldKey ? typedRule(f, oldKey) : undefined, rule) }));
+export function withTyped(fields: FieldDefinition[], holder: string, rule: FieldRule, old: SchemaRule | null) {
+  return placed(fields, { holder, key: `rule:${rule.rule_id}` }, readsAgain(rule), old, (f, oldKey) => ({ rules: put(f.rules ?? [], oldKey ? typedRule(f, oldKey) : undefined, rule) }));
 }
 
 /** `fields` with the rule of the form, in the place of `old` when it changes that one, and the `ruleIdOf` that rule.
  * `newId` names a new typed rule. A formula goes in with `withTyped`: only the server can read it. */
 export function withRule(fields: FieldDefinition[], form: RuleForm, old: SchemaRule | null, newId: string): { fields: FieldDefinition[]; id: string } {
-  if (form.kind === "needs") return withTyped(fields, form.field, { rule_id: typedId(old, newId), kind: "requires", field: form.other }, form.during, old);
+  if (form.kind === "needs") return withTyped(fields, form.field, { rule_id: typedId(old, newId), kind: "requires", field: form.other }, old);
   const place = placeOf(form);
-  return placed(fields, place, form.during, old, (f, oldKey) => {
+  return placed(fields, place, true, old, (f, oldKey) => {
     const check = { ...f.check_config } as Check; // the server fills in what a field without checks lacks
     if (form.kind === "compare") check.le_of = put(check.le_of ?? [], oldKey?.slice("le_of:".length), place.key.slice("le_of:".length));
     else if (form.kind === "sum") Object.assign(check, { sum_of: form.parts, sum_tolerance: percentToFraction(Number(form.tolerance)) });
@@ -222,10 +209,7 @@ export function withRule(fields: FieldDefinition[], form: RuleForm, old: SchemaR
 /** `fields` with a suggested rule and the helper fields it needs that are still missing, and the `ruleIdOf` that rule. */
 export function withSuggestion(fields: FieldDefinition[], { field_id, rule, helper_fields }: RuleSuggestion): { fields: FieldDefinition[]; id: string } {
   const missing = helper_fields.filter((h) => !fields.some((f) => f.field_id === h.field_id));
-  return {
-    fields: change([...fields, ...missing], field_id, (f) => ({ rules: [...(f.rules ?? []), rule] })),
-    id: ruleIdOf({ field_id, key: `rule:${rule.rule_id}` }),
-  };
+  return withTyped([...fields, ...missing], field_id, rule, null);
 }
 
 /** What the rule of the form will read like, or null while something is missing. */

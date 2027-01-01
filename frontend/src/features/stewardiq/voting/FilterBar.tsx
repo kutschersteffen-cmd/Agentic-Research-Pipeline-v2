@@ -65,6 +65,7 @@ function GroupForm({ funds, taken, onSave, onClose }: { funds: string[]; taken: 
     const wanted = name.trim();
     if (!wanted) return setError("The group needs a name.");
     if (taken.includes(wanted)) return setError("A fund group with this name exists.");
+    setError(null);
     try {
       await onSave(wanted);
       onClose();

@@ -40,6 +40,7 @@ const PASSED: Record<string, string> = {
   "prior.rejected": "No reviewer rejected this value before.",
   "consistency.entity": "The source document covers this company.",
   "consistency.period": "The source document reports this period.",
+  critical_review: "The critical review found nothing wrong.",
   cross_source: "More than one source gives the same value.",
 };
 
@@ -82,7 +83,7 @@ export function checkCategory(id: string): StepCategory {
   return "RULE";
 }
 
-const DECIDED = { approve: "Accepted", correct: "Corrected", edit: "Overridden", reject: "Rejected", escalate: "Escalated" } as const;
+const DECIDED = { approve: "Accepted", correct: "Corrected", edit: "Changed", reject: "Rejected", escalate: "Escalated" } as const;
 const CONF = (n: number | null | undefined) => (n == null ? "" : ` (${n.toFixed(2)})`);
 const firstCitation = (cs: Citation[] | undefined): Citation | undefined => cs?.find((c) => c.grounded) ?? cs?.[0];
 type CheckCtx = Pick<ItemContext, "value" | "failed_checks" | "route_reasons" | "corrections" | "conflict" | "confidence" | "state" | "decisions" | "field_names">;

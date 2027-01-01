@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from arp.checks.field_rules import schema_rules
 from arp.extraction import pipeline
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.pipeline import _extract_company
@@ -15,13 +16,13 @@ from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
-from arp.schemas.datapoints import CheckConfig, CheckOutcome, DataPointSchema, FieldDataType, RouteKind
+from arp.schemas.datapoints import CheckConfig, CheckOutcome, Correction, DataPointSchema, FieldDataType, RouteKind
 from arp.schemas.rules import ComputedFrom, FormulaRule, RequiresRule
 from tests.postgres_helpers import pg_dsn  # noqa: F401  (the pg fixture of the pipeline tests)
 from tests.test_computed_fields import _field, _row, _schema, _settings
 from tests.test_extraction_pipeline import _FixedDocSource
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 COMPANY = CompanyRef(company_id="c1", name="Acme Corp")
 DOC = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, title="AR", full_text="Acme Corp.", sha256="s1")
@@ -127,12 +128,31 @@ async def test_ac61c_only_the_year_that_breaks_the_rule_is_replaced(tmp_path, mo
     assert old.value == 2.0 and "second_reading" not in old.model_dump()
 
 
-async def test_ac62_a_rule_after_extraction_asks_once(tmp_path, monkeypatch):
+async def test_a_broken_rule_is_asked_about_again_also_when_the_first_question_did_not_name_it(tmp_path, monkeypatch):
+    """Spec argus-checked-reading, AC-20 and AC-21; replaces AC-62 of schema-workbench-a (such a rule asked once)."""
     rows, reads, _ = await _extract(tmp_path, monkeypatch, [_a(), _b(during=[])], {
-        "A": [[_row("A", 3.9, P24)]], "B": [[_row("B", 4.2, P24)]]})
+        "A": [[_row("A", 3.9, P24)]], "B": [[_row("B", 4.2, P24)], [_row("B", 4.2, P24)]]})
     (b,) = rows["B"]
-    assert (b.value, b.route) == (4.2, RouteKind.REVIEW)
-    assert reads.asked["B"] == ["e"] and "second_reading" not in b.model_dump()
+    assert (b.value, b.route, b.second_reading.used) == (4.2, RouteKind.REVIEW, False)
+    assert reads.asked["B"][0] == "e" and reads.counts() == {"A": 1, "B": 2}
+
+
+async def test_the_limits_of_one_value_ask_again(tmp_path, monkeypatch):  # AC-18, AC-19
+    for check, wrong, right in ((CheckConfig(non_negative=True), -7, 7), (CheckConfig(max_value=5), 6, 4)):
+        rows, reads, _ = await _extract(tmp_path, monkeypatch, [_b(during=[], check_config=check)],
+                                        {"B": [[_row("B", wrong, P24)], [_row("B", right, P24)]]})
+        assert rows["B"][0].value == right and reads.counts() == {"B": 2}
+
+
+async def test_a_rule_that_only_warns_or_asks_the_report_itself_asks_no_second_time(tmp_path, monkeypatch):  # AC-22, AC-23
+    limit = {"left": {"field": "B"}, "op": "<=", "right": {"field": "A"}}
+    asks = {"left": {"call": "answer", "question": "Is the order firm?"}, "op": "=", "right": {"value": True}}
+    b = _b(during=[], check_config=CheckConfig(prior_change_max=0.1), rules=[
+        FormulaRule(rule_id="note", kind="formula", test=limit, if_broken="note"), FormulaRule(rule_id="asks", kind="formula", test=asks)])
+    assert {r.key: r.asked_again for r in schema_rules(_schema(_a(), b)[0])} == {"rule:note": False, "rule:asks": False}
+    only_note = b.model_copy(update={"rules": b.rules[:1]})
+    _, reads, _ = await _extract(tmp_path, monkeypatch, [_a(), only_note], {"A": [[_row("A", 3.9, P24)]], "B": [[_row("B", 4.2, P24)]]})
+    assert reads.counts() == {"A": 1, "B": 1}
 
 
 async def test_ac63_a_needed_field_is_read_again(tmp_path, monkeypatch):
@@ -185,6 +205,14 @@ async def test_a_reading_that_breaks_a_rule_after_extraction_is_not_kept(tmp_pat
     rows, _, _ = await _extract(tmp_path, monkeypatch, [_a(), b], {
         "A": [[_row("A", 3.9, P24)]], "B": [[_row("B", 4.2, P24)], [_row("B", 0.5, P24)]]})
     assert rows["B"][0].value == 4.2 and not rows["B"][0].second_reading.used
+
+
+@pytest.mark.parametrize(("rule", "attribute", "readings"), [("period_fill", "period_end", 2), ("unit_scale", "unit", 1)])
+async def test_a_period_that_code_filled_in_does_not_settle_the_value(tmp_path, monkeypatch, rule, attribute, readings):
+    first = _row("B", 4.2, P24).model_copy(update={"corrections": [
+        Correction(rule=rule, attribute=attribute, original=None, corrected="x", reason="The report says so.")]})
+    _, reads, _ = await _extract(tmp_path, monkeypatch, [_a(), _b()], {"A": [[_row("A", 3.9, P24)]], "B": [[first], [_row("B", 2.4, P24)]]})
+    assert reads.counts() == {"A": 1, "B": readings}
 
 
 async def test_ac65_no_second_reading_of_a_tagged_or_computed_value(tmp_path, monkeypatch):
@@ -267,7 +295,8 @@ def test_a_run_that_takes_a_rule_away_reads_without_it():
 
 async def test_ac67_without_such_a_rule_the_prompts_stay_as_they_were(tmp_path):
     _, model = await _ask(tmp_path, _capex_schema(check_config=CheckConfig(le_of=["A"])), {"Total capex": [TOTAL], "Green capex": [GREEN]})
-    assert sorted(map(list, model.prompts)) == json.loads(PROMPTS.read_text(encoding="utf-8"))
+    first = [p for p in map(list, model.prompts) if "This is a second reading." not in p[1]]  # the broken rule asks again after them
+    assert sorted(first) == json.loads(PROMPTS.read_text(encoding="utf-8"))
 
 
 async def test_ac68_the_question_names_the_rules_the_answer_must_keep(tmp_path):

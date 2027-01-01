@@ -12,6 +12,8 @@ import { isOpen, openOf, pagesToCheck, printedNumber, typedNumber, type PageToCh
 import { impactApi, impactKey, reportUrl, useToCheck, type FigureToCheck } from "./impactApi";
 import { listHref, type Chosen } from "./ListPicker";
 import { amountText, fieldName, LEVELS, partName, STATEMENTS, TESTS } from "./words";
+import { afterwards } from "../../../../../lib/storing";
+import { GAP } from "../../../../../lib/gap";
 
 const START_ZOOM = 150; // the number is readable and its column heading still in view
 type Seen = { value?: number; wrong?: string };
@@ -29,7 +31,7 @@ function about(f: FigureToCheck, all: FigureToCheck[]): string {
   const of = all.find((x) => x.ref === f.category);
   const said = `${STATEMENTS[f.field](f.value_text ?? "")}${f.value === null ? "" : `, ${amountText(f.value)} %`}`;
   const belongs = of ? `${fieldName(of.field)}${project(of) && `, ${project(of)}`}` : f.category ? TESTS[f.category] ?? partName(f.category) : "The whole report";
-  return [said, belongs, f.label].filter(Boolean).join(" · ");
+  return [said, belongs, f.label].filter(Boolean).join(GAP);
 }
 const whole = (f: FigureToCheck) => (f.whole_project ? "for the whole project" : null);
 const span = (f: FigureToCheck) => (NO_SPAN.has(f.field) || isText(f) ? null : f.yearly === false ? "for several years" : "for one year");
@@ -58,7 +60,7 @@ function FigureRow({ figure, all, picked, form, canEdit, busy, onPick, onForm, o
   figure: FigureToCheck; all: FigureToCheck[]; picked: boolean; form: Form | null; canEdit: boolean; busy: boolean;
   onPick: () => void; onForm: (form: Form | null) => void; onSend: (seen: Seen) => void;
 }) {
-  const facts = [LEVELS[figure.level], span(figure), whole(figure)].filter(Boolean).join(" · ");
+  const facts = [LEVELS[figure.level], span(figure), whole(figure)].filter(Boolean).join(GAP);
   return (
     <li className="gbc-figure" data-picked={picked || undefined}>
       <button type="button" className="gbc-pick" aria-pressed={picked} onClick={onPick}>
@@ -145,7 +147,7 @@ function PageCheck({ pages, all, page, href, onDone }: { pages: PageToCheck[]; a
       if (next) pick(next);
       else onDone();
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: impactKey }),
+    onSettled: (_, error) => afterwards(error, queryClient.invalidateQueries({ queryKey: impactKey })),
   });
   const send = (seen: Seen, figures = [figure]) => { if (canEdit && !answer.isPending && figures.every(isOpen)) answer.mutate({ figures, seen }); };
   const ask = (next: Form) => { if (canEdit && isOpen(figure)) setForm(next); };
@@ -162,7 +164,7 @@ function PageCheck({ pages, all, page, href, onDone }: { pages: PageToCheck[]; a
               </a>
               {p === page && (
                 <div className="gbc-figures">
-                  <ul aria-label="Figures of this page">
+                  <ul className="branch" aria-label="Figures of this page">
                     {page.figures.map((f) => (
                       <FigureRow key={f.ref} figure={f} all={all} picked={f.ref === figure.ref} form={form} canEdit={canEdit} busy={answer.isPending} onPick={() => pick(f)} onForm={setForm} onSend={send} />
                     ))}

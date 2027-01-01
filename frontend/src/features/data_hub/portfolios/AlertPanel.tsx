@@ -6,6 +6,7 @@ import type { AlertStatus } from "../../../types";
 import { AlertStatusMark } from "./AlertTable";
 import type { AlertRow } from "./alerts";
 import { alertReads, setAlertStatus } from "./queries";
+import { failedLine } from "../../../lib/storing";
 
 const DECISIONS: { status: AlertStatus; label: string }[] = [
   { status: "acknowledged", label: "Acknowledge" },
@@ -45,7 +46,7 @@ export function AlertPanel({ row, condition, onClose }: { row: AlertRow; conditi
             <button key={status} type="button" className="wg-button" disabled={decide.isPending || alert.status === status} aria-busy={decide.isPending} onClick={() => decide.mutate(status)}>{label}</button>
           ))}
         </div>
-        {decide.isError && <p className="error-text" role="alert">{`The status was not saved. ${detailOf(decide.error)}`}</p>}
+        {decide.isError && <p className="error-text" role="alert">{failedLine(decide.error, (e) => `The status was not saved. ${detailOf(e)}`)}</p>}
       </div>
     </SidePanel>
   );

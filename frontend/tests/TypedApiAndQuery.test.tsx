@@ -74,11 +74,9 @@ describe("typed openapi-fetch client", () => {
       /422:.*name/,
     );
     expect(() => unwrap({ error: { detail: { code: "bad" } }, response: mk(400) })).toThrow('400: {"code":"bad"}');
-    expect(() => unwrap({ error: "raw failure", response: mk(500) })).toThrow("500: raw failure");
-    expect(() => unwrap({ error: { other: 1 }, response: mk(500) })).toThrow('500: {"other":1}');
-    expect(() => unwrap({ error: undefined, response: mk(503, "Service Unavailable") })).toThrow(
-      "503: Service Unavailable",
-    );
+    expect(() => unwrap({ error: "raw failure", response: mk(500) })).toThrow("500: The server had a problem");
+    expect(() => unwrap({ error: { other: 1 }, response: mk(500) })).toThrow("500: The server had a problem");
+    expect(() => unwrap({ error: undefined, response: mk(503, "Service Unavailable") })).toThrow("503: The server had a problem");
   });
 
   it("falls back to statusText for empty-body non-2xx responses and resolves relative baseUrls", async () => {
@@ -92,9 +90,9 @@ describe("typed openapi-fetch client", () => {
     );
 
     const sameOrigin = createTypedClient("");
-    await expect(sameOrigin.GET("/api/me").then(unwrap)).rejects.toThrow("503: Service Unavailable");
+    await expect(sameOrigin.GET("/api/me").then(unwrap)).rejects.toThrow("503: The server had a problem");
     const relativePrefix = createTypedClient(".");
-    await expect(relativePrefix.GET("/api/me").then(unwrap)).rejects.toThrow("503: Service Unavailable");
+    await expect(relativePrefix.GET("/api/me").then(unwrap)).rejects.toThrow("503: The server had a problem");
     expect(seenUrls.every((u) => u.endsWith("/api/me"))).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import type { ReviewableRunKind, RunManifest } from "../types";
+import { GAP } from "./gap.ts";
 
 // Shared by the Dashboard and the start page, so a run reads the same in both.
 export const ACTIVE_STATUSES = new Set(["running", "pending"]);
@@ -50,6 +51,7 @@ export const RUN_TYPE_LABEL: Record<string, string> = {
   identity: "Identity resolution",
   emerging_themes: "Emerging themes",
   rfp: "RFP answers",
+  report_draft: "Report draft",
   presentation: "Presentation",
   refine: "Change to a document",
   authority_taxonomy: "Taxonomy from official sources",
@@ -94,7 +96,7 @@ export function runTypeLabel(runType: string): string {
 
 /** The wait line for a run parked on an Anthropic message batch. */
 export function batchWaitText(wait: NonNullable<RunManifest["batch_wait"]>): string {
-  return `Waiting on batch · ${wait.request_count.toLocaleString("en-US")} requests · submitted ${clock(wait.submitted_at)} · Anthropic usually finishes within an hour`;
+  return `Waiting on batch${GAP}${wait.request_count.toLocaleString("en-US")} requests${GAP}submitted ${clock(wait.submitted_at)}${GAP}Anthropic usually finishes within an hour`;
 }
 
 /** "5 min ago", "3 h ago", "2 days ago". */

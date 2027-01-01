@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0056_one_company_id"
+HEAD_REV = "0058_model_call_log"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,9 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0055_calculations"
+    assert head_script.down_revision == "0057_company_logos"
+    assert script.get_revision("0057_company_logos").down_revision == "0056_one_company_id"
+    assert script.get_revision("0056_one_company_id").down_revision == "0055_calculations"
     assert script.get_revision("0055_calculations").down_revision == "0054_company_graph"
     assert script.get_revision("0054_company_graph").down_revision == "0053_observation_calls"
     assert script.get_revision("0053_observation_calls").down_revision == "0052_table_changes"
@@ -215,6 +217,16 @@ def test_alembic_upgrade_on_fresh_database_and_idempotent_roundtrip(pg):
         res = runner.invoke(db_app, args)
         assert res.exit_code == 0, res.output
         assert HEAD_REV in res.output
+
+
+def test_an_upgrade_gives_up_when_the_database_is_in_use(pg, monkeypatch):
+    monkeypatch.setattr("arp.db.migrations.LOCK_TIMEOUT", "200ms")
+    engine = create_engine(pg, poolclass=pool.NullPool)
+    with engine.begin() as busy:
+        busy.execute(text("lock table alembic_version in access exclusive mode"))
+        res = CliRunner().invoke(db_app, ["upgrade"])
+    assert res.exit_code == 1 and "The database is in use, nothing was changed." in res.output
+    assert CliRunner().invoke(db_app, ["upgrade"]).exit_code == 0
 
 
 def test_alembic_upgrade_from_0001_baseline_and_downgrade_roundtrip(pg):

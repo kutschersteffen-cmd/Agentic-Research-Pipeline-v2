@@ -15,11 +15,13 @@ from arp.db.postgres_models import DocumentChunkModel, SectionHitModel
 from arp.db.session import transaction
 from arp.extraction.field_graph import extract_one_field, field_evidence
 from arp.ingestion.markdown_tables import extract_markdown_table_spans
-from arp.retrieval import rerank
+from arp.retrieval import evidence, rerank
 from arp.retrieval.evidence import EvidenceRequest, contains_phrase, context_window, find_evidence, first_passages
 from arp.retrieval.index import index_documents
 from arp.schemas.common import DocType, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
+
+pytestmark = pytest.mark.usefixtures("reads_passages")
 
 STATIONS = "# Item 1. Business\nWe operate 774 gas stations. We also sell coffee.\n"
 
@@ -67,6 +69,16 @@ def test_lean_profile_fuses_and_sorts_by_the_fused_score(settings):
     assert pkg.stages == ["fulltext", "vector", "fuse"] and pkg.fallbacks == []
     assert 0 < len(pkg.passages) <= 8 and rrf == sorted(rrf, reverse=True)
     assert len({p.chunk_id for p in pkg.passages}) == len(pkg.passages)
+
+
+def test_the_words_lead_for_a_number_field_and_the_meaning_for_any_other(settings, monkeypatch):
+    indexed(settings, source("d1", STATIONS + "# Outlook\n" + "Gas stations. " + "word " * 200 + "end.\n"))
+    ask = dict(query="gas stations", keywords=["gas stations"], section_map=False, k=2, best_first=True)
+    by_words = [p.chunk_id for p in search(settings, **ask, profile="fulltext").passages]
+    monkeypatch.setattr(evidence, "_stored_similarities", lambda dsn, ids, vector: {i: ids.index(i) / 10 for i in ids})
+    text, number = search(settings, **ask, profile="lean"), search(settings, **ask, profile="lean", tables=2)
+    assert len(by_words) == 2 and [p.chunk_id for p in number.passages] == by_words
+    assert [p.chunk_id for p in text.passages] == by_words[::-1]
 
 
 def test_a_failing_vector_stage_falls_back_to_fulltext_order(settings, monkeypatch):

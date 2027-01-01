@@ -11,6 +11,7 @@ import {
 } from "../src/features/transition/workbench/formulaForm";
 import { READY_RULES } from "../src/features/transition/workbench/readyRules";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
+import { FILLED } from "./filledField";
 import type { DataPointSchema, FieldDefinition, FormulaRule, FormulaTree } from "../src/types";
 
 let role = "analyst";
@@ -78,7 +79,7 @@ describe("the formula form", () => {
   it("names a field by its id when its name is not enough", () => {
     const fields = [field("x1", "Capex"), field("x2", "capex"), field("x3", "Capex [net]"), field("x4", "Debt")];
     expect(fields.map((f) => inFormula(f, fields))).toEqual(["[x1]", "[x2]", "[x3]", "[Debt]"]);
-    expect(fields.map((f) => listName(f, fields))).toEqual(["Capex · x1", "capex · x2", "Capex [net] · x3", "Debt"]);
+    expect(fields.map((f) => listName(f, fields))).toEqual(["Capex\u2003x1", "capex\u2003x2", "Capex [net]\u2003x3", "Debt"]);
     // Only the place the message is about: the other one may mean the other field. The server counts 🌍 as one character.
     const input = { ...NEW_FORMULA, only_if: '"🌍" = "🌍" and [Capex] > [Capex]' };
     expect(withField(input, { part: "only_if", message: "", start: 14, end: 21, unknown: "Capex" }, fields[1], fields).only_if).toBe('"🌍" = "🌍" and [x2] > [Capex]');
@@ -246,7 +247,7 @@ describe("Schema Workbench: a formula rule", () => {
     set("Only for sectors", "351, 352");
     set("If a value is missing", "review");
     set("If the rule is broken", "note");
-    screen.getByText("ARP reads without the rule. A broken value is kept with a note. It does not go to Review.");
+    screen.getByText("A value that breaks the rule is kept with a note.");
     await waitFor(() => expect(button("Add rule").disabled).toBe(false));
     click("Add rule");
     await screen.findByText("Saved. The rule applies from the next test.");
@@ -279,17 +280,15 @@ describe("Schema Workbench: a formula rule", () => {
     expect(screen.queryByText("Replace your formula?")).toBeNull();
   });
 
-  it("with a question to the report applies after extraction, and its examples answer the question", async () => { // AC-66
+  it("with a question to the report does not make ARP read again, and its examples answer the question", async () => { // AC-66
     await newFormula();
     set("Or start from a ready-made rule", "0");
-    fireEvent.click(screen.getByRole("radio", { name: "During extraction" }));
     set("Or start from a ready-made rule", String(READY_RULES.indexOf(ready("Jump against last year, unless explained"))));
     const question = "“Does the report explain the change by a restatement or an acquisition?”";
     await waitFor(() => expect(label(`${question}, example 1`).value).toBe("no"));
     set(`${question}, example 3`, "yes");
-    const during = screen.getByRole<HTMLInputElement>("radio", { name: "During extraction" });
-    expect([during.disabled, during.checked, screen.getByRole<HTMLInputElement>("radio", { name: "After extraction" }).checked]).toEqual([true, false, true]);
-    expect(screen.getByText("Not possible here: a rule with a question to the report applies after extraction.")).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "During extraction" })).toBeNull(); // schema-template AC-18
+    expect(screen.queryByRole("radio", { name: "After extraction" })).toBeNull();
     await waitFor(() => expect(button("Add rule").disabled).toBe(false));
     click("Add rule");
     await screen.findByText("Saved. The rule applies from the next test.");
@@ -354,7 +353,8 @@ describe("Schema Workbench: a formula rule", () => {
   it("keeps a version from being released until its examples fit", async () => { // AC-58, AC-59
     role = "approver";
     stored = withFormula();
-    const release = await open("release", "Release");
+    stored = { ...stored, fields: stored.fields.map((f) => ({ ...f, ...FILLED, unit: f.unit ?? "year", measured_against: "The total", check_config: { ...f.check_config, max_value: 1e12 } }) as FieldDefinition) };
+    const release = await open("release", "Hold to release");
     await screen.findByText(`Rule “${SENTENCE}” needs one example that is kept and one that is broken.`);
     expect(release.disabled).toBe(true);
     click("Add examples");
@@ -368,7 +368,7 @@ describe("Schema Workbench: a formula rule", () => {
     await waitFor(() => expect(says()).toEqual(["Kept", "Broken"]));
     await waitFor(() => expect(button("Save").disabled).toBe(false));
     click("Save");
-    await waitFor(() => expect(button("Release").disabled).toBe(false));
+    await waitFor(() => expect(button("Hold to release").disabled).toBe(false));
     expect(ruleAt(B)).toMatchObject([{ rule_id: "r1", examples: [{ expect: "kept" }, { expect: "broken" }] }]);
   });
 });

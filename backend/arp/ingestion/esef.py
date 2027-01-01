@@ -510,7 +510,7 @@ class EsefDocumentSource(DocumentSource):
         title = f"{company.name} ESEF annual report ({latest.get('period_end')})"
         kwargs: dict = dict(
             company_id=company.company_id, doc_type=doc_type, title=title, source_url=url, local_path=str(path),
-            fiscal_period=latest.get("period_end"), full_text=text, sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            fiscal_period=latest.get("period_end"), published_at=(latest.get("date_added") or "")[:10] or None, full_text=text, sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
             language=language,
             # The printed numbers prove the mark (European filings often print a decimal comma); else the language's.
             decimal=context_decimal([f.printed for f in facts]) or decimal_for(language),

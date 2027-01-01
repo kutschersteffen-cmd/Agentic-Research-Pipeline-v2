@@ -12,7 +12,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from arp.config import Settings
 from arp.core.nace import nace_known, normalise_nace
@@ -31,16 +31,30 @@ REPORTS = (DocType.ANNUAL_REPORT, DocType.ANNUAL_REPORT_10K)
 Activity = Literal[ACTIVITIES]  # type: ignore[valid-type]
 
 
+def _quote_is_asked(schema: dict) -> None:
+    schema["required"] = ["value", "quote"]
+
+
+class Printed(Cited):
+    """A value with its line. The model is told that the quote must be there, else it leaves it out; an answer without one still counts,
+    and its value goes to a person."""
+
+    model_config = ConfigDict(json_schema_extra=_quote_is_asked)
+
+    quote: str = Field(default="", description="The whole printed line the value stands in, with its label, copied character by character "
+                                               "from the evidence; for a table the full row. Never empty and never the number alone.")
+
+
 class SegmentLine(BaseModel):
     name: Cited
-    external: Cited
-    internal: Cited | None = None
+    external: Printed
+    internal: Printed | None = None
 
 
 class AmountsDraft(BaseModel):
     segments: list[SegmentLine] = Field(default_factory=list)
-    other: Cited | None = None
-    group: Cited | None = None
+    other: Printed | None = None
+    group: Printed | None = None
     confidence: float = Field(ge=0.0, le=1.0)
 
 
@@ -55,10 +69,10 @@ class ShareDraft(BaseModel):
 
 class ActivityDraft(BaseModel):
     activity: Activity
-    low: Cited | None = None  # an amount, or
-    high: Cited | None = None
-    share_low_pct: Cited | None = None  # a share of group revenue
-    share_high_pct: Cited | None = None
+    low: Printed | None = None  # an amount, or
+    high: Printed | None = None
+    share_low_pct: Printed | None = None  # a share of group revenue
+    share_high_pct: Printed | None = None
 
 
 class ClassifyDraft(BaseModel):

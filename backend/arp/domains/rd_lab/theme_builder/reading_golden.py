@@ -10,8 +10,9 @@ from pydantic import BaseModel
 
 from arp.config import Settings
 from arp.platform.cost_tracker import estimate_cost_usd
+from arp.platform.hooks import get_schema
 from arp.platform.llm.base import LLMClient
-from arp.research.company_reading import Level, Proven, StoredReading, level_of, read_passages, share_range
+from arp.research.company_reading import Level, Proven, StoredReading, read_passages, reading_level
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 from arp.schemas.thematic import ThemeDefinition
 
@@ -100,7 +101,7 @@ def _result(case: ReadingCase, stored: StoredReading, cost: float, settings: Set
     drafted = {("risk", i) for i in range(len(stored.draft.risks))} | {("opportunity", i) for i in range(len(stored.draft.opportunities))}
     accepted = len({(c.kind, c.index) for c in stored.check.items if c.supported} & drafted)  # per draft item, as the reading shows them
     return CaseResult(
-        company=case.company, expected=case.level, got=level_of(*share_range(stored.draft, stored.check), settings), quotes=len(quotes),
+        company=case.company, expected=case.level, got=reading_level(stored, settings), quotes=len(quotes),
         quotes_found=sum(q.found for q in quotes), items=items, items_accepted=accepted, cost_usd=cost)
 
 
@@ -110,7 +111,7 @@ async def run_company_reading(cases: list[ReadingCase], llm: LLMClient, verifier
     async def one(case: ReadingCase) -> CaseResult:
         report, chunks = _report_of(case)
         async with limit:
-            stored, usages = await read_passages(case.theme, case.company, report, chunks, llm=llm, verifier_llm=verifier_llm, settings=settings)
+            stored, usages = await read_passages(case.theme, case.company, report, chunks, schema=get_schema("company_reading"), llm=llm, verifier_llm=verifier_llm, settings=settings)
         cost = sum(estimate_cost_usd(u.model or settings.llm_model, u) for u in usages)
         return _result(case, stored, cost, settings)
 

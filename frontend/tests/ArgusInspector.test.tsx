@@ -45,14 +45,14 @@ describe("Inspector page (research-workbench AC-45)", () => {
     mount([null, null, null]);
     const table = within(await screen.findByRole("region", { name: "Runs" })).getByRole("table");
     expect(within(table).getByRole("link", { name: "S" }).getAttribute("href")).toBe("#/argus/inspector/R");
-    expect(table.textContent).toContain("completed");
+    expect(table.textContent).toContain("Completed");
   });
 
   it("the whole row of a run opens its inspector", async () => {
     stub();
     mount([null, null, null]);
     window.location.hash = "";
-    fireEvent.click(await screen.findByText("completed"));
+    fireEvent.click(await screen.findByText("Completed"));
     expect(window.location.hash).toBe("#/argus/inspector/R");
   });
 
@@ -120,7 +120,7 @@ describe("Inspector page (research-workbench AC-45)", () => {
     fireEvent.click(within(callsRegion).getByRole("button", { name: "Reads values" }));
     const chunksBtn = await screen.findByRole("button", { name: "Chunks (1/2)" });
     fireEvent.click(chunksBtn);
-    expect(await screen.findByText(/1 sent · 1 dropped/)).toBeTruthy();
+    expect(await screen.findByText(/1 sent 1 dropped/)).toBeTruthy();
     expect(screen.getByText("ch1")).toBeTruthy();
   });
 

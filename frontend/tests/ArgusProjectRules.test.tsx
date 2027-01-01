@@ -9,6 +9,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { rulesChange } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
 import type { ArgusProfileOverrides, DataPointSchema, FieldDefinition, Project } from "../src/types";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
@@ -78,13 +79,13 @@ describe("the checks and review rules on Setup", () => {
     const copy = screen.getByRole("button", { name: "Copy schema" }) as HTMLButtonElement;
     expect(copy.disabled).toBe(true);
     const select = await screen.findByLabelText("Released schema version");
-    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Climate · version 3 · 2 fields"])); // neither the draft version 4 nor another project's copy is offered
+    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Climate, version 3, 2 fields"])); // neither the draft version 4 nor another project's copy is offered
     fireEvent.change(select, { target: { value: "src@3" } });
     fireEvent.click(copy);
     await version(1);
     expect(w.calls.find((c) => c.method === "POST" && c.path === "/api/argus/projects/esg/schema")?.body).toEqual({ from: { schema_id: "src", version: 3 } });
     const table = await screen.findByRole("region", { name: "Checks per field" });
-    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Scope 1 · t", "Scope 2 · t"]);
+    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Scope 1, t", "Scope 2, t"]);
   });
 
   it("AC-58: a changed maximum is saved as that key alone and shown again as version 2", async () => {
@@ -171,4 +172,13 @@ describe("rulesChange", () => {
     const b = { ...a, fields: [{ ...a.fields[0], auto_accept_min: 0.5, check_config: { ...a.fields[0].check_config!, non_negative: true } }, a.fields[1]] };
     expect(rulesChange(a, b)).toEqual({ f1: { check_config: { non_negative: true }, auto_accept_min: 0.5 } });
   });
+});
+
+it("says after 30 s that saving the checks got no answer, and keeps what was typed (spec recheck-findings, AC-13)", async () => {
+  mount(world());
+  const max = (await screen.findByLabelText("Maximum for Scope 1")) as HTMLInputElement;
+  fireEvent.change(max, { target: { value: "80" } });
+  answerWrites(/schema\/rules$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Save" }));
+  expect(max.value).toBe("80");
 });

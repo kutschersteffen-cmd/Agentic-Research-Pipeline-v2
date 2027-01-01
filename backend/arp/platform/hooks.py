@@ -26,6 +26,24 @@ def get_extraction_runner() -> tuple[CreateExtractionFn, ExecuteExtractionFn]:
     return _extraction_runner
 
 
+SchemaProvider = Callable[[str], Any]
+
+_schema_provider: SchemaProvider | None = None
+
+
+def register_schema_provider(fn: SchemaProvider) -> None:
+    """Register `fn(kind) -> DataPointSchema`: the schema a kind of extraction reads (spec schema-per-extraction)."""
+    global _schema_provider
+    _schema_provider = fn
+
+
+def get_schema(kind: str) -> Any:
+    """The schema of an extraction kind: the latest released version, else the one its module builds."""
+    if _schema_provider is None:
+        raise RuntimeError("Schema provider not registered; call arp.runtime.container.wire() at startup.")
+    return _schema_provider(kind)
+
+
 PresetProvider = Callable[[], list]
 
 _preset_provider: PresetProvider | None = None
@@ -190,3 +208,19 @@ def barrier_rating(code: str, region: str, run_store: Any) -> str:
     if _barrier_rating is None:
         raise RuntimeError("Barrier rating not registered; call arp.runtime.container.wire() at startup.")
     return _barrier_rating(code, region, run_store)
+
+
+ReadContext = Callable[[str, dict[str, Any], dict[str, Any]], "dict[str, Any] | str | None"]
+
+_read_context: ReadContext | None = None
+
+
+def register_read_context(fn: ReadContext) -> None:
+    """Register `fn(capability, args, context) -> args | text | None`: the arguments of a read as the page of the question gives them. A text
+    says why the read cannot run; None: the read is not of this domain."""
+    global _read_context
+    _read_context = fn
+
+
+def read_context(capability: str, args: dict[str, Any], context: dict[str, Any]) -> dict[str, Any] | str | None:
+    return None if _read_context is None else _read_context(capability, args, context)

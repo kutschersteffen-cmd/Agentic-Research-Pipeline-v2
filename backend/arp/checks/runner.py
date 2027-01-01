@@ -40,7 +40,7 @@ def check_format(spec: FieldDefinition, field: ExtractedField, ctx: CheckContext
     if dt in _NUMERIC:
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             bad = f"{dt} field holds non-numeric value {v!r}"
-        elif dt != FieldDataType.PERCENTAGE and "%" in units:
+        elif dt != FieldDataType.PERCENTAGE and "%" in units and "%" not in spec.check_config.unit_texts:
             bad = f"{dt} field holds a percentage (unit %)"
         elif dt == FieldDataType.PERCENTAGE and (u := next((u for u in units if _CURRENCY.search(u)), None)):
             bad = f"{dt} field holds a currency amount (unit {u})"

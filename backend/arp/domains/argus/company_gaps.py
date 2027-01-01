@@ -24,7 +24,7 @@ from arp.db.company_ledger import SEGMENT_AXES, segment_axes
 from arp.db.company_list import figure_like
 from arp.db.fields import SchemaRegistry
 from arp.db.origin_facts import origin_facts
-from arp.db.runs import RunStore
+from arp.db.runs import HIDDEN_RUN_TYPES, RunStore
 from arp.db.session import transaction
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.schema_trials import filed_under
@@ -87,7 +87,7 @@ def _filled(session: Session, company_id: UUID, gap: GapId, field_ids: list[str]
 def _newest_run(session: Session, company_id: UUID, schema_id: str) -> m.Run | None:
     return session.scalar(
         select(m.Run).join(m.RunCompany, m.RunCompany.run_id == m.Run.run_id)
-        .where(m.RunCompany.company_id == company_id, m.Run.params["schema_id"].astext == schema_id)
+        .where(m.RunCompany.company_id == company_id, m.Run.params["schema_id"].astext == schema_id, m.Run.run_type.not_in(HIDDEN_RUN_TYPES))
         .order_by(m.Run.status.in_(_UNFINISHED).desc(), m.Run.created_at.desc()).limit(1))
 
 

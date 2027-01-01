@@ -142,6 +142,12 @@ def field_evidence(value: dict | None, docs: list[dict], content_store) -> list[
     return out
 
 
+def _doubt_evidence(value: dict | None, docs: list[dict], content_store) -> list[dict]:
+    """Where the report shows what the critical review says is wrong with the value."""
+    doubts = [c for check in (value or {}).get("checks", []) if check["check_id"] == "critical_review" for c in check.get("citations", [])]
+    return [e | {"doubt": True} for e in field_evidence({"citations": doubts}, docs, content_store)]
+
+
 def _visible(s: ItemState, principal: Principal, *, high_risk: bool) -> tuple[list[dict], bool]:
     blind = blind_for(s, principal, high_risk=high_risk)
     rows = s.rows[: next(i for i, r in enumerate(s.rows) if r is s.first)] if blind else s.rows
@@ -268,7 +274,7 @@ def build_context(
         "item": item.model_dump(mode="json"),
         "field_definition": field_definition,
         "value": value,
-        "evidence": field_evidence(value, docs, content_store),
+        "evidence": [*field_evidence(value, docs, content_store), *_doubt_evidence(value, docs, content_store)],
         "documents": docs,
         "failed_checks": [
             {"check_id": c.check_id, "severity": c.severity, "plain": CHECK_WORDS.get(c.check_id, c.detail), "detail": c.detail}

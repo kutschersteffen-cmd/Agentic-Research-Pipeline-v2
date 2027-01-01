@@ -35,7 +35,7 @@ from arp.argus.assist_text import assist_message
 from arp.argus.companies import Refused, add_companies, parse_rows, register, reregister, ticker_ciks, with_register_ids
 from arp.argus.documents import FlowFile, decide, expected_year, flow_files, passes_check, store_upload
 from arp.argus.flows import ArgusFlow, DeskOrigin, FlowSettings, FlowStore, SchemaChoice, SkippedUpload, is_starting
-from arp.argus.profiles import ProfileMissing, ProfileStore, resolve
+from arp.argus.profiles import ProfileMissing, ProfileStore, resolve_picked
 from arp.argus.repeat import RepeatRow, repeat_rows
 from arp.argus.rows import FlowRow, flow_rows
 from arp.argus.run_list import RunListStatus, run_list
@@ -72,6 +72,7 @@ from arp.review.items import list_open_items
 from arp.schemas.common import CompanyRef, DocType, now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.discovery import RegisterNote
+from arp.schemas.schema_template import NUMERIC
 from arp.storage.document_store import DocumentContentStore
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.xbrl_store import XbrlStore
@@ -101,6 +102,7 @@ with warnings.catch_warnings():
 class ArgusFlowView(ArgusFlow):
     rows: list[FlowRow] = []
     files: list[FlowFile] = []
+    expected_year: int  # the reporting year, or the default when nobody set one
     discovery: DiscoveryStatus | None = None
     identity: DiscoveryStatus | None = None  # the flow's identity run, so step 1 can say how it ended
     repeat_rows: list[RepeatRow] = []
@@ -260,7 +262,7 @@ class Viewer:
             return DiscoveryStatus(run_id=m.run_id, status=str(getattr(m.status, "value", m.status))) if m else None
 
         files = self.files(flow, count_pages)
-        view = ArgusFlowView(**flow.model_dump(), rows=rows, files=files, discovery=status_of(flow.discovery_run_id),
+        view = ArgusFlowView(**flow.model_dump(), rows=rows, files=files, expected_year=expected_year(flow), discovery=status_of(flow.discovery_run_id),
                              identity=status_of(flow.identity_run_id), repeat_rows=self.repeats(flow, files),
                              register_notes=self.register_notes(flow))
         run = self.run_store.load_manifest(flow.run_id) if flow.run_id else None
@@ -367,6 +369,7 @@ def flow_from_desk(
     def schema(keep_ids: bool) -> DataPointSchema:
         return DataPointSchema(name=title, fields=[
             FieldDefinition(**({"field_id": f.field_id} if keep_ids else {}), name=f.name, description=f.description, data_type=f.type, unit=f.unit,
+                            whose="company", value_kind="actual" if f.type in NUMERIC else None, seed_keywords=[f.name],
                             extraction_instructions=f.description or f"Find {f.name} in the report.")
             for f in req.fields])
 
@@ -867,7 +870,7 @@ async def start_flow(
         if schema.version != newest:  # a run saves its schema: an older body would be stored as a new version
             raise HTTPException(400, f"Pick the newest version of {schema.name}.")
     try:
-        chosen = resolve(ProfileStore(require_dsn(settings)), flow.settings.profile, flow.settings.overrides) if flow.settings.profile else None
+        chosen = resolve_picked(ProfileStore(require_dsn(settings)), flow.settings.profile, flow.settings.overrides)
     except ProfileMissing:
         raise HTTPException(400, f"The settings profile {flow.settings.profile} no longer exists. Choose another in step 3.") from None
     except ValueError as exc:
@@ -898,6 +901,7 @@ async def start_flow(
 
     def apply(f: ArgusFlow) -> None:
         f.run_id, f.step, f.starting = started["run_id"], max(f.step, 4), False
+        f.reporting_year = expected_year(f)  # kept with the run: the ledger files values without a period under it
 
     flow = store.update(flow_id, apply)  # first: if a write below fails, the flow still points at its run
     return view(flow)

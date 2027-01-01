@@ -1,3 +1,4 @@
+import { OriginalLink } from "../../../components/OriginalPage";
 import { useState, type ReactNode } from "react";
 import { Icon } from "../../../components/Icon";
 import { StepTabs } from "../../../components/StepTabs";
@@ -116,7 +117,7 @@ function CellDetail({ item, report }: { item: WatchItem; report: WatchColumn }) 
       {reading.why && <p>{reading.why}</p>}
       {reading.quote && <><h3>From the report</h3><blockquote className="rs-paper">{reading.quote}</blockquote></>}
       {!!reading.numbers?.length && <dl className="tb-facts">{reading.numbers.map((n) => <div key={n.role} className="rs-amount-row"><dt>{n.label}</dt><dd>{num(n.value, { digits: 1 })}{n.role === "rate" ? " %" : " USD m"}</dd></div>)}</dl>}
-      <p><a href={report.url} target="_blank" rel="noreferrer">Open the {report.form} of {dateText(report.filed_at)}</a></p>
+      <p><OriginalLink title={`${report.form} of ${dateText(report.filed_at)}`} src={report.url} quote={reading.quote}>Open the {report.form} of {dateText(report.filed_at)}</OriginalLink></p>
     </>
   );
 }

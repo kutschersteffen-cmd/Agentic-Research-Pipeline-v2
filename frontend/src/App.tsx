@@ -9,7 +9,7 @@ import { projectKeys } from "./lib/argusProjects";
 import { workspaceOfProcess } from "./lib/processes";
 import { CommandPalette } from "./components/CommandPalette";
 import { KeyShortcuts } from "./components/KeyShortcuts";
-import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
+import { paletteItems, runItem, taskItem, type PaletteItem } from "./lib/commandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
 import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
@@ -25,6 +25,7 @@ import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { AgentList } from "./features/agent/AgentList";
+import { inboxQuery } from "./lib/inbox";
 import { useInboxCount, useOpenValues, useWorkspaceStates } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
@@ -36,12 +37,14 @@ import type { RunManifest, SchemaRef } from "./types";
 import { useRunBeat } from "./lib/runList";
 import { useRuns } from "./lib/hubData";
 import { useRunWatch } from "./lib/useRunWatch";
-import { Toast } from "./components/ui/Toast";
+import { RunIsland } from "./components/workbench/RunIsland";
 import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { WORKBENCH } from "./lib/schemaAddress";
 import { Landing } from "./pages/Landing";
+import { NotFound } from "./pages/NotFound";
+import { tabTitle, useScreenHeading } from "./lib/tabTitle";
 import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
   Engagements,
@@ -69,7 +72,7 @@ import {
   Research,
   ThemeLab,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataHubOverview, DataHubPane, DataLibrary, companyTabOf, Feeds, SecurityMaster, AlertsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataHubOverview, DataHubPane, DataLibrary, companyTabOf, Feeds, SecurityMaster, ChecksPage, AlertsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
 import { Agent, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -79,6 +82,7 @@ const TABS = [
   { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
   { id: "securityMaster", label: "Security Master" },
+  { id: "checks", label: "Data Checks" },
   { id: "feeds", label: "Feeds" },
   { id: "release", label: "Release" },
   { id: "emergingThemes", label: "Theme Radar" },
@@ -117,7 +121,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
 /** The URL is the source of truth for where you are: `#/<tab>/<param>...`,
  * so refresh, Back and a pasted link all land on the same view -- e.g.
  * `#/review/extraction/<run id>`. */
-function parsePath(pathname: string): { tab: TabId; params: string[] } {
+function parsePath(pathname: string): { tab: TabId | "notFound"; params: string[] } {
   const [tab, ...params] = pathname.replace(/^\/?/, "").split("/").filter(Boolean).map(safeDecode);
   // Old links: the Theme Machine and the old Design Studio box (not today's Design Studio, which is #/transition/workbench) merged into Theme Lab (#/rdLab);
   // the Processes screen's processes now live on their workspace pages.
@@ -126,7 +130,8 @@ function parsePath(pathname: string): { tab: TabId; params: string[] } {
     const id = workspaceOfProcess(params[0])?.id ?? "home";
     return id === "transitionIntel" ? { tab: "transition", params: ["workbench"] } : { tab: id, params: [] };
   }
-  return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, params } : { tab: "home", params: [] };
+  if (!tab) return { tab: "home", params: [] };
+  return TABS.some((t) => t.id === tab) ? { tab: tab as TabId, params } : { tab: "notFound", params: [] }; // an old address is moved before it gets here (lib/nav)
 }
 
 function buildPath(tab: TabId, ...params: string[]) {
@@ -168,8 +173,9 @@ function App() {
       return;
     }
     // Any change of path remounts a guarded screen (its key is its params), so even a link to the same tab asks. The Schema Workbench
-    // asks by itself before a move inside its query.
-    if ((location.pathname !== agreed.current.pathname || active === "proxybeacon") && !canLeave()) {
+    // asks by itself before a move inside its query; a form that the new query would reset says so when it registers.
+    const queryOnly = location.pathname === agreed.current.pathname && active !== "proxybeacon";
+    if (!canLeave(queryOnly)) {
       // A refused Back or Forward steps back to the shown page: replacing its entry would lose the page it led to. An address that
       // replaced the shown entry (`location.replace`) stays on its place, and stepping by 0 would reload the page.
       if (navigationType === "POP" && index !== undefined && shownIndex.current !== undefined && index !== shownIndex.current) routerNavigate(shownIndex.current - index);
@@ -258,18 +264,24 @@ function App() {
   const stateOf = useWorkspaceStates();
   const watch = useRunWatch(useRuns().runs, `#${location.pathname}${location.search}`);
   const inboxCount = inbox.failed ? "?" : inbox.count || null; // a count nobody received is unknown, never zero: the badge goes and a neutral mark stands there
+  const inboxTasks = useQuery(inboxQuery).data?.you;
   const openValues = useOpenValues(active === "argus");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
 
-  const tabLabel = TABS.find((t) => t.id === active)!.label;
+  const tabLabel = active === "notFound" ? "Page not found" : TABS.find((t) => t.id === active)!.label;
   // A Design Studio screen names itself by its h1 (spec design-studio-linear); the Ask tab keeps the workspace's label.
   const [screenTitle, setScreenTitle] = useState<string | null>(null);
   const title = screenTitle ?? tabLabel;
-  // The tab title names the screen, for browser tabs and screen readers.
+  // The browser tab names the page and its workspace; the announcement for a screen reader says the page alone (spec nine-medium-ux-findings).
+  const heading = useScreenHeading(`${shown.pathname}${shown.search}`);
+  const areaList = listOf(areaOf(active === "notFound" ? "#/" : `#${buildPath(active, ...route.params)}`)); // the page's own address, so an old one (`#/themeMachine`) names its workspace too
+  const workspaceName = areaList?.workspace ? areaList.name : null;
+  const ofCompany = (active === "companies" && !!route.params[0]) || (active === "transition" && route.params[0] === "company");
+  const page = active === "home" ? "Home" : active === "notFound" ? "Page not found" : ofCompany ? screenTitle ?? heading : heading ?? screenTitle;
   useEffect(() => {
-    document.title = `${title} · ARP`;
-  }, [title]);
+    document.title = tabTitle({ page, workspace: workspaceName, company: ofCompany, fallback: tabLabel });
+  }, [page, workspaceName, ofCompany, tabLabel]);
   // A screen reader hears the new screen's name after a move (F2-21): the title says where the person is, in the polite live region.
   const loaded = useRef(false);
   useEffect(() => {
@@ -277,8 +289,8 @@ function App() {
     const el = document.getElementById("announcer");
     if (!el) return;
     el.textContent = ""; // cleared first, so the same title speaks again (as lib/announce does)
-    requestAnimationFrame(() => (el.textContent = title));
-  }, [title]);
+    requestAnimationFrame(() => (el.textContent = page ?? title));
+  }, [page, title]);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const me = useMe();
@@ -403,8 +415,6 @@ function App() {
           hash={`#${location.pathname}`}
           inbox={inboxCount}
           stateOf={stateOf}
-          running={watch.running}
-          ended={watch.ended}
           panelShown={panel.shown}
           onPanel={() => { setAskInPanel(true); if (panel.shown) panel.hide(); else panel.show(); }}
           leftShown={phone ? listOnPhone : listShown}
@@ -412,11 +422,11 @@ function App() {
           phone={phone}
         />
       </div>
-      <Toast className="toasts-runs" said={watch.said} onGone={watch.onGone} />
+      <RunIsland running={watch.running} ended={watch.ended} news={watch.news} onSeen={watch.onSeen} high={onAgent || (active === "argus" && route.params[0] === "desk")} covered={panel.shown && !panel.docked} />
       <KeyShortcuts pageKeys={pageKeys} />
       {paletteOpen && (
         <CommandPalette
-          items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
+          items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem), (inboxTasks ?? []).map(taskItem))}
           onClose={() => setPaletteOpen(false)}
           onAsk={canAsk ? (onAgent ? askAgent : chat.askNow) : undefined}
           keys={[...pageKeys, ASK_KEY]}
@@ -432,6 +442,7 @@ function App() {
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
+        {active === "notFound" && <NotFound />}
         {active === "inbox" && <Inbox search={shown.search} />}
         {active === "argus" && (
           <ArgusMeridianShell
@@ -457,6 +468,7 @@ function App() {
         {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "voice" ? <EngagementVoice tab={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
           : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "reports" ? <DeskReports id={route.params[2]} /> : route.params[1] === "ledger" || route.params[1] === "outcomes" ? <DeskLedger tab={route.params[1]} /> : route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : route.params[0] === "tracker" ? <DeskTracker /> : <DeskToday />)}
         {active === "securityMaster" && <SecurityMaster />}
+        {active === "checks" && <ChecksPage params={route.params} />}
         {active === "feeds" && <Feeds params={route.params} />}
         {active === "release" && <ReleasePage params={route.params} search={shown.search} />}
         {active === "emergingThemes" && <EmergingThemesDetector radarId={route.params[0] ?? null} />}

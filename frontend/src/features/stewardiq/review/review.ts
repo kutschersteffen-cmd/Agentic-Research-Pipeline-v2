@@ -3,6 +3,8 @@ import type { IconName } from "../../../lib/icons";
 import { needsOther, type Me } from "../../../lib/reviewKeys";
 import type { S } from "../../../types";
 import { dateText, votesApi } from "../proxybeacon/votes";
+import { storing } from "../../../lib/storing";
+import { GAP, spaced } from "../../../lib/gap.ts";
 
 // Review Queue (spec stewardiq-stewardos, slice 8): what waits for a second person, and the call that decides each kind.
 
@@ -61,15 +63,15 @@ export function kindName(i: ReviewItem): string {
 }
 
 /** What the item is about: a triage title without the kind it starts with, which stands beside it. */
-export const titleOf = (i: ReviewItem): string => (i.kind === "triage_item" ? i.title.replace(/^[^:]{1,40}: (?=.)/, "").replace(/^PM note: /, "") : i.title);
+export const titleOf = (i: ReviewItem): string => (i.kind === "triage_item" ? i.title.replace(/^[^:]{1,40}: (?=.)/, "").replace(/^PM note: /, "") : spaced(i.title));
 
 /** "<kind label> · <company>" over the title. */
-export const kindLine = (i: ReviewItem): string => [kindName(i), i.company].filter(Boolean).join(" · ");
+export const kindLine = (i: ReviewItem): string => [kindName(i), i.company].filter(Boolean).join(GAP);
 
 /** "Staged by <id> · 12 Dec" (UTC), without a date when the item has none. */
 export function stagedLine(i: ReviewItem): string {
   const by = `Staged by ${i.staged_by ?? "unknown"}`;
-  return i.staged_at ? `${by} · ${dateText(i.staged_at).replace(/ \d{4}$/, "")}` : by;
+  return i.staged_at ? `${by}${GAP}${dateText(i.staged_at).replace(/ \d{4}$/, "")}` : by;
 }
 
 /** The recommendations that wait in ProxyBeacon, not counting the overrides this page lists. */
@@ -79,20 +81,20 @@ export const beaconWaiting = (q: ReviewQueue): number => q.ballots - q.items.fil
 export function decide(item: ReviewItem, verb: Verb): Promise<unknown> {
   switch (item.kind) {
     case "outreach_draft":
-      return typedApi.POST("/api/stewardship/drafts/{draft_id}/approve", { params: { path: { draft_id: item.ref } }, body: BODY }).then((r) => unwrap(r));
+      return storing(() => typedApi.POST("/api/stewardship/drafts/{draft_id}/approve", { params: { path: { draft_id: item.ref } }, body: BODY }).then((r) => unwrap(r)));
     case "vote_override":
       return verb === "Approve" ? votesApi.approve(item.ref) : votesApi.rejectOverride(item.ref);
     case "guideline_version":
       return votesApi.activate(Number(item.ref));
     case "client_exception":
-      return typedApi
+      return storing(() => typedApi
         .POST("/api/stewardship/mandates/{mandate_id}/exceptions/{exception_id}/decision", {
           params: { path: { mandate_id: item.mandate_id ?? "", exception_id: item.ref } },
           body: { decision: verb === "Adopt" ? "adopt" : "decline" },
         })
-        .then((r) => unwrap(r));
+        .then((r) => unwrap(r)));
     case "triage_item":
-      return typedApi.POST("/api/stewardship/triage/{item_id}/ratify", { params: { path: { item_id: item.ref } }, body: { comment: "" } }).then((r) => unwrap(r));
+      return storing(() => typedApi.POST("/api/stewardship/triage/{item_id}/ratify", { params: { path: { item_id: item.ref } }, body: { comment: "" } }).then((r) => unwrap(r)));
   }
 }
 

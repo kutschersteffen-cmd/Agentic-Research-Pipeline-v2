@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The Portfolios list and its left pane (spec portfolios-workspace, slice 3), on the answers of the API for Fixture P.
+import { pickIn } from "./pick";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -67,7 +68,7 @@ describe("the list", () => {
     expect(["Portfolios", "Volume", "Active", "Passive", "Legal entities"].map(figureOf)).toEqual(["3", "EUR 210.0m", "0", "1", "1"]);
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(
       ["Portfolio", "Legal entity", "Style", "Volume", "Holdings", "ESG score", "WACI", "Financed emissions", "Data as of"]);
-    expect(cells("Fund One")).toEqual(["Fund One", "AM Deutschland GmbH", "Passive", "EUR 160.0m", "3", "4.00", "333.3", "12,500 t", "30 Sep 2026"]);
+    expect(cells("Fund One")).toEqual(["Fund One", "AM Deutschland GmbH", "Passive", "EUR 160.0m", "2", "4.00", "333.3", "12,500 t", "30 Sep 2026"]);
     expect(cells("Empty Fund")).toEqual(["Empty Fund", "–", "–", "EUR 0.0m", "0", "–", "–", "–", "–"]);
     expect(screen.queryByText("ESG and climate values are simulated.")).toBeNull();
     fireEvent.click(screen.getByText("EUR 160.0m"));
@@ -76,10 +77,10 @@ describe("the list", () => {
 
   it("groups by legal entity (AC-28) and filters by style", async () => {
     show(<PortfolioListPage />);
-    fireEvent.change(await screen.findByLabelText("Group by"), { target: { value: "legal_entity" } });
+    await pickIn(await screen.findByLabelText("Group by"), "Legal entity");
     expect(cells("AM Deutschland GmbH").slice(0, 3)).toEqual(["AM Deutschland GmbH", "1", "EUR 160.0m"]);
     expect(cells("Not set").slice(0, 3)).toEqual(["Not set", "2", "EUR 50.0m"]);
-    fireEvent.change(screen.getByLabelText("Style"), { target: { value: "Passive" } });
+    await pickIn(screen.getByLabelText("Style"), "Passive");
     expect(screen.getAllByRole("row")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("Search"), { target: { value: "two" } });
     expect(screen.getByText("No portfolios match.")).toBeTruthy();

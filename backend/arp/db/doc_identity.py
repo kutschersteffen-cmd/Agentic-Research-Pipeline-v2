@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -18,6 +19,9 @@ from arp.schemas.discovery import CaptureRecord
 REVIEW_BELOW = 0.6
 CORRECTION_MARKERS = ("corrected", "correction", "amended", "amendment", "revised", "restated", "10-k/a")
 _YEAR = re.compile(r"(?<!\d)(20\d\d)(?!\d)")
+_REPORT_YEAR = re.compile(  # "Annual Report 2025", "year ended March 31, 2025", "FY2025", "Geschäftsjahr 2025", "31 December 2025"
+    r"(?:\breport[^\n\d]{0,20}|\byear ended[^\n]{0,20}?|\b(?:fy|fiscal|financial year|fiscal year|geschäftsjahr|geschäftsbericht) ?"
+    r"|31(?:st)? december |december 31,? |31\.12\.)(20\d\d)(?![\d–/-])", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -38,6 +42,18 @@ def reporting_year(title: str, text: str) -> int | None:
         return None
     m = _YEAR.search(text[:3000])
     return int(m.group(1)) if m else None
+
+
+def reporting_year_is_sure(title: str, text: str) -> bool:
+    """False where `reporting_year` only took the first of several years and is not the one the report names most often as its own.
+    A report that names none that way, such as one in another language, is sure of a year that more than half of its years are."""
+    if _YEAR.search(title):
+        return True
+    named, years = Counter(_REPORT_YEAR.findall(text)), _YEAR.findall(text)
+    guess = str(reporting_year(title, text))
+    if not named:
+        return years.count(guess) * 2 > len(years)
+    return all(named[guess] > count for year, count in named.items() if year != guess)
 
 
 def family_id_for(company_id: str, doc_type: str, year: int) -> str:

@@ -1,7 +1,9 @@
+import { RowsLoading } from "../components/ui/RowsLoading";
 import { fieldTitle } from "../lib/fieldNames";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { RunGone } from "../components/argus/RunGone";
 import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
@@ -11,6 +13,7 @@ import { GLYPH, STAGES, STAGE_LABEL, isActive } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
+import { isRunGone } from "../lib/apiError";
 import { activatable } from "../lib/activatable";
 import { when } from "../lib/runs";
 import { StatusPill } from "../components/StatusPill";
@@ -20,6 +23,7 @@ import { LoadError } from "../components/LoadError";
 import { Fold } from "../components/workbench/Fold";
 import { KeyFigures } from "../components/workbench/KeyFigures";
 import { Select } from "../components/ui/Select";
+import { GAP } from "../lib/gap";
 
 const SHOWN = 300;
 type RoleFilter = "all" | "extractor" | "verifier" | "adjudicator" | "errors";
@@ -38,19 +42,19 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
       <section className="scr">
         <ScreenHead title="Inspector" />
         {runs.isError && <LoadError what="Runs" error={runs.error} />}
-        {runs.isPending && <p className="muted loading" role="status">Loading the runs…</p>}
+        {runs.isPending && <RowsLoading rows={8} what="Loading the runs…" compact />}
         {runs.isSuccess && extraction.length === 0 && <p className="scr-empty">No extraction runs yet <a href="#/argus/new">Start extraction</a></p>}
         {extraction.length > 0 && <p className="muted">Pick a run to see what each step read, asked and answered.</p>}
         {extraction.length > 0 && (
           <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
             <table className="plain-table">
-              <thead><tr><th scope="col">Study</th><th scope="col">Status</th><th scope="col">Companies</th><th scope="col">Created</th><th scope="col">Run ID</th></tr></thead>
+              <thead><tr><th scope="col">Study</th><th scope="col">Status</th><th scope="col" className="r">Companies</th><th scope="col">Created</th><th scope="col">Run ID</th></tr></thead>
               <tbody>
                 {extraction.map((r) => (
                   <tr key={r.run_id} {...activatable(() => { window.location.hash = `#/argus/inspector/${encodeURIComponent(r.run_id)}`; })}>
                     <td><a href={`#/argus/inspector/${encodeURIComponent(r.run_id)}`}>{label(r)}</a></td>
                     <td><StatusPill status={r.status} /></td>
-                    <td className="mono">{r.company_count}</td>
+                    <td className="mono r">{r.company_count}</td>
                     <td className="mono">{when(r.created_at)}</td>
                     <td className="mono">{r.run_id}</td>
                   </tr>
@@ -97,15 +101,17 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const pickedCall = ordered.find((c) => c.call_id === picked) ?? null;
 
   const pickedTitle = pickedCall ? STEP_WORD[(pickedCall.role ?? "").toLowerCase()] ?? STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage : "Model call";
-  const pickedWhere = pickedCall ? [names.get(pickedCall.company_id), pickedCall.field_id && (fieldNames.get(pickedCall.field_id) ?? pickedCall.field_id)].filter(Boolean).join(" · ") : "";
+  const pickedWhere = pickedCall ? [names.get(pickedCall.company_id), pickedCall.field_id && (fieldNames.get(pickedCall.field_id) ?? pickedCall.field_id)].filter(Boolean).join(GAP) : "";
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
     title: pickedTitle,
-    detail: `${pickedWhere ? `${pickedWhere} · ` : ""}call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
+    detail: `${pickedWhere ? `${pickedWhere}, ` : ""}call ${picked}${pickedCall?.attempt_no != null ? `, attempt ${pickedCall.attempt_no}` : ""}`,
     tabs: {},
     panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
   }, [picked, pickedCall?.attempt_no, pickedTitle, pickedWhere]);
-  useContextSelection(selection);
+  const gone = isRunGone(progress.error);
+  useContextSelection(gone ? null : selection);
 
+  if (gone) return <section className="scr"><ScreenHead title="Inspector" /><RunGone /></section>;
   return (
     <section className="scr">
       <ScreenHead title="Inspector" what={<RunName runId={runId} />}>

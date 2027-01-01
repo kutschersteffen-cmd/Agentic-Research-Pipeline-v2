@@ -5,6 +5,7 @@ slice 2). Each rebuilds what the closure captured from its params, the stored ru
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 import threading
 from collections.abc import Awaitable, Callable
@@ -29,6 +30,7 @@ from arp.config import Settings, get_settings
 from arp.core.auth import Principal
 from arp.core.errors import NotConfigured
 from arp.db import models as m
+from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
@@ -50,6 +52,7 @@ from arp.domains.stewardiq import vote_backtest as vote_backtest_job
 from arp.domains.stewardiq import vote_compare
 from arp.domains.stewardiq import vote_filings as vote_filings_job
 from arp.domains.stewardiq import vote_gaps as vote_gaps_job
+from arp.domains.stewardiq.desk.report_draft import write_draft
 from arp.domains.stewardiq.tracker.control import run_check
 from arp.domains.stewardiq.tracker.store import TrackerStore
 from arp.domains.transition.barrier.derivation import run_derivation
@@ -74,6 +77,7 @@ from arp.refine.turns import finish_turn
 from arp.reporting.service import ReportingService
 from arp.research.authority_taxonomy import run as authority_run
 from arp.research.indirect_exposure.factory import resolve_indirect_exposure_model
+from arp.research.meaning_search import MeaningUnavailable
 from arp.research.pipeline import execute_theme_run
 from arp.research_desk import uploads
 from arp.research_desk.turn import run_turn as run_turn_desk
@@ -82,6 +86,7 @@ from arp.retrieval.registry_factory import _xbrl_source, build_registry
 from arp.rfp import store as rfp_store
 from arp.run_review.agent import review_run
 from arp.run_review.store import ReviewStore
+from arp.runtime.extraction_kinds import schema_for
 from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_search_client
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
@@ -121,8 +126,8 @@ def registry_for(settings: Settings):
 
 def mark_run_failed(run_store: RunStore, run_id: str, exc: BaseException) -> None:
     """A crash before the run finished would leave it "running" forever: the run fails, with its traceback as an event."""
-    try:  # a refused resume says why in its own words (arp.orchestration.resume)
-        JobManager(run_store).finish_run(run_id, error=str(exc) if isinstance(exc, NotResumable) else f"{type(exc).__name__}: {exc}")
+    try:  # a refused resume, or vectors that cannot be worked out, say why in their own words (arp.orchestration.resume, arp.research.meaning_search)
+        JobManager(run_store).finish_run(run_id, error=str(exc) if isinstance(exc, NotResumable | MeaningUnavailable) else f"{type(exc).__name__}: {exc}")
     except Exception:  # noqa: BLE001 - the run's own error is the one to raise
         logger.exception("could not mark run %s failed", run_id)
     try:
@@ -300,6 +305,12 @@ async def _rfp(params: dict, settings: Settings, run_store: RunStore) -> None:
     JobManager(run_store).finish_run(run_id)
 
 
+async def _report_draft(params: dict, settings: Settings, run_store: RunStore) -> None:
+    await write_draft(require_dsn(settings), params["report_id"], params["_run_id"], build_llm_client(settings), build_verifier_llm_client(settings),
+                      settings, holdings=bool(params.get("holdings")))
+    JobManager(run_store).finish_run(params["_run_id"])
+
+
 async def _refine_turn(params: dict, settings: Settings, run_store: RunStore) -> None:
     await run_turn(
         params["turn_id"], params["kind"], params["doc_id"], params["message"], params["history"],
@@ -352,6 +363,7 @@ taxonomy_research_run = handler(_taxonomy_research)
 presentation = handler(_presentation)
 dossier_research = handler(_dossier_research)
 rfp = handler(_rfp)
+report_draft = handler(_report_draft)
 refine_turn = handler(_refine_turn)
 authority_taxonomy = handler(_authority_taxonomy)
 calibration_run = handler(_calibration)
@@ -366,7 +378,8 @@ barrier_derivation = handler(_barrier_derivation)
 
 async def _in_daemon_thread(fn, /, *args, **kwargs):
     """`fn(*args, **kwargs)` on a thread of its own and its result awaited. Not `asyncio.to_thread`: that thread belongs to
-    the loop's shared executor, which a long plan would hold and which keeps the process alive after SIGTERM until it ends."""
+    the loop's shared executor, which a long plan would hold and which keeps the process alive after SIGTERM until it ends.
+    The thread gets a copy of the job's context, so what it does still counts for the job and its person."""
     loop = asyncio.get_running_loop()
     done = loop.create_future()
 
@@ -382,7 +395,7 @@ async def _in_daemon_thread(fn, /, *args, **kwargs):
         with suppress(RuntimeError):  # the loop is closed: nobody waits for this any more
             loop.call_soon_threadsafe(settle, result, error)
 
-    threading.Thread(target=go, name="plan-run", daemon=True).start()
+    threading.Thread(target=contextvars.copy_context().run, args=(go,), name="plan-run", daemon=True).start()
     return await done
 
 
@@ -512,6 +525,10 @@ async def data_state_release(params: dict) -> None:
     await asyncio.to_thread(data_hub.apply_release, require_dsn(get_settings()), params["state_id"], datetime.now(UTC).date())
 
 
+async def data_check(params: dict) -> None:
+    await asyncio.to_thread(data_hub.run_data_check, require_dsn(get_settings()), params["_job_id"])
+
+
 def data_state_release_gave_up(params: dict, error: str) -> None:
     del error  # a timeout or a lost worker; the approver reads what it means for the data
     data_hub.fail_release(require_dsn(get_settings()), params["state_id"], data_hub.RELEASE_STOPPED)
@@ -602,7 +619,9 @@ def company_risks_gave_up(params: dict, error: str) -> None:
 
 async def involvement_collect(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
-    tools = involvement.Tools(settings=settings, llm=build_llm_client(settings), store=content_store_for(settings))
+    tools = involvement.Tools(
+        settings=settings, llm=build_llm_client(settings), store=content_store_for(settings),
+        schema=schema_for("involvement_activities", SchemaRegistry()))
     await involvement.collect(UUID(params["company_id"]), tools)
 
 
@@ -663,7 +682,7 @@ async def vote_analysis(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
     dsn = require_dsn(settings)
     try:
-        await vote_analysis_job.run_job(dsn, settings, build_llm_client(settings), params["item_id"])
+        await vote_analysis_job.run_job(dsn, settings, build_llm_client(settings), params["item_id"], schema_for("ballot_questions", SchemaRegistry()))
     except Exception as exc:
         voting_analysis.fail(dsn, params["item_id"], f"{type(exc).__name__}: {exc}")
         raise

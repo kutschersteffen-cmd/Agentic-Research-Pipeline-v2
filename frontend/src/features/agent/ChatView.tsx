@@ -1,21 +1,23 @@
-import { Fragment, Suspense, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { ReadResult, ReadSection, RichText } from "../../components/TurnCard";
 import { reportOf, type Report } from "../../lib/report";
 import { askErrorText } from "../../lib/askError";
-import { canAccept } from "../../lib/agent";
+import { canAccept, pressedText } from "../../lib/agent";
 import { calculationFile } from "../../lib/turnExport";
 import { queryKeys } from "../../lib/queryClient";
 import { useFocusAfter } from "../../lib/useFocusAfter";
 import type { AskChatState } from "../../lib/useAskChat";
 import type { AgentTurn, Exploration } from "../../types";
 import { AnswerFigure, CompaniesTable } from "./AnswerFigure";
-import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, unsaidFormulas, withName } from "./answer";
+import { cleanQuestion, dataRows, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, leftOut, longDate, readsOf, singleValue, sourcesOf, states, stepsOf, unsaidFormulas, withName } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
-import { AnswerVotes } from "../stewardiq";
+import { AnswerVotes, LiveCompanies } from "../stewardiq";
+import { StepsLine } from "./StepsLine";
+import { LiveNames, valuesIn, type ShowNamesOf } from "../../lib/liveNames";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
 export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string };
@@ -219,6 +221,12 @@ const DECIDED: Record<string, (by: string) => string> = {
   FAILED: (by) => `Approved by ${by}, but not carried out. Nothing was changed.`,
 };
 
+const OWN_WORDS: Record<string, { question: string; nothing: string; button: string }> = {
+  suggestion: { question: "Save this suggestion?", nothing: "Nothing is saved yet. It changes no result until a person takes it in the tab Calculations.", button: "Save suggestion" },
+  run: { question: "Run them now?", nothing: "Nothing has started yet.", button: "Run calculations" },
+  new_field: { question: "Add the field and save this suggestion?", nothing: "Nothing is saved yet. The next extraction also looks for this value in the reports.", button: "Add field and save" },
+};
+
 /** A change ARP prepared: what would be different, before and after. It goes to the Inbox for approval only when the person sends it. */
 function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActions) {
   const [busy, setBusy] = useState(false);
@@ -241,15 +249,23 @@ function ProposedChange({ turn, canAsk, onTurn }: { turn: AgentTurn } & TurnActi
     }
   }
   const replaces = p.changes.some((c) => c.before);
+  const own = OWN_WORDS[p.kind] ?? null; // a suggestion or a run of calculations has words of its own and never goes to the Inbox
   return (
     <>
       <p><b>{p.title}</b><br />{p.subject}</p>
-      <table className="ag-table ag-change-table">
+      <table className="ag-table ag-change-table" data-pending={p.state === null || p.state === "PENDING_APPROVAL" || undefined}>
         <thead><tr><th scope="col">Field</th>{replaces && <th scope="col">Now</th>}<th scope="col">New</th></tr></thead>
-        <tbody>{p.changes.map((c) => <tr key={c.label}><td>{c.label}</td>{replaces && <td>{c.before ? longDate(c.before) : "None"}</td>}<td>{longDate(c.after)}</td></tr>)}</tbody>
+        <tbody>{p.changes.map((c) => <tr key={c.label}><td>{c.label}</td>{replaces && <td className="ag-change-text">{c.before ? longDate(c.before) : "None"}</td>}<td className="ag-change-text">{longDate(c.after)}</td></tr>)}</tbody>
       </table>
       {error && <p className="error-text" role="alert">{error}</p>}
-      {p.state === null ? (
+      {own && p.state !== null ? (
+        <p id={outcome} tabIndex={-1}>{pressedText(p)}{p.link && <> <a href={p.link}>Open in Calculations</a></>}</p>
+      ) : own ? (
+        <div className="ag-dec" data-box="decision">
+          <p id={outcome} tabIndex={-1}><b>{own.question}</b><br />{own.nothing}</p>
+          {canAsk && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => void send()}>{own.button}</button>}
+        </div>
+      ) : p.state === null ? (
         <div className="ag-dec" data-box="decision">
           <p id={outcome} tabIndex={-1}><b>Send this change for approval?</b><br />Nothing is changed yet. An approver decides in the Inbox.</p>
           {canAsk && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => void send()}>Send for approval</button>}
@@ -305,16 +321,28 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & TurnActions) {
   return <ReadAnswer turn={t} {...actions} />;
 }
 
+const NO_VALUES = new Set<string>();
+/** The companies in the texts of one answer. While it is still written (no `turn`), only a full name counts. */
+function Names({ show, turn, children }: { show: ShowNamesOf | null; turn?: AgentTurn; children: ReactNode }) {
+  const said = useMemo(() => (turn ? valuesIn([turn.result, turn.earlier_reads]) : NO_VALUES), [turn]);
+  const value = useMemo(() => show && ((text: string) => show(text, said)), [show, said]);
+  return <LiveNames value={value}>{children}</LiveNames>;
+}
+
 /** A chat, oldest question first, with the question in flight at its end. The newest turn fills the view, so its question stands at the top
  * and the answer grows below it. */
 export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /** Opens what ARP did for an answer, step by step. */ onAudit?: (turn: string) => void } & Actions) {
   const { turns, asking, error, streamStatus, streamReads, streamText } = chat;
+  const [names, setNames] = useState<ShowNamesOf | null>(null); // until the engagements are there, an answer stands as it was written
+  const onNames = useCallback((show: ShowNamesOf | null) => setNames(() => show), []);
   return (
     <>
+      {turns.length > 0 && <Suspense fallback={null}><LiveCompanies onShow={onNames} /></Suspense>}
       {turns.map((t) => (
         <article key={t.turn_id} className="ag-turn">
           <Question text={t.question} />
-          <Answer turn={t} {...actions} onTurn={chat.putTurn} />
+          {t.status === "done" && t.route === "read" && <StepsLine steps={stepsOf(t)} />}
+          <Names show={names} turn={t}><Answer turn={t} {...actions} onTurn={chat.putTurn} /></Names>
           {onAudit && t.status !== "running" && <p className="ag-audit-open"><button type="button" id={`audit-${t.turn_id}`} className="link-button" onClick={() => onAudit(t.turn_id)}>Audit trail</button></p>}
         </article>
       ))}
@@ -324,14 +352,14 @@ export function ChatView({ chat, onAudit, ...actions }: { chat: AskChatState; /*
           {asking !== null ? (
             <>
               <p className="ag-work loading" role="status">{streamStatus ?? "ARP is working."}</p>
-              {streamText && <RichText text={streamText} />}
+              {streamText && <Names show={names}><RichText text={streamText} /></Names>}
               {streamReads.map((r, i) => {
                 const figure = figuresOf(streamReads)[i];
                 return figure ? <AnswerFigure key={i} figure={figure} /> : <div key={i} className="ag-read"><ReadSection read={r} /></div>;
               })}
             </>
           ) : (
-            <Unanswered text={error!.stopped ? error!.text : `${sentence(error!.text)} Nothing was saved. Try again to send your question once more.`} stopped={error!.stopped === true} onRetry={actions.canAsk ? () => actions.onRetry(error!.question) : undefined} />
+            <Unanswered text={error!.stopped ? error!.text : `${sentence(error!.text)} Nothing was saved.${/try again/i.test(error!.text) ? "" : " Try again to send your question once more."}`} stopped={error!.stopped === true} onRetry={actions.canAsk ? () => actions.onRetry(error!.question) : undefined} />
           )}
         </article>
       )}

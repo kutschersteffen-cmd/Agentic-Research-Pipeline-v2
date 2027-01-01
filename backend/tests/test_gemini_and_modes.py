@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from google.genai import errors, types
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, create_model
 
 from arp.config import Settings
 from arp.extraction.steps import MODES, StepSettings, pipeline_shape
@@ -64,6 +64,13 @@ async def test_retries_run_out_with_the_last_validation_error(tmp_path):
         await client.complete_structured(system="s", prompt="p", output_model=Answer, max_validation_retries=1)
 
 
+async def test_an_unreadable_answer_says_where_it_broke(tmp_path, caplog):
+    with pytest.raises(ValidationError, match="no JSON returned: Expecting ',' delimiter at character 12 of 14"):
+        await _Scripted(tmp_path, [_response('{"value": 3 "x"}'[:14])]).complete_structured(
+            system="s", prompt="p", output_model=Answer, max_validation_retries=0)
+    assert "schema level 0, finish None, 25 output tokens" in caplog.text and '{"value": 3 "' in caplog.text
+
+
 async def test_a_cut_off_answer_is_resent_with_double_the_limit_not_sent_back(tmp_path):
     client = _Scripted(tmp_path, [_response('{"val', finish=types.FinishReason.MAX_TOKENS), _response('{"value": 4}')])
     out, usage = await client.complete_structured(system="s", prompt="p", output_model=Answer, max_tokens=1000)
@@ -104,6 +111,21 @@ async def test_a_too_complex_schema_is_relaxed_then_moved_into_the_prompt_and_re
     assert in_prompt.response_json_schema is None and '"maximum": 9' in in_prompt.system_instruction
     await client.complete_structured(system="sys", prompt="q", output_model=Bounded)
     assert client.sent[3][1].response_json_schema is None  # the next call starts at the level that worked
+
+
+async def test_a_bare_line_break_inside_a_text_is_read(tmp_path):
+    client = _Scripted(tmp_path, [_response('{"text": "capital expenditure (CapEx), \nand operating"}')])
+    answer, usage = await client.complete_structured(system="sys", prompt="p", output_model=create_model("Quote", text=(str, ...)))
+    assert (answer.text, usage.attempts) == ("capital expenditure (CapEx), \nand operating", 1)
+
+
+async def test_a_too_complex_schema_does_not_cost_another_one_of_the_same_name(tmp_path):
+    reject = errors.ClientError(400, _TOO_COMPLEX)
+    client = _Scripted(tmp_path, [reject, reject, _response('{"value": 2}'), _response('{"other": 3}')])
+    await client.complete_structured(system="sys", prompt="p", output_model=Bounded)
+    small = create_model("Bounded", other=(int, ...))
+    await client.complete_structured(system="sys", prompt="p", output_model=small)
+    assert client.sent[3][1].response_json_schema == small.model_json_schema()
 
 
 async def test_other_client_errors_are_not_retried(tmp_path):

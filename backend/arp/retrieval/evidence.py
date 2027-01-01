@@ -22,14 +22,16 @@ from typing import Literal, NamedTuple
 import Stemmer
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, func, select, tuple_
+from sqlalchemy.dialects.postgresql import distinct_on
 
 from arp.config import Settings
 from arp.core import model_registry
 from arp.db.index_state import current_parser
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
-from arp.retrieval import embeddings, rerank
+from arp.retrieval import embeddings, learned_ranking, rerank
 from arp.retrieval.financial_tokens import (
+    STOPWORDS,
     expand_tsquery_word,
     financial_tokenize,
     normalize_token,
@@ -56,13 +58,9 @@ QUERY_ONLY_WEIGHT = 0.05  # a word of the query that is no keyword still makes a
 TABLE_HEADING_WEIGHT = 3  # how often a table's heading counts in its score: the heading names the table, its rows rarely do
 CELLS_WITHOUT_WORDS = re.compile(r"(?<=\|)(?:[^|\w]|\d)*(?=\|)")  # figures and rules: they say nothing about what a table holds
 FULLTEXT_WEIGHT = 0.5  # in the fusion; measured on the retrieval gold set, where the vector ranking is the better half
-# words every chunk has: they match everywhere and say nothing (the `simple` search configuration drops none)
-STOPWORDS = frozenset(re.findall(
-    r"\w+", "a an the and or of to in on at by for with from as is are was were be been being does do did has have had it its this "
-    "that these those which who whom what when where how not no than then there their they them his her he she we our us you "
-    "your i if into over under about per also can could may might will would shall should s "
-    "der die das den dem des ein eine einer einem einen und oder von zu im am auf bei für mit aus als ist sind war waren "
-    "wird werden wurde wurden hat haben es sich dass nicht kein keine welche wie auch nach über unter durch zur zum"))
+# For a value that is a number the words are the better half, in every reading: 218 tagged figures of nine annual reports,
+# 12 passages each: 184 found with 0.5, 195 with 2. The gold set asks for no number, so it says nothing about this weight.
+FULLTEXT_WEIGHT_NUMBER = 2.0
 
 
 class EvidenceRequest(BaseModel):
@@ -86,6 +84,8 @@ class EvidenceRequest(BaseModel):
     spread: bool = False  # skip a chunk whose context window mostly repeats a better one's, so the k passages cover k places
     tables: int = 0  # of the k places, how many the best tables may take (a field whose value is a number)
     best_first: bool = False  # the passages in the order of the whole ranking, not those of the ranked sections first
+    # what the learned ranking orders the passages for (rerank_model "learned"); without one that choice leaves the fused order
+    number_field: learned_ranking.NumberField | None = None
 
 
 class Scores(BaseModel):
@@ -128,12 +128,14 @@ class _Match:
     role: str
     doc_id: str = ""
     centre: int = 0  # middle of the chunk in its document
+    length: int = 0
     scores: Scores = field(default_factory=Scores)
     text: str = ""
 
 
 def _match(row, scores: Scores) -> _Match:
-    return _Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2, scores, text=row.text)
+    return _Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2,
+                  row.char_end - row.char_start, scores, text=row.text)
 
 
 class _Table(NamedTuple):
@@ -161,7 +163,10 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
     if profile != "fulltext" and found:
         order = _vector_and_fuse(dsn, req, found, stages, fallbacks)
         if profile == "rerank" and "fuse" in stages:
-            order = _rerank(dsn, req, order, stages, fallbacks, settings)
+            if settings.rerank_model != "learned":
+                order = _rerank(dsn, req, order, stages, fallbacks, settings)
+            elif req.number_field:
+                order = _learned_order(req.number_field, found, order, settings.evidence_rerank_top, stages)
     if req.spread:
         order = _spread(order, req.context_chars // 3)
     # a quarter of the places at most: with fewer left, `_select` would drop the best passage
@@ -191,6 +196,51 @@ def first_passages(parser_versions: dict[str, str], n: int, settings: Settings, 
                 *without(exclude)).order_by(c.char_start)
             chunk_ids += session.scalars(stmt.limit(n - len(chunk_ids)))
     return _passages(dsn, CONTEXT_CHARS, [_Match(chunk_id, "", "") for chunk_id in chunk_ids])
+
+
+def report_chunks(doc_id: str, parser_version: str, max_tokens: int, settings: Settings) -> tuple[list[DocumentChunk], bool]:
+    """The stored chunks of one document in the order of its text, as many as fit in `max_tokens` by their `token_count`; the second value says
+    the rest was left out (from the first chunk that no longer fits)."""
+    c = DocumentChunkModel
+    with transaction(require_dsn(settings)) as session:
+        rows = session.execute(select(c.chunk_id, c.doc_id, c.company_id, c.doc_type, c.page, c.char_start, c.char_end, c.token_count, c.text).where(
+            c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == parser_version).order_by(c.char_start)).all()
+    chunks, used = [], 0
+    for row in rows:
+        if used + row.token_count > max_tokens:
+            return chunks, True
+        used += row.token_count
+        chunks.append(DocumentChunk(chunk_id=row.chunk_id, doc_id=row.doc_id, company_id=row.company_id, doc_type=row.doc_type, page=row.page,
+                                    text=row.text, char_start=row.char_start, char_end=row.char_end))
+    return chunks, False
+
+
+def _by_closeness(parser_versions: dict[str, str], query: str):
+    """The statement over the stored vectors of these documents' chunks: (doc_id, chunk_id, cosine similarity to `query`), unordered."""
+    c, e = DocumentChunkModel, ChunkEmbeddingModel
+    similarity = (1 - e.embedding.cosine_distance(_query_vectors([query])[0].tolist())).label("similarity")
+    return select(c.doc_id, c.chunk_id, similarity).join(e, e.chunk_id == c.chunk_id).where(
+        e.embed_model == EMBED_MODEL, c.chunker_version == CHUNKER_VERSION,
+        tuple_(c.doc_id, c.parser_version).in_(list(parser_versions.items()))), similarity
+
+
+def best_chunk_per_document(settings: Settings, parser_versions: dict[str, str], query: str) -> dict[str, tuple[str, float]]:
+    """For each document (doc_id -> parser version) the stored chunk closest in meaning to `query`: (chunk_id, cosine similarity).
+    A document without stored vectors is not in the answer."""
+    stmt, similarity = _by_closeness(parser_versions, query)
+    with transaction(require_dsn(settings)) as session:
+        rows = session.execute(stmt.order_by(DocumentChunkModel.doc_id, similarity.desc()).ext(distinct_on(DocumentChunkModel.doc_id)))
+        return {doc_id: (chunk_id, float(sim)) for doc_id, chunk_id, sim in rows if sim is not None}
+
+
+def closest_passages(parser_versions: dict[str, str], query: str, n: int, settings: Settings) -> list[Passage]:
+    """The `n` chunks of the documents whose stored vectors are closest in meaning to `query`, best first (`scores.vector` is the cosine similarity)."""
+    stmt, similarity = _by_closeness(parser_versions, query)
+    dsn = require_dsn(settings)
+    with transaction(dsn) as session:
+        rows = session.execute(stmt.order_by(similarity.desc()).limit(n)).all()
+    matches = [_Match(chunk_id, "", "", scores=Scores(vector=float(sim))) for _, chunk_id, sim in rows if sim is not None]
+    return _passages(dsn, CONTEXT_CHARS, matches) if matches else []
 
 
 def chunk_ids_at(settings: Settings, spans: list[tuple[str, str | None, int]]) -> list[str | None]:
@@ -622,6 +672,7 @@ def _vector_and_fuse(dsn: str, req: EvidenceRequest, found: list[_Match], stages
         return found
 
     chunk_ids = [m.chunk_id for m in found]
+    words = FULLTEXT_WEIGHT_NUMBER if req.tables else FULLTEXT_WEIGHT
     any_sim = False
     for idx, (q_text, q_vec) in enumerate(zip(queries, query_vectors, strict=True)):
         similarity = _stored_similarities(dsn, chunk_ids, q_vec.tolist())
@@ -634,7 +685,7 @@ def _vector_and_fuse(dsn: str, req: EvidenceRequest, found: list[_Match], stages
                 m.scores.vector = sim
         ft_ranking = found if idx == 0 else _subquery_fulltext_order(found, q_text)
         vec_ranking = sorted((m for m in found if similarity.get(m.chunk_id) is not None), key=lambda m: -similarity[m.chunk_id])
-        for weight, ranking in ((FULLTEXT_WEIGHT, ft_ranking), (1.0, vec_ranking)):
+        for weight, ranking in ((words, ft_ranking), (1.0, vec_ranking)):
             for rank, m in enumerate(ranking, start=1):
                 m.scores.rrf = (m.scores.rrf or 0.0) + weight / (RRF_K + rank)
 
@@ -704,6 +755,18 @@ def _rerank(
         m.scores.rerank = scores_out.get(m.chunk_id)
     stages.append("rerank")
     return sorted(top, key=lambda m: -(m.scores.rerank if m.scores.rerank is not None else float("-inf"))) + rest
+
+
+def _learned_order(
+    field: learned_ranking.NumberField, found: list[_Match], order: list[_Match], top: int, stages: list[str],
+) -> list[_Match]:
+    """The top fused chunks in the order of the learned ranking; the rest follow in fused order. All of `found` is scored, as
+    a chunk's ranks among everything the full-text search found are part of its score."""
+    hits = [learned_ranking.Hit(m.doc_id, m.centre, m.length, m.scores.fulltext, m.scores.vector or 0.0) for m in found]
+    for m, score in zip(found, learned_ranking.scores(field, hits), strict=True):
+        m.scores.rerank = float(score)
+    stages.append("rerank")
+    return sorted(order[:top], key=lambda m: -m.scores.rerank) + order[top:]
 
 
 def _texts(dsn: str, chunk_ids: list[str]) -> dict[str, str]:

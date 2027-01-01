@@ -1,0 +1,116 @@
+/* Research & Ballot: a filing with its date, and the ballot as one table. */
+.fs-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 4px 0; font-size: 14px; line-height: 20px; }
+.fs-row > :first-child { min-width: 0; color: var(--arp-ink2); }
+.fs-row > :last-child { flex: none; color: var(--arp-ink); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.fs-row > a:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
+.fs-row small { line-height: 1; margin-left: 8px; color: var(--arp-ink2); font-size: 13px; font-weight: 400; }
+.fs-later button { margin-left: 10px; }
+.fs-later[data-open] > :first-child { color: var(--arp-amber); }
+:root:root .fs-look .link-button { font-size: 14px; }
+
+.bt-head { border-bottom: 0; padding-bottom: 0; }
+.bt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.bt-bar > .seg { margin: 0; }
+.bt { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bt > thead > tr > th { padding: 0 16px 0 0; border-bottom: 1px solid var(--arp-line); background: none; text-align: left; white-space: nowrap; }
+.bt > tbody > tr > td { padding: 9px 16px 9px 0; background: none; line-height: 20px; vertical-align: middle; }
+.bt > tbody > .bt-line > td { height: 50px; border-top: 1px solid var(--arp-line); }
+.bt > tbody > .bt-line:first-child > td { border-top: 0; }
+.bt > tbody:last-child > tr:last-child > td { border-bottom: 1px solid var(--arp-line); }
+.bt-line { cursor: pointer; }
+.bt > tbody > .bt-line:hover > td { background: var(--arp-hover); }
+.bt :is(th, td).bt-no { width: 52px; padding-left: 8px; }
+.bt td.bt-no { color: var(--arp-ink2); font-variant-numeric: tabular-nums; }
+.bt td.bt-name { width: 34%; }
+.pd-page .bt button.pd-pick { font-weight: 500; }
+.bt-name span { white-space: nowrap; }
+.bt-name .bt-mgmt { display: none; color: var(--arp-ink2); }
+.bt-name .icon { width: 14px; height: 14px; margin-left: 6px; color: var(--arp-ink3); vertical-align: -2px; transition: transform var(--dur) var(--ease); }
+
+.bt-why .pd-quiet, .bt .pd-quiet { font-size: 14px; }
+.bt-missing { color: var(--arp-ink); }
+.bt .bt-do { width: 92px; padding-right: 0; text-align: right; }
+.bt td.bt-do { display: table-cell; }
+:root:root .bt .dk-do button { min-height: 28px; height: 28px; }
+.bt > tbody > .bt-more > td { padding-top: 0; padding-bottom: 18px; }
+.scr-page.st-meridian .pd-page .bt-more p { margin-bottom: 8px; }
+.bt-acts { display: flex; gap: 8px; margin-top: 12px; }
+.bt-checks { width: 100%; max-width: 900px; border-collapse: collapse; font-size: 13px; }
+:is(#main) .bt-checks > thead > tr > th { height: 28px; padding: 0 16px 0 0; border: 0; background: none; color: var(--arp-ink3); font-size: 13px; font-weight: 400; text-align: left; }
+.bt-checks td { padding: 4px 16px 4px 0; border: 0; background: none; color: var(--arp-ink2); line-height: 20px; vertical-align: baseline; }
+.bt-checks td:first-child { color: var(--arp-ink); }
+.bt-checks tr[data-outcome="fired"] > td:nth-child(-n+4) { color: var(--arp-ink); font-weight: 500; }
+.bt-checks tr[data-outcome="fired"] .bt-result { color: var(--arp-red); }
+.bt-checks tr:is([data-outcome="missing"], [data-outcome="refer"]) .bt-result { color: var(--arp-amber); }
+.bt-checks small { display: block; color: var(--arp-ink3); font-size: 13px; font-weight: 400; }
+.pd-page .bt-checks .link-button { font-size: 13px; }
+.bt-quote q { margin-right: 10px; color: var(--arp-ink); font-family: "Source Serif 4", Georgia, serif; font-size: 15px; }
+.bt-checks { table-layout: fixed; }
+.bt-checks th:nth-child(1) { width: 26%; } .bt-checks th:nth-child(2) { width: 32%; } .bt-checks th:nth-child(5) { width: 80px; }
+
+@container desk (max-width: 980px) {
+  .bt > thead th:nth-child(4), .bt-line > td:nth-child(4) { display: none; }
+  .bt-name .bt-mgmt { display: block; }
+}
+@container desk (max-width: 700px) {
+  .bt, .bt > tbody { display: block; }
+  .bt > thead { display: none; }
+  .bt > tbody > .bt-line { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 8px; padding: 12px 0; border-top: 1px solid var(--arp-line); }
+  .bt > tbody > .bt-line > td { height: auto; padding: 0; border: 0; }
+  .bt > tbody > .bt-line:hover > td { background: none; }
+  .bt td.bt-no { width: auto; padding-left: 0; grid-row: 1; }
+  .bt td.bt-name { width: auto; grid-column: 2 / -1; grid-row: 1; }
+  .bt td.bt-why { grid-column: 2; grid-row: 2; }
+  .bt-line > td:nth-child(5) { grid-column: 2; grid-row: 3; align-self: center; }
+  .bt-line > td:nth-child(6) { grid-column: 2; grid-row: 4; }
+  .bt-line > td:nth-child(6):has(.pd-quiet) { display: none; }
+  .bt-line > td:is(:nth-child(5), :nth-child(6))::before { content: attr(data-l) " "; color: var(--arp-ink3); }
+  .bt .bt-line > td.bt-do { width: auto; grid-column: 3; grid-row: 2 / span 3; align-self: center; }
+  :root:root .bt .bt-do button { min-height: 44px; height: 44px; }
+  .bt > tbody > .bt-more { display: block; }
+  .bt > tbody > .bt-more > td { display: block; padding: 0 0 14px; }
+  .bt > tbody > .bt-more > td:first-child { display: none; }
+  .bt-checks thead { display: none; }
+  .bt-checks, .bt-checks tbody { display: block; }
+  .bt-checks tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 6px 0; }
+  .bt-checks td { padding: 0; }
+  .bt-checks td:nth-child(3) { grid-column: 1; grid-row: 3; }
+  .bt-checks td:nth-child(3)::before { content: "Policy asks "; }
+  .bt-checks td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .bt-checks td:nth-child(4) { grid-column: 2; grid-row: 1; text-align: right; }
+  .bt-checks td:nth-child(5) { grid-column: 2; grid-row: 2; text-align: right; }
+  .bt-checks td[data-none] { display: none; }
+  .bt-checks .bt-quote { display: block; }
+}
+
+/* The figures as charts (FactCharts.tsx): key figures, three free-standing charts, the filings in one line. */
+.fc { display: grid; gap: 24px; }
+.fc-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; }
+.fc .va-figures dd > a, .fc .va-figures dd.va-hint :is(a, .link-button) { font: inherit; letter-spacing: inherit; padding: 0; } /* a link states the figure or its source in the size of the text around it */
+.fc .va-figures dd[data-missing] { color: var(--arp-ink3); font-weight: 400; font-size: 18px; line-height: 30px; }
+.wg-chart .fc-limit { fill: var(--arp-ink3); font-size: 13px; }
+.fc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+:is(#main) .fc-table th { padding: 0 12px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink2); font-size: 14px; font-weight: 400; text-align: left; white-space: nowrap; }
+.fc-table td { padding: 7px 12px 7px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; font-variant-numeric: tabular-nums; }
+:is(#main) .fc-table :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+:is(#main) .fc-table :is(th, td):last-child { padding-right: 0; }
+:root:root:root .fc-edit .wg-types button { height: auto; }
+.fc-filings > section { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; padding-top: 12px; border-top: 1px solid var(--arp-line); }
+.scr-page.st-meridian .pd-page .fc-filings h3 { font-size: 14px; }
+.fc-filings ul { display: contents; margin: 0; padding: 0; list-style: none; }
+.fc-filings .fs-row { gap: 8px; }
+.fc-filings .fs-row > :last-child:not(.fs-value) { color: var(--arp-ink2); font-weight: 400; }
+.scr-page.st-meridian .pd-page .fc-filings .fs-look { margin: 0; font-size: 14px; }
+@container desk (max-width: 980px) { .fc-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container desk (max-width: 700px) {
+  .fc-charts { grid-template-columns: minmax(0, 1fr); }
+  .fc-filings > section { display: block; }
+  .fc-filings ul { display: block; margin: 0; padding: 4px 0; }
+}
+
+/* The research memo in its window (ResearchTop.tsx). */
+.modal-panel.modal-compact:has(.dk-memo) { width: min(640px, 100% - 32px); }
+.dk-memo { font-size: 14px; line-height: 1.5; }
+:root:root .dk-memo :is(h4, p) { margin: 0; }
+:root:root:root .dk-memo h4 { margin: 16px 0 4px; color: var(--arp-ink); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: normal; }
+.dk-memo [data-point] { padding: 2px 0; }

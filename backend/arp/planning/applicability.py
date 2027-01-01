@@ -1,5 +1,6 @@
 """Rule-based per-field applicability (E64): no model call decides whether a field applies."""
 
+from arp.core.regions import country_code
 from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import ApplicabilityRules, DataPointSchema, ExtractedField, FieldDefinition, ValueState
 
@@ -16,7 +17,7 @@ def _rules_reason(rules: ApplicabilityRules | None, company: CompanyRef) -> str 
         return "no sector code"
     if not company.is_in(rules.sector_codes):
         return f"isic {', '.join(codes)} not in sector_codes {rules.sector_codes}"
-    if rules.countries and company.country and not _norm([company.country]) & _norm(rules.countries):
+    if rules.countries and company.country and country_code(company.country) not in map(country_code, rules.countries):
         return f"country {company.country} not in countries {rules.countries}"
     if rules.regimes and company.regimes and not _norm(company.regimes) & _norm(rules.regimes):
         return f"regimes {company.regimes} not in regimes {rules.regimes}"

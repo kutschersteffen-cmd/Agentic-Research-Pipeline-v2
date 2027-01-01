@@ -24,6 +24,7 @@ import { axisOf, nextOf } from "../src/features/data_hub/hub/hubText";
 import type { Overview } from "../src/features/data_hub/hub/api";
 import { PanelSelectionContext, type PanelSelection } from "../src/lib/contextPanel";
 import { redirectHash } from "../src/lib/nav";
+import { alerts, never, pressUnanswered, seconds, stopClock } from "./noAnswer";
 
 HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };
 
@@ -96,6 +97,9 @@ describe("the Overview", () => {
     expect(within(screen.getByRole("list", { name: "Steps to the release" })).getAllByRole("listitem").map((li) => li.getAttribute("data-status"))).toEqual(["now", "done", "later", "later"]);
     const points = await region("Open points");
     expect(points.getAllByRole("row")).toHaveLength(3);
+    for (const area of document.querySelectorAll(".dh-points-box")) { // ten-small-ux-findings AC-60: a scroll area takes the focus and has a name
+      expect([area.getAttribute("tabindex"), area.getAttribute("role"), area.getAttribute("aria-label")?.startsWith(area.querySelector("caption")!.textContent!)]).toEqual(["0", "region", true]);
+    }
     fireEvent.click(points.getByRole("radio", { name: /To decide/ }));
     expect(points.getAllByRole("row")).toHaveLength(2);
     expect(points.getByText("P1 adds up to 99.8 %")).toBeTruthy();
@@ -211,7 +215,7 @@ describe("loading a file", () => {
     expect(["feed", "source_id", "as_of", "replace", "remember"].map((k) => form.get(k))).toEqual(["holdings", "P1", "2026-11-30", "false", "false"]);
   });
 
-  it.each([["", "2026-12-31", "2026-11-30"], ["&date=2027-01-31", "2026-11-30", "2026-11-30"], ["", "2026-10-31", "2026-10-31"]])("suggests no day to come (%s, %s)", async (asked, state, date) => {
+  it.each([["", "2026-12-31", "30 Nov 2026"], ["&date=2027-01-31", "2026-11-30", "30 Nov 2026"], ["", "2026-10-31", "31 Oct 2026"]])("suggests no day to come (%s, %s)", async (asked, state, date) => {
     vi.useFakeTimers({ now: new Date("2026-12-23T12:00:00Z"), toFake: ["Date"] });
     hub = { ...hub, new: { ...NEW, as_of: state }, feeds: [feed("holdings", { needed_as_of: "2026-11-30" })] };
     feeds("load/holdings", `?source=P1${asked}`);
@@ -292,12 +296,12 @@ describe("the words of the next step", () => {
   });
 });
 
-it("the left pane has five pages, what waits on them, and the state in use", async () => {
+it("the left pane has six pages, what waits on them, and the state in use", async () => {
   hub = { ...hub, waiting: { ...NEW, status: "waiting" }, steps: { ...(hub.steps as Row), match: step("now", "3 to match") } };
   show(<DataHubPane hash="#/feeds/holdings" onPick={() => undefined} />);
   await screen.findByText("State of 31 Oct 2026");
   expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("aria-current")])).toEqual(
-    [["Overview 2", null], ["Feeds", "true"], ["Security Master 3", null], ["Release 1", null], ["Data Library", null]]);
+    [["Overview 2", null], ["Feeds", "true"], ["Security Master 3", null], ["Data Checks", null], ["Release 1", null], ["Data Library", null]]);
 });
 
 it.each([
@@ -317,4 +321,30 @@ describe("Load holdings: the steps and the drop area (new-screens slice 8)", () 
     expect(screen.getByText("dropped.csv")).toBeTruthy();
     await waitFor(() => expect(steps()[1].getAttribute("aria-current")).toBe("step"));
   });
+});
+
+it("says after 30 s that accepting a point got no answer, and keeps the reason (spec recheck-findings, AC-13)", async () => {
+  show(<DataHubOverview />);
+  await press("P1 adds up to 99.8 %");
+  fireEvent.click(panel().getByRole("button", { name: "Accept with a reason" }));
+  fireEvent.change(panel().getByLabelText("Reason"), { target: { value: "Rounded" } });
+  typed.POST.mockImplementation(never);
+  await pressUnanswered(() => panel().getByRole("button", { name: "Accept" }));
+  expect((panel().getByLabelText("Reason") as HTMLInputElement).value).toBe("Rounded");
+});
+
+it("lets the check of a file take a minute, as before (spec recheck-findings, AC-16)", async () => {
+  let answer: (checked: unknown) => void = () => undefined;
+  typed.POST.mockImplementation(() => new Promise((done) => { answer = done; }));
+  feeds("load/holdings", "?source=P1&date=2026-11-30");
+  const field = await screen.findByLabelText("File");
+  stopClock();
+  fireEvent.change(field, { target: { files: [new File(["x"], "nov.csv")] } });
+  await seconds(59);
+  expect(screen.getByRole("button", { name: "Check file" }).getAttribute("aria-busy")).toBe("true");
+  expect(alerts()).toEqual([]);
+  answer({ data: checked() });
+  await seconds(1);
+  vi.useRealTimers();
+  expect(screen.getByRole("button", { name: "Load" })).toBeTruthy();
 });

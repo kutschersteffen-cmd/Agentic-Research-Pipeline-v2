@@ -4,6 +4,7 @@ import { API_BASE } from "../../../api/client";
 import { SidePanel } from "../../../components/workbench/SidePanel";
 import { FileLink } from "../../../components/FileLink";
 import { PanelHideContext } from "../../../lib/contextPanel";
+import { useSearchInAddress } from "../../../lib/useAddressSearch";
 import { useDebounced } from "../../../lib/useDebounced";
 import type { S, Served } from "../../../types";
 import { FigureTable, type Column } from "../portfolios/FigureTable";
@@ -23,7 +24,7 @@ const companyHref = (companyId: string) => `#/securityMaster?tab=companies&compa
 
 /** Every company: search, filter, export, create one. */
 export function AllCompanies({ onDone }: { onDone: Done }) {
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useSearchInAddress();
   const [sector, setSector] = useState("");
   const [country, setCountry] = useState("");
   const [creating, setCreating] = useState(false);
@@ -56,7 +57,7 @@ export function AllCompanies({ onDone }: { onDone: Done }) {
       {page && rows.length > 0 && (
         <>
           <p className="muted sm-count" role="status">{plural(page.total, "company", "companies")}</p>
-          <FigureTable name="Company" rows={rows} columns={COLUMNS} hrefOf={(r) => companyHref(r.company_id)} />
+          <FigureTable name="Company" rows={rows} columns={COLUMNS} hrefOf={(r) => companyHref(r.company_id)} logoOf={(r) => r.company_id} />
           {list.hasNextPage && <button type="button" className="sm-more" disabled={list.isFetchingNextPage} aria-busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Show 100 more</button>}
         </>
       )}

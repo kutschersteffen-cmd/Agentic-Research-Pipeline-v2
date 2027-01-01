@@ -299,13 +299,18 @@ class LargestHolding(BaseModel):
     value_eur: float
 
 
-class StatePortfolio(BaseModel):
-    portfolio_id: str
-    name: str
+class PortfolioFigures(BaseModel):
     as_of: str | None
     value_eur: float
     positions: int
     largest: list[LargestHolding]
+
+
+class StatePortfolio(PortfolioFigures):
+    portfolio_id: str
+    name: str
+    before: PortfolioFigures | None = None
+    """What it replaces, with the companies that are among the largest in either; none for a portfolio that is new or stays as it is."""
 
 
 # --- Argus datasets ---

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { api } from "../api/client";
 import { BARRIER_KIND_LABEL, RATING_CLASS, cellHash, errorDetail } from "../lib/barrier";
 import type { BarrierRating } from "../types";
+import { readFirst } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 export type BulkResult = { runId: string; accepted: number; second_review: string[]; refused: { item_key: string; reason: string }[] };
 
@@ -18,8 +20,7 @@ export function BarrierItemFields({ item }: { item: Record<string, unknown> }) {
         {BARRIER_KIND_LABEL[kind] ?? kind}
         {item.proposed != null && (
           <>
-            {" "}
-            · current {rating(item.current)} → proposed {rating(item.proposed)}
+            {" "}{GAP}current {rating(item.current)}, proposed {rating(item.proposed)}
           </>
         )}
       </p>
@@ -53,7 +54,7 @@ export function BarrierBulkAccept({ runId, itemKeys, onResult }: { runId: string
     setBusy(true);
     setError(null);
     try {
-      const items = await Promise.all(itemKeys.map(async (item_key) => ({ item_key, context_etag: (await api.getItemContext(runId, item_key)).etag })));
+      const items = await readFirst(() => Promise.all(itemKeys.map(async (item_key) => ({ item_key, context_etag: (await api.getItemContext(runId, item_key)).etag }))));
       const res = await api.bulkAcceptItems(runId, items);
       onResult({ runId, accepted: res.accepted, second_review: res.second_review, refused: res.refused ?? [] });
     } catch (err) {
@@ -66,7 +67,7 @@ export function BarrierBulkAccept({ runId, itemKeys, onResult }: { runId: string
   return (
     <div className="toolbar">
       <span className="muted">
-        Transition barrier ratings · <span className="mono">{runId}</span>
+        Transition barrier ratings{GAP}<span className="mono">{runId}</span>
       </span>
       <button type="button" className="secondary" onClick={() => void run()} disabled={busy || itemKeys.length === 0} aria-busy={busy}>
         {`Bulk accept (${itemKeys.length})`}

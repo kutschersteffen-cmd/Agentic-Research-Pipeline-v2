@@ -136,7 +136,7 @@ spacing:
   s-8: 32px
   s-12: 48px
   page-bar: 44px
-  sidebar: 84px
+  sidebar: 52px
   workspace-pane: 228px
   context-panel: 340px
   phone-bar: 56px
@@ -255,7 +255,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 - Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.
 - Status colours (green / red / blue for running) describe runs and ratings, never the person-must-act state.
 - Depth from ground, rail and card steps plus hairlines; nothing on the page takes a shadow, only floating layers.
-- Geist for titles, figures, column heads and reading; Geist Mono for IDs, counts and state; a serif only for quoted source text. All fonts are self-hosted.
+- Geist for titles, figures, column heads and reading; Geist Mono for IDs, code and the figures of a table; a serif only for quoted source text. All fonts are self-hosted.
 - Home leads with what needs a decision, then the five workspaces and today's runs; everything else is reached from the rail.
 - The Orb, a black hole, stands for the agents.
 
@@ -304,7 +304,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 ### Signal and status
 - **Signal Amber** (`--arp-amber` = `--hi`, `--warn`, `--await-edge`; text-safe in both palettes; `--arp-amberDot` for dots): the Inbox count, waiting items, warnings. Its wash (`--await`) backs waiting tiles and pending banners.
-- **Status** (`--arp-green` = `--high`, `--arp-red` = `--low`, `--arp-run` = `--run` agent blue, `--neutral`): run status, escalation stage, H/M/L ratings. A rating or status is its word with an 8px square in the colour, never a filled block or a framed tag. The middle rating is an outlined square, not a yellow, which stood too close to the amber of open work; `--mid` yellow only marks a passage in source text.
+- **Status** (`--arp-green` = `--high`, `--arp-red` = `--low`, `--arp-run` = `--run` agent blue, `--neutral`): run status, escalation stage, H/M/L ratings. A rating or status is its word with an 8px square in the colour, never a filled block or a framed tag. The middle rating is an outlined square, not a yellow, which stood too close to the amber of open work; `--mid` yellow only marks a passage in source text. A finished run is grey (`--arp-ink2`), because nothing is left to do; running, failed and waiting keep their colour (owner, 2026-12-31).
 
 ### Named Rules
 **The One Signal Rule.** Amber means one thing only: a person must look, to decide or to read a warning. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits and nothing warns, no amber appears anywhere on the screen. The Orb never takes amber (see The Orb Colour Rule). A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber.
@@ -314,6 +314,8 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 **Provenance Is Not Status.** Where a number came from (live, synthetic sample, portfolio holdings, not built) is shown with neutral marks: filled, half, ring, dashed ring. Metric numbers are ink. Green, yellow and red stay for status.
 
 **The Status Is Not The Signal Rule.** Status colours describe runs and ratings. Red marks a failed run and also a Low (L) rating on Transition Barriers; that second use is a deliberate, confirmed exception, because the matrix reads as a traffic light. It never marks something waiting on a person.
+
+**Mark Only What Waits.** In a table of values (Argus Results) a cell carries no word for its state: a value that waits for a person has a 6px amber dot (`--arp-amberDot`), before a figure and after a text; a settled one is plain ink. The state in words stands in the tooltip and in the panel, and the filter for open values carries the same dot as the key. Only "rejected" stays as a word, because its dash would read as "not found" (owner, 2026-12-31).
 
 **Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (different values per palette; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never amber, because amber means a person must act.
 
@@ -326,7 +328,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 **Source Font:** Source Serif 4 (Georgia fallback), for quoted source text only
 All three are self-hosted (`frontend/src/assets/fonts`); no page loads a font from another host.
 
-**Character:** a report voice in one engineered sans. Titles and big figures are Geist with tight tracking; running text and controls are Geist; a monospace carries IDs, counts, step labels and state, so data never shifts width. The serif is kept for text that comes from a document, so a quotation looks quoted.
+**Character:** a report voice in one engineered sans. Titles and big figures are Geist with tight tracking; running text and controls are Geist; a monospace carries IDs, code and the figures in table cells; every other count uses Geist with `tabular-nums`, so data never shifts width. The serif is kept for text that comes from a document, so a quotation looks quoted.
 
 ### Hierarchy
 The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (15px), `--text-md` (16px), `--text-lg` (22px) and `--text-xl` (24px).
@@ -338,18 +340,24 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Controls:** buttons, fields and selects Geist 14px (`--text-control`; fields 16px on touch, or iOS zooms); chips, toggle bars and the lines beside them 13px; tabs 14px.
 - **Content** (Geist 400, 14px): table cells, cards, intros and running text on the workbench pages.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): the base size of the page, for reading text that sets no size of its own. Help text stays at about 70ch.
-- **Rail** names Geist 11px under a 16px icon; the rows of More Geist 14px, a hairline between the pages and the tools.
-- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot except the status dot on an icon; a count stands at the right end, 12px mono in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews). The first title or row stands on the line of the page bar, every row 30px under the one above. Pages in groups (`PaneRows.tsx`, Argus View and Theme Lab): first what is open now (Extraction, Theme) or the start page, `New` at the right end of the title where one can be started, a hairline between two groups. A page the work has not reached is grey, has no link and says so in its tooltip. A name that people gave (a project) stays on one line, cut with an ellipsis, with the full name in its tooltip; the count is never cut. On a phone every row and `New` are 44px high. The list of projects takes five rows at most, plus the open project: with more than five the last row is `All 27 projects`, which opens the searchable list and counts what waits in the projects not shown.
-- **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; the pane name (10.5px), the count on a badge (11px), keys, menu headings, tooltips (12px, `--text-2xs`) and meta notes (12px) are the only exceptions.
+- **Rail:** a 16px icon without a name; the name is a tooltip at its right. A touch screen has no hover and keeps the names, Geist 11px under the icon; the rows of More Geist 14px, a hairline between the pages and the tools.
+- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot except the status dot on an icon; a count stands at the right end, 12px in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews). The first title or row stands on the line of the page bar, every row 30px under the one above. Pages in groups (`PaneRows.tsx`, Argus View and Theme Lab): first what is open now (Extraction, Theme) or the start page, `New` at the right end of the title where one can be started, a hairline between two groups. A page the work has not reached is grey, has no link and says so in its tooltip. A name that people gave (a project) stays on one line, cut with an ellipsis, with the full name in its tooltip; the count is never cut. On a phone every row and `New` are 44px high. The list of projects takes five rows at most, plus the open project: with more than five the last row is `All 27 projects`, which opens the searchable list and counts what waits in the projects not shown.
+- **Label** (500, 13px, sentence case): step labels, table meta, the small head of a list; run IDs in mono. 13px is the floor for text people must read; the count on a badge (11px), keys, menu headings, tooltips (12px, `--text-2xs`) and meta notes (12px) are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
-- Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, a table of extracted values always uses millions (`8,500 EUR m`; a bare `$` stays as the report prints it), and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
+- **Figures stand right, text left,** head and cell alike (class `r`); a share has the same number of decimals all down its column.
+- Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, a table of extracted values always uses millions (`8,500 EUR m`; a bare `$` reads `USD` where the server knows the report or the company's country is US, else it stays `$`: `257 $ m`; the server finds the currency, `arp/core/amounts.py`), and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
+- A small amount never reads as zero: a volume or share that is not zero but would round to `0.0` shows up to two significant digits (`EUR 0.03m`, `0.0042%`), and below 0.0001 the text is `<EUR 0.0001m` or `<0.0001%` (`formatVolume`, `formatShare`). A difference keeps one decimal place. Cash is not counted as a holding.
 
 ### Named Rules
 **The Page Bar Rule.** Every page starts with one 44px bar (`.page-bar`, `--topbar-h`) that holds the title of the screen, on a page inside another one with the links to the pages above it in front (`PageBar`, `above`), and nothing else: no button, no drawing, no ids or counts. The links are Geist 14px in `--arp-ink2` with a small arrow after each; on a phone only the nearest one shows, and a long title is cut with an ellipsis. The bar and its line never change and never move, on any screen, also while the page scrolls. The same bar heads the left pane (the workspace name: the workspace's icon, 16px, then Geist 600, 10.5px capitals) and the right panel (the title of what it shows, with its expand and close buttons), so one line crosses all three, as in Theme Lab. Everything else is the first row under the line (`.page-sub`): what the screen shows (a run, an as-of date) at the left (`.page-what`), its buttons and filters at the right. The title sits at the same place on every page, so nothing that loads later can move it; while a page loads, its empty bar is already there.
 
+**The Change Rule.** One name for one thing: a person who decides a value differently from ARP presses **Change** (`Change…` where a form follows) and afterwards the value is **Changed**; "Override" and "Overridden" are not used on Argus Review, Theme Lab Review or the shared decision bar. "Corrected value" stays the name of the field a person types into, and "Override" stays in Proxy Desk. Likewise a Theme Lab list is a **theme**, a signal's rise is its **Jump**, and a contact is logged with **Log contact**.
+
 **The Serif Means Source Rule.** The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.
 
-**The Mono Means Data Rule.** Mono is for IDs, labels, counts and state. Never set a sentence of prose in mono for a "technical" feel.
+**The Mono Means Data Rule.** Mono is for IDs, code and the figures in table cells. A label, a page number, a state or a sentence is never set in mono for a "technical" feel.
+
+**The No Dots, No Capitals Rule.** Facts beside each other are held apart by space, never by a middle dot: `GAP` (`src/lib/gap.ts`, an em space) inside one text, `.facts` for separate facts. In a head, an option or a name read aloud a comma stands instead. Labels are in sentence case, never in small capitals. A link says where it leads in words and carries no arrow. The browser tab keeps its dots (`Page · Workspace · ARP`).
 
 **No pixel type.** Geist Pixel Square (`--font-pixel`) is no longer used by any screen; don't bring it back without a spec.
 
@@ -357,7 +365,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 ## Layout
 
-**Shell.** One row of columns: the rail `nav[aria-label="Main"]` (84px), the workspace pane (`.wb-list`, 228px; Home and Inbox have none), `main#main`, and the context panel (`.ctx-panel`, 340px, 280 to 560px). Only the context panel can be dragged to another width: its grip shows a handle in the middle of its line (12 x 24px, six dots, `--arp-run` edge on hover, focus and drag). The rail holds the mark with the name ARP beside it, the five workspaces, each with its name under its icon (11px), and More, whose list has everything else: Home, Inbox, Companies, Portfolios, Agent ARP, Theme, Account and the switches of both panes; More carries the Inbox count. A phone has a bar at the bottom instead. Each pane stands on `--arp-rail`, its head included, is as high as the window, scrolls on its own and is parted by a 1px `--arp-line`. The landing page (`#/welcome`) has no shell. Content uses the full width with 22px side padding (16px on a phone); there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-scroll`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view from 760px. No list runs down the page: every list that grows with the data gets such a window, and one that can pass 10 rows also gets a search above it (`lib/useListSearch.tsx`). Several long lists of one kind share one window with group heads (`.scroll-groups`). On a phone a list keeps its window, a little lower than the screen, so the page can still be moved beside it.
+**Shell.** One row of columns: the rail `nav[aria-label="Main"]` (52px, 84px on a touch screen), the workspace pane (`.wb-list`, 228px; Home and Inbox have none), `main#main`, and the context panel (`.ctx-panel`, 340px, 280 to 560px). Only the context panel can be dragged to another width: its grip shows a handle in the middle of its line (12 x 24px, six dots, `--arp-run` edge on hover, focus and drag). The rail holds the mark, the icons of the five workspaces and More; a name shows at the right of its icon when the mouse rests on it (0.12s) or the keyboard reaches it, and a touch screen shows it under the icon (11px). More has a list with everything else: Home, Inbox, Companies, Portfolios, Agent ARP, Theme, Account and the switches of both panes; More carries the Inbox count. A phone has a bar at the bottom instead. Each pane stands on `--arp-rail`, its head included, is as high as the window, scrolls on its own and is parted by a 1px `--arp-line`. The landing page (`#/welcome`) has no shell. Content uses the full width with 22px side padding (16px on a phone); there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-scroll`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view from 760px. No list runs down the page: every list that grows with the data gets such a window, and one that can pass 10 rows also gets a search above it (`lib/useListSearch.tsx`). Several long lists of one kind share one window with group heads (`.scroll-groups`). On a phone a list keeps its window, a little lower than the screen, so the page can still be moved beside it.
 
 **What the side panes hold.** In the five workspaces the left pane lists the screens, on every page of the workspace, so a person can always move on from there; in Portfolios and Agent ARP it lists the portfolios and the chats. The right panel holds only what belongs to the open screen: the source, the details, the checks and the decision for what is picked, and Ask ARP where the page offers it. It starts closed and opens with a pick, and stays open once the person opened it. It is open from the start where the source or the steps are the point of the page: Agent ARP, Reports, a page of the library, and Argus Results and Review, which open on the first value.
 
@@ -376,7 +384,7 @@ Depth comes from the ground, rail and card steps and from 1px hairlines. Nothing
 ### Named Rules
 **The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow; only the foot of a card or a window, where its commands stand, is a grey band. A fill with a frame marks one of the six `data-box` kinds, or a small card that carries the same look by its own class (`.va-card`, `.rs-card`, `.argus-ask`, `.rv-ask`); in new work use `data-box`.
 
-**The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
+**The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). The schema crate in the Schema Workbench has a frame around its cards, because it is meant as a box with cards in it (owner, 2026-12-31). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
 
 Glows are status light, not elevation: only the node that is working on Argus Progress glows, in the run colour, and the soft light round the black hole on the landing page. Nothing else glows.
 
@@ -399,7 +407,11 @@ Read the radius from its token, never as a number. A picture, quote or frame ins
 
 ## Motion & Micro-interaction
 
-`--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A pressed button moves 1px down at once. Under `prefers-reduced-motion: reduce` nothing slides, moves, flows or pulses.
+`--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A window with `soft` (the research memo) rises in `--dur-slow` with `--ease-out` and leaves in `--dur` with `--ease-in`; what it shows is loaded first, so it never changes size on the way. A pressed button moves 1px down at once. Under `prefers-reduced-motion: reduce` nothing slides, moves, flows or pulses.
+
+A menu grows from the button that opened it (scale 0.96, 160ms) and is gone at once when it closes, so two menus never stand open together; opened from the keyboard it is there at once. The content of the right panel grows from the right edge (scale 0.97, 200ms); it never starts outside the window, or the page would scroll sideways while it moves. These are transitions, so a second click turns them round where they stand. When the theme changes, all transitions are off for a moment. `styles/motion.css` holds them.
+
+**Lists that load** show grey rows in about the height of the real ones (`RowsLoading`) after 0.15s; a faster answer shows nothing in between.
 
 **The loading wheel** is one form everywhere: eight strokes in the colour of its text, one turn in 0.8s, first shown after 0.3s, still under reduced motion. `styles/loading.css` draws it; no component draws its own.
 - **A button that works** gets `aria-busy`. Its label, colour and width stay; the wheel stands left of the label. Only the button that was pressed turns, the others are just locked. Buttons that open, close, filter or switch never get it.
@@ -414,8 +426,11 @@ These elements make an ARP screen recognisable. Use them as specified; don't inv
 ### Icons
 One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a meaning (Company, Document, Save, Failed) and its Lucide drawing. A component names the meaning, `<Icon name="Save" />`, and never imports a drawing. The main sidebar keeps its own drawings (`lineIcons.ts`).
 - **Where:** in front of a page's name in the left panes and tab bars, in front of the verb on a button, for the kind of a row where a list mixes kinds (Inbox, run types), and in a run's status.
-- **Not:** on the level under a page or group of a left pane, such as the views of Proxy Desk or the projects of Argus (words on a thin line, `.wb-sub`), on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads (except the arrows of a column that sorts), in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
+- **Not:** on the level under a page or group of a left pane, such as the views of Proxy Desk or the projects of Argus (words on a branch line), on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads (except the arrows of a column that sorts), in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
 - **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status, except in a left pane (Icon Accent Rule); amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
+
+### Branch line
+What hangs under a parent and is shown with a line has one form in the whole app: a 1px line in `--arp-segLine` runs down beside the items and bends to each name in a 10px curve; at the last one it ends in the bend. It is the class `branch` on the list (`workbench.css`): the views and SEC filings under Proxy Desk, the projects of Argus, the steps of a research question, the figures of a report page, the conditions of a group. Never a straight line beside such a list. A line between two areas, beside a quote or in a timeline is not a branch.
 
 ### Status markers
 Status markers may be circles or icons. A progress track is one thin bar (4 to 8px) in the run colour or the accent on the well (`--arp-hover` in a table), with its figure beside it. In a table it is `Progress`, 72 × 4px in front of the count.
@@ -429,6 +444,8 @@ Anything that waits on a person has a shape as well as a colour, so it reads in 
 The line an agent works on now has the blue wash (`--arp-run-wash`) and its time in `--arp-run` (`.ctx-trace-live`). No blinking cursor or bar.
 
 ### Evidence Paper
+
+**The source comes first.** The panel of a value starts with the figure and its year, then why it waits (amber dot, one sentence), then the sentence of the report it was read from, in serif on paper with the figure marked, then the file and page. The page of the document follows; how the value is stored and checked is folded under `Details for checking`. A company's own description of itself is set in the same serif (`.own-words`).
 Source excerpts are shown as a sheet of paper.
 - Serif on `--arp-paper` with `--arp-paper-ink`, warm in both palettes, with `--r-sm` corners: 16px / 1.6 for a page, 13 to 15px for a short quote.
 - The cited span gets the paper's highlighter mark (`--arp-paper-mark`).
@@ -451,6 +468,9 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Group:** the commands at the right of a page's bar, in the head of a widget and of a voting rule stand together: no gap, one line between two, corners only at the ends. On a phone, where they wrap, the page bar's keep their gaps.
 - **Focus:** the 3px ring (see Signal and status).
 - **In tables:** per-row actions are compact outlined buttons (28px, the same text), never a column of solid primaries.
+- **24px to press:** every link, text button and fold that is not inside a sentence, and the picks that open a row, can be pressed over at least 24px of height from 700px wide (`styles/targets.css`); text size and place stay. A new link needs no class for that; lines of links stand at least 24px apart. A link inside a sentence is underlined (`a.in-text`, or any link in a paragraph of `main`).
+- **A scroll area takes the focus:** it has `tabindex="0"`, `role="region"` and a name (the caption of its table, or the nearest heading), scrolls with the arrow keys and shows the focus ring inside its edge, so no side is cut off.
+- **One blue button per view:** in the `main` of a view only the button for the step that goes on has the `--arp-btn` fill; the others stay in place with their text and are outlined (`secondary`). A window and the right panel count for themselves. A button that would read "Add 0 companies" reads "Add companies" and is disabled.
 - **Disabled:** the control in its own colours at 50% opacity, for buttons and fields alike.
 
 ### Chips and Badges
@@ -470,14 +490,18 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 ### Sections and boxes
 - **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
 - **Table:** no outer frame; a hairline under the header row and between rows.
-- **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), not one tile per number.
+- **Key figures:** one row of label/value pairs between two hairlines, not one tile per number: the name above (13px), the figure (20px, weight 500), its note below (13px). `styles/keyFigures.css` gives every such row the one form.
 - **Boxes:** an element marked `data-box` has the card fill (`--arp-card`), a 1px `--arp-cardEdge` and 12px corners, takes no shadow, and is one of six kinds: `decision` (waits on a person; in Agent ARP, the Data Hub release and the context panel its edge is amber, in the panel without a fill), `agent` (an agent working), `chat` (a conversation with an agent; the field one types in has the field edge), `paper` (a quoted page of a source document, set on `--arp-paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). The stages of a finished Argus run are the one kind of node without an edge: they stand in one line between two hairlines. Beyond these and the classes named in the Hairline Rule, a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show stands with them: tabs on top, the content scrolling, the decision pinned at the foot under a hairline (`actionsAtFoot`).
 
 ### Charts
 - **Controls stay.** Every chart keeps the controls it has (Chart or Table, Edit, Export), for flexibility. Never take them away to make a page calmer.
 - A widget opens as a chart and has the same figures as a table. Each one can be exported by itself (Excel, PowerPoint or PDF); for the page as a whole there is one Export button, not several.
+- One series is drawn in the first chart colour (`--c0`), never in grey; this holds for the bars of a filter (`FacetBars`) too, with the bar beside the name, not behind it (owner, 2026-12-31).
 - Labels are fully readable, and a filter stands with what it filters.
+- A flow from one company over its parts to an outcome (revenue by business, in Theme Lab) is drawn by `Flow` of the shared set: bars as high as their share, bands between them, `--c0`, `--c3` and `--c5`, never amber. A click keeps what a bar belongs to.
 - New charts use the shared set in `components/charts/widget`, so that they look and work the same everywhere.
+- What moves a number from one level to another is the waterfall of the shared set (`Waterfall.tsx`): grey start and end, `--c0` for a step up, `--c1` for a step down, a sign on every step, the axis at zero unless the steps would be too small to see.
+- **Reading aid.** Every line chart drawn by `WidgetChart` has one: the pointer, a finger or Left and Right pick the nearest point in time, and one line and one box show every series there with its change against the point before (`widget/reading.tsx`). Charts whose points open something keep those points as buttons and have no slider. Files and slides made with `Picture` do not show it.
 
 ### Windows
 - A long description or a form with many fields opens in a window (`Modal`) over the page, not in a narrow column beside the list. Short details of a picked row stay in the right panel. Example: a field in the Schema Workbench, whose window fills the screen on a phone.
@@ -489,8 +513,10 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 They come from `components/ui`; a new screen never builds its own.
 - **Menu** (`Menu`): commands behind one button. Rows 32px (44px on touch), 14px text, the row under the pointer or the focus on `--arp-hover`, a heading in 12px. Arrow keys, Home, End and typing a letter move in it.
 - **Pop-up** (`Popover`): the same box, for fields and links.
-- **Short message** (`Toast`): at the bottom right, on a phone above the bar. It goes after 6 seconds, not while the pointer or the focus is on it; one with `Undo` stays until it is dismissed. It can carry one link to what it speaks of. A run that ended is said this way on every page, with its count and `Open`; one that failed stays until it is dismissed. No message for a run that a person stopped or whose own page is open, nor for a change to a document, which its page reports. It stands above the buttons at the foot of the side panel, never over them.
-- **Tooltip:** write a `title`; `Tooltips` shows it after 400ms, at once on keyboard focus, 12px on ink. Keys at its end, `(Ctrl K)`, are drawn as a key.
+- **Short message** (`Toast`): at the bottom right, on a phone above the bar. It goes after 6 seconds, not while the pointer or the focus is on it; one with `Undo` or about a refusal stays until it is dismissed.
+- **Run island** (`RunIsland`): what runs in the background, a round box over the lower edge of every page, in the middle of the page's column and no wider, so it never lies over a panel beside it. On a page with a chat box (Agent ARP, Research Desk) it stands above that, and in the Inbox above the bar that approves several parts; on a phone it gives way to both. It opens into the list of runs and says for 6 seconds when one is over, with its count and `Open`; a failed one stays until it is dismissed. It says nothing of a run that a person stopped or whose own page is open, nor of a change to a document, which its page reports. While a panel lies over the page it is gone, and its message comes at the top.
+- **List on a phone:** a `Select` and a `Menu` come from the lower edge over the full width, rows 44px, with a handle that pulls them down.
+- **Tooltip:** write a `title`; `Tooltips` shows it after 400ms, at once on keyboard focus, 12px on ink. Keys at its end, `(Ctrl K)`, are drawn as a key. An icon without a visible name has the name in `data-icon-name`: it shows after 120ms at its right.
 
 ### Inputs / Fields
 - **Style:** no fill in Schneeweiß, card fill in Marine (`--field-fill`); field edge, `--r-sm`, 32px high, 10px side padding, 14px text (16px and 44px high on touch).
@@ -499,8 +525,16 @@ They come from `components/ui`; a new screen never builds its own.
 - **List to pick from** (`Select`): looks like a field with an arrow; the list is the box of a menu, the picked row has a tick, headings in 12px. New screens use it instead of a native select.
 - **List to type in** (`Combobox`): shows what matches while typing; while the text is not a name of the list, nothing is chosen, and it goes when the field is left. `Suggest` is the same with free text allowed.
 - **Switch** (`ui/Switch`): 32 × 18px with a white knob, button blue when on. **Slider** (`Slider`): a 4px track, filled in button blue up to a white 14px knob.
-- **Search over a list:** the search icon at the left and the number of rows it finds at the right, both inside the edge of the field (`.wb-find`).
+- **The edge of a table is the edge of the page:** the first column starts and the last one ends on it; the colour of a pointed or picked row reaches 8px over it on both sides (`styles/lists.css`). Filters and the page's button share the row above the table.
+- **A count on a filter or tab** stands after its word as a quieter number (`Count`): "All 13", never "All (13)" or "All · 13".
+- **Search over a list:** 320px wide on a laptop, the search icon at the left and the number of rows it finds at the right, both inside the edge of the field (`.wb-find`).
+- **A search stands in the address.** The search of a long list is written into the address as `q` 300 ms after the last key, with replace, so a reload, Back and a pasted link keep it and Back leaves the list; an empty field removes `q`. Lists use `useAddressListSearch`, a search field of their own `useSearchInAddress` (`lib/useAddressSearch.ts`); other parameters of the address stay.
 - **Questions:** before work is lost, ask with `useConfirm` or `useLeaveQuestion`, never with `window.confirm`.
+- **Typed text is never lost without a question.** Every form asks "Discard your changes?" ("What you changed here is lost.", `Keep editing`, `Discard`) when a person goes to another address, Back or a reload while a text or number field differs from how the form opened. Choices, ticks and dates do not count, text that the app put in counts once the person changes it, and Cancel or a saved form never asks. `DeskForm` does this by itself; other forms use `useLeaveQuestion(unsaved, drop, staysOn)`.
+- **A day is typed as text.** Every date field of the app is `DayField`, the only place with an `input` of the type `date`: `31 Dec 2026`, placeholder "Day month year", also `31 December 2026`, `31.12.2026` and `2026-12-31`, written as the first form on leaving the field. A text that is no day stays as typed, keeps the form from being sent ("Write the date as 31 Dec 2026.") and `Choose a date` opens the browser's calendar. A latest day says "The date cannot be after today.", an earliest "The date must be after today." A field that saves by itself saves on leaving it, Enter or a picked day (`onSave`). What is stored stays `YYYY-MM-DD`.
+- **A save that fails says so in plain words.** Where ARP gave no answer (the connection failed within 5 seconds, a page that is no JSON, a status of 400 or above without a text in `detail`) a form says "Could not be saved. Your text is still here. Try again." (`SaveFailed`, `role="alert"`); a connection that failed later or a 504 says "No answer yet. It may have been saved." with the link to the list; an answer with a text in `detail` shows that text. Everywhere else a failed connection reads "ARP did not answer" and a status of 500 or above without a text "The server had a problem". The words never name the browser's "Failed to fetch".
+- **A save that gets no answer says so.** A read (a page, a list) that has not begun to answer after 30 s fails with "ARP did not answer" and the page offers `Try again`. A save is never cut off: after 30 s the form shows "No answer yet. It may have been saved. Your text is still here." with a `See the list` link that opens in a new tab, the button reads `Save again`, and the typed text stays. A second press sends again; the first answer ends the form once. Files and event streams are never limited. Forms use `useNoAnswer` and `<NoAnswer list=…>`, saves go through `useSend`.
+- **A press outside a form that stores something** (a decision, a setting, a small edit) ends after 30 s: "No answer yet. It may have been saved. Reload to see." (also a 504 and a connection that broke after 5 seconds), or "Could not be saved. Try again." when nothing can have been saved. The text stands alone in the red line of the place (`role="alert"`), directly below the button where the place has none; the button can be pressed again and the next press clears the text; what was typed or ticked stays. Several at once stop at the first item without an answer. An answer with a text of its own shows that text. Such a request goes through `storing` (`lib/storing.ts`), a read it needs first through `readFirst`. Not for files, models, runs, calculations and searches, which take longer by themselves.
 
 ### Keys, folds, empty pages
 - **Key** (`kbd`): 20px high, 5px corners, 12px Geist on `--arp-hover`, no edge.
@@ -510,20 +544,43 @@ They come from `components/ui`; a new screen never builds its own.
 - **Scrollbar:** 10px wide with a round 6px thumb, stated once in `styles/scroll.css`.
 
 ### People and attachments
-- **Avatar** (`Avatar`): the initials in a round 32px mark, 24px in a table, 12px text, in front of the written name of a person or company; never alone.
+- **Avatar** (`Avatar`): the initials in a round 32px mark, 24px in a table, 12px text, in front of the written name of a person; never alone.
+- **Company logo** (`CompanyLogo`): a company has a square tile, a person a round one. 20px with a 4px corner in a row, 28px with a 6px corner before a heading, `--arp-line` edge, white under a logo in Marine and in Schneeweiß. Without a logo, and for a wide one in a row, it shows the initials on `--arp-hover`. It has its size from the start, is empty while the logo is on its way, and stands only before the written name: the name cell of a table of companies and the heading of a page about one.
 - **Attachment** (`Attachment`): a small card with an icon, the name, its kind in 12px (`Table`, `Image`, `Completed run`) and an X that takes it out.
 
 ### Failed reads
 - `LoadError` says what could not be read, in words, with a "Try again" button; never a status code. A figure that is still loading or could not be read is "—", never 0, and a list says it is empty only once it was read.
 
 ### Navigation
-- **Sidebar:** the rail. Top to bottom: the flat mark with the name ARP, a link to Home; the workspaces Argus View, Theme Lab, StewardIQ, Design Studio and Data Hub; More. Each is 76 x 50px with an 8px corner, a 16px icon over its name; a 7px dot on the icon says what goes on there, amber when something waits for the person, else blue while a run goes, with the numbers in the tooltip; the current one sits on `--arp-sel`, More while a page of its list is open.
+- **Sidebar:** the rail. Top to bottom: the flat mark, a link to Home; the workspaces Argus View, Theme Lab, StewardIQ, Design Studio and Data Hub; More. Each is 40 x 40px with an 8px corner and a 16px icon, its name in the tooltip at its right (on a touch screen 76 x 50px, the name under the icon); a 7px dot on the icon says what goes on there, amber when something waits for the person, else blue while a run goes, with the numbers in the tooltip; the current one sits on `--arp-sel`, More while a page of its list is open.
 - **More:** a 208px list beside the rail with 30px rows: Home, Inbox (with the amber count), Companies, Portfolios and Agent ARP; a hairline; Theme, Account, Workspace pane and Panel. A choice, Escape and a press beside it close it.
-- **Workspace pane:** the screens of the open workspace in groups (see Hierarchy). It does not repeat the workspace's name, which the rail shows beside it; on a phone, which has no rail, the name stands on top. Each workspace's groups are listed once, in `lib/sidebar.ts`.
-- **Running now** (`RunningNow`): the last place of the rail and of the phone bar, there only while a run goes or after one ended, so that nothing moves when it comes. The loading wheel and `2 running`, then `Finished` or `Failed`. A press lists each run with its workspace, its progress and the way to it.
+- **Workspace pane:** the screens of the open workspace in groups (see Hierarchy). It does not repeat the workspace's name, which its icon in the rail stands for; on a phone, which has no rail, the name stands on top. Each workspace's groups are listed once, in `lib/sidebar.ts`.
+- **A decided row** (Inbox, from 1101px): it keeps its place for 6 seconds with the decision and `Undo`, not counted down while the pointer or the focus is on it, then it folds away, and with it a time heading that has no row left. An Undo that failed stays with its reason. Only one Undo shows at a time; where the panel lies over the list, the panel has it.
 - **New rows in a list a person works through** (Inbox): they wait behind a button, `Show 2 new tasks`, so that no row moves under the finger. In an empty list they show at once.
 - **Phone bar:** 759px and less, a 56px bar at the bottom with 44 × 44px buttons: Home, Inbox, Agent ARP, Menu (every other area, Panel, which has the chat beside the page, and the theme), then Account and Workspace pane (where the area has one). On an area's page a Back link over the page bar leads to its pane.
+- **Browser tab:** `<page> · <workspace> · ARP`, the page being the heading (`h1`) of the screen and the workspace one of the five in the rail; the workspace is left out where it is the page itself, on a page that belongs to none (Portfolios, Companies, Inbox, Agent ARP, Home) and on a page of one company (`RWE AG · ARP`). While the page loads, the tab names the workspace. An address no page has opens "Page not found" with `Open Home`.
 - **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line at the left and the buttons at the right.
+
+### Which component for what
+One role, one component. The right column is what a review sends back.
+
+| For | Use | Never |
+| --- | --- | --- |
+| Switch a view or one of a few values | `Switch`, `.seg`, `StepTabs` | Buttons that look like tabs |
+| Pick one of a list | `Select`; on a phone it comes from the lower edge with a handle | A new native `<select>` |
+| Pick by typing | `Combobox`; in the chat box `@` and a name | A list of hundreds to scroll |
+| Filter by a value with counts | `FacetBars` | A list that hides how much is behind a value |
+| Rows the filters leave out | `HiddenRows` under the list; above it where the list keeps its height | An empty or short list without a word |
+| Change a value in a row | `Select quiet`, with `Undo` in the short message | A form for one value |
+| Release; approve several at once in the Inbox | `HoldButton`, says "Hold to" | A click without a way back |
+| Compare with before | `PeekButton`; old beside new in the Inbox | Two pages to compare by eye |
+| Content that loads | `RowsLoading`, after 0.15s, in about the height of the rows | "Loading" as text in place of a list |
+| An action that runs | `WorkButton`: the wheel in the button | A wheel in the middle of the page |
+| Work in the background | `RunIsland`; in a list `Ring` with its count | A message for every step |
+| Copy | `CopyButton`: the icon turns into a tick | A short message |
+| Say that it worked | `Toast`, only where the page does not show it, or with `Undo` | A message for every press |
+| What an agent did | One line above the answer ("3 steps, 12 s") that opens | All steps in the text |
+| A change nobody approved | The new value, pale, until it is approved | The same look as a value in force |
 
 ## Do's and Don'ts
 
@@ -536,6 +593,7 @@ They come from `components/ui`; a new screen never builds its own.
 - **Do** let wide tables scroll inside their fixed frame.
 - **Do** say it once: leave out a column no row has a value for, and a text the head or the line above already says. A thing has its name, link or button once per screen.
 - **Do** write everything on screen in English.
+- **Do** show a missing value as "—", never as 0 or "none", and say how many companies are behind a figure while others lack the fact ("of 10, 1 company", "1 of 3").
 
 ### Don't:
 - **Don't** add a top bar, a second navigation row or tabs that repeat the sidebar or the workspace pane.

@@ -8,7 +8,7 @@ import { FigureTable, inFile } from "./FigureTable";
 import type { Group } from "./figures";
 import type { ExportWidget } from "./exportFile";
 import { OUR_TITLES, copyOf } from "./dashboards";
-import { GROUPS, changed, contentOf, measureText, titleOf, type Content, type OpenRow, type PortfolioWidget, type Side } from "./widgets";
+import { GROUPS, changed, companyOf, contentOf, measureText, titleOf, type Content, type OpenRow, type PortfolioWidget, type Side } from "./widgets";
 
 /** The content of a widget that shows something of its own; null for one that shows a grouping of the holdings. */
 export type OwnContent = (widget: PortfolioWidget, onOpen?: OpenRow) => Content | null;
@@ -98,7 +98,7 @@ function PortfolioFigure({ widget, grip, sides, own, values, editing, onShow, on
       chart={widget.chart}
       figure={figure}
       values={values}
-      table={<FigureTable name={name} rows={rows.slice(0, MOST_TABLE_ROWS)} columns={columns} onOpen={open} />}
+      table={<FigureTable name={name} rows={rows.slice(0, MOST_TABLE_ROWS)} columns={columns} onOpen={open} logoOf={name === GROUPS.company.label ? companyOf : undefined} />}
       grip={grip}
       editing={editing}
       onEdit={onEdit}

@@ -19,6 +19,7 @@ import { AlertsPage } from "../src/features/data_hub/portfolios/AlertsPage";
 import { AnalyticsPage } from "../src/features/data_hub/portfolios/AnalyticsPage";
 import { PanelSelectionContext, type PanelSelection } from "../src/lib/contextPanel";
 import type { Alert, AlertRule } from "../src/types";
+import { never, pressUnanswered } from "./noAnswer";
 
 const STORED = JSON.parse(readFileSync("tests/fixtures/portfolioFixtureP.json", "utf8"));
 const NAMES = [{ portfolio_id: "P1", name: "Fund One", tags: [] }, { portfolio_id: "P2", name: "Fund Two", tags: [] }];
@@ -323,4 +324,14 @@ describe("Ask ARP", () => {
     expect((await panel().findByRole("alert")).textContent).toBe("Ask could not answer this question. Try again.");
     expect((panel().getByLabelText(/^Question/) as HTMLTextAreaElement).value).toBe("x");
   });
+});
+
+it("says after 30 s that clearing the alerts of a rule got no answer, and keeps the reason (spec recheck-findings, AC-13)", async () => {
+  [rules, alerts] = [[rule({})], [alert({ status: "acknowledged" })]];
+  await showAlerts();
+  press("Delete");
+  type(/^Reason/, "Checked");
+  typed.POST.mockImplementation(never);
+  await pressUnanswered(() => panel().getByRole("button", { name: "Clear alerts" }));
+  expect((panel().getByLabelText(/^Reason/) as HTMLInputElement).value).toBe("Checked");
 });

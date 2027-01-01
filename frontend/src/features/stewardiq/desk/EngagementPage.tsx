@@ -32,7 +32,7 @@ const HAPPENED_SHOWN = 300;
 
 /** No answer to our last letter or e-mail: the one place that asks a person to act. */
 function NoReply({ page, onEscalate }: { page: OnePage; onEscalate: () => void }) {
-  const wait = useEngagementChange(page.engagement_id);
+  const wait = useEngagementChange();
   const last = lastContact(page.events);
   return (
     <div className="dk-next">

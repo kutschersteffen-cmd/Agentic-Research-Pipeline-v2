@@ -20,7 +20,7 @@ const field: FieldDefinition = {
 
 function Editor({ onSaved }: { onSaved: (f: FieldDefinition) => void }) {
   const [form, setForm] = useState(formOf(field));
-  return <FieldEditor form={form} onForm={(next) => { setForm(next); onSaved(applyForm(field, next)); }} missing={null} busy={false} onSubmit={() => undefined} preview={null}>{null}</FieldEditor>;
+  return <FieldEditor field={field} fields={[field]} item={null} gaps={[]} problem={null} form={form} onForm={(next) => { setForm(next); onSaved(applyForm(field, next)); }} missing={null} busy={false} onSubmit={() => undefined} preview={null}>{null}</FieldEditor>;
 }
 
 function exclude(text: string) {
@@ -42,13 +42,13 @@ describe("Excluded keywords", () => {
     expect(saved.mock.lastCall?.[0].exclusion_keywords).toBeUndefined();
   });
 
-  it("warn when a word is also a seed keyword", () => {
+  it("warn when a word is also a word for the value", () => {
     render(<Editor onSaved={() => undefined} />);
     exclude("capex, target");
-    expect(screen.getByRole("alert").textContent).toContain("capex is also a seed keyword");
+    expect(screen.getByRole("alert").textContent).toContain("capex is also a word for the value");
     cleanup();
     render(<ExcludedNote seeds={["Capital expenditure"]} excluded={["target", "expenditure"]} />);
-    expect(screen.getByRole("alert").textContent).toContain("expenditure is part of the seed keyword Capital expenditure");
+    expect(screen.getByRole("alert").textContent).toContain("expenditure is part of the word for the value Capital expenditure");
     cleanup();
     render(<ExcludedNote seeds={["Capital expenditure"]} excluded={["expend", "%"]} />);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -73,8 +73,8 @@ describe("Excluded keywords", () => {
 
   it("can be typed in the Schema Workbench, and leave an untouched field as it is", () => {
     const changed = vi.fn();
-    render(<FieldEditor form={formOf({ ...field, exclusion_keywords: ["Capex"] })} onForm={changed} missing={null} busy={false} onSubmit={() => undefined} preview={null}>{null}</FieldEditor>);
-    expect(screen.getByRole("alert").textContent).toContain("Capex is also a seed keyword");
+    render(<FieldEditor field={field} fields={[field]} item={null} gaps={[]} problem={null} form={formOf({ ...field, exclusion_keywords: ["Capex"] })} onForm={changed} missing={null} busy={false} onSubmit={() => undefined} preview={null}>{null}</FieldEditor>);
+    expect(screen.getByRole("alert").textContent).toContain("Capex is also a word for the value");
     exclude("target");
     const form = changed.mock.lastCall?.[0];
     expect(applyForm(field, form).exclusion_keywords).toEqual(["Capex", "target"]);

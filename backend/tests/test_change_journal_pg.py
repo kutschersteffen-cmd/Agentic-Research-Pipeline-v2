@@ -21,7 +21,7 @@ from arp.stewardship.trigger_store import trigger_id
 from tests.test_company_merge_fixes import _cli, _company, _fact, db  # noqa: F401
 
 ANA = Principal(user_id="ana", name="Ana", role="analyst")
-NOT_JOURNALLED = {"data_changes", "change_journal", "jobs", "alembic_version", "table_changes"}  # table_changes only counts up
+NOT_JOURNALLED = {"data_changes", "change_journal", "jobs", "alembic_version", "table_changes", "company_logos"}  # table_changes only counts up; logos: see 0057
 HOLDING = "INSERT INTO holdings (portfolio_id, security_id, as_of_date, company_id) VALUES (:p, :sec, '2026-11-30', :c)"
 
 

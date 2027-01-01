@@ -1,4 +1,5 @@
 import type { BriefEvidence, ContextBrief } from "../types.ts";
+import { GAP } from "./gap.ts";
 
 const ACTIONS = ["capex", "hiring", "orders", "capacity", "partnership"] as const;
 
@@ -11,7 +12,7 @@ export function fixed(x: number, digits: number): string {
 export function factsLine(brief: ContextBrief): string {
   const f = brief.facts;
   const dates = f.first_seen == null && f.last_seen == null ? "Mention dates unknown" : `Mentions ${f.first_seen} to ${f.last_seen}`;
-  return `${dates} · ${f.independent_sources} independent sources · ${f.company_count} companies · velocity ${fixed(f.velocity, 2)}`;
+  return `${dates}${GAP}${f.independent_sources} independent sources${GAP}${f.company_count} companies${GAP}velocity ${fixed(f.velocity, 2)}`;
 }
 
 export function actionsLine(brief: ContextBrief): string {

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import { CompaniesPage } from "../src/features/data_hub/companies/CompaniesPage";
 import { CompaniesListPane } from "../src/features/data_hub/companies/CompaniesListPane";
@@ -57,10 +57,10 @@ const rowsOf = () => within(screen.getByRole("table")).getAllByRole("row").slice
 void client;
 
 describe("the company list (AC-21..24)", () => {
-  it("AC-24: no coverage group: My coverage · 0, and All companies is selected", async () => {
+  it("AC-24: no coverage group: My coverage 0, and All companies is selected", async () => {
     renderPage();
-    expect(await screen.findByRole("radio", { name: "All companies · 250" })).toHaveProperty("checked", true);
-    expect(screen.getByRole("radio", { name: "My coverage · 0" })).toHaveProperty("checked", false);
+    expect(await screen.findByRole("radio", { name: "All companies 250" })).toHaveProperty("checked", true);
+    expect(screen.getByRole("radio", { name: "My coverage 0" })).toHaveProperty("checked", false);
     expect(rowsOf()).toHaveLength(100);
     expect(listCalls()[0].search.get("offset")).toBe("0");
     expect(listCalls()[0].search.get("limit")).toBe("100");
@@ -80,6 +80,18 @@ describe("the company list (AC-21..24)", () => {
     expect(listCalls().filter((c) => c.search.get("q") === "RWE")).toHaveLength(1);
     expect(box.parentElement?.textContent).toMatch(/^[\d,]+ compan(y|ies)$/); // how many match, inside the field
     expect(listCalls().filter((c) => c.search.get("q") && c.search.get("q") !== "RWE")).toHaveLength(0);
+  });
+
+  it("nine-medium-ux-findings AC-14, AC-15: the search stands in the address after a pause and fills the field again from it", async () => {
+    const Where = () => <output aria-label="address">{useLocation().search}</output>;
+    const { unmount } = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/companies?scope=all"]}><CompaniesPage /><Where /></MemoryRouter></QueryClientProvider>);
+    await screen.findByRole("table");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search companies" }), { target: { value: "RWE" } });
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("?scope=all&q=RWE"), { timeout: 2000 });
+    unmount();
+    renderPage("/companies?scope=all&q=RWE");
+    expect((screen.getByRole("searchbox", { name: "Search companies" }) as HTMLInputElement).value).toBe("RWE");
+    await waitFor(() => expect(rowsOf()).toHaveLength(3), { timeout: 2000 });
   });
 
   it("with no company loaded it names the next step; a search without a hit says so", async () => {
@@ -144,7 +156,7 @@ describe("the company list (AC-21..24)", () => {
   it("My coverage is loaded whole from the group's ledger heads, and search runs on it without a request", async () => {
     groups = [{ group_id: "g1", name: "My coverage", kind: "companies", members: ["c-1", "c-2"] }];
     renderPage();
-    expect(await screen.findByRole("radio", { name: "My coverage · 2" })).toHaveProperty("checked", true);
+    expect(await screen.findByRole("radio", { name: "My coverage 2" })).toHaveProperty("checked", true);
     await waitFor(() => expect(rowsOf()).toHaveLength(2));
     expect(listCalls()).toHaveLength(0);
     fireEvent.change(screen.getByRole("searchbox", { name: "Search companies" }), { target: { value: "alp" } });
@@ -154,11 +166,31 @@ describe("the company list (AC-21..24)", () => {
 
   it("Held lists the issuers the portfolios hold", async () => {
     renderPage("/companies?scope=held");
-    expect(await screen.findByRole("radio", { name: "Held · 1" })).toHaveProperty("checked", true);
+    expect(await screen.findByRole("radio", { name: "Held 1" })).toHaveProperty("checked", true);
     expect(rowsOf()[0].textContent).toContain("Held One");
     expect(rowsOf()[0].querySelector("a")!.getAttribute("href")).toBe("#/companies/h-1");
   });
 
+  it.each([["held", "Held One", "/api/portfolio/monitor"], ["coverage", "Alpha", "/api/portfolio/groups"]])("does not call %s empty while it is read, and its hidden line stands above the table", async (scope, name, slow) => {
+    groups = [{ group_id: "g1", name: "My coverage", kind: "companies", members: ["c-1", "c-2"] }];
+    const answer = globalThis.fetch;
+    let come = () => {};
+    const wait = new Promise<void>((done) => { come = done; });
+    vi.stubGlobal("fetch", async (i: RequestInfo | URL, init?: RequestInit) => { if (urlOf(i).includes(slow)) await wait; return answer(i, init); });
+    renderPage(`/companies?scope=${scope}`);
+    expect((await screen.findByText("Loading…")).closest("[role=status]")).not.toBeNull();
+    expect(screen.queryByText(/yet\.$/)).toBeNull();
+    expect(screen.queryByText("0")).toBeNull();
+    come();
+    expect(await screen.findByText(name)).toBeTruthy();
+    expect(screen.queryByText("Loading…")).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: name } });
+    if (scope === "held") return;
+    const line = await screen.findByText(/hidden by filters/);
+    expect(line.compareDocumentPosition(screen.getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    expect(rowsOf()).toHaveLength(2);
+  });
   it("Held says so when the user has no holdings grant, instead of an empty table", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => json({ detail: "Requires role 'holdings_reader'" }, 403)));
     renderPage("/companies?scope=held");

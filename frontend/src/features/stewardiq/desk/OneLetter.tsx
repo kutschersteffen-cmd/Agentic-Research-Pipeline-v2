@@ -15,6 +15,7 @@ import { RecordCheck } from "./RecordCheck";
 import { valueText } from "./standards";
 import { useFields } from "./useFields";
 import { Icon } from "../../../components/Icon";
+import { storing } from "../../../lib/storing";
 
 type Place = { start: number; end: number };
 type EditorProps = { page: OnePage; draft?: Draft; at?: Place; onSaved?: () => void; onCancel: () => void };
@@ -30,7 +31,7 @@ function Editor({ page, draft, at, onSaved, onCancel }: EditorProps) {
     ? drafts.edit(draft.draft_id, { version: draft.version, recipient: form.recipient, subject: form.subject, text: form.text })
     : drafts.create({ ...form, type: form.type as "letter" | "email", company_id: page.company_id, issue_id: page.engagement_id }));
   return (
-    <DeskForm title={`Letter to ${page.company}`} save="Save" onSave={() => save.mutate(send, { onSuccess: onSaved })} onCancel={onCancel} pending={save.isPending} error={save.error}>
+    <DeskForm list={engagementPath(page.engagement_id)} title={`Letter to ${page.company}`} save="Save" onSave={() => save.mutate(send, { onSuccess: onSaved })} onCancel={onCancel} pending={save.isPending} error={save.error}>
       {!draft && <Field label="Kind"><select {...bind("type")}><option value="letter">Letter</option><option value="email">E-mail</option></select></Field>}
       <Field label="Recipient"><input placeholder="Chair of the board" {...bind("recipient")} /></Field>
       <Field label="Subject"><input required {...bind("subject")} /></Field>
@@ -55,7 +56,7 @@ function Wording({ draft, mayChange, onRewrite }: PartProps) {
           <p>“{p.sentence}”<small>{kept[p.sentence] ? `Stays: ${kept[p.sentence]}` : "This puts pressure on the company."}</small></p>
           <span className="dk-links">
             {rewrite(p)}
-            {mayChange && !kept[p.sentence] && <AskFirst link button="Keep" label="Why it stays" pending={keep.isPending} onSave={(why) => keep.mutate(() => drafts.edit(draft.draft_id, { version: draft.version, kept: { ...kept, [p.sentence]: why } }))} />}
+            {mayChange && !kept[p.sentence] && <AskFirst link button="Keep" label="Why it stays" pending={keep.isPending} onSave={(why) => keep.mutate(() => storing(() => drafts.edit(draft.draft_id, { version: draft.version, kept: { ...kept, [p.sentence]: why } })))} />}
           </span>
         </li>
       ))}
@@ -114,7 +115,7 @@ function NextAction({ draft, mayChange, onSent }: { draft: Draft; mayChange: boo
   }
   const type = mayChange && (
     <label className="field-label">Interaction type
-      <select value={draft.interaction_type} disabled={change.isPending} onChange={(e) => change.mutate(() => drafts.edit(draft.draft_id, { interaction_type: e.target.value as InteractionType }))}>
+      <select value={draft.interaction_type} disabled={change.isPending} onChange={(e) => change.mutate(() => storing(() => drafts.edit(draft.draft_id, { interaction_type: e.target.value as InteractionType })))}>
         {INTERACTION_TYPES.map((t) => <option key={t} value={t}>{t.replace(/_/g, " ")}</option>)}
       </select>
     </label>

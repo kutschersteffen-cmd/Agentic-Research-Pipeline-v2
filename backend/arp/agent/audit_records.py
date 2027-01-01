@@ -64,10 +64,30 @@ def plan_steps(plan: dict[str, Any], calls: list[dict[str, Any]], say: Words) ->
                       tables=_table(say("Steps", "Schritte"), [say("No.", "Nr."), say("Step", "Schritt"), say("Inputs", "Eingaben"), say("State", "Stand"), say("Run", "Lauf"), say("Result", "Ergebnis")], rows))]
 
 
+def _prepared(proposal: dict[str, Any], say: Words) -> str:
+    """What happened to a suggestion or a run of calculations: it only stands on the card until a person presses the button."""
+    name = proposal.get("pressed_by")
+    return {
+        None: say("ARP prepared this. Nothing was stored or started.", "ARP hat das vorbereitet. Es wurde nichts gespeichert oder gestartet."),
+        "SAVED": (say(f"ARP prepared this. The field was added and the formula stored as a suggestion when {name} pressed the button.",
+                      f"ARP hat das vorbereitet. Das Feld wurde angelegt und die Formel als Vorschlag gespeichert, als {name} den Knopf drückte.")
+                  if proposal.get("kind") == "new_field" else
+                  say(f"ARP prepared this. It was stored as a suggestion when {name} pressed the button.",
+                      f"ARP hat das vorbereitet. Es wurde als Vorschlag gespeichert, als {name} den Knopf drückte.")),
+        "STARTED": say(f"ARP prepared this. The run was started when {name} pressed the button.",
+                       f"ARP hat das vorbereitet. Der Lauf wurde gestartet, als {name} den Knopf drückte."),
+        "ALREADY_WAITING": say(f"ARP prepared this. A run was already waiting when {name} pressed the button.",
+                               f"ARP hat das vorbereitet. Ein Lauf wartete schon, als {name} den Knopf drückte."),
+    }[proposal.get("state")]
+
+
 def change_steps(proposal: dict[str, Any], say: Words) -> list[AuditStep]:
     """The prepared change: what it changes, from what to what, and who decided."""
     rows = [[c.get("label"), c.get("before"), c.get("after")] for c in proposal["changes"]]
+    table = _table(say("Changes", "Änderungen"), [say("Field", "Feld"), say("Before", "Vorher"), say("After", "Nachher")], rows)
+    if proposal.get("kind", "approval") != "approval":
+        return [AuditStep(title=proposal["title"], inputs=_entries({"subject": proposal["subject"]}, say), text=_prepared(proposal, say), tables=table)]
     state = proposal.get("state") or say("not sent for approval", "nicht zur Freigabe gesendet")
     return [AuditStep(title=proposal["title"], inputs=_entries({"subject": proposal["subject"], "state": state, "decided_by": proposal.get("decided_by"), "note": proposal.get("note")}, say),
                       text=say("ARP prepared this change. It is written only after a second person approved it.", "ARP hat diese Änderung vorbereitet. Sie wird erst geschrieben, wenn eine zweite Person sie freigibt."),
-                      tables=_table(say("Changes", "Änderungen"), [say("Field", "Feld"), say("Before", "Vorher"), say("After", "Nachher")], rows))]
+                      tables=table)]

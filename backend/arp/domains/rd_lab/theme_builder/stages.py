@@ -15,19 +15,21 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_builder.applied import AppliedList, LeftOutBy
 from arp.domains.rd_lab.theme_builder.companies import _plain_error
-from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, without_report
+from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, link_names, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.schemas.common import CompanyRef, RunManifest
 
-Stage = Literal["filters", "report", "words", "theme"]
+Stage = Literal["filters", "report", "words", "models", "theme"]
 Reason = Literal[
-    "region", "sector", "industry_code", "no_report", "no_usable_report", "failed", "not_read_yet", "no_search_word", "no_matching_chunks",
-    "not_in_theme", "not_judged", "left_out"]
+    "region", "sector", "industry_code", "segments", "chain", "no_report", "no_usable_report", "failed", "not_read_yet", "no_search_word",
+    "no_matching_chunks", "not_found", "no_similar_meaning", "screened_out", "not_in_theme", "not_judged", "left_out", "link", "kept_out"]
 Outcome = Literal["High", "Medium", "Low", "needs_person"]
 
 _FILTER_DETAIL: dict[LeftOutBy, str] = {
     "region": "You did not choose its region.", "sector": "You did not choose its sector.",
-    "industry_code": "Its industry code is not among the ones you chose."}
+    "industry_code": "Its industry code is not among the ones you chose.",
+    "segments": "None of its reported segments has a search word in its name.", "chain": "ARP knows no supplier or customer of it that is in the theme.",
+    "no_report": "ARP has no report of this company, and you left these out."}
 
 
 class StageCompany(BaseModel):
@@ -37,6 +39,7 @@ class StageCompany(BaseModel):
     reason: Reason | None
     outcome: Outcome | None
     detail: str | None
+    not_read: NotRead | None = None  # why no model read the company's report; null where one did (spec nine-medium-ux-findings, slice 4)
 
 
 class Stages(BaseModel):
@@ -54,7 +57,15 @@ def _passed(company_id: str, name: str, outcome: Outcome) -> StageCompany:
 
 
 def _rated(r: CompanyRating) -> StageCompany:
+    company = _first_rule(r)
+    company.not_read = r.not_read
+    return company
+
+
+def _first_rule(r: CompanyRating) -> StageCompany:
     """The first rule that fits a company with a rating."""
+    if r.kept and r.rating == "None":  # a review keeps a company out of the list that joins (spec theme-lab-quarterly-review)
+        return _stopped(r.company_id, r.name, "theme", "kept_out", "It is not taken up in this review.")
     if r.decision == "left_out":
         return _stopped(r.company_id, r.name, "theme", "left_out", "A person decided that it does not belong to the theme.")
     if r.decision == "open" or r.rating == "Unclear" or (r.decision == "belongs" and r.rating == "None"):
@@ -64,7 +75,10 @@ def _rated(r: CompanyRating) -> StageCompany:
     if r.correction is not None:
         return _stopped(r.company_id, r.name, "theme", "left_out", r.correction.reason)
     if r.not_read:
-        return _stopped(r.company_id, r.name, "words", r.not_read, r.rationale)
+        return _stopped(r.company_id, r.name, "models" if r.not_read == "screened_out" else "words", r.not_read, r.rationale)
+    if r.left_out_by_link:
+        proven = link_names(link.type for link in r.links or [])
+        return _stopped(r.company_id, r.name, "theme", "link", f"{proven}. You did not choose this type of link." if proven else "No type of link was proven.")
     return _stopped(r.company_id, r.name, "theme", "not_judged" if r.verdict == "uncertain" else "not_in_theme", r.rationale)
 
 
@@ -115,8 +129,11 @@ def _unrated(ids: list[str], name: str, run: _Run | None, has_report: bool | Non
     return _stopped(company_id, name, "report", "not_read_yet", "The run did not get to this company.")
 
 
-def theme_stages(store: RunStore, runs: list[RunManifest], ratings: list[CompanyRating], applied: AppliedList | None) -> Stages | None:
-    """Null if the version has no run. `runs` come newest first; `ratings` are `ratings_now`."""
+def theme_stages(
+    store: RunStore, runs: list[RunManifest], ratings: list[CompanyRating], applied: AppliedList | None, *, only_index: bool = False,
+) -> Stages | None:
+    """Null if the version has no run. `runs` come newest first; `ratings` are `ratings_now`. `only_index`: a review's list holds only the companies of
+    the applied list, and a company a review keeps."""
     if not runs:
         return None
     read_runs = [_read(store, run) for run in runs]  # once per run, however many companies there are
@@ -135,6 +152,8 @@ def theme_stages(store: RunStore, runs: list[RunManifest], ratings: list[Company
     left_out = applied.left_out() if applied else {}
     companies = []
     for members in groups.values():
+        if only_index and applied and not any(i in in_applied or (i in rating_of and rating_of[i].kept) for i in members):
+            continue
         rated = [_rated(rating_of[i]) for i in members if i in rating_of]
         if rated:
             companies.append(min(rated, key=_rank))  # two ratings of one company: the better one

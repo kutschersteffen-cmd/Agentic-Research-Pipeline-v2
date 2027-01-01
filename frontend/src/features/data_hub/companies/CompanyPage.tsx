@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CompanyLogo } from "../../../components/ui/CompanyLogo";
 import { SourcePanel } from "../../../components/SourcePanel";
 import { api } from "../../../api/client";
 import { useContextSelection, useShowPanel, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
@@ -40,13 +41,13 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
     <div>
       {files.isPending && <p className="muted loading" role="status">Loading…</p>}
       {files.isSuccess && <p className="muted">The filing is not stored as a file.</p>}
-      {url && <p><a href={url} target="_blank" rel="noopener noreferrer">Open the filing ↗</a></p>}
+      {url && <p><a href={url} target="_blank" rel="noopener noreferrer">Open the filing</a></p>}
     </div>
   );
 }
 
 type Action = "engage" | "log" | "extract" | "factSheet" | "export" | "rfp";
-const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log engagement", "Contact"], ["engage", "Start engagement", "Engagement"], ["factSheet", "Export fact sheet", "File"], ["export", "Export", "File"], ["extract", "Extract missing values", "Values"], ["rfp", "Use in RFP Q&A", "RFP"]];
+const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log contact", "Contact"], ["engage", "Start engagement", "Engagement"], ["factSheet", "Export fact sheet", "File"], ["export", "Export", "File"], ["extract", "Extract missing values", "Values"], ["rfp", "Use in RFP Q&A", "RFP"]];
 /** Every tab starts with the same two buttons and its export; Stewardship exports its page, the other tabs the fact sheet. */
 const isOn = (action: Action, tab: CompanyTab) => action === "engage" || action === "log" || (action === "rfp" || action === "export") === (tab === "stewardship");
 
@@ -109,10 +110,11 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
   return (
     <div className="page wb-page">
       <header className="page-bar">
+        <CompanyLogo company={head.id} name={head.name} size="page" />
         <h1>{head.name}</h1>
       </header>
       <div className="page-sub co-sub">
-        <p className="page-what">{[head.identifiers.find((i) => i.scheme === "ISIN")?.value, head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
+        <p className="page-what facts">{[head.sector, countryName(head.country), head.ticker, head.identifiers.find((i) => i.scheme === "ISIN")?.value].filter(Boolean).map((t) => <span key={t}>{t}</span>)}</p>
         {mayAct && (
           <div className="scr-actions">
             {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" && tab === "stewardship" ? "co-primary" : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}><PageIcon page={label} />{label}</button>)}

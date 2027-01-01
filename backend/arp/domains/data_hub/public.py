@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import arp.domains.data_hub.company_graph as company_graph
 import arp.domains.data_hub.filing_reads as filing_reads
+import arp.domains.data_hub.logos as logos
 import arp.domains.data_hub.sec_library as sec_library
 import arp.domains.data_hub.sec_load as sec_load
 import arp.domains.data_hub.sec_run as sec_run
@@ -12,6 +13,11 @@ from arp.domains.data_hub.across_companies import ReportSection, last_reported_y
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
 from arp.domains.data_hub.changes import merge_companies, merge_preview, undo_change
+from arp.domains.data_hub.checks.run import JOB as DATA_CHECK_JOB
+from arp.domains.data_hub.checks.run import TIMEOUT_S as DATA_CHECK_TIMEOUT_S
+from arp.domains.data_hub.checks.run import run_check as run_data_check
+from arp.domains.data_hub.checks.run import start_check as start_data_check
+from arp.domains.data_hub.checks.run import start_nightly_check as start_nightly_data_check
 from arp.domains.data_hub.company_figures import (
     NoFigures,
     newest_annual_report,
@@ -29,6 +35,9 @@ from arp.domains.data_hub.library import search as library_search
 from arp.domains.data_hub.master import companies as security_master_companies
 from arp.domains.data_hub.master import to_match as security_master_to_match
 from arp.domains.data_hub.master import twice as security_master_twice
+from arp.domains.data_hub.ontology.check import RuleResult as OntologyRuleResult
+from arp.domains.data_hub.ontology.check import check_ontology
+from arp.domains.data_hub.ontology.export import MissingRdfExtra, export_ontology
 from arp.domains.data_hub.portfolios import documents as portfolio_documents
 from arp.domains.data_hub.portfolios import facts as portfolio_facts
 from arp.domains.data_hub.portfolios import labels as portfolio_labels
@@ -75,6 +84,10 @@ DOMAIN_NAME = "data_hub"
 
 __all__ = [
     "NoFigures",
+    "MissingRdfExtra",
+    "OntologyRuleResult",
+    "check_ontology",
+    "export_ontology",
     "SEC_METRICS",
     "SecFigure",
     "SecSectionName",
@@ -88,6 +101,11 @@ __all__ = [
     "sec_load",
     "sec_run",
     "DOMAIN_NAME",
+    "DATA_CHECK_JOB",
+    "DATA_CHECK_TIMEOUT_S",
+    "run_data_check",
+    "start_data_check",
+    "start_nightly_data_check",
     "ClimateFactors",
     "CodeView",
     "CompanyGraphRequest",
@@ -131,6 +149,7 @@ __all__ = [
     "import_backbone",
     "legacy_keys",
     "list_alerts",
+    "logos",
     "lookup_backbone_code",
     "merge_companies",
     "merge_preview",

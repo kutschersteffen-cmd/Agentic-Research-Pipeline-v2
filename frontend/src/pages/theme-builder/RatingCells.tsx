@@ -1,4 +1,5 @@
 import { ConfidenceBadge, VerdictBadge } from "../../components/ConfidenceBadge";
+import { linkNames } from "./linkTypes";
 import { Pill, count } from "./parts";
 import { NOT_READ, type CompanyRating } from "./themeApi";
 
@@ -32,18 +33,22 @@ export function ratingCounts(all: CompanyRating[]) {
   return `${count(rows.length, "company", "companies")}${parts.length ? `: ${parts.join(", ")}` : ""}.${leftOut.length ? ` Left out: ${leftOut.join(", ")}.` : ""}`;
 }
 
-/** `reading`: the table also has the columns of the company reading, between the exposure and the confidence. */
-export const RatingHeads = ({ reading = false }: { reading?: boolean }) => (
-  <><th className="tb-w-verdict">Verdict</th><th className="tb-w-exposure">Exposure</th>{reading && <><th className="tb-w-share">Share of revenue</th><th className="tb-w-risks">Risks / Opp.</th></>}<th className="tb-w-confidence">Confidence</th></>
+/** The names of the proven links of a company, or "–". */
+const linkText = (r: Pick<CompanyRating, "links">): string => (r.links?.length ? linkNames(r.links).join(", ") : "–");
+
+/** `reading`: the table also has the columns of the company reading, between the exposure and the confidence. `links`: it has the column Link after the verdict. */
+export const RatingHeads = ({ reading = false, links = false }: { reading?: boolean; links?: boolean }) => (
+  <><th className="tb-w-verdict">Verdict</th>{links && <th className="tb-w-link">Link</th>}<th className="tb-w-exposure">Exposure</th>{reading && <><th className="tb-w-share">Share of revenue</th><th className="tb-w-risks">Risks / Opp.</th></>}<th className="tb-w-confidence">Confidence</th></>
 );
 
 /** The verdict, the exposure and the confidence of a company, the first and the last in colour. */
-export function RatingCells({ of, reading = false }: { of: CompanyRating; reading?: boolean }) {
+export function RatingCells({ of, reading = false, links = false }: { of: CompanyRating; reading?: boolean; links?: boolean }) {
   const reason = notRead(of);
-  if (reason) return <><td>–</td><td>{reason}</td>{reading && <><td className="tb-nowrap tb-w-share">–</td><td className="tb-nowrap tb-w-risks">–</td></>}<td className="tb-w-confidence">–</td></>;
+  if (reason) return <><td>–</td>{links && <td className="tb-w-link" data-label="Link">–</td>}<td>{reason}</td>{reading && <><td className="tb-nowrap tb-w-share">–</td><td className="tb-nowrap tb-w-risks">–</td></>}<td className="tb-w-confidence">–</td></>;
   return (
     <>
       <td><VerdictBadge verdict={of.verdict ?? (of.rating === "None" ? "exclude" : "include")} /></td>
+      {links && <td className="tb-w-link" data-label="Link">{linkText(of)}</td>}
       <td>{of.rating === "High" ? <strong>{EXPOSURE.High}</strong> : EXPOSURE[of.rating]}</td>
       {reading && <>
         <td className="tb-nowrap tb-w-share" data-label="Share of revenue">{shareText(of)}</td>
@@ -56,6 +61,7 @@ export function RatingCells({ of, reading = false }: { of: CompanyRating; readin
 
 /** What a person did with the rating, or still has to do. */
 export function ReviewTag({ of }: { of: CompanyRating }) {
+  if (of.kept) return <>Kept from the last list</>; // a quarterly review keeps it as the last list had it
   if (of.correction) return <Pill tone="warn">Corrected</Pill>;
   if (of.decision === "open") return <>Awaiting review</>; // plain: amber stands once, in the note above the list
   return of.decision === "belongs" ? <>Decided: belongs</> : of.decision === "left_out" ? <>Left out</> : null;

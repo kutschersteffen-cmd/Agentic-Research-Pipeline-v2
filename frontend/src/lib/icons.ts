@@ -29,7 +29,7 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** The icon of a page, by the name its pane or tab shows. A name that is not here gets no icon; the level under a page in a left pane has none (`.wb-sub`). */
+/** The icon of a page, by the name its pane or tab shows. A name that is not here gets no icon; the level under a page in a left pane has none (`.branch`). */
 export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   Overview: "Overview", Companies: "Company", "Extraction Profile": "Settings", Check: "Check", Progress: "Progress", Review: "Review", Results: "Results", Calculations: "Calculation", Inspector: "Source",
   "Open reviews": "Review", "Run history": "History", "Research Desk": "Research", Documents: "Document", Setup: "Settings", Workbench: "Source", Runs: "History", Calibration: "Check",
@@ -41,8 +41,8 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   Today: "Date", Engagements: "Engagement", Reports: "Report", Standards: "Standard", "Proxy Desk": "Vote",
   "Review Queue": "Review", Settings: "Settings",
   "Reference Library": "Report", "Schema Workbench": "Settings", "Transition Barriers": "Exclude", "Plan Assessments": "Transition", Benchmarks: "Target",
-  "Outlook & Tracker": "Meeting", "VOICE influence": "Voice", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Library": "Report",
-  Ledger: "Results", Filings: "Document", Transition: "Transition", Stewardship: "Engagement", "Log engagement": "Note", "Start engagement": "Start", "Use in RFP Q&A": "Letter", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
+  "Outlook & Tracker": "Meeting", "VOICE influence": "Voice", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Checks": "Check", "Data Library": "Report",
+  Ledger: "Results", Filings: "Document", Transition: "Transition", Stewardship: "Engagement", "Log contact": "Note", "Start engagement": "Start", "Use in RFP Q&A": "Letter", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
   "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report", "Background agents": "Refresh",
 };
 
@@ -52,7 +52,7 @@ const HUES: Record<string, string[]> = {
   sea: ["Companies", "Review", "Themes & Radar", "Theme Graph", "Standards", "Schema Workbench", "Feeds", "Portfolio Analytics", "RFP answers", "Similar risks"],
   plum: ["Extraction Profile", "Inspector", "Activities", "Engagements", "Proxy Desk", "Transition Barriers", "Security Master", "Alerts & Rules", "Standard reports", "Research", "By sector"],
   moss: ["Check", "Open reviews", "Schema", "VOICE influence", "Review Queue", "Plan Assessments", "Release", "Background agents", "Collection"],
-  slate: ["Progress", "Run history", "Outlook & Tracker", "Settings", "Benchmarks", "Data Library", "By company"],
+  slate: ["Data Checks", "Progress", "Run history", "Outlook & Tracker", "Settings", "Benchmarks", "Data Library", "By company"],
 };
 const PAGE_HUES = new Map(Object.entries(HUES).flatMap(([hue, pages]) => pages.map((page) => [page, hue] as const)));
 /** The colour of a page's icon in a left pane, as a CSS variable. */
@@ -61,7 +61,7 @@ export const pageColor = (page: string): string | undefined => PAGE_HUES.has(pag
 /** The kind of a run, by its type. */
 export const RUN_ICONS: Partial<Record<string, IconName>> = {
   extraction: "Source", discovery: "Search", theme: "Theme", emerging_themes: "Theme", transition_plan: "Transition", transition_barrier_refresh: "Exclude",
-  transition_barrier_derivation: "Exclude", taxonomy_research: "Standard", authority_taxonomy: "Standard", identity: "Company", rfp: "Letter", calibration: "Check",
+  transition_barrier_derivation: "Exclude", taxonomy_research: "Standard", authority_taxonomy: "Standard", identity: "Company", rfp: "Letter", report_draft: "Letter", calibration: "Check",
 };
 
 /** What a task of the Inbox is about, by the start of its id (backend `arp/api/inbox/`). */

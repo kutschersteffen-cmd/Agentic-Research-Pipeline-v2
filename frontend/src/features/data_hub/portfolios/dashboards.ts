@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import type { PortfolioWidget } from "./widgets";
+import { storing } from "../../../lib/storing";
 
 export type SavedDashboard = S["PortfolioDashboard"];
 
@@ -55,9 +56,9 @@ export const dashboardsQuery = {
   queryFn: () => typedApi.GET(PATH, { params: { path: DASHBOARDS } }).then((r) => unwrap(r) as SavedDashboard[]),
 };
 export const saveDashboard = ({ id, ...body }: SavedDashboard) =>
-  typedApi.PUT(`${PATH}/{document_id}`, { params: { path: { ...DASHBOARDS, document_id: id } }, body }).then((r) => unwrap(r));
+  storing(() => typedApi.PUT(`${PATH}/{document_id}`, { params: { path: { ...DASHBOARDS, document_id: id } }, body }).then((r) => unwrap(r)));
 export const deleteDashboard = (id: string) =>
-  typedApi.DELETE(`${PATH}/{document_id}`, { params: { path: { ...DASHBOARDS, document_id: id } } }).then((r) => unwrap(r));
+  storing(() => typedApi.DELETE(`${PATH}/{document_id}`, { params: { path: { ...DASHBOARDS, document_id: id } } }).then((r) => unwrap(r)));
 
 /** The dashboard on the screen. `id` is null for a ready-made one and for one that was never saved. */
 export type OpenDashboard = { id: string | null; name: string; widgets: PortfolioWidget[]; edited: boolean };

@@ -1,27 +1,27 @@
-import { useEffect, useRef } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Icon } from "../../../../components/Icon";
-import { WorkButton } from "../../../../components/WorkButton";
-import { deskApi, deskKeys, type LaterFiling, type MeetingProfile } from "../deskApi";
+import { CompanyLogo } from "../../../../components/ui/CompanyLogo";
+import { Menu, MenuItem } from "../../../../components/ui/Menu";
+import { Modal } from "../../../../components/ui/Modal";
+import { deskApi, deskKeys, type MeetingProfile } from "../deskApi";
 import { ruleName } from "../reviews";
 import { dateText, errorDetail } from "../votes";
 import { CsvButtons } from "./CsvButtons";
-import { billions, laterWhat, millions, pct, signedPct, years } from "./format";
-import { Metric } from "./Metric";
 
-// The top of Research & Ballot: the company line, four key figures, the summary with the filings and the figures, the memo and the findings
-// that stand on no item. Nothing here is boxed as a whole; the figures and the filings are small cards.
+// The top of Research & Ballot: the company line, the memo and the findings that stand on no item.
 
-export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo, memoOpen, memoAllowed }: {
-  profile: MeetingProfile; meetingId: string; canWrite: boolean; onCommittees: () => void; onMemo: () => void; memoOpen: boolean; memoAllowed: boolean;
+export function CompanyLine({ profile, company, meetingId, canWrite, onCommittees, onMemo, memoAllowed }: {
+  profile: MeetingProfile; company: string | null; meetingId: string; canWrite: boolean; onCommittees: () => void; onMemo: () => Promise<void>; memoAllowed: boolean;
 }) {
+  const [writing, setWriting] = useState(false);
   const sec = profile.cik ? `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(profile.cik)}&type=DEF+14A` : null;
   return (
     <div className="dk-company-line" data-meeting={meetingId}>
       <div>
         <div className="dk-company">
           {profile.ticker && <span className="dk-ticker">{profile.ticker}</span>}
-          <h2>{profile.company}</h2>
+          <h2 className="ui-company"><CompanyLogo company={company} name={profile.company} size="page" /><span>{profile.company}</span></h2>
           {profile.cik && <span className="pd-quiet dk-mono">CIK {profile.cik}</span>}
         </div>
         <p className="dk-meta">
@@ -34,117 +34,47 @@ export function CompanyLine({ profile, meetingId, canWrite, onCommittees, onMemo
       <div className="dk-company-actions">
         <button type="button" className="secondary" onClick={onCommittees}><Icon name="Committee" />Committees</button>
         <CsvButtons only="copy" />
-        {memoAllowed && <button type="button" onClick={onMemo} aria-pressed={memoOpen}><Icon name="Report" />Generate research memo</button>}
+        {memoAllowed && <button type="button" aria-busy={writing} onClick={() => { if (writing) return; setWriting(true); void onMemo().finally(() => setWriting(false)); }}><Icon name="Report" />Generate research memo</button>}
         {!canWrite && <span className="pd-quiet">You can read this research. Rating it needs the analyst role.</span>}
       </div>
     </div>
   );
 }
 
-const NF = "Not found";
+export const memoQuery = (meetingId: string, version: number | null) => ({ queryKey: deskKeys.memo(meetingId, version), queryFn: () => deskApi.memo(meetingId, version) });
 
-export function KeyFigures({ profile }: { profile: MeetingProfile }) {
-  const k = profile.key_figures;
-  return (
-    <div className="dk-metrics" aria-label="Key figures">
-      <Metric icon="Team" label="Board independence" value={pct(k.independence_pct)} note={k.women_pct != null ? `Women: ${pct(k.women_pct)}` : `Women: ${NF.toLowerCase()}`} warn={k.independence_pct == null} />
-      <Metric
-        icon="Finance" label="CEO pay" value={millions(k.ceo_pay)} warn={k.ceo_pay == null}
-        note={`${k.ceo_pay_change_pct != null ? `${signedPct(k.ceo_pay_change_pct)} YoY` : ""}${k.ceo_pay_change_pct != null && k.ceo_pay_ratio != null ? " · " : ""}${k.ceo_pay_ratio != null ? `Pay ratio ${k.ceo_pay_ratio}:1` : ""}` || undefined}
-      />
-      <Metric
-        icon="Person" label="Chair and CEO" value={k.chair_ceo_combined == null ? NF : k.chair_ceo_combined ? "Combined" : "Separate"} warn={k.chair_ceo_combined == null}
-        note={k.prior_say_on_pay_support_pct != null ? `Say-on-pay last year: ${pct(k.prior_say_on_pay_support_pct)}` : undefined}
-      />
-      <Metric
-        icon="Auditor" label="Auditor" value={k.auditor_tenure_years != null ? years(k.auditor_tenure_years) : NF} warn={k.auditor_tenure_years == null}
-        note={`${k.auditor ?? "Auditor not found"}${k.non_audit_fee_pct != null ? ` · Non-audit ${pct(k.non_audit_fee_pct)}` : ""}`}
-      />
-    </div>
+/** The memo in a small window over the page, with its export. */
+export function Memo({ meetingId, version, company, onClose }: { meetingId: string; version: number | null; company: string; onClose: () => void }) {
+  const memo = useQuery(memoQuery(meetingId, version));
+  const file = useMutation({ mutationFn: (format: "docx" | "pdf") => deskApi.memoFile(meetingId, version, format) });
+  const copy = useMutation({ mutationFn: async (text: string) => navigator.clipboard.writeText(text) }); // no clipboard without https
+  const foot = memo.data && (
+    <Menu className="dk-memo-export" label={<><Icon name="Download" />Export</>} align="right" busy={file.isPending}>
+      <MenuItem onClick={() => file.mutate("docx")}>Word</MenuItem>
+      <MenuItem onClick={() => file.mutate("pdf")}>PDF</MenuItem>
+      <MenuItem onClick={() => copy.mutate(memo.data)}><Icon name="Copy" />Copy the text</MenuItem>
+    </Menu>
   );
-}
-
-export function Summary({ profile, meetingId, canWrite }: { profile: MeetingProfile; meetingId: string; canWrite: boolean }) {
-  const qc = useQueryClient();
-  const refresh = () => qc.invalidateQueries({ queryKey: deskKeys.profile(meetingId) });
-  const later = profile.later_filings;
-  const proxyDate = profile.filings.find((f) => f.form === "DEF 14A")?.filed_at ?? null;
-  const look = useMutation({ mutationFn: () => deskApi.laterFilings(meetingId), onSuccess: refresh });
   return (
-    <section className="dk-summary" aria-label="Governance and financial summary from the filings">
-      <div className="dk-head"><h2><Icon name="Report" />Governance and financial summary from the filings</h2></div>
-      <p className="dk-summary-text">{profile.summary ?? "No summary yet. It is written when the filings are loaded and their figures are read."}</p>
-      {(profile.filings.length > 0 || later.length > 0) && (
-        <div className="dk-filings">
-          {profile.filings.map((f, i) => (
-            <article key={`${f.form}-${i}`} className="dk-filing" data-box="card">
-              <div className="dk-filing-head"><span className="dk-ticker">SEC {f.form}</span><span className="pd-quiet dk-mono">{f.filed_at ? dateText(f.filed_at) : ""}</span></div>
-              <div>{f.title ?? f.form}</div>
-              {f.url && <a href={f.url} target="_blank" rel="noreferrer">Open filing<Icon name="Open elsewhere" /></a>}
-            </article>
-          ))}
-          {later.map((f) => <LaterCard key={f.accession} filing={f} meetingId={meetingId} canWrite={canWrite} proxyDate={proxyDate} />)}
-        </div>
-      )}
-      {canWrite && (
-        <p className="dk-later-look">
-          <WorkButton className="link-button" onClick={async () => { await look.mutateAsync().catch(() => undefined); }}>Look for later filings</WorkButton>
-          {look.isError && <span className="error-text" role="alert"> {errorDetail(look.error)}</span>}
-        </p>
-      )}
-      <Figures profile={profile} />
-    </section>
-  );
-}
-
-/** A filing made after the proxy statement: amber until a person has read it. */
-function LaterCard({ filing, meetingId, canWrite, proxyDate }: { filing: LaterFiling; meetingId: string; canWrite: boolean; proxyDate: string | null }) {
-  const qc = useQueryClient();
-  const check = useMutation({ mutationFn: () => deskApi.checkLater(meetingId, filing.accession, true), onSuccess: () => qc.invalidateQueries({ queryKey: deskKeys.profile(meetingId) }) });
-  return (
-    <article className="dk-filing dk-later" data-box="card" data-checked={filing.checked || undefined}>
-      <div className="dk-filing-head"><span className="dk-ticker">SEC {filing.form}</span><span className="pd-quiet dk-mono">{dateText(filing.filed_at)}</span></div>
-      <div>{laterWhat(filing.form, filing.items)}{proxyDate ? `, filed after the proxy statement of ${dateText(proxyDate)}` : ""}. Read it before you recommend.</div>
-      <div className="dk-later-row">
-        {filing.url && <a href={filing.url} target="_blank" rel="noreferrer">Open filing<Icon name="Open elsewhere" /></a>}
-        {filing.checked
-          ? <span className="dk-good"><Icon name="Done" />Checked by {filing.checked_by}{filing.checked_at ? `, ${dateText(filing.checked_at)}` : ""}</span>
-          : canWrite && <button type="button" className="secondary" disabled={check.isPending} aria-busy={check.isPending} onClick={() => check.mutate()}>Mark as checked</button>}
-        {check.isError && <span className="error-text" role="alert">{errorDetail(check.error)}</span>}
-      </div>
-    </article>
-  );
-}
-
-function Figures({ profile }: { profile: MeetingProfile }) {
-  const f = profile.figures;
-  if (!f) return null;
-  const cell = (label: string, value: string) => <div key={label}><span className="pd-quiet">{label}</span><strong>{value}</strong></div>;
-  const change = (v: number | null, c: number | null) => `${billions(v)}${c != null ? ` (${signedPct(c)})` : ""}`;
-  return (
-    <div className="dk-strip" aria-label="Financial figures">
-      <span className="dk-strip-head"><Icon name="Market" />10-K / 10-Q financials{f.fiscal_year ? ` (${f.fiscal_year})` : ""}</span>
-      {cell("Revenue (10-K)", change(f.revenue, f.revenue_change_pct))}
-      {cell("Operating income", billions(f.operating_income))}
-      {cell("Net income", billions(f.net_income))}
-      {f.quarter && cell(`Revenue, ${f.quarter.label.replace(/^Q/, "q")}`, change(f.quarter.revenue, f.quarter.revenue_change_pct))}
-      {cell("1Y TSR", pct(f.tsr_pct))}
-      {cell("Peer group TSR", pct(f.peer_tsr_pct))}
-    </div>
-  );
-}
-
-export function Memo({ meetingId, version, onClose }: { meetingId: string; version: number | null; onClose: () => void }) {
-  const memo = useQuery({ queryKey: deskKeys.memo(meetingId, version), queryFn: () => deskApi.memo(meetingId, version) });
-  const top = useRef<HTMLElement>(null);
-  useEffect(() => { top.current?.scrollIntoView?.({ block: "nearest" }); }, []); // it opens below the key figures: bring it into view
-  return (
-    <section className="dk-memo" aria-label="Proxy research memo" ref={top}>
-      <div className="dk-head"><h2><Icon name="Report" />Proxy research memo</h2><button type="button" className="secondary" onClick={onClose}>Close</button></div>
+    <Modal title={`Research memo: ${company}`} onClose={onClose} compact soft foot={foot}>
       {memo.isPending && <p className="pd-quiet loading">Writing the memo…</p>}
       {memo.isError && <p className="error-text" role="alert">The memo could not be written: {errorDetail(memo.error)}</p>}
-      {memo.data && <pre className="dk-memo-text">{memo.data}</pre>}
-    </section>
+      {memo.data && <MemoText text={memo.data} />}
+      {file.isError && <p className="error-text" role="alert">The file could not be made: {errorDetail(file.error)}</p>}
+      <p className="pd-quiet" role="status">{copy.isSuccess && "Copied."}</p>
+      {copy.isError && <p className="error-text" role="alert">The browser did not allow the copy. Export the memo as Word or PDF instead.</p>}
+    </Modal>
+  );
+}
+
+/** The lines of the memo: its first one is the title of the window, `1. …` a heading and `• …` a point. */
+function MemoText({ text }: { text: string }) {
+  const [, policy, ...lines] = text.split("\n");
+  return (
+    <div className="dk-memo">
+      <p className="pd-quiet">{policy}</p>
+      {lines.filter(Boolean).map((line, i) => (/^\d+\. /.test(line) ? <h4 key={i}>{line.charAt(3)}{line.slice(4).toLowerCase()}</h4> : <p key={i} data-point>{line.replace(/^• /, "")}</p>))}
+    </div>
   );
 }
 

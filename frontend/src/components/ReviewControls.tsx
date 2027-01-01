@@ -21,6 +21,8 @@ import { decodeEntities } from "../lib/entities";
 import { WorkButton } from "./WorkButton";
 import { Icon } from "./Icon";
 import { apiMessage } from "../lib/apiError";
+import { GAP } from "../lib/gap";
+import { CRITICAL_REVIEW } from "../lib/reviewRows";
 
 function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
@@ -37,7 +39,7 @@ function decisionLabel(d: ReviewDecision): string {
     return `corrected${c !== undefined && c !== null ? ` → ${c}` : ""}`;
   }
   const v = d.edited_value?.value;
-  return `overridden${v !== undefined && v !== null ? ` → ${v}` : ""}`;
+  return `changed${v !== undefined && v !== null ? ` → ${v}` : ""}`;
 }
 
 /** A passage picked on the full-page source viewer, offered as the source of a correction. */
@@ -122,7 +124,7 @@ export function ReviewControls({
       setOverrideValue("");
       setShowOverrideInput(false);
       setHistory(null);
-      announce(`${decision === "approve" ? "Approved" : decision === "edit" ? "Overridden" : "Rejected"}; recorded against ${signedIn}.`);
+      announce(`${decision === "approve" ? "Approved" : decision === "edit" ? "Changed" : "Rejected"}; recorded against ${signedIn}.`);
       onDone({ ...recorded, reviewer: signedIn, role: me?.role, mine: true, decided_at: new Date().toISOString() });
     } catch (err) {
       setError(apiMessage(err));
@@ -219,7 +221,7 @@ function ItemStatus({ item, first, alone }: { item: Pick<ReviewItem, "state" | "
   if (item.state === "first_done")
     return (
       <span className="muted">
-        {alone ? "Awaiting your decision" : "Awaiting a second review"}{first ? ` · first review: ${decisionLabel(first)}${first.role ? ` by ${first.role}` : ""}${first.mine ? " (you)" : ""}` : ""}
+        {alone ? "Awaiting your decision" : "Awaiting a second review"}{first ? `${GAP}first review: ${decisionLabel(first)}${first.role ? ` by ${first.role}` : ""}${first.mine ? " (you)" : ""}` : ""}
       </span>
     );
   if (item.state === "disagreed") return <span className="muted">Reviewers disagree — approver decides</span>;
@@ -511,13 +513,12 @@ function ItemDecision({
               Value: <strong>{shown(ctx.value.value)}</strong>
               {ctx.confidence && (
                 <span className="muted">
-                  {" "}
-                  · confidence {ctx.confidence.final.toFixed(2)}
-                  {ctx.confidence.extractor != null && ` · extractor ${ctx.confidence.extractor.toFixed(2)}`}
-                  {ctx.confidence.verifier != null && ` · verifier ${ctx.confidence.verifier.toFixed(2)}`}
-                  {ctx.confidence.grounded ? " · grounded" : " · not grounded"}
+                  {" "}{GAP}confidence {ctx.confidence.final.toFixed(2)}
+                  {ctx.confidence.extractor != null && `${GAP}extractor ${ctx.confidence.extractor.toFixed(2)}`}
+                  {ctx.confidence.verifier != null && `${GAP}verifier ${ctx.confidence.verifier.toFixed(2)}`}
+                  {ctx.confidence.grounded ? `${GAP}grounded` : `${GAP}not grounded`}
                   {ctx.confidence.match_methods.length > 0 && ` (${ctx.confidence.match_methods.join(", ")})`}
-                  {ctx.confidence.auto_accept_min != null && ` · auto-accept at ${ctx.confidence.auto_accept_min.toFixed(2)}`}
+                  {ctx.confidence.auto_accept_min != null && `${GAP}auto-accept at ${ctx.confidence.auto_accept_min.toFixed(2)}`}
                 </span>
               )}
             </p>
@@ -563,7 +564,7 @@ function ItemDecision({
             <ul className="citation-list">
               {ctx.evidence.map((s, i) => (
                 <li key={i}>
-                  [{docTypeLabel(s.doc_type)}] "{decodeEntities(s.quote)}"{s.page ? <span className="muted"> p. {s.page}</span> : null}
+                  {s.doubt && `${CRITICAL_REVIEW}: `}[{docTypeLabel(s.doc_type)}] "{decodeEntities(s.quote)}"{s.page ? <span className="muted"> p. {s.page}</span> : null}
                   {onOpenSource && (s.page_text !== null || (s.company_id && s.source_filename)) && (
                     <>
                       {" "}
@@ -583,7 +584,7 @@ function ItemDecision({
                 <option value="">Choose…</option>
                 {ctx.documents.map((d) => (
                   <option key={d.doc_id} value={d.doc_id}>
-                    {d.title ?? d.doc_id} [{docTypeLabel(d.doc_type)}]{d.pages != null ? ` · ${d.pages} p.` : ""}
+                    {d.title ?? d.doc_id} [{docTypeLabel(d.doc_type)}]{d.pages != null ? `, ${d.pages} p.` : ""}
                   </option>
                 ))}
               </select>
@@ -628,7 +629,7 @@ function ItemDecision({
       )}
       {decision === "correct" && needsCitation(kind) && (
         <p className="muted" aria-live="polite">
-          {quote ? `Source: "${quote.quote}"${quotePage ? ` · p. ${quotePage}` : ""}` : "Open a source and select the text that shows the corrected value."}
+          {quote ? `Source: "${quote.quote}"${quotePage ? `${GAP}p. ${quotePage}` : ""}` : "Open a source and select the text that shows the corrected value."}
           {compact && onOpenSource && !quote && ctx && (ctx.evidence.length > 0 || ctx.documents.length > 0) && (
             <>
               {" "}

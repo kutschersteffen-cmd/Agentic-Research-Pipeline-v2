@@ -13,5 +13,5 @@ export const alsoWaiting = (w: Waiting): { text: string; href: string }[] =>
         { n: w.ballots, one: "ballot", many: "ballots", place: "Proxy Desk", href: "#/proxybeacon" },
       ]
         .filter((p) => p.n > 0)
-        .map((p) => ({ text: `${counted(p.n, p.one, p.many)} also ${p.n === 1 ? "waits" : "wait"}, in ${p.place} →`, href: p.href }))
+        .map((p) => ({ text: `${counted(p.n, p.one, p.many)} also ${p.n === 1 ? "waits" : "wait"}, in ${p.place}`, href: p.href }))
     : [];

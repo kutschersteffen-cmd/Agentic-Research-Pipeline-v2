@@ -28,5 +28,5 @@ test("the merged set is the union or the intersection of the ticked universes (A
 test("no step of a workspace opens the Priority worklist any more (AC-94)", () => {
   const steps = WORKSPACES.flatMap((w) => w.processes.flatMap((p) => p.steps));
   assert.ok(!steps.some((s) => s.tab === "stewardship" && s.sub === "workbench"));
-  assert.ok(steps.some((s) => s.tab === "engagements" && s.label === "StewardIQ · Engagements"));
+  assert.ok(steps.some((s) => s.tab === "engagements" && s.label === "StewardIQ, Engagements"));
 });

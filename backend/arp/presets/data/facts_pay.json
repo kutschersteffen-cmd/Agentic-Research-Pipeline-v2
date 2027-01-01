@@ -1,7 +1,7 @@
 {
  "schema_id": "sch_facts_pay",
  "name": "Executive pay facts",
- "description": "Pay components, performance measures, executives and pay safeguards, one entry per object the proxy statement or remuneration report names.",
+ "description": "Everything material about executive pay: components, performance measures with their climate and ESG goals, the amounts per executive, safeguards and the pay decision of the year.",
  "sector_codes": [],
  "doc_types": [
   "DEF-14A",
@@ -14,16 +14,51 @@
    "type_id": "pay_component",
    "name": "Pay component",
    "standard_refs": [
-    "ESRS 2 GOV-3"
+    "ESRS 2 GOV-2",
+    "ESRS 2 GOV-3",
+    "SRD II Art. 9a"
    ],
    "dated": true,
-   "description": "One object is the base salary, one named incentive plan, or the pension of the executives. Name it as printed, for example 'Annual Incentive Plan' or 'Performance Share Units'. Where terms differ by executive, state those of the chief executive.",
+   "description": "One object is the base salary, one named incentive plan, or the pension of the executives. Name it as printed, for example 'Annual Incentive Plan' or 'Performance Share Units'. Where terms differ by executive, state those of the chief executive. Terms the report announces for a later year are an object of their own, for example 'Annual bonus (planned from 2026)'; never mix them with the terms of the year reported. The year of every figure is the reporting year, also for planned terms and earlier tranches. The year the terms apply to has a feature of its own.",
+   "page_units": [
+    "%",
+    "€",
+    "$",
+    "£",
+    "EUR",
+    "USD",
+    "GBP",
+    "CHF",
+    "SEK",
+    "NOK",
+    "DKK",
+    "PLN",
+    "million",
+    "thousand",
+    "Mio",
+    "mn"
+   ],
+   "page_words": [
+    "LTIP",
+    "annual bonus",
+    "long-term bonus",
+    "performance share",
+    "multiplier",
+    "vesting",
+    "Jahresbonus",
+    "Tantieme",
+    "variable Vergütung",
+    "rémunération variable",
+    "retribución variable",
+    "remunerazione variabile"
+   ],
    "search_queries": [
     "elements of executive compensation base salary annual incentive long-term incentive",
     "target award percentage of base salary",
     "maximum payout percent of target cap",
     "performance period vesting period years",
-    "payout percent of target achieved for the year"
+    "payout percent of target achieved for the year",
+    "remuneration for the coming year planned changes to base salary and incentive plans"
    ],
    "counter_queries": [
     "no annual incentive was paid",
@@ -47,6 +82,39 @@
       "annual incentive",
       "long-term incentive",
       "pension"
+     ]
+    },
+    {
+     "id": "fp_component_state",
+     "name": "Terms applied or planned",
+     "type": "enum",
+     "definition": "earlier: terms of a year before the one reported. reporting_year: terms that applied in the year reported. planned: terms announced or proposed for a later year.",
+     "values": [
+      "earlier",
+      "reporting_year",
+      "planned"
+     ],
+     "keywords": [
+      "from 2026",
+      "going forward",
+      "new remuneration system",
+      "applied in"
+     ]
+    },
+    {
+     "id": "fp_component_terms_year",
+     "name": "Year the terms apply to",
+     "type": "number",
+     "unit": "year",
+     "definition": "The year these terms apply to; for planned terms, the first year they apply.",
+     "range": [
+      1900,
+      2100
+     ],
+     "keywords": [
+      "with effect from",
+      "as of 1 January",
+      "financial year"
      ]
     },
     {
@@ -149,6 +217,132 @@
       "achieved",
       "earned",
       "percent of target"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r23",
+       "formula": "[fp_component_state] = \"earlier\" or [fp_component_state] = \"reporting_year\"",
+       "examples": [
+        {
+         "values": {
+          "fp_component_state": "reporting_year"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_component_state": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_component_max_pct_of_base",
+     "name": "Maximum award, share of base salary",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The highest possible award or payout in percent of base salary. Give the unit as '%'. A multiple, such as 2.5 times salary, is 250 with the unit %.",
+     "not_to_use": "A cap in percent of the target award, or a guideline for holding shares.",
+     "range": [
+      0,
+      10000
+     ],
+     "keywords": [
+      "maximum",
+      "% of salary",
+      "percent of base salary"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r01",
+       "formula": "[fp_component_target_pct_of_base] <= [fp_component_max_pct_of_base]",
+       "examples": [
+        {
+         "values": {
+          "fp_component_target_pct_of_base": 100,
+          "fp_component_max_pct_of_base": 200
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_component_target_pct_of_base": 200,
+          "fp_component_max_pct_of_base": 100
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_component_deferred_pct",
+     "name": "Share paid later or in shares",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The share of the award for the year that is held back: paid in a later year, or turned into shares that vest later.",
+     "not_to_use": "The share of executives' total pay that is variable.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "deferred",
+      "deferral",
+      "restricted shares"
+     ]
+    },
+    {
+     "id": "fp_component_holding_years",
+     "name": "Holding period in years",
+     "type": "number",
+     "unit": "years",
+     "definition": "Time the executive must keep the shares after vesting, in years. Give the unit as 'years' or 'months'.",
+     "not_to_use": "The vesting or the performance period.",
+     "range": [
+      0,
+      20
+     ],
+     "keywords": [
+      "holding period",
+      "post-vesting",
+      "lock-up"
+     ]
+    },
+    {
+     "id": "fp_component_recipients",
+     "name": "Who gets it",
+     "type": "enum",
+     "definition": "The widest group the component is for. managing_board: only the top executives. senior_management: also managers below them. wider_workforce: also other employees.",
+     "values": [
+      "managing_board",
+      "senior_management",
+      "wider_workforce"
+     ],
+     "keywords": [
+      "executive directors",
+      "senior management",
+      "all employees"
+     ]
+    },
+    {
+     "id": "fp_component_esg_weight_pct",
+     "name": "Weight of all ESG measures",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Printed weight of all climate and ESG measures in this plan together.",
+     "not_to_use": "The weight of one ESG measure when the plan has several; a group that also holds goals outside ESG; a sum you work out.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "ESG",
+      "sustainability",
+      "weighting"
      ]
     }
    ]
@@ -157,17 +351,54 @@
    "type_id": "pay_metric",
    "name": "Performance measure",
    "standard_refs": [
+    "ESRS 2 GOV-2",
     "ESRS 2 GOV-3",
-    "ESRS E1.GOV-3"
+    "ESRS E1.GOV-3",
+    "IFRS S2 29(g)"
    ],
    "dated": true,
-   "description": "One object is one performance measure in one incentive plan. Name it by the measure and the plan as printed, for example 'Relative TSR (Performance Share Units)'; the same measure in two plans is two objects.",
+   "description": "One object is one performance measure in one incentive plan. Name it by the measure and the plan as printed, for example 'Relative TSR (Performance Share Units)'; the same measure in two plans is two objects. List every measure with a name of its own, also one that is only a part of an ESG or strategy group. A tranche that ended in the reporting year, the tranche granted in it, and goals announced for a later year are separate objects: add the years to the name, for example 'CO2 intensity (LTI 2023-2025)', and take goal, weight and result from the same tranche. The year of every figure is the reporting year, also for planned terms and earlier tranches. The year the goal ends has a feature of its own.",
+   "page_units": [
+    "%",
+    "€",
+    "$",
+    "£",
+    "EUR",
+    "USD",
+    "GBP",
+    "CHF",
+    "SEK",
+    "NOK",
+    "DKK",
+    "PLN",
+    "million",
+    "thousand",
+    "Mio",
+    "mn"
+   ],
+   "page_words": [
+    "LTIP",
+    "annual bonus",
+    "long-term bonus",
+    "performance share",
+    "multiplier",
+    "vesting",
+    "Jahresbonus",
+    "Tantieme",
+    "variable Vergütung",
+    "rémunération variable",
+    "retribución variable",
+    "remunerazione variabile"
+   ],
    "search_queries": [
     "performance measures weighting annual incentive",
     "relative total shareholder return modifier",
-    "climate emissions reduction metric executive compensation",
+    "CO2 emissions reduction target executive remuneration weight",
     "sustainability safety metric incentive plan weight",
-    "payout multiplier range threshold maximum"
+    "ESG targets target achievement threshold target maximum result",
+    "payout multiplier range threshold maximum",
+    "long-term incentive tranche performance criteria target achievement",
+    "individual strategic goals of executives assessment"
    ],
    "counter_queries": [
     "climate considerations are not part of remuneration",
@@ -196,14 +427,33 @@
      ]
     },
     {
+     "id": "fp_metric_state",
+     "name": "Ended, running or planned",
+     "type": "enum",
+     "definition": "ended: the performance period was over by the end of the year reported. running: granted, but the period is not over. planned: announced or proposed for a later year and not granted yet.",
+     "values": [
+      "ended",
+      "running",
+      "planned"
+     ],
+     "not_to_use": "The date of the report. What counts is the period of the goal.",
+     "keywords": [
+      "performance period",
+      "tranche",
+      "outstanding",
+      "for 2026"
+     ]
+    },
+    {
      "id": "fp_metric_integration",
      "name": "How it counts",
      "type": "enum",
-     "definition": "weight: it has a share of the award. multiplier: it moves the award up or down afterwards. underpin: a gate or minimum the award depends on.",
+     "definition": "weight: it has a share of the award. multiplier: it moves the award up or down afterwards. underpin: a gate or minimum the award depends on. discretionary: the board weighs it freely, without a fixed weight.",
      "values": [
       "weight",
       "multiplier",
-      "underpin"
+      "underpin",
+      "discretionary"
      ],
      "keywords": [
       "weight",
@@ -211,15 +461,16 @@
       "modifier",
       "gate",
       "underpin"
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "fp_metric_weight_pct",
      "name": "Weight",
      "type": "percentage",
      "unit": "%",
-     "definition": "The measure's share of the plan's award at target.",
-     "not_to_use": "The weight of a group of measures.",
+     "definition": "The measure's share of the whole plan's award at target. A printed fraction such as 1/3 is 33.33 with the unit %.",
+     "not_to_use": "The weight of a group of measures, or the weight inside a group.",
      "range": [
       0,
       100
@@ -227,7 +478,8 @@
      "keywords": [
       "weight",
       "weighting"
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "fp_metric_multiplier_min",
@@ -290,20 +542,512 @@
       "definition",
       "methodology"
      ]
+    },
+    {
+     "id": "fp_metric_outside_check",
+     "name": "Can be checked from outside",
+     "type": "enum",
+     "definition": "Where a reader outside the company finds the measure's result. published_figure: the company also reports the figure outside its pay report, for example in the financial or sustainability statement. external_rating: a rating or index of a third party, such as CDP. internal_only: an index, score or assessment of the company's own that is published nowhere else.",
+     "values": [
+      "published_figure",
+      "external_rating",
+      "internal_only"
+     ],
+     "not_to_use": "A guess. Leave it empty when the report does not say where the figure comes from.",
+     "keywords": [
+      "sustainability statement",
+      "rating",
+      "CDP",
+      "internal index",
+      "assessment of the Supervisory Board"
+     ]
+    },
+    {
+     "id": "fp_metric_term",
+     "name": "Term of the plan",
+     "type": "enum",
+     "definition": "short_term: measured over one year or less. long_term: measured over more than one year.",
+     "values": [
+      "short_term",
+      "long_term"
+     ],
+     "keywords": [
+      "annual",
+      "long-term",
+      "three-year"
+     ]
+    },
+    {
+     "id": "fp_metric_esg_topic",
+     "name": "Climate or ESG topic",
+     "type": "enum",
+     "definition": "Only for a climate or ESG measure. emissions: greenhouse gases. energy: energy use or efficiency. low_carbon_business: renewable capacity, green products or green investment. nature: water, waste, pollution, biodiversity. safety: accidents and health. workforce: diversity, engagement, training. customers: customer satisfaction, product safety, access. governance: compliance, integrity, cyber security. mixed: an index or rating of several topics.",
+     "values": [
+      "emissions",
+      "energy",
+      "low_carbon_business",
+      "nature",
+      "safety",
+      "workforce",
+      "customers",
+      "governance",
+      "mixed"
+     ],
+     "keywords": [
+      "CO2",
+      "energy",
+      "safety",
+      "diversity",
+      "ESG index"
+     ]
+    },
+    {
+     "id": "fp_metric_scopes",
+     "name": "Emission scopes of the goal",
+     "type": "enum",
+     "definition": "Scopes the report names for an emissions measure.",
+     "values": [
+      "s1",
+      "s2",
+      "s1_2",
+      "s3",
+      "s1_2_3",
+      "other"
+     ],
+     "keywords": [
+      "Scope 1",
+      "Scope 2",
+      "Scope 3"
+     ]
+    },
+    {
+     "id": "fp_metric_group_weight_pct",
+     "name": "Weight of its group",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "When the measure is part of a group such as 'ESG' that has one weight in the plan: the printed weight of that group in the plan.",
+     "not_to_use": "The weight of the measure alone.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "weighting",
+      "ESG",
+      "group of targets"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r02",
+       "formula": "[fp_metric_weight_pct] <= [fp_metric_group_weight_pct]",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_weight_pct": 10,
+          "fp_metric_group_weight_pct": 25
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_weight_pct": 40,
+          "fp_metric_group_weight_pct": 25
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_metric_weight_in_group_pct",
+     "name": "Weight inside its group",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "When the measure is part of a group: its printed share of that group, for example 50 % of the ESG part.",
+     "not_to_use": "The weight in the whole plan.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "weighting",
+      "equally weighted",
+      "each"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r03",
+       "formula": "[fp_metric_group_weight_pct] * [fp_metric_weight_in_group_pct] / 100 - 0.5 <= [fp_metric_weight_pct] and [fp_metric_weight_pct] <= [fp_metric_group_weight_pct] * [fp_metric_weight_in_group_pct] / 100 + 0.5",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_group_weight_pct": 40,
+          "fp_metric_weight_in_group_pct": 50,
+          "fp_metric_weight_pct": 20
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_group_weight_pct": 40,
+          "fp_metric_weight_in_group_pct": 50,
+          "fp_metric_weight_pct": 50
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_metric_group_measures",
+     "name": "Measures in its group",
+     "type": "number",
+     "unit": "count",
+     "definition": "Number of measures in the group, only when the report says that they count equally.",
+     "not_to_use": "A number when the weights differ or are not stated.",
+     "range": [
+      1,
+      50
+     ],
+     "keywords": [
+      "equally weighted",
+      "equal weight"
+     ]
+    },
+    {
+     "id": "fp_metric_goal_text",
+     "name": "Goal in words",
+     "type": "string",
+     "definition": "The goal as printed, when it is not a number with a unit, for example 'start validation of line 1 by Q4 2025'.",
+     "keywords": [
+      "target",
+      "objective",
+      "milestone"
+     ]
+    },
+    {
+     "id": "fp_metric_threshold_value",
+     "name": "Value for the lowest payout",
+     "type": "number",
+     "definition": "The result at which the payout begins, with its unit.",
+     "not_to_use": "The payout in percent at that value.",
+     "range": [
+      -1000000000000.0,
+      1000000000000.0
+     ],
+     "keywords": [
+      "threshold",
+      "minimum",
+      "floor"
+     ]
+    },
+    {
+     "id": "fp_metric_target_value",
+     "name": "Goal value",
+     "type": "number",
+     "definition": "The result that pays 100 % of target, with its unit.",
+     "not_to_use": "The payout in percent at that value, or a goal of another tranche.",
+     "range": [
+      -1000000000000.0,
+      1000000000000.0
+     ],
+     "keywords": [
+      "target",
+      "100%",
+      "on-target"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r04",
+       "formula": "[fp_metric_threshold_value] <= [fp_metric_target_value] and [fp_metric_target_value] <= [fp_metric_maximum_value] or [fp_metric_maximum_value] <= [fp_metric_target_value] and [fp_metric_target_value] <= [fp_metric_threshold_value]",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_threshold_value": 328,
+          "fp_metric_target_value": 313,
+          "fp_metric_maximum_value": 298
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_threshold_value": 328,
+          "fp_metric_target_value": 250,
+          "fp_metric_maximum_value": 298
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_metric_maximum_value",
+     "name": "Value for the highest payout",
+     "type": "number",
+     "definition": "The result at which the highest payout is reached, with its unit.",
+     "not_to_use": "The payout in percent at that value.",
+     "range": [
+      -1000000000000.0,
+      1000000000000.0
+     ],
+     "keywords": [
+      "maximum",
+      "cap",
+      "stretch"
+     ]
+    },
+    {
+     "id": "fp_metric_result_value",
+     "name": "Result",
+     "type": "number",
+     "definition": "The result that was used for the payout, with its unit. If the board adjusted the result, this is the adjusted one.",
+     "not_to_use": "The payout in percent, or a result before adjustment.",
+     "range": [
+      -1000000000000.0,
+      1000000000000.0
+     ],
+     "keywords": [
+      "actual",
+      "result",
+      "achieved"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r05",
+       "formula": "0.2 * [fp_metric_target_value] <= [fp_metric_result_value] and [fp_metric_result_value] <= 5 * [fp_metric_target_value]",
+       "only_if": "[fp_metric_target_value] > 0",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_result_value": 318,
+          "fp_metric_target_value": 313
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_result_value": 318,
+          "fp_metric_target_value": 0.3
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "pay_r20",
+       "formula": "[fp_metric_state] = \"ended\"",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_state": "ended"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_state": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_metric_result_before_adjustment",
+     "name": "Result before adjustment",
+     "type": "number",
+     "definition": "The result before the board adjusted it, with its unit. Only when the report prints both.",
+     "not_to_use": "The result used for the payout.",
+     "range": [
+      -1000000000000.0,
+      1000000000000.0
+     ],
+     "keywords": [
+      "actually achieved",
+      "before adjustments",
+      "reported"
+     ]
+    },
+    {
+     "id": "fp_metric_multiplier_applied",
+     "name": "Multiplier applied",
+     "type": "number",
+     "definition": "The factor this measure led to for the year or the tranche that ended, as printed and in the same form as the lowest and highest factor, for example 1.05 or 105 %. Only for a measure that works as a multiplier.",
+     "not_to_use": "The lowest or highest possible factor; the payout in percent.",
+     "keywords": [
+      "multiplier",
+      "modifier",
+      "factor"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r19",
+       "formula": "[fp_metric_multiplier_min] <= [fp_metric_multiplier_applied] and [fp_metric_multiplier_applied] <= [fp_metric_multiplier_max]",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_multiplier_min": 0.8,
+          "fp_metric_multiplier_applied": 1.05,
+          "fp_metric_multiplier_max": 1.2
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_multiplier_min": 0.8,
+          "fp_metric_multiplier_applied": 1.5,
+          "fp_metric_multiplier_max": 1.2
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "pay_r21",
+       "formula": "[fp_metric_state] = \"ended\"",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_state": "ended"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_state": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_metric_adjusted",
+     "name": "Result was adjusted",
+     "type": "boolean",
+     "definition": "Whether the board changed the result or the goal of this measure for the payout. True when the report says so; false when it says that nothing was adjusted.",
+     "keywords": [
+      "adjusted",
+      "adjustments",
+      "modifications",
+      "neutralised"
+     ]
+    },
+    {
+     "id": "fp_metric_achievement_pct",
+     "name": "Payout of the measure",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "What this one measure paid in percent of its target. Where the report states it in percent of the maximum, give the unit as printed.",
+     "not_to_use": "The payout of the whole plan, or a weighted score.",
+     "range": [
+      0,
+      1000
+     ],
+     "keywords": [
+      "target achievement",
+      "score",
+      "payout"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r22",
+       "formula": "[fp_metric_state] = \"ended\"",
+       "examples": [
+        {
+         "values": {
+          "fp_metric_state": "ended"
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_metric_state": "planned"
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_metric_goal_year",
+     "name": "Year of the goal",
+     "type": "number",
+     "unit": "year",
+     "definition": "Year in which the performance period of the goal ends.",
+     "not_to_use": "The year of the payout.",
+     "range": [
+      1900,
+      2100
+     ],
+     "keywords": [
+      "2025",
+      "2027",
+      "performance period"
+     ]
     }
-   ]
+   ],
+   "max_pages": 20
   },
   {
    "type_id": "executive",
    "name": "Executive",
-   "standard_refs": [],
+   "standard_refs": [
+    "SRD II Art. 9b",
+    "Reg. S-K Item 402(c)",
+    "UK SI 2008/410 Sch. 8",
+    "IFRS S2 29(g)"
+   ],
    "dated": true,
-   "description": "One object is one named member of the executive management whose pay the report states. Name the person as printed in the summary compensation table.",
+   "description": "One object is one named member of the executive management whose pay the report states, or the managing board as a whole where the report states a figure for all of them together. Name the person as printed in the main pay table, and the board 'Managing board'. All amounts are those of the reporting year from the report's main pay table: US summary compensation table, UK single total figure, EU remuneration awarded and due. Use the full amount: 1,876 in a table in thousand euros is 1,876 with the unit 'EUR thousand'. The year of a planned amount is the reporting year too.",
+   "page_units": [
+    "%",
+    "€",
+    "$",
+    "£",
+    "EUR",
+    "USD",
+    "GBP",
+    "CHF",
+    "SEK",
+    "NOK",
+    "DKK",
+    "PLN",
+    "million",
+    "thousand",
+    "Mio",
+    "mn"
+   ],
+   "page_words": [
+    "single figure",
+    "total remuneration",
+    "target remuneration",
+    "remuneration package",
+    "face value",
+    "granted and owed",
+    "LTIP",
+    "Gesamtvergütung",
+    "Zielvergütung",
+    "rémunération totale",
+    "remuneración total",
+    "remunerazione totale"
+   ],
    "search_queries": [
     "summary compensation table total named executive officers",
-    "base salary chief executive officer chief financial officer",
-    "total remuneration members of the managing board",
-    "stock ownership multiple of base salary"
+    "remuneration awarded and due granted and owed individual board members",
+    "single total figure of remuneration executive directors",
+    "target total remuneration board members base salary target bonus long-term target amount coming year",
+    "maximum total remuneration members of the managing board",
+    "percentage of remuneration recognised linked to climate-related considerations",
+    "total remuneration individual member fringe benefits performance-based remuneration STI LTI",
+    "share ownership multiple of base salary"
    ],
    "counter_queries": [
     "individual remuneration is not disclosed"
@@ -313,11 +1057,12 @@
      "id": "fp_exec_role",
      "name": "Role",
      "type": "enum",
-     "definition": "ceo: chief executive or chair of the management board. cfo: chief financial officer. other: any other executive.",
+     "definition": "ceo: chief executive or chair of the management board. cfo: chief financial officer. other: any other executive. board: the managing board or all executives together.",
      "values": [
       "ceo",
       "cfo",
-      "other"
+      "other",
+      "board"
      ],
      "keywords": [
       "chief executive",
@@ -325,18 +1070,79 @@
       "CEO",
       "CFO",
       "president"
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "fp_exec_total_pay",
      "name": "Total pay",
      "type": "currency_amount",
-     "definition": "Total pay of the year as the report's main pay table states it (US: 'Total' of the summary compensation table).",
+     "definition": "Total pay of the year as the report's main pay table states it (US: 'Total' of the summary compensation table). If the table prints one total with and one without pension expense, take the one without.",
      "not_to_use": "Compensation actually paid under pay versus performance, realised pay, or target pay.",
      "keywords": [
       "total",
       "total compensation",
       "total remuneration"
+     ],
+     "version": 2,
+     "rules": [
+      {
+       "rule_id": "pay_r16",
+       "formula": "sum_found([fp_exec_base_salary], [fp_exec_benefits], [fp_exec_short_term], [fp_exec_long_term], [fp_exec_share_awards], [fp_exec_option_awards], [fp_exec_one_off]) <= 1.01 * [fp_exec_total_pay]",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_base_salary": 1560,
+          "fp_exec_benefits": 4,
+          "fp_exec_short_term": 2486,
+          "fp_exec_share_awards": 8895,
+          "fp_exec_option_awards": 2000,
+          "fp_exec_total_pay": 14945
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_base_salary": 1560,
+          "fp_exec_benefits": 4,
+          "fp_exec_short_term": 2486,
+          "fp_exec_share_awards": 8895,
+          "fp_exec_option_awards": 2000,
+          "fp_exec_total_pay": 9000
+         },
+         "expect": "broken"
+        }
+       ]
+      },
+      {
+       "rule_id": "pay_r17",
+       "formula": "about(sum_found([fp_exec_base_salary], [fp_exec_benefits], [fp_exec_short_term], [fp_exec_long_term], [fp_exec_share_awards], [fp_exec_option_awards], [fp_exec_one_off]), [fp_exec_total_pay], 1 %) or about(sum_found([fp_exec_base_salary], [fp_exec_benefits], [fp_exec_short_term], [fp_exec_long_term], [fp_exec_share_awards], [fp_exec_option_awards], [fp_exec_one_off], [fp_exec_pension]), [fp_exec_total_pay], 1 %)",
+       "if_broken": "note",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_base_salary": 1560,
+          "fp_exec_benefits": 4,
+          "fp_exec_short_term": 2486,
+          "fp_exec_share_awards": 8895,
+          "fp_exec_option_awards": 2000,
+          "fp_exec_total_pay": 14945
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_base_salary": 1560,
+          "fp_exec_benefits": 4,
+          "fp_exec_short_term": 2486,
+          "fp_exec_share_awards": 5000,
+          "fp_exec_option_awards": 2000,
+          "fp_exec_total_pay": 14945
+         },
+         "expect": "broken"
+        }
+       ]
+      }
      ]
     },
     {
@@ -355,6 +1161,7 @@
      "id": "fp_exec_ownership_multiple",
      "name": "Shares held, multiple of salary",
      "type": "number",
+     "unit": "x",
      "definition": "Value of the shares the person holds, as a multiple of base salary.",
      "not_to_use": "The multiple the guideline requires.",
      "keywords": [
@@ -362,20 +1169,592 @@
       "multiple of salary",
       "ownership"
      ]
+    },
+    {
+     "id": "fp_exec_pay_basis",
+     "name": "What the total shows",
+     "type": "enum",
+     "definition": "granted: share awards count with their value when granted, as in the US summary compensation table. earned: share awards count when they are earned or paid, as in the UK single figure and most EU tables of remuneration awarded and due. mixed: both kinds stand in one total.",
+     "values": [
+      "granted",
+      "earned",
+      "mixed"
+     ],
+     "keywords": [
+      "grant date fair value",
+      "awarded and due",
+      "single total figure"
+     ]
+    },
+    {
+     "id": "fp_exec_benefits",
+     "name": "Benefits",
+     "type": "currency_amount",
+     "definition": "Fringe benefits and allowances of the year (US: 'All other compensation').",
+     "not_to_use": "Pension, or a payment for joining or leaving when it is printed apart.",
+     "keywords": [
+      "fringe benefits",
+      "taxable benefits",
+      "all other compensation"
+     ]
+    },
+    {
+     "id": "fp_exec_pension",
+     "name": "Pension",
+     "type": "currency_amount",
+     "definition": "Pension contribution, allowance or expense of the year (US: change in pension value). Also when it stands below the total.",
+     "not_to_use": "The value of all pension rights earned so far.",
+     "keywords": [
+      "pension",
+      "service cost",
+      "change in pension value"
+     ]
+    },
+    {
+     "id": "fp_exec_fixed_total",
+     "name": "Fixed pay in total",
+     "type": "currency_amount",
+     "definition": "Printed sum of the fixed parts: salary, benefits and, where the table includes it, pension.",
+     "not_to_use": "A sum you work out.",
+     "keywords": [
+      "total fixed",
+      "sum fixed remuneration",
+      "fixed remuneration"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r10",
+       "formula": "[fp_exec_base_salary] <= [fp_exec_fixed_total]",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_base_salary": 816,
+          "fp_exec_fixed_total": 935
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_base_salary": 1816,
+          "fp_exec_fixed_total": 935
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_short_term",
+     "name": "Annual bonus",
+     "type": "currency_amount",
+     "definition": "Bonus for the performance of the year, the part held back included (US: 'Non-equity incentive plan compensation' for the annual plan).",
+     "not_to_use": "The target or the maximum bonus; the bonus of the year before.",
+     "keywords": [
+      "annual bonus",
+      "short-term incentive",
+      "non-equity incentive plan"
+     ]
+    },
+    {
+     "id": "fp_exec_long_term",
+     "name": "Long-term incentive",
+     "type": "currency_amount",
+     "definition": "Printed total of the long-term awards that count for the year. Only when the table prints one figure for them.",
+     "not_to_use": "One of several tranches; a sum you work out; share and option awards printed in columns of their own.",
+     "keywords": [
+      "long-term incentive",
+      "LTIP",
+      "multiple year variable"
+     ]
+    },
+    {
+     "id": "fp_exec_share_awards",
+     "name": "Share awards",
+     "type": "currency_amount",
+     "definition": "Share awards where the table prints them in a column of their own (US: 'Stock awards').",
+     "not_to_use": "A figure already read as the long-term incentive.",
+     "keywords": [
+      "stock awards",
+      "share awards",
+      "restricted stock"
+     ]
+    },
+    {
+     "id": "fp_exec_option_awards",
+     "name": "Option awards",
+     "type": "currency_amount",
+     "definition": "Option awards where the table prints them in a column of their own (US: 'Option awards').",
+     "not_to_use": "The gain from exercising options.",
+     "keywords": [
+      "option awards",
+      "stock options",
+      "appreciation rights"
+     ]
+    },
+    {
+     "id": "fp_exec_long_term_granted",
+     "name": "Long-term awards granted",
+     "type": "currency_amount",
+     "definition": "Value, when granted, of all long-term awards given to the person in the year reported. What the person gets in the end is still open.",
+     "not_to_use": "Awards that vested or were paid in the year; the highest possible value.",
+     "keywords": [
+      "grant value",
+      "granted in the year",
+      "fair value at grant",
+      "allocation value"
+     ]
+    },
+    {
+     "id": "fp_exec_long_term_realised",
+     "name": "Long-term awards realised",
+     "type": "currency_amount",
+     "definition": "Value of the long-term awards whose performance period ended with the year reported, as vested or paid.",
+     "not_to_use": "Awards granted in the year; an estimate for a tranche that is still running.",
+     "keywords": [
+      "vested",
+      "paid out",
+      "value realized on vesting",
+      "payout amount"
+     ]
+    },
+    {
+     "id": "fp_exec_one_off",
+     "name": "One-off and other payments",
+     "type": "currency_amount",
+     "definition": "Payments outside the regular plans: sign-on, retention or discretionary bonus (US: 'Bonus'), and other variable items printed in a column of their own.",
+     "not_to_use": "The annual bonus.",
+     "range": [
+      -1000000000000000.0,
+      1000000000000000.0
+     ],
+     "keywords": [
+      "sign-on",
+      "retention",
+      "special bonus",
+      "other"
+     ]
+    },
+    {
+     "id": "fp_exec_variable_total",
+     "name": "Variable pay in total",
+     "type": "currency_amount",
+     "definition": "Printed sum of the variable parts.",
+     "not_to_use": "A sum you work out.",
+     "keywords": [
+      "total variable",
+      "sum variable remuneration",
+      "variable remuneration"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r11",
+       "formula": "about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total], 1 %) or about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total] + [fp_exec_pension], 1 %) or about([fp_exec_total_pay], sum_found([fp_exec_fixed_total], [fp_exec_variable_total], [fp_exec_one_off]), 1 %) or about([fp_exec_total_pay], sum_found([fp_exec_fixed_total], [fp_exec_variable_total], [fp_exec_one_off], [fp_exec_pension]), 1 %)",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_total_pay": 7001,
+          "fp_exec_fixed_total": 2148,
+          "fp_exec_variable_total": 4853,
+          "fp_exec_pension": 600
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_total_pay": 7001,
+          "fp_exec_fixed_total": 2148,
+          "fp_exec_variable_total": 2818,
+          "fp_exec_pension": 600
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_severance",
+     "name": "Payment for leaving",
+     "type": "currency_amount",
+     "definition": "Severance, notice pay and compensation for a non-compete clause agreed or paid in the year.",
+     "not_to_use": "What would be due if the person left.",
+     "keywords": [
+      "severance",
+      "termination payment",
+      "loss of office"
+     ]
+    },
+    {
+     "id": "fp_exec_target_total",
+     "name": "Target pay in total",
+     "type": "currency_amount",
+     "definition": "Pay for the year if every target is met exactly, all parts together.",
+     "not_to_use": "Pay actually granted or paid; the maximum.",
+     "keywords": [
+      "target total remuneration",
+      "target compensation",
+      "on-target"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r12",
+       "formula": "sum_found([fp_exec_target_short_term], [fp_exec_target_long_term]) < [fp_exec_target_total]",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_target_total": 7107,
+          "fp_exec_target_short_term": 1876,
+          "fp_exec_target_long_term": 2717
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_target_total": 4000,
+          "fp_exec_target_short_term": 1876,
+          "fp_exec_target_long_term": 2717
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_target_short_term",
+     "name": "Target bonus",
+     "type": "currency_amount",
+     "definition": "Annual bonus if every target is met exactly.",
+     "not_to_use": "The maximum or the amount paid.",
+     "keywords": [
+      "target bonus",
+      "target amount",
+      "100% target achievement"
+     ]
+    },
+    {
+     "id": "fp_exec_target_long_term",
+     "name": "Target long-term award",
+     "type": "currency_amount",
+     "definition": "Long-term award for the year if every target is met exactly.",
+     "not_to_use": "The maximum or the amount paid.",
+     "keywords": [
+      "target value",
+      "grant value",
+      "LTI target"
+     ]
+    },
+    {
+     "id": "fp_exec_target_short_term_share_pct",
+     "name": "Share of the bonus in target pay",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Printed share of the annual bonus in total pay at target, for example in a chart of the pay mix.",
+     "not_to_use": "A percentage of base salary; the mix at maximum.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "pay mix",
+      "remuneration mix",
+      "target compensation mix"
+     ]
+    },
+    {
+     "id": "fp_exec_target_long_term_share_pct",
+     "name": "Share of the long-term award in target pay",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Printed share of the long-term award in total pay at target, for example in a chart of the pay mix.",
+     "not_to_use": "A percentage of base salary; the mix at maximum.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "pay mix",
+      "remuneration mix",
+      "target compensation mix"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r18",
+       "formula": "[fp_exec_target_short_term_share_pct] + [fp_exec_target_long_term_share_pct] <= 100",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_target_short_term_share_pct": 20,
+          "fp_exec_target_long_term_share_pct": 70
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_target_short_term_share_pct": 60,
+          "fp_exec_target_long_term_share_pct": 50
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_maximum_total",
+     "name": "Maximum total pay",
+     "type": "currency_amount",
+     "definition": "Highest total pay the company allows the person for one year.",
+     "not_to_use": "The maximum of one component.",
+     "keywords": [
+      "maximum remuneration",
+      "maximum total compensation",
+      "cap"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r13",
+       "formula": "[fp_exec_target_total] <= [fp_exec_maximum_total]",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_target_total": 7107,
+          "fp_exec_maximum_total": 12000
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_target_total": 7107,
+          "fp_exec_maximum_total": 1200
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_planned_base_salary",
+     "name": "Planned base salary",
+     "type": "currency_amount",
+     "definition": "Base salary the report announces for the year after the one reported.",
+     "not_to_use": "The salary of the year reported.",
+     "keywords": [
+      "salary from 1 January",
+      "salary increase",
+      "for 2026"
+     ]
+    },
+    {
+     "id": "fp_exec_planned_target_total",
+     "name": "Planned target pay in total",
+     "type": "currency_amount",
+     "definition": "Pay at full target achievement the report announces for the year after the one reported, all parts together.",
+     "not_to_use": "Target pay of the year reported.",
+     "keywords": [
+      "target remuneration for 2026",
+      "for the coming year"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r24",
+       "formula": "sum_found([fp_exec_planned_base_salary], [fp_exec_planned_short_term], [fp_exec_planned_long_term]) <= 1.01 * [fp_exec_planned_target_total]",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_planned_target_total": 7200,
+          "fp_exec_planned_base_salary": 1900,
+          "fp_exec_planned_short_term": 1900,
+          "fp_exec_planned_long_term": 2800
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_planned_target_total": 4000,
+          "fp_exec_planned_base_salary": 1900,
+          "fp_exec_planned_short_term": 1900,
+          "fp_exec_planned_long_term": 2800
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_planned_short_term",
+     "name": "Planned target bonus",
+     "type": "currency_amount",
+     "definition": "Annual bonus at full target achievement the report announces for the year after the one reported.",
+     "not_to_use": "The target bonus of the year reported.",
+     "keywords": [
+      "bonus opportunity for 2026",
+      "for the coming year"
+     ]
+    },
+    {
+     "id": "fp_exec_planned_long_term",
+     "name": "Planned long-term award",
+     "type": "currency_amount",
+     "definition": "Long-term award at target the report announces for the year after the one reported.",
+     "not_to_use": "Awards granted in the year reported.",
+     "keywords": [
+      "award for 2026",
+      "to be granted",
+      "for the coming year"
+     ]
+    },
+    {
+     "id": "fp_exec_actually_paid",
+     "name": "Compensation actually paid",
+     "type": "currency_amount",
+     "definition": "US only: 'Compensation actually paid' in the pay versus performance table. It can be negative.",
+     "not_to_use": "The total of the summary compensation table.",
+     "range": [
+      -1000000000000000.0,
+      1000000000000000.0
+     ],
+     "keywords": [
+      "compensation actually paid",
+      "pay versus performance"
+     ]
+    },
+    {
+     "id": "fp_exec_ownership_required",
+     "name": "Shares required, multiple of salary",
+     "type": "number",
+     "unit": "x",
+     "definition": "Shares the person must hold, as a multiple of base salary. 250 % of salary is 2.5.",
+     "not_to_use": "The multiple the person holds.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "ownership guideline",
+      "shareholding requirement",
+      "times base salary"
+     ]
+    },
+    {
+     "id": "fp_exec_climate_share_total_pct",
+     "name": "Climate share of total pay",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Printed share of total pay, base salary included, that depends on climate goals.",
+     "not_to_use": "A share of variable pay, or a weight in one plan.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "climate-related",
+      "remuneration recognised",
+      "linked to climate"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r14",
+       "formula": "[fp_exec_climate_share_total_pct] <= [fp_exec_climate_share_variable_pct]",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_climate_share_total_pct": 8,
+          "fp_exec_climate_share_variable_pct": 18
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_climate_share_total_pct": 18,
+          "fp_exec_climate_share_variable_pct": 8
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_climate_share_variable_pct",
+     "name": "Climate share of variable pay",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Printed share of variable pay that depends on climate goals.",
+     "not_to_use": "A share of total pay, or a weight in one plan.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "climate-related",
+      "variable remuneration",
+      "linked to climate"
+     ],
+     "rules": [
+      {
+       "rule_id": "pay_r15",
+       "formula": "[fp_exec_climate_share_variable_pct] <= [fp_exec_esg_share_variable_pct]",
+       "examples": [
+        {
+         "values": {
+          "fp_exec_climate_share_variable_pct": 5,
+          "fp_exec_esg_share_variable_pct": 20
+         },
+         "expect": "kept"
+        },
+        {
+         "values": {
+          "fp_exec_climate_share_variable_pct": 30,
+          "fp_exec_esg_share_variable_pct": 20
+         },
+         "expect": "broken"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_exec_esg_share_variable_pct",
+     "name": "ESG share of variable pay",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Printed share of variable pay that depends on sustainability goals, climate included.",
+     "not_to_use": "A share for climate alone, or a weight in one plan.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "ESG performance",
+      "sustainability-related targets",
+      "variable remuneration"
+     ]
     }
-   ]
+   ],
+   "max_pages": 20
   },
   {
    "type_id": "pay_safeguard",
    "name": "Pay safeguard",
-   "standard_refs": [],
+   "standard_refs": [
+    "SRD II Art. 9a",
+    "Reg. S-K Item 402(w)"
+   ],
    "dated": false,
-   "description": "One object is one rule that limits or takes back executive pay: malus, clawback, a limit on severance pay, or a share ownership guideline. Name it as printed, for example 'Compensation Recoupment Policy'.",
+   "description": "One object is one rule that limits, takes back or ties up executive pay: malus, clawback, a limit on severance pay, terms for a change of control, a share ownership guideline, a holding duty after leaving, a cap on total pay, or a ban on hedging and pledging shares. Name it as printed, for example 'Compensation Recoupment Policy'. Where the terms differ by executive, state those of the chief executive.",
    "search_queries": [
     "clawback policy recoupment of incentive compensation",
     "malus reduction of unvested awards",
     "severance limit multiple of base salary change in control",
-    "stock ownership guidelines executives multiple of salary"
+    "stock ownership guidelines executives multiple of salary",
+    "change in control double trigger vesting severance multiple",
+    "hedging and pledging of company shares prohibited",
+    "post-employment shareholding requirement",
+    "maximum remuneration cap total pay board members"
    ],
    "counter_queries": [
     "no clawback policy",
@@ -386,12 +1765,16 @@
      "id": "fp_safeguard_kind",
      "name": "Kind of safeguard",
      "type": "enum",
-     "definition": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares.",
+     "definition": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares. change_in_control: terms when the company is taken over. post_employment_holding: shares must be kept after leaving. max_total_pay: a cap on total pay. hedging_pledging_ban: executives may not hedge or pledge their shares.",
      "values": [
       "malus",
       "clawback",
       "severance_cap",
-      "ownership_guideline"
+      "ownership_guideline",
+      "change_in_control",
+      "post_employment_holding",
+      "max_total_pay",
+      "hedging_pledging_ban"
      ],
      "keywords": [
       "malus",
@@ -399,7 +1782,8 @@
       "recoupment",
       "severance",
       "ownership guidelines"
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "fp_safeguard_applies",
@@ -428,6 +1812,247 @@
       "years",
       "three completed fiscal years",
       "within five years"
+     ]
+    },
+    {
+     "id": "fp_safeguard_limit_multiple",
+     "name": "Limit as a multiple of pay",
+     "type": "number",
+     "unit": "x",
+     "definition": "The rule's multiple, for example severance of 2.5 times salary and bonus, or shares worth 3 times salary. 250 % of salary is 2.5.",
+     "not_to_use": "A number of years.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "times",
+      "multiple",
+      "% of salary"
+     ]
+    },
+    {
+     "id": "fp_safeguard_limit_base",
+     "name": "What the multiple refers to",
+     "type": "enum",
+     "definition": "salary: base salary only. salary_and_bonus: salary plus annual bonus. total_pay: all pay of a year.",
+     "values": [
+      "salary",
+      "salary_and_bonus",
+      "total_pay"
+     ],
+     "keywords": [
+      "base salary",
+      "salary plus bonus",
+      "annual remuneration"
+     ]
+    },
+    {
+     "id": "fp_safeguard_trigger",
+     "name": "Trigger on a change of control",
+     "type": "enum",
+     "definition": "Only for a change of control. single: the takeover alone is enough for payment or vesting. double: the person must also lose the job.",
+     "values": [
+      "single",
+      "double"
+     ],
+     "keywords": [
+      "double trigger",
+      "single trigger",
+      "change in control"
+     ]
+    },
+    {
+     "id": "fp_safeguard_used",
+     "name": "Used in the year",
+     "type": "boolean",
+     "definition": "Whether the company used the rule in the reporting year, for example took pay back. False when the report says that there was no reason or no case.",
+     "keywords": [
+      "was applied",
+      "no reason to apply",
+      "recovered"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "pay_governance",
+   "name": "Pay decision of the year",
+   "standard_refs": [
+    "SRD II Art. 9b",
+    "Reg. S-K Item 402(u)",
+    "ESRS S1-15"
+   ],
+   "dated": true,
+   "max_pages": 14,
+   "description": "Facts about the company's executive pay as a whole. There is one object, always named 'Executive pay'.",
+   "search_queries": [
+    "say on pay vote result prior year shareholder support remuneration report",
+    "CEO pay ratio median employee annual total compensation",
+    "compensation peer group benchmarking companies",
+    "discretion exercised by the remuneration committee payout adjusted",
+    "deviation from the remuneration policy temporary",
+    "ESG and climate targets in variable remuneration of the executives",
+    "shareholder engagement changes to remuneration after the vote",
+    "votes for against withheld approve remuneration report resolution annual general meeting"
+   ],
+   "counter_queries": [
+    "no ESG metrics in executive compensation",
+    "climate considerations are not part of remuneration",
+    "no discretion was exercised",
+    "no deviations from the remuneration policy"
+   ],
+   "features": [
+    {
+     "id": "fp_gov_esg_in_pay",
+     "name": "ESG goals count in pay",
+     "type": "boolean",
+     "definition": "Whether at least one climate or ESG goal counts in the executives' variable pay. False only when the report says that none does, or lists all measures and none is about climate or ESG.",
+     "keywords": [
+      "ESG targets",
+      "sustainability",
+      "safety"
+     ]
+    },
+    {
+     "id": "fp_gov_climate_in_pay",
+     "name": "Climate goals count in pay",
+     "type": "boolean",
+     "definition": "Whether at least one climate goal, such as emissions, energy or the switch to low-carbon business, counts in the executives' variable pay. False only when the report says that none does, or lists all measures and none is about climate.",
+     "keywords": [
+      "climate",
+      "CO2",
+      "emissions"
+     ]
+    },
+    {
+     "id": "fp_gov_pay_ratio",
+     "name": "Pay of the chief executive against the median employee",
+     "type": "number",
+     "unit": "x",
+     "definition": "Total pay of the chief executive divided by that of the median employee, as printed; 228 to 1 is 228. If several ratios are printed, take the median one.",
+     "not_to_use": "A ratio to the average, the lower or the upper quarter.",
+     "range": [
+      0,
+      20000
+     ],
+     "keywords": [
+      "pay ratio",
+      "median employee",
+      "remuneration ratio"
+     ]
+    },
+    {
+     "id": "fp_gov_median_pay",
+     "name": "Pay of the median employee",
+     "type": "currency_amount",
+     "definition": "Total yearly pay of the median employee.",
+     "not_to_use": "The average pay.",
+     "keywords": [
+      "median employee",
+      "annual total compensation",
+      "median pay"
+     ]
+    },
+    {
+     "id": "fp_gov_vote_support_pct",
+     "name": "Support in the last pay vote",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Share of the votes for the company's pay in the latest shareholder vote the report states.",
+     "not_to_use": "Support for the remuneration policy when the vote on the pay report is also printed.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "say-on-pay",
+      "votes for",
+      "approved by"
+     ]
+    },
+    {
+     "id": "fp_gov_vote_year",
+     "name": "Year of that vote",
+     "type": "number",
+     "unit": "year",
+     "definition": "Year of the meeting at which that vote was held.",
+     "not_to_use": "The year of the next meeting.",
+     "range": [
+      1900,
+      2100
+     ],
+     "keywords": [
+      "annual meeting",
+      "Annual General Meeting",
+      "2025"
+     ]
+    },
+    {
+     "id": "fp_gov_changes_after_vote",
+     "name": "Changes after shareholder criticism",
+     "type": "boolean",
+     "definition": "Whether the report names a change to pay made because of what shareholders said. False when it says that no change was made.",
+     "keywords": [
+      "feedback",
+      "engagement",
+      "in response to"
+     ]
+    },
+    {
+     "id": "fp_gov_discretion_used",
+     "name": "Board changed a payout",
+     "type": "boolean",
+     "definition": "Whether the board or committee changed a payout of the year by its own judgement. False when the report says that it did not.",
+     "keywords": [
+      "discretion",
+      "adjustment",
+      "override"
+     ]
+    },
+    {
+     "id": "fp_gov_discretion_reason",
+     "name": "Why it was changed",
+     "type": "string",
+     "definition": "The reason the report gives for that change, in its own words.",
+     "keywords": [
+      "discretion",
+      "reason",
+      "because"
+     ]
+    },
+    {
+     "id": "fp_gov_policy_deviation",
+     "name": "Departure from the pay policy",
+     "type": "boolean",
+     "definition": "Whether the company departed from its approved pay policy in the year. False when the report says that it did not.",
+     "keywords": [
+      "deviation",
+      "derogation",
+      "remuneration policy"
+     ]
+    },
+    {
+     "id": "fp_gov_planned_changes",
+     "name": "Planned changes to the pay system",
+     "type": "string",
+     "definition": "What the report says will change in executive pay in a later year, as printed and in short, with the year.",
+     "not_to_use": "Changes that already applied in the year reported.",
+     "keywords": [
+      "new remuneration system",
+      "changes for 2026",
+      "will be submitted to the Annual General Meeting"
+     ]
+    },
+    {
+     "id": "fp_gov_peers_named",
+     "name": "Comparison companies are named",
+     "type": "boolean",
+     "definition": "Whether the report names the companies or the index used to compare pay levels. False when it uses a comparison without naming it.",
+     "keywords": [
+      "peer group",
+      "peer companies",
+      "benchmark"
      ]
     }
    ]

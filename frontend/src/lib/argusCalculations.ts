@@ -2,6 +2,7 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { S } from "../types";
 import { projectKeys } from "./argusProjects";
+import { storing } from "./storing";
 
 // The calculations of an Argus project (spec calculation-workbench, slice 3): formulas that fill a field from the values the extraction read.
 
@@ -24,23 +25,23 @@ export const calcApi = {
   get: (id: string, calculationId: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}", { params: { path: one(id, calculationId) } }).then(unwrap),
   create: (id: string, fieldId: string, addonId: string | null) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations", { params: { path: at(id) }, body: { field_id: fieldId, addon_id: addonId } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations", { params: { path: at(id) }, body: { field_id: fieldId, addon_id: addonId } }).then(unwrap)),
   run: (id: string) => typedApi.POST("/api/argus/projects/{project_id}/calculations/run", { params: { path: at(id) } }).then(unwrap),
   saveDraft: (id: string, calculationId: string, rev: number, body: CalculationBody | null) =>
-    typedApi.PUT("/api/argus/projects/{project_id}/calculations/{calculation_id}/draft", { params: { path: one(id, calculationId) }, body: { rev, body } }).then(unwrap),
+    storing(() => typedApi.PUT("/api/argus/projects/{project_id}/calculations/{calculation_id}/draft", { params: { path: one(id, calculationId) }, body: { rev, body } }).then(unwrap)),
   release: (id: string, calculationId: string, rev: number) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/release", { params: { path: one(id, calculationId) }, body: { rev } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/release", { params: { path: one(id, calculationId) }, body: { rev } }).then(unwrap)),
   tryOut: (id: string, calculationId: string, body: CalculationBody, year: number, tryCase: { company_id: string; body: CaseBody } | null = null) =>
     typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/try", { params: { path: one(id, calculationId) }, body: { body, year, case: tryCase } }).then(unwrap),
   cases: (id: string, calculationId: string, companyId: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId), query: { company_id: companyId } } }).then(unwrap),
   saveCase: (id: string, calculationId: string, companyId: string, year: number, body: CaseBody, reason: string) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId) }, body: { company_id: companyId, year, body, reason } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases", { params: { path: one(id, calculationId) }, body: { company_id: companyId, year, body, reason } }).then(unwrap)),
   decide: (id: string, calculationId: string, caseId: string, decision: CaseDecision) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision", { params: { path: { ...one(id, calculationId), case_id: caseId } }, body: { decision } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/cases/{case_id}/decision", { params: { path: { ...one(id, calculationId), case_id: caseId } }, body: { decision } }).then(unwrap)),
   /** `take`: the agent's formula becomes the draft; otherwise it is discarded. */
   suggestion: (id: string, calculationId: string, rev: number, take: boolean) =>
-    typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/suggestion", { params: { path: one(id, calculationId) }, body: { rev, take } }).then(unwrap),
+    storing(() => typedApi.POST("/api/argus/projects/{project_id}/calculations/{calculation_id}/suggestion", { params: { path: one(id, calculationId) }, body: { rev, take } }).then(unwrap)),
   values: (id: string, calculationId: string, companyId: string) =>
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/values", { params: { path: one(id, calculationId), query: { company_id: companyId } } }).then(unwrap),
   draftFormula: (id: string, calculationId: string, text: string) =>
@@ -50,7 +51,7 @@ export const calcApi = {
     typedApi.GET("/api/argus/projects/{project_id}/calculations/{calculation_id}/results", {
       params: { path: one(id, calculationId), query: { ...(year ? { year } : {}), ...(companyId ? { company_id: companyId } : {}) } },
     }).then(unwrap),
-  addField: (id: string, body: NewSchemaField) => typedApi.POST("/api/argus/projects/{project_id}/schema/fields", { params: { path: at(id) }, body }).then(unwrap),
+  addField: (id: string, body: NewSchemaField) => storing(() => typedApi.POST("/api/argus/projects/{project_id}/schema/fields", { params: { path: at(id) }, body }).then(unwrap)),
 };
 
 export const calcKeys = {
@@ -114,11 +115,17 @@ export const gapText = (gap: number | null | undefined): string => (typeof gap =
 type Marker = "calculated" | "waiting" | "none" | "refused";
 export const MARKER: Record<CalcResult["state"], Marker> = { calculated: "calculated", check: "waiting", waiting: "waiting", missing: "none", refused: "refused" };
 
-/** The words of a row's state: what the server says, and for a value the way that gave it when there are several. */
-export function stateText(r: Pick<CalcResult, "state" | "reason" | "way">, ways: number): string {
-  if (r.state === "calculated") return ways > 1 && r.way ? `Calculated, way ${r.way}` : "Calculated";
+/** Whether a value was read from a row of an object that does not say gross or net, and counted as gross. */
+const countedAsGross = (r: Pick<CalcResult, "inputs">): boolean => (r.inputs ?? []).some((i) => i.assumed?.net === "gross");
+
+/** The words of a row's state: what the server says, and for a value the way that gave it when there are several, and what was assumed. */
+export function stateText(r: Pick<CalcResult, "state" | "reason" | "way" | "inputs">, ways: number): string {
+  if (r.state === "calculated") return `Calculated${ways > 1 && r.way ? `, way ${r.way}` : ""}${countedAsGross(r) ? ", counted as gross" : ""}`;
   return r.reason ?? r.state;
 }
+
+/** The object an input was read from, with its answers, in small text: `Alpha SE, group`. */
+export const objectText = (i: Pick<CalcInput, "object" | "answers">): string => [i.object, ...Object.values(i.answers ?? {})].filter(Boolean).join(", ");
 
 export const CASE_APPROVED = "Own case, approved";
 export const CASE_WAITING = "Own case, waits for approval";
@@ -129,5 +136,7 @@ export const caseText = (r: Pick<CalcResult, "case_id" | "open_case">): string |
 export const unknownName = (message: string): string | null => /^No field “(.+)” in this schema\.$/.exec(message)?.[1] ?? null;
 
 export const MAX_WAYS = 5;
+const some = (x: Record<string, string> | null | undefined) => (x && Object.keys(x).length ? x : null);
 export const sameBody = (a: CalculationBody | null | undefined, b: CalculationBody | null | undefined) =>
-  JSON.stringify([a?.ways ?? [], a?.scope ?? null, a?.group ?? null]) === JSON.stringify([b?.ways ?? [], b?.scope ?? null, b?.group ?? null]);
+  JSON.stringify([a?.ways ?? [], a?.scope ?? null, a?.group ?? null, some(a?.figures), some(a?.objects)])
+  === JSON.stringify([b?.ways ?? [], b?.scope ?? null, b?.group ?? null, some(b?.figures), some(b?.objects)]);

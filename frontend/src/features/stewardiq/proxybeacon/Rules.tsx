@@ -10,11 +10,13 @@ import { policiesApi, policyKeys, rulesPath } from "./policies";
 import { RuleForm } from "./RuleForm";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Rule, type RuleTest, type RulesCheck } from "./votes";
 import { LoadError } from "../../../components/LoadError";
+import { lastError } from "../../../lib/storing";
+import { GAP } from "../../../lib/gap";
 
 /** What a rule applies to, in words: kinds, roles, markets, sectors and dates. */
 const appliesTo = (r: Rule): string =>
   [r.kinds.join(", ").replaceAll("_", " "), r.roles?.length ? `role ${r.roles.join(", ")}` : "", r.markets?.length ? `markets ${r.markets.join(", ")}` : "",
-    r.sectors?.length ? `sectors ${r.sectors.join(", ")}` : "", r.valid_from || r.valid_to ? `${r.valid_from ?? "…"} to ${r.valid_to ?? "…"}` : ""].filter(Boolean).join(" · ");
+    r.sectors?.length ? `sectors ${r.sectors.join(", ")}` : "", r.valid_from || r.valid_to ? `${r.valid_from ?? "…"} to ${r.valid_to ?? "…"}` : ""].filter(Boolean).join(GAP);
 
 const uniqueId = (rules: Rule[], base: string): string => {
   const have = new Set(rules.map((r) => r.rule_id));
@@ -68,7 +70,7 @@ export function RulesView({ policy, initialVersion = null, canWrite, categories,
             <label htmlFor="pb-rules-version">Version</label>
             <select id="pb-rules-version" value={version ?? ""} onChange={(e) => pickVersion(Number(e.target.value))}>
               {version == null && <option value="">{starter ? "Draft rules, not saved" : "Pick a version"}</option>}
-              {[...versions].reverse().map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? " · active" : ""}</option>)}
+              {[...versions].reverse().map((v) => <option key={v} value={v}>Version {v}{v === policy.active_version ? ", active" : ""}</option>)}
             </select>
           </div>
         )}
@@ -119,6 +121,7 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
       onSaved(v, !!d.name && version !== null);
     },
   });
+  const failed = lastError(run, save);
   const rules = useMemo(() => doc.rules ?? [], [doc.rules]);
   const tests = useMemo(() => doc.tests ?? [], [doc.tests]);
   const rule = rules.find((r) => r.rule_id === selected) ?? null;
@@ -179,7 +182,7 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
         <button type="button" className="secondary" disabled={!canWrite || running} aria-busy={running} onClick={() => runCheck(doc)}>Run all tests</button>
         {canWrite && <button type="button" disabled={save.isPending} aria-busy={save.isPending} onClick={() => save.mutate(doc)}>Save as version</button>}
         {check && <span role="status">{check.errors.length > 0 ? `${check.errors.length} errors` : `${check.tests.filter((t) => t.ok).length} of ${check.tests.length} tests pass`}</span>}
-        {(run.error ?? save.error) && <span className="error-text" role="alert">{errorDetail(run.error ?? save.error)}</span>}
+        {failed && <span className="error-text" role="alert">{errorDetail(failed)}</span>}
       </div>
       {check && check.untested.length > 0 && <p className="muted">Not tested yet: {check.untested.map((u) => `${u.rule_id} (${u.needs.join(", ")})`).join("; ")}</p>}
       <div className="pb-tablewrap">

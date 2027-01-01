@@ -3,6 +3,7 @@ import { PROJECT, workbench, type Citation } from "../../lib/transitionWorkbench
 import { Icon } from "../../components/Icon";
 import { WorkingLine } from "../../components/ElapsedLine";
 import { apiMessage } from "../../lib/apiError";
+import { GAP } from "../../lib/gap";
 
 type Result = { source_id: string; title: string; url: string; snippet: string; authority_score: number };
 export type Approved = { source_id: string; title: string; isDoc: boolean };
@@ -62,7 +63,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
       <h2 id="ti-research">Research agent &amp; authoritative sources</h2>
       <form className="toolbar" onSubmit={(e) => { e.preventDefault(); if (query.trim()) void withSession({ what: "search", text: `Searching the registries for “${query.trim()}”` }, async (sid) => setResults((await r.search(PROJECT, sid, query.trim())).results)); }}>
         <input type="search" aria-label="Search authoritative sources" placeholder="EUR-Lex, IEA, IRENA, ACT, SBTi…" value={query} onChange={(e) => setQuery(e.target.value)} className="ti-grow" />
-        <button type="submit" disabled={!!busy} aria-busy={busy?.what === "search"}><Icon name="Search" />Search</button>
+        <button type="submit" className="secondary" disabled={!!busy} aria-busy={busy?.what === "search"}><Icon name="Search" />Search</button>
         <label className="secondary ti-upload">
           Attach PDF
           <input type="file" accept="application/pdf" className="visually-hidden" onChange={(e) => {
@@ -101,7 +102,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
         </ul>
       )}
       <div className="toolbar">
-        <button type="button" disabled={!approved.length || !!busy} aria-busy={busy?.what === "draft"} onClick={() => void withSession({ what: "draft", text: `${agent.label} drafts from ${approved.length === 1 ? "1 approved source" : `${approved.length} approved sources`}` }, async (sid) => {
+        <button type="button" className="secondary" disabled={!approved.length || !!busy} aria-busy={busy?.what === "draft"} onClick={() => void withSession({ what: "draft", text: `${agent.label} drafts from ${approved.length === 1 ? "1 approved source" : `${approved.length} approved sources`}` }, async (sid) => {
           const res = await agent.run(sid, approved.map((a) => a.source_id));
           setDraft({ value: res.value, ungrounded: res.ungrounded, stored: res.proposal != null });
           onDraft();
@@ -111,7 +112,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
       </div>
       {draft && (
         <div className="proposed ti-draft">
-          <span className="proposed-tag">{draft.stored ? "✎ Proposed · agent draft" : "Nothing grounded, nothing stored"}</span>
+          <span className="proposed-tag">{draft.stored ? `✎ Proposed${GAP}agent draft` : "Nothing grounded, nothing stored"}</span>
           <dl className="ti-dl">
             {Object.entries(draft.value).map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{String(v)}</dd></div>)}
           </dl>

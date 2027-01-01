@@ -1,13 +1,16 @@
 import { CopyButton } from "./CopyButton";
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
 import { calculationFile, companyTable, copyTurnToClipboard, downloadTurnFile, plainRows, readCalculation, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
+import { proposalNote } from "../lib/agent";
 import { Icon } from "./Icon";
 import { reportOf, type Report } from "../lib/report";
 import { ReportFigure, ReportVotes } from "./ReportFigure";
 import { apiMessage } from "../lib/apiError";
+import { useLiveNames } from "../lib/liveNames";
+import { GAP } from "../lib/gap";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
@@ -37,17 +40,23 @@ function downloadCsv(columns: string[], rows: Row[], filename: string) {
   URL.revokeObjectURL(url);
 }
 
+/** Words of an answer; around it, a page can say what stands for the names in them (`LiveNames`). */
+function Words({ children }: { children: string }) {
+  const show = useLiveNames();
+  return <>{show ? show(children) : children}</>;
+}
+
 /** Safe inline Markdown for bold (`**…**`) and code (`` `…` ``) without dangerouslySetInnerHTML. */
 function renderInline(text: string): ReactNode[] {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return <strong key={i}>{part.slice(2, -2)}</strong>;
+      return <strong key={i}><Words>{part.slice(2, -2)}</Words></strong>;
     }
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       return <code key={i} className="mono">{part.slice(1, -1)}</code>;
     }
-    return <Fragment key={i}>{part}</Fragment>;
+    return <Words key={i}>{part}</Words>;
   });
 }
 
@@ -172,9 +181,9 @@ function VoteScope({ found }: { found: Row }) {
     return issuers.length > 0 ? issuers.join(", ") : `${String(c.query)} (no match)`;
   });
   const dates = `${typeof scope.date_from === "string" ? scope.date_from : "all dates"} to ${typeof scope.date_to === "string" ? scope.date_to : "today"}`;
-  const category = typeof scope.category === "string" && scope.category ? ` · ${scope.category}` : "";
-  const by = Array.isArray(found.voted_by) && found.voted_by.length > 0 ? ` · votes of ${found.voted_by.join(" and ")}` : "";
-  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"} · ${dates}${category}${by}`}</p>;
+  const category = typeof scope.category === "string" && scope.category ? `${GAP}${scope.category}` : "";
+  const by = Array.isArray(found.voted_by) && found.voted_by.length > 0 ? `${GAP}votes of ${found.voted_by.join(" and ")}` : "";
+  return <p className="ask-scope muted">{`Scope: ${companies.length > 0 ? companies.join(", ") : "all companies"}${GAP}${dates}${category}${by}`}</p>;
 }
 
 function Warnings({ found }: { found: Row }) {
@@ -351,6 +360,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
     return (
       <>
         <p className="error-text" role="alert">{t.error}</p>
+        {t.choice && <a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Choose in the chat</a>}
         {exploration}
       </>
     );
@@ -375,7 +385,7 @@ function TurnBody({ turn: t }: { turn: AgentTurn }) {
   }
   if (t.route === "code") return <CodeResult turn={t} exploration={exploration} />;
   if (t.route === "plan") return <><p>A plan was drafted for your approval.</p><a href={`#/agent/${t.plan_id}`}>Review plan</a></>;
-  if (t.route === "act") return <><p>{`${t.proposal?.title} for ${t.proposal?.subject}. ${t.proposal?.state ? "It was sent for approval." : "Nothing is changed yet."}`}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Review the change</a></>;
+  if (t.route === "act") return <><p>{`${t.proposal?.title} for ${t.proposal?.subject}. ${proposalNote(t.proposal)}`}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Review the change</a></>;
   if (t.route === "assignment") return <><p>{t.assignment ? `The company analysis of ${t.assignment.company} is written.` : "ARP is writing the company analysis."}</p><a href={`#/agent/chat/${encodeURIComponent(t.thread_id)}`}>Open the analysis</a></>;
   if (t.route === "documents") return <><p>Reading the documents in the Research Desk.</p><a href={`#/argus/desk/${t.desk_chat_id}`}>Open in Research Desk</a></>;
   return null;
@@ -434,7 +444,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
           <strong>{blocked ? "Export blocked — prohibited disclosure wording:" : "Disclosure wording review:"}</strong>{" "}
           {scan.findings.map((f, i) => (
             <span key={`${f.ruleId}-${i}`}>
-              {i > 0 ? " · " : ""}
+              {i > 0 ? GAP : ""}
               <code>{f.matchedText}</code> ({f.category}) — {f.suggestion}
             </span>
           ))}
@@ -448,7 +458,7 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
           </button>
         ))}
         <a className="ask-csv-btn ask-share-link" href="#/agent?mode=presentation" title="Build a house slide deck in Presentations">
-          Deck ↗
+          Deck
         </a>
         {exportErr && <span className="error-text" role="alert">{exportErr}</span>}
       </div>

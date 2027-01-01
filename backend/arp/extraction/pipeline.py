@@ -15,12 +15,21 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict, UnreleasedFieldError
 from arp.db.runs import RunStore
 from arp.extraction.aggregator import no_evidence_field
+from arp.extraction.checked_group import bundles, extract_checked_group
 from arp.extraction.computed import add_computed_rows, latest_past
 from arp.extraction.corrections import apply_corrections
+from arp.extraction.critical_review import review_values
 from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import extract_group
-from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_one_field, merge_evidence, reading_evidence
+from arp.extraction.field_graph import (
+    MAX_END_DRIFT_DAYS,
+    CheckedField,
+    days_apart,
+    extract_one_field,
+    merge_evidence,
+    reading_evidence,
+)
 from arp.extraction.model_roles import effective_models
 from arp.extraction.object_extraction import ObjectRun, extract_object_type
 from arp.extraction.page_evidence import PageChunk, with_images
@@ -178,6 +187,10 @@ def input_settings(settings: Settings) -> dict:
         **({"tree_context_enabled": True} if settings.context_headers_enabled and settings.tree_context_enabled else {}),
         **({"small_to_big_enabled": True} if settings.small_to_big_enabled else {}),
         **({"evidence_gate_model": settings.evidence_gate_model} if settings.evidence_gate_enabled else {}),
+        # two former settings at their last default, in their old order: without them every stored value would be read again
+        **({"evidence_reading": "checked", "checked_read_together": "all", "checked_fields_per_call": settings.checked_fields_per_call,
+            "checked_ask_again": False} if settings.evidence_reading == "checked" else {}),
+        **({"second_model": settings.second_model} if settings.second_model is not None else {}),
         **({"evidence_reading": "pages", "evidence_max_pages": settings.evidence_max_pages} if settings.evidence_reading == "pages" else {}),
     }
 
@@ -634,9 +647,10 @@ async def _extract_company(
             )
         return [f.model_copy(update={"input_hash": h}) for f in extracted], field_usages
 
-    async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None) -> list[LLMUsage]:
+    async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None,
+                       checked: CheckedField | None = None) -> list[LLMUsage]:
         rows, field_usages = await _read(
-            field, h, facts=facts, grouped=grouped, grouped_explain=grouped_explain,
+            field, h, facts=facts, grouped=grouped, grouped_explain=grouped_explain, checked=checked,
             trace_sink=None if traces is None else traces.setdefault("fields", {}))
         slot.extend(rows)
         await run_trace.checkpoint_field(field.field_id, [r.model_dump(mode="json") for r in rows])
@@ -656,17 +670,21 @@ async def _extract_company(
     to_run = await _restore_checkpoints(company.company_id, todo)
     unread_types = {f.object_type for f, _, _ in to_run}  # one field without a checkpoint: the whole type is read again
     to_run = [i for i in to_run if not i[0].object_type]
-    size = settings.extraction_group_size
-    grouping = [size > 1 and not f.high_risk and not f.xbrl_tags for f, _, _ in to_run]
+    checked = settings.evidence_reading == "checked"
+    size = settings.extraction_group_size or 1
+    # code confirms every checked answer on its own, so a high-risk field may share the call
+    grouping = [not (f.xbrl_tags and facts) if checked else size > 1 and not f.high_risk and not f.xbrl_tags for f, _, _ in to_run]
     groupable = [t for t, g in zip(to_run, grouping, strict=True) if g]
     pending = [_extract(*t) for t, g in zip(to_run, grouping, strict=True) if not g]
+    extract_together = extract_checked_group if checked else _extract_field_group
     pending += [
-        _extract_field_group(
-            groupable[i:i + size],
+        extract_together(
+            together,
             company=company, kept=kept, llm=llm, settings=settings,
             planned_periods=planned_periods, limit=limit, traces=traces, extract_field=_extract,
         )
-        for i in range(0, len(groupable), size or 1)
+        for together in (
+            bundles(groupable, settings) if checked else [groupable[i:i + size] for i in range(0, len(groupable), size)])
     ]  # schema order
     if plan_slots:
         plan_defs = [f for f in to_extract if f.field_id in plan_slots and not segment_field(f)]
@@ -708,11 +726,10 @@ async def _extract_company(
         return [r for r in _corrected(rows) if r.field_id == field.field_id]
 
     fields = _corrected(fields)  # reused rows already carry theirs; the rules leave a corrected row unchanged
-    if to_keep:
-        fields = await read_again(
-            CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
-            {f.field_id: f for f, _, _ in todo if not f.object_type and route_documents(f, kept)}, _second_reading)
-        _explain_what_stands(traces, read_twice, fields)
+    fields = await read_again(
+        CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
+        {f.field_id: f for f, _, _ in todo if not f.object_type and route_documents(f, kept)}, _second_reading)
+    _explain_what_stands(traces, read_twice, fields)
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.
     published = await asyncio.to_thread(_published_values, settings, key)
@@ -731,6 +748,9 @@ async def _extract_company(
     )
     usages.extend(await answer_questions(check_ctx, kept, llm, settings, limit))
     fields = await check_record(schema, fields, check_ctx)
+    if settings.critical_review:
+        fields, review_usages = await review_values(schema, fields, kept, verifier_llm or llm, settings, limit)
+        usages.extend(review_usages)
 
     fields = _route_and_derive(schema, fields, qualities=qualities, all_held=all_held, trial=trial, traces=traces)
     fields = apply_project_review_rows(fields, project_review, run_id=run_id, company_id=company.company_id)

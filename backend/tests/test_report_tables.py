@@ -21,6 +21,8 @@ from arp.schemas.object_types import ObjectType
 from tests.test_object_types import _document, _page, _run, _script
 from tests.test_object_types import _schema as _emissions_schema
 
+pytestmark = pytest.mark.usefixtures("reads_passages")
+
 ISIN = "XS2100000001"
 
 

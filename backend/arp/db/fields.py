@@ -21,6 +21,7 @@ from arp.db.schema_versions import FIELD_LIFECYCLE, version_rows, with_field_ver
 from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldQuality, FieldStatus
+from arp.schemas.schema_template import template_problem
 
 _REGISTRY_LOCK = 7243001  # pg_advisory_xact_lock key serialising schema saves/releases
 
@@ -104,6 +105,11 @@ def _content(schema: DataPointSchema) -> dict:
     if schema.object_types:
         content["object_types"] = [t.model_dump(mode="json") for t in schema.object_types]
     return content
+
+
+def same_content(a: DataPointSchema, b: DataPointSchema) -> bool:
+    """Whether two schemas hold the same content, whatever their version numbers and release state are."""
+    return _content(a) == _content(b)
 
 
 def _released_rows(s: Session, schema: DataPointSchema) -> dict[tuple[str, int], m.FieldDefinition]:
@@ -229,11 +235,26 @@ class SchemaRegistry:
                 raise KeyError(schema_id)
             return DataPointSchema.model_validate(row.body)
 
+    def latest_released_many(self, schema_ids: list[str]) -> dict[str, DataPointSchema]:
+        """The highest released version of each id that has one, in one query."""
+        with transaction(self.dsn) as s:
+            rows = s.scalars(select(m.DataSchema).where(
+                m.DataSchema.schema_id.in_(schema_ids), m.DataSchema.release_flag.is_(True),
+            ).order_by(m.DataSchema.version)).all()  # ascending: the last row of an id wins
+            return {r.schema_id: DataPointSchema.model_validate(r.body) for r in rows}
+
+    def latest_all(self) -> list[DataPointSchema]:
+        """The latest version of every schema, in one query."""
+        with transaction(self.dsn) as s:
+            rows = s.scalars(select(m.DataSchema).where(m.DataSchema.body.is_not(None))
+                             .distinct(m.DataSchema.schema_id).order_by(m.DataSchema.schema_id, m.DataSchema.version.desc())).all()
+            return [DataPointSchema.model_validate(r.body) for r in rows]
+
     def list_index(self) -> list[dict]:
         with transaction(self.dsn) as s:
             rows = s.scalars(select(m.DataSchema).where(m.DataSchema.body.is_not(None)).order_by(m.DataSchema.saved_at)).all()
             return [
-                {"schema_id": r.schema_id, "version": r.version, "name": r.name,
+                {"schema_id": r.schema_id, "version": r.version, "name": r.name, "description": r.body.get("description", ""),
                  "release_flag": r.release_flag, "saved_at": r.saved_at.isoformat(), "field_count": len(r.body.get("fields", []))}
                 for r in rows
             ]
@@ -334,6 +355,20 @@ class SchemaRegistry:
             self._write(s, saved)
             return saved
 
+    def delete_draft(self, schema_id: str, version: int) -> bool:
+        """Deletes a version that is not released and that no run or trial has used; False when it is kept. Its field versions stay registered."""
+        with transaction(self.dsn) as s:
+            s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
+            row = s.get(m.DataSchema, (schema_id, int(version)))
+            if row is None:
+                return False
+            schema = DataPointSchema.model_validate(row.body)
+            if schema.release_flag or _used_by_a_run(s, schema):
+                return False
+            s.execute(delete(m.DataSchemaField).where(m.DataSchemaField.schema_id == schema_id, m.DataSchemaField.schema_version == int(version)))
+            s.delete(row)
+            return True
+
     def _before(self, s: Session, schema: DataPointSchema) -> DataPointSchema | None:
         """The stored version just below `schema`, None for a first version."""
         body = s.scalar(select(m.DataSchema.body).where(m.DataSchema.schema_id == schema.schema_id, m.DataSchema.version < schema.version)
@@ -366,14 +401,18 @@ class SchemaRegistry:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
             return _content(DataPointSchema.model_validate(self._row(s, read.schema_id, read.version).body)) != _content(read)
 
-    def release(self, schema_id: str, version: int, released_by: str | None = None, *, expected: DataPointSchema | None = None) -> DataPointSchema:
-        """Releases the version; with `expected`, the content the person saw, only when that is what is stored."""
+    def release(self, schema_id: str, version: int, released_by: str | None = None, *, expected: DataPointSchema | None = None,
+                filled: bool = False) -> DataPointSchema:
+        """Releases the version; with `expected`, the content the person saw, only when that is what is stored; with `filled`, only when no
+        field misses an entry of the schema template."""
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
             schema = DataPointSchema.model_validate(self._row(s, schema_id, version).body)
             if expected is not None and _content(expected) != _content(schema):
                 raise SchemaVersionConflict(f"{schema.name} was changed since you opened it. Reload before releasing.")
             if problem := schema.release_problem():
+                raise ReleaseRefused(problem)
+            if filled and (problem := template_problem(schema)):
                 raise ReleaseRefused(problem)
             today = date.today()
             since = {key: row.effective_from for key, row in _released_rows(s, schema).items()}  # another schema released the field first

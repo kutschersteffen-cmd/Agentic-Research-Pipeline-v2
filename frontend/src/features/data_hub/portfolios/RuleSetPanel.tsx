@@ -5,6 +5,7 @@ import { detailOf } from "../../../lib/board";
 import { READY_MADE_SETS, activeRules, ruleName, ruleSetsQuery, saveRuleSet, type RulesInUse } from "./exclusions";
 import type { Position } from "./figures";
 import { Icon } from "../../../components/Icon";
+import { failedLine } from "../../../lib/storing";
 
 /** Saves the active rules under a name, for everybody. A name that exists already is replaced. */
 export function RuleSetPanel({ inUse, positions, onSaved, onClose }: { inUse: RulesInUse; positions: Position[]; onSaved: (name: string) => void; onClose: () => void }) {
@@ -38,7 +39,7 @@ export function RuleSetPanel({ inUse, positions, onSaved, onClose }: { inUse: Ru
         {same && !save.isSuccess && <p className="muted">{`This replaces the saved rule set "${same.name}".`}</p>}
         <button type="submit" className="wg-done" disabled={save.isPending || taken || !name} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         {save.isSuccess && <p role="status">{`Saved as "${name}". You can pick it under Rule set.`}</p>}
-        {save.isError && <p className="error-text" role="alert">{`The rule set was not saved. ${detailOf(save.error)}`}</p>}
+        {save.isError && <p className="error-text" role="alert">{failedLine(save.error, (e) => `The rule set was not saved. ${detailOf(e)}`)}</p>}
       </form>
     </SidePanel>
   );

@@ -19,6 +19,8 @@ import { NamedAsRisk } from "../features/rd_lab/risks/ThemeRisks";
 import type { S } from "../types";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { storing } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 type Link = S["DriverLink"];
 type Evidence = Record<string, unknown>;
@@ -30,7 +32,7 @@ function Quote({ source, short = false }: { source: Evidence; short?: boolean })
   return (
     <blockquote className="drv-quote">
       {String(source.quote ?? "")}
-      <cite>{String(source.location ?? "")} · <a href={url} target="_blank" rel="noreferrer">{short ? host : url}</a></cite>
+      <cite>{String(source.location ?? "")}{GAP}<a href={url} target="_blank" rel="noreferrer">{short ? host : url}</a></cite>
     </blockquote>
   );
 }
@@ -69,7 +71,7 @@ export function DriverPage({ driverId }: { driverId: string }) {
 /** The activity a link points at: its name, then what it is and where it comes from. */
 const targetCell = (l: Link) =>
   l.target === "node"
-    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0)}>{l.node_name ?? l.node_id}</a> <small className="muted">{[nodeKindText(l.node_kind), themeText(l.taxonomy_id ?? "")].filter(Boolean).join(" · ")}</small></div>
+    ? <div className="drv-target"><a href={graphUrl(l.taxonomy_id ?? "", l.taxonomy_version ?? 0)}>{l.node_name ?? l.node_id}</a> <small className="muted">{[nodeKindText(l.node_kind), themeText(l.taxonomy_id ?? "")].filter(Boolean).join(GAP)}</small></div>
     : <div className="drv-target"><b>{l.code_label ?? l.code}</b> <small className="muted">{l.scheme} {l.code}</small></div>;
 
 const mostly = (words: string[]): string => (words.length === 0 ? "" : new Set(words).size === 1 ? cap(words[0]) : "Mixed");
@@ -116,7 +118,7 @@ function LinksSection({ driverId, links, me }: { driverId: string; links: Link[]
                   <td data-label="Strength">{cap(l.band)}</td>
                   <td data-label="Status"><div>
                     <span className={l.status === "proposed" ? "drv-wait" : "drv-word"}>{cap(l.status)}</span>
-                    {l.status === "rejected" && l.review_reason && <span className="muted"> · {l.review_reason}</span>}
+                    {l.status === "rejected" && l.review_reason && <span className="muted">{GAP}{l.review_reason}</span>}
                     {l.status === "proposed" && me?.role === "approver" && <Review driverId={driverId} link={l} me={me} />}
                   </div></td>
                 </tr>
@@ -138,8 +140,8 @@ function Review({ driverId, link, me }: { driverId: string; link: Link; me: Me }
   const [error, setError] = useState<string | null>(null);
   const own = needsOther(me, [link.proposed_by]);
   const decide = useMutation({
-    mutationFn: async (decision: "approve" | "reject") =>
-      unwrap(await typedApi.POST("/api/drivers/links/review", { body: { link_id: link.link_id, decision, reason: decision === "reject" ? reason.trim() : "" } })),
+    mutationFn: (decision: "approve" | "reject") =>
+      storing(async () => unwrap(await typedApi.POST("/api/drivers/links/review", { body: { link_id: link.link_id, decision, reason: decision === "reject" ? reason.trim() : "" } }))),
     onSuccess: async () => {
       setRejecting(false);
       await Promise.all([client.invalidateQueries({ queryKey: ["driver", driverId] }), client.invalidateQueries({ queryKey: ["driver-impact", driverId] }), client.invalidateQueries({ queryKey: ["drivers"] })]);
@@ -192,10 +194,10 @@ function AddLink({ driverId, onDone }: { driverId: string; onDone: () => void })
     mutationFn: async (f: FormData) => {
       const text = (name: string) => String(f.get(name) ?? "").trim();
       const where = target === "node" ? { taxonomy_id: chosen, version: picked, node_id: text("node_id") } : { scheme: text("scheme"), code: text("code") };
-      await unwrap(await typedApi.POST("/api/drivers/{driver_id}/links", { params: { path: { driver_id: driverId } }, body: {
+      await storing(async () => unwrap(await typedApi.POST("/api/drivers/{driver_id}/links", { params: { path: { driver_id: driverId } }, body: {
         target, ...where, direction: text("direction"), mechanism: text("mechanism"), band: text("band"), rationale: text("rationale"),
         evidence: { url: text("url"), quote: text("quote"), location: text("location") },
-      } }));
+      } })));
     },
     onSuccess: async () => {
       await Promise.all([client.invalidateQueries({ queryKey: ["driver", driverId] }), client.invalidateQueries({ queryKey: ["drivers"] })]);

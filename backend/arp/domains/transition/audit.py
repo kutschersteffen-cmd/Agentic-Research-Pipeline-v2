@@ -49,8 +49,8 @@ def verdict(lever: dict, tech_rating: str | None) -> str:
 
 
 def abatement_on_l_or_m_tech(levers: list[dict]) -> float | None:
-    """D13: share of promised abatement whose matched Tech barrier is `M` or `L`; None without levers."""
-    if not levers:
+    """D13: share of promised abatement whose matched Tech barrier is `M` or `L`; None when no lever states a share (a share of 0 is a share)."""
+    if all(lv.get("promised_abatement_share") is None for lv in levers):
         return None
     total = sum(lv.get("promised_abatement_share") or 0.0 for lv in levers)
     at_risk = sum(lv.get("promised_abatement_share") or 0.0 for lv in levers if lv["tech_rating"] in ("M", "L"))

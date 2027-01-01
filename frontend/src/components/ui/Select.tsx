@@ -1,7 +1,9 @@
 import "./ui.css";
+import { useState } from "react";
 import { Select as Base } from "@base-ui/react/select";
 import { Icon } from "../Icon";
 import { useListLayer } from "./layer";
+import { useSheet } from "./useSheet";
 
 export type Option<T extends string = string> = { value: T; label: string; disabled?: boolean; /** The heading it stands under; options of one heading stand together. */ group?: string };
 
@@ -12,18 +14,23 @@ const byGroup = <T extends string>(options: Option<T>[]) => {
   return groups;
 };
 
-/** A list to pick one of. Inside a `<label>` it takes its name from there, else from `name`. */
-export function Select<T extends string>({ name, id, value, options, disabled, onChange }: {
-  name?: string; id?: string; value: T; options: Option<T>[]; disabled?: boolean; onChange: (value: T) => void;
+/** A list to pick one of. Inside a `<label>` it takes its name from there, else from `name`. `quiet`: a value in a table row that can be
+ * changed there; it looks like the text of the row until the pointer or the focus is on it. */
+export function Select<T extends string>({ name, id, value, options, disabled, busy, quiet, onChange }: {
+  name?: string; id?: string; value: T; options: Option<T>[]; disabled?: boolean; /** Not to be changed for a moment; unlike `disabled` it keeps the focus. */ busy?: boolean; quiet?: boolean; onChange: (value: T) => void;
 }) {
   const { place, portal } = useListLayer();
+  const [open, setOpen] = useState(false);
+  const { grab, shade, onOpenChange } = useSheet(setOpen);
   return (
-    <Base.Root value={value} items={options} disabled={disabled} modal={false} onValueChange={(v) => { if (v !== null) onChange(v); }}>
-      <Base.Trigger id={id} aria-label={name} className="ui-select"><Base.Value /></Base.Trigger>
+    <Base.Root open={open} onOpenChange={onOpenChange} value={value} items={options} disabled={disabled} readOnly={busy} modal={false} onValueChange={(v) => { if (v !== null) onChange(v); }}>
+      <Base.Trigger id={id} aria-label={name} className={quiet ? "ui-select ui-quiet" : "ui-select"}><Base.Value /></Base.Trigger>
       {place}
       <Base.Portal {...portal}>
+        <Base.Backdrop {...shade} />
         <Base.Positioner align="start" sideOffset={4} collisionPadding={8} alignItemWithTrigger={false}>
-          <Base.Popup className="ui-pop ui-menu">
+          <Base.Popup className="ui-pop ui-menu ui-sheet">
+            <div {...grab} />
             {byGroup(options).map((group) => (
               <Base.Group key={group[0].value}>
                 {group[0].group && <Base.GroupLabel render={<p />}>{group[0].group}</Base.GroupLabel>}

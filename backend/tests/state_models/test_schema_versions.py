@@ -1,4 +1,4 @@
-"""The versions of an extraction schema (spec schema-workbench-a SV1, SV2): saved as a new version, saved over a draft,
+"""The versions of an extraction schema (spec schema-workbench-a SV1, SV2; spec schema-template SV3): saved as a new version, saved over a draft,
 released and used by runs, in any order. The real SchemaRegistry runs on Postgres."""
 
 from __future__ import annotations
@@ -10,10 +10,12 @@ from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
 
-from arp.db.fields import FieldVersionError, SchemaRegistry
+from arp.db.fields import FieldVersionError, ReleaseRefused, SchemaRegistry
 from arp.db.runs import RunStore
 from arp.job_runtime.job_manager import JobManager
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
+from arp.schemas.schema_template import open_entries
+from tests.schema_filled import filled
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
 KNOWN_BROKEN: dict[str, str] = {}
@@ -51,7 +53,10 @@ class VersionsMachine(RuleBasedStateMachine):
 
     @rule(name=TEXTS, text=TEXTS)
     def save_draft(self, name, text):
-        self.registry.save_draft(self.registry.get(self.schema_id), self.content(name, text))
+        self.save_draft_of(self.content(name, text))
+
+    def save_draft_of(self, schema: DataPointSchema) -> None:
+        self.registry.save_draft(self.registry.get(self.schema_id), schema)
 
     @rule(name=TEXTS, text=TEXTS)
     def release_then_edit(self, name, text):
@@ -59,6 +64,19 @@ class VersionsMachine(RuleBasedStateMachine):
         self.registry.release(self.schema_id, latest.version, released_by="a")
         self.released.setdefault(latest.version, _content(latest))
         self.save_draft(name, text)
+
+    @rule(name=TEXTS, text=TEXTS, full=st.booleans())
+    def release_as_the_endpoint_does(self, name, text, full):
+        schema = self.content(name, text)
+        self.save_draft_of(filled(schema) if full else schema)
+        latest = self.registry.get(self.schema_id)
+        if latest.release_flag:
+            return  # the same content is released already
+        gaps = any(open_entries(f) for f in latest.fields)
+        with contextlib.suppress(ReleaseRefused):
+            self.registry.release(self.schema_id, latest.version, released_by="a", filled=True)
+            self.released.setdefault(latest.version, _content(latest))
+            assert not gaps or "SV3" in KNOWN_BROKEN, "SV3: the release endpoint never releases a version with gaps"
 
     @rule(name=TEXTS, text=TEXTS)
     def start_run_then_edit(self, name, text):

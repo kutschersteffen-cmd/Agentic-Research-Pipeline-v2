@@ -55,13 +55,13 @@ const txt = (o: object) => ({ run_id: "r", item_key: "k", doc_id: "d", doc_type:
 test("r3_ac9", () => {
   const [s, e] = at(T, "revenue grew to €39bn");
   const v = excerptView(src({ text: txt({ char_start: s, char_end: e }) })) as { caption: string; parts: { mark: string } };
-  assert.equal(v.caption, "AR 2025 · p. 34");
+  assert.equal(v.caption, "AR 2025\u2003p. 34");
   assert.equal(v.parts.mark, "revenue grew to €39bn");
 });
 test("r3_ac9b", () => assert.deepEqual(excerptView(src({ quote: "Revenue was €39bn" })), { caption: "AR 2025", quote: "Revenue was €39bn" }));
 test("r3_ac9c", () => {
   const v = excerptView(src({ quote: "Q", text: txt({ char_start: 0, char_end: T.length + 5 }) }));
-  assert.deepEqual(v, { caption: "AR 2025 · p. 34", quote: "Q" });
+  assert.deepEqual(v, { caption: "AR 2025\u2003p. 34", quote: "Q" });
 });
 test("r3_ac9d", () => assert.equal(excerptView(src({})), null));
 test("crlf_lines", () => assert.equal(ex("L1\r\nIn X\r\nL3", "X")!.lead, "L1"));

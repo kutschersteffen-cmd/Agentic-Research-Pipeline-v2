@@ -83,7 +83,7 @@ test("failedChecks keeps warn and block failures only", () => {
 });
 
 test("valueText spells out a structured value instead of [object Object]", () => {
-  assert.equal(valueText({ verdict: "exclude", exposure_estimate: "none" }), "verdict: exclude · exposure estimate: none");
+  assert.equal(valueText({ verdict: "exclude", exposure_estimate: "none" }), "verdict: exclude\u2003exposure estimate: none");
   assert.equal(valueText(["a", 1]), "a, 1");
   assert.equal(valueText(12.5), "12.5");
   assert.equal(valueLabel(f({ value_state: "found", value: { verdict: "include" } })), "verdict: include");
@@ -134,4 +134,15 @@ test("normalisedText writes the full amount, scaleText the scale the report uses
   assert.equal(normalisedText({ canonical_value: 0.5, canonical_unit: "%" }), "0.5 %");
   assert.equal(normalisedText({ canonical_value: null, canonical_unit: null }), null);
   assert.deepEqual([null, 1, 1000, 1e6, 1e9, 100000].map(scaleText), [null, null, "thousands", "millions", "billions", "100,000"]);
+});
+
+test("valueLabel takes the currency the server found for a bare $ or a scale alone (spec nine-medium-ux-findings AC-67 to AC-70)", () => {
+  const a = (unit: string, currency?: string | null) => valueLabel(f({ value_state: "found", value: 30734, unit, currency }));
+  assert.equal(a("$ In millions", "USD"), "30,734 USD m");
+  assert.equal(a("$ millions", "$"), "30,734 $ m");
+  assert.equal(a("in millions", "USD"), "30,734 USD m");
+  assert.equal(a("€ million", "USD"), "30,734 EUR m"); // a currency named in the unit wins
+  assert.equal(a("$ In millions"), "30,734 $ In millions"); // without a currency from the server nothing changes
+  assert.equal(a("€ million; %", "EUR"), "30,734 € million; %");
+  assert.equal(a("%", "USD"), "30,734 %");
 });

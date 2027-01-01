@@ -6,8 +6,10 @@ from types import ModuleType
 
 from arp import standins
 from arp.agent.skills import load_skills, set_skills
+from arp.db.fields import SchemaRegistry
 from arp.db.trace_store import PostgresTraceRecorder
 from arp.domains import DOMAINS
+from arp.orchestration.resume import register_run_type
 from arp.platform import sec_client
 from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
@@ -18,13 +20,16 @@ from arp.platform.hooks import (
     register_portfolio_emissions_provider,
     register_preset_provider,
     register_query_terms_provider,
+    register_read_context,
     register_rfp_case_studies,
     register_rfp_figures,
+    register_schema_provider,
     register_theme_tracker,
 )
 from arp.platform.semantic.actions import ActionKind, register_action_executor
 from arp.platform.semantic.registry import register_semantic_adapters
 from arp.platform.trace import register_trace_recorder
+from arp.runtime.extraction_kinds import schema_for
 from arp.runtime.job_kinds import register_job_kinds
 from arp.runtime.platform_capabilities import PLATFORM_CAPABILITIES
 
@@ -61,7 +66,9 @@ def wire() -> None:
     from arp.domains.transition import public as transition
 
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
+    register_schema_provider(lambda kind: schema_for(kind, SchemaRegistry()))
     register_job_kinds()
+    register_run_type(rd_lab.VALUES_RUN_TYPE, rd_lab.execute_values_run)
     if (folder := standins.active_dir()) is not None:
         sec_client.use_stand_in(standins.StandInSec(folder))
     register_rfp_figures(stewardiq.rfp_figures)
@@ -72,6 +79,7 @@ def wire() -> None:
     register_theme_tracker(rd_lab.track_after_scan)
     register_exposure_sync(rd_lab.sync_after_finish)
     register_calculation_trigger(argus.queue_calculations)
+    register_read_context(argus.calculation_read_args)
     register_query_terms_provider(rd_lab.tracked_query_groups)
     register_portfolio_emissions_provider(data_hub.portfolio_summary.portfolio_emissions)
     register_semantic_adapters(

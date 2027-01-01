@@ -48,10 +48,10 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     expect(screen.getAllByRole("progressbar").map((b) => [b.getAttribute("aria-valuenow"), b.closest("td")?.textContent])[0]).toEqual(["33", "1/3"]);
   });
 
-  it("a run without companies shows its count and no bar", async () => {
+  it("a run without companies shows a dash and no bar", async () => {
     stub([run("rA", { company_count: 0, completed_count: 0 })]);
     mount(<ArgusView search="" />);
-    expect(await screen.findByRole("cell", { name: "0/0" })).toBeTruthy();
+    expect(await screen.findByRole("cell", { name: "—" })).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
@@ -68,8 +68,8 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     const draft = (id: string, names: string[], run_id: string | null = null) => ({ flow_id: id, run_id, created_at: "2026-12-14T10:00:00Z", companies: names.map((name) => ({ company_id: name, name })) });
     stub(runs, { "GET /api/argus/flows": { flows: [draft("d1", ["RWE AG", "SAP SE"]), draft("empty", []), draft("done", ["BASF SE"], "rA")] } });
     mount(<ArgusView search="" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Drafts (1)" }));
-    const counts = screen.getAllByRole("button", { name: /\(\d+\)$/ }).map((b) => Number(/\((\d+)\)/.exec(b.textContent ?? "")![1]));
+    fireEvent.click(await screen.findByRole("button", { name: "Drafts 1" }));
+    const counts = screen.getAllByRole("button", { name: / \d+$/ }).map((b) => Number(/ (\d+)$/.exec(b.textContent ?? "")![1]));
     expect(counts[0]).toBe(runs.length + 1); // All lists the drafts, so it counts them
     expect(screen.getAllByRole("row")).toHaveLength(2); // head + the draft
     expect(screen.getByRole("link", { name: /Continue RWE AG/ }).getAttribute("href")).toBe("#/argus/d1/1");
@@ -153,7 +153,7 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(table.querySelectorAll("tbody tr")).toHaveLength(3);
     expect(document.querySelector("aside.wb-list")).toBeNull();
   });
-  it("S1-02: a corrected value shows with its mark and a rejected one as no value", async () => {
+  it("S1-02: only a value that waits has a mark, a settled one says its state in the tooltip, a rejected one shows as no value", async () => {
     const marked = { total: 2, results: [
       { ...record("c1", [1100]), fields: [{ ...field("f0", 1100), review_status: "correct" }] },
       { ...record("c2", [5]), fields: [{ ...field("f0", null), review_status: "reject" }] },
@@ -161,9 +161,12 @@ describe("the run page (AC-41, AC-42)", () => {
     ] };
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": marked });
     mount(<ArgusRunPage runId="rA" />);
-    expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1,100 corrected");
+    const cell = await screen.findByRole("button", { name: "Company c1, Field f0" });
+    expect([cell.textContent, cell.title, cell.querySelector(".run-waits")]).toEqual(["1,100", "Corrected", null]);
     expect(screen.getByRole("button", { name: "Company c2, Field f0" }).textContent).toBe("— rejected");
-    expect(screen.getByRole("button", { name: "Company c3, Field f0" }).textContent).toBe("7 in review");
+    const open = screen.getByRole("button", { name: "Company c3, Field f0" });
+    expect([open.textContent, open.title, !!open.querySelector(".run-waits")]).toEqual(["7", "Needs review", true]);
+    expect(open.closest("td")!.className).toBe("r");
   });
   it("S1-03: a run that stopped or failed says why under its header", async () => {
     stub([run("rA", { status: "cancelled", params: { stop_reason: "Cost limit reached" } })], { "GET /api/extraction/runs/rA/results": { total: 0, results: [] } });
@@ -185,7 +188,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     expect(await screen.findByText("2 companies in progress")).toBeTruthy();
     const rows = [...screen.getByRole("table").querySelectorAll("tbody tr")].map((tr) => tr.textContent);
-    expect(rows).toEqual(["Nucor Corp Extract · 3 of 16 fields", "RWE AG Queued"]);
+    expect(rows).toEqual(["Nucor Corp Extract\u20033 of 16 fields", "RWE AG Queued"]);
     expect(screen.queryByText("No values yet.")).toBeNull();
   });
 
@@ -247,6 +250,28 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("No passage in the reports matches this field");
   });
 
+  it("the Value tab starts with the figure, why it waits and the quoted sentence; only the whole figure is marked in it", async () => {
+    const waiting = { ...field("f0", 5), raw_value_text: "5", unit: "EUR m", value_state: "found", period_end: "2025-12-31", route: "review", review_reasons: ["verifier_disagrees"],
+      citations: [{ doc_id: "d", page: 7, quote: "In 2025 we spent 5 million.", company_id: "c1", doc_type: "annual_report", source_filename: "ACME_report.pdf" }] };
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": { total: 1, results: [{ ...record("c1", []), fields: [waiting] }] } });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.querySelector(".ev")?.textContent).toBe("5 EUR m2025The verifier disagrees with the extracted value.In 2025 we spent 5 million.ACME report, page 7");
+    expect(tab.querySelector("mark")?.previousSibling?.textContent).toBe("In 2025 we spent ");
+    expect(within(tab).getByText("Details for checking").closest("details")?.open).toBe(false);
+  });
+
+  it("a stored empty text opens as not found; a text value is marked in the quote whatever its capitals", async () => {
+    const cited = (field_id: string, value: string, quote: string) => ({ ...field(field_id, null), value, raw_value_text: value, value_state: "found",
+      citations: [{ doc_id: "d", page: 7, quote, company_id: "c1", doc_type: "annual_report", source_filename: "ar.pdf" }] });
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": { total: 1, results: [{ ...record("c1", []), fields: [cited("f0", "", "No plan is given."), cited("f1", "hydrogen", "Hydrogen is our first choice.")] }] } });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.querySelector(".ev-value")?.textContent).toBe("Not found");
+    fireEvent.click(screen.getAllByRole("button", { name: "Company c1, Field f1" })[0]);
+    await waitFor(() => expect(document.querySelector(".ev-quote mark")?.textContent).toBe("Hydrogen"));
+  });
+
   it("the Value tab shows a broken rule that only leaves a note as a note, not as a failed check", async () => { // spec rule-formulas, AC-59c
     const check = (check_id: string, severity: string, detail: string) => ({ check_id, layer: 0, outcome: "fail", severity, detail });
     const noted = { ...field("f0", 5), checks: [check("rule.r1", "info", "A is not larger than B. Failed. Found A = 6."), check("rule.r2", "warn", "Too high.")] };
@@ -254,6 +279,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     const tab = await screen.findByRole("tabpanel", { name: "Value" });
     expect(within(tab).getAllByText(/^Note:/).map((e) => e.textContent)).toEqual(["Note: A is not larger than B."]);
+    expect(within(tab).getByText(/^Note:/).closest("details")).toBeNull(); // readable as soon as the panel opens (AC-59b)
     expect(within(tab).getByText("Checks failed").nextSibling?.textContent).toBe("Too high.");
     expect(within(tab).getByTitle("Too high.")).toBeTruthy(); // the check's stored detail, on hover
   });
@@ -435,7 +461,7 @@ describe("Run History (AC-44)", () => {
   it("Awaiting decision is — while the open items are not counted", async () => {
     stub([run("rA", { review_count: 188 })]);
     mount(<RunHistory search="" />);
-    await screen.findByText("completed");
+    await screen.findByText("Completed");
     expect(document.querySelector('td[data-label="Awaiting decision"]')!.textContent).toBe("—");
   });
 });

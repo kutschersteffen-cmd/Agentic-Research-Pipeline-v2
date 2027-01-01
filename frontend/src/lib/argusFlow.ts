@@ -1,5 +1,6 @@
 import type { FlowFile, FlowRow, PriorRun, RepeatRow, RunManifest } from "../types";
 import { dateText } from "./runs.ts";
+import { GAP } from "./gap.ts";
 
 // An Argus flow (#/argus/<flow_id>/<step>): step 1's text, as the spec writes it.
 
@@ -33,7 +34,7 @@ export function setupTarget(
 export const priorDay = (p: Pick<PriorRun, "date">) => dateText(`${p.date}T00:00`);
 
 export const extractedBeforeText = (p: PriorRun | null) =>
-  p ? `${p.label} · ${priorDay(p)} · ${p.approved} approved · ${p.waiting} waiting` : "Never";
+  p ? `${p.label}${GAP}${priorDay(p)}${GAP}${p.approved} approved${GAP}${p.waiting} waiting` : "Never";
 
 export const documentsText = (count: number, types: string[]) => (count ? `${count} (${types.join(", ")})` : "None");
 
@@ -150,11 +151,8 @@ export function identifierList(r: FlowRow): string[] {
 export function continueFilesLabel(files: Pick<FlowFile, "company_id" | "state">[]): { text: string; disabled: boolean } {
   const kept = files.filter((f) => f.state === "kept");
   const m = new Set(kept.map((f) => f.company_id)).size;
-  return { text: `Continue with ${kept.length} ${kept.length === 1 ? "file" : "files"} for ${m} ${m === 1 ? "company" : "companies"}`, disabled: kept.length === 0 };
+  return { text: kept.length === 0 ? "No file kept yet" : `Continue with ${kept.length} ${kept.length === 1 ? "file" : "files"} for ${m} ${m === 1 ? "company" : "companies"}`, disabled: kept.length === 0 };
 }
-
-export const previousYear = (today: Date) => today.getFullYear() - 1;
-
 
 /** Under step 3's start button for a draft: a trial covers one company, and Release is what makes it the full run. */
 export function draftHint(released: boolean, companies: number, canRelease: boolean): string | null {

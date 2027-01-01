@@ -119,7 +119,7 @@ describe("the Company page", () => {
   it("names the company and compares its votes with our average", async () => {
     await open("?view=company&company=Acme AG");
     expect(screen.getByRole("heading", { name: "Acme AG" })).toBeTruthy();
-    expect(screen.getByText("Utilities · Germany · DE0000000001 · held by World ETF, DAX ETF")).toBeTruthy();
+    expect(screen.getByText("Utilities Germany DE0000000001 held by World ETF, DAX ETF")).toBeTruthy();
     expect(screen.getByText("We voted against management on 5 of 9 items (55.6%). Our average across all companies is 41.7%, and 55.6% for Utilities in Europe (ex-UK).")).toBeTruthy();
     expect(titles()).toEqual(["Key figures", "Against management by year", "What we voted against", "How we voted by year", "E, S and G", LINKED, "Comparison with peers", "Master data", "Funds that hold the share", "Agenda and votes"]);
     expect(within(region("Key figures")).getByText("+13.9 points to our average")).toBeTruthy();

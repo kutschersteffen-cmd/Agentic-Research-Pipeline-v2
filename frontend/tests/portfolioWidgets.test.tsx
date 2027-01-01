@@ -87,8 +87,8 @@ describe("the holdings", () => {
     expect(names({ sortBy: "waci" }, own, ["Fund One"]).at(-1)).toBe("Cash, funds and derivatives");
     expect(names({ search: " STEEL", region: "Europe ex UK" }, own, ["Fund One"])).toEqual(["Beta Steel"]);
   });
-  it("overlap by the smaller of the two weights (AC-50)", () => {
-    expect(overlap(rows)).toEqual({ weight: 0.4, both: 1, first: 2, second: 1 });
+  it("overlap by the smaller of the two weights, cash not counted (AC-5)", () => {
+    expect(overlap(rows)).toEqual({ weight: 0.4, both: 1, first: 1, second: 1 });
   });
   it("export their extra columns in percent", () => {
     const file = holdingsInExport(P1, { ...ALL_HOLDINGS, columns: ["coal"], sector: "Utilities" });

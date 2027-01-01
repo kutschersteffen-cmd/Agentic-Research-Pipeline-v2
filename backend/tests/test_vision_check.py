@@ -10,7 +10,7 @@ from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition
 from arp.schemas.review import ReasonCode
 
-pytestmark = pytest.mark.usefixtures("pg")  # field_evidence reads the stored document index
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")  # field_evidence reads the stored document index
 
 _PAGE1 = "Acme Corp sustainability report. Introduction and strategy overview.\n"
 _PAGE2 = "Environment table. Spills: 7 incidents in FY2024.\n"

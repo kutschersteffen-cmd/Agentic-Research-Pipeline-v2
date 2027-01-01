@@ -14,7 +14,7 @@ DEFAULT_EMBED_DIM = 384
 
 class RegistryEntry(BaseModel):
     key: str
-    capability: Literal["embed", "rerank", "classify", "spans", "tag"]
+    capability: Literal["embed", "rerank", "classify", "spans", "tag", "pictures"]
     hf_id: str
     revision: str
     labels: list[str] | None = None

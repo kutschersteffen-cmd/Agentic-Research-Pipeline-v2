@@ -17,9 +17,11 @@ import { useFocusAfter } from "../lib/useFocusAfter";
 import type { RfpProject, RfpProjectSummary, RfpQuestion } from "../types";
 import { RfpLibrary } from "./RfpLibrary";
 import { WorkButton } from "../components/WorkButton";
+import { DayField } from "../components/DayField";
 import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 import { apiMessage } from "../lib/apiError";
+import { storing } from "../lib/storing";
 
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
 /** What the tick box of each flag says. */
@@ -176,14 +178,14 @@ function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => voi
           <input ref={input} type="file" accept=".docx,.xlsx" hidden aria-label="Investor's questionnaire" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           {file === null ? (
             <>
-              <button type="button" className="ag-btn" onClick={() => input.current?.click()}><Icon name="Upload" />Upload a questionnaire</button>
+              <button type="button" className="ag-btn secondary" onClick={() => input.current?.click()}><Icon name="Upload" />Upload a questionnaire</button>
               <p>Excel or Word. ARP finds the questions and drafts the answers.</p>
             </>
           ) : (
             <>
               <p className="ag-drop-file">{file.name}</p>
               <label>Investor<input name="investor" required autoFocus autoComplete="off" /></label>
-              <label>Due date (optional)<input name="due_date" type="date" /></label>
+              <label>Due date (optional)<DayField name="due_date" /></label>
               <button type="button" className="secondary ag-btn" disabled={busy} onClick={discard}>Cancel</button>
               <button className="ag-btn" disabled={busy} aria-busy={busy}>Draft the answers</button>
             </>
@@ -393,9 +395,9 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
       )}
       {me?.role === "approver" && unchanged.length > 0 && (
         <ApproveUnchanged questions={unchanged} busy={busy} ticked={ticked} onTick={setTicked} onApprove={(confirm) => void act(async () => {
-          const r = unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/approve-unchanged", {
+          const r = await storing(async () => unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/approve-unchanged", {
             params: { path: { project_id: id } }, body: { question_ids: unchanged.map((q) => q.id), confirm_figures: confirm },
-          }));
+          })));
           setTicked(null);
           announce(`${r.approved} approved, ${r.skipped} skipped`);
           return r.project as RfpProject; // the typed client's optional fields read as the served type

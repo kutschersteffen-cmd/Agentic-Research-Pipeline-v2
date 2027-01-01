@@ -1,3 +1,4 @@
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/reviewQueue.css";
@@ -17,6 +18,7 @@ import { errorDetail } from "../proxybeacon/votes";
 import { ApprovedLetters } from "./ApprovedLetters";
 import { KIND_ICONS, VERBS, beaconWaiting, decide, kindLabel, kindLine, kindName, mayPress, needsLine, reviewApi, reviewKey, stagedLine, titleOf, type ReviewItem, type ReviewQueue, type Verb } from "./review";
 import { LoadError } from "../../../components/LoadError";
+import { GAP } from "../../../lib/gap";
 
 const rowKey = (i: ReviewItem) => `${i.kind}:${i.ref}`;
 
@@ -79,7 +81,7 @@ export function StewardReviewQueue() {
             {item.kind === "guideline_version" && (
               <p>
                 <a href={`#${rulesPath(Number(item.ref))}`}>Read its rules</a>
-                {" · "}
+                {GAP}
                 <a href="#/proxybeacon/policy?tab=seasons">See the backtest</a>
               </p>
             )}
@@ -108,7 +110,7 @@ export function StewardReviewQueue() {
     <section className="page scr scr-page rq st-meridian">
       <ArgusScreenHead title="Review Queue" />
       {q.isError && <LoadError what="The review queue" error={q.error} />}
-      {q.isPending && <p className="muted loading" role="status">Loading…</p>}
+      {q.isPending && <RowsLoading rows={8} what="Loading…" compact />}
       {q.data && (
         <>
           <div className="rq-first">
@@ -116,12 +118,12 @@ export function StewardReviewQueue() {
               <p className="rq-need" data-amber={mine > 0 || undefined}>
                 <Icon name="Waiting for you" />
                 {mine > 0 ? `${mine} need${mine === 1 ? "s" : ""} your decision` : "Nothing for you to decide"}
-                {waiting > 0 && mine > 0 && <span className="muted"> · {waiting} wait for someone else</span>}
+                {waiting > 0 && mine > 0 && <span className="muted">{GAP}{waiting} wait for someone else</span>}
               </p>
             ) : <span />}
             <a className="button-link" href="#/proxybeacon"><Icon name="Vote" />{beaconWaiting(q.data)} {beaconWaiting(q.data) === 1 ? "recommendation waits" : "recommendations wait"} in Proxy Desk</a>
           </div>
-          {beaconWaiting(q.data) > 0 && <p className="muted rq-beacon"><span className="rq-open">{q.data.to_decide} to decide</span> · {beaconWaiting(q.data) - q.data.to_decide} to confirm</p>}
+          {beaconWaiting(q.data) > 0 && <p className="muted rq-beacon"><span className="rq-open">{q.data.to_decide} to decide</span>{GAP}{beaconWaiting(q.data) - q.data.to_decide} to confirm</p>}
           {items.length === 0 ? (
             <EmptyCard title={me?.approves_own ? "Nothing waits for approval." : "Nothing waits for a second person."} text="Drafts, overrides, guideline versions, client exceptions and open notes that need a decision stand here." />
           ) : (

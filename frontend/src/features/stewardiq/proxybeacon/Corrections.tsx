@@ -10,6 +10,7 @@ import { CAUSE, CAUSES, nItems, reviewKeys, reviewsApi, STATUS, subjectName, typ
 import { dateText, errorDetail } from "./votes";
 import { VoteWord } from "./VoteWord";
 import { LoadError } from "../../../components/LoadError";
+import { lastError } from "../../../lib/storing";
 
 /** `#/proxybeacon/corrections`: every corrected recommendation, what it would change and where it goes next. */
 export function Corrections() {
@@ -85,7 +86,7 @@ function Detail({ correction: c }: { correction: Correction }) {
   const mayUse = me != null && me.role !== "viewer" && c.status === "new";
   const canSend = mayUse && (c.cause === "fact_wrong" || c.cause === "fact_missing");
   const canDraft = mayUse && (c.cause === "rule_misfit" || c.cause === "rule_missing");
-  const error = send.error ?? toDraft.error;
+  const error = lastError(send, toDraft);
   const subject = subjectName(c);
   return (
     <div className="pd-detail">

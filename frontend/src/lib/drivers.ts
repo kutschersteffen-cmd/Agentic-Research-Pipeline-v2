@@ -1,4 +1,5 @@
 import type { S } from "../types";
+import { GAP } from "./gap.ts";
 
 // Words and small formats of the driver screens (spec theme-drivers, slice 3).
 
@@ -31,7 +32,7 @@ export const NODE_KINDS = [
 export const driverHash = (driverId: string) => `#/drivers/${encodeURIComponent(driverId)}`;
 
 /** `2 approved · 1 proposed`; the proposed part is left out when there is none. */
-export const linksText = (approved: number, proposed: number): string => `${approved} approved${proposed ? ` · ${proposed} proposed` : ""}`;
+export const linksText = (approved: number, proposed: number): string => `${approved} approved${proposed ? `${GAP}${proposed} proposed` : ""}`;
 
 /** A word of the API as the screens say it: `positive` as `Positive`. */
 export const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);

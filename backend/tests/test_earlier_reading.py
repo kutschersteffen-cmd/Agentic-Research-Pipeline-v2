@@ -69,6 +69,16 @@ def test_readings_from_every_earlier_step_stay_in_use_the_oldest_first():
     assert earlier_versions(BEFORE) == []
 
 
+def test_a_reading_with_coded_digits_is_read_again(world):
+    store, path, _ = world
+    key, now = store.content_key_for_file(path), NOW.replace("logic=3", "logic=5")
+    assert earlier_versions(now) == [BEFORE, NOW, NOW.replace("logic=3", "logic=4")]
+    _store(store, path, NOW.replace("logic=3", "logic=4"), "Revenue 9.\uf033\uf036\uf034")
+    assert local_files.earlier_reading(store, key, now) is None
+    _store(store, path, NOW, "Revenue as printed")
+    assert local_files.earlier_reading(store, key, now).full_text == "Revenue as printed"
+
+
 def test_an_sec_filing_label_has_no_earlier_step():
     assert earlier_versions("logic=4|trafilatura=2.3.1") == earlier_versions(_edgar_parser_version()) == []
 

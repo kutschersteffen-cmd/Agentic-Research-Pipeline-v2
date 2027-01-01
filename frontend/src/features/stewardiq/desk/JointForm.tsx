@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { S } from "../../../types";
 import { DeskForm, Field } from "./DeskForm";
 import { actions, useEngagementChange } from "./engagementApi";
-import type { OnePage } from "./engagements";
+import { engagementPath, type OnePage } from "./engagements";
 import { Icon } from "../../../components/Icon";
 
 type Investor = S["InvestorIn"];
@@ -33,12 +33,12 @@ export function WhoTakesPart({ joint }: { joint: NonNullable<OnePage["joint"]> }
 export function JointForm({ page, onDone }: { page: OnePage; onDone: () => void }) {
   const [others, setOthers] = useState<Investor[]>(page.joint?.investors ?? [{ name: "", role: "supports" }]);
   const [ourPart, setOurPart] = useState(page.joint?.our_part ?? "");
-  const save = useEngagementChange(page.engagement_id);
+  const save = useEngagementChange();
   const weLead = others.every((i) => i.role !== "lead");
   const set = (at: number, change: Partial<Investor>) =>
     setOthers(others.map((i, n) => (n === at ? { ...i, ...change } : change.role === "lead" ? { ...i, role: "supports" } : i)));
   return (
-    <DeskForm title="Join other investors" save="Save" pending={save.isPending} error={save.error} onCancel={onDone}
+    <DeskForm list={engagementPath(page.engagement_id)} title="Join other investors" save="Save" pending={save.isPending} error={save.error} onCancel={onDone}
       onSave={() => save.mutate(() => actions.joint(page.engagement_id, { investors: others, our_role: weLead ? "lead" : "supports", our_part: ourPart }), { onSuccess: onDone })}>
       <div className="dk-row">
         <span>Who takes part</span>

@@ -27,6 +27,7 @@ from tests.test_stewardship_voting_api import (  # noqa: F401
     evaluated,
     head_db,
     items,
+    meeting_on,
     one,
     seed_facts,
 )
@@ -114,6 +115,7 @@ def test_an_earlier_rating_stays_in_the_history(db, evaluated):  # AC-8, AC-9
 
 
 def test_a_rated_item_no_longer_waits(db, evaluated):  # AC-72, AC-72a
+    meeting_on(db, "2099-05-14")
     def waiting() -> int:
         count = _as("analyst1").get("/api/waiting").json()["ballots"]
         assert _as("analyst1").get("/api/stewardship/review-queue").json()["ballots"] == count

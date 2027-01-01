@@ -1,5 +1,7 @@
 import type { RunManifest } from "../types.ts";
+import type { InboxTask } from "./inbox.ts";
 import { REVIEWABLE_RUN_TYPES, runTypeLabel } from "./runs.ts";
+import { GAP } from "./gap.ts";
 
 export type PaletteItem = { label: string; hint?: string; href: string };
 
@@ -10,6 +12,11 @@ export const runItem = (r: RunManifest): PaletteItem => ({
   href: REVIEWABLE_RUN_TYPES.has(r.run_type)
     ? `#/review/${r.run_type}/${r.run_id}`
     : `#/history/${encodeURIComponent(r.run_id)}`,
+});
+
+/** A task that waits for the person, found by its title or by what it is about. */
+export const taskItem = (t: Pick<InboxTask, "id" | "title" | "about">): PaletteItem => ({
+  label: t.title, hint: t.about ? `Inbox${GAP}${t.about}` : "Inbox", href: `#/inbox?task=${encodeURIComponent(t.id)}`,
 });
 
 // Old screen name and where it goes now.
@@ -42,13 +49,14 @@ const ACTIONS: { name: string; to: string }[] = [
 ];
 
 /** The palette's list: the actions, then the old screen names (each going where its job is done now), then `pages` that no old name
- * replaces, then `runs`. An empty or unmatched query lists them in that order. */
-export function paletteItems(pages: PaletteItem[], runs: PaletteItem[]): PaletteItem[] {
+ * replaces, then the `tasks` that wait, then `runs`. An empty or unmatched query lists them in that order. */
+export function paletteItems(pages: PaletteItem[], runs: PaletteItem[], tasks: PaletteItem[] = []): PaletteItem[] {
   const names = new Set(OLD_NAMES.map((o) => o.name.toLowerCase()));
   return [
     ...ACTIONS.map((a) => ({ label: a.name, href: a.to })),
     ...OLD_NAMES.map((o) => ({ label: o.name, href: o.to })),
     ...pages.filter((p) => !names.has(p.label.toLowerCase())),
+    ...tasks,
     ...runs,
   ];
 }

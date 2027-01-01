@@ -3,7 +3,8 @@ import { EmptyCard } from "../../components/EmptyCard";
 import { Select } from "../../components/ui/Select";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { companyHref, fmtPct, workbench, type CompanyRow, type CompanyTab } from "../../lib/transitionWorkbench";
+import { useSearchInAddress } from "../../lib/useAddressSearch";
+import { companyHref, fmtPct, redlineCoverage, redlineState, workbench, type CompanyRow, type CompanyTab } from "../../lib/transitionWorkbench";
 import "../../styles/barriersPlans.css";
 import { LoadError } from "../../components/LoadError";
 
@@ -20,7 +21,7 @@ export function PlanAnalysis() {
   const [sector, setSector] = useState(ALL);
   const [breached, setBreached] = useState(false);
   const [talkHeavy, setTalkHeavy] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useSearchInAddress();
   const [order, setOrder] = useState<Order>("gap");
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -32,6 +33,7 @@ export function PlanAnalysis() {
     return shown.sort(order === "gap" ? byGap : (a, b) => a.company.localeCompare(b.company));
   }, [q.data, sector, breached, talkHeavy, search, order]);
   const t = q.data?.tiles;
+  const covered = redlineCoverage(q.data?.companies ?? []);
   return (
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle title="Plan Assessments" lead="What each company says in its transition plan, and what it does." />
@@ -39,11 +41,11 @@ export function PlanAnalysis() {
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {t && (
         <div className="stat-tile-grid">
-          <Tile value={String(t.in_scope)} label="companies" />
-          <Tile value={fmtPct(t.avg_walk_pct)} label="does, on average" />
-          <Tile value={fmtPct(t.avg_talk_pct)} label="says, on average" />
-          <Tile value={String(t.redline_breaches)} label="red lines crossed" />
-          <Tile value={fmtPct(t.avg_coverage_pct)} label="of the questions answered" />
+          <Tile value={String(t.in_scope)} label="Companies" />
+          <Tile value={fmtPct(t.avg_walk_pct)} label="Does, on average" />
+          <Tile value={fmtPct(t.avg_talk_pct)} label="Says, on average" />
+          <Tile value={String(t.redline_breaches)} label="Red lines crossed" note={covered.checked < covered.known ? `${covered.checked} of ${covered.known} companies checked` : undefined} />
+          <Tile value={fmtPct(t.avg_coverage_pct)} label="Questions answered" />
         </div>
       )}
       {q.data && (q.data.companies.length === 0 ? (
@@ -93,11 +95,12 @@ export function PlanAnalysis() {
   );
 }
 
-function Tile({ value, label }: { value: string; label: string }) {
+function Tile({ value, label, note }: { value: string; label: string; note?: string }) {
   return (
     <div className="stat-tile">
       <span className="stat-value">{value}</span>
       <span className="stat-label">{label}</span>
+      {note && <span className="stat-note">{note}</span>}
     </div>
   );
 }
@@ -123,9 +126,10 @@ function CompanyLine({ r }: { r: CompanyRow }) {
   const { gap_pp: gap } = r.capex;
   const gapText = gap == null ? "—" : `${gap > 0 ? "+" : ""}${gap} pp`;
   const capex = `${gap == null ? "" : `${gapText} to the pathway: `}${fmtPct(r.capex.actual_pct)} of capex, the ${r.capex.benchmark_status === "ratified" ? "ratified " : ""}pathway asks for ${fmtPct(r.capex.benchmark_pct)}`;
-  const flags = `${r.redlines.flags} flag${r.redlines.flags === 1 ? "" : "s"}`;
-  const redlines = [`${r.redlines.breached} crossed`, flags, r.redlines.barrier_rating && `Tech ${r.redlines.barrier_rating}`].filter(Boolean).join(", ");
-  const abatement = r.abatement_on_l_or_m_tech_pct == null ? "No levers" : fmtPct(r.abatement_on_l_or_m_tech_pct);
+  const state = redlineState(r.redlines);
+  const redlines = [`${r.redlines.breached} crossed`, `${r.redlines.flags} flag${r.redlines.flags === 1 ? "" : "s"}`, r.redlines.barrier_rating && `Tech ${r.redlines.barrier_rating}`].filter(Boolean).join(", ");
+  const abatement = r.abatement_on_l_or_m_tech_pct == null ? "—" : fmtPct(r.abatement_on_l_or_m_tech_pct);
+  const abatementTip = r.abatement_on_l_or_m_tech_pct != null ? abatement : r.lever_count === 0 ? "No levers" : "The plan states no share per lever";
   const presets = Object.entries(r.coverage.presets).map(([id, p]) => `${id.replace(/^(sch_)?transition_/, "").replace(/_/g, " ")} ${fmtPct(p.pct)}`).join(", ");
   const cell = (tab: CompanyTab, name: string, tip: string, label: string, children: React.ReactNode) => (
     <td className="num" data-label={label}><a className="ti-cell" href={companyHref(r.issuer_ref, tab)} title={tip} aria-label={`${r.company}: ${name}, ${tip}`}>{children}</a></td>
@@ -140,8 +144,8 @@ function CompanyLine({ r }: { r: CompanyRow }) {
       {cell("overview", "does", `does ${fmtPct(walk)}`, "Does", fmtPct(walk))}
       {cell("overview", "says", `says ${fmtPct(talk)}`, "Says", fmtPct(talk))}
       {cell("money", "capex and pathway", capex, "Capex to pathway", gap == null ? gapText : <span className={gap < 0 ? "ti-gap-neg" : undefined}>{gapText}</span>)}
-      {cell("actions", "abatement on technology with low or moderate feasibility", abatement, "Hard-tech abatement", abatement)}
-      {cell("redlines", "red lines, flags and barriers", redlines, "Red lines", r.redlines.breached > 0 ? <span className="ti-breach">{r.redlines.breached} crossed</span> : r.redlines.flags > 0 ? flags : <span className="muted">none</span>)}
+      {cell("actions", "abatement on technology with low or moderate feasibility", abatementTip, "Hard-tech abatement", abatement)}
+      {cell("redlines", "red lines, flags and barriers", state.tip ?? redlines, "Red lines", state.kind === "crossed" ? <span className="ti-breach">{state.text}</span> : state.kind === "flags" ? state.text : <span className="muted">{state.text}</span>)}
       {cell("questions", "questions answered", [fmtPct(r.coverage.pct), presets].filter(Boolean).join(": "), "Answered", fmtPct(r.coverage.pct))}
     </tr>
   );

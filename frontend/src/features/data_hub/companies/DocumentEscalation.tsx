@@ -10,6 +10,7 @@ import { dateText, meetingTypeName } from "./companyStewardship";
 import type { Engagement } from "./stewardshipPage";
 import { apiMessage } from "../../../lib/apiError";
 import "./companyPanel.css";
+import { GAP } from "../../../lib/gap";
 
 type Step = keyof typeof ESCALATIONS;
 const STEPS = Object.keys(ESCALATIONS) as Step[];
@@ -20,7 +21,7 @@ const NOT_THE_COMPANY = ["shareholder", "security holder"];
 /** The stage the form starts on: stage 4, or the next one above the current when that is higher. */
 const firstStage = (current: Step): number => Math.max(VOTE_STAGE, STEPS.indexOf(current) + 1);
 
-const forecast = (item: ExpectedItem): string => `Item ${item.item_number ?? "—"} · ${item.expected ? EXPECTED_WORDS[item.expected] : "Not evaluated yet"} → Against`;
+const forecast = (item: ExpectedItem): string => `Item ${item.item_number ?? "—"}${GAP}${item.expected ? EXPECTED_WORDS[item.expected] : "Not evaluated yet"} → Against`;
 
 type Props = { companyId: string; engagement: Engagement; meeting: NextMeeting | null; onClose: () => void };
 
@@ -68,7 +69,7 @@ export function DocumentEscalation({ companyId, engagement, meeting, onClose }: 
             {search}
             <div className="scroll-box co-items">
               {shown.map((i) => (
-                <label key={i.item_id}><input type="checkbox" checked={ticked.includes(i.item_id)} onChange={(e) => tick(i.item_id, e.target.checked)} />{`Item ${i.item_number ?? "—"} · ${i.description ?? "No description"}`}</label>
+                <label key={i.item_id}><input type="checkbox" checked={ticked.includes(i.item_id)} onChange={(e) => tick(i.item_id, e.target.checked)} />{`Item ${i.item_number ?? "—"}${GAP}${i.description ?? "No description"}`}</label>
               ))}
             </div>
           </fieldset>

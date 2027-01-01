@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 
 from arp.core.nace import code_set_sectors, isic_to_nace2, nace_title
+from arp.core.regions import country_code
 from arp.research.indirect_exposure.criticality import critical_sectors as registry_critical_sectors
 from arp.research.indirect_exposure.io_import import FD_GROUPS, country_regions, group_order, region_groups
 from arp.research.indirect_exposure.leontief import LeontiefModel
@@ -64,7 +65,7 @@ def compute_indirect_exposure(
     node, or the theme's core sectors have none.
 
     The company is the output-weighted set of its sector's nodes in the
-    EXIOBASE region of its `country` (ISO alpha-2/3), or in every region
+    EXIOBASE region of its `country` (a name or ISO alpha-2/3), or in every region
     when the country is unknown or its region not in the build; the core is
     every node of a core sector, in every region.
 
@@ -89,7 +90,7 @@ def compute_indirect_exposure(
         nodes = np.flatnonzero(np.isin(model.sectors, list(names)))
         label = nace_title(targets[0], rev) if targets else None
     core_sector, critical_input = bool(names & core_sectors), bool(names & critical)
-    region = country_regions().get((country or "").upper())
+    region = country_regions().get(country_code(country))
     if region not in set(model.regions):
         region = None
     if region is not None:

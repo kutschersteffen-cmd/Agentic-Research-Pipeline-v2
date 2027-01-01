@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 const typed = vi.hoisted(() => ({ GET: vi.fn(), PUT: vi.fn(), PATCH: vi.fn(), POST: vi.fn(), DELETE: vi.fn() }));
 const files = vi.hoisted(() => ({ downloadFile: vi.fn(), saveBlob: vi.fn() }));
@@ -75,10 +76,10 @@ describe("the Overview", () => {
     show("P1");
     await loaded();
     const figures = [...document.querySelectorAll(".key-figures dd")].map((d) => d.textContent);
-    expect(figures).toEqual(["EUR 160.0m", "3", "4.00 of 10", "333.3 tCO2e/EUR m", "12,500 tCO2e", "93.8%"]);
+    expect(figures).toEqual(["EUR 160.0m", "2", "4.00 of 10", "333.3 tCO2e/EUR m", "12,500 tCO2e", "93.8%"]);
     expect(titles()).toEqual(["Sector allocation", "Regional allocation", "Top holdings", "Largest financed emissions"]);
     for (const widget of screen.getAllByRole("region")) expect(widget.querySelector("svg")).toBeTruthy();
-    expect(screen.getByText("AM Deutschland GmbH · Passive · Holdings of 30 Sep 2026")).toBeTruthy();
+    expect(screen.getByText("AM Deutschland GmbH Passive Holdings of 30 Sep 2026")).toBeTruthy();
     expect(screen.queryByText("ESG and climate values are simulated.")).toBeNull();
   });
 
@@ -291,6 +292,36 @@ describe("a comparison", () => {
   });
 });
 
+describe("the search of the Holdings in the address (nine-medium-ux-findings, slice 2)", () => {
+  const Where = () => <output aria-label="address">{useLocation().search}</output>;
+  const open = (search: string) => render(
+    <QueryClientProvider client={client()}><MemoryRouter initialEntries={[`/portfolios/P1/holdings${search}`]}><Shown id="P1" view="holdings" /><Where /></MemoryRouter></QueryClientProvider>,
+  );
+  const address = () => screen.getByLabelText("address").textContent;
+
+  it("fills the field from q and shows only the companies that match", async () => {
+    open("?q=beta");
+    await loaded();
+    expect((screen.getByLabelText("Search") as HTMLInputElement).value).toBe("beta");
+    expect(tableRows().map((r) => r[0])).toEqual(["Beta Steel"]);
+  });
+
+  it("writes the typed text into the address after a pause", async () => {
+    open("");
+    await loaded();
+    choose("Search", "beta");
+    await waitFor(() => expect(address()).toBe("?q=beta"));
+  });
+
+  it("is emptied by Show all, also in the address (AC-22)", async () => {
+    open("?q=nothing");
+    expect(await screen.findByText("No holdings match.")).toBeTruthy();
+    press("Show all");
+    expect((screen.getByLabelText("Search") as HTMLInputElement).value).toBe("");
+    await waitFor(() => expect(address()).toBe(""));
+  });
+});
+
 describe("the Holdings", () => {
   const holdings = async (compare: string | null = null) => {
     show("P1", "holdings", compare);
@@ -299,10 +330,19 @@ describe("the Holdings", () => {
 
   it("are filtered; weights stay shares of the whole portfolio (AC-51)", async () => {
     await holdings();
-    choose("Sector", "Materials");
+    fireEvent.click(within(screen.getByRole("group", { name: "Sector" })).getByRole("button", { name: /^Materials/ }));
     expect(tableRows()).toEqual([["Beta Steel", "Materials", "France", "EUR 50.0m", "31.3%", "6.00", "200.0", "2,500 t"]]);
     choose("Search", "nothing");
     expect(screen.getByText("No holdings match.")).toBeTruthy();
+  });
+
+  it("count companies, not the cash row, in the title and in what the filters hide (AC-4)", async () => {
+    await holdings();
+    expect(screen.getByRole("region", { name: "Holdings, 2" })).toBeTruthy();
+    expect(tableRows().map((r) => r[0])).toContain("Cash, funds and derivatives");
+    expect(tableRows()).toHaveLength(3);
+    fireEvent.click(within(screen.getByRole("group", { name: "Sector" })).getByRole("button", { name: /^Materials/ }));
+    expect(screen.getByText("1 company is hidden by filters.")).toBeTruthy();
   });
 
   it("open from a group with its filter (AC-42)", async () => {
@@ -361,10 +401,18 @@ describe("the Holdings", () => {
     expect(typed.POST.mock.calls[0][1].body.company_ids).toContain("u1");
   });
 
+  it("has no button with a zero when the filters leave no company (ten-small-ux-findings AC-40)", async () => {
+    positions.P1 = { data: { ...P1, positions: P1.positions.filter((p: { key: string }) => p.key === "cash") } };
+    await holdings();
+    const send = screen.getByRole("button", { name: "Send companies to …" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Send 0/ })).toBeNull();
+  });
+
   it("send the companies that the filters show (AC-54)", async () => {
     await holdings();
     expect(screen.getByRole("button", { name: "Send 2 companies to …" })).toBeTruthy(); // cash is no company
-    choose("Sector", "Materials");
+    fireEvent.click(within(screen.getByRole("group", { name: "Sector" })).getByRole("button", { name: /^Materials/ }));
     press("Send 1 company to …");
     choose("To", "universe", panel());
     choose("Name of the universe", "U 1", panel());
@@ -513,13 +561,24 @@ describe("the Exclusions view", () => {
     expect(excluded()).toEqual([["Alpha Power", "Coal revenue above 5%, ESG score below 4"], ["Beta Steel", "Norms violation"]]);
   });
 
+  it("is no company that a rule takes out, but its weight counts (AC-64)", async () => {
+    await exclusions();
+    choose("Rule set", "No rules");
+    choose("Exclude by", "company");
+    choose("Value", "00000000-0000-0000-0000-000000000002");
+    press("Add rule");
+    choose("Value", "cash");
+    press("Add rule");
+    expect(screen.getByRole("heading", { name: "1 company out, 37.50% of the portfolio" })).toBeTruthy();
+  });
+
   it("shows what a rule does to the figures, beside an unchanged second portfolio (AC-59, AC-90)", async () => {
     await exclusions("P1", "P2");
     choose("Rule set", "No rules");
     add("coal_above", "5");
     expect(screen.getByRole("heading", { name: "1 company out, 62.50% of the portfolio" })).toBeTruthy();
     expect(effect().slice(0, 4)).toEqual([
-      ["Holdings", "3", "2", "−33.3%", "2"],
+      ["Holdings", "2", "1", "−50.0%", "2"],
       ["ESG score", "4.00", "6.00", "+50.0%", "6.00"],
       ["WACI (tCO2e/EUR m)", "333.3", "200.0", "−40.0%", "166.0"],
       ["Financed emissions (tCO2e)", "12,500", "6,667", "−46.7%", "2,000"],
@@ -570,6 +629,14 @@ describe("the Exclusions view", () => {
     unmount();
     await exclusions();
     expect(excluded()[0]).toEqual(["Alpha Power", "Coal revenue above 5%, ESG score below 4, Alpha Power"]);
+  });
+});
+
+describe("the cash row (ten-small-ux-findings)", () => {
+  it("can be opened and taken out in the simulation (AC-67)", async () => {
+    show("P1", "holdings");
+    fireEvent.click(await screen.findByRole("button", { name: "Cash, funds and derivatives" }));
+    expect(panel().getByRole("button", { name: "Exclude in simulation" })).toBeTruthy();
   });
 });
 

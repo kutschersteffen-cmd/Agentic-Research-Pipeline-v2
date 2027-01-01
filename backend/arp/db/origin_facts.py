@@ -11,7 +11,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
 from arp.core.nace import nace2_to_isic4
@@ -98,9 +98,12 @@ def _segment_facts(s: Session, company_ids: Sequence[UUID]) -> list[OriginFact]:
             newest[key] = f
     # A value a later run read again stores no new fact, so the run's own result says which items it saw.
     copies, seen, items = _origins(s, ids), {}, {}
+    results: dict[tuple, list[dict]] = {}  # (run, company) -> its results, in one query
+    for run, company, result in s.execute(select(m.RunResult.run_id, m.RunResult.company_id, m.RunResult.result).where(
+            tuple_(m.RunResult.run_id, m.RunResult.company_id).in_({(runs[f.observation_id], f.company_id) for f in newest.values() if runs.get(f.observation_id)}))):
+        results.setdefault((run, company), []).append(result)
     for key, f in newest.items():
-        run = runs.get(f.observation_id)
-        for result in s.scalars(select(m.RunResult.result).where(m.RunResult.run_id == run, m.RunResult.company_id == f.company_id)) if run else ():
+        for result in results.get((runs.get(f.observation_id), f.company_id), ()):
             seen.setdefault(key, set()).update(
                 (copies.get(r["field_id"], r["field_id"]), r.get("period_end"), r.get("basis") or "", _hashable(r.get("value")))
                 for r in result.get("fields", []))

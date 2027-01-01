@@ -1,4 +1,4 @@
-import { useCallback, useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { PanelHost, PanelPortal } from "../../components/PanelHost";
 import { ScreenHead } from "../../components/ScreenHead";
 import { PanelHideContext, useContextSelection, useShowPanel, type PanelSelection } from "../../lib/contextPanel";
@@ -6,23 +6,28 @@ import { useMe } from "../../lib/reviewer";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { errorDetail } from "../../lib/themeLayers";
 import type { ThemeState } from "./themeApi";
+import { GAP } from "../../lib/gap";
 
 type Tone = "good" | "warn" | "bad" | "run";
 
 export const Pill = ({ tone, children }: { tone?: Tone; children: ReactNode }) => <span className="tb-pill" data-tone={tone}>{children}</span>;
 
 export function StatusPill({ theme }: { theme: ThemeState }) {
-  const version = theme.version > 1 || theme.status === "approved" ? ` · v${theme.version}` : "";
+  const version = theme.version > 1 || theme.status === "approved" ? `${GAP}v${theme.version}` : "";
   if (theme.status === "approved") return <Pill tone="good">Approved{version}</Pill>;
   if (theme.status === "in_review") return <Pill tone="warn">In review{version}</Pill>;
   if (theme.status === "sent_back") return <Pill tone="warn">Sent back{version}</Pill>;
   return <Pill>Draft{version}</Pill>;
 }
 
+/** The tab bar of a page with tabs: the page puts it below the theme and the buttons. */
+export const TabBarContext = createContext<ReactNode>(null);
+
 /** A step's page: the bar with the screen's title, below it the theme and the step's buttons, then the question the step answers. */
 export function StepPage({ title, name, theme, actions, question, intro, children }: {
   title: string; name?: string; theme?: ThemeState; actions?: ReactNode; question?: string; intro?: ReactNode; children: ReactNode;
 }) {
+  const tabs = useContext(TabBarContext);
   return (
     <div className="tb-page">
       <ScreenHead title={title} />
@@ -31,6 +36,7 @@ export function StepPage({ title, name, theme, actions, question, intro, childre
         {theme ? <StatusPill theme={theme} /> : <Pill>Draft</Pill>}
         {actions && <div className="tb-actions">{actions}</div>}
       </div>
+      {tabs}
       {(question || intro) && <p className="tb-intro">{question && <strong>{question}</strong>} {intro}</p>}
       {children}
     </div>
@@ -62,8 +68,8 @@ export const Field = ({ label, children }: { label: string; children: ReactNode 
 export const isLong = (rows: number) => rows > 10;
 
 /** A table over `rows`. A long one can be searched by `name` (unless `search` is false: the page has a search of its own) and keeps its size, whatever the search or a filter (`of`: the rows without it) leaves. */
-export function ListWindow<T>({ rows, of = rows.length, name, find, search = true, head, children }: {
-  rows: T[]; of?: number; name: (row: T) => string; find: string; search?: boolean; head?: ReactNode; children: (shown: T[]) => ReactNode;
+export function ListWindow<T>({ rows, of = rows.length, name, find, search = true, empty = "Nothing here.", head, children }: {
+  rows: T[]; of?: number; name: (row: T) => string; find: string; search?: boolean; empty?: string; head?: ReactNode; children: (shown: T[]) => ReactNode;
 }) {
   const [text, setText] = useState("");
   const long = isLong(of);
@@ -79,7 +85,7 @@ export function ListWindow<T>({ rows, of = rows.length, name, find, search = tru
       )}
       <div className="tb-table-wrap" data-long={long}>
         {children(shown)}
-        {long && shown.length === 0 && <p className="muted">{words ? `Nothing found for “${text.trim()}”.` : "Nothing here."}</p>}
+        {long && shown.length === 0 && <p className="muted">{words ? `Nothing found for “${text.trim()}”.` : empty}</p>}
       </div>
     </>
   );

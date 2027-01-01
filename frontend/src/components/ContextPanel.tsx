@@ -34,7 +34,7 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
           onClick={() => panel.setWidth(wide ? PANEL_DEFAULT : PANEL_MAX)}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {wide ? <path d="M6 4l4 4-4 4M11 4v8" /> : <path d="M10 4L6 8l4 4M5 4v8" />}
+            {wide ? <path d="M13 3L9.5 6.5M9.5 3.5v3h3M3 13l3.500-3.500M6.500 12.500v-3h-3" /> : <path d="M9.500 3H13v3.500M13 3L9 7M6.500 13H3V9.500M3 13l4-4" />}
           </svg>
         </button>
         <button type="button" className="ctx-close" aria-label="Close panel" onClick={panel.hide}>

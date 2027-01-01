@@ -28,6 +28,7 @@ from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, resolve, settings_dep
+from arp.api.model_failure import LIMIT_REACHED, NO_ANSWER, model_failure
 from arp.api.routers import desk, plans, refine, semantic
 from arp.api.routers.ask import ERROR_DETAIL, AskDeps, answer, ask_deps
 from arp.api.routers.plans import plan_store
@@ -36,6 +37,7 @@ from arp.core.errors import NotConfigured
 from arp.db import models as m
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
+from arp.domains.argus import public as argus
 from arp.job_runtime.jobs import enqueue
 from arp.orchestration.ask_store import AskStore
 from arp.orchestration.plan_planner import PlanRejected, draft_plan
@@ -362,6 +364,9 @@ class TurnContext(BaseModel):
     run_id: str | None = None
     taxonomy_id: str | None = None
     document: TurnDocument | None = None
+    project_id: str | None = None  # an Argus project: where ARP calculates (spec calculation-workbench)
+    calculation_id: str | None = None
+    year: int | None = None
 
 
 ThinkingLevel = Literal["minimal", "low", "medium", "high"]
@@ -548,6 +553,18 @@ def _turn_settings(settings: Settings, thinking_level: ThinkingLevel | None) -> 
     return settings.model_copy(update={"gemini_thinking_level": thinking_level}) if thinking_level else settings
 
 
+def _router_failure(exc: Exception) -> str:
+    """What a person reads when the model that reads the question failed or gave no usable answer; the error's own text stays out of it."""
+    return LIMIT_REACHED if model_failure(exc) == LIMIT_REACHED else NO_ANSWER
+
+
+def _router_error_event(exc: Exception) -> str:
+    """The `error` event of the stream for that failure, with the error's text as `technical`; with no model set up, the message of the POST."""
+    if isinstance(exc, NotConfigured):
+        return _sse("error", {"detail": str(exc)})
+    return _sse("error", {"detail": _router_failure(exc), **({"technical": str(exc)} if str(exc) else {})})
+
+
 @router.post("/turns", response_model=AgentTurn)
 async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn_store),
                           llm: LazyLLM | LLMClient = Depends(lazy_llm), settings: Settings = Depends(settings_dep),
@@ -567,10 +584,12 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         except NotConfigured:
             raise
         except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
-            raise HTTPException(502, "router model failed") from exc
+            raise HTTPException(502, _router_failure(exc)) from exc
     if _runs_as_job(routing, skill):
         return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
-    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm, steps=log_of_steps)
+    asked = await _earlier_questions(req, routing, context, turns, principal)
+    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm, steps=log_of_steps,
+                                     earlier=asked)
     turn = _new_turn(req, routing, skill, outcome)
     await run_in_threadpool(_store_answered, turns, turn, log_of_steps, req, context, principal, effective_settings)
     return turn
@@ -623,7 +642,8 @@ async def _route(req: AgentTurnRequest, skill: Skill | None, history: list[str],
             return known, user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios)
     router_client = _router_llm(llm, settings, req.thinking_level)
     themes = await run_in_threadpool(stored_themes, settings)
-    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes)
+    calculations = await run_in_threadpool(argus.calculation_names_line, context)
+    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes, calculations=calculations)
     routing, _usage = await router_client.complete_structured(
         system=system_prompt(req.context.document is not None, skill), prompt=prompt, output_model=TurnRouting)
     return routing, prompt
@@ -694,10 +714,17 @@ def _extract_stream_text(outcome: dict[str, Any]) -> str:
     return ""
 
 
+async def _earlier_questions(req: AgentTurnRequest, routing: TurnRouting, context: dict[str, Any], turns: TurnStore, principal: Principal) -> list[str]:
+    """What the person asked before in this chat, for a change of calculations: its words must stand in the chat."""
+    if req.thread_id is None or routing.route != "act" or not argus.is_calculation_change(routing.capability, context):
+        return []
+    return await run_in_threadpool(turns.questions, req.thread_id, principal.user_id)
+
+
 async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
                            settings: Settings, principal: Principal, reports: ReportingStore, run_store: RunStore,
                            llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None, *,
-                           steps: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                           steps: list[dict[str, Any]] | None = None, earlier: list[str] | None = None) -> dict[str, Any]:
     """The routes that answer in the request: reads (the loop, which writes what it did into `steps`), the Research Desk and
     an edit, or a skill's refusal."""
     if routing.route in ("read", "answer"):
@@ -709,6 +736,9 @@ async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequ
     if refusal:
         return failed(refusal)
     if routing.route == "act":
+        if argus.is_calculation_change(routing.capability, context):
+            return await argus.prepare_calculation_change(routing.capability, routing.args, req.question, context, principal, llm,
+                                                          [*(earlier or []), req.question])
         return await run_in_threadpool(proposals.prepare, routing.capability, routing.args, req.question, context, principal)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
@@ -753,7 +783,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
         try:
             routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
         except Exception as exc:  # noqa: BLE001
-            yield _sse("error", {"detail": f"router model failed: {exc}"})
+            yield _router_error_event(exc)
             return
 
         yield _sse("status", {
@@ -776,8 +806,9 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                 turn = settled or {**turn, **failed("the turn is gone")}
         else:
             reads: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+            asked = await _earlier_questions(req, routing, context, turns, principal)
             work = asyncio.create_task(_dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal,
-                                                        reports, run_store, llm, on_read=reads.put_nowait, steps=log_of_steps))
+                                                        reports, run_store, llm, on_read=reads.put_nowait, steps=log_of_steps, earlier=asked))
             work.add_done_callback(lambda _: reads.put_nowait(None))
             try:
                 while (read := await reads.get()) is not None:
@@ -882,10 +913,18 @@ def propose_turn_change(turn_id: str, turns: TurnStore = Depends(turn_store), pr
     with turns.locked(turn_id, principal.user_id) as body:
         if body is None or not body.get("proposal"):
             raise HTTPException(404, "turn not found")
-        if body["proposal"]["action_id"] is None:
-            request = ActionProposal.model_validate(body["proposal"]["request"])
+        proposal = body["proposal"]
+        if proposal.get("kind", "approval") != "approval":
+            if proposal.get("state") is None:
+                try:
+                    pressed = argus.apply_calculation_change(proposal["command"], principal)
+                except PermissionError as exc:
+                    raise HTTPException(403, str(exc)) from exc
+                body["proposal"] = {**proposal, **pressed, "pressed_by": principal.name}
+        elif proposal["action_id"] is None:
+            request = ActionProposal.model_validate(proposal["request"])
             receipt = semantic.propose_ontology_action(request, principal)
-            body["proposal"] = {**body["proposal"], "action_id": receipt.action_id}
+            body["proposal"] = {**proposal, "action_id": receipt.action_id}
     return get_agent_turn(turn_id, turns, principal)
 
 

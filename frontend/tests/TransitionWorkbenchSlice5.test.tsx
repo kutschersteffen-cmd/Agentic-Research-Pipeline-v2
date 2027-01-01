@@ -33,7 +33,7 @@ const AUDIT = {
 const detail = (ref: string, company: string) => ({
   issuer_ref: ref, company, sector: "Power & Utilities", region: "European Union",
   walk_talk: { walk_pct: 40, talk_pct: 60 }, capex: { actual_pct: null, benchmark_pct: 95, gap_pp: null, benchmark_status: "bundled" },
-  redlines: { breached: 0, flags: 0, barrier_rating: null }, abatement_on_l_or_m_tech_pct: 60, coverage: { pct: 50, presets },
+  redlines: { breached: 0, rules: 1, checked: 1, entered: false, flags: 0, barrier_rating: null }, abatement_on_l_or_m_tech_pct: 60, lever_count: 3, coverage: { pct: 50, presets },
   walk_talk_indicators: AUDIT.indicators.map((i) => ({ id: i.id, identifier: null, category: i.category, classification: i.classification, question: `Question ${i.id}`, guideline: i.classification === "talk" ? "Counts only with a date." : "", answer: i.value })),
   capex_detail: { ry_pct: null, ry1_pct: null, benchmark: { low_carbon_capex_pct: 95, status: "bundled", proposed: null }, rd_tests: [], delivery_kpis: [] },
   redline_checks: [], internal_carbon_price: null, scenario_prices: [], barrier_exposure: [], levers: [],
@@ -132,9 +132,9 @@ describe("Evidence & Action-Barriers, as tabs of the company page", () => {
   it("draws the walk and talk points and one bar per data set on the Overview", async () => {
     presets = { transition_plan_indicators: { pct: 56.9 }, sch_transition_capex: { pct: 6.7 }, sch_transition_plan_actions: { pct: 0 }, sch_transition_delivery_kpis: { pct: 0 }, other_set: { pct: 12 } };
     renderAt("/transition/company/iss_volt?tab=overview");
-    expect((await screen.findByRole("img", { name: "Does 40%, says 60%" })).className).toBe("ti-line");
+    expect((await screen.findByRole("img", { name: "Does 40.0%, says 60.0%" })).className).toBe("ti-line");
     const bars = screen.getAllByRole("progressbar");
-    expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual(["Plan questions: 56.9%", "Capital spending: 6.7%", "Actions: 0%", "Key figures: 0%", "other_set: 12%"]);
+    expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual(["Plan questions: 56.9%", "Capital spending: 6.7%", "Actions: 0.0%", "Key figures: 0.0%", "other_set: 12.0%"]);
     expect(screen.getByText("56.9%")).toBeTruthy();
   });
 

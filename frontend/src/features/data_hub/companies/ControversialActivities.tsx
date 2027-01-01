@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { Icon } from "../../../components/Icon";
 import { WorkButton } from "../../../components/WorkButton";
-import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import { dateText } from "../../../lib/runs";
 import { useListSearch } from "../../../lib/useListSearch";
 import { InvolvementRules } from "./InvolvementRules";
-import { VerdictText } from "./VerdictText";
-import { collect, exportInvolvement, hasEvidence, pct, useInvolvementChange, VERDICTS, type ActivityVerdict, type Overview } from "./involvement";
+import type { IconName } from "../../../lib/icons";
+import { plural } from "./company360";
+import { BAR, segmentsOf, type Verdict } from "./involvementMap";
+import { EvidenceMap } from "./EvidenceMap";
+import { collect, exportInvolvement, hasEvidence, notInvolved, pct, useDocumentTitle, useInvolvementChange, useRules, VERDICTS, type ActivityVerdict, type Overview, type Rules } from "./involvement";
 import "./company360.css";
 import "./involvement.css";
 
-type Props = { companyId: string; overview: Overview; open: string | null; onOpen: (activity: ActivityVerdict) => void };
+type Props = { companyId: string; company: string; overview: Overview; open: string | null; onOpen: (activity: ActivityVerdict) => void };
 
 const names = (list: { name: string }[]) => list.map((a) => a.name).join(", ");
 
@@ -30,15 +32,55 @@ function Notes({ overview: o }: { overview: Overview }) {
   );
 }
 
-function ConfirmedBy({ activity: { confirmed, changed_since_confirmed: changed } }: { activity: ActivityVerdict }) {
-  if (!confirmed) return <>–</>;
-  return changed ? <span className="inv-changed">Changed since confirmed</span> : <>{confirmed.confirmed_by}, {dateText(confirmed.confirmed_at)}</>;
+/** How much of the list is ruled out, and why nothing can be when revenue is not explained. */
+function Headline({ company, overview: o, rules }: { company: string; overview: Overview; rules: Rules | undefined }) {
+  const ruledOut = notInvolved(o);
+  const share = o.unexplained_pct;
+  return (
+    <div className="inv-headline">
+      <h3>{ruledOut ? `${company} is not involved in ${ruledOut} of ${o.activities.length} activities` : `${company}: no activity can be ruled out yet`}</h3>
+      {share === null && <p className="muted">The unexplained share of revenue is not known.</p>}
+      {share !== null && rules && share > rules.max_unexplained_pct && <p className="muted">{pct(share)} of revenue is not explained. The rule allows {rules.max_unexplained_pct} %.</p>}
+    </div>
+  );
 }
 
-/** The block "Controversial activities" of the ledger (spec non-involvement-verdict, slice 3). */
-export function ControversialActivities({ companyId, overview: o, open, onOpen }: Props) {
+/** One part per verdict, as wide as its count; a click shows only its rows, a second click all. */
+function VerdictBar({ activities, only, onOnly }: { activities: ActivityVerdict[]; only: Verdict | null; onOnly: (verdict: Verdict | null) => void }) {
+  return (
+    <div className="inv-bar" role="group" aria-label="Show only one verdict">
+      {BAR.map(([verdict, word]) => {
+        const count = activities.filter((a) => a.verdict === verdict).length;
+        return count > 0 && <button key={verdict} type="button" data-verdict={verdict} title={VERDICTS[verdict]} style={{ flexGrow: count }} aria-pressed={only === verdict} onClick={() => onOnly(only === verdict ? null : verdict)}>{count} {word}</button>;
+      })}
+    </div>
+  );
+}
+
+function WhereFrom({ companyId, company, overview: o }: { companyId: string; company: string; overview: Overview }) {
+  const titleOf = useDocumentTitle(companyId);
+  const segments = segmentsOf(o);
+  const titles = [...new Set(segments.map((s) => titleOf(s.source)).filter(Boolean))].join(", ");
+  const steps: { icon: IconName; by: string; title: string; text: string }[] = [
+    { icon: "Report", by: `Published by ${company}`, title: titles || "Source not stored", text: `${plural(Math.max(0, ...o.activities.map((a) => a.search?.documents ?? 0)), "document")} searched.` },
+    { icon: "Source", by: "Taken from the reports", title: "Revenue, descriptions, passages", text: `Revenue and text of ${plural(segments.filter((s) => s.text).length, "segment")}, and the passages with a search word.` },
+    { icon: "Research", by: "Read by an AI model", title: "What does each text say?", text: "The model sorts each text and must quote it. A quote that is not in the report word for word does not count." },
+    { icon: "Rule", by: "Decided by fixed rules", title: "Proposed verdict", text: `Rules version ${o.rules_version}. The model never decides. A person confirms or changes it.` },
+  ];
+  return (
+    <section>
+      <h3>Where this comes from</h3>
+      <ol className="inv-from">{steps.map((s) => <li key={s.by}><p className="inv-by"><Icon name={s.icon} />{s.by}</p><b>{s.title}</b><p className="muted">{s.text}</p></li>)}</ol>
+    </section>
+  );
+}
+
+/** The block "Controversial activities" of the ledger (spec involvement-evidence-map): what the company does not do, where that comes from, and which segment could contain it. */
+export function ControversialActivities({ companyId, company, overview: o, open, onOpen }: Props) {
   const me = useMe();
   const mayAct = !!me && me.role !== "viewer";
+  const rules = useRules().data;
+  const [picked, setPicked] = useState<Verdict | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [exportError, setExportError] = useState("");
   const start = useInvolvementChange(companyId, () => collect(companyId));
@@ -52,12 +94,15 @@ export function ControversialActivities({ companyId, overview: o, open, onOpen }
   );
   const tools = (
     <div className="inv-tools">
+      <span className="muted">{running ? "Collecting again…" : o.collected_at && `Collected ${dateText(o.collected_at)}`}</span>
       <button type="button" className="secondary" onClick={() => setRulesOpen(true)}><Icon name="Rule" />Rules</button>
       {evidence && <WorkButton className="secondary" onClick={() => exportInvolvement(companyId, o.year).then(() => setExportError(""), (e) => setExportError(apiMessage(e)))}><Icon name="Download" />Export</WorkButton>}
       {evidence && button}
     </div>
   );
-  const { shown, search } = useListSearch(o.activities, (a) => `${a.name} ${VERDICTS[a.verdict]}`, "Search activities", true, "Nothing matches.", tools);
+  const only = o.activities.some((a) => a.verdict === picked) ? picked : null; // a verdict that no activity has any more hides nothing
+  const rows = BAR.flatMap(([verdict]) => (only && only !== verdict ? [] : o.activities.filter((a) => a.verdict === verdict)));
+  const { shown, search } = useListSearch(rows, (a) => `${a.name} ${VERDICTS[a.verdict]}`, "Search activities", true, "Nothing matches.", tools);
 
   return (
     <div className="inv">
@@ -66,28 +111,16 @@ export function ControversialActivities({ companyId, overview: o, open, onOpen }
       {exportError && <p className="error-text" role="alert">{exportError}</p>}
       {evidence ? (
         <>
-          <KeyFigures figures={[
-            { label: "Unexplained revenue", value: o.unexplained_pct === null ? "Not known" : pct(o.unexplained_pct),
-              note: o.unexplained_pct === null ? "An amount is missing or in another currency" : "of group revenue, in no described segment" },
-            { label: "Collected", value: o.collected_at ? dateText(o.collected_at) : "", note: running ? "Collecting again…" : undefined },
-          ]} />
-          {search}
-          <div className="scroll-box">
-            <table className="co-table phone-rows inv-table" aria-label="Controversial activities">
-              <thead><tr><th scope="col">Activity</th><th scope="col">Proposed verdict</th><th scope="col">Confidence</th><th scope="col">Confirmed by</th></tr></thead>
-              <tbody>
-                {shown.map((a) => (
-                  <tr key={a.activity} aria-current={a.activity === open || undefined} onClick={() => onOpen(a)}>
-                    <td data-name><button type="button" className="row-pick">{a.name}</button></td>
-                    <td><VerdictText verdict={a.verdict} /></td>
-                    <td data-label="Confidence">{a.confidence ?? "–"}</td>
-                    <td data-label="Confirmed by"><ConfirmedBy activity={a} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="muted">Rules version {o.rules_version}. A verdict is a proposal until a person confirms it.</p>
+          <Headline company={company} overview={o} rules={rules} />
+          <VerdictBar activities={o.activities} only={only} onOnly={setPicked} />
+          <WhereFrom companyId={companyId} company={company} overview={o} />
+          <section>
+            <h3>Evidence map</h3>
+            <p className="muted">Can the activity sit in one of the businesses? The columns are the segments with their share of revenue.</p>
+            {search}
+            <EvidenceMap overview={o} rules={rules} rows={shown} open={open} onOpen={onOpen} />
+            <p className="muted">A verdict is a proposal until a person confirms it.</p>
+          </section>
         </>
       ) : (
         <div className="inv-empty">

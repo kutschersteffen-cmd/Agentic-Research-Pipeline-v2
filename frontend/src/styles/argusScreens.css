@@ -21,7 +21,7 @@
 /* Inspector */
 
 /* New extraction: the setup chain and the Settings step */
-.setup-chain { margin: 20px 0 20px; color: var(--arp-ink3); font: 14px var(--font-mono); }
+.setup-chain { margin: 20px 0 20px; color: var(--arp-ink3); font: 14px var(--font-sans); font-variant-numeric: tabular-nums; }
 .setup-chain a { padding-bottom: 3px; color: var(--arp-ink3); text-decoration: none; }
 .setup-chain a:hover { color: var(--arp-ink); }
 .setup-chain a[aria-current="step"] { border-bottom: 1px solid var(--arp-ink); color: var(--arp-ink); }

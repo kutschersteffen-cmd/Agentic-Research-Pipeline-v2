@@ -176,7 +176,7 @@ class TaggedCompany(BaseModel):
 
 class TaggedReport(BaseModel):
     schema_id: str
-    reading: Literal["passages", "pages"] = "passages"
+    reading: Literal["passages", "pages", "checked"] = "passages"
     extractor_model: str
     verifier_model: str
     right: int

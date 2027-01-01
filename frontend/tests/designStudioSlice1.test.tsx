@@ -57,7 +57,7 @@ describe("Design Studio workspace entry", () => {
   it("runs the monitoring and the climate process (AC-7)", () => {
     expect(studio.processes.map((p) => p.id)).toEqual(["monitor", "climate"]);
     const [monitor, climate] = studio.processes;
-    expect(monitor.steps.map((s) => s.label)).toEqual(["Load holdings", "Alerts", "StewardIQ · Engagements"]);
+    expect(monitor.steps.map((s) => s.label)).toEqual(["Load holdings", "Alerts", "StewardIQ, Engagements"]);
     expect(climate.steps[0].label).toBe("Portfolio analytics");
   });
 });

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { SettingsPage } from "../src/features/stewardiq/desk/SettingsPage";
@@ -60,7 +60,7 @@ it("lists both kinds and changes a voting guideline only in the Proxy Desk (AC-6
   expect((await screen.findByRole("link", { name: "Open in Proxy Desk" })).getAttribute("href")).toBe("#/proxybeacon/policy");
   expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
   expect(screen.getAllByText("Meeting attendance")).toHaveLength(2);
-  press(/^Engagement expectations, 1$/);
+  press(/^Engagement expectations 1$/);
   expect(screen.queryByRole("button", { name: "Directors attend" })).toBeNull();
   expect(screen.getByText("Not linked yet")).toBeTruthy();
   expect(await screen.findByRole("cell", { name: "Climate transition" })).toBeTruthy();
@@ -141,4 +141,24 @@ it("keeps our names in company documents (spec voice-influence, AC-69)", async (
   fireEvent.change(await screen.findByLabelText("Our names in company documents"), { target: { value: "Example House, Clean Steel ," } });
   press("Save");
   await waitFor(() => expect(sent[0]?.[2]).toMatchObject({ our_names: ["Example House", "Clean Steel"] }));
+});
+
+const Where = () => <output aria-label="address">{useLocation().search}</output>;
+
+it("keeps the search q in the address while a guideline is opened and closed (nine-medium-ux-findings AC-19)", async () => {
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={["/stewardiq/standards/guidelines?q=attend"]}>
+        <PanelHost><Routes><Route path="/stewardiq/standards/*" element={<><Standards /><Where /></>} /></Routes></PanelHost>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const field = await screen.findByRole("searchbox", { name: "Search guidelines" });
+  expect((field as HTMLInputElement).value).toBe("attend");
+  fireEvent.click(await screen.findByRole("button", { name: "Directors attend" }));
+  expect(screen.getByLabelText("address").textContent).toBe("?q=attend&open=board.attendance");
+  expect((screen.getByRole("searchbox", { name: "Search guidelines" }) as HTMLInputElement).value).toBe("attend");
+  fireEvent.click(await screen.findByRole("button", { name: /^Close/ }));
+  expect(screen.getByLabelText("address").textContent).toBe("?q=attend");
+  expect((screen.getByRole("searchbox", { name: "Search guidelines" }) as HTMLInputElement).value).toBe("attend");
 });

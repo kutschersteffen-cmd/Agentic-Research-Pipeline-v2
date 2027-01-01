@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 MAX_UNPAGED_PASSAGES = 24  # of all documents without pages together
 MAX_BLOCKS = 30  # of one call
-MAX_ANSWER_TOKENS = 32_768  # a long list of facts, each with its quote
+MAX_ANSWER_TOKENS = 60_000  # a long list of facts, each with its quote; an answer cut off at the limit is paid for and asked again
 READING_SECONDS = 240  # a list too long for one answer: reading each half of the pages is faster than waiting longer
 
 
@@ -69,9 +69,19 @@ class ObjectReading(BaseModel):
     objects: list[ObjectDraft] = Field(default_factory=list)
 
 
+class ObjectPagesReading(BaseModel):
+    """The same answer with the pages first: naming what each page shows keeps the model from ending with an empty list at once."""
+
+    named_on: str = Field(description="First, before the list: page by page, which objects of this type the page names in text, table or image, "
+                                      'by name; "none" for a page without one.')
+    objects: list[ObjectDraft]
+
+
 class ObjectSecondReading(ObjectReading):
     """The verifier model's reading: the same answer under its own name, so the two are told apart in logs and stand-ins."""
 
+
+Answer = ObjectReading | ObjectPagesReading
 
 _SYSTEM = """\
 You read pages of a company's reports and list every object of one type with the facts the pages state about it.
@@ -134,7 +144,8 @@ def _search(object_type: ObjectType, documents: list[SourceDocument], settings: 
 
 def feature(field: FieldDefinition) -> str:
     kind = field.data_type.value + (f" in {field.unit}" if field.unit else "")
-    asked = "; ".join(f"{key}: {', '.join(answers)}" for key, answers in field.distinguish.items())
+    # in the order of `Answers`: a model that writes the keys in the order of the schema cannot go back to one it has passed
+    asked = "; ".join(f"{key}: {', '.join(field.distinguish[key])}" for key in Answers.model_fields if key in field.distinguish)
     return "\n".join(line for line in (
         f"- {field.field_id}: {field.name} ({kind})", f"  {field.description}", f"  {field.model_instructions}",
         f"  Allowed values: {', '.join(field.allowed_values)}" if field.allowed_values else "",
@@ -155,14 +166,22 @@ def _prompt(question: ObjectQuestion, evidence: list[DocumentChunk]) -> str:
 
 
 async def read_objects(
-    question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading] = ObjectReading,
+    question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[Answer] = ObjectReading,
 ) -> Reading:
     """One reading of the evidence, in parts when it is long: a model skips lines when it reads a whole annual report at once."""
     parts = await asyncio.gather(*(_read_part(question, evidence[i:i + MAX_BLOCKS], llm, answer) for i in range(0, len(evidence), MAX_BLOCKS)))
     return Reading([o for p in parts for o in p.objects], [u for p in parts for u in p.usages], failed=sum(p.failed for p in parts))
 
 
-async def _read_part(question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading]) -> Reading:
+async def read_again_if_empty(question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, first: Reading) -> Reading:
+    """A reading that lists nothing is asked for once more, page by page; what that one lists counts."""
+    if first.objects or not first.answered:
+        return first
+    again = await read_objects(question, evidence, llm, ObjectPagesReading)
+    return Reading(again.objects, [*first.usages, *again.usages], failed=first.failed + again.failed)
+
+
+async def _read_part(question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[Answer]) -> Reading:
     """When the call fails or its answer never fits, each half of the part is read once."""
     whole = await _read(question, evidence, llm, answer)
     if whole:
@@ -174,8 +193,8 @@ async def _read_part(question: ObjectQuestion, evidence: list[DocumentChunk], ll
 
 
 async def _read(
-    question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[ObjectReading]
-) -> tuple[ObjectReading, LLMUsage] | None:
+    question: ObjectQuestion, evidence: list[DocumentChunk], llm: LLMClient, answer: type[Answer]
+) -> tuple[Answer, LLMUsage] | None:
     try:
         async with asyncio.timeout(READING_SECONDS):
             return await llm.complete_structured(system=_SYSTEM, prompt=_prompt(question, evidence), output_model=answer,

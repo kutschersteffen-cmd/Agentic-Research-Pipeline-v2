@@ -1,3 +1,4 @@
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import "../../../styles/portfolios.css";
 import { useContext, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import { StylePanel } from "./StylePanel";
 import { useAlerts } from "./useAlerts";
 import { Icon } from "../../../components/Icon";
 import { LoadError } from "../../../components/LoadError";
+import { failedLine } from "../../../lib/storing";
 
 /** What the right panel shows. */
 type Panel = { kind: "style" | "edit" | "export" | "new" } | { kind: "alert" | "rule" | "delete"; id: string };
@@ -71,7 +73,7 @@ export function AlertsPage() {
           <button type="button" className="btn-primary" onClick={() => setPanel({ kind: "new" })}><Icon name="Add" />New rule</button>
         </span>
       </div>
-      {all.loading && <p className="muted loading" role="status">Loading the alerts…</p>}
+      {all.loading && <RowsLoading rows={8} what="Loading the alerts…" compact />}
       {all.failed && <LoadError what="The alerts" error={all.error} />}
       {!all.loading && !all.failed && (
         <>
@@ -128,7 +130,7 @@ export function AlertsPage() {
                   </table>
                 </div>
               )}
-            {turn.isError && <p className="error-text" role="alert">{`The rule was not changed. ${detailOf(turn.error)}`}</p>}
+            {turn.isError && <p className="error-text" role="alert">{failedLine(turn.error, (e) => `The rule was not changed. ${detailOf(e)}`)}</p>}
           </section>
         </>
       )}

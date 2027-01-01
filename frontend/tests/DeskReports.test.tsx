@@ -90,6 +90,11 @@ describe("a new report", () => {
     fireEvent.click(await button("Create"));
     await waitFor(() => expect(last()?.body).toEqual({ kind: "voice", year: YEAR, due: null, portfolio_ids: ["p1"] }));
   });
+  it("ticks a portfolio by a press on its name (ten-small-ux-findings AC-53)", async () => {
+    open(`/new?kind=voice&year=${YEAR}`);
+    fireEvent.click(await screen.findByText("Fund One"));
+    expect((screen.getByLabelText("Fund One") as HTMLInputElement).checked).toBe(true);
+  });
   it("offers no client report without access to holdings", async () => {
     signIn("cem", "analyst", []);
     open("/new");

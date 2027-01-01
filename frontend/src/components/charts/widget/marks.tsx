@@ -4,8 +4,9 @@ import { isCut, twoLines } from "./text";
 
 /** The pieces every widget chart is made of. `data-tip` is the text WidgetChart shows beside the pointer. */
 
-/** `width` is the real width in pixels, so text keeps its size; `values`: write the numbers on the chart. */
-export type Drawing = { figure: Figure; width: number; values: boolean };
+/** `width` is the real width in pixels, so text keeps its size; `values`: write the numbers on the chart;
+ * `reading`: a line chart on a page, which has the reading aid (`reading.tsx`). */
+export type Drawing = { figure: Figure; width: number; values: boolean; reading?: boolean };
 
 export const seriesColor = (figure: Figure, j: number) => `var(--c${figure.series[j].color})`;
 /** The colour of a part of a whole; everything after the fifth is grey. */
@@ -22,7 +23,7 @@ export const present = (values: (number | null)[]) => values.filter((v): v is nu
 export const largest = (figure: Figure) => figure.max ?? Math.max(...figure.rows.flatMap((r) => [...present(r.values), r.target ?? 0]), 1e-9);
 
 export const tipOf = ({ series, format }: Figure, row: FigureRow, j: number) =>
-  `${row.label}${series.length > 1 ? `, ${series[j].name}` : ""}\n${format(row.values[j] ?? 0)}${j === 0 && row.target !== undefined ? `, target ${format(row.target)}` : ""}`;
+  `${row.label}${series.length > 1 ? `, ${series[j].name}` : ""}\n${row.text?.[j] ?? format(row.values[j] ?? 0)}${j === 0 && row.target !== undefined ? `, target ${format(row.target)}` : ""}`;
 
 export function Svg({ title, width, height, children }: { title: string; width: number; height: number; children: ReactNode }) {
   return <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="group" aria-label={title}>{children}</svg>;
@@ -45,8 +46,8 @@ export function Box({ x, y, width, height, fill, tip, opacity, onClick }: { x: n
 }
 
 /** What a screen reader says for a row: `Utilities, 62.5%`, with several series `Utilities, Fund One 62.5%, Fund Two 40.0%`. */
-const spoken = ({ series, format }: Figure, { label, values }: FigureRow) =>
-  [label, ...values.map((v, j) => `${series.length > 1 ? `${series[j].name} ` : ""}${v === null ? "no value" : format(v)}`)].join(", ");
+const spoken = ({ series, format }: Figure, { label, values, text }: FigureRow) =>
+  [label, ...values.map((v, j) => `${series.length > 1 ? `${series[j].name} ` : ""}${text?.[j] ?? (v === null ? "no value" : format(v))}`)].join(", ");
 
 /** The marks of one row. When the row opens something they are one button over the given area. */
 export function RowMarks({ figure, row, area, children }: { figure: Figure; row: FigureRow; area: [x: number, y: number, width: number, height: number]; children: ReactNode }) {

@@ -8,8 +8,10 @@ import hashlib
 import math
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from itertools import accumulate
 from pathlib import Path
 
 from arp.checks.numeric import candidates, numbers_in
@@ -21,7 +23,7 @@ from arp.extraction.page_rules import contradictions, names_field, notes_as_text
 from arp.extraction.special_cases import KINDS, UNKNOWN, special_cases
 from arp.extraction.table_sums import misread_rows, printed_numbers
 from arp.grounding import ground_citations
-from arp.normalise.currency import printed_currency
+from arp.normalise.currency import printed_currency, unit_of_same_label
 from arp.normalise.locale import citation_decimal
 from arp.normalise.units import lookup_unit
 from arp.normalise.value import NUMERIC, TypedValue, typed_value
@@ -44,6 +46,7 @@ MIN_ROW_WORDS, ROW_WORDS_SHARE = 5, 0.9  # a table row found on its page word by
 _WORD = re.compile(r"\w[\w.,%/-]*\w|\w")
 _NUMBER_TEXT = re.compile(r"[-+(]?\d[\d.,\s'’]*\)?")
 _ISIN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}\d\b")
+_TOTAL = re.compile(r"\b(?:(?:sub|sous)-?)?total\b|\b(?:zwischen)?summe\b|\b(?:ins)?gesamt\b", re.IGNORECASE)
 _YES_NO = {"yes": True, "true": True, "no": False, "false": False}
 
 
@@ -57,6 +60,7 @@ class RowContext:
     fuzzy_threshold: float
     fiscal_year_end: str | None
     latest_period: str | None  # the period of a fact without a year
+    one_reader: bool = False  # no second model reads: a row that passes every check of the code needs no person
 
 
 def slug_of(name: str, same_as: str | None, known: list[str]) -> str:
@@ -72,14 +76,16 @@ def slug_of(name: str, same_as: str | None, known: list[str]) -> str:
 
 
 def rows_of(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContext, provenance: Callable[[FieldDefinition], ProvenanceInfo]) -> list[ExtractedField]:
-    return [_extracted(row, special_cases(row, ctx.fields.values()), provenance(row.fact.field)) for row in compared(first, second, ctx)]
+    return [_extracted(row, special_cases(row, ctx.fields.values()), provenance(row.fact.field), ctx.one_reader) for row in compared(first, second, ctx)]
 
 
 def compared(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContext) -> list[Row]:
     """One row per fact of the first reading, then one per fact that only the second reading has."""
     mine, others = _facts(first, ctx), _facts(second, ctx)
     mine, others = _tables_apart(mine, others), _tables_apart(others, mine)
-    rows = _merged(mine, "Only the first reading found this.", "extractor")
+    rows = _merged(mine, "Read once; the code checked it." if ctx.one_reader else "Only the first reading found this.", "extractor")
+    if ctx.one_reader:
+        rows += [line for row in rows for line in _other_lines(row)]
     spare = _confirm(rows, others, ctx)
     by_key = {r.fact.row_key: r for r in rows}
     only_second = []
@@ -92,6 +98,8 @@ def compared(first: list[ObjectDraft], second: list[ObjectDraft], ctx: RowContex
     rows += _merged(only_second, "Only the second reading found this.", "verifier")
     rows = _printed_once(rows)
     _check_sums(rows, ctx.evidence)
+    _check_shares(rows)
+    _mark_totals(rows)
     _check_pages(rows, ctx.documents_by_id, ctx.evidence)
     return rows
 
@@ -118,6 +126,40 @@ def _check_sums(rows: list[Row], evidence: list[DocumentChunk]) -> None:
         found = list(table.values())
         for i, value in misread_rows([abs(float(r.fact.typed.value)) for r in found], printed_numbers(pages[page].text)).items():
             found[i].fits_as = value
+
+
+def _check_shares(rows: list[Row]) -> None:
+    """Shares of one whole cannot exceed it: then some are shares of a part, such as of the wind projects only."""
+    wholes: dict[tuple, list[Row]] = {}
+    for row in rows:
+        f = row.fact
+        if f.field.unit == "%" and f.answers.get("level") == "portfolio" and type(f.typed.value) in (int, float):
+            wholes.setdefault((f.field.field_id, f.typed.period_end), []).append(row)
+    for shares in wholes.values():
+        total = sum(float(r.fact.typed.value) for r in shares)
+        if total > 100 + 0.5 * len(shares):  # rounding
+            for row in shares:
+                row.shares_total = total
+
+
+def _mark_totals(rows: list[Row]) -> None:
+    """A total beside its parts would count them twice: a row named so, or one that is the sum of the rows right before or after it."""
+    printed = Counter((_page_of(r.fact), r.fact.field.field_id, r.fact.typed.period_end) for r in rows)
+    tables: dict[tuple, list[Row]] = {}
+    for row in rows:
+        f = row.fact
+        row.is_total = f.field.unit != "%" and printed[_page_of(f), f.field.field_id, f.typed.period_end] > 1 and bool(_TOTAL.search(f.object_name))
+        if f.field.unit != "%" and type(f.typed.value) in (int, float) and f.typed.value:  # shares have `_check_shares`
+            apart = tuple((k, v) for k, v in f.answers.items() if k not in ("level", "timing"))  # a total and its parts can differ in these
+            tables.setdefault((_page_of(f), f.field.field_id, f.typed.period_end, apart), []).append(row)
+    for table in tables.values():
+        for in_order in (table, table[::-1]):
+            parts: list[float] = []  # the nearest first
+            for row in in_order:
+                value = float(row.fact.typed.value)
+                row.is_total |= any(n > 1 and math.isclose(value, total, rel_tol=1e-9) for n, total in enumerate(accumulate(parts), 1))
+                if not row.is_total:
+                    parts.insert(0, value)
 
 
 def _check_pages(rows: list[Row], documents_by_id: dict[str, SourceDocument], evidence: list[DocumentChunk]) -> None:
@@ -187,8 +229,10 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
     spec = ctx.fields[draft.field_id]
     citation = _located(draft, obj.name, ctx)
     year = draft.year if ctx.object_type.dated and draft.year and 1900 <= draft.year <= 2100 else None
+    borrowed = _unit_from_elsewhere(spec, draft, citation, ctx)
     printed = PeriodValue(
-        value=_as_type(draft.value, spec), raw_value_text=draft.value if isinstance(draft.value, str) else None, unit_text=draft.unit,
+        value=_as_type(draft.value, spec), raw_value_text=draft.value if isinstance(draft.value, str) else None,
+        unit_text=borrowed[0] if borrowed else draft.unit,
         period_text=str(year) if year else None, planned_period_end=ctx.latest_period, citations=[citation])
     typed = typed_value(spec, printed, fiscal_year_end=ctx.fiscal_year_end, planned={ctx.latest_period} - {None},
                         decimal=citation_decimal([citation], ctx.documents_by_id),
@@ -196,6 +240,8 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
     if spec.data_type == FieldDataType.CURRENCY_AMOUNT and typed.canonical_value is not None and not _is_money(typed.canonical_unit):
         typed = replace(typed, canonical_value=None, canonical_unit=None, reasons=[*typed.reasons, ReasonCode.CHECK_FAILED],
                         notes=[*typed.notes, "No currency was read."])  # 52 without "USD m" would count as 52
+    if borrowed:  # a person confirms it: another page says what this one leaves open
+        typed = replace(typed, reasons=list(dict.fromkeys([*typed.reasons, ReasonCode.CHECK_FAILED])), notes=[*typed.notes, f"The page prints no currency; {borrowed[0]} stands at \"{borrowed[1]}\" elsewhere in the report."])
     given = draft.answers.model_dump() if draft.answers else {}
     return Fact(
         field=spec, object_name=obj.name, slug=slug_of(obj.name, obj.same_as, ctx.known),
@@ -203,6 +249,14 @@ def _fact(obj: ObjectDraft, draft: FactDraft, ctx: RowContext) -> Fact:
         typed=typed, printed=printed, citation=citation,
         grounded=citation.grounded and any(_quote_has_value(spec, typed, text) for text in (draft.quote, citation.span_text or "")),
         year_missing=ctx.object_type.dated and year is None, draft=draft)
+
+
+def _unit_from_elsewhere(spec: FieldDefinition, draft: FactDraft, citation: Citation, ctx: RowContext) -> tuple[str, str] | None:
+    """(unit, label) for an amount read without a unit, as another page of the report prints it at the same label."""
+    if draft.unit or isinstance(draft.value, str) or spec.data_type != FieldDataType.CURRENCY_AMOUNT or not (citation.grounded and citation.page):
+        return None
+    doc = ctx.documents_by_id[citation.doc_id]
+    return unit_of_same_label(doc.full_text, page_text(doc, citation.page))
 
 
 def _is_money(unit: str | None) -> bool:
@@ -325,6 +379,18 @@ def _merged(facts: list[Fact], note: str, source: str) -> list[Row]:
     return list(rows.values())
 
 
+def _other_lines(row: Row) -> list[Row]:
+    """The other numbers that other lines print under this name, such as one region per bond: each a row of its own. All of them keep the
+    others beside them, so a person says what each stands for. An amount printed in two currencies stays one row."""
+    lines = [o for o, _ in row.others if o.draft.quote != row.fact.draft.quote and o.typed.canonical_unit == row.fact.typed.canonical_unit]
+    if row.fact.field.data_type not in NUMERIC or not row.in_conflict:
+        return []
+    values = [row.fact, *(o for o, _ in row.others)]
+    # two hyphens: no name makes them, so the second "Group" is never the row of an object named "Group 2"
+    return [Row(replace(line, slug=f"{line.slug}--{n}"), row.note, row.source, others=[(v, row.source) for v in values if v is not line])
+            for n, line in enumerate(lines, 2)]
+
+
 def _confirm(rows: list[Row], second: list[Fact], ctx: RowContext) -> list[Fact]:
     """Marks each row the second reading also has; returns the second facts left over. A fact confirms one row at most,
     the row of its own object before any other."""
@@ -412,18 +478,21 @@ def _same_place(a: Citation, b: Citation) -> bool:
 
 
 
-def _extracted(row: Row, cases: list[SpecialCase], provenance: ProvenanceInfo) -> ExtractedField:
+def _extracted(row: Row, cases: list[SpecialCase], provenance: ProvenanceInfo, one_reader: bool) -> ExtractedField:
     fact, tv = row.fact, row.fact.typed
+    backed = row.confirmed or row.settled or one_reader
     citation = fact.citation
     if (row.label or row.heading) and citation.table_ref is None:  # the quoted line can hold the number without its label
         citation = citation.model_copy(update={"table_ref": TableRef(table_id=f"page {citation.page}", row_label=row.label, col_label=row.heading)})
     needed = [k for k in fact.unanswered if k not in row.disputed and (k not in OPTIONAL or not row.confirmed)]  # both say that the report does not say it
     problems = [
-        (ReasonCode.UNVERIFIED_LIST_ITEM, not row.confirmed and not row.settled, None),
+        (ReasonCode.UNVERIFIED_LIST_ITEM, not backed, None),
         (ReasonCode.CONFLICT, row.in_conflict, None),
         (ReasonCode.NOT_GROUNDED, not fact.grounded, "The quote was not found or does not contain the value."),
         (ReasonCode.CITES_EXCLUDED_KEYWORD, contains_phrase(fact.citation.quote, fact.field.exclusion_keywords), None),
         (ReasonCode.CHECK_FAILED, bool(needed), f"The report does not say: {', '.join(needed)}."),
+        (ReasonCode.CHECK_FAILED, row.shares_total is not None, f"The shares of the portfolio add up to {row.shares_total or 0:g} %."),
+        (ReasonCode.CHECK_FAILED, row.is_total, "This is a total of other rows: counted with them, it would count twice."),
         *((KINDS[c.kind].reason, c.needs_person, f"Special case, {KINDS[c.kind].name}: {c.detail}" if c.kind != UNKNOWN else None) for c in cases),
     ]
     reasons = list(dict.fromkeys(code for code, applies, _ in problems if applies))
@@ -432,7 +501,7 @@ def _extracted(row: Row, cases: list[SpecialCase], provenance: ProvenanceInfo) -
              *(f"Not marked at this number: {problem}" for problem in row.elsewhere), *(n for n in tv.notes if not any(c.needs_person and n in c.detail for c in cases))]
     return ExtractedField(
         field_id=fact.field.field_id, field_name=fact.field.name, value=tv.value, raw_value_text=fact.printed.raw_value_text,
-        citations=[citation], confidence=1.0 if row.confirmed or row.settled else 0.5, grounded=fact.grounded,
+        citations=[citation], confidence=1.0 if backed else 0.5, grounded=fact.grounded,
         alternatives=[Alternative(value=o.typed.value, raw_value_text=o.printed.raw_value_text, source=source, citations=[o.citation])
                       for o, source in row.others],
         verifier_notes=" ".join(notes), conflicting_sources=row.in_conflict, special_cases=cases,

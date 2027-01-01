@@ -4,7 +4,7 @@ import { ruleName } from "./exclusions";
 import { NO_FIGURES, excludes, type Measure, type Position, type Rule } from "./figures";
 import { formatCount, formatSmallShare, formatTonnes } from "./format";
 import type { OwnContent } from "./WidgetBoard";
-import { COMPARED_BY, SECTOR, SIDE_COLORS, comparedColumns, contentOf, inPercent, joinedRows, largestFirst, measureColumns, sideColumns, type Content, type OpenRow, type PortfolioWidget, type Side, type WidgetRow } from "./widgets";
+import { COMPARED_BY, SECTOR, SIDE_COLORS, comparedColumns, contentOf, inPercent, joinedRows, largestFirst, measureColumns, sideColumns, withRated, type Content, type OpenRow, type PortfolioWidget, type Side, type WidgetRow } from "./widgets";
 
 type History = S["EmissionsHistory"];
 export type Simulation = { rules: Rule[]; out: Position[]; after: Position[] };
@@ -40,8 +40,10 @@ const LOWEST = { bars: 10, rows: 60, compared: 12 };
 function lowestScores(sides: Side[], widget: PortfolioWidget, onOpen?: OpenRow): Content {
   const score = (row: WidgetRow) => row.positions[0].esg ?? Infinity;
   const rated = joinedRows(sides, "company").filter((row) => row.positions[0].esg != null).sort((a, b) => score(a) - score(b));
-  if (sides.length === 1)
-    return chosenRows(sides, widget, onOpen, rated.slice(0, LOWEST.rows), { measures: ["esg"], columns: [SECTOR, ...measureColumns("company", ["weight", "esg"])], limit: LOWEST.bars, additive: false });
+  if (sides.length === 1) {
+    const content = chosenRows(sides, widget, onOpen, rated.slice(0, LOWEST.rows), { measures: ["esg"], columns: [SECTOR, ...measureColumns("company", ["weight", "esg"])], limit: LOWEST.bars, additive: false });
+    return { ...content, subtitle: withRated(content.subtitle, sides[0].positions) };
+  }
   const content = chosenRows(sides, widget, onOpen, rated.slice(0, LOWEST.compared), {
     measures: ["weight", "market_value"],
     columns: [SECTOR, ...measureColumns("company", ["esg"]), ...comparedColumns("company", widget.measure, sides)],
@@ -96,7 +98,7 @@ function overTime(histories: History[], sides: Side[]): Content {
       compared: true,
     },
     name: "Portfolio",
-    rows: lines.map((h) => ({ key: h.portfolio_id, label: h.name, positions: [], figures: NO_FIGURES, sides: [] })),
+    rows: lines.map((h) => ({ key: h.portfolio_id, label: h.name, positions: [], figures: NO_FIGURES, sides: [], held: [] })),
     columns: months.map((month) => ({ label: month, fileLabel: `${month} (tCO2e)`, figure: true, text: (row) => formatCount(at(row.key, month)), value: (row) => at(row.key, month) })),
     offer: { compared: lines.length, overTime: true },
     measures: ["financed_emissions"],

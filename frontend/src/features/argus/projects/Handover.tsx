@@ -7,6 +7,7 @@ import type { DatasetInfo, Project, ProjectMatrix } from "../../../types";
 import { useCanEdit } from "./useCanEdit";
 import { Icon } from "../../../components/Icon";
 import { apiMessage } from "../../../lib/apiError";
+import { GAP } from "../../../lib/gap";
 
 /** How many values of a year go along, and how many stay behind because a person has not decided them. */
 function countsOf(matrix: ProjectMatrix | undefined, year: number | null) {
@@ -45,7 +46,7 @@ function Versions({ project, versions }: { project: Project; versions: DatasetIn
             <tbody>
               {versions.map((d) => (
                 <tr key={d.version}>
-                  <td data-label="Dataset">Version {d.version}{d.addon_id && <small className="muted"> · {project.addons.find((a) => a.addon_id === d.addon_id)?.label ?? "Add-on"}</small>}</td>
+                  <td data-label="Dataset">Version {d.version}{d.addon_id && <small className="muted">{GAP}{project.addons.find((a) => a.addon_id === d.addon_id)?.label ?? "Add-on"}</small>}</td>
                   <td data-label="Year" className="mono">{d.year}</td>
                   <td data-label="Values" className="mono">{d.counts.approved + d.counts.not_disclosed}</td>
                   <td data-label="Handed over" className="mono">{when(d.created_at)}</td>

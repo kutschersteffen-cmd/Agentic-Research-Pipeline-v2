@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
 import type { ThemeRef } from "./address";
+import { storing, readFirst } from "../../lib/storing";
 
 type Schemas = components["schemas"];
 export type ThemeState = Schemas["ThemeState"];
@@ -18,15 +19,20 @@ export type CompanyRating = Schemas["CompanyRating"];
 export type Stages = Schemas["Stages"];
 export type StageCompany = Schemas["StageCompany"];
 export type CompanyReading = Schemas["CompanyReading"];
+export type RunPlan = Schemas["ThemeRunPlan"];
 
 /** Why no model read a company's report. Its rating is None because the search found nothing, not because a model judged it. */
 export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = {
   no_search_word: "No search word in the report",
   no_matching_chunks: "No matching passage in the report",
+  not_found: "Not found by any way",
+  no_similar_meaning: "No passage with a similar meaning",
+  screened_out: "Left out by reranker and NLI",
+  known_only: "No report, but ARP knows something",
 };
 
 const POLL_MS = 3000;
-const WAIT_MS = 15_000; // for the decision of another person
+export const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
 /** What the theme is about, without a note that only names an internal file. */
 export const aboutOf = (s: ThemeState): string => (s.description.includes("tests/golden/") ? "" : s.description);
@@ -34,6 +40,12 @@ export const refOf = (s: ThemeState): ThemeRef => ({ taxonomyId: s.taxonomy_id, 
 
 const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status === "pending";
 const inRunView = (r?: RunView | null) => r?.state === "running" || r?.state === "stopping";
+/** The values of the schema are read after the run; the page asks for news as for the run. */
+const valuesGoing = (r?: RunView | null) => r?.values?.state === "running" || r?.values?.state === "stopping";
+
+/** The rest of the page changes with these: the run ended, or the reading of its values started or ended. */
+const runMovedOn = (before: RunView | null | undefined, now: RunView | null) =>
+  before != null && ((inRunView(before) && !inRunView(now)) || before.values?.state !== now?.values?.state);
 
 /** Reads everything a page shows of a theme, except the query `seenBy` that has just been read. `underWayCounts`: a read that has
  * started is not started again. */
@@ -87,10 +99,10 @@ export const useRunView = (t: ThemeRef) =>
     queryKey: ["theme-builder", "run", t.taxonomyId, t.version],
     queryFn: async ({ client, queryKey }) => {
       const now = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t) }));
-      if (inRunView(client.getQueryData<RunView | null>(queryKey)) && !inRunView(now)) void readAgain(client, { seenBy: "run" });
+      if (runMovedOn(client.getQueryData<RunView | null>(queryKey), now)) void readAgain(client, { seenBy: "run" });
       return now;
     },
-    refetchInterval: ({ state: { data } }) => (inRunView(data) ? POLL_MS : false),
+    refetchInterval: ({ state: { data } }) => (inRunView(data) || valuesGoing(data) ? POLL_MS : data?.values?.state === "not_started" ? WAIT_MS : false), // the reading of the values starts by itself a moment after the run
   });
 
 /** `submission` belongs to the key: when the ratings are submitted again, an approver who has them open gets the new list. */
@@ -121,11 +133,17 @@ export const useReading = (t: ThemeRef, rating: CompanyRating | undefined) =>
 export const useCompanySources = () =>
   useQuery({ queryKey: ["rd-lab-universe-sources"], queryFn: async () => unwrap(await typedApi.GET("/api/rd-lab/universe-sources")).sources });
 
+/** Everything that writes the settings of a theme (a setting, a profile, a study, a name for them) goes out one after the other, in the order of the
+ * clicks: each answer holds all settings, so one that came late would put old ones back. `useIsMutating` with its key says whether any is under way. */
+export const settingsQueue = (t: ThemeRef) => ({ scope: { id: `theme-settings-${t.taxonomyId}-${t.version}` }, mutationKey: ["theme-settings", t.taxonomyId, t.version] });
+type Queue = ReturnType<typeof settingsQueue>;
+
 /** Runs `action`, then reads everything of the Theme Builder again before `done`. */
-export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (result: R, v: V) => void) {
+export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (result: R, v: V) => void, queue?: Queue) {
   const qc = useQueryClient();
   const readAll = () => readAgain(qc);
   return useMutation({
+    ...queue,
     mutationFn: action,
     onSuccess: async (result, v) => {
       await readAll();
@@ -135,23 +153,39 @@ export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (resul
   });
 }
 
+/** Like `useThemeAction`, but after a success only the queries named by `reads` (the part of their key after "theme-builder") are read
+ * again, since the rest cannot have changed; a refusal still reads everything. */
+export function useThemeEdit<V, R>(action: (v: V) => Promise<R>, reads: (result: R, v: V) => string[], done?: (result: R, v: V) => void, queue?: Queue) {
+  const qc = useQueryClient();
+  return useMutation({
+    ...queue,
+    mutationFn: action,
+    onSuccess: async (result, v) => {
+      const names = reads(result, v);
+      await qc.invalidateQueries({ queryKey: ["theme-builder"], predicate: (q) => names.includes(String(q.queryKey[1])) });
+      done?.(result, v);
+    },
+    onError: () => readAgain(qc),
+  });
+}
+
 /** The steps of a theme that take nothing but the theme itself. */
 export type PlainAction = "submit" | "take-back" | "ratings-submit" | "ratings-take-back" | "send";
-export const act = async (t: ThemeRef, action: PlainAction) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${action}`, { params: at(t) }));
+export const act = (t: ThemeRef, action: PlainAction) =>
+  storing(async () => unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${action}`, { params: at(t) })));
 
 /** Approves the submit the user was shown; when it was submitted again since, the server refuses. */
-export const approve = async (t: ThemeRef, what: "approve" | "ratings-approve", submission: string) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission } }));
+export const approve = (t: ThemeRef, what: "approve" | "ratings-approve", submission: string) =>
+  storing(async () => unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission } })));
 
-export const sendBack = async (t: ThemeRef, what: "send-back" | "ratings-send-back", submission: string, reason: string) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission, reason } }));
+export const sendBack = (t: ThemeRef, what: "send-back" | "ratings-send-back", submission: string, reason: string) =>
+  storing(async () => unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission, reason } })));
 
 /** Saves the form: a new theme, or a draft that gets its graph built again. */
-export const saveDescription = async (t: ThemeRef | null, body: Description) =>
-  unwrap(t
+export const saveDescription = (t: ThemeRef | null, body: Description) =>
+  storing(async () => unwrap(t
     ? await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}", { params: at(t), body })
-    : await typedApi.POST("/api/theme-builder/themes", { body }));
+    : await typedApi.POST("/api/theme-builder/themes", { body })));
 
 export const extendTheme = async (base: ThemeRef, name: string, instruction: string) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/extend", { body: { name, instruction, taxonomy_id: base.taxonomyId, version: base.version } }));
@@ -159,26 +193,36 @@ export const extendTheme = async (base: ThemeRef, name: string, instruction: str
 export const startVersion = async (base: ThemeRef, instruction: string) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/versions", { params: at(base), body: { instruction } }));
 
-export const decideBox = async (t: ThemeRef, nodeId: string, decision: "approve" | "reject" | "reopen", reason = "") =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}", {
+export const decideBox = (t: ThemeRef, nodeId: string, decision: "approve" | "reject" | "reopen", reason = "") =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/boxes/{node_id}", {
     params: { path: { ...at(t).path, node_id: nodeId } }, body: { decision, reason },
-  }));
+  })));
 
 export const buildSchema = async (t: ThemeRef) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/schema", { params: at(t) }));
 
-export const chooseCompanies = async (t: ThemeRef, body: CompanyScope) =>
-  unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body }));
+/** Releases the draft of the theme's schema, the version the page shows (the server refuses when it was changed since). */
+export const approveSchema = async (t: ThemeRef) => {
+  const { schema } = await readFirst(async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/schema-draft", { params: at(t) })));
+  return storing(async () => unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/release", {
+    params: { path: { schema_id: schema.schema_id!, version: schema.version! } }, body: { expected: schema },
+  })));
+};
 
-/** `retry`: do the run again with the settings of the newest one, for the companies it could not finish; `companyReading` then stays the run's. */
-export const startRun = async (t: ThemeRef, companyIds: string[], retry?: { companyReading: boolean }) =>
+export const chooseCompanies = (t: ThemeRef, body: CompanyScope) =>
+  storing(async () => unwrap(await typedApi.PUT("/api/theme-builder/themes/{taxonomy_id}/{version}/companies", { params: at(t), body })));
+
+/** `retry`: do the run again with the settings of the newest one, for the companies it could not finish; `companyReading` then stays the run's.
+ * `costLimitUsd`: the run stops when the companies it has finished cost this much; null or left out: no limit. */
+export const startRun = async (t: ThemeRef, companyIds: string[], retry?: { companyReading: boolean }, costLimitUsd?: number | null) =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", {
-    params: at(t), body: (retry ? { company_ids: companyIds, retry: true, company_reading: retry.companyReading } : { company_ids: companyIds }) as Schemas["RunIn"],
+    params: at(t),
+    body: { company_ids: companyIds, ...(retry ? { retry: true, company_reading: retry.companyReading } : null), ...(costLimitUsd != null ? { cost_limit_usd: costLimitUsd } : null) } as Schemas["RunIn"],
   }));
 
 /** Keeps the list the saved filters give, without a run. */
-export const applyFilters = async (t: ThemeRef) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/apply", { params: at(t) }));
+export const applyFilters = (t: ThemeRef) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/apply", { params: at(t) })));
 
 export const useProfiles = () =>
   useQuery({ queryKey: ["theme-builder", "profiles"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/profiles")) });
@@ -187,24 +231,56 @@ export const useStudies = () =>
   useQuery({ queryKey: ["theme-builder", "studies"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/studies")) });
 
 /** A taken name is refused unless `replace` is set. */
-export const saveSettings = async (t: ThemeRef, what: "profile" | "study", name: string, replace: boolean) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/save-${what}`, { params: at(t), body: { name, replace } }));
+export const saveSettings = (t: ThemeRef, what: "profile" | "study", name: string, replace: boolean) =>
+  storing(async () => unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/save-${what}`, { params: at(t), body: { name, replace } })));
 
-export const loadProfile = async (t: ThemeRef, name: string) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/use-profile", { params: at(t), body: { name } }));
+export const loadProfile = (t: ThemeRef, name: string) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/use-profile", { params: at(t), body: { name } })));
 
 /** The theme version the study opens, which may be another theme than the one on the page. */
-export const openStudy = async (name: string) => unwrap(await typedApi.POST("/api/theme-builder/use-study", { body: { name } }));
+export const openStudy = (name: string) => storing(async () => unwrap(await typedApi.POST("/api/theme-builder/use-study", { body: { name } })));
 
-export const decideCompany = async (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {
-    params: { path: { ...at(t).path, company_id: companyId } }, body: { decision },
-  }));
+export const decideCompany = (t: ThemeRef, companyId: string, decision: "belongs" | "left_out" | "open") =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/companies/{company_id}/assignment", {
+    params: { path: { ...at(t).path, company_id: companyId } }, body: { decision } as Schemas["AssignmentIn"], // `note` has a default on the server
+  })));
 
-export const correctRating = async (t: ThemeRef, companyId: string, body: Schemas["CorrectionIn"]) =>
-  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/correction", {
+export const correctRating = (t: ThemeRef, companyId: string, body: Schemas["CorrectionIn"]) =>
+  storing(async () => unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/ratings/{company_id}/correction", {
     params: { path: { ...at(t).path, company_id: companyId } }, body,
-  }));
+  })));
 
 export const exportRatings = async (t: ThemeRef, audience: "public" | "internal") =>
   unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/export", { params: at(t), body: { audience } }));
+
+/** What the next run would read, from which companies and at what cost (spec theme-lab-three-pages, slice 1). Not asked while no index is chosen. */
+export const useRunPlan = (t: ThemeRef, enabled: boolean) =>
+  useQuery({
+    queryKey: ["theme-builder", "run-plan", t.taxonomyId, t.version],
+    enabled,
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run-plan", { params: at(t) })),
+  });
+
+// ---- Run tab of Theme Lab (spec theme-lab-three-pages, slice 3)
+
+export type RunSummary = Schemas["ThemeRunSummary"];
+
+/** Every run of the version, newest first. Read again while a run goes, so the table of all runs follows it. */
+export const useRuns = (t: ThemeRef, live: boolean) =>
+  useQuery({
+    queryKey: ["theme-builder", "runs", t.taxonomyId, t.version],
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/runs", { params: at(t) })),
+    refetchInterval: live ? POLL_MS : false,
+  });
+
+/** Goes on with a stopped run. `costLimit`: the new limit; left out, the limit of the run stays. */
+export const continueRun = async (t: ThemeRef, costLimit?: number | null) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run/continue", {
+    params: at(t), body: costLimit === undefined ? null : { cost_limit_usd: costLimit },
+  }));
+
+/** Reads the companies that failed again, as the newest run did, with the cost limit it had. */
+export const retryRun = async (t: ThemeRef, companyIds: string[], run: Pick<RunView, "company_reading" | "cost_limit_usd">) =>
+  unwrap(await typedApi.POST("/api/theme-builder/themes/{taxonomy_id}/{version}/run", {
+    params: at(t), body: { company_ids: companyIds, retry: true, company_reading: run.company_reading, ...(run.cost_limit_usd == null ? {} : { cost_limit_usd: run.cost_limit_usd }) } as Schemas["RunIn"],
+  }));

@@ -183,7 +183,8 @@ def _docx(data: bytes, content: ReportContent) -> list[Miss]:
     out: list[Miss] = []
     stray: list[str] = []
     n_table = 0
-    for i, block in enumerate(blocks(content)):
+    pieces = [b for b in blocks(content) if b.kind != "picture"]  # the paragraph of a picture has no text
+    for i, block in enumerate(pieces):
         have = found[i] if i < len(found) else None
         if block.kind == "table":
             n_table += 1
@@ -195,7 +196,7 @@ def _docx(data: bytes, content: ReportContent) -> list[Miss]:
             miss = _differs(f"Word paragraph {i + 1}", have[1] if have and have[0] == "p" else "", clean(block.text))
             if miss:
                 out.append(miss)
-    for kind, value in found[len(blocks(content)) :]:
+    for kind, value in found[len(pieces) :]:
         stray += [value] if kind == "p" else [t for row in value for t in row]  # type: ignore[union-attr]
     return out + _stray("Word", stray, content, 0)
 

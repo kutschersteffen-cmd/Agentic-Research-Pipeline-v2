@@ -96,7 +96,8 @@ def _status(feed: views.FeedName, in_use: str | None, needed: str | None, loads:
         if any(load.status == status for load in loads):
             return status, status_text
     if in_use is None:
-        return "empty", "Not loaded yet"
+        made_up = sum(1 for load in loads if load.source_id == SIMULATED and load.status in ("in_use", "earlier"))
+        return "empty", f"{made_up} simulated load{'' if made_up == 1 else 's'}, no file loaded yet" if made_up else "Not loaded yet"
     if feed == "news":
         old = (today - date.fromisoformat(in_use)).days > NEWS_DAYS
         return ("behind", f"No article since {day(in_use)}") if old else ("current", "Current")

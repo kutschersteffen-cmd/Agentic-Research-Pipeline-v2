@@ -90,10 +90,41 @@ describe("Layer A ledger", () => {
     stub("analyst");
     mount();
     expect(await screen.findByText("Alpha Steel")).toBeTruthy();
-    expect(screen.getByText("2 rows, 50 columns in the file · 1 held back · 1 dialogue left out")).toBeTruthy();
+    expect(screen.getByText("2 rows, 50 columns in the file 1 held back 1 dialogue left out")).toBeTruthy();
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", "Goal", "Influence level", "Our part", "May it be reported?"]);
     expect(screen.getByText("Held back")).toBeTruthy();
     expect(screen.getByRole("button", { name: "CSV" })).toBeTruthy();
+  });
+});
+
+describe("Layer A ledger, goals that are still open", () => {
+  it("counts every line without a reportable level as held back and says why an open goal has none", async () => {
+    stub("viewer");
+    LEDGER.rows.push(
+      { case_id: "c3", objective_id: "o3", issuer_name: "Echo Mining", objective_description: "Close the pit.", reportable_influence_level: null, derived_voice_category: "Pending Assessment", reporting_gate_status: "IN PROGRESS - GOAL OPEN" },
+      { case_id: "c4", objective_id: "o4", issuer_name: "Foxtrot Airlines", objective_description: "Buy fuel.", reportable_influence_level: null, derived_voice_category: "Pending Assessment", reporting_gate_status: "IN PROGRESS - UNSCORED" },
+    );
+    try {
+      mount();
+      expect(await screen.findByText("Echo Mining")).toBeTruthy();
+      expect(screen.getByText(/3 held back/)).toBeTruthy();
+      expect(screen.getByText("Goal is still open")).toBeTruthy();
+      expect(screen.getByText("No level yet")).toBeTruthy();
+      expect(screen.getByText("A level goes into the file once its goal is closed, as on VOICE influence.")).toBeTruthy();
+    } finally {
+      LEDGER.rows.length = 2;
+    }
+  });
+  it("leaves the count out when every line can be reported", async () => {
+    stub("viewer");
+    const rows = LEDGER.rows.splice(1);
+    try {
+      mount();
+      expect(await screen.findByText("Alpha Steel")).toBeTruthy();
+      expect(screen.getByText(/in the file/).textContent).not.toContain("held back");
+    } finally {
+      LEDGER.rows.push(...rows);
+    }
   });
 });
 
@@ -117,6 +148,7 @@ describe("Layer B narrative", () => {
     const calls = stub("analyst", [], "analyst1");
     mount("b");
     await screen.findByText("No saved reports yet.");
+    expect(screen.getByRole("heading", { level: 2, name: "Outcome texts" })).toBeTruthy(); // ten-small-ux-findings AC-56: Report runs (level 3) has a level 2 above it
     await waitFor(() => expect((screen.getByRole("button", { name: "Generate" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     const box = (await screen.findByDisplayValue("# FIR VOICE Stewardship Outcome Brief")) as HTMLTextAreaElement;

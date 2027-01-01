@@ -9,6 +9,7 @@ import { DeskForm, Field } from "../DeskForm";
 import { yearOf } from "../engagementList";
 import { send, useReportChange } from "./api";
 import { FOR_CLIENTS, KIND_NOTES, KINDS, reportPath, REPORTS, type Kind } from "./reports";
+import { DayField } from "../../../../components/DayField";
 
 function Portfolios({ chosen, onChange }: { chosen: string[]; onChange: (ids: string[]) => void }) {
   const portfolios = useQuery(portfoliosQuery).data;
@@ -38,11 +39,11 @@ export function NewReport() {
   const forClient = kind !== null && FOR_CLIENTS.includes(kind);
   const submit = () => create.mutate(() => send.create({ kind: kind!, year: Number(year), due: due || null, portfolio_ids: forClient ? portfolios : [] }), { onSuccess: (r) => void navigate(reportPath(r.id).slice(1)) });
   return (
-    <DeskForm title="New report" save="Create" pending={create.isPending || (forClient && portfolios.length === 0)} error={create.error} onSave={submit} onCancel={() => void navigate(`${REPORTS.slice(1)}?year=${year}`)}>
+    <DeskForm list={REPORTS} title="New report" save="Create" pending={create.isPending || (forClient && portfolios.length === 0)} sending={create.isPending} error={create.error} onSave={submit} onCancel={() => void navigate(`${REPORTS.slice(1)}?year=${year}`)}>
       <Choice label="Kind" options={sees ? { voice, client, ...others } : others} notes={KIND_NOTES} value={kind} onChange={setKind} />
       {forClient && <Portfolios chosen={portfolios} onChange={setPortfolios} />}
       <Field label="Year"><input type="number" className="dk-days" required min={2000} max={2100} value={year} onChange={(e) => setYear(e.target.value)} /></Field>
-      <Field label="Due"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+      <Field label="Due"><DayField value={due} onChange={setDue} /></Field>
       {!sees && <p className="muted">A client report needs access to holdings.</p>}
     </DeskForm>
   );

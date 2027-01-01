@@ -56,8 +56,8 @@ def test_ontology_route_lists_kinds_relations_and_tiers(client, tmp_path):  # AC
     resp = client.get("/api/semantic/ontology")
     assert resp.status_code == 200
     body = resp.json()
-    assert len(body["entity_kinds"]) == 23 and "Sector" in {e["kind"] for e in body["entity_kinds"]}
-    assert len(body["relation_kinds"]) == 50  # 17 original + 3 CLASSIFIED_AS + 5 AFFECTS + 25 theme graph pairs
+    assert len(body["entity_kinds"]) == 30 and "Sector" in {e["kind"] for e in body["entity_kinds"]}
+    assert len(body["relation_kinds"]) == 60  # 17 original + 10 new + 3 CLASSIFIED_AS + 5 AFFECTS + 25 theme graph pairs
     assert body["trust_tiers"] == TIERS
     rel = {r["kind"]: r for r in body["relation_kinds"] if r["store"] != "theme_graph_edges"}
     assert rel["SUPPLIES_TO"]["available"] is True
@@ -116,9 +116,18 @@ def test_skeleton_lists_v1_pairs_only(client):  # AC-4
     assert "DEPENDS_ON" not in skeleton
 
 
+def test_every_kind_and_relation_has_a_definition_and_the_skeleton_stays_short(client):  # AC-2, AC-3, AC-8
+    onto = _ontology(client)
+    assert len(onto["ontology"]["entity_kinds"]) == 30 and len(onto["ontology"]["relation_kinds"]) == 60
+    entries = [*onto["ontology"]["entity_kinds"], *onto["ontology"]["relation_kinds"]]
+    assert all(e["definition"].endswith(".") for e in entries)
+    assert "Field(field_id)" in onto["skeleton"] and "Fact-[MEASURES]->Field" in onto["skeleton"]
+    assert "A defined measure" not in onto["skeleton"]
+
+
 def test_existing_relations_keep_their_entries(client):  # AC-5, AC-47
     old = {r["kind"]: r for r in _ontology(client)["ontology"]["relation_kinds"] if r["store"] != "theme_graph_edges"}
-    assert len(old) == 19 and all(r["family"] is None for r in old.values())
+    assert len(old) == 28 and all(r["family"] is None for r in old.values())  # 19 + 9 new kinds
     assert old["SUPPLIES_TO"]["optional"] is True
     assert old["HELD_IN"]["attributes"] == ["as_of_date", "weight", "market_value_eur"]
     assert old["EXPOSED_TO_THEME"]["store"] == "derived: theme run include verdicts + theme_graph_edges"

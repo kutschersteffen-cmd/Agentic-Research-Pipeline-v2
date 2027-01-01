@@ -1,3 +1,4 @@
+import { RowsLoading } from "../components/ui/RowsLoading";
 import "../styles/drivers.css";
 import { useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,10 +8,13 @@ import { RdLabHead } from "../components/RdLabHead";
 import { KINDS, STAGES, driverHash, kindText, linksText, placeText, stageLabel } from "../lib/drivers";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
+import { DayField } from "../components/DayField";
 import { Icon } from "../components/Icon";
 import { EmptyCard } from "../components/EmptyCard";
 import { useListSearch } from "../lib/useListSearch";
 import { LoadError } from "../components/LoadError";
+import { storing } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 const EMPTY = "Add one, or import a folder with arp drivers import.";
 
@@ -47,7 +51,7 @@ export function Drivers() {
             </div>
           </div>
           {list.isError && <LoadError what="The drivers" error={list.error} />}
-          {list.isPending && <p className="muted loading" role="status">Loading the drivers…</p>}
+          {list.isPending && <RowsLoading rows={8} what="Loading the drivers…" compact />}
           {list.data?.length === 0 && (filtered
             ? <EmptyCard title="No driver of this kind" text="Take another kind or stage, or add one with New driver." />
             : <EmptyCard title="No drivers yet" text={EMPTY} />)}
@@ -65,7 +69,7 @@ export function Drivers() {
                       <td data-label="Links">
                         {linksText(d.links_approved, d.links_proposed)}
                         {d.links_proposed > 0 && <span className="drv-wait"> <Icon name="Waiting for you" />to approve</span>}
-                        {d.trend && <span className="muted"> · Trend: {d.trend.flag}</span>}
+                        {d.trend && <span className="muted">{GAP}Trend: {d.trend.flag}</span>}
                       </td>
                     </tr>
                   ))}
@@ -87,11 +91,11 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
     mutationFn: async (f: FormData) => {
       const text = (name: string) => String(f.get(name) ?? "").trim();
       const key = text("key");
-      await unwrap(await typedApi.POST("/api/drivers", { body: {
+      await storing(async () => unwrap(await typedApi.POST("/api/drivers", { body: {
         key, kind: text("kind"), title: text("title"), summary: text("summary"), jurisdiction: text("jurisdiction"), stage: text("stage"),
         stage_date: text("stage_date") || null, source: { url: text("url"), quote: text("quote"), location: text("location") },
         keywords: text("keywords").split(",").map((w) => w.trim()).filter(Boolean),
-      } }));
+      } })));
       return key;
     },
     onSuccess: async (key) => {
@@ -113,7 +117,7 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
       <Field wide label="Summary"><textarea name="summary" rows={2} /></Field>
       <Field label="Jurisdiction"><input name="jurisdiction" required placeholder="EU, DE, US or global" /></Field>
       <Field label="Stage"><select name="stage" defaultValue="proposed">{STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}</select></Field>
-      <Field label="As of"><input name="stage_date" type="date" /></Field>
+      <Field label="As of"><DayField name="stage_date" /></Field>
       <Field wide label="Source URL"><input name="url" type="url" required placeholder="https://" /></Field>
       <Field wide label="Quote"><textarea name="quote" required rows={2} /></Field>
       <Field label="Location"><input name="location" required placeholder="Art. 2" /></Field>

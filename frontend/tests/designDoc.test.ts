@@ -27,3 +27,9 @@ test("sl_ac11_design_md", () => {
   for (const said of ["10px side padding", "Geist 14px, weight 500", "3px ring", "50% opacity", "**Table:** no outer frame"]) assert.ok(design.includes(said), said);
   for (const gone of ["dips to 97%", "column heads Geist Mono 11px", "fade disabled"]) assert.ok(!design.includes(gone), gone);
 });
+
+// ten-small-ux-findings, AC-80: DESIGN.md has the rules for a small amount, one blue button, 24px, underlined links and the focus of scroll areas.
+test("tsf_ac80_design_md", () => {
+  const design = readFileSync(new URL("../../DESIGN.md", import.meta.url), "utf8");
+  for (const said of ["A small amount never reads as zero", "One blue button per view", "24px to press", "A link inside a sentence is underlined", "A scroll area takes the focus"]) assert.ok(design.includes(said), said);
+});

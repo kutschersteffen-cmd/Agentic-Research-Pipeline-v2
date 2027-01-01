@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { CompanyCell } from "../../../../components/ui/CompanyLogo";
 import { SearchList } from "../SearchList";
 import { IndicatorSelect, YearSelect, type ViewProps } from "./IndicatorSelect";
 import { sectorGroups, TOO_FEW, yearShown, yearsOf, type SectorGroup, type SectorRow } from "../compare";
@@ -72,7 +73,7 @@ export function SectorView({ project, matrix, field, year: asked, go, companyHre
                     <GroupHead group={group} />
                     {rows.map((row) => (
                       <tr key={row.company.company_id}>
-                        <th scope="row"><a href={companyHref(row.company)}>{row.company.name}</a></th>
+                        <th scope="row"><CompanyCell company={row.company.company_id} name={row.company.name}><a href={companyHref(row.company)}>{row.company.name}</a></CompanyCell></th>
                         <td className="aprj-wide-only"><ValueBar row={row} group={group} at={scale} /></td>
                         <ValueCell cell={row.cell} on={values} />
                         <td className="mono aprj-num">{row.against?.text ?? "–"}</td>

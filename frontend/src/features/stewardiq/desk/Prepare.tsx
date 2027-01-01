@@ -10,6 +10,7 @@ import { isUpcoming } from "../../data_hub/companies/companyStewardship";
 import { engagementPath, metaText, stageText, type OnePage } from "./engagements";
 import { valueText } from "./standards";
 import { Icon } from "../../../components/Icon";
+import { GAP } from "../../../lib/gap";
 
 type Format = "docx" | "pdf";
 const pct = (v: number | null | undefined): string => (v == null ? "—" : `${v.toLocaleString("en-GB", { maximumFractionDigits: 1 })} %`);
@@ -50,7 +51,7 @@ export function Prepare({ page }: { page: OnePage }) {
       {file.isError && <p className="error-text" role="alert">{detailOf(file.error)}</p>}
       <div className="dk-prepare">
         <article className="dk-brief">
-          <p className="muted">{page.company} · {metaText(page)} · <span>Internal</span></p>
+          <p className="muted">{page.company}{GAP}{metaText(page)}{GAP}<span>Internal</span></p>
           <h2>What we want</h2>
           <p>{page.goal ?? page.question ?? "No goal yet"}</p>
           <h2>Where we stand</h2>
@@ -80,7 +81,7 @@ export function Prepare({ page }: { page: OnePage }) {
               <a href={`#/transition/company/${encodeURIComponent(plan.issuer_ref)}`}>Open plan assessment</a>
             </Facts>
           )}
-          <Facts title="Shareholder meeting" icon="Shareholder meeting" rows={[["Next meeting", meeting ? dayMonth(meeting) : "None on file"], ["Escalation", stageText(page.escalation_stage).replace(" · ", ", ")]]} />
+          <Facts title="Shareholder meeting" icon="Shareholder meeting" rows={[["Next meeting", meeting ? dayMonth(meeting) : "None on file"], ["Escalation", stageText(page.escalation_stage).replace(GAP, ", ")]]} />
         </aside>
       </div>
     </>

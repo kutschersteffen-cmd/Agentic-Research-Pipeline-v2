@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProposedTag } from "../../../components/ProposedTag";
-import { CASE_APPROVED, CASE_WAITING, calcApi, calcKeys, numberText, valueText, whenStepEnds, type CalcCase, type CaseDecision } from "../../../lib/argusCalculations";
+import { CASE_APPROVED, CASE_WAITING, calcApi, calcKeys, numberText, objectText, valueText, whenStepEnds, type CalcCase, type CaseDecision } from "../../../lib/argusCalculations";
 import { errorDetail } from "../../../lib/barrier";
 import { useMe } from "../../../lib/reviewer";
 
@@ -13,12 +13,14 @@ function Changes({ c }: { c: CalcCase }) {
     const name = input?.name ?? key;
     if (v.leave_out) return `${name} is left out.`;
     if (v.own !== undefined && v.own !== null) return `${name} is set to ${numberText(Number(v.own), input?.unit)}. Source: ${v.source}`;
-    return `${name} takes ${typeof input?.value === "number" ? numberText(input.value, input.unit) : "a value"} of another run.`;
+    return `${name} takes ${typeof input?.value === "number" ? numberText(input.value, input.unit) : "a value"} of ${input?.object ? objectText(input) : "another run"}.`;
   });
   const parts = Object.entries(c.body.parts ?? {});
   if (c.body.formula) lines.push(`Its own formula: ${c.body.formula}`);
-  if (c.body.accepted) lines.push(`The check “${c.body.accepted}” is accepted.`);
+  for (const text of c.body.accepted ?? []) lines.push(`The check “${text}” is accepted.`);
   if (c.result?.state === "check" && c.result.reason) lines.push(`Check: ${c.result.reason}`);
+  const types = new Map((c.result?.objects ?? []).map((o) => [o.type_id, o.name]));
+  for (const [type, name] of Object.entries(c.body.objects ?? {})) lines.push(`${types.get(type) ?? type}: ${name}`);
   if (!lines.length && !parts.length) return null;
   return (
     <>

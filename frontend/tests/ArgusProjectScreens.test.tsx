@@ -171,6 +171,33 @@ describe("Add companies", () => {
     expect(sent(w, "PUT", `${P}/setup`)).toEqual([]); // stored with Save on Setup, not before
   });
 
+  // Spec ten-small-ux-findings, slice 3 (AC-38)
+  it("empties the choice with Remove all companies when the draft had a source and every one is unticked", async () => {
+    const source = { kind: "list", id: "portfolio:P", label: "Fund P", company_ids: [], ratings: [] };
+    open("setup/companies", { current: project({ setup: { ...SETUP, sources: [source] } }), answers: { "GET /api/argus/company-lists": [{ id: "portfolio:P", name: "Fund P", companies: 2, kind: "portfolio" }] } });
+    const box = (await screen.findByRole("checkbox", { name: "Fund P" })) as HTMLInputElement;
+    await waitFor(() => expect(button("Add 2 companies").disabled).toBe(false));
+    fireEvent.click(box);
+    await waitFor(() => expect(button("Remove all companies").disabled).toBe(false));
+    fireEvent.click(button("Remove all companies"));
+    expect(window.location.hash).toBe("#/argus/projects/esg/setup");
+  });
+
+  // Spec ten-small-ux-findings, slice 3 (AC-74, AC-75)
+  it("has no button with a zero: it reads Add companies, off, while the count is not there and for a list without a company", async () => {
+    const source = { kind: "list", id: "portfolio:P", label: "Fund P", company_ids: [], ratings: [] };
+    open("setup/companies", { current: project({ setup: { ...SETUP, sources: [source] } }), answers: {
+      "GET /api/argus/company-lists": [{ id: "portfolio:P", name: "Fund P", companies: 2, kind: "portfolio" }, { id: "portfolio:E", name: "Empty fund", companies: 0, kind: "portfolio" }],
+      [`POST ${P}/setup/preview`]: { companies: 0, duplicates: 0, without_report: 0, sources: [] },
+    } });
+    expect(((await screen.findByRole("button", { name: "Add companies" })) as HTMLButtonElement).disabled).toBe(true); // the count is not there yet
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Fund P" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Empty fund" }));
+    await waitFor(() => expect(screen.getByText(/0 without a report/)).toBeTruthy());
+    expect(button("Add companies").disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Add 0/ })).toBeNull();
+  });
+
   it("says that nothing matches only once the search has answered", () => {
     const list = (searching: boolean) => <SearchList label="Companies" items={[]} text={String} onSearch={() => {}} searching={searching}>{() => null}</SearchList>;
     const { rerender } = render(list(true));
@@ -210,7 +237,7 @@ describe("Runs", () => {
     const w = open("runs?run=r1", { answers: { "GET /api/runs": { runs: [run({ status: "cancelled" })] }, [`GET ${P}/runs/r1/companies`]: { companies: [company("c1", "not_read"), company("gone", "not_read")] }, [`POST ${P}/runs`]: { run_id: "r2" } } });
     fireEvent.click(await screen.findByRole("button", { name: "Run 1 again" }));
     expect(screen.getByText("Not in the project any more, or without a document: Co gone")).toBeTruthy();
-    expect(screen.getAllByText("not read")).toHaveLength(2);
+    expect(screen.getAllByText("Not read")).toHaveLength(2);
     await waitFor(() => expect(sent(w, "POST", `${P}/runs`)).toEqual([{ scope: "all", company_ids: ["c1"], addon_id: null }]));
   });
 
@@ -228,7 +255,7 @@ describe("Review and the hand-over", () => {
     open("review", { answers: { [`GET ${P}/decisions`]: { approved: 2, overridden: 1, rejected: 0 } } });
     expect(await screen.findByText("Nothing left to review")).toBeTruthy();
     expect((await screen.findByRole("row", { name: /Approved/ })).textContent).toBe("Approved2");
-    expect(screen.getByRole("row", { name: /Overridden/ }).textContent).toBe("Overridden1");
+    expect(screen.getByRole("row", { name: /Changed/ }).textContent).toBe("Changed1");
   });
 
   it("with nothing decided yet it names the first run, not finished work", async () => {

@@ -1,3 +1,4 @@
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -11,6 +12,7 @@ import { counted } from "./format";
 import { DocumentTable, ListTable, Passages, ResultTable, ValueTable } from "./LibraryTables";
 import "./library.css";
 import { Icon } from "../../../components/Icon";
+import { GAP } from "../../../lib/gap";
 
 const SEARCH_DELAY_MS = 300;
 const KINDS: [Kind, string][] = [["documents", "Documents"], ["values", "Values"], ["results", "Results"], ["lists", "Lists"]];
@@ -99,7 +101,7 @@ export function LibraryPage() {
       </header>
       {values && (
         <p className="lib-counts">
-          {Object.entries(values).map(([name, n]) => `${name}: ${n.toLocaleString("en")}`).join(" · ")}
+          {Object.entries(values).map(([name, n]) => `${name}: ${n.toLocaleString("en")}`).join(GAP)}
         </p>
       )}
       {read.isError && (
@@ -107,7 +109,7 @@ export function LibraryPage() {
           The Data Library could not be read. Nothing in it changed. <button type="button" className="secondary" onClick={() => void (kind && one.isFetchNextPageError ? one.fetchNextPage() : read.refetch())}><Icon name="Refresh" />Try again</button>
         </p>
       )}
-      {read.isPending && !read.isError && <p className="muted loading" role="status">Loading…</p>}
+      {read.isPending && !read.isError && <RowsLoading rows={10} what="Loading…" compact />}
       {none && (asked || status ? <NothingFound q={asked} status={status} onClear={() => { setTyped(""); change({ q: null, status: null }); }} /> : (
         <section className="lib-none">
           <h2>Nothing here yet</h2>
@@ -153,7 +155,7 @@ function LibraryFilters({ kind, status, company, run, change }: {
   const named = useQuery({ queryKey: ["company", company], enabled: company !== null, queryFn: () => api.getCompany(company!) });
   const runs = useQuery({ queryKey: ["library", "finished-runs"], queryFn: ({ signal }) => searchLibrary({ q: "", kind: "results" }, signal) });
   const companies = [...(named.data && company ? [{ value: company, label: named.data.name }] : []), ...(hits.data ?? []).filter((h) => h.id !== company).map((h) => ({ value: h.id, label: h.name }))];
-  const results = (runs.data?.results.rows ?? []).filter((r) => FINISHED.includes(r.status) || r.run_id === run).map((r) => ({ value: r.run_id, label: `${r.name} · ${dateText(r.created_at)}` }));
+  const results = (runs.data?.results.rows ?? []).filter((r) => FINISHED.includes(r.status) || r.run_id === run).map((r) => ({ value: r.run_id, label: `${r.name}, ${dateText(r.created_at)}` }));
   return (
     <FilterButton groups={[
       { name: "Company", options: companies, value: company, onChange: (c) => change({ company: c }), onType: setTyped, searching: hits.isFetching, none: typed.trim() ? undefined : "Type a name to find a company." },

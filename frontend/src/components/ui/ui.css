@@ -8,6 +8,7 @@
 .modal-back { position: fixed; inset: 0; background: rgb(0 0 0 / 0.32); backdrop-filter: blur(2px); }
 .modal-panel { position: fixed; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; width: min(900px, 100% - 48px); height: min(80vh, 100% - 48px); margin: auto; overflow: hidden; border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: var(--arp-ghost); box-shadow: var(--shadow-lg); color: var(--text); text-align: left; white-space: normal; }
 .modal-panel.modal-compact { width: min(520px, 100% - 32px); height: fit-content; max-height: calc(100% - 32px); }
+.modal-panel.modal-wide { width: min(1240px, 100% - 32px); height: calc(100% - 32px); }
 .modal-panel:focus { outline: none; }
 .modal-header { display: flex; flex: none; align-items: center; gap: 12px; min-height: 44px; padding: 12px 52px 0 16px; } /* the X stands at the right */
 .modal-panel .modal-header h3 { flex: 1; min-width: 0; margin: 0; color: var(--arp-ink); font-size: 16px; font-weight: 600; text-transform: none; overflow-wrap: anywhere; }
@@ -73,6 +74,15 @@
 /* Initials, attachments, progress */
 .ui-avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: 32px; height: 32px; border: 1px solid var(--arp-line); border-radius: 50%; background: var(--arp-hover); color: var(--arp-ink2); font: 500 var(--text-2xs)/1 var(--font-sans); }
 td .ui-avatar { width: 24px; height: 24px; }
+.ui-logo { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden; width: 20px; height: 20px; border: 1px solid var(--arp-line); border-radius: 4px; background: var(--arp-hover); color: var(--arp-ink2); font: 500 9px/1 var(--font-sans); letter-spacing: 0; }
+.ui-logo[data-size="page"] { width: 28px; height: 28px; border-radius: 6px; font-size: 11px; }
+.ui-logo[data-logo] { background: #fff; } /* in both themes: logos are drawn for white paper */
+.ui-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* A company's name behind its logo: a long name wraps beside the tile. */
+.ui-company { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ui-company > :not(.ui-logo) { min-width: 0; }
+.ui-company > .ui-logo { margin-block: -2px; } /* a row stays as high as without the tile */
+.ui-company > .ui-no-logo { flex: none; width: 20px; }
 .ui-attachments { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .ui-attachment { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-width: 0; max-width: 100%; padding: 6px 6px 6px 8px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); }
 .ui-attachment > .icon { flex: none; margin: 0; color: var(--arp-ink2); }
@@ -89,10 +99,6 @@ td .ui-avatar { width: 24px; height: 24px; }
 .toast { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: min(360px, 100vw - 32px); padding: 12px 16px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-toast); background: var(--arp-card); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); }
 .toast > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .toast > button { flex: none; margin: 0; }
-.toast > a { flex: none; color: var(--accent); font-weight: 500; }
-.ctx-foot { anchor-name: --panel-foot; }
-.toasts-runs { bottom: calc(anchor(--panel-foot top, 0px) + 16px); } /* above the buttons at the foot of the side panel: a run that ends must not lie over a decision */
-:root:has(.toasts:not(.toasts-runs) > .toast) .toasts-runs { margin-bottom: 88px; } /* a page has a message of its own: both can be read */
 /* The X of a message and of an attachment */
 :root:root:root .toast-x { width: 32px; height: 32px; margin: 0 -8px; }
 :root:root:root :is(.toast-x, .ui-attachment button) { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none; color: var(--arp-ink2); }
@@ -104,7 +110,7 @@ td .ui-avatar { width: 24px; height: 24px; }
 .tooltip:popover-open { display: flex; }
 .tooltip kbd { flex: none; background: color-mix(in srgb, var(--arp-ground) 20%, transparent); color: inherit; }
 
-@media (max-width: 759px) { .toasts { bottom: 72px; } .toasts-runs { bottom: max(72px, calc(anchor(--panel-foot top, 0px) + 16px)); } } /* above the bar at the bottom */
+@media (max-width: 759px) { .toasts { bottom: 72px; } } /* above the bar at the bottom */
 @media (pointer: coarse) {
   :root:root:root .modal-x { top: 6px; right: 6px; width: 44px; height: 44px; }
   .ui-item { min-height: 44px; }
@@ -113,8 +119,81 @@ td .ui-avatar { width: 24px; height: 24px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .modal-back, .modal-panel, .ui-pop:not([data-closed]), .toast { animation: ui-in var(--dur) var(--ease); } /* a closed one goes at once, or two menus are there for a moment */
+  /* `soft`: rises with ease-out, leaves quicker with ease-in. */
+  .modal-back[data-soft] { animation: ui-in var(--dur-slow) var(--ease-out); }
+  .modal-panel[data-soft] { animation: modal-in var(--dur-slow) var(--ease-out); }
+  .modal-back[data-soft][data-closed] { animation: ui-out var(--dur) var(--ease-in) forwards; }
+  .modal-panel[data-soft][data-closed] { animation: modal-out var(--dur) var(--ease-in) forwards; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root:root:root :is(.modal-back, .modal-panel, .ui-pop, .toast) { animation: none !important; transition: none !important; }
 }
 @keyframes ui-in { from { opacity: 0; } }
+@keyframes ui-out { to { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+/* A button to hold */
+:root:root:root .ui-hold { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+:root:root:root .ui-hold:not(:disabled) { border: 1px solid var(--arp-btn); background: none; color: var(--arp-teal); }
+.ui-hold > span { position: absolute; inset: -1px; display: grid; place-items: center; background: var(--arp-btn); color: var(--arp-onBtn); clip-path: inset(0 100% 0 0); }
+.ui-hold[data-holding] > span { clip-path: inset(0); transition: clip-path 900ms linear; } /* also with reduced motion: it says how long to hold */
+@media (prefers-reduced-motion: no-preference) {
+  .ui-hold:not([data-holding]) > span { transition: clip-path 200ms var(--ease-out); }
+}
+
+/* Rows that load. A fast answer needs no placeholder: they show after 0.15s */
+.ui-rows { display: grid; border-top: 1px solid var(--arp-line); animation: ui-late 0s 0.15s both; }
+.ui-rows i { display: flex; align-items: center; box-sizing: border-box; height: 56px; border-bottom: 1px solid var(--arp-line); }
+.ui-rows[data-compact] i { height: 36px; }
+.ui-rows i::before { content: ""; width: 38%; height: 10px; border-radius: 3px; background: var(--arp-hover); }
+.ui-rows i:nth-child(even)::before { width: 52%; }
+@keyframes ui-late { from { visibility: hidden; } to { visibility: visible; } }
+
+/* What the filters of a list leave out */
+.ui-hidden { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 4px 4px 4px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-md, 8px); color: var(--arp-ink2); font-size: 14px; }
+.ui-hidden + * { margin-top: var(--s-3); }
+.ui-hidden > button { flex: none; margin: 0; }
+
+/* How far something is */
+.ui-ring { flex: none; fill: none; stroke: var(--arp-segEdge); stroke-width: 2; }
+.ui-ring circle + circle { stroke: var(--arp-run); transition: stroke-dashoffset var(--dur-slow) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .ui-ring circle + circle { transition: none; } }
+
+/* A value in a row that can be changed there */
+:root:root:root .ui-quiet { width: 100%; margin-left: -8px; padding: 0 24px 0 8px; border-color: transparent; background: none; color: inherit; text-align: left; }
+:root:root:root tr:hover .ui-quiet:not(:disabled) { border-color: var(--arp-line); }
+:root:root:root .ui-quiet:not(:disabled):is(:hover, :focus-visible, [data-popup-open]) { border-color: var(--field-border); background: var(--field-fill) var(--select-arrow) no-repeat right 6px center; }
+
+/* The look at the values of before, and a filter of bars */
+.ui-peek { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ui-facet { display: grid; gap: 3px; align-content: start; min-width: 0; }
+.ui-facet > p { margin: 0 0 2px; color: var(--arp-ink2); font-size: 13px; }
+:root:root:root .ui-facet > button { display: grid; grid-template-columns: minmax(0, 11em) minmax(24px, 1fr) 3em; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 30px; min-height: 0; margin: 0; padding: 0 10px; overflow: hidden; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--arp-ink); font: 400 14px/20px var(--font-sans); text-align: left; }
+:root:root:root .ui-facet > button:hover { border-color: var(--arp-ghostEdge); }
+:root:root:root .ui-facet > button[aria-pressed="true"] { border-color: var(--arp-btn); }
+.ui-facet i { order: 1; height: 16px; border-radius: 2px; background: var(--c0, var(--arp-btn)); } /* the first chart colour, as in every other chart of the page */
+.ui-facet button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-facet button > span:last-child { order: 2; text-align: right; font-variant-numeric: tabular-nums; }
+.ui-facet [data-none] { color: var(--arp-ink3); }
+:root:root:root .ui-facet > .ui-facet-more { display: block; color: var(--arp-teal); font-size: 13px; }
+@media (pointer: coarse) { :root:root:root .ui-facet > button { height: 44px; } }
+@media (max-width: 720px) { /* two lists side by side: the bar stands under its name */
+  :root:root:root .ui-facet > button { grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 8px; height: 44px; }
+  .ui-facet i { order: 3; justify-self: start; height: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) { .ui-facet i { transition: width var(--dur-slow) var(--ease-out); } }
+
+/* On a phone a list comes from the lower edge, full width, and is pulled down by its handle */
+.ui-grab, .ui-shade { display: none; }
+@media (max-width: 759px) {
+  .ui-layer > :has(> .ui-sheet) { position: fixed !important; inset: auto 0 0 !important; transform: none !important; }
+  html:has(.ui-sheet[data-open]) { overflow: hidden; } /* the page stays where it is */
+  .ui-pop.ui-sheet { overscroll-behavior: contain; scroll-padding: 24px 0 calc(12px + env(safe-area-inset-bottom)); width: 100%; max-width: none; max-height: 75dvh; padding: 0 8px calc(12px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: var(--r-xl, 14px) var(--r-xl, 14px) 0 0; box-shadow: none; animation: ui-up var(--dur-slow) var(--ease-out); }
+  .ui-shade[data-open] { display: block; touch-action: none; position: fixed; inset: 0; background: rgb(0 0 0 / 0.32); } /* takes the tap beside the list, so that nothing behind it is pressed */
+  .ui-sheet .ui-item { min-height: 44px; font-size: 16px; }
+  .ui-grab { display: block; position: sticky; top: 0; z-index: 1; height: 24px; background: inherit; touch-action: none; cursor: grab; }
+  .ui-grab::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto; translate: 0 8px; border-radius: 2px; background: var(--arp-segEdge); }
+}
+@keyframes ui-up { from { translate: 0 100%; } }
+@media (prefers-reduced-motion: reduce) { .ui-pop.ui-sheet { animation: none; } }

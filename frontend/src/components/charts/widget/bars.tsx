@@ -1,5 +1,6 @@
 import { written, type Figure, type FigureRow } from "./figure";
 import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, partColor, present, seriesColor, tipOf, type Drawing } from "./marks";
+import { ReadingBox, ReadingMark, readingText, useReading } from "./reading";
 import { isCut, textWidth, ticks } from "./text";
 
 /** Charts with one bar, dot or line per value: ranking, lollipop, bars, line and diverging. */
@@ -24,7 +25,7 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
             {row.values.map((v, j) => {
               const y = i * rowHeight + 7 + (many ? j * 15 : 0);
               const middle = y + barHeight / 2;
-              if (v === null) return <Value key={j} x={left} y={middle + 5}>–</Value>;
+              if (v === null) return <Value key={j} x={left} y={middle + 5}>{written(figure, row, j)}</Value>;
               const end = left + (v === 0 ? 0 : Math.max(2, (v / max) * plot));
               const mark = j === 0 && row.target !== undefined ? left + (row.target / max) * plot : null;
               const color = many || row.color === undefined ? seriesColor(figure, j) : partColor(row.color);
@@ -52,7 +53,8 @@ const HEIGHT = 260;
 const TOP = 28;
 const PLOT = HEIGHT - 64;
 
-/** The value axis and the positions on it. A line may start above zero, bars never do. */
+/** The value axis and the positions on it. A line may start above zero, bars never do; negative values take it below zero. */
+const lowest = (figure: Figure) => Math.min(0, ...figure.rows.flatMap((r) => present(r.values)));
 function axes(figure: Figure, width: number, from = 0) {
   const marks = ticks(largest(figure), from);
   const [low, high] = [marks[0], marks[marks.length - 1]];
@@ -63,6 +65,7 @@ function axes(figure: Figure, width: number, from = 0) {
     x: (i: number) => left + slot * (i + 0.5),
     y: (v: number) => TOP + PLOT * (1 - (v - low) / (high - low)),
     base: TOP + PLOT,
+    zero: TOP + PLOT * (1 - (0 - low) / (high - low)),
   };
 }
 type Axes = ReturnType<typeof axes>;
@@ -90,7 +93,7 @@ export function Bars(drawing: Drawing) {
   const { figure, width, values } = drawing;
   const { rows, series, format, title } = figure;
   if (!figure.overTime && (rows.length > 8 || rows.some((r) => r.target !== undefined) || rows.some((r) => isCut(r.label, (width - 70) / rows.length - 8)))) return <Ranking {...drawing} />;
-  const at = axes(figure, width);
+  const at = axes(figure, width, lowest(figure));
   const many = series.length > 1;
   const bar = Math.min(many ? 40 * series.length : 64, at.slot * 0.8) / series.length;
   const short = figure.short ?? format;
@@ -107,8 +110,8 @@ export function Bars(drawing: Drawing) {
               const x = at.x(i) + (j - series.length / 2) * bar;
               return (
                 <g key={j}>
-                  <Box x={x} y={at.y(v)} width={bar - (many ? 1 : 0)} height={at.base - at.y(v)} fill={seriesColor(figure, j)} tip={tipOf(figure, row, j)} />
-                  {numbered && <Value x={x + bar / 2} y={at.y(v) - 8} anchor="middle">{short(v)}</Value>}
+                  <Box x={x} y={Math.min(at.y(v), at.zero)} width={bar - (many ? 1 : 0)} height={Math.abs(at.zero - at.y(v))} fill={seriesColor(figure, j)} tip={tipOf(figure, row, j)} />
+                  {numbered && <Value x={x + bar / 2} y={at.y(v) + (v < 0 ? 18 : -8)} anchor="middle">{short(v)}</Value>}
                 </g>
               );
             })}
@@ -119,18 +122,23 @@ export function Bars(drawing: Drawing) {
   );
 }
 
-export function Line({ figure, width, values }: Drawing) {
+/** `reading`: the whole chart answers the pointer, the finger and the keyboard with one line and one box (`reading.tsx`), and a dot has no tip of its own. */
+export function Line({ figure, width, values, reading = false }: Drawing) {
   const { rows, series, format, title } = figure;
   const solid = series.filter((s) => !s.dashed).length;
   const smallest = Math.min(...rows.flatMap((r) => present(r.values)));
-  const at = axes(figure, width, smallest > largest(figure) / 2 && smallest < largest(figure) ? smallest : 0);
-  return (
+  const at = axes(figure, width, smallest > largest(figure) / 2 && smallest < largest(figure) ? smallest : lowest(figure));
+  const opens = rows.some((r) => r.onOpen);
+  const aid = useReading(rows.length, { left: at.left, slot: at.slot, width }, opens);
+  const picked = reading ? aid.at : null;
+  const shown = picked ?? rows.length - 1;
+  const chart = (
     <>
-      <SeriesLegend figure={figure} />
       <Svg title={title} width={width} height={HEIGHT}>
         <AxisMarks figure={figure} width={width} at={at} />
+        {picked !== null && <ReadingMark x={at.x(picked)} label={rows[picked].label} top={TOP - 8} bottom={at.base + 6} y={HEIGHT - 16} />}
         {series.map(({ dashed }, j) => {
-          const points = rows.flatMap((row, i) => { const v = row.values[j]; return v === null ? [] : [{ row, v, x: at.x(i), y: at.y(v) }]; });
+          const points = rows.flatMap((row, i) => { const v = row.values[j]; return v === null ? [] : [{ row, i, v, x: at.x(i), y: at.y(v) }]; });
           const last = points.length - 1;
           const peak = points.reduce((best, p, n) => (p.v > points[best].v ? n : best), 0);
           const labels = points.length < 8 ? null : [last, ...(series.length === 1 && last - peak > 2 ? [peak] : [])];
@@ -141,15 +149,29 @@ export function Line({ figure, width, values }: Drawing) {
             <g key={j}>
               <polyline fill="none" stroke={seriesColor(figure, j)} strokeWidth={2.5} strokeDasharray={dashed ? "6 5" : undefined} points={points.map((p) => `${p.x},${p.y}`).join(" ")} />
               {!dashed && points.map((p, n) => (
-                <RowMarks figure={figure} key={p.row.key} row={p.row} area={[p.x - 14, p.y - 14, 28, 28]}>
-                  <circle className="wg-dot" cx={p.x} cy={p.y} r={5} fill={seriesColor(figure, j)} data-tip={tipOf(figure, p.row, j)} />
-                  {labelled(n) && <Value x={p.x} y={p.y + (below(p) ? 24 : -12)} anchor={p.x + textWidth(format(p.v)) / 2 > width ? "end" : "middle"}>{format(p.v)}</Value>}
-                </RowMarks>
+                <g key={p.row.key} data-at={p.i}>
+                  <RowMarks figure={figure} row={p.row} area={[p.x - 14, p.y - 14, 28, 28]}>
+                    <circle className="wg-dot" cx={p.x} cy={p.y} r={picked === p.i ? 7 : 5} fill={seriesColor(figure, j)} data-tip={reading ? undefined : tipOf(figure, p.row, j)} />
+                    {labelled(n) && <Value x={p.x} y={p.y + (below(p) ? 24 : -12)} anchor={p.x + textWidth(format(p.v)) / 2 > width ? "end" : "middle"}>{format(p.v)}</Value>}
+                  </RowMarks>
+                </g>
               ))}
             </g>
           );
         })}
       </Svg>
+      {picked !== null && <ReadingBox figure={figure} at={picked} x={at.x(picked)} width={width} scale={aid.scale} />}
+    </>
+  );
+  return (
+    <>
+      <SeriesLegend figure={figure} />
+      {reading ? (
+        <div className="rl" data-on={picked !== null || undefined} {...aid.props}
+          {...(opens ? {} : { "aria-label": `${title}, read point by point`, "aria-valuemin": 0, "aria-valuemax": rows.length - 1, "aria-valuenow": shown, "aria-valuetext": readingText(figure, shown) })}>
+          {chart}
+        </div>
+      ) : chart}
     </>
   );
 }
@@ -171,7 +193,7 @@ export function Diverging({ figure, width, values }: Drawing) {
         <line className="wg-axis" x1={middle} x2={middle} y1={0} y2={rows.length * rowHeight} />
         {rows.map((row, i) => {
           const y = i * rowHeight;
-          const text = (j: number) => { const v = row.values[j]; return v === null ? "–" : format(v); };
+          const text = (j: number) => { const v = row.values[j]; return row.text?.[j] ?? (v === null ? "–" : format(v)); };
           const [a, b] = row.values.map((v) => (v ?? 0) * scale);
           return (
             <RowMarks figure={figure} key={row.key} row={row} area={[0, y, width, rowHeight]}>

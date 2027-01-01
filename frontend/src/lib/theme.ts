@@ -13,7 +13,12 @@ function currentTheme(): Theme {
 export function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(currentTheme);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    const root = document.documentElement;
+    root.classList.add("theme-switching"); // no colour fades at its own pace: the whole page changes at once
+    root.dataset.theme = theme;
+    void root.offsetWidth;
+    const timer = setTimeout(() => root.classList.remove("theme-switching"), 40);
+    return () => clearTimeout(timer);
   }, [theme]);
   const toggle = useCallback(() => {
     const next: Theme = theme === "light" ? "dark" : "light";

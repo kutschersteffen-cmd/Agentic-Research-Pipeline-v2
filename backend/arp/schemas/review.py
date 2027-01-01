@@ -128,8 +128,18 @@ class ReviewItem(BaseModel):
     escalated: bool = False
     high_risk: bool = False
     decision: dict | None = None  # a public_decision; None when blind or undecided
+    currency: str | None = None  # of a value that is an amount in millions ("$ millions" read as USD); None where ARP does not know it (spec nine-medium-ux-findings)
     reviewers: list[str | None] = Field(default=[], exclude=True)  # user ids of the live decisions, oldest first; never leaves the server
     decided_at: str | None = Field(default=None, exclude=True)  # time of the last live decision; internal, as whether there is one may be hidden
+
+
+class ItemDecisionOut(BaseModel):
+    """The answer to one decision: the item's new state, and `decided_at`, the stored time of the decision (what Undo names)."""
+
+    state: str
+    snapshot_id: str
+    second_reasons: list[str]
+    decided_at: str | None = None
 
 
 class ItemDecisionRequest(BaseModel):

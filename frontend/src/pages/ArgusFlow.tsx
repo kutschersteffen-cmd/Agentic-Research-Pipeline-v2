@@ -22,6 +22,8 @@ import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
 import type { ArgusDraft, ArgusFlow as Flow, ArgusProfileOverrides, DataPointSchema, RunManifest } from "../types";
 import { Icon } from "../components/Icon";
+import { failedLine } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 /** Rows of the companies table in the page at first; more load when it is scrolled to its end (spec new-screens, Many companies). */
 const ROWS_AT_FIRST = 200;
@@ -188,14 +190,11 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   /** Starts the run and opens its page. */
   // The settings saved from Check (the cost limit) do not lock the page: a press on Start that comes while it is saved must not be lost.
   const settingsSave = useRef<Promise<unknown>>(Promise.resolve());
-  const saveSettings = useStableCallback((profile: string, overrides: ArgusProfileOverrides): Promise<boolean> => {
-    if (!flow) return Promise.resolve(false);
+  const saveSettings = useStableCallback((profile: string, overrides: ArgusProfileOverrides): Promise<void> => {
+    if (!flow) return Promise.resolve();
     changes.current++;
-    const save = api.patchArgusFlow(flow.flow_id, { settings: { ...flow.settings, profile, overrides } }).then(
-      (f) => { setFlow(f); return true; },
-      () => false, // Check says it beside the limit
-    ).finally(() => { changes.current++; });
-    settingsSave.current = save;
+    const save = api.patchArgusFlow(flow.flow_id, { settings: { ...flow.settings, profile, overrides } }).then(setFlow).finally(() => { changes.current++; });
+    settingsSave.current = save.catch(() => undefined); // Check says it beside the limit
     return save;
   });
   // A company leaves the list at once; the server follows one removal after the other (lib/flowRemovals.ts).
@@ -225,7 +224,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
       (last) => ({ last, failed: false }),
       async (e) => {
         refused.current++;
-        refusedText.current = `${name} could not be removed: ${errorDetail(e as Error)}`;
+        refusedText.current = failedLine(e, (err) => `${name} could not be removed: ${errorDetail(err)}`);
         setError(refusedText.current);
         return { last: await api.getArgusFlow(id).catch(() => null), failed: true }; // what the server holds, since the list shows a removal that did not happen
       },
@@ -459,7 +458,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                           <span className="xbrl-name">{r.name}</span>
                           {r.central_id && <span className="xbrl-sub mono stp-central" title={r.central_id}>Central ID {r.central_id}</span>}
                           {/* shown in place of the Sector and Country columns where the table is narrow (argusSetup.css) */}
-                          <span className="stp-where">{[r.sector, r.country].filter(Boolean).join(" · ")}</span>
+                          <span className="stp-where">{[r.sector, r.country].filter(Boolean).join(GAP)}</span>
                         </div>
                       </td>
                       <td data-label="Matched" className={r.problem ? "await-text" : undefined}>{matchedText(r.problem)}</td>
@@ -495,7 +494,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                 <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: false }))}>Change companies</button>
               ) : (
                 <button
-                  type="button"
+                  type="button" className="secondary"
                   disabled={working || n === 0 || editing !== null} aria-busy={working}
                   onClick={async () => {
                     if (await act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: true }))) documentsHead.current?.focus();

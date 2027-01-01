@@ -2,14 +2,16 @@
 import type { S } from "../../../types";
 import { showsParts, showsSplit, splitSeries, whyNot, type Figure, type Offer } from "../../../components/charts/widget/figure";
 import type { FileColumn } from "./FigureTable";
-import { groupRows, type Group, type GroupRow, type Measure, type Position } from "./figures";
+import { criteriaGap, esgCoverage, groupRows, isCompany, type Group, type GroupRow, type Measure, type Position } from "./figures";
 import { formatCount, formatDifference, formatIntensity, formatPoints, formatScore, formatShare, formatSmallShare, formatTonnes, formatVolume } from "./format";
 
 export type PortfolioWidget = S["PortfolioWidget"];
 /** A portfolio on the page: the chosen one, or the one it is compared with. */
 export type Side = { name: string; positions: Position[]; /** The palette colour, when it is not the usual one of its place. */ color?: number };
 /** A row over one or two portfolios. `sides` has its figures in each of them, the chosen one first. */
-export type WidgetRow = GroupRow & { sides: GroupRow["figures"][] };
+export type WidgetRow = GroupRow & { sides: GroupRow["figures"][]; /** Whether each portfolio has this row: the cash row counts no holding, so `holdings` cannot tell. */ held: boolean[]; /** `of` in each of the portfolios. */ ofs?: GroupRow["of"][] };
+/** The company of a row as other areas know it, by its registry id, else by its universe id; cash and unknown securities have none. */
+export const companyOf = ({ positions: [p] }: WidgetRow): string | undefined => p.company_id ?? p.universe_keys[0];
 /** Opens what stands behind a row: the holdings of a group, or a company. */
 export type OpenRow = (group: Group, row: { key: string; label: string }) => void;
 
@@ -60,6 +62,34 @@ export function measureText(group: Group, measure: Measure): MeasureText {
   if (measure === "weight" && group === "esg_criterion") return { ...MEASURES.weight, format: formatSmallShare };
   return MEASURES[measure];
 }
+
+/** "1 of 3" for an ESG criterion in each portfolio, when a gap in either one makes a percentage say too much; else nothing. */
+export function criterionTexts(row: WidgetRow): string[] | undefined {
+  const ofs = row.ofs ?? [];
+  return ofs.some((of) => of?.gap) ? ofs.map((of) => (of && of.known > 0 ? `${of.hit} of ${of.known}` : "—")) : undefined;
+}
+const companiesText = (n: number) => `${n} ${n === 1 ? "company" : "companies"}`;
+
+/** The second line of a widget, with what stands behind its numbers when a fact is missing for some companies. */
+function subtitleWith(sides: Side[], widget: PortfolioWidget): string {
+  const text = subtitleOf(widget, sides.length);
+  if (widget.show === "table" || sides.length === 0) return text;
+  const [{ positions }] = sides;
+  if (widget.group === "esg_criterion" && sides.some((side) => criteriaGap(side.positions)))
+    return sides.length > 1 ? "Share of the companies with ESG data, by market value" : `Share of the ${companiesText(esgCoverage(positions).rated)} with ESG data, by market value`;
+  if (sides.length > 1) return text;
+  if (widget.group === "esg_score") {
+    const { companies, rated } = esgCoverage(positions);
+    return rated < companies ? `${text}, ${companiesText(rated)}` : text;
+  }
+  const ungraded = widget.group === "transition_grade" ? positions.filter((p) => isCompany(p) && p.transition_grade == null).length : 0;
+  return ungraded > 0 ? `${text}, ${ungraded} without a grade` : text;
+}
+/** The same for the widget that lists the companies with the lowest ESG score. */
+export const withRated = (text: string, positions: Position[]) => {
+  const { companies, rated } = esgCoverage(positions);
+  return rated < companies ? `${text}, ${companiesText(rated)}` : text;
+};
 
 /** `Sector` in the middle of a sentence; ESG stays in capitals. */
 export const lower = (label: string) => (label.startsWith("ESG") || label.startsWith("WACI") ? label : label[0].toLowerCase() + label.slice(1));
@@ -115,7 +145,7 @@ const NOT_HELD: GroupRow["figures"] = { weight: 0, market_value: 0, financed_emi
 export function joinedRows(sides: Side[], group: Group): WidgetRow[] {
   const bySide = sides.map((side) => new Map(groupRows(side.positions, group).map((row) => [row.key, row])));
   const all = new Map([...bySide].reverse().flatMap((rows) => [...rows]));
-  const rows = [...all].map(([key, row]) => ({ ...row, sides: bySide.map((own) => own.get(key)?.figures ?? NOT_HELD) }));
+  const rows = [...all].map(([key, row]) => ({ ...row, sides: bySide.map((own) => own.get(key)?.figures ?? NOT_HELD), held: bySide.map((own) => own.has(key)), ofs: bySide.map((own) => own.get(key)?.of) }));
   return group === "transition_grade" ? rows.sort((a, b) => a.key.localeCompare(b.key)) : rows;
 }
 
@@ -150,6 +180,7 @@ export function figureOf(sides: Side[], widget: PortfolioWidget, onOpen?: OpenRo
       key: row.key,
       label: row.label,
       values: parts ? parts.values[i] : row.sides.map((figures) => figures[measure]),
+      text: group === "esg_criterion" && measure === "weight" ? criterionTexts(row) : undefined,
       dots: row.sides.map(({ esg, waci, market_value }) => ({ x: esg, y: waci, size: market_value ?? 0 })),
       onOpen: onOpen && OPENS.includes(group) ? () => onOpen(group, row) : undefined,
     })),
@@ -189,7 +220,8 @@ export function sideColumns(group: Group, measure: Measure, sides: Side[]): File
     const value = (row: WidgetRow) => row.sides[i][measure];
     return {
       label: side.name, mark: colorOf(side, i), fileLabel: `${side.name}, ${fileLabel}`, figure: true,
-      text: (row) => format(value(row)), value: (row) => (percent ? inPercent(value(row)) : value(row)),
+      text: (row) => (group === "esg_criterion" && measure === "weight" ? criterionTexts(row)?.[i] : undefined) ?? format(value(row)),
+      value: (row) => (percent ? inPercent(value(row)) : value(row)),
     };
   });
 }
@@ -197,15 +229,17 @@ export function sideColumns(group: Group, measure: Measure, sides: Side[]): File
 /** The measure in each of two portfolios, and the first minus the second. */
 export function comparedColumns(group: Group, measure: Measure, sides: Side[]): FileColumn<WidgetRow>[] {
   const { format, fileLabel, percent } = measureText(group, measure);
-  const difference = ({ sides: [a, b] }: WidgetRow) => {
-    const [x, y] = [a[measure], b[measure]];
+  const gapped = (row: WidgetRow) => group === "esg_criterion" && measure === "weight" && criterionTexts(row) !== undefined;
+  const difference = (row: WidgetRow) => {
+    const [x, y] = [row.sides[0][measure], row.sides[1][measure]];
+    if (gapped(row)) return null;
     return x === null || y === null ? null : percent ? inPercent(x - y) : x - y;
   };
   return [
     ...sideColumns(group, measure, sides),
     {
       label: "Difference", fileLabel: percent ? "Difference (percentage points)" : `Difference, ${fileLabel}`, figure: true,
-      text: ({ sides: [a, b] }) => formatDifference(a[measure], b[measure], percent ? formatPoints : format), value: difference,
+      text: (row) => (gapped(row) ? "—" : formatDifference(row.sides[0][measure], row.sides[1][measure], percent ? formatPoints : format)), value: difference,
     },
   ];
 }
@@ -263,7 +297,7 @@ export const COMPARED_BY = "The two portfolios";
 export function contentOf(sides: Side[], widget: PortfolioWidget, onOpen?: OpenRow, rows = rowsOf(sides, widget)): Content {
   const { group } = widget;
   return {
-    subtitle: subtitleOf(widget, sides.length),
+    subtitle: subtitleWith(sides, widget),
     figure: figureOf(sides, widget, onOpen, rows),
     name: GROUPS[group].label,
     rows,

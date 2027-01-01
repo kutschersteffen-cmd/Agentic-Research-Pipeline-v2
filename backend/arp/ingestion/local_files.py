@@ -16,16 +16,17 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
+from itertools import accumulate
 from pathlib import Path
 from typing import Literal
 
 import arp.compute_client as compute_client
 from arp.config import Settings, get_settings
-from arp.core.pdf_text import PAGE_TEXT_VERSION, page_text, pymupdf_page_text
+from arp.core.pdf_text import CODED_DIGIT, DIGIT_OF_CODE, PAGE_TEXT_VERSION, digits_are_coded, page_text, pymupdf_page_text
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.core.zip_guard import check_zip
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
-from arp.ingestion import esef
+from arp.ingestion import esef, picture_tables
 from arp.ingestion.base import DocumentSource
 from arp.ingestion.docling_tables import keep_the_picture
 from arp.ingestion.html_text import extract_html_text
@@ -65,7 +66,7 @@ _DOCX_SUFFIXES = {".docx"}
 # `cursor += len(text) + 2` page-join arithmetic in _extract_pdf_text --
 # since that silently changes what a cached page_breaks means without
 # changing any package version.
-_PARSER_LOGIC_VERSION = 4  # 4: "&", "<", ">" and "_" stay as the report prints them
+_PARSER_LOGIC_VERSION = 5  # 5: digits that a font files under private codes are read
 
 
 # Set once docling failed to load in this process: PDFs are then read with pypdf (sticky, so docling is not retried).
@@ -101,6 +102,9 @@ def parser_version(settings: Settings | None = None) -> str:
     Read it after the parse: a service that failed during it (cooldown) leaves the local key.
     The text reader (`pdf_parser="text"`) has its own key. `settings`: the run's (None: the app's)."""
     settings = settings if settings is not None else get_settings()
+    if settings.pdf_parser == "docling_pictures":  # without a graphics card the reading is docling's, and so is its key
+        pictures = f"|pictures={picture_tables.VERSION}" if picture_tables.available() else ""
+        return parser_version(_as_docling(settings)) + pictures
     if settings.pdf_parser == "text":
         reader = "text" if _pymupdf_importable() else "text-pypdf"
         return _remote_parser_version() + f"|raised={PAGE_TEXT_VERSION}|pdf={reader}"
@@ -114,8 +118,10 @@ def parser_version(settings: Settings | None = None) -> str:
 
 # Readings made under the label part on the right stay in use under the one on the left, with their own label, so an
 # upgrade does not read every report again. Only for a pair whose readings were compared (PR 1055: no number lost;
-# logic 4 only stops writing "&" as "&amp;"). The newest step comes first.
+# logic 4 only stops writing "&" as "&amp;"; logic 5 only changes readings with coded digits, see `earlier_reading`).
+# The newest step comes first.
 _KEEPS_READINGS_OF = {
+    "logic=5|docling=": "logic=4|docling=",
     "logic=4|docling=": "logic=3|docling=",  # with "docling=": the labels of SEC filings count their logic on their own
     "|docling=2.144.0|docling-core=2.105.0|": "|docling=2.140.0|docling-core=2.101.1|",
 }
@@ -136,8 +142,10 @@ def earlier_versions(version: str) -> list[str]:
 
 
 def earlier_reading(content_store: DocumentContentStore, content_key: str, version: str) -> ParsedContent | None:
-    """The oldest reading of the document that stays in use under `version`."""
-    return next((kept for v in earlier_versions(version) if (kept := content_store.lookup(content_key, v))), None)
+    """The oldest reading of the document that stays in use under `version`. One with coded digits does not: before logic 5 they
+    were stored unread."""
+    kept = (content_store.lookup(content_key, v) for v in earlier_versions(version))
+    return next((k for k in kept if k and not CODED_DIGIT.search(k.full_text)), None)
 
 
 def stored_reading(content_store: DocumentContentStore, content_key: str, settings: Settings | None = None) -> ParsedContent | None:
@@ -150,6 +158,10 @@ def stored_reading(content_store: DocumentContentStore, content_key: str, settin
 def other_reader(settings: Settings | None) -> Settings | None:
     """`settings` when its PDF reader is not the app's, else None: callers then parse exactly as the app does."""
     return settings if settings is not None and settings.pdf_parser != get_settings().pdf_parser else None
+
+
+def _as_docling(settings: Settings) -> Settings:
+    return settings.model_copy(update={"pdf_parser": "docling"})
 
 
 def _hybrid_preset(settings: Settings) -> str | None:
@@ -418,6 +430,8 @@ def _extract_pdf_text(path: Path, settings: Settings | None = None) -> tuple[str
     settings = settings if settings is not None else get_settings()
     if settings.pdf_parser == "text":
         return _extract_pdf_text_pages(path)
+    if settings.pdf_parser == "docling_pictures":
+        return _with_pictures(path, *_extract_pdf_text(path, _as_docling(settings)))
     remote = compute_client.parse_pdf(path, _remote_parser_version()) if settings.pdf_parser == "docling" else None
     if remote is not None:
         _parse_facts.compute = True
@@ -431,6 +445,28 @@ def _extract_pdf_text(path: Path, settings: Settings | None = None) -> tuple[str
                            type(exc).__name__, exc)
     _parse_facts.plain = True
     return _extract_pdf_text_plain(path)
+
+
+def _with_pictures(path: Path, text: str, page_breaks: list[int], spans: list[TableSpan]) -> tuple[str, list[int], list[TableSpan]]:
+    """Docling's reading with the tables in its pictures added at the end of their pages."""
+    added = {n: "\n\n" + tables for n, tables in picture_tables.read_pictures(path).items()}
+    if not added:
+        return text, page_breaks, spans
+    before = list(accumulate((len(added.get(n, "")) for n in range(1, len(page_breaks) + 1)), initial=0))  # added before page n + 1
+
+    def moved(offset: int) -> int:
+        return offset + before[bisect.bisect_right(page_breaks, offset) - 1]
+
+    def moved_span(span):  # a table that runs over several pages has cells on each
+        ends = {"char_start": moved(span.char_start), "char_end": moved(span.char_end - 1) + 1}
+        return span.model_copy(update=ends | ({"cells": [moved_span(c) for c in span.cells]} if isinstance(span, TableSpan) else {}))
+
+    ends = [b - 2 for b in page_breaks[1:]] + [len(text)]  # pages are joined with "\n\n"
+    pages = [text[start:end] + added.get(n, "") for n, (start, end) in enumerate(zip(page_breaks, ends, strict=True), 1)]
+    starts = [moved(b) for b in page_breaks]
+    pictured = [_shift_span(s, starts[n - 1] + ends[n - 1] - page_breaks[n - 1]).model_copy(update={"table_id": f"picture_{n}_{i}"})
+                for n, tables in added.items() for i, s in enumerate(extract_markdown_table_spans(tables))]
+    return "\n\n".join(pages), starts, sorted([*map(moved_span, spans), *pictured], key=lambda s: s.char_start)
 
 
 def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]]:
@@ -717,6 +753,30 @@ def _extract_xlsx_text(path: Path) -> str:
     return "\n\n".join(sections)
 
 
+def _with_coded_digits(path: Path, text: str, page_breaks: list[int], spans: list[TableSpan]) -> tuple[str, list[int], list[TableSpan]]:
+    """The reading with the digits that a font files under private codes; every place in the text stays the same. Only when each page
+    with such codes holds digits there: one page with a picture font leaves the whole document as it is."""
+    if not CODED_DIGIT.search(text) or not _pymupdf_importable():
+        return text, page_breaks, spans
+    import pymupdf
+
+    with pymupdf.open(str(path)) as pdf:
+        coded = [digits_are_coded(page) for page in pdf if CODED_DIGIT.search(page.get_text())]
+    if not coded or not all(coded):
+        return text, page_breaks, spans
+    read = [TableSpan.model_validate(_translated(span.model_dump())) for span in spans]
+    return text.translate(DIGIT_OF_CODE), page_breaks, read
+
+
+def _translated(value):
+    """The same value with every text in it read as in `_with_coded_digits`."""
+    if isinstance(value, str):
+        return value.translate(DIGIT_OF_CODE)
+    if isinstance(value, dict):
+        return {k: _translated(v) for k, v in value.items()}
+    return [_translated(v) for v in value] if isinstance(value, list) else value
+
+
 def parse_file_to_text_with_pages(path: Path, settings: Settings | None = None) -> tuple[str, list[int], list[TableSpan]]:
     """Like parse_file_to_text, but also returns PDF page-start char
     offsets (empty for every other format) -- the raw material for
@@ -724,7 +784,7 @@ def parse_file_to_text_with_pages(path: Path, settings: Settings | None = None) 
     and the Docling table spans (PDF and DOCX only). `settings`: the run's, for its PDF reader (None: the app's)."""
     suffix = path.suffix.lower()
     if suffix in _PDF_SUFFIXES:
-        return _extract_pdf_text(path) if settings is None else _extract_pdf_text(path, settings)
+        return _with_coded_digits(path, *(_extract_pdf_text(path) if settings is None else _extract_pdf_text(path, settings)))
     if suffix in _HTML_SUFFIXES:
         text = _extract_html_text(path)
         return text, [], extract_markdown_table_spans(text)

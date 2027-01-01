@@ -41,13 +41,16 @@ export function toggledCode(shown: CodeCount[], scope: FullScope, code: string |
   return codes.length === all.length && withoutCode ? { industry_codes: [], without_code: true } : { industry_codes: codes, without_code: withoutCode };
 }
 
-type Settings = Pick<CompanyScope, "regions" | "sectors" | "industry_codes" | "without_code" | "search_words" | "passages" | "reported_revenue" | "company_reading">;
+type Settings = Pick<CompanyScope, "regions" | "sectors" | "industry_codes" | "without_code" | "search_words" | "passages" | "reported_revenue" | "company_reading" | "link_types" | "links" | "can_find" | "must_match" | "meaning_top" | "small_models" | "find_in" | "near_words" | "models" | "schema_values" | "whole_report" | "without_report">;
 const same = (a: string[] = [], b: string[] = []) => a.length === b.length && [...a].sort().every((v, i) => v === [...b].sort()[i]);
 
 /** Whether the settings of the page are the ones that were saved. */
 export const sameSettings = (a: Settings, b: Settings): boolean =>
   same(a.regions, b.regions) && same(a.sectors, b.sectors) && same(a.industry_codes, b.industry_codes) && a.without_code === b.without_code &&
-  a.search_words === b.search_words && a.passages === b.passages && a.reported_revenue === b.reported_revenue && a.company_reading === b.company_reading;
+  a.search_words === b.search_words && a.passages === b.passages && a.reported_revenue === b.reported_revenue && a.company_reading === b.company_reading &&
+  a.link_types === b.link_types && same(a.links ?? [], b.links ?? []) && (a.links == null) === (b.links == null) &&
+  same(a.can_find, b.can_find) && same(a.must_match, b.must_match) && a.meaning_top === b.meaning_top && a.small_models === b.small_models && same(a.find_in, b.find_in) &&
+  a.near_words === b.near_words && a.models === b.models && a.schema_values === b.schema_values && a.whole_report === b.whole_report && a.without_report === b.without_report;
 
 export const profileChanged = (scope: FullScope, profile: ThemeProfile | undefined): boolean => !!profile && !sameSettings(scope, profile.settings);
 

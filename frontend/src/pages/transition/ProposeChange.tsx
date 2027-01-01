@@ -10,6 +10,9 @@ import { RatingMark, StatusMark } from "./marks";
 import { ResearchPane } from "./ResearchPane";
 import { Icon } from "../../components/Icon";
 import { apiMessage } from "../../lib/apiError";
+import { useLeaveQuestion } from "../../lib/useLeaveQuestion";
+import { SaveFailed, useNoAnswer } from "../../components/NoAnswer";
+import { GAP } from "../../lib/gap";
 
 const KEYS = { matrix: ["transition", "matrix"], pathways: ["transition", "pathways"] } as const;
 
@@ -41,8 +44,8 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
   return (
     <FocusLayout
       above={[{ label: "Transition Barriers", href: "#/transitionBarrier" }]}
-      kicker={`${crit?.sector ?? ""} · ${region}`}
-      title={`${code}${crit ? ` · ${crit.criterion}` : ""}`}
+      kicker={`${crit?.sector ?? ""}${GAP}${region}`}
+      title={`${code}${crit ? `, ${crit.criterion}` : ""}`}
     >
       {matrix.isError && <p className="error-text" role="alert">{apiMessage(matrix.error)}</p>}
       {matrix.data && !cell && <p className="error-text" role="alert">No cell {code} / {region} in this project.</p>}
@@ -57,7 +60,7 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
             {cell.proposed && (
               <div className="ti-await-box">
                 <span className="proposed-tag ti-proposed-mark">✎ Proposed {cell.proposed.rating}</span>
-                <span className="muted ti-sub">by {cell.proposed.by} · {cell.proposed.origin === "agent_draft" ? "agent draft" : "analyst"}</span>
+                <span className="muted ti-sub">by {cell.proposed.by}{GAP}{cell.proposed.origin === "agent_draft" ? "agent draft" : "analyst"}</span>
               </div>
             )}
           </div>
@@ -68,7 +71,7 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
                 {cited.map((c, i) => (
                   <li key={i}>
                     <button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button>
-                    <span className="muted ti-sub"> {c.title} · p. {c.page}</span>
+                    <span className="muted ti-sub"> {c.title}{GAP}p. {c.page}</span>
                   </li>
                 ))}
               </ul>
@@ -87,17 +90,33 @@ export function CellWorkbench({ code, region }: { code: string; region: string }
   );
 }
 
+/** Sends a change and calls `onSaved` when it was stored. A save that gets no answer for 30 seconds says so and may be sent again; an error shows only once no send waits. */
+function useAct(onSaved: () => void) {
+  const [error, setError] = useState<unknown>(null); // the error itself: its words depend on how it failed
+  const [waiting, setWaiting] = useState(0);
+  const { late, press } = useNoAnswer(waiting > 0);
+  const act = (f: () => Promise<unknown>) => {
+    setError(null);
+    press();
+    setWaiting((n) => n + 1);
+    f().then(onSaved, (e: unknown) => setError(e)).finally(() => setWaiting((n) => n - 1));
+  };
+  return { act, error: waiting === 0 ? error : null, setError, late };
+}
+
 function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: string; region: string; onSaved: () => void }) {
   const start = cell.proposed ?? cell;
   const [rating, setRating] = useState<Rating>((start.rating as Rating) ?? cell.rating);
   const [confidence, setConfidence] = useState(start.confidence ?? "medium");
   const [evidence, setEvidence] = useState(start.evidence ?? "");
   const [rationale, setRationale] = useState(start.rationale ?? "");
-  const [error, setError] = useState("");
+  const { act, error, late } = useAct(onSaved);
   const canRatify = useCanRatify();
-  const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(apiMessage(e))); };
+  const changed = rating !== ((start.rating as Rating) ?? cell.rating) || confidence !== (start.confidence ?? "medium") || evidence !== (start.evidence ?? "") || rationale !== (start.rationale ?? "");
+  const { question } = useLeaveQuestion(changed, () => {});
   return (
     <section className="card ti-card" aria-labelledby="ti-assess">
+      {question}
       <h2 id="ti-assess">Analyst assessment</h2>
       <fieldset className="ti-ratings">
         <legend>Feasibility rating</legend>
@@ -119,7 +138,7 @@ function CellForm({ cell, code, region, onSaved }: { cell: MatrixCell; code: str
         {cell.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyCell(code, region))}>Ratify ✎ Proposed {cell.proposed.rating}</button>}
         {cell.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
-      {error && <p className="error-text" role="alert">{error}</p>}
+      <SaveFailed error={error} late={late} list="#/transitionBarrier" />
     </section>
   );
 }
@@ -137,7 +156,7 @@ function History({ entries }: { entries: { origin: string; value: Record<string,
             <span className={`ti-origin ti-origin-${h.origin}`}>{ORIGIN_LABEL[h.origin] ?? h.origin}</span>
             {h.value && "rating" in h.value && <RatingMark rating={h.value.rating as Rating} />}
             {h.value && "low_carbon_capex_pct" in h.value && <span className="mono">{fmtPct(h.value.low_carbon_capex_pct as number)}</span>}
-            <span className="muted ti-sub">{h.by ?? "bundled data"}{h.at ? ` · ${h.at.slice(0, 16).replace("T", " ")}` : ""}{h.rationale ? ` · ${h.rationale}` : ""}</span>
+            <span className="muted ti-sub">{h.by ?? "bundled data"}{h.at ? `${GAP}${h.at.slice(0, 16).replace("T", " ")}` : ""}{h.rationale ? `${GAP}${h.rationale}` : ""}</span>
           </li>
         ))}
       </ol>
@@ -172,7 +191,7 @@ export function SectorWorkbench({ sector }: { sector: string }) {
             <div className="card ti-card">
               <h2>Cited figures</h2>
               <ul className="ti-cited">
-                {cited.map((c, i) => <li key={i}><button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button><span className="muted ti-sub"> {c.title} · p. {c.page}</span></li>)}
+                {cited.map((c, i) => <li key={i}><button type="button" className="link-button" onClick={() => openSource({ ...c })}>“{c.quote || c.title}”</button><span className="muted ti-sub"> {c.title}{GAP}p. {c.page}</span></li>)}
               </ul>
             </div>
           )}
@@ -181,11 +200,11 @@ export function SectorWorkbench({ sector }: { sector: string }) {
           <div className="card ti-card">
             <h2>Benchmark detail</h2>
             <h3>Redlines</h3>
-            {p.redlines.length ? <ul>{p.redlines.map((r) => <li key={r.id}>{r.label} <span className="mono muted">{r.fact}</span></li>)}</ul> : <p className="muted">None.</p>}
+            {p.redlines.length ? <ul>{p.redlines.map((r) => <li key={r.id}>{r.label}</li>)}</ul> : <p className="muted">None.</p>}
             <h3>R&amp;D tests</h3>
             {p.rd_tests.length ? <ul>{p.rd_tests.map((t) => <li key={t.id}>{t.label} <span className="mono">{t.value}%</span></li>)}</ul> : <p className="muted">None.</p>}
             <h3>Delivery KPIs</h3>
-            {p.delivery_kpis.length ? <ul>{p.delivery_kpis.map((k) => <li key={k.id}>{k.label} <span className="mono muted">{k.points.map((x) => `${x.year ?? "—"}: ${x.value}`).join(" · ")}</span></li>)}</ul> : <p className="muted">None.</p>}
+            {p.delivery_kpis.length ? <ul>{p.delivery_kpis.map((k) => <li key={k.id}>{k.label} <span className="mono muted">{k.points.map((x) => `${x.year ?? "—"}: ${x.value}`).join(GAP)}</span></li>)}</ul> : <p className="muted">None.</p>}
           </div>
         </>
       )}
@@ -195,13 +214,14 @@ export function SectorWorkbench({ sector }: { sector: string }) {
 
 function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
   const [capex, setCapex] = useState(String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct));
-  const [error, setError] = useState("");
+  const { act, error, setError, late } = useAct(onSaved);
   const canRatify = useCanRatify();
-  useEffect(() => setError(""), [p]);
-  const act = (f: () => Promise<unknown>) => { setError(""); f().then(onSaved, (e: Error) => setError(apiMessage(e))); };
+  const { question } = useLeaveQuestion(capex !== String(p.proposed?.low_carbon_capex_pct ?? p.low_carbon_capex_pct), () => {});
+  useEffect(() => setError(null), [p, setError]);
   const n = Number(capex);
   return (
     <section className="card ti-card" aria-labelledby="ti-bench">
+      {question}
       <h2 id="ti-bench">Benchmark editor</h2>
       <label>Low-carbon capex benchmark (%){" "}<input inputMode="decimal" value={capex} onChange={(e) => setCapex(e.target.value)} className="ti-num" /></label>
       <div className="toolbar">
@@ -209,7 +229,7 @@ function PathwayForm({ p, onSaved }: { p: Pathway; onSaved: () => void }) {
         {p.proposed && canRatify && <button type="button" className="secondary" onClick={() => act(() => workbench.ratifyPathway(p.sector))}>Ratify ✎ Proposed</button>}
         {p.proposed && !canRatify && <span className="muted">An approver ratifies the proposal.</span>}
       </div>
-      {error && <p className="error-text" role="alert">{error}</p>}
+      <SaveFailed error={error} late={late} list="#/transitionBarrier" />
     </section>
   );
 }

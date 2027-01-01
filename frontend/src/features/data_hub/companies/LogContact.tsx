@@ -8,8 +8,10 @@ import { logContact, setObjective } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
 import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, wasDue, type Engagement } from "./stewardshipPage";
 import "./companyPanel.css";
+import { DayField } from "../../../components/DayField";
 import { Icon } from "../../../components/Icon";
 import { apiMessage } from "../../../lib/apiError";
+import { storing } from "../../../lib/storing";
 
 type Kind = S["ContactIn"]["kind"];
 type Point = S["PointIn"];
@@ -75,7 +77,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       if (isNew && !created.current) {
         created.current = (await setObjective(companyId, { theme: form.newTheme || themes[0], description: form.goal, target_date: form.until })).engagement_id;
       }
-      return logContact(companyId, {
+      return storing(() => logContact(companyId, {
       engagement_id: isNew ? created.current! : topic, kind: form.kind, date: form.date, title: form.title, summary: form.summary,
       with_whom: form.with || null, notes: form.notes || null, points: points.filter((p) => p.question.trim()),
       answered: !!sentLabel && form.answered, sent_text: (sentLabel && form.sentText) || null,
@@ -83,7 +85,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       place: form.place || null, minutes: form.minutes ? Number(form.minutes) : null, our_side: form.ourSide || null,
       level: (form.level || null) as S["ContactIn"]["level"], started_by: (form.startedBy || null) as S["ContactIn"]["started_by"],
       answer_requested: isWritten ? form.asked : null,
-      });
+      }));
     },
     onSuccess: async ({ contact_id }) => { await changed(); close(); if (!start.stay) window.location.hash = contactPath(companyRef, contact_id); },
   });
@@ -98,9 +100,9 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       {isNew && created.current && <p className="muted">Topic created; save again to log the contact.</p>}
       {isNew && !created.current && field("New theme", <select {...bind("newTheme")}>{themes.map((name) => <option key={name} value={name}>{name}</option>)}</select>)}
       {isNew && !created.current && field("Goal", <textarea required rows={3} {...bind("goal")} />)}
-      {isNew && !created.current && field("Target date", <input required type="date" {...bind("until")} />)}
+      {isNew && !created.current && field("Target date", <DayField required value={form.until} onChange={(until) => setForm({ ...form, until })} />)}
       {field("Kind", <select {...bind("kind")}>{KINDS.map((k) => <option key={k} value={k}>{KIND_WORDS[k]}</option>)}</select>)}
-      {field("Date", <input required type="date" max={today()} {...bind("date")} />)}
+      {field("Date", <DayField required max={today()} value={form.date} onChange={(date) => setForm({ ...form, date })} />)}
       {field("Title", <input required pattern=".*\S.*" {...bind("title")} />)}
       {field("With", <input {...bind("with")} />)}
       {field("Summary", <textarea required rows={3} {...bind("summary")} />)}
@@ -109,10 +111,10 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       {sentLabel && field(sentLabel, <textarea rows={5} {...bind("sentText")} />)}
       {sentLabel && <label className="co-tick"><input type="checkbox" checked={form.answered} onChange={(e) => setForm({ ...form, answered: e.target.checked })} />The company answered</label>}
       {field("Promise", <input required={!!form.promiseDue} {...bind("promise")} />)}
-      {field("Due", <input type="date" aria-label="Promise due" {...bind("promiseDue")} />)}
+      {field("Due", <DayField aria-label="Promise due" value={form.promiseDue} onChange={(promiseDue) => setForm({ ...form, promiseDue })} />)}
       {planned && !form.nextStep.trim() && <label className="co-tick"><input type="checkbox" checked={stepDone} onChange={(e) => setForm({ ...form, stepDone: e.target.checked })} />Planned step “{planned.text}” is done</label>}
       {field("Next step", <input required={!!form.nextStepDue} {...bind("nextStep")} />)}
-      {field("Due", <input type="date" aria-label="Next step due" {...bind("nextStepDue")} />)}
+      {field("Due", <DayField aria-label="Next step due" value={form.nextStepDue} onChange={(nextStepDue) => setForm({ ...form, nextStepDue })} />)}
       <details>
         <summary>More details</summary>
         <div className="co-form">

@@ -148,8 +148,41 @@ async def test_stream_agent_turn_emits_error_on_router_failure() -> None:
     chunks = [chunk async for chunk in resp.body_iterator]
     events = _parse_sse("".join(c if isinstance(c, str) else c.decode() for c in chunks))
     assert events[-1][0] == "error"
-    assert "router model failed" in events[-1][1]["detail"]
+    assert events[-1][1] == {"detail": "The model service did not answer.", "technical": "upstream 503"}  # spec nine-medium-ux-findings AC-29
     assert store.added == []
+
+
+async def _error_event(failure: Exception) -> dict:
+    resp = await agent_router.stream_agent_turn(
+        agent_router.AgentTurnRequest(question="Compare carbon intensity across our holdings", context={"workspace": "stewardiq"}), turns=_FakeTurnStore(),
+        llm=_FakeRouterLLM(failure), settings=Settings(), principal=Principal(user_id="u1", name="Analyst", role="analyst"),
+        reports=SimpleNamespace(), run_store=SimpleNamespace())
+    events = _parse_sse("".join([c if isinstance(c, str) else c.decode() async for c in resp.body_iterator]))
+    assert events[-1][0] == "error"
+    return events[-1][1]
+
+
+@pytest.mark.asyncio
+async def test_stream_names_the_model_service_and_keeps_its_error_as_technical() -> None:  # AC-29
+    event = await _error_event(RuntimeError("Cannot connect to host 127.0.0.1:443"))
+    assert event == {"detail": "The model service did not answer.", "technical": "Cannot connect to host 127.0.0.1:443"}
+
+
+@pytest.mark.asyncio
+async def test_stream_without_a_model_says_what_the_post_says_and_has_no_technical_text() -> None:  # AC-83
+    from arp.core.errors import NotConfigured
+
+    assert await _error_event(NotConfigured("ARP_GEMINI_API_KEY is not set")) == {"detail": "ARP_GEMINI_API_KEY is not set"}
+
+
+@pytest.mark.asyncio
+async def test_stream_names_a_used_up_limit() -> None:  # AC-84
+    from google.genai import errors
+
+    limit = errors.ClientError(429, {"error": {"code": 429, "message": "spending cap", "status": "RESOURCE_EXHAUSTED"}})
+    event = await _error_event(limit)
+    assert event["detail"] == "The model service has reached its limit. Try again later."
+    assert "spending cap" in event["technical"]
 
 
 def test_stream_helpers_cover_all_routes_and_text_extraction() -> None:

@@ -31,6 +31,9 @@ export function ledgerPart(r: LedgerCells): string {
   return "Not assessed";
 }
 
+/** How many lines the file does not give a level, as the screen counts them: every one that does not read `Can be reported`. */
+export const heldBackCount = (rows: LedgerCells[]): number => rows.filter((r) => ledgerGate(r).text !== "Can be reported").length;
+
 /** May a ledger line be reported? The gate of the ledger in words, with the kind of mark that goes with it. */
 export function ledgerGate(r: LedgerCells): { text: string; kind: "yes" | "person" | "no" } {
   switch (r.reporting_gate_status) {
@@ -38,6 +41,7 @@ export function ledgerGate(r: LedgerCells): { text: string; kind: "yes" | "perso
     case "HELD - PENDING VALIDATION": return { text: "Second person must confirm", kind: "person" };
     case "HELD - ROLE CAP EXCEEDED": return { text: "Level above what our role allows", kind: "person" };
     case "REVISION REQUESTED": return { text: "Revision requested", kind: "person" };
+    case "IN PROGRESS - GOAL OPEN": return { text: "Goal is still open", kind: "no" };
     default: return { text: "No level yet", kind: "no" };
   }
 }

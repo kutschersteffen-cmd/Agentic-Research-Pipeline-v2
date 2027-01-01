@@ -17,6 +17,7 @@ import "../../styles/referenceLibrary.css";
 import { Icon } from "../../components/Icon";
 import { LoadError } from "../../components/LoadError";
 import { apiMessage } from "../../lib/apiError";
+import { GAP } from "../../lib/gap";
 
 type TabId = "standards" | "indicators" | "activities" | "crosswalk";
 type Guide = Omit<StandardGuide, "concepts"> & { concepts: string[][] };
@@ -55,7 +56,7 @@ function StandardInspector({ standard, guide, onIndicators, onActivities }: {
     <div className="rl-inspector" role="group" aria-label="Standard Inspector">
       <div>
         <strong>{standard.name}</strong>
-        <div className="muted">{standard.body} · {standard.version}</div>
+        <div className="muted">{standard.body}{GAP}{standard.version}</div>
       </div>
       <div className="rl-actions">
         <button type="button" onClick={onIndicators}>Show indicators</button>
@@ -87,7 +88,7 @@ function IndicatorInspector({ indicator }: { indicator: ReferenceIndicator }) {
     <div className="rl-inspector" role="group" aria-label="Indicator Methodology Inspector">
       <div>
         <strong>{indicator.name}</strong>
-        <div className="muted">{[indicator.code, indicator.pillar, indicator.mandatory && "Mandatory"].filter(Boolean).join(" · ")}</div>
+        <div className="muted">{[indicator.code, indicator.pillar, indicator.mandatory && "Mandatory"].filter(Boolean).join(GAP)}</div>
       </div>
       <Facts rows={[
         ["Question", indicator.assessmentQuestion || indicator.formula],
@@ -109,7 +110,7 @@ function ActivityInspector({ activity }: { activity: EuTaxonomyActivity }) {
     <div className="rl-inspector" role="group" aria-label="Activity Inspector">
       <div>
         <strong>{activity.name}</strong>
-        <div className="muted">{[objectiveName(activity.obj), activity.sector, (activity.nace ?? []).join(", ")].filter(Boolean).join(" · ")}</div>
+        <div className="muted">{[objectiveName(activity.obj), activity.sector, (activity.nace ?? []).join(", ")].filter(Boolean).join(GAP)}</div>
       </div>
       <div className="rl-actions">
         {add.data

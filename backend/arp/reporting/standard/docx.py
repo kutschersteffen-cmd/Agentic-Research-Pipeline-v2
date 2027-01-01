@@ -29,6 +29,11 @@ def render(content: ReportContent) -> bytes:
             doc.add_heading(clean(block.text), level=0)
         elif block.kind == "heading":
             doc.add_heading(clean(block.text), level=1)
+        elif block.kind == "part":
+            doc.add_heading(clean(block.text), level=2)
+        elif block.kind == "picture":
+            shape = doc.add_picture(io.BytesIO(block.picture.png), width=Inches(block.picture.width))
+            shape._inline.docPr.set("descr", clean(block.picture.text))
         elif block.kind == "text":
             doc.add_paragraph(clean(block.text))
         else:

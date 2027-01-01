@@ -20,6 +20,7 @@ from arp.api.main import app
 from arp.api.review_endpoints import submit_review
 from arp.api.routers import theme_builder as router
 from arp.config import get_settings
+from arp.core.errors import ClientInputError
 from arp.db.companies import ensure_universe_company
 from arp.db.fields import SchemaRegistry
 from arp.db.models import CompanyIdentifier, Document
@@ -80,7 +81,18 @@ class Env:
         self.taxonomies, self.builder, self.runs = TaxonomyStore(dsn), BuilderStore(dsn), RunStore(dsn, get_settings().runs_dir)
         self.model = _Model()
 
+    def approve_clear(self, base: str) -> None:
+        """A person approves the clear results of the list; a list is submitted only after that (spec theme-lab-three-pages)."""
+        res = self.http.get(f"/api/theme-builder{base}/clear")
+        groups = res.json() if res.status_code == 200 else []
+        ids = [c["company_id"] for g in groups for c in g.get("companies", []) if c["approved_by"] is None]
+        pairs = [[i["company_id"], i["field_id"]] for g in groups for i in g.get("items", []) if i["approved_by"] is None]  # clear values (spec theme-lab-values)
+        if ids or pairs:
+            self.http.put(f"/api/theme-builder{base}/clear", json={"company_ids": ids, "values": pairs, "approved": True})
+
     def call(self, method: str, path: str, body: dict | None = None, status: int = 200):
+        if method == "POST" and path.endswith("/ratings-submit") and status == 200:
+            self.approve_clear(path.removesuffix("/ratings-submit"))
         res = self.http.request(method, f"/api/theme-builder{path}", json=body)
         assert res.status_code == status, res.text
         return res.json()
@@ -108,6 +120,13 @@ class Env:
     def new_theme(self) -> dict:
         return self.propose(self.call("POST", "/themes", FORM, 201))
 
+    def approve_schema(self, state: dict) -> dict:
+        """The approver releases the draft of the schema, as the button on the Theme Machine does."""
+        draft = self.call("GET", f"{at(state)}/schema-draft")["schema"]
+        res = self.http.post(f"/api/extraction/schemas/{draft['schema_id']}/versions/{draft['version']}/release", json={"expected": draft})
+        assert res.status_code == 200, res.text
+        return self.call("GET", at(state))
+
     def approved_theme(self) -> dict:
         state = self.new_theme()
         for name in ("PEM electrolyser", "Iridium", "Green hydrogen"):
@@ -116,6 +135,7 @@ class Env:
         self.call("POST", f"{at(state)}/submit")
         self.user = BEN
         state = self.judge(state, "approve")
+        state = self.approve_schema(state)
         self.user = ANA
         return state
 
@@ -184,11 +204,11 @@ def env(pg, monkeypatch, tmp_path):
 
 def test_a_new_theme_gets_proposed_boxes_with_a_source_that_is_really_there(env):
     started = env.call("POST", "/themes", FORM, 201)
-    assert (started["build"]["state"], started["next_step"], started["next_text"]) == ("running", "graph", "The graph is being built")
+    assert (started["build"]["state"], started["next_step"], started["next_text"]) == ("running", "machine", "The graph is being built")
     assert env.call("PUT", at(started), FORM, 409)["detail"] == "The graph is being built. Wait until it is done."
 
     state = env.propose(started)
-    assert (state["boxes"], state["boxes_open"], state["next_step"], state["next_text"]) == (4, 3, "activities", "Check 3 boxes")
+    assert (state["boxes"], state["boxes_open"], state["next_step"], state["next_text"]) == (4, 3, "machine", "Check 3 boxes")
     assert "Operating electrolysers" in env.model.prompts[0] and QUOTE.split()[0] in env.model.prompts[0]
     boxes = env.boxes(state)
     assert boxes["Electrolyser manufacturing"]["status"] == "approved"  # the user named it
@@ -288,9 +308,14 @@ def test_a_second_person_approves_the_theme_and_its_schema_is_released(env):
     env.call("POST", f"{at(state)}/submit")
     env.user = BEN
     state = env.judge(state, "approve")
-    assert (state["status"], state["approved_by"], state["next_step"], state["next_text"]) == ("approved", "ben", "companies", "Choose companies")
+    assert (state["status"], state["approved_by"], state["next_step"], state["next_text"]) == ("approved", "ben", "machine", "The schema is not approved yet.")
+    assert (state["schema"]["approved_version"], state["schema"]["draft_version"]) == (None, 1)
+    assert env.call("GET", f"{at(state)}/schema") is None
+    state = env.approve_schema(state)
+    assert (state["next_step"], state["next_text"], state["schema"]["approved_version"], state["schema"]["approved_by"]) == ("companies", "Choose companies", 1, "ben")
     schema = SchemaRegistry(env.dsn).latest_released(schema_id_for(state["taxonomy_id"], 1))
-    assert len(schema.fields) == 16 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
+    # "Recommended" is 23 values; the rejected Iridium leaves no material, so "Materials it names" is not there
+    assert len(schema.fields) == 27 and "PEM electrolyser" in schema.fields[0].seed_keywords and "Iridium" not in schema.fields[0].seed_keywords
     assert env.call("POST", f"{at(state)}/schema")["version"] == schema.version  # nothing new to build
     assert env.call("GET", f"{at(state)}/schema")["version"] == schema.version
 
@@ -533,7 +558,8 @@ def test_an_unclear_company_is_decided_as_a_whole_and_can_be_undone(env):
     assert [(r["company_id"], r["rating"], r["verdict"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", "include", None), ("GHS", "None", "exclude", "left_out")]
     assert env.call("POST", assignment, {"decision": "open"})["ratings"]["unclear"] == 1
     assert env.call("POST", assignment, {"decision": "belongs"})["ratings"] | {"reason": None} == {
-        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "unclear_levels": 0, "submission": None, "sent_at": None, "sent_count": 0}
+        "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "unclear_levels": 0, "clear_open": 1, "points_open": 0, "submission": None, "sent_at": None,
+        "sent_count": 0, "values_open": 0}
     env.call("POST", f"{at(state)}/companies/NEL/assignment", {"decision": "belongs"}, 409)
 
 
@@ -593,7 +619,7 @@ def test_a_run_that_read_no_company_leads_back_to_the_companies(env):
     state = env.approved_theme()
     env.finished_run(state, {"SAP": ("no_documents", False)})
     told = env.call("GET", at(state))
-    assert (told["next_step"], told["next_text"]) == ("companies", "No company has a result yet: check the run")
+    assert (told["next_step"], told["next_text"]) == ("search", "No company has a result yet: check the run")
 
 
 # --- step 5 ------------------------------------------------------------------------------------------------------
@@ -755,7 +781,7 @@ def test_an_unclear_exposure_is_chosen_before_the_ratings_are_submitted(env):  #
     state = unclear_pair(env)
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "These companies have an unclear exposure: Green Hydrogen Systems. Correct it first."
     now = env.call("GET", at(state))
-    assert (now["ratings"]["unclear_levels"], now["ratings"]["unclear"], now["next_step"], now["next_text"]) == (1, 0, "results", "Choose the exposure of 1 company")
+    assert (now["ratings"]["unclear_levels"], now["ratings"]["unclear"], now["next_step"], now["next_text"]) == (1, 0, "review", "Choose the exposure of 1 company")
     correction = f"{at(state)}/ratings/NEL/correction"
     assert env.call("POST", correction, {"rating": "Unclear", "reason": "Why"}, 422)["detail"] == "Unclear is not an exposure you can choose."
     beta = f"{at(state)}/ratings/GHS/correction"
@@ -786,7 +812,7 @@ def test_the_export_ends_with_the_reading_of_each_company_and_leaves_it_out_when
     state = env.judge(state, "ratings-approve")
     rows = lambda audience: {r["company_id"]: r for r in csv.DictReader(io.StringIO(env.call("POST", f"{at(state)}/export", {"audience": audience})["csv"]))}  # noqa: E731
     cells = lambda row: [row[c] for c in ("share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities")]  # noqa: E731
-    assert list(rows("internal")["NEL"])[-5:] == ["share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities"]
+    assert list(rows("internal")["NEL"])[-7:] == ["share_low_pct", "share_high_pct", "coal_gas_power_pct", "risks", "opportunities", "links", "kind"]  # `links` came after: spec theme-lab-link-types; `kind` last: spec theme-lab-values
     internal = rows("internal")
     assert cells(internal["NEL"]) == ["71", "78", "48", "Copper prices (p. 3): Hedges copper. | Quiet (p. 3): not mentioned", ""]
     assert cells(internal["GHS"])[:3] == ["10", "10", "48"] and cells(internal["SAP"]) == ["", "", "", "", ""]
@@ -823,3 +849,21 @@ def test_a_company_in_by_a_persons_decision_takes_the_level_of_its_reading(env):
     assert rows()["NEL"] == ("None", "left_out")
     env.call("POST", assignment, {"decision": "open"})
     assert rows()["NEL"] == ("High", "open")
+
+
+def test_an_index_that_cannot_be_read_leaves_its_cell_empty_and_the_list_of_themes_loads(env, monkeypatch):
+    env.state = env.approved_theme()
+    env.call("PUT", f"{at(env.state)}/companies", {"source_id": "index:H2"})
+    app.dependency_overrides[deps.get_portfolio_store] = lambda: SimpleNamespace(list_holders=list, list_portfolios=list)
+    monkeypatch.setattr(router.rd_lab, "collect_universe_sources", lambda *_: SimpleNamespace(sources=[SimpleNamespace(source_id="index:H2", name="Mine")]))
+
+    def index() -> list[tuple]:
+        return [(t["source_name"], t["source_count"]) for t in env.call("GET", "/themes")]
+
+    assert index() == [("Mine", len(REFS))]
+
+    def broken(*_):
+        raise ClientInputError("Row 1: company_id is required.")
+
+    monkeypatch.setattr(router, "source_companies", broken)
+    assert index() == [(None, None)]

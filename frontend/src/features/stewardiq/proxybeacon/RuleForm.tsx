@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KINDS, LEVELS, ON_MISSING, OPS, RESULTS, ROLES, conditionText } from "./guidelines";
 import type { Condition, FactEntry, Leaf, Position, Rule, RuleTest, RulesCheck } from "./votes";
+import { DayField } from "../../../components/DayField";
 
 type Group = { all: Condition[] } | { any: Condition[] };
 const isGroup = (c: Condition): c is Group => "all" in c || "any" in c;
@@ -128,15 +129,15 @@ function GroupEditor({ group, facts, params, nested, onChange, onRemove }: { gro
   const setList = (next: Condition[]) => onChange(withMembers(group, next));
   const replace = (i: number, c: Condition) => setList(list.map((x, j) => (j === i ? c : x)));
   return (
-    <div className={nested ? "pb-cond-group pb-cond-nested" : "pb-cond-group"}>
+    <div className="pb-cond-group">
       <label>Match
         <select value={"all" in group ? "all" : "any"} onChange={(e) => onChange(e.target.value === "all" ? { all: list } : { any: list })}>
           <option value="all">all of</option><option value="any">any of</option>
         </select>
       </label>
-      {list.map((c, i) => isGroup(c)
-        ? <GroupEditor key={i} group={c} facts={facts} params={params} nested onChange={(g) => replace(i, g)} onRemove={() => setList(list.filter((_, j) => j !== i))} />
-        : <LeafRow key={i} leaf={c} facts={facts} params={params} onChange={(l) => replace(i, l)} onRemove={() => setList(list.filter((_, j) => j !== i))} />)}
+      <ul className="branch">{list.map((c, i) => <li key={i}>{isGroup(c)
+        ? <GroupEditor group={c} facts={facts} params={params} nested onChange={(g) => replace(i, g)} onRemove={() => setList(list.filter((_, j) => j !== i))} />
+        : <LeafRow leaf={c} facts={facts} params={params} onChange={(l) => replace(i, l)} onRemove={() => setList(list.filter((_, j) => j !== i))} />}</li>)}</ul>
       <div className="pb-bar2">
         <button type="button" className="secondary" onClick={() => setList([...list, blankLeaf(facts)])}>Add condition</button>
         {!nested && !list.some(isGroup) && <button type="button" className="secondary" onClick={() => setList([...list, { any: [blankLeaf(facts)] }])}>Add group</button>}
@@ -264,7 +265,6 @@ export function RuleForm({ rule, position, positions, facts, tests, check, canEd
   const passed = results.filter((t) => t.ok).length;
   const own = tests.filter((t) => t.rule_id === rule.rule_id);
   const setTest = (t: RuleTest, next: RuleTest | null) => onTests(tests.flatMap((x) => (x === t ? (next ? [next] : []) : [x])));
-  const date = (key: "valid_from" | "valid_to") => (e: ChangeEvent<HTMLInputElement>) => onRule({ [key]: e.target.value || null });
   return (
     <form className="pb-ruleform" onSubmit={(e) => e.preventDefault()}>
       <fieldset disabled={!canEdit}>
@@ -277,8 +277,8 @@ export function RuleForm({ rule, position, positions, facts, tests, check, canEd
         <Checks name="Roles" options={ROLES} value={rule.roles} onChange={(roles) => onRule({ roles })} />
         <Field id="rf-markets" label="Markets (ISO codes or EU)"><ListInput id="rf-markets" value={rule.markets} onValue={(markets) => onRule({ markets })} /></Field>
         <Field id="rf-sectors" label="Sectors"><ListInput id="rf-sectors" value={rule.sectors} onValue={(sectors) => onRule({ sectors })} /></Field>
-        <Field id="rf-from" label="Valid from"><input id="rf-from" type="date" value={rule.valid_from ?? ""} onChange={date("valid_from")} /></Field>
-        <Field id="rf-to" label="Valid to"><input id="rf-to" type="date" value={rule.valid_to ?? ""} onChange={date("valid_to")} /></Field>
+        <Field id="rf-from" label="Valid from"><DayField key={rule.rule_id} id="rf-from" noDayIsEmpty value={rule.valid_from ?? ""} onChange={(day) => onRule({ valid_from: day || null })} /></Field>
+        <Field id="rf-to" label="Valid to"><DayField key={rule.rule_id} id="rf-to" noDayIsEmpty value={rule.valid_to ?? ""} onChange={(day) => onRule({ valid_to: day || null })} /></Field>
         <ConditionEditor label="Applies when" value={rule.when} facts={facts} params={params} onChange={(when) => onRule({ when })} />
         <ConditionEditor label="Fires when" value={rule.fires_if} facts={facts} params={params} onChange={(fires_if) => onRule({ fires_if })} />
         {rule.level !== "exception" && (

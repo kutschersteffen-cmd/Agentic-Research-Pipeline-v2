@@ -149,16 +149,17 @@ describe("company ledger", () => {
 
   it("one block per topic in a fixed order, Financials open, each closed line with a summary and a count", async () => {
     await renderLedger();
+    expect(screen.getByRole("heading", { level: 2, name: "Ledger" })).toBeTruthy(); // ten-small-ux-findings AC-56: the h3 of a section has a level 2 above it
     expect(blocks().map(titleOf)).toEqual(["Company", "Financials", "Segments and regions", "Controversial activities", "Risk factors", "Transition values", "Themes and drivers", "Engagement and votes", "Group and supply chain", "Portfolios", "Ratings", "Documents and sources"]);
     expect(openOnes()).toEqual(["Financials"]);
-    expect(lineOf("Company")).toEqual(["Ireland · ISIN IE000S9YS762", ""]);
+    expect(lineOf("Company")).toEqual(["Ireland\u2003ISIN IE000S9YS762", ""]);
     expect(lineOf("Financials")).toEqual(["Revenue 34.0 USD bn, operating margin 26.5%", "2 years"]);
     expect(lineOf("Segments and regions")).toEqual(["Largest: Americas 45.0%", "1 breakdown"]);
     expect(lineOf("Controversial activities")).toEqual(["Not involved in 1 of 2 activities", "FY2025"]);
-    expect(lineOf("Risk factors")).toEqual(["Regulation 2 · Cyber security 1", "3 risks"]);
+    expect(lineOf("Risk factors")).toEqual(["Regulation 2\u2003Cyber security 1", "3 risks"]);
     expect(lineOf("Transition values")).toEqual(["Newest from FY2025", "1 value"]);
-    expect(lineOf("Themes and drivers")).toEqual(["Electrolysers · Solar PV · tax_e · 1 driver", "3 themes"]);
-    expect(lineOf("Engagement and votes")).toEqual(["Last engagement 1 Feb 2026 · Last AGM 1 May 2026", "1 meeting"]);
+    expect(lineOf("Themes and drivers")).toEqual(["Electrolysers\u2003Solar PV\u2003tax_e\u20031 driver", "3 themes"]);
+    expect(lineOf("Engagement and votes")).toEqual(["Last engagement 1 Feb 2026\u2003Last AGM 1 May 2026", "1 meeting"]);
     expect(lineOf("Portfolios")).toEqual(["MSCI World 0.50%", "1 portfolio"]);
     expect(lineOf("Ratings")).toEqual(["Plan quality BBB", "1 rating"]);
     expect(lineOf("Documents and sources")).toEqual(["Linde 10-K", "3 sources"]);
@@ -235,11 +236,12 @@ describe("company ledger", () => {
     const panel = await screen.findByRole("complementary");
     expect(await within(panel).findByText(/SEC XBRL filings/)).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button", { name: "Linde 10-K, p. 4" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }));
     fireEvent.click(within(panel).getByRole("button", { name: "Close source" }));
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  it("a citation opens the stored URL, the stored file in the viewer, or says there is none", async () => {
+  it("a citation opens its original page by web address or by file, or says there is none", async () => {
     const cite = TRAIL.versions[0].citations[0];
     const original = { ...cite };
     await renderLedger();
@@ -251,7 +253,8 @@ describe("company ledger", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Linde 10-K, p. 4" }));
     };
     await openTrail();
-    expect(window.open).toHaveBeenCalledWith("https://sec.example/lin", "_blank", "noopener");
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Linde 10-K" })).getByRole("button", { name: "Close" }));
+    expect(calls.some((c) => c.includes("/api/originals/web/"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Close source" }));
     Object.assign(cite, { source_url: null });
     await openTrail();
@@ -321,9 +324,9 @@ describe("company ledger", () => {
     await renderLedger();
     const [electrolysers, solar] = (await screen.findAllByRole("heading", { name: "Tracked themes" }))[0].parentElement!.querySelectorAll(":scope > ul > li");
     expect(electrolysers.textContent).toContain("Electrolysers");
-    expect(electrolysers.textContent).toContain("new · no role · also in company search · 1 text · 2026-W49");
+    expect(electrolysers.textContent).toContain("new\u2003no role\u2003also in company search\u20031 text\u20032026-W49");
     expect(within(electrolysers as HTMLElement).getByRole("link", { name: "Acme news" }).getAttribute("href")).toBe("https://news.example/acme");
-    expect(solar.textContent).toContain("rising · supplier · 3 texts · 2026-W49");
+    expect(solar.textContent).toContain("rising\u2003supplier\u20033 texts\u20032026-W49");
     expect(solar.textContent).not.toContain("also in company search");
   });
 
@@ -331,8 +334,8 @@ describe("company ledger", () => {
     content = { ...CONTENT, segments: { fy: 2025, axes: [{ axis: "segment", fy: 2025, items: [
       { name: "Grid", value: 6060000000, share_pct: 55, unit: "USD" }, { name: "Generation", value: 5000, share_pct: 45, unit: "EUR million" }] }] } };
     await renderLedger();
-    expect(await screen.findByText("6,060,000,000 USD · 55.0%")).toBeTruthy();
-    expect(screen.getByText("5.00 EUR bn · 45.0%")).toBeTruthy();
+    expect(await screen.findByText("6,060,000,000 USD 55.0%")).toBeTruthy();
+    expect(screen.getByText("5.00 EUR bn 45.0%")).toBeTruthy();
   });
 
   it("relations: outgoing and incoming rows, evidence and not-verified mark; transition: pending_review mark", async () => {

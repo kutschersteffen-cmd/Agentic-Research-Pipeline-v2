@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { projectHref } from "../../../../lib/argusProjects";
 import { ArgusProjectResults } from "../../../../pages/ArgusProjectResults";
 import type { Project } from "../../../../types";
+import { Missing } from "../Missing";
 import { SearchList } from "../SearchList";
 import { PAST_HREF, PROXY, meetingHref, meetingsQuery, standText, until, type Meeting } from "./meetings";
 import { ProxyMeeting } from "./ProxyMeeting";
@@ -60,5 +61,5 @@ export function ProxyResults({ project, page, search }: { project: Project; page
   if (page) return <ProxyMeeting key={page} id={page} itemId={query.get("item")} />;
   if (query.get("of") === "runs") return <div className="aprj-body"><Lists shown="values" /><ArgusProjectResults project={project} search={search} /></div>;
   const past = query.has("past");
-  return <div className="aprj-body"><Lists shown={past ? "past" : "next"} /><MeetingList past={past} /></div>;
+  return <div className="aprj-body"><Lists shown={past ? "past" : "next"} />{project.universe.length === 0 ? <Missing project={project} what="This project has no companies yet." /> : <MeetingList past={past} />}</div>;
 }

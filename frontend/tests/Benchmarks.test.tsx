@@ -106,7 +106,7 @@ describe("Benchmark steps", () => {
     render(<Benchmarks params={[BM, "1"]} />);
     expect((await screen.findByRole("status")).textContent).toBe("4 rows, 2 data points, 2 of 3 companies matched.");
     expect(screen.getByText("Not in the company register (1)")).toBeTruthy();
-    expect(screen.getByText("DE000X · Gone AG")).toBeTruthy();
+    expect(screen.getByText("DE000X Gone AG")).toBeTruthy();
     expect(screen.getByText("Provider values are stored under their own fields and never replace ARP values.")).toBeTruthy();
     expect(screen.queryByLabelText("Provider name")).toBeNull();
     fireEvent.change(screen.getByLabelText("Provider"), { target: { value: "other" } });
@@ -311,7 +311,7 @@ describe("Benchmark comparison (step 4)", () => {
     const fields = within(await screen.findByRole("table", { name: "Fields" }));
     expect(fields.getAllByRole("cell").map((c) => c.textContent)).toEqual(["Scope 1", "1", "1", "1", "1", "0", "1", "50 %", "9–91 %", "67 %", "No"]);
     expect(screen.getByText("Pass: agreement ≥ 99 % and coverage ≥ 98 %.")).toBeTruthy();
-    expect((screen.getByLabelText("Run") as HTMLSelectElement).textContent).toBe("2024 · Alpha v1 · default");
+    expect((screen.getByLabelText("Run") as HTMLSelectElement).textContent).toBe("2024\u2003Alpha v1\u2003default");
     const rows = within(screen.getByRole("table", { name: "Rows" }));
     expect(rows.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["Beta Inc", "Delta plc", "Echo SA"]);
     const beta = within(rows.getByRole("row", { name: /Beta Inc/ })).getAllByRole("cell");
@@ -356,7 +356,7 @@ describe("Benchmark comparison (step 4)", () => {
 });
 
 describe("Argus step 2 of a flow from a benchmark", () => {
-  const flow = (benchmark: unknown) => ({ flow_id: "f1", source: "upload", reporting_year: 2024, discovery: null, companies: [], files: [], benchmark }) as unknown as ArgusFlow;
+  const flow = (benchmark: unknown) => ({ flow_id: "f1", source: "upload", reporting_year: 2024, expected_year: 2024, discovery: null, companies: [], files: [], benchmark }) as unknown as ArgusFlow;
 
   it("says where the flow comes from and links back (AC-48)", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));

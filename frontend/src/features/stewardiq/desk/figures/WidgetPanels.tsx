@@ -28,7 +28,7 @@ export function AddPanel({ widgets, onAdd }: { widgets: BoardWidget[]; onAdd: (k
 
 export function EditPanel({ widget: w, shown, mayChange, onChange, onMove, onRemove, onDone, save }: {
   widget: BoardWidget; shown: Shown; /** May change the target path, which everyone sees. */ mayChange: boolean; onChange: (change: Partial<BoardWidget>) => void;
-  onMove: { earlier: (() => void) | null; later: (() => void) | null }; onRemove: () => void; onDone: () => void; save: ((format: FileFormat) => void) | null;
+  /** Left out where the page itself moves its widgets, */ onMove?: { earlier: (() => void) | null; later: (() => void) | null }; onRemove: () => void; onDone: () => void; /** and where one widget has no file. */ save?: ((format: FileFormat) => void) | null;
 }) {
   const offer = w.kind === "key_figures" ? null : contentOf(w.kind, shown).offer;
   return (
@@ -37,16 +37,18 @@ export function EditPanel({ widget: w, shown, mayChange, onChange, onMove, onRem
       {w.kind === "emissions" && mayChange && <TargetForm key={shown.years[0].version} figures={shown.years[0]} />}
       {offer && <div className="wg-field">Show as<ShowSwitch show={w.table ? "table" : "chart"} onShow={(show) => onChange({ table: show === "table" })} /></div>}
       {offer && <WidthSwitch width={w.size} widths={[2, 3, 4, 6]} onChange={(size) => onChange({ size })} />}
-      <div className="wg-field">Position
-        <span className="wg-actions">
-          <button type="button" className="wg-button" disabled={!onMove.earlier} onClick={() => onMove.earlier?.()}>Earlier</button>
-          <button type="button" className="wg-button" disabled={!onMove.later} onClick={() => onMove.later?.()}>Later</button>
-        </span>
-      </div>
+      {onMove && (
+        <div className="wg-field">Position
+          <span className="wg-actions">
+            <button type="button" className="wg-button" disabled={!onMove.earlier} onClick={() => onMove.earlier?.()}>Earlier</button>
+            <button type="button" className="wg-button" disabled={!onMove.later} onClick={() => onMove.later?.()}>Later</button>
+          </span>
+        </div>
+      )}
       <label className="wg-field">Title<input type="text" value={w.title} maxLength={120} onChange={(e) => onChange({ title: e.target.value })} /></label>
       <div className="wg-actions">
         <button type="button" className="wg-done" onClick={onDone}>Done</button>
-        <Menu className="wg-button" label="Export widget"><FileItems save={save} /></Menu>
+        {save !== undefined && <Menu className="wg-button" label="Export widget"><FileItems save={save} /></Menu>}
         <button type="button" className="wg-button" onClick={onRemove}>Remove widget</button>
       </div>
     </div>

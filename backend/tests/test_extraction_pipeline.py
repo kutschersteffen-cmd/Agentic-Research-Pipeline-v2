@@ -11,7 +11,7 @@ from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition, FieldQuality, FieldStatus
 from tests.postgres_helpers import pg_dsn
 
-pytestmark = pytest.mark.usefixtures("pg")  # pg_dsn() helpers below
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")  # pg_dsn() helpers below
 
 
 class _FixedDocSource(DocumentSource):

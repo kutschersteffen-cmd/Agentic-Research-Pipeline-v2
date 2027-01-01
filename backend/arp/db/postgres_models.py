@@ -35,6 +35,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     SmallInteger,
     String,
@@ -1891,6 +1892,7 @@ class Job(Base):
     batch_index: Mapped[int | None] = mapped_column(Integer)
     attempts: Mapped[int] = mapped_column(Integer, server_default="0")
     max_attempts: Mapped[int] = mapped_column(Integer, server_default="1")
+    asked_by: Mapped[str | None] = mapped_column(Text)  # the user_id of the person whose request queued it; null for a clock
     lease_owner: Mapped[str | None] = mapped_column(Text)
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -1898,6 +1900,18 @@ class Job(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CompanyLogoModel(Base):
+    """The logo of a company, a WebP picture of 56 x 56 px (spec company-logos). `arp db logos load` keeps the table equal to its folder."""
+
+    __tablename__ = "company_logos"
+
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", name="fk_company_logos_company_id", ondelete="CASCADE"), primary_key=True)
+    image: Mapped[bytes] = mapped_column(LargeBinary)
+    wide: Mapped[bool] = mapped_column(Boolean)  # at least three times as wide as high: cannot be read in a table row
+    source_url: Mapped[str] = mapped_column(Text)
+    fetched_on: Mapped[date] = mapped_column(Date)
 
 
 # The stw_* tables keep their defaults in the database. Without this the ORM would send NULL for a column it was not

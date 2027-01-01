@@ -12,6 +12,7 @@ from arp.cli._shared import _and_drain, _exit_if_failed, _run_store
 from arp.config import get_settings
 from arp.core.errors import ClientInputError
 from arp.db.fields import SchemaRegistry
+from arp.db.semantic_seed import build_capex_schema
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID, mirror_from_data_dir
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.schema_builder import draft_schema
@@ -20,6 +21,7 @@ from arp.llm.factory import batch_settings, build_llm_client, build_verifier_llm
 from arp.orchestration.resume import NotResumable, check_resumable
 from arp.presets.registry import PRESETS, install_preset
 from arp.review.analytics import MONTH_PATTERN, monthly_totals
+from arp.runtime.extraction_kinds import EXTRACTION_KINDS, kinds_overview
 from arp.schemas.common import JobStatus
 from arp.schemas.datapoints import DataPointSchema
 from arp.transition_data.rule_book import RuleBookNotFound
@@ -72,6 +74,14 @@ def presets_install_builtins() -> None:
         raise typer.Exit(1) from exc
 
 
+@extract_app.command("kinds")
+def extract_kinds() -> None:
+    """Every kind of extraction, the schema it reads and how much of the template that schema has filled."""
+    typer.echo("KIND  SCHEMA  VERSION  FIELDS  OPEN")
+    for row in kinds_overview(SchemaRegistry()):
+        typer.echo("  ".join("-" if row[key] is None else str(row[key]) for key in ("kind", "schema_id", "version", "fields", "open_entries")))
+
+
 def _builtin_schemas(registry: SchemaRegistry) -> Iterator[DataPointSchema]:
     yield from (build() for build in PRESETS.values())
     try:
@@ -79,6 +89,8 @@ def _builtin_schemas(registry: SchemaRegistry) -> Iterator[DataPointSchema]:
     except KeyError:
         released = None
     yield mirror_from_data_dir(released)
+    yield from (kind.build() for kind in EXTRACTION_KINDS if kind.build is not None and kind.schema_id not in PRESETS)
+    yield build_capex_schema()  # the seeded schema of the capex metric: not a kind of extraction, but its keys are filled too
 
 
 @extract_app.command("run")

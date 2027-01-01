@@ -18,6 +18,7 @@ from arp.agent import tool_router
 from arp.api.auth import Principal, authorize, check_token_strength, current_user, load_users, require_role
 from arp.api.deps import settings_dep
 from arp.api.kept_answers import COMPRESS_LEVEL, KeptAnswers
+from arp.api.model_failure import model_failure
 from arp.api.request_limit import RequestSizeLimit
 from arp.api.routers import (
     agent,
@@ -43,10 +44,12 @@ from arp.api.routers import (
     companies,
     company_gaps,
     company_ledger,
+    company_logos,
     company_risks,
     company_stewardship,
     data_hub,
     data_hub_changes,
+    data_hub_checks,
     data_hub_master,
     data_library,
     design_studio,
@@ -65,6 +68,7 @@ from arp.api.routers import (
     engagement_desk_engagements,
     engagement_desk_figures,
     engagement_desk_letters,
+    engagement_desk_report_documents,
     engagement_desk_reports,
     engagement_desk_standards,
     engagement_desk_today,
@@ -77,6 +81,7 @@ from arp.api.routers import (
     inbox,
     involvement,
     mcp,
+    originals,
     outputs,
     plans,
     portfolio,
@@ -113,6 +118,7 @@ from arp.api.routers import (
     theme_builder,
     theme_graph,
     theme_tracking,
+    theme_values,
     themes,
     transition_alignment,
     transition_barrier,
@@ -132,7 +138,6 @@ from arp.domains.data_hub.public import UnknownPortfolio
 from arp.domains.rd_lab.public import GovernanceError, ThemeGraphError, WorkspaceConflictError
 from arp.domains.transition.barrier.dataset import check_rule_book
 from arp.domains.transition.public import WorkbenchError
-from arp.platform.llm.base import ModelTimeout
 from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
@@ -228,6 +233,7 @@ app.include_router(preview_hits.router, dependencies=[Depends(require_role("view
 app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
 app.include_router(schema_versions.router, dependencies=[Depends(authorize)])
 app.include_router(documents.router, dependencies=[Depends(authorize)])
+app.include_router(originals.router, dependencies=[Depends(authorize)])
 app.include_router(discovery.router, dependencies=[Depends(authorize)])
 app.include_router(plans.router, dependencies=[Depends(authorize)])
 app.include_router(agent_board.router, dependencies=[Depends(authorize)])
@@ -262,7 +268,9 @@ app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])
 app.include_router(theme_tracking.router, dependencies=[Depends(authorize)])
 app.include_router(theme_graph.router, dependencies=[Depends(authorize)])
 app.include_router(theme_builder.router, dependencies=[Depends(authorize)])
+app.include_router(theme_values.router, dependencies=[Depends(authorize)])
 app.include_router(research_folders.router, dependencies=[Depends(authorize)])
+app.include_router(company_logos.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(company_risks.router, dependencies=[Depends(authorize)])
 app.include_router(rd_lab_workspace.router, dependencies=[Depends(authorize)])
 app.include_router(drivers.router, dependencies=[Depends(authorize)])
@@ -277,6 +285,7 @@ app.include_router(engagement_desk_case_studies.router, dependencies=[Depends(au
 app.include_router(engagement_desk_engagements.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_figures.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_letters.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_report_documents.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_reports.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_standards.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_today.router, dependencies=[Depends(authorize)])
@@ -315,6 +324,7 @@ app.include_router(holdings.router, dependencies=[Depends(authorize)])
 app.include_router(data_hub.router, dependencies=[Depends(authorize)])
 app.include_router(data_hub.datasets_router, dependencies=[Depends(authorize)])
 app.include_router(data_hub_changes.router, dependencies=[Depends(authorize)])
+app.include_router(data_hub_checks.router, dependencies=[Depends(authorize)])
 app.include_router(data_hub_master.router, dependencies=[Depends(authorize)])
 app.include_router(security_master.router, dependencies=[Depends(authorize)])
 app.include_router(outputs.router, dependencies=[Depends(authorize)])
@@ -392,25 +402,12 @@ async def request_validation_handler(request: Request, exc: RequestValidationErr
     return JSONResponse(status_code=422, content={"detail": detail})
 
 
-def _model_failure(exc: Exception) -> str | None:
-    """What to tell the user when the model service failed, not this app; None for any other error. By module name: importing
-    the model clients here would add seconds to the start."""
-    if isinstance(exc, ModelTimeout):  # the client's own retries are used up; a plain TimeoutError is not matched
-        return "The model service did not answer. Try again."
-    modules = {c.__module__ for c in type(exc).__mro__}
-    if "google.genai.errors" not in modules and not {m.partition(".")[0] for m in modules} & {"aiohttp", "anthropic"}:
-        return None
-    if getattr(exc, "code", None) == 429 or getattr(exc, "status_code", None) == 429:
-        return "The model service has reached its limit. Try again later."
-    return "The model service did not answer. Try again."
-
-
 @app.exception_handler(Exception)
 async def server_error_handler(request: Request, exc: Exception) -> JSONResponse:
     # Anything that is not a marker class is a server fault: log it with its traceback, tell the client nothing.
     request_id = uuid.uuid4().hex
     logger.error("Unhandled error on %s %s (request_id=%s)", request.method, request.url.path, request_id, exc_info=exc)
-    if (detail := _model_failure(exc)) is not None:
+    if (detail := model_failure(exc)) is not None:
         return JSONResponse(status_code=502, content={"detail": detail, "request_id": request_id})
     return JSONResponse(status_code=500, content={"detail": "Internal error", "request_id": request_id})
 

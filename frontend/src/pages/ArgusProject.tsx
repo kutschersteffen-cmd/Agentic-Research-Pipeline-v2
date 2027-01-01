@@ -1,7 +1,7 @@
 import "../styles/argusProjects.css";
 import "../styles/argusProjectRules.css";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { Handover } from "../features/argus/projects/Handover";
 import { usePhone } from "../features/argus/projects/Missing";
@@ -12,9 +12,11 @@ import { ProjectRuns } from "../features/argus/projects/ProjectRuns";
 import { ProjectSetup } from "../features/argus/projects/ProjectSetup";
 import { Calculations } from "../features/argus/calculations/Calculations";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
-import { errorDetail } from "../lib/barrier";
 import { PHONE_TABS, PROJECT_IDS, PROJECT_TABS, projectApi, projectHref, projectKeys, projectQuery, projectsQuery } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
+import { useLeaveQuestion } from "../lib/useLeaveQuestion";
+import { useSend } from "../lib/useSend";
+import { SaveFailed, useNoAnswer } from "../components/NoAnswer";
 import type { Project } from "../types";
 import { ArgusReview } from "./ArgusReview";
 import { ArgusProjectCalibration } from "./ArgusProjectCalibration";
@@ -66,25 +68,29 @@ function ProjectPage({ project, tab, page, company, search }: { project: Project
 function NewProject() {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const create = useMutation({
+  const { question, release } = useLeaveQuestion(name.trim() !== "", () => {});
+  const create = useSend({
     mutationFn: () => projectApi.create(name.trim()),
     onSuccess: (p) => {
+      release();
       queryClient.setQueryData(projectKeys.one(p.project_id), p);
       void queryClient.invalidateQueries({ queryKey: projectKeys.all, exact: true });
       window.location.hash = projectHref(p.project_id);
     },
   });
+  const { late, press } = useNoAnswer(create.isPending);
   return (
     <section className="scr aprj" aria-label="New project">
       <ScreenHead title="New project" />
-      <form className="aprj-new" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !create.isPending) create.mutate(); }}>
+      {question}
+      <form className="aprj-new" onSubmit={(e) => { e.preventDefault(); if (name.trim() && (!create.isPending || late)) { press(); create.mutate(undefined); } }}>
         <label className="field-label">
           Name
           <input value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
         </label>
         <p className="muted">You choose its companies, settings and schema on the project's own pages.</p>
-        {create.isError && <p className="error-text" role="alert">{errorDetail(create.error)}</p>}
-        <button type="submit" disabled={!name.trim() || create.isPending} aria-busy={create.isPending}><Icon name="Add" />Create project</button>
+        <SaveFailed error={create.error} late={late} list="#/argus/projects" />
+        <button type="submit" disabled={!name.trim() || (create.isPending && !late)} aria-busy={create.isPending && !late}><Icon name="Add" />Create project</button>
       </form>
     </section>
   );

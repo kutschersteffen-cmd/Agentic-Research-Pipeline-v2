@@ -1,6 +1,6 @@
 import "../styles/argusProjectRules.css";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { SearchList } from "../features/argus/projects/SearchList";
@@ -8,6 +8,7 @@ import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { CHECK_KEYS, PROJECT_IDS, projectApi, projectKeys, projectResultsQuery, projectsQuery, type CheckKey } from "../lib/argusProjects";
 import type { DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
 import { LoadError } from "../components/LoadError";
+import { GAP } from "../lib/gap";
 
 /** A number typed freely: it is taken once it parses, the text is put back when the box is left. An empty box is `null` where the key may be empty. */
 function NumCell({ label, value, nullable, min, max, step, disabled, onChange }: {
@@ -45,7 +46,7 @@ function FieldsTable({ fields, disabled, onField }: { fields: FieldDefinition[];
             const setCheck = (key: CheckKey, v: number | boolean | null) => onField(f.field_id, (x) => ({ ...x, check_config: { ...x.check_config, [key]: v } as FieldDefinition["check_config"] }));
             return (
               <tr key={f.field_id}>
-                <th scope="row">{f.name}{f.unit && <small className="muted"> · {f.unit}</small>}</th>
+                <th scope="row">{f.name}{f.unit && <small className="muted">, {f.unit}</small>}</th>
                 {CHECK_KEYS.map((k) => (
                   <td key={k.key}>
                     <NumCell label={`${k.label} for ${f.name}`} value={f.check_config?.[k.key] ?? null} nullable={k.nullable} min={"min" in k ? k.min : undefined}
@@ -157,7 +158,7 @@ export function ReadinessSection({ project, review, disabled, onChange }: { proj
                 {sectors.map((s) => <option key={s} value={s}>{names.find((n) => n.id === s)?.name ?? s}</option>)}
               </select>
             )}{" "}
-            <span className="muted">{shown.filter((f) => f.status === "ready").length} of {shown.length} fields ready · needs {ready.data.min_decided} decided values and {ready.data.min_right_pct} % approved</span>
+            <span className="muted">{shown.filter((f) => f.status === "ready").length} of {shown.length} fields ready{GAP}needs {ready.data.min_decided} decided values and {ready.data.min_right_pct} % approved</span>
           </p>
           <SearchList label="Readiness per field" items={shown} text={(f) => f.name}>{(rows) => (
             <table className="plain-table aprj-rules">
@@ -181,8 +182,10 @@ export function ReadinessSection({ project, review, disabled, onChange }: { proj
 }
 
 /** The released schema versions a project may copy: not another project's own copy. */
+export const schemaListQuery = queryOptions({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
+
 function useReleased() {
-  const list = useQuery({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
+  const list = useQuery(schemaListQuery);
   const projects = useQuery(projectsQuery).data;
   const released = useMemo(
     () => (list.data ?? []).filter((s) => s.release_flag && ![...PROJECT_IDS, ...(projects ?? []).map((p) => p.project_id)].some((id) => s.schema_id.startsWith(`${id}__`))).sort((a, b) => a.name.localeCompare(b.name) || a.schema_id.localeCompare(b.schema_id) || b.version - a.version),
@@ -193,17 +196,19 @@ function useReleased() {
 
 export function ReleasedSelect({ pick, onPick, disabled }: { pick: string; onPick: (v: string) => void; disabled: boolean }) {
   const { list, released } = useReleased();
+  const about = released.find((s) => `${s.schema_id}@${s.version}` === pick)?.description;
   return (
     <>
       <label className="field-label">
         Released schema version
         <select value={pick} disabled={disabled || list.isPending} onChange={(e) => onPick(e.target.value)}>
           <option value="">Choose a schema</option>
-          {released.map((s) => <option key={`${s.schema_id}@${s.version}`} value={`${s.schema_id}@${s.version}`}>{s.name} · version {s.version} · {s.field_count} fields</option>)}
+          {released.map((s) => <option key={`${s.schema_id}@${s.version}`} value={`${s.schema_id}@${s.version}`}>{s.name}, version {s.version}, {s.field_count} fields</option>)}
         </select>
       </label>
       {list.isError && <LoadError what="The schemas" error={list.error} />}
       {list.isSuccess && released.length === 0 && <p className="muted">There is no released schema to copy yet.</p>}
+      {about && <p className="muted aprj-about">{about}</p>}
     </>
   );
 }

@@ -15,8 +15,8 @@ const CHART_RULES = /\.(wg|va)-|^\*/;
 /** One widget of a file, drawn by the page it stands on. */
 export type FilePart = { key: string; title: ReactNode; /** What it shows, in sentences. */ about: string[]; chart: ReactNode | null; wide: boolean; /** For a slide: a wide chart gets more room beside each other, so it is less tall. */ broad?: boolean; table: ReactNode };
 
-export function FileStage({ parts, palette, format, words, onDrawn, onFailed }: {
-  parts: FilePart[]; palette: PaletteName; format: FileFormat; /** Changes the words of the drawn widgets before they are read. */ words?: (stage: HTMLElement) => void; onDrawn: (sheets: Sheet[]) => void; onFailed: (message: string) => void;
+export function FileStage({ parts, palette, format, words, short = false, onDrawn, onFailed }: {
+  parts: FilePart[]; palette: PaletteName; format: FileFormat; /** Changes the words of the drawn widgets before they are read. */ words?: (stage: HTMLElement) => void; /** At most 100 rows of each table, also of one alone. */ short?: boolean; onDrawn: (sheets: Sheet[], stage: HTMLElement) => void; onFailed: (message: string) => void;
 }) {
   const place = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -28,7 +28,7 @@ export function FileStage({ parts, palette, format, words, onDrawn, onFailed }: 
       for (const [i, part] of Array.from(stage.children).entries()) {
         const [title, chart, table] = ["h2", ".va-file-chart", ".va-file-table"].map((s) => part.querySelector<HTMLElement>(s));
         const png = chart?.querySelector("svg, .va-cards") ? await elementPng(chart, CHART_RULES) : null;
-        sheets.push(sheetOf(title!.textContent!, parts[i].about, tableIn(table!), png, format, parts.length === 1));
+        sheets.push(sheetOf(title!.textContent!, parts[i].about, tableIn(table!), png, format, parts.length === 1 && !short));
       }
       return sheets;
     };
@@ -36,7 +36,7 @@ export function FileStage({ parts, palette, format, words, onDrawn, onFailed }: 
       if (over || stage.querySelector("[role=status]")) return;
       over = true;
       words?.(stage);
-      read().then(onDrawn, () => onFailed("The file could not be made."));
+      read().then((sheets) => onDrawn(sheets, stage), () => onFailed("The file could not be made."));
     };
     const wait = () => { window.clearTimeout(still); still = window.setTimeout(check, STILL_MS); };
     const changes = new MutationObserver(wait);

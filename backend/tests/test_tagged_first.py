@@ -22,7 +22,7 @@ from arp.schemas.datapoints import (
 )
 from tests.postgres_helpers import pg_dsn
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 _TEXT = "Acme Corp annual report 2024. Total revenues were $383,285 million in fiscal 2024."
 _QUOTE = "Total revenues were $383,285 million"

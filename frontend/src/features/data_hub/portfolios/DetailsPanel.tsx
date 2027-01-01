@@ -6,6 +6,7 @@ import type { S } from "../../../types";
 import { NOT_SET, STYLES, type Style } from "./labels";
 import { allPortfolioReads, patchPortfolio } from "./queries";
 import { Icon } from "../../../components/Icon";
+import { failedLine } from "../../../lib/storing";
 
 /** The name and the labels of a portfolio. */
 export function DetailsPanel({ portfolio, onClose }: { portfolio: S["PortfolioPositions"]; onClose: () => void }) {
@@ -34,7 +35,7 @@ export function DetailsPanel({ portfolio, onClose }: { portfolio: S["PortfolioPo
         </label>
         <button type="submit" className="wg-done" disabled={save.isPending || !name.trim()} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         {save.isSuccess && <p role="status">Saved.</p>}
-        {save.isError && <p className="error-text" role="alert">{`The details were not saved. ${detailOf(save.error)}`}</p>}
+        {save.isError && <p className="error-text" role="alert">{failedLine(save.error, (e) => `The details were not saved. ${detailOf(e)}`)}</p>}
       </form>
     </SidePanel>
   );

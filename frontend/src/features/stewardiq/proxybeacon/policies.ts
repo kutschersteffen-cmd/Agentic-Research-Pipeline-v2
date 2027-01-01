@@ -1,6 +1,7 @@
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { voteKeys } from "./votes";
+import { storing } from "../../../lib/storing";
 
 // Policies and their backtest (spec proxy-desk, slice 4): the calls and the paths.
 
@@ -20,8 +21,8 @@ const V = "/api/stewardship/voting";
 
 export const policiesApi = {
   list: () => typedApi.GET(`${V}/policies`).then((r) => unwrap(r).policies),
-  save: (body: OwnPolicyIn) => typedApi.POST(`${V}/policies`, { body }).then((r) => unwrap(r).version),
-  release: (version: number) => typedApi.POST(`${V}/policies/{version}/release`, { params: { path: { version } } }).then((r) => unwrap(r)),
+  save: (body: OwnPolicyIn) => storing(() => typedApi.POST(`${V}/policies`, { body }).then((r) => unwrap(r).version)),
+  release: (version: number) => storing(() => typedApi.POST(`${V}/policies/{version}/release`, { params: { path: { version } } }).then((r) => unwrap(r))),
   draft: (item_id: string) => typedApi.POST(`${V}/corrections/{item_id}/draft`, { params: { path: { item_id } } }).then((r) => unwrap(r)),
   compare: (body: ComparisonIn) => typedApi.POST(`${V}/comparisons`, { body }).then((r) => unwrap(r)),
   latest: () => typedApi.GET(`${V}/comparisons`, { params: { query: { latest: true } } }).then((r) => unwrap(r).comparisons[0] ?? null),

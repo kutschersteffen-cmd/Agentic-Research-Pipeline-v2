@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { AgentScreen } from "./AgentScreen";
+import { pickIn } from "./pick";
 import type { AgentTurn } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -20,6 +21,10 @@ const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.str
 
 let stored: AgentTurn[];
 let calls: string[];
+let engagements: unknown[];
+let handOver: () => Promise<Response>;
+/** How the engagements are answered once set. */
+let readAgain: (() => Promise<Response>) | null;
 let sent: AgentTurn;
 /** The stream of the next question: its events so far, closed by the test. */
 let stream: { push: (chunk: string) => void; end: () => void };
@@ -27,6 +32,9 @@ let stream: { push: (chunk: string) => void; end: () => void };
 beforeEach(() => {
   stored = [];
   calls = [];
+  engagements = [];
+  readAgain = null;
+  handOver = async () => json({ detail: "Ben Cho cannot lead this." }, 409);
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   window.HTMLElement.prototype.scrollTo = vi.fn();
@@ -45,6 +53,9 @@ beforeEach(() => {
       return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
     }
     if (key === "POST /api/agent/turns/u1/propose") return json(sent);
+    if (key === "GET /api/engagement/desk/engagements") return readAgain ? readAgain() : json({ engagements });
+    if (key === "POST /api/engagement/desk/engagements/e1/hand-over") return handOver();
+    if (key === "GET /api/companies") return json([{ id: "c1", name: "Allianz SE" }, { id: "c2", name: "Alstom SA" }]);
     if (key === "GET /api/agent/turn-threads/t1") return json(stored);
     if (key === "GET /api/agent/turn-threads") return json(stored.length ? [{ thread_id: "t1", title: Q, workspace: "home", updated_at: "2026-12-22T10:00:00Z", turns: stored.length, status: "done", exploration_ids: [], plan_ids: [] }] : []);
     return json([]);
@@ -148,6 +159,37 @@ describe("asking on Agent ARP", () => {
     await waitFor(() => expect(calls.filter((c) => c === "POST /api/agent/turns/stream")).toHaveLength(2));
   });
 
+  // Spec nine-medium-ux-findings, slice 3 (AC-31, AC-32)
+  it("names the model service when the model that reads the question failed, and keeps the error in a closed Technical detail", async () => {
+    render(<AgentScreen />);
+    await ask();
+    await act(async () => { stream.push(sse("error", { detail: "The model service did not answer.", technical: "Cannot connect to host 127.0.0.1:443" })); stream.end(); });
+    const chat = await screen.findByText("The model service did not answer. Nothing was saved. Try again to send your question once more.");
+    expect(chat.closest("article")?.textContent).not.toContain("127.0.0.1");
+    const detail = pane("Steps").getByText("Technical detail").closest("details") as HTMLDetailsElement;
+    expect(detail.open).toBe(false);
+    expect(detail.textContent).toContain("127.0.0.1");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  // Spec ten-small-ux-findings, slice 3 (AC-48)
+  it("says Try again once when the model service has reached its limit", async () => {
+    render(<AgentScreen />);
+    await ask();
+    await act(async () => { stream.push(sse("error", { detail: "The model service has reached its limit. Try again later." })); stream.end(); });
+    const chat = await screen.findByText("The model service has reached its limit. Try again later. Nothing was saved.");
+    expect(chat.closest("article")?.textContent).not.toContain("once more");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("has no Technical detail without a text of the error", async () => {
+    render(<AgentScreen />);
+    await ask();
+    await act(async () => { stream.push(sse("error", { detail: "The model service did not answer." })); stream.end(); });
+    await screen.findByText(/The model service did not answer\. Nothing was saved/);
+    expect(pane("Steps").queryByText("Technical detail")).toBeNull();
+  });
+
   it("a failed answer keeps the question and offers it again", async () => {
     stored = [turn({ status: "failed", result: null, narrative: null, error: "The model did not answer." } as Partial<AgentTurn>)];
     render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
@@ -210,5 +252,116 @@ describe("asking on Agent ARP", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send for approval" }));
     expect((await screen.findByRole("link", { name: "Open in the Inbox" })).getAttribute("href")).toBe("#/inbox?task=action%3Aact_1");
     expect(screen.queryByRole("button", { name: "Send for approval" })).toBeNull();
+  });
+});
+
+describe("the ideas of December 2026", () => {
+  it("says in one line what ARP did, and shows the steps on request", async () => {
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    const talk = within(await screen.findByRole("region", { name: "Conversation" }));
+    const line = await talk.findByRole("button", { name: /^\d+ steps?, 2 s$/ });
+    expect(talk.queryByText("Read the holdings")).toBeNull();
+    fireEvent.click(line);
+    expect(talk.getByText("Read the holdings")).toBeTruthy();
+  });
+
+  it("shows at a company's name how our engagement stands", async () => {
+    engagements = [{ engagement_id: "e1", company: "SAP SE", goal: "Publish a target.", purpose: "change", step: "Contacted", next_step: null, no_reply_days: 61, lead: "Ana Ber", escalation: [] }];
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "SAP, open engagement" }));
+    expect(await screen.findByText("None for 61 days")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open the engagement" }).getAttribute("href")).toBe("#/engagements/e1");
+  });
+
+  it("changes who leads at the company's name, and says why when that was refused", async () => {
+    const open = { goal: "Publish a target.", purpose: "change", step: "Contacted", next_step: null, no_reply_days: null, escalation: [] };
+    engagements = [{ ...open, engagement_id: "e1", company: "SAP SE", lead: "Ana Ber" }, { ...open, engagement_id: "e2", company: "Alstom SA", lead: "Ben Cho" }];
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "SAP, open engagement" }));
+    const lead = await screen.findByRole("combobox", { name: "Lead of SAP SE" });
+    await pickIn(lead, "Ben Cho");
+    expect(await screen.findByText("Ben Cho cannot lead this.")).toBeTruthy();
+    expect(calls).toContain("POST /api/engagement/desk/engagements/e1/hand-over");
+    expect(lead.textContent).toBe("Ana Ber"); // as it is on the server
+  });
+
+  it("puts a figure in another order and leaves rows out, in the table too", async () => {
+    stored = [turn({ result: { metric_name: "Portfolio weight", unit: "%", portfolio_names: ["DAX"], provenance: { as_of: "2026-11-02" }, groups: [["SAP", 11.765], ["RWE", 3.1], ["Siemens", 11.258]].map(([label, value]) => ({ key: label, label, value })) } as unknown as AgentTurn["result"] })];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Smallest first" }));
+    const bars = () => [...document.querySelectorAll(".ag-bars li")].map((li) => li.querySelector("span")!.textContent);
+    expect(bars()).toEqual(["RWE", "Siemens", "SAP"]);
+    fireEvent.click(screen.getByRole("button", { name: "Leave out SAP" }));
+    expect(bars()).toEqual(["RWE", "Siemens"]);
+    expect(screen.getByText("1 row left out here. The answer and the export keep it.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Leave out Siemens" })); // the row that is last now
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    expect(screen.getAllByRole("row").slice(1).map((r) => r.textContent)).toEqual(["RWE3.10 %", "Siemens11.26 %"]);
+    fireEvent.click(screen.getByRole("button", { name: "Take SAP back in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Smallest first" })); // pressed again: as ARP gave it, largest first
+    fireEvent.click(screen.getByRole("button", { name: "Chart" }));
+    expect(bars()).toEqual(["SAP", "Siemens", "RWE"]);
+  });
+
+  it("tells of a refused lead also when its box was closed meanwhile", async () => {
+    let answer!: (r: Response) => void;
+    handOver = () => new Promise<Response>((done) => { answer = done; });
+    const open = { goal: "Publish a target.", purpose: "change", step: "Contacted", next_step: null, no_reply_days: null, escalation: [] };
+    engagements = [{ ...open, engagement_id: "e1", company: "SAP SE", lead: "Ana Ber" }, { ...open, engagement_id: "e2", company: "Alstom SA", lead: "Ben Cho" }];
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "SAP, open engagement" }));
+    await pickIn(await screen.findByRole("combobox", { name: "Lead of SAP SE" }), "Ben Cho");
+    await waitFor(() => expect(answer).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "SAP, open engagement" }));
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Lead of SAP SE" })).toBeNull());
+    await act(async () => answer(json({ detail: "Ben Cho cannot lead this." }, 409)));
+    expect(await screen.findByText("The lead of SAP SE was not changed: Ben Cho cannot lead this.")).toBeTruthy();
+  });
+
+  it("keeps the new lead while the engagements are read again", async () => {
+    handOver = async () => json({ engagement_id: "e1", company: "SAP SE", lead: "Ben Cho" });
+    const open = { goal: "Publish a target.", purpose: "change", step: "Contacted", next_step: null, no_reply_days: null, escalation: [] };
+    engagements = [{ ...open, engagement_id: "e1", company: "SAP SE", lead: "Ana Ber" }, { ...open, engagement_id: "e2", company: "Alstom SA", lead: "Ben Cho" }];
+    stored = [turn()];
+    render(<AgentScreen initial={{ kind: "chat", id: "t1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "SAP, open engagement" }));
+    const lead = await screen.findByRole<HTMLButtonElement>("combobox", { name: "Lead of SAP SE" });
+    readAgain = () => new Promise<Response>(() => {}); // the list never comes
+    await pickIn(lead, "Ben Cho");
+    await waitFor(() => expect(lead.disabled).toBe(false));
+    expect(lead.textContent).toBe("Ben Cho");
+  });
+
+  it("never takes a name of an older search, and closes the list when the person goes elsewhere", async () => {
+    render(<AgentScreen />);
+    const field = within(await screen.findByRole("form", { name: "Chat box" })).getByRole<HTMLTextAreaElement>("textbox");
+    const type = (value: string) => fireEvent.change(field, { target: { value, selectionStart: value.length } });
+    type("What about @al");
+    await screen.findByRole("listbox", { name: "Companies" });
+    fireEvent.blur(field);
+    expect(screen.queryByRole("listbox", { name: "Companies" })).toBeNull();
+    fireEvent.focus(field);
+    expect(screen.getByRole("listbox", { name: "Companies" })).toBeTruthy();
+    fireEvent.keyDown(field, { key: "Enter", shiftKey: true }); // a new line, no name
+    type("What about @alstom in the DAX");
+    expect(screen.queryByRole("listbox", { name: "Companies" })).toBeNull();
+    fireEvent.keyDown(field, { key: "Tab" });
+    expect(field.value).toBe("What about @alstom in the DAX");
+  });
+
+  it("offers the companies ARP knows after an @, and puts the picked name into the question", async () => {
+    render(<AgentScreen />);
+    const field = within(await screen.findByRole("form", { name: "Chat box" })).getByRole<HTMLTextAreaElement>("textbox");
+    fireEvent.change(field, { target: { value: "What is open at @al", selectionStart: 19 } });
+    const list = await screen.findByRole("listbox", { name: "Companies" });
+    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual(["Allianz SE", "Alstom SA"]);
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(field.value).toBe("What is open at Alstom SA ");
+    expect(calls).not.toContain("POST /api/agent/turns/stream"); // Enter took the name, it did not send
   });
 });

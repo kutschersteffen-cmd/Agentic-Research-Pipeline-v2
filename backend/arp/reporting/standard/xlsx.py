@@ -42,7 +42,7 @@ def cells(content: ReportContent) -> list[Slot]:
                 out += [_slot(row + r, c + 1, v, bold=r == 0) for c, v in enumerate(values)]
             row += len(block.table.rows) + 2
         else:
-            out.append(Slot(row, 1, clean(block.text), None, block.kind in ("title", "heading")))
+            out.append(Slot(row, 1, clean(block.text), None, block.kind in ("title", "heading", "part")))
             row += 1
     return out
 

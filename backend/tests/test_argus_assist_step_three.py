@@ -155,6 +155,7 @@ def put_profiles(pg):
     return tests
 
 
+@pytest.mark.usefixtures("reads_passages")
 def test_profile_advice_names_a_better_profile(env, flow_id, pg):  # AC-8, AC-9
     http, *_ = env
     put_profiles(pg)
@@ -251,6 +252,9 @@ def test_from_desk_takes_the_chats_companies_in_scope_order(env, pg):  # AC-18
     flow = http.post("/api/argus/flows/from-desk", json={"chat_id": chat, "fields": FIELDS}).json()
     assert [c["name"] for c in flow["companies"]] == ["Acme", "Beta"]
     assert (flow["step"], flow["started_from"]) == (3, "Research Desk")
+    choice = flow["schema_choice"]
+    (field,) = SchemaRegistry(pg).get(choice["schema_id"], choice["version"]).fields
+    assert (field.whose, field.value_kind, field.seed_keywords) == ("company", None if field.data_type == "string" else "actual", ["Grid capex"])  # AC-44
 
 
 def test_from_desk_copies_a_runs_companies_with_their_names(env, pg, tmp_path):  # AC-19

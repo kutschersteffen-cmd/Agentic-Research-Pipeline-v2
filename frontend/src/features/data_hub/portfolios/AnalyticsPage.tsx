@@ -2,6 +2,7 @@ import "../../../styles/portfolios.css";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useOpenTabInSight } from "../../../lib/useOpenTabInSight";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { useAddressText, useAskedInAddress } from "../../../lib/useAddressSearch";
 import { paletteStyle } from "../../../components/charts/palettes";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { PanelHideContext } from "../../../lib/contextPanel";
@@ -25,7 +26,8 @@ import { ExclusionsView } from "./ExclusionsView";
 import { ExportPanel, type ExportChoice } from "./ExportPanel";
 import { simulate, totals, withScope3 } from "./figures";
 import { formatCount, formatIntensity, formatScore, formatShare, formatVolume } from "./format";
-import { ALL_HOLDINGS, type Holdings } from "./holdings";
+import { esgNote, withCompanies } from "./gaps";
+import { ALL_HOLDINGS, FIRST_ROWS, type Holdings } from "./holdings";
 import { HoldingsView, holdingsInExport, holdingsShown, sendable } from "./HoldingsView";
 import { rememberPortfolio } from "./lastPortfolio";
 import { LoadingFigures } from "./LoadingFigures";
@@ -86,7 +88,10 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
   const edit = (widget: string | null) => (widget ? setPanel({ kind: "edit", widget }) : close());
   const [dashboard, setDashboard] = useOpenDashboard();
   const [widgets, setWidgets] = useViewWidgets(compared !== undefined);
-  const [holdings, setHoldings] = useState(ALL_HOLDINGS);
+  const asking = useAskedInAddress();
+  const [holdings, setHoldings] = useState(() => ({ ...ALL_HOLDINGS, search: asking }));
+  // The search of the Holdings view stands in the address as `q`; another view or another portfolio is opened without it, and its field is empty.
+  useAddressText(holdings.search, (search) => setHoldings((h) => ({ ...h, search, shown: FIRST_ROWS })), view === "holdings");
 
   const openRow = useCallback<OpenRow>((group, row) => {
     if (group === "company") return setPanel({ kind: "company", key: row.key });
@@ -142,6 +147,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
         <>
           {compare && !compared && <NoComparison id={compare} alone={portfolio.name} failed={second.isError} loading={second.isFetching} onRetry={() => void second.refetch()} />}
           {compared ? <ComparedFigures sides={sides} /> : <KeyFigures figures={keyFigures(portfolio)} />}
+          {(compared ? sides.map((side) => esgNote(side.positions, side.name)) : [esgNote(portfolio.positions)]).map((note) => note && <p key={note} className="muted">{note}</p>)}
           <ViewTabs shown={shown} />
           {view === "overview" && (
             <>
@@ -262,9 +268,9 @@ function keyFigures({ positions }: S["PortfolioPositions"]) {
   return [
     { label: "Volume", value: formatVolume(t.market_value_eur) },
     { label: "Holdings", value: formatCount(t.holdings) },
-    { label: "ESG score", value: formatScore(t.esg), unit: "of 10" },
-    { label: "WACI", value: formatIntensity(t.waci), unit: "tCO2e/EUR m" },
-    { label: "Financed emissions", value: formatCount(t.financed_emissions_tco2e), unit: "tCO2e" },
+    { label: "ESG score", value: formatScore(t.esg), unit: withCompanies("of 10", positions, "esg") },
+    { label: "WACI", value: formatIntensity(t.waci), unit: withCompanies("tCO2e/EUR m", positions, "intensity") },
+    { label: "Financed emissions", value: formatCount(t.financed_emissions_tco2e), unit: withCompanies("tCO2e", positions, "financed_12") },
     { label: "Emissions coverage", value: formatShare(t.coverage) },
   ].map((figure) => (figure.value === "–" ? { ...figure, unit: undefined } : figure));
 }

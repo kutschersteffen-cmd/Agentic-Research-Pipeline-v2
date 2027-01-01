@@ -69,7 +69,7 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
             if (await onAdd([...picked])) setPicked(new Set());
           }}
         >
-          Add {picked.size === 1 ? "1 company" : `${picked.size.toLocaleString("en")} companies`}
+          Add {picked.size === 0 ? "companies" : picked.size === 1 ? "1 company" : `${picked.size.toLocaleString("en")} companies`}
         </button>
       </div>
       <div className="argus-held-cols" aria-hidden="true"><span>Company</span><span>Sector</span><span>Country</span></div>
@@ -119,18 +119,18 @@ function CompanyLists({ busy, onAddList, onUniverse }: { busy: boolean; onAddLis
         <Select id="argus-company-list" value={pick} disabled={busy} onChange={setPick} options={[
           { value: "", label: loading ? "Loading…" : "Choose one…" },
           ...groups.flatMap(({ label: group, items }) => (items.length || loading
-            ? items.map((x) => ({ value: x.value, label: `${x.name}${x.count !== null && !x.name.includes("compan") ? ` · ${counted(x.count)}` : ""}`, group }))
+            ? items.map((x) => ({ value: x.value, label: `${x.name}${x.count !== null && !x.name.includes("compan") ? `, ${counted(x.count)}` : ""}`, group }))
             : [{ value: `none:${group}`, label: "None yet", disabled: true, group }])),
         ]} />
         <button
           type="button"
           className="secondary"
-          disabled={busy || !chosen} aria-busy={busy}
+          disabled={busy || !chosen || chosen.count === 0} aria-busy={busy}
           onClick={async () => {
             if (await (pick.startsWith("list:") ? onAddList(pick.slice(5)) : onUniverse(pick.slice(9)))) setPick("");
           }}
         >
-          Add {chosen?.count != null ? counted(chosen.count) : "companies"}
+          Add {chosen?.count ? counted(chosen.count) : "companies"}
         </button>
       </div>
       {(lists.isError || saved.isError) && <p className="error-text" role="alert">{lists.isError ? "The indices and portfolios" : "The saved universes"} could not be loaded.</p>}

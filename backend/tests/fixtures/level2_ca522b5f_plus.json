@@ -1,0 +1,120 @@
+{
+ "sch_transition_capex": {
+  "tc_lowcarbon_capex": [
+   "le_of:tc_capex_total"
+  ],
+  "tc_lowcarbon_capex_share_pct": [
+   "ratio_of"
+  ],
+  "tc_lowcarbon_capex_planned": [
+   "le_of:tc_capex_total_planned"
+  ],
+  "tc_lowcarbon_capex_share_pct_planned": [
+   "ratio_of"
+  ],
+  "tc_lowcarbon_rnd": [
+   "le_of:tc_rnd_total"
+  ],
+  "tc_lowcarbon_rnd_share_pct": [
+   "ratio_of"
+  ],
+  "tc_lowcarbon_rnd_early": [
+   "le_of:tc_lowcarbon_rnd"
+  ]
+ },
+ "sch_eu_taxonomy": {
+  "eut_turnover_aligned_pct": [
+   "rule:tpl_eut_turnover_aligned_pct_1"
+  ],
+  "eut_turnover_not_eligible_pct": [
+   "sum_target"
+  ],
+  "eut_turnover_aligned_ccm_pct": [
+   "part_of"
+  ],
+  "eut_turnover_aligned_cca_pct": [
+   "part_of"
+  ],
+  "eut_turnover_aligned_wtr_pct": [
+   "part_of"
+  ],
+  "eut_turnover_aligned_ce_pct": [
+   "part_of"
+  ],
+  "eut_turnover_aligned_ppc_pct": [
+   "part_of"
+  ],
+  "eut_turnover_aligned_bio_pct": [
+   "part_of"
+  ],
+  "eut_turnover_enabling_pct": [
+   "le_of:eut_turnover_aligned_pct",
+   "rule:tpl_eut_turnover_enabling_pct_1"
+  ],
+  "eut_turnover_transitional_pct": [
+   "le_of:eut_turnover_aligned_pct"
+  ],
+  "eut_capex_aligned_pct": [
+   "rule:tpl_eut_capex_aligned_pct_1"
+  ],
+  "eut_capex_not_eligible_pct": [
+   "sum_target"
+  ],
+  "eut_capex_aligned_ccm_pct": [
+   "part_of"
+  ],
+  "eut_capex_aligned_cca_pct": [
+   "part_of"
+  ],
+  "eut_capex_aligned_wtr_pct": [
+   "part_of"
+  ],
+  "eut_capex_aligned_ce_pct": [
+   "part_of"
+  ],
+  "eut_capex_aligned_ppc_pct": [
+   "part_of"
+  ],
+  "eut_capex_aligned_bio_pct": [
+   "part_of"
+  ],
+  "eut_capex_enabling_pct": [
+   "le_of:eut_capex_aligned_pct",
+   "rule:tpl_eut_capex_enabling_pct_1"
+  ],
+  "eut_capex_transitional_pct": [
+   "le_of:eut_capex_aligned_pct"
+  ],
+  "eut_opex_aligned_pct": [
+   "rule:tpl_eut_opex_aligned_pct_1"
+  ],
+  "eut_opex_not_eligible_pct": [
+   "sum_target"
+  ],
+  "eut_opex_aligned_ccm_pct": [
+   "part_of"
+  ],
+  "eut_opex_aligned_cca_pct": [
+   "part_of"
+  ],
+  "eut_opex_aligned_wtr_pct": [
+   "part_of"
+  ],
+  "eut_opex_aligned_ce_pct": [
+   "part_of"
+  ],
+  "eut_opex_aligned_ppc_pct": [
+   "part_of"
+  ],
+  "eut_opex_aligned_bio_pct": [
+   "part_of"
+  ],
+  "eut_opex_enabling_pct": [
+   "le_of:eut_opex_aligned_pct",
+   "rule:tpl_eut_opex_enabling_pct_1"
+  ],
+  "eut_opex_transitional_pct": [
+   "le_of:eut_opex_aligned_pct"
+  ]
+ }
+}

@@ -37,9 +37,7 @@
 
 .aprj .rules > h3 {
   margin: 0 0 4px;
-  font: 500 10.5px/1.2 var(--font-mono);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: 500 13px/1.4 var(--font-sans);
   color: var(--arp-ink3);
 }
 
@@ -72,11 +70,29 @@
   width: 5.5rem;
 }
 
+.aprj-schema-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
+.aprj-schema-links > * {
+  margin: 0;
+  padding: 0;
+}
+
 .aprj-copy {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px 12px;
+}
+
+.aprj-copy > .aprj-about {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .ag-pd-main .aprj-rules :is(th, td):not(:first-child) {

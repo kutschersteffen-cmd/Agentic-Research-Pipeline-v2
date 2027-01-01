@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { AgentScreen } from "./AgentScreen";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const PLAN = {
   id: "p1", brief: "Scope 1 for RWE and E.ON", script: '{"steps": []}', dry_run: [{ seq: 1, kind: "extraction", params: { companies: ["RWE", "E.ON"] }, depends_on: null }],
@@ -93,4 +94,11 @@ it("says so when a change fails after the person opened a new chat", async () =>
   fireEvent.click(screen.getByRole("link", { name: "New chat" }));
   expect((await screen.findByRole("alert")).textContent).toContain("The plan was not changed as “make it nicer”: The steps stayed the same.");
   expect(screen.getByRole("textbox", { name: "Question" })).toHaveProperty("value", "");
+});
+
+it("says after 30 s that the approval of a plan got no answer (spec recheck-findings, AC-13)", async () => {
+  render(<AgentScreen initial={{ kind: "plan", id: "p1" }} />);
+  await screen.findByRole("button", { name: "Approve and run" });
+  answerWrites(/approve$/, never);
+  await pressUnanswered(() => screen.getByRole("button", { name: "Approve and run" }));
 });

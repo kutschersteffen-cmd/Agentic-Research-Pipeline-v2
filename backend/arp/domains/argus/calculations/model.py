@@ -24,12 +24,24 @@ class Group:
 
 
 @dataclass(frozen=True)
+class ObjectField:
+    """What a field with an `object_type` is: the type's id and name, and per key of `DISTINGUISH` the answers the field allows."""
+
+    type_id: str
+    type_name: str
+    distinguish: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class Calculation:
     result: FormulaField
     fields: list[FormulaField]
     ways: list[Tree]
     scope: str | None = None
     group: Group | None = None
+    object_fields: Mapping[str, ObjectField] = field(default_factory=dict)  # field id -> what it is, for the fields that have one value per object
+    figures: Mapping[str, str] = field(default_factory=dict)  # key of `DISTINGUISH` -> the answer to read
+    objects: Mapping[str, str] = field(default_factory=dict)  # type id -> the name of the object to read
 
 
 @dataclass(frozen=True)
@@ -45,6 +57,7 @@ class Cell:
     hidden_scale: bool = False  # the report states a scale that the unit lacks
     run_id: str | None = None
     item_key: str | None = None
+    object_name: str | None = None  # a row of an object (`basis` `object:<type>:<slug>[:<key>=<answer>…]`): its name as printed
 
     @property
     def is_settled(self) -> bool:
@@ -72,7 +85,8 @@ class OwnCase:
     parts: Mapping[str, str] = field(default_factory=dict)
     formula: Tree | None = None
     names: Mapping[str, str] = field(default_factory=dict)  # field id -> name, for what `formula` reads
-    accepted: str | None = None
+    accepted: tuple[str, ...] = ()  # the texts of the checks the analyst accepts
+    objects: Mapping[str, str] = field(default_factory=dict)  # type id -> the name of the object to read, in place of the calculation's
 
 
 @dataclass(frozen=True)
@@ -85,12 +99,25 @@ class Input:
     part: str | None = None
     cell: Cell | None = None
     origin: Origin = "read"  # `read`: what the project shows; the others are what a case put in its place
+    object: str | None = None  # a row of an object: its name as printed
+    answers: Mapping[str, str] = field(default_factory=dict)  # key -> answer, as the row states them
+    assumed: Mapping[str, str] = field(default_factory=dict)  # `{"net": "gross"}` when a row without an answer was read as gross
 
 
 @dataclass(frozen=True)
 class Share:
     name: str
     share: float  # 0 to 100
+
+
+@dataclass(frozen=True)
+class ObjectChoice:
+    """For one object type the way reads: the objects with a row left after the answers, and the one read (None when none was)."""
+
+    type_id: str
+    name: str
+    options: tuple[str, ...]
+    chosen: str | None
 
 
 @dataclass(frozen=True)
@@ -109,6 +136,7 @@ class Result:
     printed_unit: str | None = None  # the printed value's own unit where it could not be converted to `unit` and stands as printed
     gap: float | None = None
     reads: tuple[Read, ...] = ()  # everything the ways that were tried asked for, also what the earlier ways lacked
+    objects: tuple[ObjectChoice, ...] = ()
 
 
 @lru_cache(maxsize=1024)  # a project has few units, and reading one costs more than calculating with it

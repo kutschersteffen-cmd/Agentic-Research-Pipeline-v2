@@ -1,3 +1,4 @@
+import { OriginalLink } from "./OriginalPage";
 import { GroundedBadge } from "./ConfidenceBadge";
 import type { MentionCitation } from "../types";
 
@@ -8,10 +9,8 @@ interface Props {
 /** Emerging Themes' evidence list -- deliberately not `CitationList`, which
  * hard-requires a `Citation`'s doc_type/source_filename/page to open the
  * cited document in the docked SourcePanel. A `MentionCitation` points at
- * an external news/filing URL, not a document stored in this system's
- * document store, so there's no internal doc to stream split-screen --
- * a plain new-tab link to the original source is the correct affordance
- * here, not an iframe. */
+ * a news or filing address: the window shows its original page where ARP holds
+ * the document, else the way to the publisher. */
 export function MentionCitationList({ citations }: Props) {
   if (citations.length === 0) return null;
   return (
@@ -19,9 +18,7 @@ export function MentionCitationList({ citations }: Props) {
       {citations.map((c, ci) => (
         <li key={ci}>
           <GroundedBadge grounded={c.grounded} /> [{c.source_type}] "{c.quote}"{" "}
-          <a href={c.url} target="_blank" rel="noreferrer">
-            source
-          </a>
+          <OriginalLink title={c.source_type} src={c.url} quote={c.quote}>source</OriginalLink>
         </li>
       ))}
     </ul>

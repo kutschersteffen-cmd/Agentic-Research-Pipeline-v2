@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
+import { dayText } from "../src/lib/day";
 import { createQueryClient } from "../src/lib/queryClient";
 import { PanelHost } from "./PanelHost";
 import { CompanyPage } from "../src/features/data_hub/companies/CompanyPage";
@@ -408,8 +409,8 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
   it("lists segments, regions and product lines in this order, and leaves other axes to the ledger", async () => {
     renderPage("overview");
     await screen.findByText("Grids");
-    expect([...document.querySelectorAll(".ov-bars h3")].map((h) => h.textContent)).toEqual(["By segment · FY2025", "By region · FY2025", "By product line · FY2025"]);
-    expect(screen.getByText("16.7 USD bn · 59.5%")).toBeTruthy();
+    expect([...document.querySelectorAll(".ov-bars h3")].map((h) => h.textContent)).toEqual(["By segment, FY2025", "By region, FY2025", "By product line, FY2025"]);
+    expect(screen.getByText("16.7 USD bn 59.5%")).toBeTruthy();
     expect(screen.queryByText("Service")).toBeNull();
   });
 
@@ -538,9 +539,9 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
       contacts: [{ contact_id: "a1", engagement_id: "E2", theme: "Water", kind: "letter", date: "2026-05-01", title: "Letter", summary: null, with_whom: null, simulated: false, points: [] }],
     };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     expect([...(await screen.findByLabelText<HTMLSelectElement>("Theme")).options].map((o) => o.text)).toEqual(["Water", "Pay", "New topic"]);
-    expect(field("Date").value).toBe(field("Date").max);
+    expect(field("Date").value).toBe(dayText(new Date().toISOString().slice(0, 10)));
     expect(screen.queryByLabelText("The company answered")).toBeNull();
     type("Title", "Call with IR");
     type("Summary", "They answered.");
@@ -566,7 +567,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     renderPage("stewardship");
     await press("Log questions and statement");
     expect((await screen.findByLabelText<HTMLSelectElement>("Kind")).value).toBe("shareholder_meeting");
-    expect(field("Date").value).toBe("2026-05-20");
+    expect(field("Date").value).toBe("20 May 2026");
     type("Title", "AGM");
     type("Summary", "We asked about pay.");
     type("Our statement", "Pay must follow results.");
@@ -581,7 +582,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     await screen.findByLabelText("Title");
     type("Title", "Letter"); type("Summary", "We asked for a target.");
     expect(screen.queryByLabelText("We asked for an answer")).toBeNull(); // a call is an exchange by itself
@@ -595,21 +596,21 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
     const { unmount } = renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     await screen.findByLabelText("Title");
     type("Title", "Call with IR");
     type("Question 1", "When?");
     await press("Export");
     expect(screen.queryByLabelText("Title")).toBeNull();
-    await press("Log engagement");
+    await press("Log contact");
     await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
     expect(field("Question 1").value).toBe("When?");
     unmount(); // as when a contact's page is opened
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
     await press("Cancel");
-    await press("Log engagement");
+    await press("Log contact");
     expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("");
   });
 
@@ -617,7 +618,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), next_step: { text: "Call the chair", due: "2026-01-02" } }] };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     expect((await screen.findByLabelText<HTMLInputElement>("Planned step “Call the chair” is done")).checked).toBe(true);
     type("Next step", "Write");
     expect(screen.queryByLabelText(/is done$/)).toBeNull(); // the new step takes its place
@@ -632,7 +633,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     const step = (text: string) => ({ next_step: { text, due: "2999-01-02" } });
     stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), ...step("Call the chair") }, { ...engagement("E2", "Nature"), ...step("Read the plan") }] };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     const tick = await screen.findByLabelText<HTMLInputElement>(/is done$/);
     const other = field("Theme").value === "E1" ? "E2" : "E1";
     fireEvent.click(tick);
@@ -644,7 +645,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
   it("without an open topic the form starts on a new one, saves its goal first, and a refused contact does not make a second topic", async () => {
     signIn("analyst");
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     expect((await screen.findByLabelText<HTMLSelectElement>("Theme")).value).toBe("new");
     expect([...screen.getByLabelText<HTMLSelectElement>("New theme").options].map((o) => o.text)).toContain("Nature");
     type("New theme", "Nature");
@@ -668,13 +669,13 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     signIn("analyst");
     stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
     const view = renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     type("Title", "Kept draft");
     expect(field("Theme").value).toBe("E1");
     view.unmount();
     stewardship = { ...stewardship, engagements: [] };
     renderPage("stewardship");
-    await press("Log engagement");
+    await press("Log contact");
     expect((await screen.findByLabelText<HTMLSelectElement>("Theme")).value).toBe("new");
     expect(screen.getByLabelText("New theme")).toBeTruthy();
   });
@@ -695,16 +696,16 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     renderPage("stewardship");
     await press("Document escalation");
     const stage = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
-    expect(["Stage 1 · Private Engagement", "Stage 3 · Escalation to Chair"].map((n) => stage(n).disabled)).toEqual([true, true]);
-    expect(stage("Stage 4 · Vote Against Management").checked).toBe(true);
+    expect(["Stage 1\u2003Private Engagement", "Stage 3\u2003Escalation to Chair"].map((n) => stage(n).disabled)).toEqual([true, true]);
+    expect(stage("Stage 4\u2003Vote Against Management").checked).toBe(true);
     expect(field("Steward owner").value).toBe("M. Test");
     expect(screen.getByText("ARP recommends a vote, it never casts one.")).toBeTruthy();
     expect(screen.getByText("No change.")).toBeTruthy();
     expect(screen.queryByLabelText(/Shareholder proposal/)).toBeNull(); // not the company's own item
-    fireEvent.click(screen.getByLabelText("Item 1 · Elect the chair"));
-    fireEvent.click(screen.getByLabelText("Item 2 · Approve pay"));
-    expect(screen.getByText("Item 1 · For → Against")).toBeTruthy();
-    expect(screen.getByText("Item 2 · Not evaluated yet → Against")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Item 1 Elect the chair"));
+    fireEvent.click(screen.getByLabelText("Item 2 Approve pay"));
+    expect(screen.getByText("Item 1 For → Against")).toBeTruthy();
+    expect(screen.getByText("Item 2 Not evaluated yet → Against")).toBeTruthy();
     type("Documented rationale & evidence", "No plan for 2030");
     await press("Record escalation");
     await waitFor(() => expect(posts).toHaveLength(1));
@@ -850,8 +851,8 @@ describe("the tabs (AC-27)", () => {
     expect(row("Goal")).toBe("Set a target");
     expect(row("Target date")).toBe("5 May 2027");
     expect(row("Measured by")).toBe("Published plan");
-    expect(row("Next step")).toBe("Call the chair · Late since 5 Jan 2026");
-    expect(row("Escalation level")).toBe("Stage 1 · Private Engagement");
+    expect(row("Next step")).toBe("Call the chair\u2003Late since 5 Jan 2026");
+    expect(row("Escalation level")).toBe("Stage 1\u2003Private Engagement");
     expect(row("Escalation log")).toBe("No escalation.");
     const promise = within(topic).getByText("Plan in spring").closest("li")!;
     expect([...promise.children].map((c) => c.textContent)).toEqual(["24 Sep 2026", "Plan in spring", "Open, due 31 Mar 2099"]);
@@ -871,14 +872,14 @@ describe("the tabs (AC-27)", () => {
     expect(folds[1].querySelector(".ui-avatar")?.getAttribute("aria-hidden")).toBe("true");
     // the card Programmes lists each programme of the war room whose state is not none (new-screens AC-44)
     const programmes = within(screen.getByRole("region", { name: "Programmes" }));
-    expect(programmes.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Climate · Engaged", "Social · Monitoring"]);
+    expect(programmes.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Climate\u2003Engaged", "Social\u2003Monitoring"]);
     expect(programmes.getByRole("button", { name: "Stage gap briefing" })).toBeTruthy();
     const lines = [...folds[0].querySelectorAll("details")];
     expect(lines.map((d) => [d.open, d.querySelector("summary")?.textContent])).toEqual([
       [false, "1 May 2099Annual general meetingupcoming"], [true, "20 May 2026Annual general meeting1 of 2 against management"], [false, "21 May 2025Shareholder meeting, from the fund filing0 for"],
     ]);
-    expect([...lines[1].querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["We voted against management · 1", "Other items · 1"]);
-    expect(within(lines[1]).getAllByRole("row")[1].textContent).toBe("2Resolution 2 · shareholder proposalNo targetforagainst");
+    expect([...lines[1].querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["We voted against management, 1", "Other items, 1"]);
+    expect(within(lines[1]).getAllByRole("row")[1].textContent).toBe("2Resolution 2\u2003shareholder proposalNo targetforagainst");
     fireEvent.click(within(lines[1]).getByRole("button", { name: "Resolution 1" }));
     expect((await screen.findByText("Our reason", { selector: "dt" })).nextSibling?.textContent).toBe("No reason stored");
 
@@ -994,9 +995,9 @@ describe("the tabs (AC-27)", () => {
     expect(next.textContent).toContain("Ballot cutoff");
     const items = [...next.querySelectorAll("li")].map((li) => li.textContent);
     expect(items).toEqual([ // those a topic touches or that are not "for" first, then by number
-      "Item 1 · Resolution i1Against · No plan · Rule Engagement escalatedProxy Desk still recommends For.",
-      "Item 2 · Resolution i2Not evaluated yet",
-      "Item 3 · Resolution i3Against · No plan · Rule Engagement escalated",
+      "Item 1\u2003Resolution i1Against\u2003No plan\u2003Rule Engagement escalatedProxy Desk still recommends For.",
+      "Item 2\u2003Resolution i2Not evaluated yet",
+      "Item 3\u2003Resolution i3Against\u2003No plan\u2003Rule Engagement escalated",
     ]);
   });
 
@@ -1245,7 +1246,8 @@ describe("filings with SEC (spec sec-filings, slice 2)", () => {
   it("the annual report opens at Business, with its source and a search through the section", async () => {
     open();
     const text = await screen.findByRole("region", { name: "Section text" });
-    expect(within(text).getByText("Our Company").tagName).toBe("H4");
+    expect(within(text).getByText("Our Company").tagName).toBe("H3");
+    expect(screen.getByRole("heading", { level: 2, name: "Business" }).classList.contains("visually-hidden")).toBe(true); // ten-small-ux-findings AC-55: 1 company, 2 section, 3 the text
     expect(within(text).queryByText("12")).toBeNull(); // a page number
     expect([...text.querySelectorAll("tr")].map((r) => [...r.children].map((c) => c.textContent))).toEqual([["", "$2026", "$2025"], ["Graphics", "$22.5%", "$17%"]]);
     expect(screen.getByText(/10-K of 25 Feb 2026, year to 25 Jan 2026/)).toBeTruthy();

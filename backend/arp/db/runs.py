@@ -138,6 +138,10 @@ class ReviewRows(NamedTuple):
     schemas: list[dict]  # the run's `schema` input: one entry, or none (asked for with `results`)
 
 
+# Run types no list shows unless it asks for the type by name: the values a theme's schema reads for its companies (spec theme-lab-values).
+HIDDEN_RUN_TYPES = ("theme_values",)
+
+
 class RunStore:
     def __init__(self, dsn: str, runs_dir: Path) -> None:
         self.dsn = dsn
@@ -220,6 +224,14 @@ class RunStore:
     def read_results(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:
             return list(s.scalars(select(RunResult.result).where(RunResult.run_id == run_id).order_by(RunResult.id)))
+
+    def count_matches_with(self, run_ids: list[str], without: tuple[str, ...]) -> dict[str, int]:
+        """For each theme run: how many results have a match whose `evidence_status` is none of `without`. Counted in the database: the rows are large."""
+        match = func.jsonb_array_elements(func.coalesce(RunResult.result["company_matches"], text("'[]'::jsonb"))).table_valued("value")
+        status = func.coalesce(func.jsonb_extract_path_text(match.c.value, "evidence_status"), "")
+        with transaction(self.dsn) as s:
+            return dict(s.execute(select(RunResult.run_id, func.count()).where(
+                RunResult.run_id.in_(run_ids), select(1).select_from(match).where(status.not_in(without)).exists()).group_by(RunResult.run_id)).all())
 
     def companies_read(self, run_id: str) -> frozenset[str | None]:
         """The `company_id` of the run's results, without reading them."""
@@ -577,7 +589,7 @@ class RunStore:
     def list_runs_with_input(self, name: str) -> list[tuple[RunManifest, dict | list | None]]:
         """`list_runs()`, each run with its input `name` (None when it stored none), in one statement."""
         query = (select(Run, RunInput.body).outerjoin(RunInput, (RunInput.run_id == Run.run_id) & (RunInput.name == name))
-                 .where(Run.run_type != "").order_by(Run.created_at.desc()))
+                 .where(Run.run_type != "", Run.run_type.not_in(HIDDEN_RUN_TYPES)).order_by(Run.created_at.desc()))
         with transaction(self.dsn) as s:
             return [(self._manifest(run), body) for run, body in s.execute(query)]
 
@@ -725,8 +737,13 @@ class RunStore:
     def list_runs(self, run_type: str | None = None) -> list[RunManifest]:
         """Newest first by created_at."""
         query = select(Run).where(Run.run_type != "").order_by(Run.created_at.desc())
-        if run_type:
-            query = query.where(Run.run_type == run_type)
+        query = query.where(Run.run_type == run_type) if run_type else query.where(Run.run_type.not_in(HIDDEN_RUN_TYPES))
+        with transaction(self.dsn) as s:
+            return [self._manifest(r) for r in s.scalars(query)]
+
+    def list_runs_of(self, *run_types: str) -> list[RunManifest]:
+        """The runs of these types in one statement, newest first."""
+        query = select(Run).where(Run.run_type.in_(run_types)).order_by(Run.created_at.desc())
         with transaction(self.dsn) as s:
             return [self._manifest(r) for r in s.scalars(query)]
 

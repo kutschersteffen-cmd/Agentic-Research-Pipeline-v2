@@ -1,15 +1,17 @@
 // Research Desk (spec 2026-12-22-research-desk-company-table, slice 2): ask, one row per company, source panel, report page.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { useState } from "react";
 import { api } from "../src/api/client";
 import { PanelSelectionContext, type PanelSelection } from "../src/lib/contextPanel";
 import { flowScope } from "../src/lib/deskOrigin";
+import { canLeave, setLeaveGuard } from "../src/lib/leaveGuard";
 import { ResearchDesk } from "../src/pages/desk/ResearchDesk";
 import type { DeskRow } from "../src/types";
 import { renderWithQuery } from "./withQuery";
 
+const leave = () => { let ok = true; act(() => { ok = canLeave(); }); return ok; };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 type Call = { key: string; body: unknown };
 
@@ -120,6 +122,22 @@ describe("asking", () => {
     const panel = within(screen.getByRole("complementary", { name: "Panel" }));
     expect(panel.getByRole("heading", { name: "Steps and sources" })).toBeTruthy();
     expect(["Reports", "Extracted values", "Attached reports"].map((n) => panel.getByText(n))).toHaveLength(3);
+  });
+
+  it("asks before a typed question is lost, not for an example, and not once it is asked", async () => {
+    routes(askRoutes({ companies: [RWE] }));
+    show(null);
+    fireEvent.click(screen.getByRole("button", { name: /By which year do RWE/ }));
+    expect(leave()).toBe(true); // the example is the app's text
+    fireEvent.change(screen.getByLabelText("Question"), { target: { value: "RWE coal?" } });
+    expect(leave()).toBe(false);
+    expect(screen.getByText("What you changed here is lost.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect((screen.getByLabelText("Question") as HTMLTextAreaElement).value).toBe("RWE coal?");
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/desk/7"));
+    expect(leave()).toBe(true);
+    setLeaveGuard(null);
   });
 
   it("Enter asks, Shift+Enter adds a line", async () => {

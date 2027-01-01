@@ -3,6 +3,7 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import type { Sort } from "./companyRows";
 import type { LedgerTab } from "./ledgerFormat";
+import { storing } from "../../../lib/storing";
 
 const PAGE = 100; // rows per request of the company list
 
@@ -44,21 +45,21 @@ export const portfolioGroups = async () => unwrap(await typedApi.GET("/api/portf
 /** The issuers every portfolio holds, as the monitor ranks them. */
 export const heldIssuers = async () => unwrap(await typedApi.GET("/api/portfolio/monitor", { params: { query: { top_n: 200 } } }));
 
-export const setObjective = async (ref: string, body: S["ObjectiveIn"]) =>
-  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/objectives", { params: { path: { ref } }, body }));
+export const setObjective = (ref: string, body: S["ObjectiveIn"]) =>
+  storing(async () => unwrap(await typedApi.POST("/api/engagement/companies/{ref}/objectives", { params: { path: { ref } }, body })));
 export const logContact = async (ref: string, body: S["ContactIn"]) =>
   unwrap(await typedApi.POST("/api/engagement/companies/{ref}/contacts", { params: { path: { ref } }, body }));
 
-export const escalateEngagement = async (engagementId: string, body: S["EscalateIn"]) =>
-  unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/escalate", { params: { path: { engagement_id: engagementId } }, body }));
-export const acknowledgeGap = async (ref: string, body: S["GapIn"]) =>
-  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/vote-gaps", { params: { path: { ref } }, body }));
+export const escalateEngagement = (engagementId: string, body: S["EscalateIn"]) =>
+  storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/escalate", { params: { path: { engagement_id: engagementId } }, body })));
+export const acknowledgeGap = (ref: string, body: S["GapIn"]) =>
+  storing(async () => unwrap(await typedApi.POST("/api/engagement/companies/{ref}/vote-gaps", { params: { path: { ref } }, body })));
 
-export const addAnswers = async (ref: string, contact_id: string, answers: S["AnswerIn"][]) =>
-  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/contacts/{contact_id}/answers", { params: { path: { ref, contact_id } }, body: { answers } }));
+export const addAnswers = (ref: string, contact_id: string, answers: S["AnswerIn"][]) =>
+  storing(async () => unwrap(await typedApi.POST("/api/engagement/companies/{ref}/contacts/{contact_id}/answers", { params: { path: { ref, contact_id } }, body: { answers } })));
 
-export const startEngagement = async (ref: string, body: S["StartEngagementRequest"]) =>
-  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/issues", { params: { path: { ref } }, body }));
+export const startEngagement = (ref: string, body: S["StartEngagementRequest"]) =>
+  storing(async () => unwrap(await typedApi.POST("/api/engagement/companies/{ref}/issues", { params: { path: { ref } }, body })));
 
 export const companyGaps = async (ref: string) => unwrap(await typedApi.GET("/api/companies/{ref}/gaps", { params: { path: { ref } } }));
 export const extractGaps = async (ref: string, gaps: S["Gap"]["id"][]) =>
@@ -67,8 +68,8 @@ export const extractGaps = async (ref: string, gaps: S["Gap"]["id"][]) =>
 /** The released case studies of a company and its engagements (spec rfp-live-figures, slice 4). */
 export const rfpCaseStudies = async (company_uuid: string) =>
   unwrap(await typedApi.GET("/api/rfp/case-studies", { params: { query: { company_uuid } } }));
-export const insertCaseStudy = async (projectId: number, qid: number, body: S["RfpCaseStudyIn"]) =>
-  unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/questions/{qid}/case-study", { params: { path: { project_id: projectId, qid } }, body }));
+export const insertCaseStudy = (projectId: number, qid: number, body: S["RfpCaseStudyIn"]) =>
+  storing(async () => unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/questions/{qid}/case-study", { params: { path: { project_id: projectId, qid } }, body })));
 
 /** Builds the one-page fact sheet and saves it under `filename`. */
 export async function factSheet(company: string, format: string, filename: string): Promise<void> {

@@ -1,7 +1,9 @@
 import { useId, useState, type KeyboardEvent } from "react";
+import { CompanyLogo } from "../../../components/ui/CompanyLogo";
 import { averageOf, sectorOf, searchCompanies, shareOf, type Company } from "./company";
 import { FILED, totals, type Selected, type Votes } from "./cube";
 import { percent, type NameOf } from "./names";
+import { GAP } from "../../../lib/gap";
 
 /** The search that stays at the top of the company page. It names the company shown; typing looks for another one. */
 export function CompanySearch({ votes, company, onPick }: { votes: Votes; company: Company | null; onPick: (key: string) => void }) {
@@ -53,8 +55,8 @@ export function CompanyHead({ votes, selected, company, year, names, brief = fal
   const facts = [company.sector, company.country && names("country", company.country), company.isin, company.funds.length > 0 && `held by ${brief && company.funds.length > 3 ? `${company.funds.length} funds` : company.funds.join(", ")}`].filter(Boolean);
   return (
     <header className="va-company">
-      <h2>{company.name}</h2>
-      <p>{facts.join(" · ")}</p>
+      <h2 className="ui-company"><CompanyLogo company={company.isin} name={company.name} size="page" /><span>{company.name}</span></h2>
+      <p>{facts.join(GAP)}</p>
       <p className="va-lead">{leadOf(votes, selected, company, year)}</p>
       {filed && <p>These are the filed votes of the index fund. The filing names no reasons.</p>}
     </header>

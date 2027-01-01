@@ -3,6 +3,7 @@ import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "../desk/api";
+import { storing } from "../../../lib/storing";
 
 export type Goal = S["VoiceGoal"];
 export type Detail = S["VoiceDetail"];
@@ -22,16 +23,16 @@ export const useVoiceGoal = (id: string) =>
 
 /** What a person does to the record of a goal; every answer is the goal as it is now. */
 export const changes = {
-  add: async (id: string, body: NewRecord) => unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/records", { ...at(id), body })),
-  excludeRecord: async (id: string, recordId: string, body: S["WhyExcluded"]) =>
-    unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/records/{record_id}/exclude", { ...record(id, recordId), body })),
-  restoreRecord: async (id: string, recordId: string, body: S["Seen"]) =>
-    unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/records/{record_id}/restore", { ...record(id, recordId), body })),
-  link: async (id: string, linkId: string, body: S["GoalLinkIn"]) => unwrap(await typedApi.PUT("/api/engagement/desk/voice/{objective_id}/links/{link_id}", { ...link(id, linkId), body })),
-  excludeLink: async (id: string, linkId: string, body: S["WhyExcluded"]) =>
-    unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/links/{link_id}/exclude", { ...link(id, linkId), body })),
-  restoreLink: async (id: string, linkId: string, body: S["Seen"]) =>
-    unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/links/{link_id}/restore", { ...link(id, linkId), body })),
+  add: (id: string, body: NewRecord) => storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/records", { ...at(id), body }))),
+  excludeRecord: (id: string, recordId: string, body: S["WhyExcluded"]) =>
+    storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/records/{record_id}/exclude", { ...record(id, recordId), body }))),
+  restoreRecord: (id: string, recordId: string, body: S["Seen"]) =>
+    storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/records/{record_id}/restore", { ...record(id, recordId), body }))),
+  link: (id: string, linkId: string, body: S["GoalLinkIn"]) => storing(async () => unwrap(await typedApi.PUT("/api/engagement/desk/voice/{objective_id}/links/{link_id}", { ...link(id, linkId), body }))),
+  excludeLink: (id: string, linkId: string, body: S["WhyExcluded"]) =>
+    storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/links/{link_id}/exclude", { ...link(id, linkId), body }))),
+  restoreLink: (id: string, linkId: string, body: S["Seen"]) =>
+    storing(async () => unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/links/{link_id}/restore", { ...link(id, linkId), body }))),
 };
 
 /** Runs one of `changes`; its answer is shown and every list asks again. What was typed stays when it is refused. */

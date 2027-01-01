@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
+from arp.schemas.template_fill import filled
 
 CLIMATE_SCHEMA_ID = "sch_climate_core_v1"
 
@@ -105,12 +106,12 @@ def build_climate_schema() -> DataPointSchema:
     but it's an ordinary `DataPointSchema` and editable the same way any
     user-authored one is.
     """
-    return DataPointSchema(
+    return filled(DataPointSchema(
         schema_id=CLIMATE_SCHEMA_ID,
         name="Climate Core Metrics",
         description="Built-in data-point schema for portfolio climate analytics.",
         fields=list(_FIELDS),
-    )
+    ))
 
 
 def field_name(field_id: str) -> str:

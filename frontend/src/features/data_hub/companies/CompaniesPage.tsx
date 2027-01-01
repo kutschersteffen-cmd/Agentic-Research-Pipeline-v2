@@ -1,9 +1,14 @@
+import { Count } from "../../../components/Count";
+import { HiddenRows } from "../../../components/ui/HiddenRows";
+import { RowsLoading } from "../../../components/ui/RowsLoading";
 import { useState } from "react";
+import { useSearchInAddress } from "../../../lib/useAddressSearch";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { Icon } from "../../../components/Icon";
 import { PageBar } from "../../../components/PageBar";
+import { CompanyCell } from "../../../components/ui/CompanyLogo";
 import { SortHead, sortedAs } from "../../../components/ui/SortHead";
 import { FilterButton } from "../../../components/workbench/FilterButton";
 import { companyListPage, heldIssuers } from "./api";
@@ -26,13 +31,13 @@ export function CompaniesPage() {
   const groups = useCompanyGroups();
   const held = useQuery({ queryKey: ["portfolio-monitor", "held"], queryFn: heldIssuers, staleTime: 60_000 });
   const heldRows = (held.data?.issuers ?? []).map(fromIssuer);
-  const coverageRows = useGroupRows(groups.coverage);
+  const coverage = useGroupRows(groups.coverage);
   const groupId = params.get("group");
   const saved = groupId ? groups.saved.find((g) => g.group_id === groupId) ?? null : null;
-  const savedRows = useGroupRows(saved);
+  const inGroup = useGroupRows(saved);
 
   const asked = params.get("scope");
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useSearchInAddress();
   const [nace, setNace] = useState<string | null>(null);
   const [country, setCountry] = useState<string | null>(null);
   const q = useDebounced(typed.trim(), SEARCH_DELAY_MS);
@@ -67,17 +72,18 @@ export function CompaniesPage() {
   const total = list.data?.pages[0]?.total;
   const onServer = shown === "all";
   const loadedRows = onServer ? (list.data?.pages ?? []).flatMap((p) => p.rows.map(fromList)) : null;
-  const pool: CompanyRow[] = saved ? savedRows : scope === "held" ? heldRows : coverageRows;
+  const pool: CompanyRow[] = saved ? inGroup.rows : scope === "held" ? heldRows : coverage.rows;
+  const loading = onServer ? list.isPending : saved ? inGroup.pending : scope === "held" ? held.isPending : !groups.settled || coverage.pending;
   const rows = loadedRows ?? sortRows(filterRows(pool, { q: typed, country, nace }), sort);
-  const found = onServer ? total : rows.length;
+  const found = onServer ? total : loading ? undefined : rows.length;
   const countries = onServer ? list.data?.pages[list.data.pages.length - 1]?.countries ?? [] : [...new Set(pool.flatMap((r) => (r.country ? [r.country] : [])))].sort();
   const end = useNearEnd(() => void list.fetchNextPage(), onServer && list.hasNextPage && !list.isFetchingNextPage);
 
   const pick = (s: Scope) => setParams((p) => { const next = new URLSearchParams(p); next.set("scope", s); next.delete("group"); return next; });
-  const radios: [Scope, string][] = [
-    ["coverage", `My coverage${groups.loaded ? ` · ${coverageCount.toLocaleString("en-US")}` : ""}`],
-    ["held", `Held${held.data ? ` · ${heldRows.length.toLocaleString("en-US")}` : ""}`],
-    ["all", `All companies${total != null ? ` · ${total.toLocaleString("en-US")}` : ""}`],
+  const radios: [Scope, string, number | null | undefined][] = [
+    ["coverage", "My coverage", groups.loaded ? coverageCount : null],
+    ["held", "Held", held.data ? heldRows.length : null],
+    ["all", "All companies", total],
   ];
   // Figures nobody has stand in no column. Company, sector and country have fixed widths, so a figure that arrives with a later page moves nothing.
   const has = filled(rows, { ticker: (r) => r.ticker, revenue: (r) => r.revenue, capex: (r) => r.capexPct, rnd: (r) => r.rndPct });
@@ -90,17 +96,17 @@ export function CompaniesPage() {
         <div className="wb-toolbar">
           <fieldset className="seg co-scope">
             <legend className="visually-hidden">Scope</legend>
-            {radios.map(([id, label]) => (
+            {radios.map(([id, label, n]) => (
               <label key={id}>
                 <input type="radio" name="scope" checked={shown === id} onChange={() => pick(id)} />
-                {label}
+                {label}<Count n={n} />
               </label>
             ))}
           </fieldset>
           <span className="wb-find">
             <Icon name="Search" />
             <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" aria-busy={list.isPlaceholderData} value={typed} onChange={(e) => setTyped(e.target.value)} />
-            {found != null && <span>{found.toLocaleString("en-US")}<i> {found === 1 ? "company" : "companies"}</i></span>}
+            {found != null && (typed || found !== radios.find(([id]) => id === shown)?.[2]) && <span>{found.toLocaleString("en-US")}<i> {found === 1 ? "company" : "companies"}</i></span>}
           </span>
           <FilterButton groups={[
             { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
@@ -110,11 +116,13 @@ export function CompaniesPage() {
       </header>
       {saved && <p className="muted">{saved.name}</p>}
       {error && <LoadError what={onServer || shown === "held" ? "The companies" : "The company groups"} error={error} />}
-      {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && (
+      {!error && !loading && rows.length === 0 && (
         scope === "all" && !saved && !typed && !q && !nace && !country && !list.isPlaceholderData
           ? <EmptyCard title="No companies loaded yet" text="They come in with the files you load in Feeds."><a className="button-link btn-primary" href="#/feeds"><Icon name="Upload" />Open Feeds</a></EmptyCard>
           : <p className="muted">{typed || nace || country || saved || scope === "all" ? "No company matches." : EMPTY[scope]}</p>
       )}
+      {/* above the table, which keeps its height: under it a phone has the bar of the app */}
+      {!onServer && <HiddenRows hidden={pool.length - rows.length} unit={["company is", "companies are"]} onShowAll={() => { setTyped(""); setNace(null); setCountry(null); }} />}
       {rows.length > 0 && (
         <div className="scroll-box scroll-page">
           <table className="co-table co-list">
@@ -122,20 +130,20 @@ export function CompaniesPage() {
             <thead>
               <tr>
                 {SORTED.map(([id, name]) => <SortHead key={id} name={name} sorted={sortedAs(by === id, sort?.desc)} onSort={() => press(id)} />)}
-                {has.has("ticker") && <th scope="col">Ticker</th>}{has.has("revenue") && <th scope="col">Revenue</th>}{has.has("capex") && <th scope="col">Capex %</th>}{has.has("rnd") && <th scope="col">R&amp;D %</th>}
+                {has.has("ticker") && <th scope="col">Ticker</th>}{has.has("revenue") && <th scope="col" className="r">Revenue</th>}{has.has("capex") && <th scope="col" className="r">Capex %</th>}{has.has("rnd") && <th scope="col" className="r">R&amp;D %</th>}
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) window.location.hash = ledgerHref(r.id).slice(1); }}>
-                  <td><a href={ledgerHref(r.id)}>{r.name}</a></td>
+                  <td><CompanyCell company={r.id} name={r.name}><a href={ledgerHref(r.id)}>{r.name}</a></CompanyCell></td>
                   <td>{r.sector ?? "—"}</td>
                   <td>{r.country ?? "—"}</td>
                   {has.has("ticker") && <td className="mono">{r.ticker ?? "—"}</td>}
                   {/* always billions: rows load as the list scrolls, and a column that mixes m and bn is easily misread */}
-                  {has.has("revenue") && <td className="mono" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>}
-                  {has.has("capex") && <td className="mono">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>}
-                  {has.has("rnd") && <td className="mono">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>}
+                  {has.has("revenue") && <td className="mono r" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>}
+                  {has.has("capex") && <td className="mono r">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>}
+                  {has.has("rnd") && <td className="mono r">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>}
                 </tr>
               ))}
             </tbody>
@@ -144,7 +152,7 @@ export function CompaniesPage() {
         </div>
       )}
       {onServer && list.isFetchingNextPage && <p className="muted loading" role="status">Loading more…</p>}
-      {onServer && list.isPending && !error && <p className="muted loading" role="status">Loading…</p>}
+      {loading && !error && <RowsLoading rows={10} what="Loading…" compact />}
     </div>
   );
 }

@@ -14,7 +14,7 @@ export function useFactTrailSource(selected: number | null, trail: FactTrail | n
   const open = useCallback((c: FactCitation) => latest.current.onOpenCitation(c), []);
   const selection = useMemo<PanelSelection | null>(() => selected == null ? null : {
     title: trail ? shownFieldId(trail.field_id) : "Fact trail",
-    detail: [trail?.period_end, trail?.basis].filter(Boolean).join(" · ") || undefined,
+    detail: [trail?.period_end, trail?.basis].filter(Boolean).join(", ") || undefined,
     clearOnEscape: close,
     tabs: { source: <FactTrailPanel trail={trail} error={error} onClose={close} onOpenCitation={open} /> },
   }, [selected, trail, error, close, open]);

@@ -40,6 +40,7 @@ def test_country_and_regime_rules():
     f = _field(rules=ApplicabilityRules(countries=["DE"], regimes=["CSRD"]))
     assert not_applicable_reason(f, _co(country="de", regimes=["CSRD", "SEC"])) is None
     assert "country" in not_applicable_reason(f, _co(country="US", regimes=["CSRD"]))
+    assert not_applicable_reason(f, _co(country="Germany", regimes=["CSRD"])) is None  # the registry stores names
     assert "regimes" in not_applicable_reason(f, _co(country="DE", regimes=["SEC"]))
 
 

@@ -16,6 +16,7 @@ import { SchemaNeeded, Status, UseBar } from "./shared";
 import type { GreenBonds } from "./useGreenBonds";
 import { Icon } from "../../../../components/Icon";
 import { LoadError } from "../../../../components/LoadError";
+import { lastError } from "../../../../lib/storing";
 
 const KINDS = [["annual_report", "Annual report"], ["sustainability_report", "Sustainability report"]] as const;
 
@@ -33,7 +34,7 @@ function ReportMissing({ project, bond }: { project: Project; bond: Bond }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectKeys.one(project.project_id) });
   const upload = useMutation({ mutationFn: (file: File) => projectApi.uploadDocument(project.project_id, bond.company_id!, kind!, file), onSuccess: refresh });
   const accept = useMutation({ mutationFn: () => projectApi.acceptWithoutReport(project.project_id, bond.security_id, bond.fiscal_year!), onSuccess: (next) => putProject(queryClient, next) });
-  const error = upload.error ?? accept.error;
+  const error = lastError(upload, accept);
   if (!bond.report_overdue) return upload.isSuccess ? <div className="aprj-start"><span role="status">The report is in ARP. A run reads it.</span><StartRun project={project} /></div> : null;
   return (
     <section aria-labelledby="gbo-missing">

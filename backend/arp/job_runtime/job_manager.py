@@ -29,6 +29,9 @@ class BatchSlot:
 BATCH_SLOT: ContextVar[BatchSlot | None] = ContextVar("batch_slot", default=None)
 
 
+COST_STOP = "Cost limit reached"  # the `stop_reason` of a run that spent its limit
+
+
 class JobManager:
     """Owns run lifecycle: creation, progress updates, completion.
 
@@ -159,6 +162,15 @@ class JobManager:
         """The id is what Only mine matches on; the name is what the start page shows."""
         return self._update(run_id, lambda m: m.params.update(started_by=user_id, started_by_name=name))
 
+    def continue_run(self, run_id: str, cost_limit_usd: float | None) -> RunManifest:
+        """A stopped run goes on with this limit (none: no limit). The reason of its stop is gone, so a person can stop it again at once."""
+
+        def fn(manifest: RunManifest) -> None:
+            manifest.params["cost_limit_usd"] = cost_limit_usd
+            manifest.params.pop("stop_reason", None)
+
+        return self._update(run_id, fn)
+
     def mark_batch(self, run_id: str) -> RunManifest:
         """Marks the run as a batch run, so a resume keeps it in batch mode."""
         return self._update(run_id, lambda m: m.params.__setitem__("batch", True))
@@ -210,7 +222,7 @@ class JobManager:
 
         def fn(manifest: RunManifest) -> None:
             manifest.cancel_requested = True
-            manifest.params["stop_reason"] = "Cost limit reached"
+            manifest.params["stop_reason"] = COST_STOP
 
         return self._update(run_id, fn)
 

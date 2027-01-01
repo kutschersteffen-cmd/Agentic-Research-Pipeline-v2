@@ -4,6 +4,7 @@ import { typedApi, unwrap } from "../api/typedClient";
 import { fieldTitle } from "./fieldNames";
 import { queryKeys } from "./queryClient";
 import { dateText, dayMonth } from "./runs";
+import { storing } from "./storing";
 
 // The Inbox (spec home-inbox-tasks): one task per thing that waits for a person, with the parts to decide. The server builds the
 // lists, the buttons and the refusals; the pages only show them.
@@ -45,9 +46,9 @@ export const partQuery = (task: string, key: string) =>
     return { ...part, title: partTitle(task, part.title) };
   } });
 
-export const sendDecision = async (body: Decision) => unwrap(await typedApi.POST("/api/inbox/decisions", { body }));
-export const reopenPart = async (task: string, key: string, at: string) => unwrap(await typedApi.POST("/api/inbox/reopen", { body: { task, key, at } }));
-export const withdrawTask = async (task: string) => unwrap(await typedApi.POST("/api/inbox/withdraw", { body: { task } }));
+export const sendDecision = (body: Decision) => storing(async () => unwrap(await typedApi.POST("/api/inbox/decisions", { body })));
+export const reopenPart = (task: string, key: string, at: string) => storing(async () => unwrap(await typedApi.POST("/api/inbox/reopen", { body: { task, key, at } })));
+export const withdrawTask = (task: string) => storing(async () => unwrap(await typedApi.POST("/api/inbox/withdraw", { body: { task } })));
 
 /** `11 companies`, `1 company`; `1` for a task without a unit. */
 export const openText = ({ open, unit }: Pick<InboxTask, "open" | "unit">): string => (unit ? `${open.toLocaleString("en-US")} ${unit[open === 1 ? 0 : 1]}` : open.toLocaleString("en-US"));
@@ -55,7 +56,7 @@ export const openText = ({ open, unit }: Pick<InboxTask, "open" | "unit">): stri
 /** A due date (a day without a time) as `29 Dec`, the same day in every time zone. */
 export const dueText = (due: string | null | undefined): string => (due ? dayMonth(`${due}T00:00`) : "");
 
-export const isToday = (iso: string): boolean => dateText(iso) === dateText(new Date());
+export const isToday = (iso: string, now = new Date()): boolean => dateText(iso) === dateText(now);
 
 /** The task or part is not there any more. */
 export const isGone = (err: unknown): boolean => (err as Error).message.startsWith("404:");

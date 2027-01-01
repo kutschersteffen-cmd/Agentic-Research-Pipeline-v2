@@ -6,6 +6,7 @@ import { SchemaDraftWindow } from "../SchemaDraftWindow";
 import { useSchemaDraft } from "../useSchemaDraft";
 import { setDraft } from "./api";
 import { benchmarkHref } from "./format";
+import { failedLine } from "../../../../lib/storing";
 
 type View = components["schemas"]["BenchmarkView"];
 
@@ -14,7 +15,7 @@ function DraftDialog({ bm, onStarted, onClose }: { bm: View; onStarted: (v: View
     try {
       onStarted(await setDraft(bm.benchmark_id, draftId));
     } catch (err) {
-      throw new Error(`The draft was started but not linked to this benchmark: ${apiMessage(err)}`);
+      throw new Error(failedLine(err, () => `The draft was started but not linked to this benchmark: ${apiMessage(err)}`));
     }
     onClose();
   }

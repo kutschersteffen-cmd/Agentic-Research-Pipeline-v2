@@ -30,6 +30,19 @@
 .ibx-status[data-tone="good"] { color: var(--arp-green); }
 .ibx-status[data-tone="changed"] { color: var(--arp-run); }
 
+/* A task just decided keeps its place for a while, with Undo, then folds away. */
+.ibx-fold { display: grid; grid-template-rows: 1fr; }
+.ibx-fold > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 0; overflow: hidden; }
+.ibx-settled small .ibx-status { vertical-align: top; }
+.ibx-fold button { flex: none; margin: 0; }
+.inbox-table small.ibx-error { color: var(--arp-red); }
+@media (prefers-reduced-motion: no-preference) {
+  .ibx-settled td, .ibx-when th { transition: padding var(--dur-slow) var(--ease-out), height var(--dur-slow) var(--ease-out); }
+  .ibx-fold { transition: grid-template-rows var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease); }
+}
+.inbox-table .ibx-settled[data-leaving] td { padding-block: 0; }
+.inbox-table [data-leaving] .ibx-fold { grid-template-rows: 0fr; opacity: 0; }
+
 .ibx-order { margin-left: auto; }
 .ibx-new { flex: none; margin: 0 0 0 auto; }
 .ibx-new + .ibx-order { margin-left: 0; }
@@ -37,21 +50,17 @@
 
 /* The tabs of the Inbox: the chosen one is underlined, as in the panel. */
 .inbox .step-tabs { margin: -16px 0 14px; }
-.inbox .step-tabs .tab-badge { padding: 0; background: none; color: var(--arp-ink3); font: 13px var(--font-mono); }
+.inbox .step-tabs .tab-badge { padding: 0; background: none; color: var(--arp-ink3); font: 13px var(--font-sans); font-variant-numeric: tabular-nums; }
 .inbox .step-tabs [data-tab="you"] .tab-badge { color: var(--arp-amber); }
 
 .inbox-back { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
 .inbox-back h2 { min-width: 0; margin: 0; overflow: hidden; font: 600 14.5px/1.3 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
-.inbox-back + .list-search + .inbox-list { --scroll-h: max(318px, calc(100dvh - 268px)); }
+.inbox-back + .list-search + .inbox-list { --scroll-h: max(318px, calc(100dvh - 284px)); }
 .inbox-nothing { display: grid; justify-items: start; gap: 10px; padding: 32px 0; }
 .inbox-nothing h2 { margin: 0; font: 600 20px/1.3 var(--font-sans); }
 .inbox-nothing p { margin: 0 0 8px; color: var(--arp-ink2); }
 .inbox-failed { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-block: 1px solid var(--arp-line); }
 .inbox-failed p { margin: 2px 0 0; color: var(--arp-ink2); }
-.inbox-skeleton { display: grid; border-top: 1px solid var(--arp-line); }
-.inbox-skeleton i { display: flex; align-items: center; box-sizing: border-box; height: 56px; border-bottom: 1px solid var(--arp-line); }
-.inbox-skeleton i::before { content: ""; width: 38%; height: 10px; border-radius: 3px; background: var(--arp-hover); }
-.inbox-skeleton i:nth-child(even)::before { width: 52%; }
 
 /* Buttons of Home, the Inbox and its panel: one filled, the rest outlined. */
 .ibx-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -73,7 +82,7 @@
 .ibx-part p { color: var(--arp-ink2); overflow-wrap: anywhere; }
 .ibx-steps { display: flex; align-items: center; gap: 8px; }
 .ibx-steps button { width: 32px; padding: 0; }
-.ibx-steps span { min-width: 72px; color: var(--arp-ink2); font: 13px var(--font-mono); text-align: center; }
+.ibx-steps span { min-width: 72px; color: var(--arp-ink2); font: 13px var(--font-sans); text-align: center; font-variant-numeric: tabular-nums; }
 .ibx-steps button.link-button { width: auto; margin-left: auto; border: 0; background: none; color: var(--arp-teal); font-weight: 400; }
 .ibx-undo { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--arp-line); }
 .ibx-undo .link-button { margin: 0; padding: 0; color: var(--arp-teal); font-size: inherit; font-weight: 400; }
@@ -108,11 +117,11 @@
 /* Home */
 .home { min-width: 0; }
 .home h2 { display: flex; align-items: baseline; gap: 8px; margin: 28px 0 10px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-sans); }
-.home h2 .count { color: var(--arp-amber); font: 500 14px var(--font-mono); }
+.home h2 .count { color: var(--arp-amber); font: 500 14px var(--font-sans); font-variant-numeric: tabular-nums; }
 .home .page-bar + h2, .home .page-bar + .home-head h2 { margin-top: 4px; }
 .home-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .home-head a { color: var(--arp-teal); font-size: 14px; text-decoration: none; white-space: nowrap; }
-.home-head + .inbox-skeleton { height: 296px; } /* the head and five rows of the table that comes */
+.home-head + .ui-rows { height: 296px; } /* the head and five rows of the table that comes */
 .home-none { margin: 0; color: var(--arp-ink3); }
 .home-runs { --scroll-h: 320px; }
 .home-runs :is(th, td):nth-child(2) { width: 150px; }
@@ -123,7 +132,7 @@
 .home-progress i i { display: block; height: 100%; background: var(--arp-run); }
 .home-start { margin: 0; padding: 0; border-top: 1px solid var(--arp-line); list-style: none; counter-reset: step; }
 .home-start li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; padding: 14px 8px; border-bottom: 1px solid var(--arp-line); counter-increment: step; }
-.home-start li::before { content: counter(step); color: var(--arp-ink3); font: 500 15px var(--font-mono); }
+.home-start li::before { content: counter(step); color: var(--arp-ink3); font: 500 15px var(--font-sans); font-variant-numeric: tabular-nums; }
 .home-start b { font-weight: 500; }
 .home-start p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
 .ws-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
@@ -150,10 +159,12 @@
   .inbox-table[data-list="Done"] :is(th, td):is(:nth-child(2), :nth-child(4)), .home-runs :is(th, td):is(:nth-child(2), :nth-child(4)),
   .inbox-table[data-list="Parts"] :is(th, td):not(:first-child, :last-child) { display: none; }
   .inbox-table :is(th, td):not(:first-child), .home-tasks :is(th, td):not(:first-child), .inbox-table[data-list="Parts"] :is(th, td):not(:first-child) { width: 108px; }
+  #main .inbox-table[data-list="Parts"] td[data-under] button.inbox-pick { min-height: 0; } /* the whole row takes the tap */
+  .inbox-table[data-list="Parts"] td[data-under]::after { content: attr(data-under); display: block; margin-top: 2px; color: var(--arp-ink2); font-weight: 400; font-size: 14px; }
   .home-runs :is(th, td):nth-child(3) { width: 150px; }
   .home-progress { grid-template-columns: 1fr; gap: 4px; }
   .home-tasks tbody tr:nth-child(n + 5) { display: none; }
-  .home-head + .inbox-skeleton { height: auto; }
+  .home-head + .ui-rows { height: auto; }
   .home-start li { grid-template-columns: 20px 1fr; }
   .home-start li a { grid-column: 2; justify-self: start; }
   .inbox .step-tabs { overflow-x: auto; }
@@ -162,3 +173,34 @@
   .ibx-steps button { width: 44px; }
   .ibx-choice label { padding-block: 11px; }
 }
+
+/* Several parts approved at once: a tick before each line, the button to hold below the list. */
+.inbox-table td.ibx-with-tick { position: relative; padding-left: 36px; }
+.ibx-tick { position: absolute; top: 50%; left: 8px; margin: 0; transform: translateY(-50%); }
+.ibx-tick:disabled { opacity: 0.35; }
+.ibx-collect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+.ibx-collect p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
+.ibx-collect .link-button { height: auto; min-height: 0; margin: 0; padding: 0; font-size: 14px; }
+.ibx-collect .ui-hold { min-width: 180px; margin: 0; }
+.ibx-collect .rv-error { flex-basis: 100%; color: var(--arp-red); }
+@media (max-width: 759px) { .ibx-collect { position: sticky; z-index: 2; bottom: 56px; background: var(--arp-ground); } .ibx-collect .rv-error { max-height: 66px; overflow-y: auto; } } /* a tick on a long page shows at once what it leads to; 56px is the bar of the app */
+
+/* The list by time: a heading for each group */
+.inbox-table .ibx-when[data-leaving] th { height: 0; padding-block: 0; }
+.inbox-table .ibx-when th { height: 34px; padding: 10px 8px 4px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink3); font-size: 13px; font-weight: 500; text-align: left; vertical-align: bottom; }
+.inbox-table tr.ibx-when, .inbox-table tr.ibx-when:hover { background: none; cursor: default; }
+/* The new value beside the old one */
+.ibx-change { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0 0 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); }
+.ibx-change > div { padding: 8px 12px; }
+.ibx-change > div + div { border-left: 1px solid var(--arp-line); }
+.ibx-change dt { color: var(--arp-ink2); font-size: 13px; }
+.ibx-change dd { margin: 2px 0 0; font-size: 16px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ibx-change del { color: var(--arp-ink2); text-decoration-thickness: 1px; }
+.ibx-change ins { font-weight: 600; text-decoration: none; }
+/* Ask ARP, inside the part */
+.ibx-ask { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--arp-line); }
+.ibx-ask > div { margin-bottom: 12px; }
+.ibx-asked { width: fit-content; max-width: 90%; margin: 0 0 8px; padding: 6px 12px; border-radius: var(--r-lg); background: var(--arp-sel); }
+.ibx-ask-line { display: flex; align-items: stretch; gap: 8px; }
+.ibx-ask-line > input { flex: 1; min-width: 0; height: auto; margin: 0; }
+.ibx-ask-line > button { flex: none; margin: 0; }

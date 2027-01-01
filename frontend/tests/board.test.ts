@@ -38,7 +38,7 @@ test("the ⋯ menu drops Move up on the first block, Move down on the last, Undo
 });
 
 test("a live block's label names its step, or just Live (AC-52)", () => {
-  assert.equal(liveLabel({ live: true, live_step: 1 }), "Live · step 1");
+  assert.equal(liveLabel({ live: true, live_step: 1 }), "Live\u2003step 1");
   assert.equal(liveLabel({ live: true, live_step: null }), "Live");
   assert.equal(liveLabel({ live: false, live_step: null }), null);
 });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The Release pages of the Data Hub (spec data-hub, slice 6) on an API that keeps one state and moves it from step to step.
+import { holdOn } from "./hold";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -131,7 +132,7 @@ describe("New state", () => {
     await heading("Waits for release");
     expect(sent("/send")).toEqual([{ note: "All in", effective_on: null }]);
     expect(screen.getByText("“All in”")).toBeTruthy();
-    await press("Release");
+    await holdOn("Release");
     await heading("There is no new state");
     expect(href("State of 30 Nov 2026")).toBe("#/release/states/s2");
   });
@@ -144,6 +145,18 @@ describe("New state", () => {
     await press("Send", panel());
     await waitFor(() => expect(sent("/send")).toEqual([{ note: null, effective_on: "2027-01-04" }]));
     expect(await screen.findByText("It is to take effect on 4 Jan 2027.")).toBeTruthy();
+  });
+
+  it("takes effect on a day after today only (recheck-findings AC-36)", async () => {
+    open();
+    await press("Send for release");
+    await type(/^Takes effect/, "date");
+    const field = await screen.findByLabelText<HTMLInputElement>(/^Date/);
+    fireEvent.change(field, { target: { value: new Date().toISOString().slice(0, 10) } });
+    fireEvent.blur(field);
+    expect(await screen.findByText("The date must be after today.")).toBeTruthy();
+    await press("Send", panel());
+    expect(sent("/send")).toEqual([]);
   });
 
   it("shows why it was sent back on top, and is sent again (AC-107)", async () => {
@@ -165,7 +178,7 @@ describe("New state", () => {
     hub = { ...hub, new: state({ state_id: "s3", name: "New state" }), waiting: state({ status: "waiting" }) };
     open();
     await heading("Waits for release");
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Hold to r|R)elease$/ })).toBeNull();
     expect(screen.getByText(/^New state already collects the next files/)).toBeTruthy();
     await press("Take it back");
     expect(await screen.findByRole("button", { name: "Send for release" })).toBeTruthy();
@@ -174,7 +187,7 @@ describe("New state", () => {
   it("says what a scheduled, a running and a failed release mean", async () => {
     const page = async (change: State, title: string) => { hub = { ...hub, new: null, waiting: state(change) }; open(); await heading(title); };
     await page({ status: "scheduled", effective_on: "2027-01-04" }, "Takes effect on 4 Jan 2027");
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(Hold to r|R)elease$/ })).toBeNull();
     cleanup();
     await page({ status: "applying" }, "The release is running");
     expect(screen.queryByRole("button", { name: "Take it back" })).toBeNull();
@@ -191,7 +204,7 @@ describe("New state", () => {
     open();
     await heading("Waits for release");
     const before = typed.GET.mock.calls.length;
-    await press("Release");
+    await holdOn("Release");
     expect((await screen.findByRole("alert")).textContent).toBe("The state has changed. Load the page again.");
     await waitFor(() => expect(typed.GET.mock.calls.length).toBeGreaterThan(before));
   });
@@ -349,6 +362,25 @@ describe("the pages below", () => {
     expect(files.downloadFile).toHaveBeenCalledWith("/api/data-hub/states/s2/positions.csv?portfolio=P1&kind=sold", "positions.csv");
   });
 
+  it("shows what is in use while the button is held, also a large holding that is sold", async () => {
+    const answer = typed.GET.getMockImplementation()!;
+    const before = { as_of: "2026-10-31", value_eur: 100_000_000, positions: 4, largest: [{ company: "Sold Co", weight_pct: 12.5, value_eur: 12_500_000 }, { company: "Alpha", weight_pct: 10, value_eur: 10_000_000 }, { company: "Cash", weight_pct: 5, value_eur: 5_000_000 }] };
+    typed.GET.mockImplementation(async (path: string, options?: object) => {
+      const { data } = await answer(path, options);
+      return { data: path.endsWith("/preview/{portfolio}") ? { ...data, before, largest: [...data.largest, { company: "Cash", weight_pct: 5, value_eur: 5_000_000 }, { company: "New Co", weight_pct: 1, value_eur: 1_000_000 }] } : data };
+    });
+    open("preview/P1");
+    const button = await screen.findByRole("button", { name: "Hold for 31 Oct 2026" });
+    const rows = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").slice(0, 2).map((c) => c.textContent + (c.hasAttribute("data-changed") ? "*" : "")));
+    const now = [["Alpha", "11.90%*"], ["Cash", "5.00%"], ["New Co", "1.00%*"]];
+    expect(rows()).toEqual(now);
+    fireEvent.pointerDown(button);
+    expect(rows()).toEqual([["Alpha", "10.00%*"], ["Cash", "5.00%"], ["New Co", "–*"], ["Sold Co", "12.50%*"]]);
+    expect(screen.getByText("In use now, 31 Oct 2026")).toBeTruthy();
+    expect(screen.getByText("4")).toBeTruthy(); // the positions in use
+    fireEvent.pointerUp(button);
+    expect(rows()).toEqual(now);
+  });
   it("previews a portfolio and says what everyone else sees (AC-76)", async () => {
     open("preview/P1");
     expect(await screen.findByText("Preview. Everyone else sees 31 Oct 2026.")).toBeTruthy();

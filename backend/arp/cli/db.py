@@ -10,12 +10,16 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from arp.cli.company_graph import graph_app
+from arp.cli.logos import logos_app
 from arp.config import get_settings
 from arp.db.session import require_dsn
 
 db_app = typer.Typer(
     help="Store setup: Postgres/pgvector (required, ARP_POSTGRES_DSN) and Alembic schema migrations."
 )
+
+
+LOCK_NOT_AVAILABLE = "55P03"  # Postgres: the lock timeout of the migrations ran out
 
 
 def _upgrade_or_exit(dsn: str) -> None:
@@ -28,7 +32,8 @@ def _upgrade_or_exit(dsn: str) -> None:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     except DBAPIError as exc:  # a revision that refuses with its own message (0044 while vds_* rows are not in vote_*)
-        typer.echo(str(exc.orig), err=True)
+        busy = "The database is in use, nothing was changed. Stop `arp worker run` and the API, then run this again.\n"
+        typer.echo((busy if getattr(exc.orig, "sqlstate", None) == LOCK_NOT_AVAILABLE else "") + str(exc.orig), err=True)
         raise typer.Exit(1) from exc
 
 
@@ -399,6 +404,7 @@ def companies_show(ref: str) -> None:
 
 
 db_app.add_typer(graph_app, name="graph")
+db_app.add_typer(logos_app, name="logos")
 
 exposures_app = typer.Typer(help="Company exposure per theme graph node, from finished theme runs.")
 db_app.add_typer(exposures_app, name="exposures")

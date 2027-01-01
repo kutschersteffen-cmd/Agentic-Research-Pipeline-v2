@@ -1,10 +1,12 @@
 import { typedApi, unwrap } from "../api/typedClient";
 import type { ArgusFlow, DataPointSchema, ReviewRules, S } from "../types";
 import type { RulesChange } from "./argusProjects";
+import { storing } from "./storing";
+import { GAP } from "./gap.ts";
 
 export const flowRulesApi = {
   save: (id: string, fields: RulesChange, review: ReviewRules) =>
-    typedApi.PUT("/api/argus/flows/{flow_id}/rules", { params: { path: { flow_id: id } }, body: { fields, review } as S["FlowRules"] }).then((r) => unwrap(r) as ArgusFlow),
+    storing(() => typedApi.PUT("/api/argus/flows/{flow_id}/rules", { params: { path: { flow_id: id } }, body: { fields, review } as S["FlowRules"] }).then((r) => unwrap(r) as ArgusFlow)),
 };
 
 /** `schema` as this extraction uses it: its own changes laid over the fields' checks, thresholds and rules. */
@@ -29,5 +31,5 @@ export function rulesLine(flow: Pick<ArgusFlow, "project_id" | "project_review" 
     flow.project_id ? "As in the project" : n ? `${n} ${n === 1 ? "field" : "fields"} changed for this extraction` : "As in the schema",
     review?.sample_pct ? `${review.sample_pct}% of accepted values reviewed` : null,
     always ? `${always} ${always === 1 ? "field" : "fields"} always reviewed` : null,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(GAP);
 }

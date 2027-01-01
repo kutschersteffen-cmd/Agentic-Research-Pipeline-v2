@@ -84,6 +84,13 @@ describe("widget charts", () => {
     expect(heads.map((t) => t.textContent)).toEqual(names);
   });
 
+  it("keeps the "<" of a tiny value in a narrow heat map cell (ten-small-ux-findings AC-69)", () => {
+    placeOf(200);
+    const share = (v: number) => (v < 0.000001 ? "<EUR 0.0001m" : `EUR ${v}m`);
+    const { container } = render(<WidgetChart type="heatmap" figure={twoFunds({ rows: [row("Utilities", 0.00000004, 0.31)], format: share })} />);
+    expect(texts(container)).toContain("<0.0001");
+  });
+
   it("gives long row labels more room before it cuts them", () => {
     const start = (label: string) => {
       const { container, unmount } = render(<WidgetChart type="ranking" figure={figure({ rows: [row(label, 60)] })} />);
@@ -108,7 +115,7 @@ describe("widget charts", () => {
 
   it("shows a donut of one part as its number and name, and keeps its tip", () => {
     const { container } = render(<WidgetChart type="donut" figure={figure({ rows: [row("Europe", 80), row("Asia", 0)] })} />);
-    expect(texts(container)).toEqual(["100.0%", "Europe · 80%"]);
+    expect(texts(container)).toEqual(["100.0%", "Europe\u200380%"]);
     expect(tips(container)[0]).toContain("Europe");
   });
 
@@ -120,7 +127,7 @@ describe("widget charts", () => {
 
   it("stacks one bar per compared portfolio, cut by the rows", () => {
     const { container } = render(<WidgetChart type="stacked" figure={twoFunds()} />);
-    expect(tips(container)).toEqual(["Fund One, Utilities\n60% · 60.0%", "Fund One, Materials\n40% · 40.0%", "Fund Two, Utilities\n20% · 20.0%", "Fund Two, Materials\n80% · 80.0%"]);
+    expect(tips(container)).toEqual(["Fund One, Utilities\n60%, 60.0%", "Fund One, Materials\n40%, 40.0%", "Fund Two, Utilities\n20%, 20.0%", "Fund Two, Materials\n80%, 80.0%"]);
   });
 
   it("gives each line the colour of its legend entry", () => {
@@ -138,7 +145,7 @@ describe("widget charts", () => {
 
   it("orders the parts of two portfolios by their sum", () => {
     const { container } = render(<WidgetChart type="donut" figure={twoFunds()} />);
-    expect(tips(container)[1]).toBe("Materials, Fund One\n40% · 40.0%");
+    expect(tips(container)[1]).toBe("Materials, Fund One\n40%\u200340.0%");
   });
 
   it("leaves the values out when they are turned off", () => {

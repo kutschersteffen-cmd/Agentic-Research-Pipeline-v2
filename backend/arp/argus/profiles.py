@@ -10,20 +10,21 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from arp.config import Settings
+from arp.config import SecondModel, Settings
 from arp.core.fixed_model import refuse_latest
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
 from arp.retrieval.rerank import resolve_rerank_model
 
-Parser = Literal["docling", "hybrid", "text"]
-Reading = Literal["passages", "pages"]
+Parser = Literal["docling", "hybrid", "text", "docling_pictures"]
+Reading = Literal["passages", "pages", "checked"]
 Search = Literal["words", "words_and_meaning"]
-Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert"]
+Reranker = Literal["off", "cross-encoder", "minilm-en", "colbert", "learned"]
 ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
 NAMESPACE = "argus_profiles"
 DEFAULT_NAME = "Standard"
+SEEDED = "seeded"  # on the stored `Standard` until a person saves it
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^/\\]+$")]
 
 
@@ -44,6 +45,12 @@ class ProfileSettings(BaseModel):
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
     verifier_model: ModelName | None = None
     adjudicator_model: ModelName | None = None
+    fields_per_call: int | None = Field(default=None, ge=2, le=40)
+    second_model: SecondModel = None
+    critical_review: bool | None = None
+    quote_match: float | None = Field(default=None, ge=0.5, le=1)
+    tagged_first: bool | None = None
+    vision_model: ModelName | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> ProfileSettings:
@@ -70,6 +77,12 @@ class ProfileOverrides(BaseModel):
     rerank_candidates: int | None = Field(default=None, ge=5, le=200)
     verifier_model: ModelName | None = None
     adjudicator_model: ModelName | None = None
+    fields_per_call: int | None = Field(default=None, ge=2, le=40)
+    second_model: SecondModel = None
+    critical_review: bool | None = None
+    quote_match: float | None = Field(default=None, ge=0.5, le=1)
+    tagged_first: bool | None = None
+    vision_model: ModelName | None = None
 
 
 class ProjectParams(BaseModel):
@@ -108,7 +121,7 @@ class Profile(BaseModel):
 
 def check_models(s: ProfileSettings | ProfileOverrides) -> ProfileSettings | ProfileOverrides:
     """Every model the settings name is a fixed version."""
-    refuse_latest((s.model, s.verifier_model, s.adjudicator_model))
+    refuse_latest((s.model, s.verifier_model, s.adjudicator_model, s.vision_model))
     return s
 
 
@@ -137,6 +150,16 @@ class AppSettings(BaseModel):
     adjudicator_model: str
     reading: Reading
     pages_per_field: int
+    fields_per_call: int
+    second_model: SecondModel  # null: on, but off when the model reads what code checked
+    critical_review: bool
+    quote_match: float
+    tagged_first: bool
+    vision_model: str
+
+
+class PictureTables(BaseModel):
+    available: bool
 
 
 class ProfileList(BaseModel):
@@ -151,7 +174,10 @@ def app_settings(settings: Settings, mode: str) -> AppSettings:
         parser=s.pdf_parser, search="words" if s.evidence_profile == "fulltext" else "words_and_meaning",
         reranker=resolve_rerank_model(s.rerank_model) if reranks else "off", rerank_candidates=s.evidence_rerank_top,
         model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
-        reading=s.evidence_reading, pages_per_field=s.evidence_max_pages)
+        reading=s.evidence_reading, pages_per_field=s.evidence_max_pages,
+        fields_per_call=s.checked_fields_per_call,
+        second_model=s.second_model, critical_review=s.critical_review, quote_match=s.grounding_fuzzy_threshold, tagged_first=s.xbrl_facts_enabled,
+        vision_model=s.vision_model or s.llm_verifier_model)
 
 
 class ProfileTemplate(BaseModel):
@@ -171,7 +197,10 @@ def _answering(model: str) -> str:
 
 
 def check_extractor(s: ProfileSettings) -> None:
-    """The extractor and the verifier must be different models, so they do not share blind spots (see MODES)."""
+    """The extractor and the verifier must be different models, so they do not share blind spots (see MODES).
+    Nothing to compare where the profile runs no second model: without a word about it, only the older readings run one."""
+    if not (s.reading in ("passages", "pages") if s.second_model is None else s.second_model):
+        return
     verifier = MODES[s.mode].llm_verifier_model
     if s.verifier_model:
         if _answering(s.model or MODES[s.mode].llm_model) == _answering(s.verifier_model):
@@ -228,7 +257,7 @@ class ProfileStore:
         items = self._repo.list_items()
         if not items:
             return [standard()]
-        return [Profile(name=name, **doc) for name, doc in items]
+        return [Profile(name=name, **{k: v for k, v in doc.items() if k != SEEDED}) for name, doc in items]
 
     def get(self, name: str) -> Profile | None:
         return next((p for p in self.list() if p.name == name), None)
@@ -237,10 +266,14 @@ class ProfileStore:
         profiles = self.list()
         return next((p for p in profiles if p.default), profiles[0])
 
+    def untouched(self, profile: Profile) -> bool:
+        """Nobody set this profile up: it is `Standard` as the app keeps it, also where a newer version has other values for it."""
+        return profile.settings == standard_settings() or bool((self._repo.get(profile.name) or {}).get(SEEDED))
+
     def _seed(self) -> None:
         """The first write keeps `Standard` as a real profile next to the new one."""
         if not self._repo.list_keys():
-            self._repo.put_if_absent(DEFAULT_NAME, standard().model_dump(exclude={"name"}))
+            self._repo.put_if_absent(DEFAULT_NAME, {**standard().model_dump(exclude={"name"}), SEEDED: True})
 
     def create(self, name: str, settings: ProfileSettings) -> Profile:
         self._seed()
@@ -254,7 +287,7 @@ class ProfileStore:
         def change(cur: dict | None) -> dict:
             if cur is None:
                 raise ProfileMissing(name)
-            return {**cur, "settings": settings.model_dump()}
+            return {k: v for k, v in cur.items() if k != SEEDED} | {"settings": settings.model_dump()}
 
         return Profile(name=name, **self._repo.update(name, change))
 
@@ -297,6 +330,17 @@ def resolve(store: ProfileStore, name: str, overrides: ProfileOverrides) -> tupl
     return used, f"{name} (changed)" if changed(profile.settings, overrides) else name
 
 
+def resolve_picked(store: ProfileStore, name: str | None, overrides: ProfileOverrides) -> tuple[ProfileSettings, str] | None:
+    """`resolve` for the profile an extraction names, or for the default one where it names none. None while that default is the untouched
+    `Standard`: the extraction's own `mode` and `evidence_passages` then apply."""
+    if name is None:
+        default = store.default()
+        if store.untouched(default):
+            return None
+        name = default.name
+    return resolve(store, name, overrides)
+
+
 def step_overrides(s: ProfileSettings) -> StepSettings:
     """The step settings the profile sets on top of the mode preset (`model` null and `ocr` auto set nothing)."""
     body: dict = {"evidence_max_chunks": s.passages_per_field, "extraction_group_size": s.batch_size,
@@ -312,7 +356,10 @@ def _key_overrides(s: ProfileSettings) -> dict:
     """The step settings the optional keys set; a key left None sets nothing."""
     body: dict = {"pdf_parser": s.parser, "evidence_rerank_top": s.rerank_candidates,
                   "evidence_reading": s.reading, "evidence_max_pages": s.pages_per_field,
-                  "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model}
+                  "checked_fields_per_call": s.fields_per_call,
+                  "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model,
+                  "second_model": s.second_model, "critical_review": s.critical_review, "grounding_fuzzy_threshold": s.quote_match, "xbrl_facts_enabled": s.tagged_first,
+                  "vision_model": s.vision_model}
     if s.reranker not in (None, "off"):
         body |= {"evidence_profile": "rerank", "rerank_model": s.reranker}
     elif s.reranker == "off":
@@ -326,3 +373,16 @@ def run_params(s: ProfileSettings, label: str) -> dict:
     """What the run's manifest records: the settings applied, the profile's name, and the two rules the run checks."""
     return {"settings": {"mode": s.mode, **step_overrides(s).model_dump(exclude_none=True)},
             "settings_profile": label, "cost_limit_usd": s.cost_limit_usd}
+
+
+def value_calls(settings: Settings, used: ProfileSettings, n: int) -> int:
+    """The model calls for reading `n` values of one activity under `used`: the reading calls and, where a second model checks every
+    answer, one check for each value. The batch size shares a call; the reading "checked" has its own number (`fields_per_call`)."""
+    app = app_settings(settings, used.mode)
+    checked = (used.reading or app.reading) == "checked"
+    if checked:
+        reading = -(-n // (used.fields_per_call or app.fields_per_call))
+    else:
+        reading = -(-n // used.batch_size) if used.batch_size > 1 else n
+    second = used.second_model if used.second_model is not None else app.second_model
+    return reading + (n if second is True or (second is None and not checked) else 0)

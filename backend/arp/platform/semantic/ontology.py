@@ -6,6 +6,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel
 
+from arp.platform.semantic.ontology_definitions import ENTITY_DEFINITIONS, RELATION_DEFINITIONS
 from arp.platform.semantic.trust import TRUST_TIER_ORDER, TrustTier
 
 
@@ -33,6 +34,13 @@ class EntityKind(StrEnum):
     INPUT_MATERIAL = "InputMaterial"
     APPLICATION = "Application"
     DRIVER = "Driver"
+    FIELD = "Field"
+    PERSON = "Person"
+    GROUP_ENTITY = "GroupEntity"
+    BILL_OF_MATERIALS = "BillOfMaterials"
+    IMPACT_POOL = "ImpactPool"
+    VOTING_FUND = "VotingFund"
+    CALCULATION = "Calculation"
 
 
 class RelationKind(StrEnum):
@@ -54,6 +62,15 @@ class RelationKind(StrEnum):
     HAS_RESEARCH_NOTE = "HAS_RESEARCH_NOTE"
     HAS_ENGAGEMENT = "HAS_ENGAGEMENT"
     HAS_VOTE_MEETING = "HAS_VOTE_MEETING"
+    MEASURES = "MEASURES"
+    HAS_ROLE_AT = "HAS_ROLE_AT"
+    HAS_GROUP_ENTITY = "HAS_GROUP_ENTITY"
+    HAS_BILL_OF_MATERIALS = "HAS_BILL_OF_MATERIALS"
+    HAS_COMPONENT = "HAS_COMPONENT"
+    HAS_IMPACT_POOL = "HAS_IMPACT_POOL"
+    FINANCED_BY = "FINANCED_BY"
+    VOTES_AT = "VOTES_AT"
+    COMPUTES = "COMPUTES"
     # Theme graph (spec theme-knowledge-graph).
     HAS_SUBTHEME = "HAS_SUBTHEME"
     INCLUDES_ACTIVITY = "INCLUDES_ACTIVITY"
@@ -78,6 +95,7 @@ class RelationKind(StrEnum):
 
 class EntitySpec(BaseModel):
     kind: EntityKind
+    definition: str
     key: str
     store: str
     workspaces: list[str]
@@ -85,6 +103,7 @@ class EntitySpec(BaseModel):
 
 class RelationSpec(BaseModel):
     kind: RelationKind
+    definition: str
     from_kind: EntityKind
     to_kind: EntityKind
     attributes: list[str]
@@ -102,7 +121,9 @@ class OntologySpec(BaseModel):
 
 
 E = EntityKind
-_ENTITIES: tuple[EntitySpec, ...] = tuple(EntitySpec(kind=k, key=key, store=store, workspaces=ws) for k, key, store, ws in (
+R = RelationKind
+_ENTITIES: tuple[EntitySpec, ...] = tuple(
+    EntitySpec(kind=k, definition=ENTITY_DEFINITIONS[k.value], key=key, store=store, workspaces=ws) for k, key, store, ws in (
     (E.COMPANY, "company_uuid", "companies + company_identifiers", ["All"]),
     (E.SECTOR, "(scheme, code)", "companies, IssuerSectorStore, standards_mapping crosswalk", ["All"]),
     (E.SECURITY, "security_id", "securities + security_resolutions", ["Data Hub", "Transition Intel"]),
@@ -110,7 +131,7 @@ _ENTITIES: tuple[EntitySpec, ...] = tuple(EntitySpec(kind=k, key=key, store=stor
     (E.HOLDING, "(portfolio_id, security_id, as_of_date)", "holdings", ["Transition Intel"]),
     (E.FACT, "fact_id", "company_facts, published_facts, field_observations", ["Argus", "Data Hub", "Transition Intel"]),
     (E.DOCUMENT, "doc_id", "documents, value_citations", ["Argus", "Data Hub"]),
-    (E.TRANSITION_BARRIER, "(sector, jurisdiction, criterion_id)", "barrier_facts, barrier_choices", ["Transition Intel"]),
+    (E.TRANSITION_BARRIER, "(code, region, fact)", "barrier_facts, barrier_choices", ["Transition Intel"]),
     (E.THEME_DOSSIER, "dossier_id", "themes/dossiers", ["R&D Lab"]),
     (E.EMERGING_THEME_CANDIDATE, "(run_id, theme_id)", "emerging_themes runs", ["R&D Lab"]),
     (E.TAXONOMY, "(taxonomy_id, version)", "TaxonomyStore", ["R&D Lab"]),
@@ -123,13 +144,19 @@ _ENTITIES: tuple[EntitySpec, ...] = tuple(EntitySpec(kind=k, key=key, store=stor
     *((k, "(taxonomy_id, version, node_id)", "theme_graph_nodes", ["R&D Lab"])
       for k in (E.THEME, E.SUB_THEME, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL, E.APPLICATION)),
     (E.DRIVER, "driver_id", "drivers", ["R&D Lab"]),
+    (E.FIELD, "field_id", "fields + field_definitions", ["All"]),
+    (E.PERSON, "sec_number", "people", ["Data Hub"]),
+    (E.GROUP_ENTITY, "id", "group_entities", ["Data Hub"]),
+    (E.BILL_OF_MATERIALS, "bom_id", "boms, bom_lines", ["R&D Lab"]),
+    (E.IMPACT_POOL, "pool_id", "impact_pools", ["Argus"]),
+    (E.VOTING_FUND, "fund_id", "vote_funds", ["StewardIQ"]),
+    (E.CALCULATION, "calculation_id", "calculations", ["Argus"]),
 ))
 
-R = RelationKind
 # (kind, from, to, attributes, store, optional)
 _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bool], ...] = (
     (R.HELD_IN, E.SECURITY, E.PORTFOLIO, ["as_of_date", "weight", "market_value_eur"], "holdings", False),
-    (R.ISSUES, E.COMPANY, E.SECURITY, [], "security_resolutions + company_identifiers", False),
+    (R.ISSUES, E.COMPANY, E.SECURITY, [], "securities + security_resolutions", False),
     (R.HAS_FACT, E.COMPANY, E.FACT, ["period_end", "basis", "status", "valid_from", "valid_to"],
      "company_facts / published_facts", False),
     (R.CITES, E.FACT, E.DOCUMENT, ["page", "quote", "grounded"], "value_citations", False),
@@ -148,7 +175,8 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
       for kind in (E.BUSINESS_ACTIVITY, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL)),
     *((R.AFFECTS, E.DRIVER, kind, ["direction", "mechanism", "band", "status"], "driver_links", False)
       for kind in (E.BUSINESS_ACTIVITY, E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL, E.APPLICATION, E.SECTOR)),
-    (R.SUBJECT_TO_BARRIER, E.COMPANY, E.TRANSITION_BARRIER, ["sector", "jurisdiction"], "barrier_facts", False),
+    (R.SUBJECT_TO_BARRIER, E.COMPANY, E.TRANSITION_BARRIER, ["sector", "jurisdiction"],
+     "derived: company sector and region + barrier_facts", False),
     (R.ORIGINATED_FROM, E.THEME_DOSSIER, E.EMERGING_THEME_CANDIDATE, [], "Dossier", False),
     (R.DEFINED_BY, E.THEME_DOSSIER, E.TAXONOMY, [], "Dossier", False),
     (R.HAS_RESEARCH_NOTE, E.THEME_DOSSIER, E.THEME_RESEARCH_NOTE, ["round"], "themes/research", False),
@@ -156,6 +184,16 @@ _RELATIONS: tuple[tuple[RelationKind, EntityKind, EntityKind, list[str], str, bo
      "stw_engagements via stewardship_keys", False),
     (R.HAS_VOTE_MEETING, E.COMPANY, E.VOTE_MEETING, ["meeting_date", "items", "decisions"],
      "vote_meetings via stewardship_keys", False),
+    (R.MEASURES, E.FACT, E.FIELD, [], "company_facts", False),
+    (R.HAS_ROLE_AT, E.PERSON, E.COMPANY, ["role", "title", "first_on", "last_on", "left_on"], "person_roles", False),
+    (R.HAS_GROUP_ENTITY, E.COMPANY, E.GROUP_ENTITY, ["source", "first_on", "last_on"], "group_entities", False),
+    (R.HAS_BILL_OF_MATERIALS, E.PRODUCT_TECHNOLOGY, E.BILL_OF_MATERIALS, [], "boms", False),
+    *((R.HAS_COMPONENT, E.BILL_OF_MATERIALS, kind, ["low", "central", "high", "unit", "year", "status"], "bom_lines", False)
+      for kind in (E.PRODUCT_TECHNOLOGY, E.INPUT_MATERIAL)),
+    (R.HAS_IMPACT_POOL, E.COMPANY, E.IMPACT_POOL, [], "impact_pools", False),
+    (R.FINANCED_BY, E.IMPACT_POOL, E.SECURITY, ["relation"], "impact_pool_bonds", False),
+    (R.VOTES_AT, E.VOTING_FUND, E.VOTE_MEETING, [], "vote_meeting_funds", False),
+    (R.COMPUTES, E.CALCULATION, E.FIELD, [], "calculations", False),
 )
 
 # Theme graph edges: relation -> (family, in V1, allowed (from, to) pairs). One RelationSpec per pair.
@@ -195,13 +233,13 @@ def build_ontology(*, value_chain_built: bool) -> OntologySpec:
         R.FLOWS_TO: None if value_chain_built else VALUE_CHAIN_NOT_BUILT,
     }
     relations = [
-        RelationSpec(kind=k, from_kind=f, to_kind=t, attributes=a, store=s, optional=o,
-                     available=unavailable.get(k) is None, unavailable_reason=unavailable.get(k))
+        RelationSpec(kind=k, definition=RELATION_DEFINITIONS[k.value], from_kind=f, to_kind=t, attributes=a, store=s,
+                     optional=o, available=unavailable.get(k) is None, unavailable_reason=unavailable.get(k))
         for k, f, t, a, s, o in _RELATIONS
     ]
     relations += [
-        RelationSpec(kind=k, from_kind=f, to_kind=t, attributes=EDGE_ATTRIBUTES, store=THEME_GRAPH_EDGE_STORE,
-                     optional=False, available=in_v1, unavailable_reason=None if in_v1 else NOT_IN_V1, family=family)
+        RelationSpec(kind=k, definition=RELATION_DEFINITIONS[k.value], from_kind=f, to_kind=t, attributes=EDGE_ATTRIBUTES,
+                     store=THEME_GRAPH_EDGE_STORE, optional=False, available=in_v1, unavailable_reason=None if in_v1 else NOT_IN_V1, family=family)
         for k, family, in_v1, pairs in _THEME_GRAPH_RELATIONS for f, t in pairs
     ]
     return OntologySpec(entity_kinds=list(_ENTITIES), relation_kinds=relations, trust_tiers=list(TRUST_TIER_ORDER))

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Failure, Loading } from "./parts";
 import { SourceQuote } from "./RatingEvidence";
 import { EXPOSURE, shareText } from "./RatingCells";
+import { RevenueFlow } from "./RevenueFlow";
 import type { CompanyRating, CompanyReading } from "./themeApi";
 
 type Item = CompanyReading["risks"][number];
@@ -77,9 +78,11 @@ function ExposureView({ row, reading, children }: { row: CompanyRating; reading:
       {was && <><p>{whyUnclear(reading)}</p><p className="muted">{reading.share_note}</p></>}
       <h3>The calculation</h3>
       <p>{reading.calculation}</p>
-      <ul className="tb-biz">
-        {reading.businesses.map((b, i) => <li key={i}><span>{b.name}</span><span>{b.revenue}</span><small>{COUNTS[b.matches]}</small></li>)}
-      </ul>
+      <RevenueFlow company={row.name} businesses={reading.businesses} table={(
+        <ul className="tb-biz">
+          {reading.businesses.map((b, i) => <li key={i}><span>{b.name}</span><span>{b.revenue}</span><small>{COUNTS[b.matches]}</small></li>)}
+        </ul>
+      )} />
       {reading.fossil_power_pct != null && <>
         <p><strong>Power from coal and gas:</strong> {Math.round(reading.fossil_power_pct * 10) / 10} % of generation</p>
         {reading.fossil_power_source && <SourceQuote source={reading.fossil_power_source} />}

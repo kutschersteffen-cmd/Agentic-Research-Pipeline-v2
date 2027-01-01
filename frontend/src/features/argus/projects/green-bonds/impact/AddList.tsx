@@ -4,6 +4,7 @@ import { errorDetail } from "../../../../../lib/barrier";
 import type { Project } from "../../../../../types";
 import { impactApi, impactKey, type NewList, type Portfolio } from "./impactApi";
 import { listHref } from "./ListPicker";
+import { DayField } from "../../../../../components/DayField";
 
 const NEW = "";
 
@@ -40,7 +41,7 @@ export function AddList({ project, portfolios, onClose }: { project: Project; po
             </label>
           )}
           {portfolio === NEW && <label className="field-label">Name of the portfolio<input required value={name} onChange={(e) => setName(e.target.value)} /></label>}
-          <label className="field-label">Holdings of<input type="date" name="day" required /></label>
+          <label className="field-label">Holdings of<DayField name="day" required /></label>
           <label className="field-label">Whole portfolio, EUR million<input type="number" name="volume" min="0.000001" step="any" required /></label>
           <label className="field-label">File<input type="file" name="file" accept=".csv,.xlsx" required /></label>
         </div>

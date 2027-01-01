@@ -13,6 +13,7 @@ import { ReadSection, TurnCard } from "./TurnCard";
 import { Icon } from "./Icon";
 import { LoadError } from "./LoadError";
 import { WorkingLine } from "./ElapsedLine";
+import { GAP } from "../lib/gap";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -182,7 +183,7 @@ function Chats({ chat, threads, error }: { chat: AskChatState; threads: TurnThre
           <li key={t.thread_id}>
             <button type="button" onClick={() => void chat.openThread(t.thread_id)}>
               <b>{t.title}</b>
-              <span>{turnWorkspaceName(t.workspace)} · {dayMonth(t.updated_at)} {clock(t.updated_at)}</span>
+              <span>{turnWorkspaceName(t.workspace)}{GAP}{dayMonth(t.updated_at)} {clock(t.updated_at)}</span>
               <span>{t.turns} question{t.turns === 1 ? "" : "s"}</span>
             </button>
           </li>

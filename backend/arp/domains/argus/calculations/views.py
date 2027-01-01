@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_serializer, model_validator
 
 from arp.domains.argus.calculations.model import Origin
 from arp.domains.argus.calculations.shares import LEAVE_OUT, NO_SEGMENT, NOT_ASSIGNED
+from arp.schemas.object_types import DISTINGUISH
 
+MAX_ACCEPTED = 20
+OBJECT_NAME_MAX = 200
 STATES = ("refused", "missing", "check", "waiting", "calculated")
 
 
@@ -49,6 +52,30 @@ class Body(BaseModel):
     ways: list[str] = Field(min_length=1, max_length=5)
     scope: str | None = Field(default=None, max_length=60)
     group: GroupBody | None = None
+    figures: dict[str, str] | None = Field(
+        default=None, description="For fields with one value per object: the answer to read per key (`level`, `net`, `gas`, `s2`, …). Without an entry `level` is `group`, `net` is `gross`.")
+    objects: dict[str, Annotated[str, StringConstraints(min_length=1, max_length=OBJECT_NAME_MAX)]] | None = Field(
+        default=None, description="Object type id -> the name of the object to read for every company.")
+
+    @field_validator("figures")
+    @classmethod
+    def _known_figures(cls, figures: dict[str, str] | None) -> dict[str, str] | None:
+        for key, answer in (figures or {}).items():
+            if key == "per" or key not in DISTINGUISH:
+                raise ValueError(f"“{key}” is no figure to choose.")
+            if answer not in DISTINGUISH[key]:
+                raise ValueError(f"“{answer}” is no answer for {key}.")
+        return figures or None
+
+    @field_validator("objects")
+    @classmethod
+    def _some_objects(cls, objects: dict[str, str] | None) -> dict[str, str] | None:
+        return {k: v.strip() for k, v in objects.items()} if objects else None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_keys(self, handler):
+        out = handler(self)  # a body without figures and objects stays as it was before they existed
+        return {k: v for k, v in out.items() if v is not None or k not in ("figures", "objects")}
 
 
 class InputView(BaseModel):
@@ -64,6 +91,16 @@ class InputView(BaseModel):
     item_key: str | None
     document: str | None = Field(default=None, description="The document the value was read from; only in an answer for one company.")
     page: int | None = Field(default=None, description="Its page; only in an answer for one company.")
+    object: str | None = Field(default=None, description="A row of an object: its name as printed.")
+    answers: dict[str, str] = Field(default_factory=dict, description="The answers (key -> answer) the row states.")
+    assumed: dict[str, str] = Field(default_factory=dict, description="`{\"net\": \"gross\"}` when a row without an answer was read as gross.")
+
+
+class ObjectView(BaseModel):
+    type_id: str
+    name: str = Field(description="The object type's name.")
+    options: list[str] = Field(description="The objects with a row left after the answers, by name.")
+    chosen: str | None = Field(description="The object read; null when none was.")
 
 
 class ShareView(BaseModel):
@@ -82,6 +119,7 @@ class ResultView(BaseModel):
     way: int | None
     worked: str | None
     inputs: list[InputView]
+    objects: list[ObjectView] = Field(default_factory=list, description="For each object type the way reads: the options and the object read.")
     printed: float | str | bool | None
     printed_unit: str | None = Field(default=None, description="The printed value's own unit when it could not be converted to `unit`; else null, and it is in `unit`.")
     gap: float | None
@@ -204,7 +242,25 @@ class CaseBody(BaseModel):
     values: dict[str, CaseInput] | None = None
     parts: dict[str, str] | None = Field(default=None, description="Part name -> a choice of the group list, `Not assigned` or `Leave out`.")
     formula: str | None = Field(default=None, description="A formula for this company only, in place of all ways.")
-    accepted: str | None = Field(default=None, max_length=500, description="The text of the check the analyst accepts.")
+    objects: dict[str, Annotated[str, StringConstraints(min_length=1, max_length=OBJECT_NAME_MAX)]] | None = Field(
+        default=None, description="Object type id -> the object to read for this company, in place of the calculation's.")
+    accepted: list[Annotated[str, StringConstraints(max_length=500)]] | None = Field(
+        default=None, max_length=MAX_ACCEPTED, description="The texts of the checks the analyst accepts: up to 20 of up to 500 characters. A single text counts as a list of one.")
+
+    @field_validator("objects")
+    @classmethod
+    def _some_objects(cls, objects: dict[str, str] | None) -> dict[str, str] | None:
+        return {k: v.strip() for k, v in objects.items()} if objects else None
+
+    @field_validator("accepted", mode="before")
+    @classmethod
+    def _as_list(cls, accepted: object) -> object:
+        """One text is a list of one, equal texts are one, and nothing accepted is not there."""
+        if isinstance(accepted, str):
+            accepted = [accepted]
+        if isinstance(accepted, list):
+            accepted = list(dict.fromkeys(a.strip() if isinstance(a, str) else a for a in accepted)) or None
+        return accepted
 
 
 class NewCase(BaseModel):
@@ -248,6 +304,8 @@ class StoredValue(BaseModel):
     unit: str | None
     status: str
     basis: str | None
+    object: str | None = Field(default=None, description="A row of an object: its name as printed.")
+    answers: dict[str, str] = Field(default_factory=dict, description="The answers (key -> answer) the row states.")
 
 
 class StoredValues(BaseModel):

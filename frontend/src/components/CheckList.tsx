@@ -1,4 +1,5 @@
 import { stepCounts, type CheckStep } from "../lib/checkLabels";
+import { GAP } from "../lib/gap";
 
 const MARK = { pass: "✓", warn: "⚠", block: "✕", open: "●" } as const;
 const WORD = { pass: "passed", warn: "warning", block: "blocking", open: "open" } as const;
@@ -10,7 +11,7 @@ export function CheckList({ steps, onSelect, selectedId, head = true }: { steps:
   return (
     <div className="check-list">
       {head && <p className="check-list-head">
-        <span className="check-count-pass">{n.pass} ✓</span> · <span className="check-count-warn">{n.warn} ⚠</span> · {n.block > 0 && <><span className="check-count-block">{n.block} ✕</span> · </>}{n.total} {n.total === 1 ? "check" : "checks"}
+        <span className="check-count-pass">{n.pass} ✓</span>{GAP}<span className="check-count-warn">{n.warn} ⚠</span>{GAP}{n.block > 0 && <><span className="check-count-block">{n.block} ✕</span>{GAP}</>}{n.total} {n.total === 1 ? "check" : "checks"}
       </p>}
       <ol aria-label="Checks applied to this value">
         {steps.map((s) => {

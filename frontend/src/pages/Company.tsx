@@ -1,8 +1,9 @@
+import { GAP } from "../lib/gap";
+import { OriginalWindow, type Original } from "../components/OriginalPage";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { DataHubHead } from "../components/DataHubHead";
 import { PanelShownContext } from "../lib/contextPanel";
-import { InspectorModal } from "../components/InspectorModal";
 import type { CompanyFactRow, CompanySummary, CompanyTransition, FactCitation, FactTrail } from "../types";
 import { FactsTable } from "./company/FactsTable";
 import { useFactTrailSource } from "./company/useFactTrailSource";
@@ -11,6 +12,7 @@ import { SimulatedEsg } from "./company/SimulatedEsg";
 import { RiskFactorsSection } from "./company/RiskFactorsSection";
 import { TransitionSection } from "./company/TransitionSection";
 import { apiMessage } from "../lib/apiError";
+import { DayField } from "../components/DayField";
 
 // ponytail: one page of 500 facts (the API maximum); add paging when a company carries more.
 const LIMIT = 500;
@@ -24,13 +26,14 @@ function CompanyView({ companyRef }: { companyRef: string }) {
   const [company, setCompany] = useState<CompanySummary | null>(null);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<FactFilters>({});
+  const [cleared, setCleared] = useState(0); // new day fields, so that a text that is no day goes too
   const [rows, setRows] = useState<CompanyFactRow[] | null>(null);
   const [rowsError, setRowsError] = useState("");
   const [fieldIds, setFieldIds] = useState<string[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [trail, setTrail] = useState<FactTrail | null>(null);
   const [trailError, setTrailError] = useState("");
-  const [viewer, setViewer] = useState<{ title: string; src: string } | null>(null);
+  const [viewer, setViewer] = useState<Original | null>(null);
   const [transition, setTransition] = useState<CompanyTransition | null>(null);
   const [transitionError, setTransitionError] = useState("");
   const opener = useRef<HTMLElement | null>(null);
@@ -92,10 +95,10 @@ function CompanyView({ companyRef }: { companyRef: string }) {
     if (c.source_filename) {
       setViewer({
         title: `${c.title}${c.page != null ? ` — p. ${c.page}` : ""}`,
-        src: `${api.documentRawUrl(c.company_id, c.doc_type, c.source_filename)}${c.page != null ? `#page=${c.page}` : ""}`,
+        src: api.documentRawUrl(c.company_id, c.doc_type, c.source_filename), quote: c.quote, page: c.page,
       });
     } else if (c.source_url && /^https?:\/\//i.test(c.source_url)) {
-      window.open(c.source_url, "_blank", "noopener");
+      setViewer({ title: c.title, src: c.source_url, quote: c.quote, page: c.page });
     } else {
       setTrailError(`“${c.title}” has no stored file to open.`);
     }
@@ -143,7 +146,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           <p className="muted company-meta">
             {[company.country, company.sector, company.isic_code && `ISIC ${company.isic_code}`, company.fiscal_year_end && `FY ends ${company.fiscal_year_end}`, ...company.regimes]
               .filter(Boolean)
-              .join(" · ") || "No country or sector recorded"}
+              .join(GAP) || "No country or sector recorded"}
           </p>
           <dl className="company-ids">
             {company.identifiers.filter((i) => !i.valid_to && !["MERGED_INTO", "USER", "UNIVERSE"].includes(i.scheme)).map((i) => (
@@ -218,14 +221,14 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           </label>
           <label className="field-label inline-label">
             Period end
-            <input type="date" value={filters.periodEnd ?? ""} onChange={(e) => set({ periodEnd: e.target.value })} />
+            <DayField key={cleared} value={filters.periodEnd ?? ""} onChange={(periodEnd) => set({ periodEnd })} />
           </label>
           <label className="field-label inline-label">
             As of
-            <input type="date" value={filters.asOf ?? ""} onChange={(e) => set({ asOf: e.target.value })} />
+            <DayField key={cleared} value={filters.asOf ?? ""} onChange={(asOf) => set({ asOf })} />
           </label>
           {Object.values(filters).some(Boolean) && (
-            <button type="button" className="link-button" onClick={() => setFilters({})}>Clear filters</button>
+            <button type="button" className="link-button" onClick={() => { setFilters({}); setCleared((n) => n + 1); }}>Clear filters</button>
           )}
         </form>
         <p className="muted" role="status">
@@ -245,7 +248,7 @@ function CompanyView({ companyRef }: { companyRef: string }) {
           />
         )}
       </section>
-      {viewer && <InspectorModal title={viewer.title} src={viewer.src} onClose={() => setViewer(null)} />}
+      {viewer && <OriginalWindow {...viewer} onClose={() => setViewer(null)} />}
     </div>
   );
 }

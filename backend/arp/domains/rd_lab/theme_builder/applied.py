@@ -12,7 +12,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.rd_lab.theme_builder.store import CompanyScope, builder_key
 
 NAMESPACE = "theme_lab_lists"
-LeftOutBy = Literal["region", "sector", "industry_code"]
+LeftOutBy = Literal["region", "sector", "industry_code", "segments", "chain", "no_report"]
 
 
 class AppliedCompany(BaseModel):

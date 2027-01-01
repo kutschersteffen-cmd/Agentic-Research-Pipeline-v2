@@ -60,7 +60,7 @@ def run(project_id: str, settings: Settings) -> int:
             fresh = {}
             if result_field is not None:
                 stored = store.version_body(row.calculation_id, row.released_version)
-                calculation = compute.calculation_of(stored, result_field[0], fields)
+                calculation = compute.calculation_of(stored, result_field[0], fields, schemas.object_fields())
                 approved = case_bodies.approved(row.calculation_id)
                 picking = case_bodies.companies_that_pick(approved)
                 picked = results.stored_values(project, run_store, flows, picking) if picking else {}

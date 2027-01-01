@@ -35,7 +35,7 @@ from tests.test_object_types import (
     _spec,
 )
 
-pytestmark = pytest.mark.usefixtures("pg")
+pytestmark = pytest.mark.usefixtures("pg", "reads_passages")
 
 PROJECT = ObjectType(type_id="project", name="Project", description="One project.", search_queries=["Lengfurt site"])
 CAPEX = _spec("fc_project_capex", "project", name="Lengfurt project figure")

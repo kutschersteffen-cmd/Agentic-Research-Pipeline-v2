@@ -5,10 +5,11 @@ from __future__ import annotations
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import create_engine, pool
+from sqlalchemy import create_engine, pool, text
 
 import arp.db.models  # noqa: F401 - register every SQLAlchemy ORM model on Base.metadata
 from arp.config import get_settings
+from arp.db.migrations import LOCK_TIMEOUT
 from arp.db.postgres_models import Base
 from arp.db.session import require_dsn
 
@@ -52,6 +53,8 @@ def run_migrations_online() -> None:
     engine = create_engine(_resolve_dsn(), poolclass=pool.NullPool)
     try:
         with engine.connect() as connection:
+            connection.execute(text(f"SET lock_timeout = '{LOCK_TIMEOUT}'"))
+            connection.commit()
             context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
             with context.begin_transaction():
                 context.run_migrations()

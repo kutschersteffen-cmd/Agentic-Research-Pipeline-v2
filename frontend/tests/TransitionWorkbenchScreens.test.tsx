@@ -17,15 +17,15 @@ const row = (ref: string, company: string, over: Record<string, unknown> = {}) =
   issuer_ref: ref, company, sector: "Power & Utilities", region: "European Union",
   walk_talk: { walk_pct: 40, talk_pct: 60 },
   capex: { actual_pct: 55, benchmark_pct: 95, gap_pp: -40, benchmark_status: "ratified" },
-  redlines: { breached: 1, flags: 1, barrier_rating: "M" },
-  abatement_on_l_or_m_tech_pct: 60,
+  redlines: { breached: 1, rules: 1, checked: 1, entered: false, flags: 1, barrier_rating: "M" },
+  abatement_on_l_or_m_tech_pct: 60, lever_count: 3,
   coverage: { pct: 70, presets: { transition_plan_indicators: { pct: 100, missing: [] }, sch_transition_capex: { pct: 20, missing: ["a", "b", "c", "d", "e", "f", "g"] }, sch_transition_plan_actions: { pct: 0, missing: ["x"] } } },
   ...over,
 });
 const ROWS = [
   row("iss_volt", "Volt Power AG"),
-  row("iss_steel", "Nordstahl AG", { sector: "Steel", walk_talk: { walk_pct: 20, talk_pct: 70 }, redlines: { breached: 0, flags: 0, barrier_rating: null }, capex: { actual_pct: null, benchmark_pct: 30, gap_pp: null, benchmark_status: "bundled" }, abatement_on_l_or_m_tech_pct: null }),
-  row("iss_up", "Upside Co", { capex: { actual_pct: 99, benchmark_pct: 95, gap_pp: 4, benchmark_status: "bundled" }, redlines: { breached: 0, flags: 1, barrier_rating: "H" } }),
+  row("iss_steel", "Nordstahl AG", { sector: "Steel", walk_talk: { walk_pct: 20, talk_pct: 70 }, redlines: { breached: 0, rules: 1, checked: 1, entered: false, flags: 0, barrier_rating: null }, capex: { actual_pct: null, benchmark_pct: 30, gap_pp: null, benchmark_status: "bundled" }, abatement_on_l_or_m_tech_pct: null, lever_count: 0 }),
+  row("iss_up", "Upside Co", { capex: { actual_pct: 99, benchmark_pct: 95, gap_pp: 4, benchmark_status: "bundled" }, redlines: { breached: 0, rules: 1, checked: 1, entered: false, flags: 1, barrier_rating: "H" } }),
 ];
 const DETAIL = {
   ...ROWS[0],
@@ -112,6 +112,7 @@ beforeEach(() => {
       return json(cell);
     }
     if (u.endsWith("/history")) return json([{ origin: "bundled", previous_value: null, value: { rating: "H" }, by: null, at: "", rationale: null, approved_sources: [] }, { origin: "analyst_assessment", previous_value: null, value: { low_carbon_capex_pct: 40 }, by: "analyst1", at: "2026-11-29T07:00:00", rationale: "why", approved_sources: [] }]);
+    if (u.endsWith("/refresh/coverage")) return json({ total_sources: 4, automatable: 2, manual: 2, enabled_patterns: ["eur-lex"] }); // the real shape; `[]` made the page throw whenever this answer came before the assertions
     if (u.endsWith("/barriers/matrix")) {
       return json({ regions: ["European Union", "United States", "China"], criteria: [
         { code: "PWR-T1", sector: "Power & Utilities", category: "Technology", criterion: "LCOE", status: "bundled" },
@@ -142,7 +143,7 @@ describe("Plan Assessments", () => {
   it("filters by sector, red line, gap and search", async () => {
     renderAt("/transition/plans");
     await screen.findByText("Volt Power AG");
-    expect(screen.getByText("does, on average")).toBeTruthy();
+    expect(screen.getByText("Does, on average")).toBeTruthy();
     await pickIn(screen.getByRole("combobox", { name: "Sector" }), "Steel");
     expect(screen.queryByText("Volt Power AG")).toBeNull();
     await pickIn(screen.getByRole("combobox", { name: "Sector" }), "All sectors");
@@ -171,6 +172,29 @@ describe("Plan Assessments", () => {
     expect(names()[0]).toBe("Nordstahl AG");
   });
 
+  it("does not read a missing red line check or a missing share as none or 0% (six-severe-ux-findings AC-12 to AC-15)", async () => {
+    const lines = (over: Record<string, unknown>) => ({ breached: 0, rules: 0, checked: 0, entered: false, flags: 0, barrier_rating: null, ...over });
+    analysisRows = [
+      row("iss_a", "Checked Co", { redlines: lines({ rules: 2, checked: 2 }), abatement_on_l_or_m_tech_pct: 0, lever_count: 1 }),
+      row("iss_b", "Unchecked Co", { redlines: lines({ rules: 2 }), abatement_on_l_or_m_tech_pct: null, lever_count: 2 }),
+      row("iss_c", "Ruleless Co", { redlines: lines({}), abatement_on_l_or_m_tech_pct: null, lever_count: 0 }),
+      row("iss_d", "Entered Co", { redlines: lines({ rules: 1, entered: true }) }),
+    ];
+    renderAt("/transition/plans");
+    await screen.findByText("Checked Co");
+    const cell = (company: string, label: string) => within(screen.getByText(company).closest("tr")!).getByText((_, el) => el?.closest("td")?.getAttribute("data-label") === label && el.tagName === "A", { selector: "a" });
+    expect(cell("Checked Co", "Red lines").textContent).toBe("none crossed");
+    expect(cell("Unchecked Co", "Red lines").textContent).toBe("not checked");
+    expect(cell("Unchecked Co", "Red lines").title).toBe("The report was not read for this red line yet");
+    expect(cell("Ruleless Co", "Red lines").textContent).toBe("no rule");
+    expect(cell("Entered Co", "Red lines").textContent).toBe("none crossed");
+    expect(cell("Checked Co", "Hard-tech abatement").textContent).toBe("0.0%");
+    expect(cell("Unchecked Co", "Hard-tech abatement").textContent).toBe("—");
+    expect(cell("Unchecked Co", "Hard-tech abatement").title).toBe("The plan states no share per lever");
+    expect(cell("Ruleless Co", "Hard-tech abatement").title).toBe("No levers");
+    expect(screen.getByText("2 of 3 companies checked")).toBeTruthy(); // Checked and Entered of the three with a rule or a number
+  });
+
   it("explains an empty project", async () => {
     analysisRows = [];
     renderAt("/transition/plans");
@@ -187,7 +211,7 @@ describe("Company page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Questions" }));
     expect(await screen.findByText("Net-zero target?")).toBeTruthy();
     expect(screen.getByText("Partly")).toBeTruthy();
-    expect((await screen.findAllByText("Extract Missing in Argus →")).length).toBe(2);
+    expect((await screen.findAllByText("Extract Missing in Argus")).length).toBe(2);
     expect(screen.getByRole("heading", { name: "Transition capex" }).getAttribute("title")).toBe("sch_transition_capex");
     fireEvent.click(screen.getByRole("tab", { name: "Money" }));
     expect(await screen.findByText("Low-carbon R&D share")).toBeTruthy();
@@ -248,7 +272,7 @@ describe("Transition Barriers", () => {
     cleanup();
     renderAt("/transitionBarrier?tab=pathways");
     expect(await screen.findByText("Steel")).toBeTruthy();
-    expect(screen.getByText("Proposed 45%")).toBeTruthy();
+    expect(screen.getByText("Proposed 45.0%")).toBeTruthy();
   });
 });
 
@@ -257,7 +281,11 @@ describe("Policies & Pathways, now the change pages of Transition Barriers", () 
     renderAt("/transition/pathways/cell/PWR-T1/European%20Union");
     await screen.findByText("Analyst assessment");
     fireEvent.change(screen.getByLabelText("Search authoritative sources"), { target: { value: "LCOE" } });
-    fireEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "Search" })); // the rail has a Search button too
+    const search = within(screen.getByRole("main")).getByRole("button", { name: "Search" }); // the rail has a Search button too
+    expect(search.classList.contains("secondary")).toBe(true); // ten-small-ux-findings AC-32: Save as proposal is the blue one
+    expect(screen.getByRole("button", { name: "Draft with Barrier Research Agent" }).classList.contains("secondary")).toBe(true);
+    expect(screen.getByRole("button", { name: "Save as proposal" }).classList.contains("secondary")).toBe(false);
+    fireEvent.click(search);
     expect(await screen.findByText("IEA WEI")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Approve" })[0]);
     expect(await screen.findByRole("button", { name: "Approved" })).toBeTruthy();
@@ -307,7 +335,7 @@ describe("Policies & Pathways, now the change pages of Transition Barriers", () 
     const input = await screen.findByLabelText(/Low-carbon capex benchmark/);
     fireEvent.change(input, { target: { value: "40" } });
     fireEvent.click(screen.getByRole("button", { name: "Save as proposal" }));
-    expect(await screen.findByText("✎ Proposed 40%")).toBeTruthy();
+    expect(await screen.findByText("✎ Proposed 40.0%")).toBeTruthy();
     expect(screen.getByText("An approver ratifies the proposal.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Draft with Pathway Research Agent" }));
     cleanup();

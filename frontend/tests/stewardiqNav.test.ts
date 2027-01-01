@@ -106,6 +106,7 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
     "screens": [
       ["#/feeds", "Feeds"],
       ["#/securityMaster", "Security Master"],
+      ["#/checks", "Data Checks"],
       ["#/release", "Release"],
       ["#/library", "Data Library"]
     ]

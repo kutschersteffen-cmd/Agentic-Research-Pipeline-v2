@@ -18,10 +18,10 @@ test("r2 AC-19b: workspace order unchanged", () =>
 const W = (review: number, decisions: number, ballots: number, total = review + decisions + ballots) => ({ review, decisions, ballots, total });
 test("wc_also_waiting", () => {
   assert.deepEqual(alsoWaiting(W(0, 15, 3)), [
-    { text: "15 stewardship decisions also wait, in Review Queue →", href: "#/stewardship/review" },
-    { text: "3 ballots also wait, in Proxy Desk →", href: "#/proxybeacon" },
+    { text: "15 stewardship decisions also wait, in Review Queue", href: "#/stewardship/review" },
+    { text: "3 ballots also wait, in Proxy Desk", href: "#/proxybeacon" },
   ]);
-  assert.deepEqual(alsoWaiting(W(1, 1, 0)), [{ text: "1 stewardship decision also waits, in Review Queue →", href: "#/stewardship/review" }]);
-  assert.deepEqual(alsoWaiting(W(0, 0, 1)), [{ text: "1 ballot also waits, in Proxy Desk →", href: "#/proxybeacon" }]);
+  assert.deepEqual(alsoWaiting(W(1, 1, 0)), [{ text: "1 stewardship decision also waits, in Review Queue", href: "#/stewardship/review" }]);
+  assert.deepEqual(alsoWaiting(W(0, 0, 1)), [{ text: "1 ballot also waits, in Proxy Desk", href: "#/proxybeacon" }]);
   assert.deepEqual(alsoWaiting(W(5, 0, 0)), []);
 });

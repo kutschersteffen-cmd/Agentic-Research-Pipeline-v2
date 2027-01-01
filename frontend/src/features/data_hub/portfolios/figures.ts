@@ -25,13 +25,26 @@ function weightedMean(positions: Position[], fact: "esg" | "esg_e" | "esg_s" | "
   return ratio(sum(known.map((p) => (p[fact] ?? 0) * p.market_value_eur)), volume(known));
 }
 
+/** A company is a position that is not the cash line; cash has no facts and is not "checked". */
+export const isCompany = (p: Position) => p.key !== "cash";
+
+/** How many companies have an ESG score, and how much of the market value they are. */
+export function esgCoverage(positions: Position[]) {
+  const companies = positions.filter(isCompany);
+  const rated = companies.filter((p) => p.esg != null);
+  return { companies: companies.length, rated: rated.length, share: ratio(volume(rated), volume(companies)) };
+}
+
+/** The companies that have this fact. */
+export const withFact = (positions: Position[], fact: keyof Position): number => positions.filter((p) => isCompany(p) && p[fact] != null).length;
+
 /** The key figures of a group of positions. Financed emissions are PCAF, Scope 1 + 2, in tCO2e. */
 export function totals(positions: Position[]) {
   const covered = positions.filter((p) => p.financed_12 != null);
   const financed = covered.length ? sum(covered.map((p) => (p.market_value_eur / EUR_M) * (p.financed_12 ?? 0))) : null;
   return {
     market_value_eur: volume(positions),
-    holdings: positions.length,
+    holdings: positions.filter(isCompany).length, // cash is not a holding
     esg: weightedMean(positions, "esg"),
     waci: weightedMean(positions, "intensity"),
     financed_emissions_tco2e: financed,
@@ -43,7 +56,11 @@ export function totals(positions: Position[]) {
 export type Group = S["PortfolioWidget"]["group"];
 export type Measure = S["PortfolioWidget"]["measure"];
 /** One row of a widget: a group of positions, or one company, with every measure it has. */
-export type GroupRow = { key: string; label: string; positions: Position[]; figures: Record<Measure, number | null> };
+export type GroupRow = {
+  key: string; label: string; positions: Position[]; figures: Record<Measure, number | null>;
+  /** An ESG criterion: `hit` of the `known` companies with its fact meet it. `gap`: some company lacks an ESG score or this fact. */
+  of?: { hit: number; known: number; gap: boolean };
+};
 
 function measured(positions: Position[], portfolioVolume: number): GroupRow["figures"] {
   const t = totals(positions);
@@ -62,28 +79,37 @@ function measured(positions: Position[], portfolioVolume: number): GroupRow["fig
 export const NO_FIGURES: GroupRow["figures"] = { weight: null, market_value: null, financed_emissions: null, per_eur_m: null, esg: null, waci: null, holdings: null };
 
 const above = (share: number | null | undefined, limit: number) => (share ?? 0) > limit;
-const ESG_CRITERIA: { label: string; meets: (p: Position) => boolean }[] = [
-  { label: "Severe controversies (level 4 or 5)", meets: (p) => (p.controversy ?? 0) >= 4 },
-  { label: "Norms violations", meets: (p) => p.norms_violation === true },
-  { label: "Controversial weapons", meets: (p) => p.controversial_weapons === true },
-  { label: "Coal revenue above 5%", meets: (p) => above(p.coal, 0.05) },
-  { label: "Oil and gas revenue above 5%", meets: (p) => above(p.oil_gas, 0.05) },
-  { label: "Tobacco revenue above 5%", meets: (p) => above(p.tobacco, 0.05) },
-  { label: "Weapons revenue above 5%", meets: (p) => above(p.weapons, 0.05) },
-  { label: "Green revenue above 20%", meets: (p) => above(p.green, 0.2) },
+const ESG_CRITERIA: { label: string; fact: keyof Position; meets: (p: Position) => boolean }[] = [
+  { label: "Severe controversies (level 4 or 5)", fact: "controversy", meets: (p) => (p.controversy ?? 0) >= 4 },
+  { label: "Norms violations", fact: "norms_violation", meets: (p) => p.norms_violation === true },
+  { label: "Controversial weapons", fact: "controversial_weapons", meets: (p) => p.controversial_weapons === true },
+  { label: "Coal revenue above 5%", fact: "coal", meets: (p) => above(p.coal, 0.05) },
+  { label: "Oil and gas revenue above 5%", fact: "oil_gas", meets: (p) => above(p.oil_gas, 0.05) },
+  { label: "Tobacco revenue above 5%", fact: "tobacco", meets: (p) => above(p.tobacco, 0.05) },
+  { label: "Weapons revenue above 5%", fact: "weapons", meets: (p) => above(p.weapons, 0.05) },
+  { label: "Green revenue above 20%", fact: "green", meets: (p) => above(p.green, 0.2) },
 ];
 const ESG_SCORES = [
   { fact: "esg", label: "ESG score" }, { fact: "esg_e", label: "Environment" }, { fact: "esg_s", label: "Social" }, { fact: "esg_g", label: "Governance" },
 ] as const;
 
-/** Every criterion with its exposure: the share, by market value, of the companies with an ESG score that meet it. */
+/** Every criterion with its exposure: the share, by market value, of the companies with an ESG score and this fact that meet it.
+ * A company without the fact is not counted as "no": it is left out of both numbers. */
 function criteriaRows(positions: Position[]): GroupRow[] {
-  const rated = positions.filter((p) => p.esg != null);
-  return ESG_CRITERIA.map(({ label, meets }) => {
-    const hit = rated.filter(meets);
-    return { key: label, label, positions: hit, figures: { ...NO_FIGURES, weight: ratio(volume(hit), volume(rated)), holdings: hit.length } };
+  const companies = positions.filter(isCompany);
+  const rated = companies.filter((p) => p.esg != null);
+  return ESG_CRITERIA.map(({ label, fact, meets }) => {
+    const known = rated.filter((p) => p[fact] != null);
+    const hit = known.filter(meets);
+    return {
+      key: label, label, positions: hit, figures: { ...NO_FIGURES, weight: ratio(volume(hit), volume(known)), holdings: hit.length },
+      of: { hit: hit.length, known: known.length, gap: known.length < companies.length },
+    };
   });
 }
+
+/** Whether a widget over these positions has to say that some companies are not behind its numbers. */
+export const criteriaGap = (positions: Position[]): boolean => criteriaRows(positions).some((row) => row.of?.gap);
 
 function rowsBy(positions: Position[], keyOf: (p: Position) => string, labelOf = keyOf): GroupRow[] {
   const whole = volume(positions);
@@ -124,6 +150,19 @@ export const withScope3 = (positions: Position[]): Position[] =>
 export type Rule = S["ExclusionRule"];
 export type Redistribute = S["ExclusionRuleSet"]["redistribute"];
 
+/** The fact each rule reads. A rule by sector, region, country or company reads a fact that every company has. */
+const FACT_OF: Partial<Record<Rule["criterion"], keyof Position>> = {
+  esg_below: "esg", controversy_from: "controversy", norms_violation: "norms_violation", controversial_weapons: "controversial_weapons",
+  transition_grade: "transition_grade", intensity_above: "intensity", coal_above: "coal", oil_gas_above: "oil_gas", tobacco_above: "tobacco", weapons_above: "weapons",
+};
+/** The companies that have the fact this rule reads, and how many of them it takes out. `null`: the rule reads no fact that can be missing. */
+export function checkedBy(rule: Rule, positions: Position[]): { known: number; hit: number; gap: boolean } | null {
+  const fact = FACT_OF[rule.criterion];
+  if (!fact) return null;
+  const known = positions.filter((p) => isCompany(p) && p[fact] != null);
+  return { known: known.length, hit: known.filter((p) => excludes(rule, p)).length, gap: known.length < positions.filter(isCompany).length };
+}
+
 const toSixDecimals = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /** Whether the rule takes the position out. A missing fact never does. */
@@ -143,6 +182,12 @@ export function excludes({ criterion, value }: Rule, position: Position): boolea
     case "controversial_weapons": return position[criterion] === true;
     default: return position[criterion] === value;
   }
+}
+
+/** The companies that no rule that is on takes out, while at least one rule that is on needs a fact they do not have. */
+export function notChecked(positions: Position[], rules: Rule[]): Position[] {
+  const lacks = (rule: Rule, p: Position) => { const fact = FACT_OF[rule.criterion]; return fact !== undefined && p[fact] == null; };
+  return positions.filter((p) => isCompany(p) && !rules.some((rule) => excludes(rule, p)) && rules.some((rule) => lacks(rule, p)));
 }
 
 /** The portfolio without the companies that a rule takes out, at the same volume. The freed weight goes to all others pro rata, or

@@ -106,7 +106,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
 
   const noRules = current !== undefined && rulesOf(current).length === 0 && !own && !dirty;
   const starter = useMutation({ mutationFn: votesApi.rulesStarter, onSuccess: (c) => setDraft(c) });
-  const examples = useMutation({ mutationFn: engineApi.examples, onSuccess: refresh, onError: (e) => setError(errorDetail(e)) });
+  const examples = useMutation({ mutationFn: engineApi.examples, onMutate: () => setError(""), onSuccess: refresh, onError: (e) => setError(errorDetail(e)) });
 
   const check = useQuery({ queryKey: policyKeys.tests(viewing.version), queryFn: () => votesApi.rulesCheck(base.data as Content), enabled: own && rulesOf(base.data ?? { positions: [] }).length > 0 });
   const problem = dirty ? "Save the changes first." : viewing.status === "waiting" ? "" : check.data ? testProblem(check.data, new Set(rulesOf(base.data ?? { positions: [] }).filter((r) => !isOn(r)).map((r) => r.rule_id))) : "";
@@ -116,18 +116,27 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
   });
   const release = useMutation({
     mutationFn: () => policiesApi.release(viewing.version),
+    onMutate: () => setError(""),
     onSuccess: refresh,
     onError: (e) => setError(errorDetail(e)),
     onSettled: () => setDialog(null),
   });
 
   const choose = (p: VotingPolicy) => { setViewedPolicy(p.name); setPick(p.version); setError(""); };
+  const restore = async (p: VotingPolicy) => {
+    setError("");
+    try {
+      await engineApi.restore(p.version);
+      setViewedPolicy(p.name);
+      await refresh();
+    } catch (e) { setError(errorDetail(e)); }
+  };
   const hide = async (p: VotingPolicy) => {
+    setError("");
     try {
       await engineApi.hide(p.version);
       if (p.version === viewing.version) setViewedPolicy(HOUSE);
-      setSaid({ text: `Policy "${p.name}" deleted.`, undo: async () => { await engineApi.restore(p.version); setViewedPolicy(p.name); await refresh(); } });
-      setError("");
+      setSaid({ text: `Policy "${p.name}" deleted.`, undo: () => void restore(p) });
       await refresh();
     } catch (e) { setError(errorDetail(e)); }
   };
@@ -194,7 +203,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
         {base.isPending && <p className="pd-state loading">Loading the rules…</p>}
         {noRules ? (
           <EmptyCard title="The house policy has no rules yet" text="Until it has, the positions of the bundled draft give the recommendations, and what they do not cover waits for an analyst. Start from the draft rules, change them as you like and save them as a version.">
-            {canWrite && <button type="button" disabled={starter.isPending} aria-busy={starter.isPending} onClick={() => starter.mutate()}>Start from the draft rules</button>}
+            {canWrite && <button type="button" className="secondary" disabled={starter.isPending} aria-busy={starter.isPending} onClick={() => starter.mutate()}>Start from the draft rules</button>}
             {starter.error && <p className="error-text" role="alert">{errorDetail(starter.error)}</p>}
           </EmptyCard>
         ) : current && (

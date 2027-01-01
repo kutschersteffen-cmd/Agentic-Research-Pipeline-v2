@@ -6,7 +6,7 @@
   "min_confidence": "medium",
   "use_profile": true,
   "require_search": true,
-  "nli_threshold": 0.8,
+  "nli_threshold": null,
   "open_wording": [
     "among other things",
     "including but not limited to",
@@ -743,7 +743,9 @@
         "Ölsand",
         "Ölsande",
         "Schiefergas",
-        "Schieferöl"
+        "Schieferöl",
+        "fossil fuel activities",
+        "fossil fuel sector"
       ],
       "related_nace": [
         "06",

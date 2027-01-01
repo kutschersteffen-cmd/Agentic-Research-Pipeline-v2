@@ -8,13 +8,14 @@ import type { S } from "../../../types";
 import { FindCompany } from "./AddCompany";
 import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
-import { DeskForm, Field } from "./DeskForm";
+import { ChooseAnother, DeskForm, Field } from "./DeskForm";
 import { useStart } from "./engagementApi";
 import { THEMES, themesText, yearOf, type ThemeId } from "./engagementList";
 import { AlreadyOpen, engagementPath } from "./engagements";
 import type { Expectation } from "./standards";
 import { useGuidelines, useThemeNames } from "./standardsApi";
 import { useFields } from "./useFields";
+import { DayField } from "../../../components/DayField";
 
 type Purpose = S["StartIn"]["purpose"];
 const PURPOSES: Record<Purpose, string> = { change: "Ask for a change", information: "Ask for information" };
@@ -52,16 +53,16 @@ function StartForm({ company, theme: asked, onChooseAnother }: { company: Compan
   const what = purpose === "change" ? { goal: form.goal, measured_by: form.measured_by, until: form.until } : { question: form.question };
   const cancel = () => void navigate("/engagements");
   return (
-    <DeskForm title="New engagement" save="Start" pending={start.isPending} error={start.error instanceof AlreadyOpen ? null : start.error} onCancel={cancel}
+    <DeskForm list={"#/engagements"} title="New engagement" save="Start" pending={start.isPending} error={start.error instanceof AlreadyOpen ? null : start.error} refused={start.error instanceof AlreadyOpen} onCancel={cancel}
       onSave={() => start.mutate({ company_uuid: company.id, purpose, theme_id: theme, lead, ...what }, { onSuccess: (id) => void navigate(engagementPath(id).slice(1)) })}>
-      <div className="dk-row"><span>Company</span><p className="dk-picked"><b>{company.name}</b><button type="button" className="link-button" onClick={onChooseAnother}>Choose another</button></p></div>
+      <div className="dk-row"><span>Company</span><p className="dk-picked"><b>{company.name}</b><ChooseAnother onChoose={onChooseAnother} /></p></div>
       <Choice label="Purpose" options={PURPOSES} notes={{ information: "Counted apart, without a goal and steps" }} value={purpose} onChange={setPurpose} />
       {purpose === "change" ? (
         <>
           <Field label="What should change"><textarea rows={2} required {...bind("goal")} /></Field>
           {!form.goal.trim() && <Objectives theme={theme} sector={listed?.sector} onPick={(e) => fill({ goal: e.objective!, measured_by: form.measured_by || (e.measured_by ?? "") })} />}
           <Field label="Measured by"><textarea rows={2} placeholder="Optional" {...bind("measured_by")} /></Field>
-          <Field label="Until"><input type="date" required {...bind("until")} /></Field>
+          <Field label="Until"><DayField required value={form.until} onChange={(until) => fill({ until })} /></Field>
         </>
       ) : <Field label="What we want to know"><textarea rows={2} required {...bind("question")} /></Field>}
       <Field label="Theme" note={listed ? (listed.themes.includes(theme) ? undefined : `Not on the engagement list ${year} for this company.`) : `The company is not on the engagement list ${year}.`}>

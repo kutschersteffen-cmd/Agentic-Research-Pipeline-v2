@@ -247,6 +247,21 @@ export interface FieldDefinition {
   planned_field_id?: string | null;
   /** Where in a standard the field was drafted from (schema from a document); empty for every other field. */
   source_refs?: S["SourceRef"][];
+  /** A field with one value per object: the type's id, and per key the answers that tell two values of one object apart. */
+  object_type?: string | null;
+  distinguish?: Record<string, string[]>;
+  /** Whose value is asked for; a field with an `object_type` has none, its object decides. */
+  whose?: "company" | "part" | "either" | null;
+  /** Which part, in words, and the words that name it in a report. */
+  part?: string | null;
+  part_words?: string[];
+  value_kind?: "actual" | "base_year" | "target" | "change" | "either" | null;
+  measured_against?: string | null;
+  does_not_count?: string | null;
+  /** The unit differs from company to company; the value keeps the printed one. */
+  unit_as_printed?: boolean;
+  /** Fields with the same text belong together; ARP can read them in one go. */
+  group?: string | null;
 }
 
 export type SchemaRef = S["SchemaRef"];
@@ -256,6 +271,8 @@ export interface DataPointSchema {
   name: string;
   description: string;
   fields: FieldDefinition[];
+  /** What the fields with an `object_type` describe. */
+  object_types?: { type_id: string; name: string }[];
   created_at: string;
   version?: number;
   release_flag?: boolean;
@@ -491,6 +508,8 @@ export interface ReviewDecision {
 
 export type ReviewItemKind = "value" | "sector_code" | "identity" | "quarantined_document" | "restatement_candidate" | "security" | "barrier_cell" | "discovered_document" | "no_documents" | "conflict" | "other";
 export type ItemState = "pending" | "first_done" | "second_done" | "disagreed" | "final";
+/** The answer to a review decision; `decided_at` is what Undo names. */
+export type ItemDecisionResult = Omit<Served<S["ItemDecisionOut"]>, "state"> & { state: ItemState };
 
 export interface ReviewItem {
   item_key: string;
@@ -502,6 +521,8 @@ export interface ReviewItem {
   escalated: boolean;
   high_risk: boolean;
   decision: ReviewDecision | null;
+  /** Currency of a value that is an amount ("USD", "$" where the server does not know); null for any other item. */
+  currency?: string | null;
 }
 
 export interface EvidenceSpan {
@@ -516,6 +537,8 @@ export interface EvidenceSpan {
   char_end: number;
   page_start: number | null;
   page_text: string | null;
+  /** Cited by the critical review against the value, not read as its source. */
+  doubt?: boolean;
 }
 
 /** Where a span sits on a PDF page, as fractions of the page size (top-left origin). */

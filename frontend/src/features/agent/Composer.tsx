@@ -2,6 +2,7 @@ import { type ReactNode, type Ref } from "react";
 import { markPressed } from "../../lib/pressedButton";
 import { MODE_LABEL, MODES, READ_ONLY_PLACEHOLDER, sendsComposer, type Mode } from "../../lib/agent";
 import { Icon } from "../../components/Icon";
+import { useMention } from "./useMention";
 
 type Copy = { label: string; submit: string; help: string; placeholder: string };
 
@@ -28,10 +29,15 @@ export function Composer({ copy, compact, mode, onMode, options, text, onText, m
   /** While ARP answers: the button that stops it. */
   onStop?: () => void;
 }) {
+  const mention = useMention(text, onText);
   return (
     <div className={compact ? "ag-box ag-compact" : "ag-box"}>
       <form aria-label="Chat box" data-box="chat" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
+        {mention.list}
         <textarea
+          {...(mention.list ? mention.field : {})}
+          {...mention.focus}
+          onSelect={(e) => mention.onCursor(e.currentTarget)}
           id="agent-brief"
           ref={input}
           aria-label={copy.label}
@@ -40,8 +46,9 @@ export function Composer({ copy, compact, mode, onMode, options, text, onText, m
           maxLength={maxLength}
           disabled={readOnly || closed}
           placeholder={readOnly ? READ_ONLY_PLACEHOLDER : copy.placeholder}
-          onChange={(e) => onText(e.target.value)}
+          onChange={(e) => { mention.onCursor(e.target); onText(e.target.value); }}
           onKeyDown={(e) => {
+            if (mention.onKeyDown(e)) return;
             if (!sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) return;
             e.preventDefault();
             const submit = e.currentTarget.form!.querySelector<HTMLElement>('[type="submit"]');

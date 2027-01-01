@@ -49,7 +49,7 @@ def test_argus_results_review(walk):
     def _():
         w.go("#/argus/review")
         w.close_panel()
-        state["before"] = int((re.search(r"Needs you · (\d+)", w.text()) or [0, 0])[1])
+        state["before"] = int((re.search(r"Needs you (\d+)", w.text()) or [0, 0])[1])
         row = page.locator("main#main table tbody tr.rv-row").nth(2)  # a company heading row stands over its values
         picked = _row(row)[:80]
         row.click()
@@ -76,7 +76,7 @@ def test_argus_results_review(walk):
         w.reload(2500)
         now = first_done()
         assert now > state["first_done"], f"decision not stored: items awaiting a second review {state['first_done']} -> {now}"
-        after = int((re.search(r"Needs you · (\d+)", w.text()) or [0, 0])[1])
+        after = int((re.search(r"Needs you (\d+)", w.text()) or [0, 0])[1])
         # F4-14: the item now waits for a second reviewer, so it must not count for this one any more
         assert after < state["before"], f'"Needs you" did not drop for the approver: {state["before"]} -> {after}'
         return f"stored ({state['first_done']} -> {now}); Needs you {state['before']} -> {after}"
@@ -110,8 +110,8 @@ def test_glasbox(walk):
     def _():
         text = w.text()
         run = api(f"/api/runs/{RUN}")
-        head = re.search(r"(\d+) companies · (\d+) done", text)
-        assert head, f"no '<n> companies · <n> done' line: {text[:160]}"
+        head = re.search(r"(\d+) companies\s+(\d+) done", text)
+        assert head, f"no '<n> companies <n> done' line: {text[:160]}"
         assert run["status"] == "completed"
         assert int(head[2]) == run["completed_count"], f"Glasbox says {head[0]}; the run has {run['completed_count']}/{run['company_count']} done"
         return head[0]
@@ -180,7 +180,7 @@ def test_themelab(walk, tmp_path):
     note.write_text("Journey test authority note.\n")
     state: dict = {}
 
-    run_table = page.get_by_role("table", name="Run")  # the companies of earlier runs are in another table
+    run_table = page.get_by_role("table", name="Result by company")  # the companies of earlier runs are in another table
 
     def companies() -> list[str]:
         run_table.wait_for()
@@ -189,7 +189,7 @@ def test_themelab(walk, tmp_path):
     def draft() -> dict:
         return api(f"/api/theme-builder/themes/{state['draft']}")
 
-    @w.step("open Themes & Radar")
+    @w.step("open the Overview")
     def _():
         approved = [t for t in api("/api/theme-builder/themes") if t["status"] == "approved"]
         state["a"], state["b"] = [f"{t['taxonomy_id']}/{t['version']}" for t in approved[:2]]
@@ -197,15 +197,15 @@ def test_themelab(walk, tmp_path):
         _seed_theme_run(approved[1]["taxonomy_id"], ["Journey Gamma plc", "Journey Delta ASA"], w.width)
         w.go("#/rdLab")
         if w.phone:  # the phone starts on the list of screens
-            page.get_by_role("link", name="Themes & Radar").click()
-        page.get_by_role("table", name="Themes").get_by_role("link", name=approved[0]["name"]).first.wait_for()
+            page.get_by_role("link", name="Overview", exact=True).click()
+        page.get_by_role("table", name="Your themes").get_by_role("link", name=approved[0]["name"]).first.wait_for()
         return w.text()[:120]
 
-    @w.step("Companies lists the run of theme A, and of theme B its own")
+    @w.step("the tab Run lists the run of theme A, and of theme B its own")
     def _():
-        w.go(f"#/rdLab/companies/{state['a']}")
+        w.go(f"#/rdLab/search/{state['a']}/run")
         assert companies() == ["Journey Alpha AG", "Journey Beta SA"]
-        w.go(f"#/rdLab/companies/{state['b']}")
+        w.go(f"#/rdLab/search/{state['b']}/run")
         run_table.get_by_text("Journey Gamma plc").wait_for()
         assert companies() == ["Journey Delta ASA", "Journey Gamma plc"]
 
@@ -221,7 +221,7 @@ def test_themelab(walk, tmp_path):
 
     @w.step("describe a new theme with an uploaded source and build its graph", fresh=True)
     def _():
-        w.go("#/rdLab/graph/new")
+        w.go("#/rdLab/machine/new")
         page.get_by_label("Name", exact=True).fill(f"Journey theme {w.width}")
         page.get_by_label("What is this theme about?").fill("Companies that make machines which split water.")
         page.get_by_role("button", name="Upload PDF").click()
@@ -230,14 +230,13 @@ def test_themelab(walk, tmp_path):
         page.get_by_label("Activity", exact=True).fill("Makes electrolysers")
         page.get_by_role("button", name="Add activity").click()
         page.get_by_role("button", name="Build the graph").click()
-        page.get_by_role("link", name="Next: Activities").wait_for(timeout=40_000)
-        state["draft"] = page.url.split("/graph/")[1]
+        page.get_by_role("button", name="Submit theme").wait_for(timeout=40_000)
+        state["draft"] = page.url.split("/machine/")[1]
         assert [s["title"].startswith("authority-note") for s in draft()["sources"]] == [True], draft()["sources"]
         return f"{draft()['boxes']} boxes"
 
     @w.step("check every box, then submit the theme")
     def _():
-        page.get_by_role("link", name="Next: Activities").click()
         for _ in range(draft()["boxes_open"]):
             open_before = draft()["boxes_open"]
             page.locator(".tg-card[data-proposed]").first.click()
@@ -370,6 +369,12 @@ def _prepare_extraction(w):
     @w.step("upload the annual report and keep it")
     def _():
         page.get_by_role("button", name="Confirm 1 company").click()  # the documents follow once the list is confirmed
+        year = page.get_by_label("Reporting year")  # the report is for 2025; the default moves on every 1 January
+        if year.input_value() != "2025":
+            year.fill("2025")
+            with page.expect_response(lambda r: r.request.method == "PATCH" and "/api/argus/flows/" in r.url):
+                year.press("Tab")
+            page.wait_for_function("document.querySelector('#argus-reporting-year')?.disabled === false")
         page.get_by_label("RWE AG", exact=True).set_input_files(str(pdf), timeout=30_000)
         files = page.get_by_role("table", name="Files")
         files.get_by_text(pdf.name).first.wait_for(timeout=120_000)

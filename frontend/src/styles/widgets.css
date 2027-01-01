@@ -25,6 +25,12 @@ a.wg-button { display: inline-flex; align-items: center; justify-content: center
 .wg-axis { stroke: var(--arp-line); }
 .wg-dot { stroke: var(--arp-ground); stroke-width: 1.5; }
 .wg-hit { fill: transparent; }
+.wf-join { stroke: var(--arp-segLine); stroke-dasharray: 3 3; }
+.wf-cut { stroke: var(--arp-ground); stroke-width: 5; }
+.wg-chart .wf-end { fill: var(--arp-ink); font-weight: 500; }
+.wf-bar { outline: none; }
+.wf-bar:hover > .wg-hit { fill: var(--arp-hover); }
+.wf-bar:focus-visible > .wg-hit { stroke: var(--arp-ink); stroke-width: 2; }
 .wg-chart :is(g[role="button"], g[data-opens]) { cursor: pointer; }
 .wg-chart g[role="button"]:hover > .wg-hit { fill: var(--arp-hover); }
 .wg-chart g[role="button"]:focus-visible { outline: var(--focus-ring); outline-offset: -3px; }
@@ -75,3 +81,23 @@ a.wg-button { display: inline-flex; align-items: center; justify-content: center
   .wg-cell[data-drop]::before, .wg-cell[data-drop="after"]::before { top: -17px; bottom: auto; left: 0; right: 0; width: auto; height: 3px; }
   .wg-cell[data-drop="after"]::before { top: auto; bottom: -17px; }
 }
+
+/* Reading aid of line charts (reading.tsx): one line at the picked point in time and one box with every series there. */
+.rl { position: relative; touch-action: pan-y; cursor: crosshair; border-radius: var(--r-sm); }
+.rl:focus-visible { outline: var(--focus-ring); outline-offset: 4px; }
+.rl-line { opacity: 0; transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.rl-line line { stroke: var(--arp-segLine); }
+.rl-line rect { fill: var(--arp-sel); }
+.wg-chart .rl-now { fill: var(--arp-ink); font-weight: 500; }
+.rl circle { transition: r 120ms ease-out; }
+.rl-box { position: absolute; z-index: 2; top: 0; left: 0; padding: 10px 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 12px; background: var(--arp-card); box-shadow: var(--arp-shadow); font-size: 14px; line-height: 1.35; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.rl[data-on] :is(.rl-line, .rl-box) { opacity: 1; }
+.rl-box strong { display: block; margin-bottom: 4px; font-weight: 600; }
+.rl-box > div { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 62px; align-items: center; gap: 8px; padding: 2px 0; }
+/* A long name is cut to one line (the legend has it in full), so the box stays as high as its rows and inside the chart. */
+.rl-box span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-box i { width: 10px; height: 10px; border-radius: 2px; }
+.rl-box b { font-weight: 500; }
+.rl-box em { color: var(--arp-ink2); font-style: normal; text-align: right; }
+.rl-box p { margin: 4px 0 0; font-size: 13px; color: var(--arp-ink2); }
+@media (prefers-reduced-motion: reduce) { .rl-box, .rl-line, .rl circle { transition: none; } }

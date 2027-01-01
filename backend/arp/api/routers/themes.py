@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -15,6 +17,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.discovery.site_finder import build_web_search_client
+from arp.extraction.steps import MODES
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, apply_review, latest_decisions
 from arp.llm.factory import batch_settings
@@ -26,6 +29,7 @@ from arp.research.revenue_exposure.catalogue import load_catalogue
 from arp.research.revenue_exposure.resolver import RevenueResolverContext
 from arp.research.risk_mode import build_risk_theme, create_risk_theme_run
 from arp.research.taxonomy_schema import THEME_NOT_ALLOWED, ThemeRunRefused, released_run_schema
+from arp.research.wide_search import WideSearch
 from arp.retrieval import sections
 from arp.schemas.common import CompanyRef
 from arp.schemas.exposure import upgrade_stored_exposure
@@ -36,6 +40,7 @@ from arp.storage.xbrl_store import XbrlStore
 
 router = APIRouter(prefix="/api/themes", tags=["themes"])
 READING_WITH_BUDGET = "The company reading does not work with a deep-check or field-request budget."
+LINKS_WITH_BUDGET = "The type of link does not work with a deep-check or field-request budget."
 
 
 class RunRequest(BaseModel):
@@ -99,6 +104,35 @@ class RunRequest(BaseModel):
             "field-request budget."
         ),
     )
+    link_types: bool = Field(
+        default=False,
+        description=(
+            "Also name how each company is linked to the theme (makes it, supplies parts, runs it, holds a stake, develops it), "
+            "with a quote: one more model call per company. Not with a deep-check or field-request budget."
+        ),
+    )
+    wide_search: WideSearch | None = Field(
+        default=None, description="The ways that find a company (spec theme-lab-wide-search); the Theme Builder sets it. Empty: the search words decide.")
+    cut_off: date | None = Field(
+        default=None, description="Documents published after this day are not used (spec theme-lab-quarterly-review); the Theme Builder sets it from a review.")
+    models: Literal["cheap", "normal", "max"] = Field(
+        default="normal", description="`normal`: the models of the app; the others run on the two models of the mode of that name (arp/extraction/steps.py MODES).")
+    cost_limit_usd: float | None = Field(
+        default=None, gt=0, description="The run stops when the companies it has finished cost this much in US dollars; the ones being read finish. Empty: no limit.")
+    search: Literal["every", "narrow", "wide"] | None = Field(default=None, description="Which of the three searches the run is; the Theme Builder sets it.")
+    schema_values: bool = Field(default=False, description="After the run, also read the values of the schema for the companies in the theme (spec theme-lab-values); the Theme Builder sets it.")
+    meaning_list: list[CompanyRef] | None = Field(
+        default=None, description="The companies Similar meaning ranks (`wide_search.meaning_companies` names them by id); the Theme Builder sets it.")
+
+
+def _refuse_budget_with_reading(req: RunRequest) -> None:
+    """The company reading and the types of link read a whole report, which a budgeted run does not."""
+    if req.deep_check_budget is None and req.field_request_budget == 0:
+        return
+    if req.company_reading:
+        raise HTTPException(400, READING_WITH_BUDGET)
+    if req.link_types:
+        raise HTTPException(400, LINKS_WITH_BUDGET)
 
 
 @router.post("/runs")
@@ -109,9 +143,19 @@ async def start_theme_run(
     registry: DocumentSourceRegistry = Depends(get_registry),
     taxonomy_store: TaxonomyStore = Depends(get_taxonomy_store),
 ) -> dict:
-    if req.company_reading and (req.deep_check_budget is not None or req.field_request_budget > 0):
-        raise HTTPException(400, READING_WITH_BUDGET)
+    return await start_theme_run_by(req, settings, run_store, registry, taxonomy_store)
+
+
+async def start_theme_run_by(
+    req: RunRequest, settings: Settings, run_store: RunStore, registry: DocumentSourceRegistry, taxonomy_store: TaxonomyStore,
+    started_by: Principal | None = None,
+) -> dict:
+    """What `POST /runs` does; the Theme Builder also says who started the run."""
+    _refuse_budget_with_reading(req)
     settings = batch_settings(settings, req.batch)
+    if req.models != "normal":  # the two models of the mode, and nothing else of it
+        mode = MODES[req.models]
+        settings = settings.model_copy(update={"llm_model": mode.llm_model, "llm_verifier_model": mode.llm_verifier_model})
     reported_revenue = settings.theme_revenue_share_enabled if req.reported_revenue is None else req.reported_revenue
     if req.theme is not None:
         raise HTTPException(400, THEME_NOT_ALLOWED)
@@ -190,12 +234,20 @@ async def start_theme_run(
             deep_check_budget=req.deep_check_budget,
             field_request_budget=req.field_request_budget,
             company_reading=req.company_reading,
+            link_types=req.link_types,
             search_words=req.search_words,
             passages=req.passages,
             theme_revenue_share=reported_revenue,
+            wide=req.wide_search,
+            meaning_refs=req.meaning_list,
+            cut_off=req.cut_off.isoformat() if req.cut_off else None,
+            model_choice=req.models,
+            cost_limit_usd=req.cost_limit_usd,
+            search=req.search,
+            schema_values=req.schema_values,
         )
 
-    run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store)
+    run_id = schedule_job("theme_run", create_fn=_create, settings=settings, run_store=run_store, started_by=started_by)
     return {
         "run_id": run_id,
         "company_count": len(companies),

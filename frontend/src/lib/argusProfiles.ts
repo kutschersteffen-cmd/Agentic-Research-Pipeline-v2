@@ -5,15 +5,17 @@ import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, StepSet
 export const NO_OVERRIDES: ArgusProfileOverrides = {
   mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null,
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null,
+  fields_per_call: null, second_model: null, critical_review: null, quote_match: null, tagged_first: null, vision_model: null,
 };
 
 /** The choices of the keys that pick one of a few: value and label. A key left `null` is "App setting". */
 export const MODES = [["cheap", "Cheap"], ["normal", "Normal"], ["max", "Max"]] as const;
 export const OCR = [["auto", "Only when a page has no text"], ["always", "Always"], ["off", "Never"]] as const;
-export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages + Docling tables)"], ["text", "Text only (fastest, no tables)"]] as const;
+export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages + Docling tables)"], ["text", "Text only (fastest, no tables)"], ["docling_pictures", "Docling + tables in pictures (PaddleOCR-VL)"]] as const;
 export const SEARCHES = [["words", "Words"], ["words_and_meaning", "Words and meaning"]] as const;
-export const READINGS = [["passages", "Best passages"], ["pages", "Whole pages"]] as const;
-export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"]] as const;
+export const READINGS = [["passages", "Best passages"], ["pages", "Whole pages"], ["checked", "Checked numbers and sentences"]] as const;
+export const ON_OFF = [["on", "On"], ["off", "Off"]] as const;
+export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"], ["learned", "Learned (number fields)"]] as const;
 
 /** A quality change takes the quality's own evidence count, fields per call and review threshold, as choosing it always did. */
 export function modePatch(mode: ArgusProfileSettings["mode"], modes: Record<string, StepSettings> | null): Partial<ArgusProfileSettings> {

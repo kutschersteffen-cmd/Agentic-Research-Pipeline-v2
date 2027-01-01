@@ -1,0 +1,41 @@
+/* Lists and tables: the row of filters over them, the search field, the count after a word, and the edges of a table. Loaded after the pages, so that every list has one form. */
+:root { --find-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236B7280' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] { --find-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239A9CA5' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E"); }
+
+/* Buttons and filters of a page share one row */
+.bar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.bar-row .chips { margin: 0; }
+#main#main .rv-tools .rv-line { flex: 1 1 200px; justify-content: flex-end; height: auto; min-height: 32px; }
+#main#main .rv-tools .list-search { flex: 0 1 320px; }
+
+/* The count after a word */
+.count { color: var(--arp-ink3); font-weight: 400; font-variant-numeric: tabular-nums; }
+:is([aria-pressed="true"], label:has(:checked)) > .count { color: var(--arp-ink2); }
+
+/* Every search field: a glass in front, one width */
+#main#main input[type="search"] { padding-left: 34px; background-image: var(--find-icon); background-repeat: no-repeat; background-position: 10px center; }
+#main#main .wb-find > input[type="search"] { background-image: none; }
+@media (min-width: 760px) {
+  #main#main :is(.wb-find, .list-search > input, input.wb-search:not(.wb-find > *, .lib-page *)) { flex: 0 1 320px; width: 320px; max-width: 320px; }
+
+  #main#main .dk-search { flex: 1 1 220px; max-width: 320px; }
+
+  /* Tables: text starts and ends on the edge of the page, the colour of a row reaches 8px over it */
+  #main#main#main table:not(.vo-grid, .bt) > :is(thead, tbody) > tr > :first-child:not([colspan]) { padding-left: 0; }
+  #main#main#main table:not(.vo-grid, .bt) > :is(thead, tbody) > tr > :last-child:not(:first-child) { padding-right: 0; }
+  #main#main#main tr.rv-group > th { padding-left: 0; }
+  #main#main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .pb-tablewrap, .table-wrap):has(> table:not(.vo-grid, .bt)) { max-width: none; margin-inline: -8px; padding-inline: 8px; }
+  #main tbody > tr:is([tabindex], [data-href]):hover > :is(td, th) { --row: var(--arp-hover); }
+  #main tbody > tr:is([aria-selected="true"], [aria-current="true"]) > :is(td, th) { --row: var(--arp-sel); }
+  #main table:not(.bt) > tbody > tr:is([tabindex]:hover, [aria-selected="true"], [aria-current="true"]) > :first-child { box-shadow: -8px 0 0 var(--row); }
+  #main .rv-grid.rv-grid tbody > tr > td:first-child { overflow: visible; } /* a cell that clips drops its shadow in a collapsed table */
+  #main table:not(.bt) > tbody > tr:is([tabindex]:hover, [aria-selected="true"], [aria-current="true"]) > :last-child { box-shadow: 8px 0 0 var(--row); }
+}
+@media (min-width: 760px) { /* on a phone a row is a list with labels at the left */
+  #main table :is(th, td).r { text-align: right; font-variant-numeric: tabular-nums; }
+  #main#main table .r + :is(th, td):not(.r) { padding-left: 24px; } /* a text does not touch the figure before it */
+}
+
+/* Finished work is quiet; what failed or runs stands out */
+#main :is(.status-completed, .status-done, .status-accepted) { color: var(--arp-ink2); }
+#main td > .status-pill { padding-inline: 0; font-size: inherit; }

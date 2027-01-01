@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { typedApi, unwrap } from "../../api/typedClient";
-import { stepHref, type LookupAddress } from "./address";
+import { searchHref, type LookupAddress } from "./address";
+import { nextHref } from "../theme-lab/tabs";
 import { Failure, Loading, Note, StepPage } from "./parts";
 import { refOf, useThemes } from "./themeApi";
 
-/** A link that names a theme without its version, or a run of a theme: goes to the theme's next step, or to the companies of the run's version. */
+/** A link that names a theme without its version, or a run of a theme: goes to the page the theme waits on, or to the run of the run's version. */
 export function FindTheme({ address }: { address: LookupAddress }) {
   const runId = "run" in address ? address.run : null;
   const themes = useThemes();
@@ -22,13 +23,13 @@ export function FindTheme({ address }: { address: LookupAddress }) {
   const newest = themes.data?.filter((t) => t.taxonomy_id === id).at(-1);
   if (newest) {
     const ref = refOf(newest);
-    const to = runId ? stepHref("companies", { ...ref, version: params?.taxonomy_version ?? 1 }) : stepHref(newest.next_step, ref);
+    const to = runId ? searchHref({ ...ref, version: params?.taxonomy_version ?? 1 }, "run") : nextHref(newest);
     return <Navigate to={to.slice(1)} replace />;
   }
   return (
-    <StepPage title="Themes & Radar">
+    <StepPage title="Overview">
       <Failure of={error} />
-      <Note action={<a className="button-link" href="#/rdLab">Go to Themes &amp; Radar</a>}>This link leads to a theme or a run that Theme Lab does not have.</Note>
+      <Note action={<a className="button-link" href="#/rdLab">Go to Overview</a>}>This link leads to a theme or a run that Theme Lab does not have.</Note>
     </StepPage>
   );
 }

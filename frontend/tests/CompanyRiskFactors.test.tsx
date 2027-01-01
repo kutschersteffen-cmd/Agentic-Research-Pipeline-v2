@@ -43,13 +43,13 @@ describe("Risk factors section", () => {
     const fetch = stub(RISKS);
     render(<Company companyRef="TICKER:OXY" />);
     const section = (await screen.findByRole("heading", { name: "Risk factors" })).closest("section")!;
-    await within(section).findByText("3 risks from the 10-K for the period ending 2025-12-31 · 1 with mitigations");
+    await within(section).findByText("3 risks from the 10-K for the period ending 2025-12-31 1 with mitigations");
     expect(fetch.mock.calls.some(([u]) => String(u).endsWith("/api/companies/TICKER%3AOXY/risk-factors"))).toBe(true);
     const link = within(section).getByRole("link", { name: "Open 10-K on sec.gov" });
     expect([link.getAttribute("href"), link.getAttribute("target")]).toEqual([URL, "_blank"]);
     expect(within(section).getByText("“Commodity prices move.”")).toBeTruthy();
     expect(within(section).getByText("Mitigation: “Management may hedge.”")).toBeTruthy();
-    expect(within(section).getByText("Regulation · GENERAL RISK FACTORS")).toBeTruthy();
+    expect(within(section).getByText("Regulation GENERAL RISK FACTORS")).toBeTruthy();
     const select = within(section).getByLabelText("Theme") as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toEqual(["All themes (3)", "Regulation (2)", "Market (1)"]);
     fireEvent.change(select, { target: { value: "regulation" } });

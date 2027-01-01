@@ -57,7 +57,7 @@ def test_the_ways_to_add_companies_stand_beside_what_is_in_the_extraction_above_
     page.locator(".stp-rail").get_by_role("button", name="Upload", exact=True).click()
     page.locator('.stp-rail input[type="file"]').set_input_files({"name": "one.csv", "mimeType": "text/csv", "buffer": b"name\nUnknown Holding SE\n"})
     page.get_by_role("table", name="Companies").get_by_text("Unknown Holding SE").wait_for()
-    add, listed, table, flow = (loc.bounding_box() for loc in (band, page.get_by_role("region", name="In this extraction"), page.locator(".stp-main .table-wrap"), page.locator(".argus-flow .stp")))
+    add, listed, table, flow = (loc.bounding_box() for loc in (band, page.get_by_role("region", name="In this extraction"), page.get_by_role("table", name="Companies"), page.locator(".argus-flow .stp")))
     assert abs(table["width"] - flow["width"]) <= 1
     if width >= 1440:  # the ways on the left, what the study holds on the right
         assert add["x"] + add["width"] <= listed["x"] + 1 and abs(add["y"] - listed["y"]) <= 2

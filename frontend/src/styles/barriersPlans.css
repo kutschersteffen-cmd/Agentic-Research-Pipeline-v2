@@ -5,7 +5,7 @@
 .tb-dist { list-style: none; margin: 12px 0 28px; padding: 0; display: grid; gap: 8px; }
 .tb-dist li { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr; align-items: center; gap: 12px; font-size: 14px; }
 .tb-dist-bar { display: flex; gap: 2px; height: 28px; }
-#main .tb-dist-seg { display: flex; align-items: center; min-width: 2.75rem; padding: 0 8px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--arp-ink3) 26%, var(--arp-ground)); color: var(--arp-ink); font: 500 12px var(--font-mono); white-space: nowrap; }
+#main .tb-dist-seg { display: flex; align-items: center; min-width: 2.75rem; padding: 0 8px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--arp-ink3) 26%, var(--arp-ground)); color: var(--arp-ink); font: 500 12px var(--font-sans); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #main .tb-dist-seg::before { content: none; }
 
 .tb-matrix-box, .ti-plans-box { --scroll-h: 640px; }
@@ -89,7 +89,7 @@
 .tb-conditions .ti-group th { background: var(--arp-ground); text-align: left; font-weight: 600; }
 .tb-condition { color: var(--arp-ink); text-decoration: none; }
 .tb-condition:hover { text-decoration: underline; }
-.ti-count { margin-left: auto; font-family: var(--font-mono); font-size: 13px; }
+.ti-count { margin-left: auto; font-family: var(--font-sans); font-size: 13px; font-variant-numeric: tabular-nums; }
 .tb-regions { display: grid; gap: 20px; }
 .tb-region h3 { margin: 0 0 6px; }
 .tb-proposal { margin: 8px 0; padding: 10px 12px; }

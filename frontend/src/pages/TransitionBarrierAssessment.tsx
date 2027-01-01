@@ -16,6 +16,8 @@ import { CellWorkbench, SectorWorkbench } from "./transition/ProposeChange";
 import { StatusMark } from "./transition/marks";
 import "../styles/barriersPlans.css";
 import { LoadError } from "../components/LoadError";
+import { storing } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 const PILLARS = ["Technology", "Regulation", "Demand & Economics"] as const;
 const ALL = "";
@@ -106,7 +108,7 @@ function Conditions({ condition }: { condition: string | null }) {
           <button type="button" aria-pressed={pillar === ALL} onClick={() => setPillar(ALL)}>All</button>
           {PILLARS.map((p) => <button key={p} type="button" aria-pressed={pillar === p} onClick={() => setPillar(p)}>{p}</button>)}
         </div>
-        <span className="muted ti-count">{rows.length} of {m.criteria.length}{open > 0 && ` · ${open} open proposal${open === 1 ? "" : "s"}`}</span>
+        <span className="muted ti-count">{rows.length} of {m.criteria.length}{open > 0 && `${GAP}${open} open proposal${open === 1 ? "" : "s"}`}</span>
       </div>
       <div className="table-wrap scroll-box tb-matrix-box">
         <table className="data-table tb-conditions phone-rows">
@@ -212,7 +214,7 @@ function RegionRating({ cell, region, code }: { cell: MatrixCell; region: string
   const canApprove = useCanRatify();
   const [error, setError] = useState("");
   const history = useQuery({ queryKey: ["transition", "history", "climate_transition", code, region], queryFn: () => workbench.cellHistory(code, region) });
-  const approve = () => { setError(""); workbench.ratifyCell(code, region).then(() => qc.invalidateQueries({ queryKey: ["transition"] }), (e: Error) => setError(apiMessage(e))); };
+  const approve = () => { setError(""); storing(() => workbench.ratifyCell(code, region)).then(() => qc.invalidateQueries({ queryKey: ["transition"] }), (e: Error) => setError(apiMessage(e))); };
   return (
     <section className="tb-region">
       <h3>{region}</h3>
@@ -270,7 +272,7 @@ function SectorPathways() {
   useContextSelection(selection);
   if (q.isError) return <LoadError what="The sector pathways" error={q.error} />;
   if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
-  const approve = (sector: string) => { setError(""); workbench.ratifyPathway(sector).then(() => qc.invalidateQueries({ queryKey: ["transition"] }), (e: Error) => setError(apiMessage(e))); };
+  const approve = (sector: string) => { setError(""); storing(() => workbench.ratifyPathway(sector)).then(() => qc.invalidateQueries({ queryKey: ["transition"] }), (e: Error) => setError(apiMessage(e))); };
   return (
     <>
       <div className="table-wrap">

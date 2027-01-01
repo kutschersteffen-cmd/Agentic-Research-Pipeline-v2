@@ -8,6 +8,7 @@ import { Details } from "./Details";
 import "./companyPanel.css";
 import { Icon } from "../../../components/Icon";
 import { apiMessage } from "../../../lib/apiError";
+import { GAP } from "../../../lib/gap";
 
 type Props = { companyRef: string; companyId: string; vote: Vote; topics: { id: string; theme: string }[]; next: NextMeeting | null; onClose: () => void };
 
@@ -25,7 +26,7 @@ export function AcknowledgeGap({ companyRef, companyId, vote, topics, next, onCl
   const year = next?.date.slice(0, 4);
   return (
     <form className="co-form" onSubmit={submit}>
-      <Details rows={[["Vote", `${vote.item_number ? `Item ${vote.item_number} · ` : ""}${vote.description ?? "No description"}`], ["Meeting", dateText(vote.date)], ["Our vote", voteWord(vote.vote)], ["Gap", vote.gap_reason]]} />
+      <Details rows={[["Vote", `${vote.item_number ? `Item ${vote.item_number}${GAP}` : ""}${vote.description ?? "No description"}`], ["Meeting", dateText(vote.date)], ["Our vote", voteWord(vote.vote)], ["Gap", vote.gap_reason]]} />
       {topics.length > 1 && (
         <label className="field-label">Topic<select value={topic} onChange={(e) => setTopic(e.target.value)}>{topics.map((t) => <option key={t.id} value={t.id}>{t.theme}</option>)}</select></label>
       )}
@@ -33,7 +34,7 @@ export function AcknowledgeGap({ companyRef, companyId, vote, topics, next, onCl
         <label className="field-label">Link to {year} AGM
           <select value={item} onChange={(e) => setItem(e.target.value)}>
             <option value="">No item</option>
-            {next.items.map((i) => <option key={i.item_id} value={i.item_id}>{`Item ${i.item_number ?? "—"} · ${i.description ?? "No description"}`}</option>)}
+            {next.items.map((i) => <option key={i.item_id} value={i.item_id}>{`Item ${i.item_number ?? "—"}, ${i.description ?? "No description"}`}</option>)}
           </select>
         </label>
       )}

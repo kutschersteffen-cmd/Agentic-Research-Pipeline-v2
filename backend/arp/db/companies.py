@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from arp.core.gics import sector_name
 from arp.core.regions import country_name
 from arp.db.company_merge import move_rows, refuse_unless_mergeable
-from arp.db.models import Company, CompanyIdentifier, IdScheme
+from arp.db.models import Company, CompanyIdentifier, IdScheme, RunCompany
 from arp.schemas.common import CompanyRef
 
 
@@ -118,6 +118,21 @@ def registry_ids(session: Session, keys: Collection[str]) -> dict[str, UUID]:
             for key in (own[company_id] if scheme == "own" else spellings[scheme][value])}
 
 
+def countries_of(session: Session, keys: Collection[str], run_ids: Collection[str] = ()) -> dict[str, str | None]:
+    """The country the register stores for each company that `keys` names (an id of the registry, an older one, or the id a run gave it); the country
+    a run's company list carries serves where the register has none. A company without one maps to None."""
+    ids = registry_ids(session, keys)
+    ref_country: dict[str, str | None] = {}
+    if run_ids:
+        for company_id, ref in session.execute(select(RunCompany.company_id, RunCompany.ref).where(RunCompany.run_id == _any(set(run_ids), String))):
+            key = str(ref.get("company_id") or "")
+            if key in keys:
+                ids.setdefault(key, company_id)
+                ref_country[key] = ref.get("country")
+    countries = dict(session.execute(select(Company.id, Company.country).where(Company.id == _any(set(ids.values()), PGUUID))).all()) if ids else {}
+    return {key: countries.get(company_id) or ref_country.get(key) for key, company_id in ids.items()}
+
+
 def add_issuer_ids(session: Session, issuers: dict[str, list[tuple[str, str]]]) -> None:
     """Records the id a Security Master file gives an issuer as an older id of its company, so that files which name the issuer
     find it. `issuers`: the (scheme, value) identifiers of each. An issuer of no company, or of several, is left out."""
@@ -149,6 +164,25 @@ def company_for_ref(session: Session, ref: CompanyRef) -> UUID | None:
         return found
     lei = normalise_identifier(IdScheme.LEI, ref.lei or "")
     return company_for(session, issuer_key=lei or None, issuer_scheme="LEI", universe_id=ref.company_id, isin=ref.isin)
+
+
+def companies_for_refs(session: Session, refs: list[CompanyRef]) -> list[UUID | None]:
+    """`company_for_ref` of each of `refs`, in one query per kind of identifier, not three or four per company."""
+    leis = [normalise_identifier(IdScheme.LEI, r.lei or "") for r in refs]
+    isins = [normalise_identifier(IdScheme.ISIN, r.isin or "") for r in refs]
+    by_lei, by_isin = _stored_many(session, IdScheme.LEI, set(leis)), _stored_many(session, IdScheme.ISIN, set(isins))
+    by_id = registry_ids(session, {r.company_id for r in refs if r.company_id} | {str(r.entity_id) for r in refs if r.entity_id})
+    return [(r.entity_id and by_id.get(str(r.entity_id))) or by_lei.get(lei) or by_id.get(r.company_id) or by_isin.get(isin)
+            for r, lei, isin in zip(refs, leis, isins, strict=True)]
+
+
+def _stored_many(session: Session, scheme: IdScheme, values: set[str]) -> dict[str, UUID]:
+    values.discard("")
+    if not values:
+        return {}
+    rows = session.execute(select(CompanyIdentifier.value, CompanyIdentifier.company_id).where(
+        CompanyIdentifier.scheme == str(scheme), CompanyIdentifier.value == _any(values, String), CompanyIdentifier.valid_to.is_(None)))
+    return {value: company_id for value, company_id in rows}
 
 
 def resolve(

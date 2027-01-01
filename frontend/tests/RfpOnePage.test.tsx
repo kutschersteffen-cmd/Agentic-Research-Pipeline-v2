@@ -8,6 +8,7 @@ import { rfpPlaceholder } from "../src/lib/agent";
 import type { PanelSelection } from "../src/lib/contextPanel";
 import * as reviewer from "../src/lib/reviewer";
 import { RfpAnswers } from "../src/pages/RfpAnswers";
+import { answerWrites, never, pressUnanswered } from "./noAnswer";
 
 const agentCss = readFileSync("src/features/agent/agentPage.css", "utf8") // vitest runs in frontend/;
 const signIn = (role: "viewer" | "analyst" | "approver") => vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "ada", name: "Ada", role });
@@ -281,4 +282,14 @@ it("calls a withdrawn case study withdrawn and asks for its tick (slice 3)", asy
   expect(button("Approve").disabled).toBe(true);
   fireEvent.click(screen.getByLabelText("Withdrawn case study: text checked"));
   expect(button("Approve").disabled).toBe(false);
+});
+
+it("says after 30 s that the approval of an answer got no answer (spec recheck-findings, AC-13)", async () => {
+  signIn("approver");
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(three() as never);
+  render(<Page />);
+  await screen.findByRole("textbox", { name: "Answer" });
+  answerWrites(/approve$/, never);
+  await pressUnanswered(() => button("Approve"));
+  expect(answer()!.value).toBe("Answer 1");
 });

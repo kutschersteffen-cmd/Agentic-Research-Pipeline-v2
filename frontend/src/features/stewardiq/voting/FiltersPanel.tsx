@@ -37,14 +37,23 @@ export function FilterSelects({ votes, filters, names, onChange, keys }: { votes
   ));
 }
 
+/** Every filter of a chart, the companies first. */
+export function FilterFields({ votes, filters, names, onChange }: { votes: Votes; filters: Filters; names: NameOf; onChange: Change }) {
+  return (
+    <>
+      <CompanyField votes={votes} chosen={filters.company ?? []} onChange={(company) => onChange({ ...filters, company })} />
+      <FilterSelects votes={votes} filters={filters} names={names} onChange={onChange} />
+      <label className="va-check"><input type="checkbox" checked={!!filters.against_only} onChange={(e) => onChange({ ...filters, against_only: e.target.checked || undefined })} />Against management only</label>
+    </>
+  );
+}
+
 /** The filters of the whole page, in the right panel. */
 export function FiltersPanel({ votes, filters, names, onChange, onDone }: { votes: Votes; filters: Filters; names: NameOf; onChange: Change; onDone: () => void }) {
   return (
     <div className="va-panel">
       <p>The filters apply to every widget of this page.</p>
-      <CompanyField votes={votes} chosen={filters.company ?? []} onChange={(company) => onChange({ ...filters, company })} />
-      <FilterSelects votes={votes} filters={filters} names={names} onChange={onChange} />
-      <label className="va-check"><input type="checkbox" checked={!!filters.against_only} onChange={(e) => onChange({ ...filters, against_only: e.target.checked || undefined })} />Against management only</label>
+      <FilterFields votes={votes} filters={filters} names={names} onChange={onChange} />
       <div className="va-actions">
         <button type="button" className="va-button va-main" onClick={onDone}>Done</button>
         <button type="button" className="va-button" onClick={() => onChange(cleared(filters))}>Clear all</button>

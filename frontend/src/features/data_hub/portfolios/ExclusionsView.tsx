@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SideMark } from "./FigureTable";
 import { CRITERIA, READY_MADE_SETS, activeRules, fromSet, ruleName, ruleSetsQuery, valuesFor, withRule, type RulesInUse } from "./exclusions";
-import { activeShare, excludes, groupRows, totals, type Position, type Redistribute, type Rule } from "./figures";
+import { activeShare, checkedBy, excludes, groupRows, isCompany, notChecked, totals, type Position, type Redistribute, type Rule } from "./figures";
 import { formatCount, formatIntensity, formatRelative, formatScore, formatShare, formatSmallShare, formatVolume } from "./format";
 import type { Simulation } from "./viewWidgets";
 import { SIDE_COLORS, type Side } from "./widgets";
@@ -29,7 +29,10 @@ export function ExclusionsView({ sides, simulation, inUse, onChange, onSave, chi
 }
 
 const volumeOf = (positions: Position[]) => positions.reduce((total, p) => total + p.market_value_eur, 0);
-const companies = (some: Position[]) => `${formatCount(some.length)} ${some.length === 1 ? "company" : "companies"}`;
+const companies = (some: Position[]) => {
+  const count = some.filter(isCompany).length; // cash is not a holding
+  return `${formatCount(count)} ${count === 1 ? "company" : "companies"}`;
+};
 const howMuch = (some: Position[], all: Position[]) => `${companies(some)}, ${formatSmallShare(volumeOf(some) / volumeOf(all))}`;
 
 function Rules({ positions, inUse, onChange, onSave }: { positions: Position[]; inUse: RulesInUse; onChange: (inUse: RulesInUse) => void; onSave: () => void }) {
@@ -54,7 +57,7 @@ function Rules({ positions, inUse, onChange, onSave }: { positions: Position[]; 
               <li key={`${rule.criterion} ${rule.value}`}>
                 <label className="pf-check">
                   <input type="checkbox" checked={rule.on} onChange={(e) => change(inUse.rules.map((r) => (r === rule ? { ...r, on: e.target.checked } : r)))} />
-                  <span>{name}<small>{howMuch(positions.filter((p) => excludes(rule, p)), positions)}</small></span>
+                  <span>{name}<small>{howMuch(positions.filter((p) => excludes(rule, p)), positions)}</small><CheckedCompanies rule={rule} positions={positions} /></span>
                 </label>
                 <button type="button" aria-label={`Remove ${name}`} title="Remove" onClick={() => change(inUse.rules.filter((r) => r !== rule))}>×</button>
               </li>
@@ -73,6 +76,12 @@ function Rules({ positions, inUse, onChange, onSave }: { positions: Position[]; 
       <button type="button" disabled={activeRules(inUse).length === 0} onClick={onSave}><Icon name="Save" />Save rule set</button>
     </section>
   );
+}
+
+/** "0 of 1 checked companies": the rule only knows the companies that have the fact it reads. */
+function CheckedCompanies({ rule, positions }: { rule: Rule; positions: Position[] }) {
+  const checked = checkedBy(rule, positions);
+  return checked?.gap ? <small>{`${formatCount(checked.hit)} of ${formatCount(checked.known)} checked companies`}</small> : null;
 }
 
 function AddRule({ positions, onAdd }: { positions: Position[]; onAdd: (rule: Rule) => void }) {
@@ -131,13 +140,15 @@ function metrics(positions: Position[]): Metric[] {
   ];
 }
 
-function Effect({ sides, simulation: { out, after } }: { sides: Side[]; simulation: Simulation }) {
+function Effect({ sides, simulation: { rules, out, after } }: { sides: Side[]; simulation: Simulation }) {
   const [{ name, positions }, other] = sides;
   const [now, then, beside] = [positions, after, other?.positions ?? []].map(metrics);
   const volume = volumeOf(positions);
+  const unchecked = notChecked(positions, rules).length;
   return (
     <section aria-labelledby="pf-effect">
-      <h2 id="pf-effect">{`${companies(out)} out, ${formatSmallShare(volumeOf(out) / volume)} of the portfolio`}</h2>
+      <h2 id="pf-effect">{unchecked > 0 ? `${companies(out)} out, ${formatCount(unchecked)} not checked` : `${companies(out)} out, ${formatSmallShare(volumeOf(out) / volume)} of the portfolio`}</h2>
+      {unchecked > 0 && <p className="muted">A company without data stays in the portfolio.</p>}
       <div className="table-wrap">
         <table className="data-table pf-table pf-figures">
           <thead>

@@ -209,7 +209,7 @@ filing in English without a search word; `meaning.json` scores all 30, E the hig
 | AC-38 | The five | "Can find" is chosen for Similar meaning, then "100" | "Finds 100 per activity", also after a reload | holdout |
 | AC-39 | The five | "Reranker and NLI" is switched on | "Not tested for this theme yet. It can leave out companies that fit." | holdout |
 | AC-40 | A run as in AC-2 | the panel of B is opened on Results | "Found by: industry code." | holdout |
-| AC-41 | A run as in AC-2 | Results is open | the graphic has the field "Search" with "Not found by any way: 3" | holdout |
+| AC-41 | A run as in AC-2 | Results is open | the graphic has the field "Search" with "3 dropped out" and "Not found by any way" | holdout |
 | AC-42 | A run as in AC-26 | Results is open | the graphic has the field "Reranker and NLI" with "1 dropped out" | holdout |
 | AC-43 | A run with the default settings | Results is open | the graphic has the field "Search words" and no field "Reranker and NLI" | holdout |
 | AC-44 | A run as in AC-2 | Results is open | the line with the settings contains "found by any of: search words, industry code" | holdout |
@@ -237,7 +237,7 @@ filing in English without a search word; `meaning.json` scores all 30, E the hig
 | AC-64 | The switch "Reranker and NLI" was switched on | it is switched off, the page reloaded | it is off, and `small_models` in `GET …/companies` is false | holdout |
 | AC-65 | `small_models_failed` is 3 | the page of the run is open | "Reranker and NLI did not run for 3 companies. The large model read them." | unit |
 | AC-66 | `phase` is `meaning` | the page of the run is open | "Comparing the reports with the theme by meaning." | unit |
-| AC-67 | Journey: the thirty; Companies was opened from Themes & Radar | "Off" is chosen for Search words and "Must match" for Similar meaning with "25", "Start run" clicked, the run finishes, Results is opened and reloaded | the field "Search" names "No passage with a similar meaning: 5" | holdout |
+| AC-67 | Journey: the thirty; Companies was opened from Themes & Radar | "Off" is chosen for Search words and "Must match" for Similar meaning with "25", "Start run" clicked, the run finishes, Results is opened and reloaded | the field "Search" has "5 dropped out" and "No passage with a similar meaning" | holdout |
 | AC-68 | Journey: the five, with the stand-in of AC-26 | on Companies "Reranker and NLI" is switched on, "Start run" clicked, the run finishes, Results is opened and reloaded | the field "Reranker and NLI" reads "1 dropped out" | holdout |
 
 Must not change: a run with the default settings (AC-1, AC-43), profiles and studies saved before (AC-54), and what "Check anyway" does with the default settings (AC-47).
