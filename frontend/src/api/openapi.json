@@ -40004,6 +40004,17 @@
       "title": "Runs Read",
       "type": "integer"
      },
+     "schema_check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaCheck"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set when this was a check of the schema and not an analysis of the runs."
+     },
      "started_at": {
       "title": "Started At",
       "type": "string"
@@ -40030,6 +40041,12 @@
     "additionalProperties": false,
     "description": "`POST /api/argus/projects/{id}/calibration`.",
     "properties": {
+     "schema_check": {
+      "default": false,
+      "description": "Only check the schema's field texts with the check model, without any run; this costs money.",
+      "title": "Schema Check",
+      "type": "boolean"
+     },
      "wording": {
       "default": false,
       "description": "Also ask the check model for better instructions and search terms; this costs money.",
@@ -43093,6 +43110,103 @@
     "title": "StartedRun",
     "type": "object"
    },
+   "SchemaCheck": {
+    "description": "What the check found in one version of the schema.",
+    "properties": {
+     "checked": {
+      "description": "Fields the model gave an answer for.",
+      "title": "Checked",
+      "type": "integer"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/SchemaFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "unchecked": {
+      "description": "Names of the fields the model left out of its answer.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Unchecked",
+      "type": "array"
+     }
+    },
+    "required": [
+     "schema_version",
+     "checked",
+     "unchecked",
+     "findings"
+    ],
+    "title": "SchemaCheck",
+    "type": "object"
+   },
+   "SchemaFinding": {
+    "description": "One field that needs a look.",
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "calculates",
+       "assesses",
+       "unclear"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "proposal_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The proposal that holds a new text for an unclear field.",
+      "title": "Proposal Id"
+     },
+     "sentence": {
+      "description": "What to do about it or, for an unclear field, what is unclear.",
+      "title": "Sentence",
+      "type": "string"
+     },
+     "words": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The words in the field text that cause it.",
+      "title": "Words"
+     }
+    },
+    "required": [
+     "kind",
+     "field_id",
+     "name",
+     "words",
+     "sentence"
+    ],
+    "title": "SchemaFinding",
+    "type": "object"
+   },
    "FieldDifference": {
     "properties": {
      "change": {
@@ -43927,7 +44041,7 @@
         "type": "null"
        }
       ],
-      "description": "A proposal of the project's latest finished calibration, used as the variant.",
+      "description": "A proposal of the project's latest finished calibration or schema check, used as the variant.",
       "title": "From Proposal"
      },
      "variant": {
@@ -102114,7 +102228,7 @@
   },
   "/api/argus/projects/{project_id}/calibration": {
    "post": {
-    "description": "Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll\n`GET .../calibration/{id}`.",
+    "description": "Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`.\nWith `schema_check` it reads the schema's field texts instead. Poll `GET .../calibration/{id}`.",
     "operationId": "start_calibration_api_argus_projects__project_id__calibration_post",
     "parameters": [
      {
@@ -102209,6 +102323,49 @@
      }
     },
     "summary": "Latest Calibration",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/calibration/schema-check": {
+   "get": {
+    "description": "The newest finished check of the project's schema.",
+    "operationId": "latest_schema_check_api_argus_projects__project_id__calibration_schema_check_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Calibration"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Latest Schema Check",
     "tags": [
      "argus"
     ]

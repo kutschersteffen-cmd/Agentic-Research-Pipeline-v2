@@ -409,9 +409,10 @@ async def create_project_flow(
 async def start_calibration(
     project_id: str, body: calibration.CalibrationStart | None = None, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst")),
 ) -> calibration.CalibrationStarted:
-    """Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll
-    `GET .../calibration/{id}`."""
-    return await asyncio.to_thread(lambda: calibration.start(project_id, settings, wording=body is not None and body.wording))
+    """Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`.
+    With `schema_check` it reads the schema's field texts instead. Poll `GET .../calibration/{id}`."""
+    ask = body or calibration.CalibrationStart()
+    return await asyncio.to_thread(lambda: calibration.start(project_id, settings, wording=ask.wording, schema_check=ask.schema_check))
 
 
 @router.get("/{project_id}/findings", dependencies=[Depends(current_user)])
@@ -469,6 +470,12 @@ async def put_checked_values(
 @router.get("/{project_id}/calibration/latest", dependencies=[Depends(current_user)])
 async def latest_calibration(project_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
     return await asyncio.to_thread(calibration.latest, project_id, settings)
+
+
+@router.get("/{project_id}/calibration/schema-check", dependencies=[Depends(current_user)])
+async def latest_schema_check(project_id: str, settings: Settings = Depends(settings_dep)) -> calibration.Calibration:
+    """The newest finished check of the project's schema."""
+    return await asyncio.to_thread(lambda: calibration.latest(project_id, settings, schema_check=True))
 
 
 @router.get("/{project_id}/calibration/status", dependencies=[Depends(current_user)])

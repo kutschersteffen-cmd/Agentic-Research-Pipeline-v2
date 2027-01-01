@@ -2072,8 +2072,8 @@ export interface paths {
         put?: never;
         /**
          * Start Calibration
-         * @description Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll
-         *     `GET .../calibration/{id}`.
+         * @description Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`.
+         *     With `schema_check` it reads the schema's field texts instead. Poll `GET .../calibration/{id}`.
          */
         post: operations["start_calibration_api_argus_projects__project_id__calibration_post"];
         delete?: never;
@@ -2091,6 +2091,26 @@ export interface paths {
         };
         /** Latest Calibration */
         get: operations["latest_calibration_api_argus_projects__project_id__calibration_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calibration/schema-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Schema Check
+         * @description The newest finished check of the project's schema.
+         */
+        get: operations["latest_schema_check_api_argus_projects__project_id__calibration_schema_check_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -31223,6 +31243,8 @@ export interface components {
              * @default 0
              */
             runs_read: number;
+            /** @description Set when this was a check of the schema and not an analysis of the runs. */
+            schema_check?: components["schemas"]["SchemaCheck"] | null;
             /** Started At */
             started_at: string;
             /**
@@ -31236,6 +31258,12 @@ export interface components {
          * @description `POST /api/argus/projects/{id}/calibration`.
          */
         CalibrationStart: {
+            /**
+             * Schema Check
+             * @description Only check the schema's field texts with the check model, without any run; this costs money.
+             * @default false
+             */
+            schema_check: boolean;
             /**
              * Wording
              * @description Also ask the check model for better instructions and search terms; this costs money.
@@ -32402,6 +32430,56 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
+        /**
+         * SchemaCheck
+         * @description What the check found in one version of the schema.
+         */
+        SchemaCheck: {
+            /**
+             * Checked
+             * @description Fields the model gave an answer for.
+             */
+            checked: number;
+            /** Findings */
+            findings: components["schemas"]["SchemaFinding"][];
+            /** Schema Version */
+            schema_version: number;
+            /**
+             * Unchecked
+             * @description Names of the fields the model left out of its answer.
+             */
+            unchecked: string[];
+        };
+        /**
+         * SchemaFinding
+         * @description One field that needs a look.
+         */
+        SchemaFinding: {
+            /** Field Id */
+            field_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "calculates" | "assesses" | "unclear";
+            /** Name */
+            name: string;
+            /**
+             * Proposal Id
+             * @description The proposal that holds a new text for an unclear field.
+             */
+            proposal_id?: string | null;
+            /**
+             * Sentence
+             * @description What to do about it or, for an unclear field, what is unclear.
+             */
+            sentence: string;
+            /**
+             * Words
+             * @description The words in the field text that cause it.
+             */
+            words: string | null;
+        };
         /** FieldDifference */
         FieldDifference: {
             /**
@@ -32713,7 +32791,7 @@ export interface components {
             companies: string[];
             /**
              * From Proposal
-             * @description A proposal of the project's latest finished calibration, used as the variant.
+             * @description A proposal of the project's latest finished calibration or schema check, used as the variant.
              */
             from_proposal?: string | null;
             variant?: components["schemas"]["Variant"] | null;
@@ -55206,6 +55284,37 @@ export interface operations {
         };
     };
     latest_calibration_api_argus_projects__project_id__calibration_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calibration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_schema_check_api_argus_projects__project_id__calibration_schema_check_get: {
         parameters: {
             query?: never;
             header?: never;
