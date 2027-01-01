@@ -139,6 +139,7 @@ READERS: dict[str, tuple[str | None, str]] = {
     "domains/argus/calculations/draft.py": (None, _DRAFT),
     "domains/argus/calculations/words.py": (None, _DRAFT),
     "domains/argus/projects/improve.py": (None, _DRAFT),
+    "domains/argus/projects/schema_check.py": (None, _DRAFT),
     "cli/calculation_words_golden.py": (None, _TOOL),
     "agent_board/golden.py": (None, _TOOL),
     "argus_bench/bench.py": (None, _TOOL),

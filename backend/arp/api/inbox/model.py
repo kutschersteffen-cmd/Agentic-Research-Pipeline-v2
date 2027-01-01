@@ -76,6 +76,9 @@ class Section(BaseModel):
 class Quote(BaseModel):
     text: str
     place: str = ""
+    src: str | None = None  # the address of its document; None when ARP does not hold it
+    title: str = ""
+    page: int | None = None
 
 
 class Button(BaseModel):

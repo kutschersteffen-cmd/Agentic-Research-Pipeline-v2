@@ -2072,8 +2072,8 @@ export interface paths {
         put?: never;
         /**
          * Start Calibration
-         * @description Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`. Poll
-         *     `GET .../calibration/{id}`.
+         * @description Reads the project's reviewed runs and checked values and proposes changes; a model is asked only with `wording`.
+         *     With `schema_check` it reads the schema's field texts instead. Poll `GET .../calibration/{id}`.
          */
         post: operations["start_calibration_api_argus_projects__project_id__calibration_post"];
         delete?: never;
@@ -2091,6 +2091,26 @@ export interface paths {
         };
         /** Latest Calibration */
         get: operations["latest_calibration_api_argus_projects__project_id__calibration_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/calibration/schema-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Schema Check
+         * @description The newest finished check of the project's schema.
+         */
+        get: operations["latest_schema_check_api_argus_projects__project_id__calibration_schema_check_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3503,6 +3523,46 @@ export interface paths {
          * @description Starts collecting the evidence for what the company does and does not do, for its newest year with revenue by segment.
          */
         post: operations["collect_involvement_evidence_api_companies__ref__involvement_collect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/involvement/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Involvement Collections
+         * @description The current collection of the year and the ones it replaced, newest first; by default of the newest year with evidence.
+         */
+        get: operations["list_involvement_collections_api_companies__ref__involvement_collections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/involvement/collections/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Involvement Collection
+         * @description One collection as it was, with its documents, passages, answers and items.
+         */
+        get: operations["get_involvement_collection_api_companies__ref__involvement_collections__version__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11771,6 +11831,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rfp/documents/{document_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document File
+         * @description The uploaded file itself.
+         */
+        get: operations["get_document_file_api_rfp_documents__document_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rfp/documents/{document_id}/retire": {
         parameters: {
             query?: never;
@@ -18366,13 +18446,22 @@ export interface components {
         };
         /** Quote */
         Quote: {
+            /** Page */
+            page?: number | null;
             /**
              * Place
              * @default
              */
             place: string;
+            /** Src */
+            src?: string | null;
             /** Text */
             text: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
         /** Section */
         Section: {
@@ -30618,6 +30707,57 @@ export interface components {
              */
             why: string;
         };
+        /** CollectionVersion */
+        CollectionVersion: {
+            /** Collected At */
+            collected_at: string;
+            /** Current */
+            current: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * StoredCollection
+         * @description A collection with everything in it: documents, texts, answers, passages and items.
+         */
+        StoredCollection: {
+            /** Activity Hashes */
+            activity_hashes: {
+                [key: string]: string;
+            };
+            /** Blocks */
+            blocks: components["schemas"]["Block"][];
+            /** Collected At */
+            collected_at: string;
+            /** Company Id */
+            company_id: string;
+            consolidation: components["schemas"]["RevenueAmount"] | null;
+            /** Current */
+            current: boolean;
+            /** Documents */
+            documents?: components["schemas"]["SearchedDocument"][] | null;
+            /**
+             * Dropped Corrections
+             * @default []
+             */
+            dropped_corrections: components["schemas"]["DroppedCorrection"][];
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["Finding"][];
+            /** Fits */
+            fits: components["schemas"]["Fit"][];
+            group_revenue: components["schemas"]["RevenueAmount"] | null;
+            /** Items */
+            items: components["schemas"]["Item"][];
+            /** Searches */
+            searches: components["schemas"]["SearchRecord"][];
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
         /**
          * Block
          * @description A text of the company an activity could be part of. Without `text` nothing can be said about it.
@@ -30667,6 +30807,45 @@ export interface components {
             /** Segment */
             segment: string | null;
         };
+        /**
+         * Finding
+         * @description A rule of the schema that an answer or a computed share broke, with its sentence; `row` is the block, the item or the activity.
+         */
+        Finding: {
+            /** Field Id */
+            field_id: string;
+            /** Level */
+            level: number;
+            /** Row */
+            row: string;
+            /** Rule */
+            rule: string;
+            /** Sentence */
+            sentence: string;
+        };
+        /**
+         * Fit
+         * @description What the model says about one activity in one block, with the raw signals `level.py` reads.
+         */
+        Fit: {
+            /** Activity */
+            activity: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "stated" | "denied" | "possible" | "unlikely" | "unclear";
+            /** Block */
+            block: string;
+            /** Corrected By */
+            corrected_by?: string | null;
+            /** Entailment */
+            entailment?: number | null;
+            /** Note */
+            note?: string | null;
+            /** Quote */
+            quote?: string | null;
+        };
         /** Item */
         Item: {
             /** Activity */
@@ -30712,6 +30891,57 @@ export interface components {
             unit?: string | null;
             /** Value */
             value: number;
+        };
+        /** SearchPassage */
+        SearchPassage: {
+            /** Chunk Id */
+            chunk_id: string;
+            /** Quote */
+            quote?: string | null;
+            /** Sort */
+            sort?: ("sells" | "own_use" | "mention" | "denied") | null;
+            source: components["schemas"]["arp__domains__argus__involvement__model__TextSource"];
+            /** Text */
+            text: string;
+        };
+        /** SearchRecord */
+        SearchRecord: {
+            /** Activity */
+            activity: string;
+            /** Documents */
+            documents: number;
+            /** Passages */
+            passages: components["schemas"]["SearchPassage"][];
+            /** Search Complete */
+            search_complete: boolean;
+            /** Words */
+            words: string[];
+        };
+        /**
+         * SearchedDocument
+         * @description A document of the company at the time of the collection. Only one that is indexed is searched; of the others the text is
+         *     not known.
+         */
+        SearchedDocument: {
+            /** Doc Id */
+            doc_id: string;
+            /**
+             * Empty Pages
+             * @default []
+             */
+            empty_pages: number[];
+            /** Language */
+            language?: string | null;
+            /** Pages */
+            pages?: number | null;
+            /** Searched */
+            searched: boolean;
+            /** Title */
+            title: string;
+            /** Words Fit */
+            words_fit?: boolean | null;
+            /** Year */
+            year: number | null;
         };
         /**
          * TextSource
@@ -30776,6 +31006,8 @@ export interface components {
             collection: "none" | "running" | "failed" | "done";
             /** Collection Error */
             collection_error?: string | null;
+            /** Documents */
+            documents: components["schemas"]["SearchedDocument"][] | null;
             /** Dropped Corrections */
             dropped_corrections: components["schemas"]["DroppedCorrection"][];
             /** Evidence Version */
@@ -31146,6 +31378,8 @@ export interface components {
              * @default 0
              */
             runs_read: number;
+            /** @description Set when this was a check of the schema and not an analysis of the runs. */
+            schema_check?: components["schemas"]["SchemaCheck"] | null;
             /** Started At */
             started_at: string;
             /**
@@ -31159,6 +31393,12 @@ export interface components {
          * @description `POST /api/argus/projects/{id}/calibration`.
          */
         CalibrationStart: {
+            /**
+             * Schema Check
+             * @description Only check the schema's field texts with the check model, without any run; this costs money.
+             * @default false
+             */
+            schema_check: boolean;
             /**
              * Wording
              * @description Also ask the check model for better instructions and search terms; this costs money.
@@ -32325,6 +32565,56 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
+        /**
+         * SchemaCheck
+         * @description What the check found in one version of the schema.
+         */
+        SchemaCheck: {
+            /**
+             * Checked
+             * @description Fields the model gave an answer for.
+             */
+            checked: number;
+            /** Findings */
+            findings: components["schemas"]["SchemaFinding"][];
+            /** Schema Version */
+            schema_version: number;
+            /**
+             * Unchecked
+             * @description Names of the fields the model left out of its answer.
+             */
+            unchecked: string[];
+        };
+        /**
+         * SchemaFinding
+         * @description One field that needs a look.
+         */
+        SchemaFinding: {
+            /** Field Id */
+            field_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "calculates" | "assesses" | "unclear";
+            /** Name */
+            name: string;
+            /**
+             * Proposal Id
+             * @description The proposal that holds a new text for an unclear field.
+             */
+            proposal_id?: string | null;
+            /**
+             * Sentence
+             * @description What to do about it or, for an unclear field, what is unclear.
+             */
+            sentence: string;
+            /**
+             * Words
+             * @description The words in the field text that cause it.
+             */
+            words: string | null;
+        };
         /** FieldDifference */
         FieldDifference: {
             /**
@@ -32636,7 +32926,7 @@ export interface components {
             companies: string[];
             /**
              * From Proposal
-             * @description A proposal of the project's latest finished calibration, used as the variant.
+             * @description A proposal of the project's latest finished calibration or schema check, used as the variant.
              */
             from_proposal?: string | null;
             variant?: components["schemas"]["Variant"] | null;
@@ -55142,6 +55432,37 @@ export interface operations {
             };
         };
     };
+    latest_schema_check_api_argus_projects__project_id__calibration_schema_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calibration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_calibration_status_api_argus_projects__project_id__calibration_status_get: {
         parameters: {
             query?: never;
@@ -57861,6 +58182,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CollectStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_involvement_collections_api_companies__ref__involvement_collections_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionVersion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_involvement_collection_api_companies__ref__involvement_collections__version__get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                ref: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredCollection"];
                 };
             };
             /** @description Validation Error */
@@ -69504,7 +69892,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
                 ref: string;
             };
             cookie?: never;
@@ -69539,7 +69927,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
                 ref: string;
             };
             cookie?: never;
@@ -69572,7 +69960,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
                 ref: string;
             };
             cookie?: never;
@@ -69609,7 +69997,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
                 ref: string;
             };
             cookie?: never;
@@ -73388,6 +73776,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RfpDocumentOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_file_api_rfp_documents__document_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

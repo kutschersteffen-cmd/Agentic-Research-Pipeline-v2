@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from arp.domains.argus.involvement import reading
 from arp.domains.argus.involvement.collect import with_entailment
 from arp.domains.argus.involvement.items import all_items
-from arp.domains.argus.involvement.model import Block, Evidence, Passage, RevenueAmount, SearchRecord
+from arp.domains.argus.involvement.model import Block, Evidence, RevenueAmount, SearchPassage, SearchRecord
 from arp.domains.argus.involvement.rules import VerdictRules
 from arp.domains.argus.involvement.verdict import VerdictName, verdict_of
 from arp.platform.llm.base import LLMClient
@@ -29,7 +29,7 @@ class Case(BaseModel):
     group_revenue: RevenueAmount
     consolidation: RevenueAmount | None = None
     blocks: list[Block]
-    passages: dict[str, list[Passage]] = {}  # activity -> what the word search found
+    passages: dict[str, list[SearchPassage]] = {}  # activity -> what the word search found
     labels: dict[str, Label] = {}
     answers: dict[str, dict[str, Expected]] = {}  # block -> activity -> what the model must say about this text
 

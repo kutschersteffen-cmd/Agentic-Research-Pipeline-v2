@@ -10,7 +10,7 @@ from arp.domains.argus.involvement import collect, items, merge, reading
 from arp.domains.argus.involvement.documents import document_year
 from arp.domains.argus.involvement.items import PublishedRevenue
 from arp.domains.argus.involvement.level import judge
-from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, Passage, RevenueAmount, SearchRecord, TextSource
+from arp.domains.argus.involvement.model import Block, Evidence, Fit, Item, RevenueAmount, SearchPassage, SearchRecord, TextSource
 from arp.domains.argus.involvement.rules import standard_rules
 from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.platform.llm.base import LLMUsage
@@ -158,7 +158,7 @@ def test_what_a_document_of_another_year_still_shows(effect, doc_year, expected)
 
 @pytest.mark.parametrize(("sort", "expected"), [("sells", "for"), ("denied", "against"), ("own_use", "neutral"), ("mention", "neutral"), (None, "open")])
 def test_the_sort_of_a_passage_decides_its_effect(sort, expected):  # AC-13
-    passage = Passage(chunk_id="c", text="All of it.", source=TextSource(doc_id="d", doc_year=2025, page=4), sort=sort, quote=sort and "of it")
+    passage = SearchPassage(chunk_id="c", text="All of it.", source=TextSource(doc_id="d", doc_year=2025, page=4), sort=sort, quote=sort and "of it")
     (item,) = items.passage_items([SearchRecord(activity="gas", words=[], documents=1, passages=[passage], search_complete=True)], 2025)
     assert (item.effect, item.quote, item.doc_id, item.page) == (expected, "of it" if sort else "All of it.", "d", 4)
 

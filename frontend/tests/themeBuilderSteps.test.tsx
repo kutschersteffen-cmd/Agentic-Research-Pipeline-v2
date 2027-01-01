@@ -509,10 +509,8 @@ describe("Theme Machine, the check of the boxes", () => {
     open("#/rdLab/machine/t1/1");
     expect(isOff(await button("Submit theme"))).toBe(true);
     await press(/Iridium/);
-    await waitFor(() => expect(screen.getAllByRole("link", { name: "Hydrogen Review" }).map((l) => l.parentElement?.textContent)).toContain("Hydrogen Review, page 12")); // also a source of the theme
-
-    await press("Show all");
-    expect(screen.getByRole("button", { name: "Show less" })).toBeTruthy();
+    expect(await screen.findByText("Hydrogen Review, page 12")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Original" }).getAttribute("aria-pressed")).toBe("true");
     await press("Reject");
     expect(isOff(await button("Reject box"))).toBe(true);
     type("Why does it not fit?", "Too far away"); await press("Reject box");

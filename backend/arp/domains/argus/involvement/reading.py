@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from arp.checks.schema_answers import Row, question_lines, read_checked
-from arp.domains.argus.involvement.model import Answer, Block, Finding, Fit, Passage, Sort
+from arp.domains.argus.involvement.model import Answer, Block, Finding, Fit, SearchPassage, Sort
 from arp.domains.argus.involvement.rules import Activity
 from arp.extraction.extractor_agent import format_evidence
 from arp.grounding import is_grounded
@@ -203,7 +203,7 @@ Rules:
 _DISCLOSURE = re.compile(r"\bESRS\b|\bSBM-\d|\bdisclosure requirement|\binvolvement in activities\b|\bAngabepflicht", re.I)
 
 
-def _checked_sort(line: SortLine | None, p: Passage) -> Passage:
+def _checked_sort(line: SortLine | None, p: SearchPassage) -> SearchPassage:
     """The passage with its sort. A "not material" the model took for a denial says nothing in a row of the table of disclosure
     requirements; elsewhere the company may well do the activity on a small scale, so a person has to look."""
     if line is None or not grounded(line.quote, p.text):
@@ -216,7 +216,7 @@ def _checked_sort(line: SortLine | None, p: Passage) -> Passage:
     return p.model_copy(update={"sort": sort, "quote": line.quote})
 
 
-async def sort_passages(company: str, activity: Activity, passages: list[Passage], llm: LLMClient, schema: DataPointSchema) -> list[Passage]:
+async def sort_passages(company: str, activity: Activity, passages: list[SearchPassage], llm: LLMClient, schema: DataPointSchema) -> list[SearchPassage]:
     """The passages with their sort. One the model left out, or whose quote is not in it, stays without."""
     texts = "\n\n".join(f"[passage {n}]\n{p.text}" for n, p in enumerate(passages, 1))
     prompt = f"Company: {company}\nActivity: {activity.name}. {activity.definition}\n\nPassages:\n{texts}"

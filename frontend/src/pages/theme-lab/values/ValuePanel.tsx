@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon } from "../../../components/Icon";
 import { Failure, SidePanel } from "../../theme-builder/parts";
-import { SourceQuote } from "../../theme-builder/RatingEvidence";
+import { SourceOriginal } from "../../theme-builder/RatingEvidence";
 import { refOf, useThemeAction, type ThemeState } from "../../theme-builder/themeApi";
 import { shortName, valueText } from "./kinds";
 import { Override } from "./ReviewValues";
@@ -27,7 +27,7 @@ export function ValuePanel({ theme, view, row, field, editable, onClose }: { the
       {row.confidence !== null && <p>Confidence {Math.round(row.confidence * 100)} %</p>}
       {row.reasons.length > 0 && <><h4>Why it is doubtful</h4><ul className="tl-open">{row.reasons.map((r) => <li key={r}>{r}</li>)}</ul></>}
       {!!row.warnings?.length && <p className="muted">{row.warnings.join(" ")}</p>}
-      {row.quote && <SourceQuote source={{ quote: row.quote, title: row.title ?? "Source not known", page: row.page, url: row.url }} />}
+      {row.quote && <SourceOriginal source={{ quote: row.quote, title: row.title ?? "Source not known", page: row.page, url: row.url }} />}
       {!row.quote && <p className="muted">{row.status === "error" ? "The reading of this value failed." : "The report does not state it."}</p>}
       {decision && <p>{DECISIONS[decision.state]} by {decision.by}, {day(decision.at)}.{decision.note ? ` “${decision.note}”` : ""}</p>}
       {editable && row.status !== "error" && (correcting ? (

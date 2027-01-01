@@ -19,7 +19,7 @@ const activity = (id: string, name: string, over = {}) => ({
 const OVERVIEW = {
   year: 2025, newer_year_available: false, collection: "done", collection_error: null, collected_at: "2026-12-29T10:00:00Z", evidence_version: 4, rules_version: 1, unexplained_pct: 0.4, group_revenue: { value: 1e9, unit: "EUR" },
   blocks: [{ id: "segment-1", kind: "segment", segment: "Cars", text: "Cars develops and sells cars.", source: { doc_id: "ar", doc_year: 2025, page: 7 }, nace: [], amount: { value: 996e6, unit: "EUR" } }],
-  dropped_corrections: [] as unknown[], activities: [activity("coal", "Thermal coal", { verdict: "involved", confidence: null, items: [ITEM] }), activity("gas", "Gas production")],
+  documents: null as unknown, dropped_corrections: [] as unknown[], activities: [activity("coal", "Thermal coal", { verdict: "involved", confidence: null, items: [ITEM] }), activity("gas", "Gas production")],
 };
 const RULES = {
   version: 1, saved_by: null, saved_at: null, involved_above_pct: 0, accept_denial: true, denial_max_age_years: 0, max_unexplained_pct: 1, min_confidence: "medium", use_profile: true, require_search: true, nli_threshold: 0.8,
@@ -336,6 +336,27 @@ describe("the evidence of an activity", () => {
     expect(step("Almost all revenue is explained")).toContain("0.4 % of 1.00 EUR bn is not explained. The rule allows 1 %.");
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
     await waitFor(() => expect(sent).toEqual([["PUT", "/api/companies/c1/involvement/items/i1?year=2025", { rejected: true }]]));
+  });
+
+  it("the word search lists its documents, those it could not fully read first and with the reason", async () => { // nine-fact-schemas AC-24
+    const document = (title: string, over = {}) => ({ doc_id: title, title, year: 2025, searched: true, pages: 8, empty_pages: [], language: "en", words_fit: true, ...over });
+    overview = { ...OVERVIEW, documents: [
+      document("Report"), document("Scan", { empty_pages: [3, 7, 8, 9] }), document("Rapport", { year: 2024, pages: 1, language: "fr", words_fit: false }),
+      document("Note", { searched: false, pages: null, language: null, words_fit: null }), document("Table", { year: null, pages: null, language: null, words_fit: null })] };
+    trail("gas");
+    const rows = within(await screen.findByRole("list", { name: "Documents of the search" })).getAllByRole("listitem").map((li) => [...li.children].map((c) => c.textContent));
+    expect(rows).toEqual([
+      ["Scan", "2025, 8 pages, English", "No readable text on pages 3, 7 to 9."],
+      ["Rapport", "2024, 1 page, French", "No search words in French, only in English and German."],
+      ["Note", "2025", "Not searched: the document is not in the search index."],
+      ["Report", "2025, 8 pages, English"],
+      ["Table", "year not known, language not recognised"]]);
+    expect(screen.getByRole("link", { name: "Scan" }).getAttribute("href")).toBe("#/library/document/Scan");
+  });
+
+  it("evidence collected before the documents were recorded says so", async () => { // nine-fact-schemas AC-22
+    trail("gas");
+    expect(await screen.findByText("This search did not record its documents. Collect again.")).toBeTruthy();
   });
 
   it("confirms the verdict and the versions the person reads, and shows a refusal", async () => {

@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 from arp.db import models as m
 from arp.db.session import transaction
-from arp.domains.argus.involvement.model import Block
+from arp.domains.argus.involvement.model import Block, SearchedDocument
 from arp.domains.argus.involvement.overview import ActivityVerdict, InvolvementOverview, overview
 from arp.domains.argus.involvement.rules import VerdictRules, newest_rules
 from arp.domains.argus.involvement.verdict import VerdictName
@@ -31,7 +31,10 @@ _VERDICTS = ["Company", "Financial year", "Activity", "Proposed verdict", "Confi
              "Changed since confirmed", "Unexplained revenue %", "Rules version", "Evidence collected on"]
 _EVIDENCE = ["Activity", "Kind", "Result", "Text", "Note", "Document", "Page", "Document year", "Link", "Share of revenue from %", "Share of revenue to %",
              "Added or corrected by", "Rejected by"]
-_WIDTH = {"Text": 70, "Note": 40, "Reasons": 50, "Value": 70, "Definition": 60, "Search words": 60, "Activity": 32, "Rule": 45, "Proposed verdict": 38, "Confirmed verdict": 38}
+_DOCUMENTS = ["Document", "Document year", "Searched", "Pages", "Pages without readable text", "Language", "Search words fit the language"]
+_LANGUAGES = {"en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian", "nl": "Dutch"}  # what `detect_language` knows
+_NOT_RECORDED = "This search did not record its documents. Collect again."
+_WIDTH = {"Document": 50, "Text": 70, "Note": 40, "Reasons": 50, "Value": 70, "Definition": 60, "Search words": 60, "Activity": 32, "Rule": 45, "Proposed verdict": 38, "Confirmed verdict": 38}
 
 
 def _verdicts(company: str, shown: InvolvementOverview) -> Iterator[list[Any]]:
@@ -59,6 +62,15 @@ def _evidence(a: ActivityVerdict, blocks: dict[str, Block], titles: dict[str, st
                block.source.doc_year, None, None, None, f.corrected_by, None]
     if s := a.search:
         yield [a.name, "Document search", "complete" if s.search_complete else "incomplete", ", ".join(s.words), f"{s.passages} passages in {s.documents} documents", *[None] * 8]
+
+
+def _documents(documents: list[SearchedDocument] | None) -> Iterator[list[Any]]:
+    yes_no = {True: "yes", False: "no", None: "unknown"}
+    if documents is None:
+        yield [_NOT_RECORDED]
+    for d in documents or []:
+        known = [d.pages, ", ".join(map(str, d.empty_pages)) or None, _LANGUAGES.get(d.language or "", "unknown"), yes_no[d.words_fit]] if d.searched else [None] * 4
+        yield [d.title, d.year, yes_no[d.searched], *known]
 
 
 def _rules(rules: VerdictRules) -> Iterator[list[Any]]:
@@ -96,6 +108,7 @@ def workbook(dsn: str, company_id: UUID, year: int | None) -> tuple[str, bytes]:
     book.remove(book.active)
     _sheet(book, "Verdicts", _VERDICTS, _verdicts(company, shown))
     _sheet(book, "Evidence", _EVIDENCE, (row for a in shown.activities for row in _evidence(a, blocks, titles)))
+    _sheet(book, "Searched documents", _DOCUMENTS, _documents(shown.documents) if shown.collected_at else [])
     _sheet(book, "Rules", ["Rule", "Value"], [["Version", rules.version], ["Saved by", rules.saved_by or "Standard"], *_rules(rules)])
     out = io.BytesIO()
     book.save(out)

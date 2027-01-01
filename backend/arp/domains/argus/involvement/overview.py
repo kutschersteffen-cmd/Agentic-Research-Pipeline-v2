@@ -13,7 +13,16 @@ from sqlalchemy import Row
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.argus.involvement.collect import JOB, NAMESPACE
 from arp.domains.argus.involvement.facts import published
-from arp.domains.argus.involvement.model import Block, DroppedCorrection, Evidence, Fit, Item, Level, RevenueAmount
+from arp.domains.argus.involvement.model import (
+    Block,
+    DroppedCorrection,
+    Evidence,
+    Fit,
+    Item,
+    Level,
+    RevenueAmount,
+    SearchedDocument,
+)
 from arp.domains.argus.involvement.review import VerdictConfirmation, confirmations, load, newest_year
 from arp.domains.argus.involvement.rules import Activity, VerdictRules, newest_rules
 from arp.domains.argus.involvement.verdict import Verdict, VerdictName, denial, judged_fits, unexplained_pct, verdict_of
@@ -67,6 +76,7 @@ class InvolvementOverview(BaseModel):
     rules_version: int
     unexplained_pct: float | None
     group_revenue: RevenueAmount | None
+    documents: list[SearchedDocument] | None  # None for evidence collected before this was recorded
     blocks: list[Block]
     dropped_corrections: list[DroppedCorrection]
     activities: list[ActivityVerdict]
@@ -124,7 +134,7 @@ def overview(dsn: str, company_id: UUID, year: int | None) -> InvolvementOvervie
         **_collection(job, evidence), collected_at=evidence and evidence.collected_at,
         evidence_version=version, rules_version=rules.version, unexplained_pct=evidence and unexplained_pct(evidence),
         group_revenue=evidence and evidence.group_revenue,
-        blocks=evidence.blocks if evidence else [], dropped_corrections=evidence.dropped_corrections if evidence else [],
+        documents=evidence and evidence.documents, blocks=evidence.blocks if evidence else [], dropped_corrections=evidence.dropped_corrections if evidence else [],
         activities=[_activity(evidence, a, rules, confirmed.get(a.id)) for a in rules.activities])
 
 

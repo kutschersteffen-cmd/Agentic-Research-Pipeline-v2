@@ -15,7 +15,7 @@ from arp.config import Settings
 from arp.db import company_view as view
 from arp.db.session import transaction
 from arp.domains.argus.involvement import collect as collection
-from arp.domains.argus.involvement import review
+from arp.domains.argus.involvement import history, review
 from arp.domains.argus.involvement.export import workbook
 from arp.domains.argus.involvement.model import Item
 from arp.domains.argus.involvement.overview import InvolvementOverview, RulesPreview, overview, preview
@@ -87,6 +87,19 @@ def export_involvement(ref: str, year: int | None = None, settings: Settings = D
     company, content = workbook(settings.postgres_dsn, _company_id(ref), year)
     name = quote(f"{company} controversial activities.xlsx")
     return Response(content, media_type=XLSX, headers={"Content-Disposition": f"attachment; filename=\"controversial-activities.xlsx\"; filename*=UTF-8''{name}"})
+
+
+@router.get("/collections")
+def list_involvement_collections(ref: str, year: int | None = None, settings: Settings = Depends(settings_dep)) -> list[history.CollectionVersion]:
+    """The current collection of the year and the ones it replaced, newest first; by default of the newest year with evidence."""
+    return history.collections(*_target(ref, year, settings))
+
+
+@router.get("/collections/{version}")
+def get_involvement_collection(ref: str, version: int, year: int | None = None, settings: Settings = Depends(settings_dep)) -> history.StoredCollection:
+    """One collection as it was, with its documents, passages, answers and items."""
+    with _refusals():
+        return history.one_collection(*_target(ref, year, settings), version)
 
 
 @router.post("/items", status_code=201)

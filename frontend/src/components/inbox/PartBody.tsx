@@ -1,4 +1,5 @@
 import type { InboxPart } from "../../lib/inbox";
+import { EvidencePane } from "../EvidencePane";
 import { entryWords } from "../../features/data_hub/library/format";
 import { reasonSentence } from "../../lib/routeReasons";
 
@@ -45,6 +46,7 @@ export function PartBody({ part, fromReport }: { part: InboxPart; fromReport: bo
   const report = linesOf(REPORT).map((l) => (l.startsWith("object:") ? entryWords(l) : l)).filter(Boolean); // a code of the report reads as words, or is left out
   const quotes = part.quotes ?? [];
   const change = changeOf(part.facts ?? []);
+  const checked = (part.facts ?? []).find((f) => f.label === "New value" || f.label === "Value")?.value.split(" ")[0]; // its number, without the unit
   const facts = change?.rest ?? part.facts ?? [];
   return (
     <>
@@ -56,9 +58,7 @@ export function PartBody({ part, fromReport }: { part: InboxPart; fromReport: bo
         <section>
           <h4>{REPORT}</h4>
           {report.map((l, i) => <p key={i}>{l}</p>)}
-          {quotes.map((q, i) => (
-            <figure key={i} className="ibx-quote"><blockquote data-box="paper">“{q.text}”</blockquote>{q.place && <figcaption>{q.place}</figcaption>}</figure>
-          ))}
+          {quotes.length > 0 && <EvidencePane sources={quotes.map((q) => ({ ...q, quote: q.text, title: q.title || q.place || "Source" }))} value={checked} />}
           {quotes.length === 0 && report.length === 0 && <p>ARP found no sentence about this.</p>}
         </section>
       )}
