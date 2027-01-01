@@ -10,6 +10,7 @@ break: it is not a proof.
 | `test_batch_runs.py` | batch sub-runs with cancel, and a lost worker whose job is queued again | B1..B7 |
 | `test_review_item.py` | review decision with a second review | R1..R7 |
 | `test_plan_steps.py` | plan steps with a review gate, run as `plan_run` jobs | P1..P7 |
+| `test_plan_read_reports.py` | the plan step that reads an Argus project: its start crashes, its run outlives it, the plan is run again | P8 |
 | `test_vote_recommendation.py` | vote recommendation sign-off and its audit chain | V1..V6 |
 | `test_vote_shadow.py` | vote shadow season: freeze and reopen of a meeting, class of a disagreement | F1..F4 |
 | `test_schema_draft.py` | a schema draft's status (from a document or a description), also when it is stopped | SD1, SD2, SD3 |

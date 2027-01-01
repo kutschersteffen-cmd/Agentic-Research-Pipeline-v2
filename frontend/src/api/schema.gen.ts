@@ -15481,6 +15481,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tasks
+         * @description The newest upload first, each with the newest plan drafted from it.
+         */
+        get: operations["list_tasks_api_tasks_get"];
+        put?: never;
+        /** Add Task */
+        post: operations["add_task_api_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Task */
+        get: operations["get_task_api_tasks__task_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft
+         * @description A draft plan from the newest version; nothing runs before a person approves it.
+         */
+        post: operations["draft_api_tasks__task_id__plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/{task_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Version */
+        post: operations["add_version_api_tasks__task_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/taxonomies": {
         parameters: {
             query?: never;
@@ -25967,6 +26042,30 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** TaskRow */
+        TaskRow: {
+            /** Name */
+            name: string;
+            /** Plan Id */
+            plan_id: string | null;
+            /** Plan Status */
+            plan_status: string | null;
+            /** Steps */
+            steps: number;
+            /** Task Id */
+            task_id: string;
+            /** Uploaded At */
+            uploaded_at: string;
+            /** Uploaded By */
+            uploaded_by: string;
+            /** Version */
+            version: number;
+        };
+        /** TaskText */
+        TaskText: {
+            /** Text */
+            text: string;
+        };
         /** CompareRequest */
         CompareRequest: {
             a: components["schemas"]["TaxonomyRef"];
@@ -31441,6 +31540,11 @@ export interface components {
              * @enum {string}
              */
             fix: "proposal" | "wording" | "person";
+            /**
+             * Item Key
+             * @description The review item that checked the value, in the measured run; none for a saved value.
+             */
+            item_key?: string | null;
             /** Read */
             read: string | null;
         };
@@ -42713,6 +42817,23 @@ export interface components {
             /** Total Fields */
             total_fields: number | null;
         };
+        /** TaskFile */
+        TaskFile: {
+            /** Name */
+            name: string;
+            /** Steps */
+            steps: string[];
+            /** Task Id */
+            task_id: string;
+            /** Text */
+            text: string;
+            /** Uploaded At */
+            uploaded_at: string;
+            /** Uploaded By */
+            uploaded_by: string;
+            /** Version */
+            version: number;
+        };
         /** ActionDecisionRequest */
         ActionDecisionRequest: {
             /** Note */
@@ -46442,6 +46563,11 @@ export interface components {
             question: string;
             /** Quote */
             quote: string;
+            /**
+             * Src
+             * @description The address of that document; none in an answer from before 2027.
+             */
+            src?: string | null;
         };
         /** SchemaRef */
         SchemaRef: {
@@ -69892,7 +70018,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
                 ref: string;
             };
             cookie?: never;
@@ -69927,7 +70053,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
                 ref: string;
             };
             cookie?: never;
@@ -69960,7 +70086,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
                 ref: string;
             };
             cookie?: never;
@@ -69997,7 +70123,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
                 ref: string;
             };
             cookie?: never;
@@ -80514,6 +80640,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Worklist"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tasks_api_tasks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRow"][];
+                };
+            };
+        };
+    };
+    add_task_api_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskFile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_task_api_tasks__task_id__get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskFile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_api_tasks__task_id__plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_version_api_tasks__task_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskFile"];
                 };
             };
             /** @description Validation Error */

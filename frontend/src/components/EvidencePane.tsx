@@ -8,6 +8,8 @@ export type Evidence = {
   title: string;
   /** The address of the document; none when ARP does not hold it. */
   src?: string | null;
+  /** Where the publisher has it, for a document ARP may not hold. */
+  web?: string | null;
   page?: number | null;
   /** Where the quote stands, in words. */
   place?: string;
@@ -38,7 +40,7 @@ export function EvidencePane({ sources, value }: { sources: Evidence[]; value?: 
         )}
       </div>}
       {src && !readsText
-        ? <OriginalPage key={at} title={source.title} src={src} quote={source.quote} page={source.page} value={numberInQuote(source.quote, value)?.text} fitMark />
+        ? <OriginalPage key={at} title={source.title} src={src} web={source.web} quote={source.quote} page={source.page} value={numberInQuote(source.quote, value)?.text} fitMark />
         : (
           <>
             <p className="muted">{src ? "This is the text ARP read, not the original page." : `ARP has no original of this source.${source.quote && " This is the text it read."}`}</p>
@@ -46,6 +48,17 @@ export function EvidencePane({ sources, value }: { sources: Evidence[]; value?: 
           </>
         )}
       {source.place && <p className="muted">{source.place}</p>}
+    </div>
+  );
+}
+
+/** One source of several in a list: its original opens under its name. `open`: shown from the start. */
+export function EvidenceRow({ source, open = false }: { source: Evidence; open?: boolean }) {
+  const [shown, setShown] = useState(open);
+  return (
+    <div className="evp-row">
+      <button type="button" className="link-button" aria-expanded={shown} onClick={() => setShown(!shown)}>{[source.title, source.page != null && `page ${source.page}`].filter(Boolean).join(", ")}</button>
+      {shown && <EvidencePane sources={[source]} />}
     </div>
   );
 }

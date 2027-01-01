@@ -24904,6 +24904,81 @@
     "title": "VoteLines",
     "type": "object"
    },
+   "TaskRow": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "plan_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Id"
+     },
+     "plan_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plan Status"
+     },
+     "steps": {
+      "title": "Steps",
+      "type": "integer"
+     },
+     "task_id": {
+      "title": "Task Id",
+      "type": "string"
+     },
+     "uploaded_at": {
+      "title": "Uploaded At",
+      "type": "string"
+     },
+     "uploaded_by": {
+      "title": "Uploaded By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task_id",
+     "name",
+     "version",
+     "steps",
+     "uploaded_by",
+     "uploaded_at",
+     "plan_id",
+     "plan_status"
+    ],
+    "title": "TaskRow",
+    "type": "object"
+   },
+   "TaskText": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "TaskText",
+    "type": "object"
+   },
    "CompareRequest": {
     "properties": {
      "a": {
@@ -40568,6 +40643,18 @@
       ],
       "title": "Fix",
       "type": "string"
+     },
+     "item_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The review item that checked the value, in the measured run; none for a saved value.",
+      "title": "Item Key"
      },
      "read": {
       "anyOf": [
@@ -73731,6 +73818,52 @@
     "title": "RunStageProgress",
     "type": "object"
    },
+   "TaskFile": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "task_id": {
+      "title": "Task Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "uploaded_at": {
+      "title": "Uploaded At",
+      "type": "string"
+     },
+     "uploaded_by": {
+      "title": "Uploaded By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task_id",
+     "name",
+     "version",
+     "text",
+     "steps",
+     "uploaded_by",
+     "uploaded_at"
+    ],
+    "title": "TaskFile",
+    "type": "object"
+   },
    "ActionDecisionRequest": {
     "additionalProperties": false,
     "properties": {
@@ -83448,6 +83581,18 @@
      "quote": {
       "title": "Quote",
       "type": "string"
+     },
+     "src": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The address of that document; none in an answer from before 2027.",
+      "title": "Src"
      }
     },
     "required": [
@@ -124777,7 +124922,8 @@
         "barrier",
         "bond",
         "research",
-        "rfp"
+        "rfp",
+        "vote"
        ],
        "title": "Kind",
        "type": "string"
@@ -124863,7 +125009,8 @@
         "barrier",
         "bond",
         "research",
-        "rfp"
+        "rfp",
+        "vote"
        ],
        "title": "Kind",
        "type": "string"
@@ -124939,7 +125086,8 @@
         "barrier",
         "bond",
         "research",
-        "rfp"
+        "rfp",
+        "vote"
        ],
        "title": "Kind",
        "type": "string"
@@ -125012,7 +125160,8 @@
         "barrier",
         "bond",
         "research",
-        "rfp"
+        "rfp",
+        "vote"
        ],
        "title": "Kind",
        "type": "string"
@@ -141280,6 +141429,226 @@
     "summary": "Get Worklist",
     "tags": [
      "stewardship"
+    ]
+   }
+  },
+  "/api/tasks": {
+   "get": {
+    "description": "The newest upload first, each with the newest plan drafted from it.",
+    "operationId": "list_tasks_api_tasks_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TaskRow"
+         },
+         "title": "Response List Tasks Api Tasks Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Tasks",
+    "tags": [
+     "tasks"
+    ]
+   },
+   "post": {
+    "operationId": "add_task_api_tasks_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TaskText"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskFile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Task",
+    "tags": [
+     "tasks"
+    ]
+   }
+  },
+  "/api/tasks/{task_id}": {
+   "get": {
+    "operationId": "get_task_api_tasks__task_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "task_id",
+      "required": true,
+      "schema": {
+       "title": "Task Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskFile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Task",
+    "tags": [
+     "tasks"
+    ]
+   }
+  },
+  "/api/tasks/{task_id}/plan": {
+   "post": {
+    "description": "A draft plan from the newest version; nothing runs before a person approves it.",
+    "operationId": "draft_api_tasks__task_id__plan_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "task_id",
+      "required": true,
+      "schema": {
+       "title": "Task Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Draft Api Tasks  Task Id  Plan Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft",
+    "tags": [
+     "tasks"
+    ]
+   }
+  },
+  "/api/tasks/{task_id}/versions": {
+   "post": {
+    "operationId": "add_version_api_tasks__task_id__versions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "task_id",
+      "required": true,
+      "schema": {
+       "title": "Task Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TaskText"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskFile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Version",
+    "tags": [
+     "tasks"
     ]
    }
   },

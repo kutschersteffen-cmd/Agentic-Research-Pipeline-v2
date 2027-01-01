@@ -122,6 +122,21 @@ describe("a meeting", () => {
     expect(row("Split the shares").textContent).toBe("2Split the sharesForAll rules passedNot received–");
   });
 
+  it("opens the original behind the value that decided, and its text on a press", async () => {
+    const w = open("results/m1?item=i1", { [`GET ${P}/meetings/m1`]: page([line(1, "Ratify the auditor", "against")]) });
+    expect((await screen.findByRole("button", { name: "Original" })).getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(w.calls.some((c) => c.path.startsWith("/api/originals/vote/"))).toBe(true));
+    fireEvent.click(button("Passage"));
+    expect(screen.getByText("“in such capacity since 1989”")).toBeTruthy();
+  });
+
+  it("a filing ARP does not hold is a press away at the publisher", async () => {
+    const sec = "https://www.sec.gov/Archives/edgar/data/73309/proxy.htm";
+    const meetingPage = page([line(1, "Ratify the auditor", "against")]);
+    open("results/m1?item=i1", { [`GET ${P}/meetings/m1`]: { ...meetingPage, document: { ...meetingPage.document!, source_url: sec } } });
+    expect((await screen.findByRole("link", { name: "Open it at the publisher" })).getAttribute("href")).toBe(sec);
+  });
+
   it("AC-93: an open item is decided by hand with a reason of 20 characters", async () => {
     const w = open("results/m1?item=i1", { [`GET ${P}/meetings/m1`]: page([MISSING]) });
     fireEvent.click(await screen.findByRole("radio", { name: "For" }));

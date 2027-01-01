@@ -25,6 +25,7 @@ from arp.orchestration.plan_store import (
     PlanStore,
 )
 from arp.orchestration.plan_worker import enqueue_plan, plan_store
+from arp.orchestration.task_plan import planner_frame, task_of_plan
 
 router = APIRouter(prefix="/api/plans", tags=["plans"])
 
@@ -89,7 +90,8 @@ def list_plans(store: PlanStore = Depends(plan_store)) -> list[dict]:
 
 @router.get("/{plan_id}")
 def get_plan(plan_id: str, store: PlanStore = Depends(plan_store)) -> dict:
-    return {**_get(store, plan_id), "calls": store.audited_calls(plan_id), "spent_usd": store.spent_usd(plan_id)}
+    plan = _get(store, plan_id)
+    return {**plan, "task": task_of_plan(store.dsn, plan), "calls": store.audited_calls(plan_id), "spent_usd": store.spent_usd(plan_id)}
 
 
 @router.put("/{plan_id}")
@@ -128,9 +130,9 @@ async def replan(plan_id: str, store: PlanStore = Depends(plan_store),
 
     if _current(store, plan_id)["status"] != "failed":
         raise HTTPException(409, "only a failed plan can be re-planned")
+    system, context = await asyncio.to_thread(planner_frame, store.dsn, plan_id, _context)
     try:
-        await replan_plan(plan_id, get_llm_client(), store, await asyncio.to_thread(_context),
-                          principal.user_id, check=_check_sources)
+        await replan_plan(plan_id, get_llm_client(), store, context, principal.user_id, check=_check_sources, system=system)
     except PlanNotReplannable as exc:
         raise HTTPException(409, str(exc)) from exc
     except PlanRejected as exc:
@@ -145,9 +147,9 @@ async def revise(plan_id: str, req: ReviseRequest, store: PlanStore = Depends(pl
     from arp.api.deps import get_llm_client
 
     _current(store, plan_id)
+    system, context = await asyncio.to_thread(planner_frame, store.dsn, plan_id, _context)
     try:
-        await revise_plan(plan_id, req.instruction, get_llm_client(), store, await asyncio.to_thread(_context),
-                          principal.user_id, check=_check_planned)
+        await revise_plan(plan_id, req.instruction, get_llm_client(), store, context, principal.user_id, check=_check_planned, system=system)
     except PlanNotRevisable as exc:
         raise HTTPException(409, str(exc)) from exc
     except PlanRejected as exc:

@@ -37,13 +37,16 @@ class PlanRejected(ClientInputError):
     """Both attempts failed the checker; the message is the second attempt's errors."""
 
 
-def step_schemas() -> str:
+TASK_KINDS = ("read_reports", "list_gaps")  # offered only when the plan comes from a task file (spec task-files, decision 6)
+
+
+def step_schemas(for_task: bool = False) -> str:
     """The steps and their args as JSON schemas, the way the planner sees them."""
     return "\n".join(f"- {kind}: {json.dumps(model.model_json_schema(), separators=(',', ':'))}"
-                     for kind, model in steps().items())
+                     for kind, model in steps().items() if for_task or kind not in TASK_KINDS)
 
 
-SYSTEM = f"""You write plans for ARP, an investment research pipeline. A plan chains ARP's existing run types to
+_FORMAT = f"""You write plans for ARP, an investment research pipeline. A plan chains ARP's existing run types to
 answer a research brief. It is JSON: {{"steps": [step, ...]}}, 1 to {MAX_STEPS} steps run in order. A step is
 {{"id": "u", "kind": "universe_build", "args": {{...}}}}: id is a short name (lowercase letters, digits and
 underscores, starting with a letter, unique), kind one of the step kinds below, args the kind's arguments.
@@ -61,10 +64,19 @@ Example, a universe, then discovery on it:
 Step kinds, each with its args as a JSON schema:
 {{schemas}}
 
-Every step returns a result with: id (str), run_id (str or None), companies (a list; each company has id, name,
+"""
+SYSTEM = _FORMAT + """Every step returns a result with: id (str), run_id (str or None), companies (a list; each company has id, name,
 included (bool), exposure: one of "pure_play", "significant", "minor", "none").
 universe_build starts every plan; pass its run_id on. Its source must be one of the saved universes' file names
 listed below.
+Return only the plan."""
+TASK_SYSTEM = _FORMAT + """Every step returns a result with: id (str or None), run_id (str or None), companies (a list, empty for
+read_reports and list_gaps; each company has id, name, included (bool), exposure: one of "pure_play", "significant",
+"minor", "none").
+read_reports reads the new reports of an Argus project and then waits until a person has decided the doubtful values.
+list_gaps, after it, says for each company of the project what is missing and why. Both take a project_id listed below
+and need no universe. Every other kind works on a universe: universe_build comes before it, pass its run_id on, and its
+source must be one of the saved universes' file names listed below.
 Return only the plan."""
 
 
@@ -100,10 +112,18 @@ def current_planner_context() -> str:
 
 
 def check_sources(steps: list[dict]) -> list[str]:
-    """A plan may only name a saved universe."""
+    """A plan may only name a saved universe and an Argus project that exists."""
     from arp.universe import universe_source_errors
 
-    return universe_source_errors(get_settings().runs_dir, steps)
+    return [*universe_source_errors(get_settings().runs_dir, steps), *_unknown_projects(steps)]
+
+
+def _unknown_projects(steps: list[dict]) -> list[str]:
+    from arp.domains.argus.public import list_projects
+
+    named = {s["params"]["project_id"] for s in steps if s["kind"] in TASK_KINDS}
+    known = {p.project_id for p in list_projects()} if named else set()
+    return [f'Unknown Argus project "{n}".' for n in sorted(named - known)]
 
 
 def unknown_schemas(steps: list[dict]) -> list[str]:
@@ -173,7 +193,7 @@ def replan_prompt(plan: dict, calls: list[dict], context: str = "") -> str:
 
 
 async def replan_plan(plan_id: str, llm: LLMClient, store: PlanStore, context: str = "",
-                      user: str | None = None, check: StepCheck | None = None) -> None:
+                      user: str | None = None, check: StepCheck | None = None, system: str | None = None) -> None:
     """Have the planner write the remaining work of a failed plan; the plan becomes a draft at the next version.
     Raises RetiredPlanFormat for a plan from before declarative plans and PlanNotReplannable unless the plan is
     failed (both before any model call), PlanRejected after two rejected plans (the plan is left unchanged)."""
@@ -182,12 +202,14 @@ async def replan_plan(plan_id: str, llm: LLMClient, store: PlanStore, context: s
     if plan["status"] != "failed":
         raise PlanNotReplannable("only a failed plan can be re-planned")
     base = replan_prompt(plan, store.calls(plan_id), context)
-    await _plan_again(plan_id, llm, store, base, lambda script: store.replan(plan_id, script, user, check))
+    await _plan_again(plan_id, llm, store, base, lambda script: store.replan(plan_id, script, user, check), system)
 
 
-async def _plan_again(plan_id: str, llm: LLMClient, store: PlanStore, base: str, save: Callable[[str], None]) -> None:
-    """The planner's new steps for a stored plan, saved with `save`, which raises ValueError for steps it rejects; one retry."""
-    system = SYSTEM.replace("{schemas}", step_schemas())
+async def _plan_again(plan_id: str, llm: LLMClient, store: PlanStore, base: str, save: Callable[[str], None],
+                      system: str | None) -> None:
+    """The planner's new steps for a stored plan, saved with `save`, which raises ValueError for steps it rejects; one retry.
+    `system`: the instructions for a plan from a task file; None for one from a question."""
+    system = system or SYSTEM.replace("{schemas}", step_schemas())
     prompt = base
     errors: list[str] = []
     for _ in range(2):
@@ -209,7 +231,7 @@ def revise_prompt(plan: dict, instruction: str, context: str = "") -> str:
 
 
 async def revise_plan(plan_id: str, instruction: str, llm: LLMClient, store: PlanStore, context: str = "",
-                      user: str | None = None, check: StepCheck | None = None) -> None:
+                      user: str | None = None, check: StepCheck | None = None, system: str | None = None) -> None:
     """Have the planner change a draft as `instruction` says; the plan stays a draft, at the next version. Raises PlanNotRevisable
     unless the plan is a draft (before any model call) and PlanRejected after two rejected plans (the plan is left unchanged)."""
     plan = store.get(plan_id)
@@ -223,4 +245,4 @@ async def revise_plan(plan_id: str, instruction: str, llm: LLMClient, store: Pla
             raise ValueError("The steps stayed the same. Describe the change in other words.")
         store.revise(plan_id, plan["version"], script, instruction, user, check)
 
-    await _plan_again(plan_id, llm, store, revise_prompt(plan, instruction, context), save)
+    await _plan_again(plan_id, llm, store, revise_prompt(plan, instruction, context), save, system)

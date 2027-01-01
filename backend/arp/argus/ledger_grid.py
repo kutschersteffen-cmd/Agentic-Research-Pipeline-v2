@@ -50,6 +50,8 @@ class GridCell(BaseModel):
     hidden_scale: bool = Field(exclude=True)  # the report states a scale the unit lacks; for the matrix of a project only
     basis: str | None = Field(default=None, exclude=True)  # what the value is based on (`location-based`, `segment:Offshore`); for calculations only
     object_name: str | None = Field(default=None, exclude=True)  # a row of an object (`basis` `object:…`): the object's name as printed
+    dated: bool = Field(default=True, exclude=True)  # the row names its period; without one `year` is a guess. For the gaps of a project only
+    applies: bool = Field(default=True, exclude=True)  # False: the report says the item does not apply to the company; for the gaps too
 
 
 class LedgerGrid(BaseModel):
@@ -213,6 +215,7 @@ def _cell(c: _Candidate, company_id: str) -> GridCell:
     return GridCell(company_id=company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
                     unit=unit, status=status, run_id=c.run_id, item_key=c.item_key, basis=c.field.get("basis") or None,
                     object_name=c.field.get("object_name") or None,
+                    dated=str(c.field.get("period_end") or "")[:4].isdigit(), applies=c.field.get("value_state") != "not_applicable",
                     # a correction is in the unit the value had, so only a new unit settles the scale
                     hidden_scale=unit == c.field.get("unit") and hides_scale(unit, c.field.get("raw_value_text")))
 

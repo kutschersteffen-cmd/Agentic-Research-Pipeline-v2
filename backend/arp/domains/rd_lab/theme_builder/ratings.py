@@ -36,8 +36,9 @@ from arp.domains.rd_lab.theme_builder.approval import CHANGED
 from arp.domains.rd_lab.theme_builder.reading import level, shares, stored_reading, view
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, builder_key
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace, ThemeWorkspaceStore
+from arp.grounding import cited_document
 from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, decided_results, latest_decisions
-from arp.research.company_links import LINK_NAMES, LINK_TYPES, ProvenLink, StoredLinks, cited_document
+from arp.research.company_links import LINK_NAMES, LINK_TYPES, ProvenLink, StoredLinks
 from arp.research.company_reading import Level, StoredReading
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.taxonomy import Taxonomy

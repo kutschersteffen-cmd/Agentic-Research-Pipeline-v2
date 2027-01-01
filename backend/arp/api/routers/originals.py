@@ -1,6 +1,7 @@
-"""The original page behind any citation (`/api/originals/{kind}/{ref}`): a stored file, a web address ARP has read, a
-barrier document, a green bond report, a document of a transition project or an RFP reference document. `ref` is base64url, since a web address and a file name can hold a slash. ARP shows what it holds and never
-fetches a page here."""
+"""The original page behind any citation (`/api/originals/{kind}/{ref}`): a stored file, a web address ARP has read, a barrier
+document, a green bond report, a document of a transition project, an RFP reference document or a filing of a shareholder
+meeting. `ref` is base64url, since a web address and a file name can hold a slash. ARP shows what it holds and never fetches a
+page here."""
 
 from __future__ import annotations
 
@@ -20,16 +21,18 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db.models import RfpReferenceDocument
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.green_bonds.checking import report_path
+from arp.domains.stewardiq import vote_original
 from arp.domains.transition import public as transition
 from arp.domains.transition.barrier import store as barriers
 from arp.ingestion.html_page import with_quote
 from arp.ingestion.originals import OriginalPlace, html_of, kind_of, place_of, stored_original
 from arp.ingestion.pdf_page import FULL_SCALE, THUMB_SCALE, find_boxes, render_page
+from arp.retrieval.content_store_factory import content_store_for
 from arp.schemas.common import DocType
 
 router = APIRouter(prefix="/api/originals", tags=["documents"])
 
-Kind = Literal["file", "web", "barrier", "bond", "research", "rfp"]
+Kind = Literal["file", "web", "barrier", "bond", "research", "rfp", "vote"]
 Quote = Annotated[str | None, Query(max_length=4000)]
 
 
@@ -69,7 +72,15 @@ def _rfp(name: str, settings: Settings, blobs) -> bytes | None:
         return blobs.get(found.content_key) if found and blobs.exists(found.content_key) else None
 
 
-_READERS = {"file": lambda name, settings, _: _stored_file(settings, name), "web": _web, "barrier": _barrier, "bond": _bond, "research": _research, "rfp": _rfp}
+def _vote(name: str, settings: Settings, blobs) -> bytes | None:
+    try:
+        with transaction(require_dsn(settings)) as session:
+            return vote_original.raw_filing(session, name, blobs, content_store_for(settings))
+    except vote_original.NotFound:
+        return None
+
+
+_READERS = {"file": lambda name, settings, _: _stored_file(settings, name), "web": _web, "barrier": _barrier, "bond": _bond, "research": _research, "rfp": _rfp, "vote": _vote}
 
 
 def _original(kind: Kind, ref: str, settings: Settings = Depends(settings_dep), blobs=Depends(blob_store_dep), user: Principal = Depends(current_user)) -> bytes:

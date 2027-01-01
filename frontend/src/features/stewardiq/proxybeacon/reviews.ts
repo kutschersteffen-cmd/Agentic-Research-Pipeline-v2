@@ -31,6 +31,9 @@ async function done(call: Promise<{ error?: unknown; response: Response }>): Pro
   unwrap(await call);
 }
 
+/** The address of a stored filing, for its original page. */
+export const filingSrc = (documentId: string | null | undefined) => (documentId ? `/api/stewardship/voting/documents/${encodeURIComponent(documentId)}/original` : null);
+
 export const reviewsApi = {
   meetings: () => typedApi.GET(`${V}/researched-meetings`).then((r) => unwrap(r)),
   /** The meetings without research whose proxy statement ARP can fetch. */

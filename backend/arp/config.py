@@ -456,6 +456,12 @@ class Settings(BaseSettings):
         "reports. A value it shows to be wrong, with a quote found in the report, goes to review. One call per company, about 0.22 USD per report with "
         "gemini-helium, the only model measured.",
     )
+    checked_fill_rows: bool = Field(
+        default=False,
+        description="Used when evidence_reading is checked: whether places among the 20 rows of a number field that no number beside a "
+        "complete search word takes go to the numbers of PDF reports whose row is worded most like the field. Off until a paid "
+        "comparison shows better answers.",
+    )
 
     # Precision controls
     grounding_fuzzy_threshold: float = Field(

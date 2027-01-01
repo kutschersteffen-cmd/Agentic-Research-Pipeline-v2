@@ -42,6 +42,10 @@ _ENDED_WELL = (JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED)
 _COST_RUNS = 5
 
 
+class NothingToRun(Conflict):
+    """No company of the project has anything to read in the scope asked for."""
+
+
 class PlanCompany(BaseModel):
     company_id: str
     name: str
@@ -176,6 +180,22 @@ def _work(project: Project, addon_id: str | None, run_store: RunStore) -> _Work:
                  [_read_run(m, registry_id) for m in history.of_schema])
 
 
+ReadingState = Literal["no_report", "not_read", "read"]
+
+
+def reading_states(project: Project, run_store: RunStore) -> dict[str, tuple[str, ReadingState]]:
+    """Registry id -> name and state of each company the project's main schema is read for."""
+    work = _work(project, None, run_store)
+    read = {i for r in work.runs for i in r.completed}
+
+    def state(company_id: str) -> ReadingState:
+        if not work.documents.get(company_id):
+            return "no_report"
+        return "read" if company_id in read else "not_read"
+
+    return {i: (name, state(i)) for i, name in work.names.items()}
+
+
 def _blocked(project: Project) -> list[str]:
     return [*([] if project.universe else ["Choose companies first."]), *([] if project.schema_ref else ["Copy a schema first."])]
 
@@ -250,7 +270,7 @@ def _start(project_id: str, addon_id: str | None, pick: Callable[[_Work], list[s
     with only_run(project_id, addon_id, run_store):
         ids = pick(_work(project, addon_id, run_store))
         if not ids:
-            raise Conflict("No company to run.")
+            raise NothingToRun("No company to run.")
         return start(_request(project, ref, addon_id, ids, settings, run_store))
 
 

@@ -1,4 +1,4 @@
-"""Typed inputs of the six plan steps a plan may use (spec agent-panel-code-mode)."""
+"""Typed inputs of the plan steps a plan may use (specs agent-panel-code-mode, task-files)."""
 from __future__ import annotations
 
 from typing import Literal
@@ -48,3 +48,13 @@ class ReportRender(_Step):
 class IdentityResolution(_Step):
     universe_run_id: str
     companies: list[str] | None = None
+
+
+class ReadReports(_Step):
+    project_id: str  # an Argus project
+    scope: Literal["new", "all", "failed"] = "new"
+
+
+class ListGaps(_Step):
+    project_id: str
+    year: int | None = None  # the project's own default year

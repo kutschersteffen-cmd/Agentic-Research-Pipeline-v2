@@ -14,6 +14,7 @@ from arp.api.deps import blob_store_dep, settings_dep
 from arp.api.main import app
 from arp.config import get_settings
 from arp.db.models import RfpReferenceDocument
+from arp.db.postgres_models import VoteDocumentModel
 from arp.db.session import transaction
 from arp.ingestion.originals import edgar_content_key, place_of
 from arp.ingestion.pdf_page import find_page
@@ -134,6 +135,16 @@ def test_an_rfp_document_shows_its_page_and_opens_as_the_uploaded_file(client, t
     assert client.get(f"/api/originals/rfp/{_ref('0')}/place").status_code == 404
     next(p for p in (tmp_path / "blobs").rglob(f"*{key}*") if p.is_file()).unlink()
     assert client.get(f"/api/rfp/documents/{document_id}/file").status_code == 404
+
+
+def test_a_proxy_filing_shows_its_page_by_the_id_of_its_document(client):
+    digest = hashlib.sha256(FILING).hexdigest()
+    with transaction(pg_dsn()) as session:
+        for document_id, key in (("kept", digest), ("not-kept", "0" * 64)):
+            session.add(VoteDocumentModel(document_id=document_id, title="Proxy", sha256=key, text="t"))
+    place = client.get(f"/api/originals/vote/{_ref('kept')}/place", params={"q": "Tariffs cost us $90 million"}).json()
+    assert (place["kind"], place["found"]) == ("html", True)
+    assert [client.get(f"/api/originals/vote/{_ref(name)}/place").status_code for name in ("not-kept", "unknown")] == [404, 404]
 
 
 def test_what_has_no_page_or_is_not_held_says_so(client):

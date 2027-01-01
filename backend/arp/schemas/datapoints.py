@@ -71,6 +71,7 @@ class RuleQuestionAnswer(BaseModel):
     quote: str
     page: int | None = None
     document: str = Field(description="The title of the document the quote stands in.")
+    src: str | None = Field(default=None, description="The address of that document; none in an answer from before 2027.")
 
 
 class CheckResult(BaseModel):
