@@ -57,6 +57,9 @@ QUERY_ONLY_WEIGHT = 0.05  # a word of the query that is no keyword still makes a
 TABLE_HEADING_WEIGHT = 3  # how often a table's heading counts in its score: the heading names the table, its rows rarely do
 CELLS_WITHOUT_WORDS = re.compile(r"(?<=\|)(?:[^|\w]|\d)*(?=\|)")  # figures and rules: they say nothing about what a table holds
 FULLTEXT_WEIGHT = 0.5  # in the fusion; measured on the retrieval gold set, where the vector ranking is the better half
+# For a value that is a number the words are the better half, in every reading: 218 tagged figures of nine annual reports,
+# 12 passages each: 184 found with 0.5, 195 with 2. The gold set asks for no number, so it says nothing about this weight.
+FULLTEXT_WEIGHT_NUMBER = 2.0
 # words every chunk has: they match everywhere and say nothing (the `simple` search configuration drops none)
 STOPWORDS = frozenset(re.findall(
     r"\w+", "a an the and or of to in on at by for with from as is are was were be been being does do did has have had it its this "
@@ -668,6 +671,7 @@ def _vector_and_fuse(dsn: str, req: EvidenceRequest, found: list[_Match], stages
         return found
 
     chunk_ids = [m.chunk_id for m in found]
+    words = FULLTEXT_WEIGHT_NUMBER if req.tables else FULLTEXT_WEIGHT
     any_sim = False
     for idx, (q_text, q_vec) in enumerate(zip(queries, query_vectors, strict=True)):
         similarity = _stored_similarities(dsn, chunk_ids, q_vec.tolist())
@@ -680,7 +684,7 @@ def _vector_and_fuse(dsn: str, req: EvidenceRequest, found: list[_Match], stages
                 m.scores.vector = sim
         ft_ranking = found if idx == 0 else _subquery_fulltext_order(found, q_text)
         vec_ranking = sorted((m for m in found if similarity.get(m.chunk_id) is not None), key=lambda m: -similarity[m.chunk_id])
-        for weight, ranking in ((FULLTEXT_WEIGHT, ft_ranking), (1.0, vec_ranking)):
+        for weight, ranking in ((words, ft_ranking), (1.0, vec_ranking)):
             for rank, m in enumerate(ranking, start=1):
                 m.scores.rrf = (m.scores.rrf or 0.0) + weight / (RRF_K + rank)
 
