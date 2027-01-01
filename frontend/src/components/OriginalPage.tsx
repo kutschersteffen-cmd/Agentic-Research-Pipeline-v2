@@ -27,6 +27,7 @@ export type Original = {
   fitMark?: boolean;
 };
 
+const idOf = (src: string) => src.split("/").at(-2); // /api/data-hub/library/documents/<id>/file
 const isWeb = (src: string) => originalOf(src)?.kind === "web";
 
 /** The page of the original document a value was read from, with the quote marked: a PDF as its page image, a filing laid out as
@@ -44,7 +45,7 @@ function Known({ of, title, src, quote, page, web, value, fitMark }: Original & 
   if (place.isPending) return <div className="orig"><p className="muted loading" role="status">Looking for the page…</p></div>;
   if (place.isError) {
     if (!(place.error as Error).message.startsWith("404:")) return <div className="orig"><LoadError what="The original page" error={place.error} onRetry={() => void place.refetch()} />{open && <p>{open}</p>}</div>;
-    return <div className="orig"><p>ARP does not hold this document, so its page cannot be shown here.</p>{quote && <blockquote className="source-excerpt-page" data-box="paper">{quote}</blockquote>}{outside && <p>{outside}</p>}</div>;
+    return <div className="orig"><p>ARP does not hold this document, so its page cannot be shown here.</p>{quote && <blockquote className="source-excerpt-page" data-box="paper">{quote}</blockquote>}{outside ? <p>{outside}</p> : of.kind === "library" && <p><a href={`#/library/document/${idOf(src)}`}>Open in the Data Library</a></p>}</div>;
   }
   return <Held key={`${of.ref} ${place.data.page} ${quote}`} of={of} place={place.data} quote={quote ?? undefined} open={open} value={value} fitMark={fitMark} />;
 }

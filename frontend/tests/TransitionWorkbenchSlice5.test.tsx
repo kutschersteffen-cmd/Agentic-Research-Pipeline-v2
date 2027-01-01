@@ -68,6 +68,8 @@ beforeEach(() => {
     const u = urlOf(input);
     calls.push(u);
     if (u.endsWith("/detail")) return json(u.includes("iss_steel") ? detail("iss_steel", "Nordstahl AG") : detail("iss_volt", "Volt Power AG"));
+    if (/\/api\/originals\/.*\/place/.test(u)) return json({ kind: "pdf", page: 25, pages: 40, found: true });
+    if (/\/api\/originals\/.*\/boxes/.test(u)) return json({ boxes: [] });
     if (u.includes("/api/me")) return json({ user_id: role + "1", name: role, role });
     if (u.includes("/api/waiting")) return json({ total: 0, by_type: {} });
     if (u.includes("/api/runs")) return json({ runs: [] });
@@ -113,8 +115,9 @@ describe("Evidence & Action-Barriers, as tabs of the company page", () => {
     const panel = await screen.findByRole("complementary", { name: "Context" });
     expect(within(panel).getByText("We aim to reach net zero by 2050.")).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button", { name: "p. 25" }));
-    expect((await screen.findByTestId("viewer-page")).textContent).toBe("Page 25");
-    expect(screen.getByText("We aim to reach net zero by 2050.", { selector: "mark" })).toBeTruthy();
+    expect(await screen.findByText("p. 25 / 40")).toBeTruthy(); // the original stands first, at the cited page
+    fireEvent.click(screen.getByRole("button", { name: "Passage" }));
+    expect(screen.getByText("“We aim to reach net zero by 2050.”", { selector: "blockquote" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close source" }));
     expect(await screen.findByText("Rule check")).toBeTruthy(); // the question is back in the panel
   });

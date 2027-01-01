@@ -5,7 +5,7 @@ import type { components } from "../api/schema.gen";
 
 // The original page behind any citation (`/api/originals/{kind}/{ref}`): one way to it, whatever address a page has for the document.
 
-type Kind = "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote";
+type Kind = "file" | "web" | "barrier" | "bond" | "research" | "rfp" | "vote" | "library";
 export type OriginalRef = { kind: Kind; ref: string };
 export type OriginalPlace = components["schemas"]["OriginalPlace"];
 
@@ -25,8 +25,12 @@ const OURS: [RegExp, Kind][] = [
   [/^\/api\/argus\/green-bonds\/reports\/([^/]+)$/, "bond"],
   [/^\/api\/transition-projects\/([^/]+)\/research\/documents\/([^/]+)$/, "research"],
   [/^\/api\/rfp\/documents\/(\d+)\/file$/, "rfp"],
+  [/^\/api\/data-hub\/library\/documents\/([^/]+)\/file$/, "library"],
   [/^\/api\/stewardship\/voting\/documents\/([^/]+)\/original$/, "vote"],
 ];
+
+/** The file of a document known by its id in the Data Library. */
+export const librarySrc = (docId: string | null | undefined) => (docId ? `/api/data-hub/library/documents/${encodeURIComponent(docId)}/file` : null);
 
 /** The original an address stands for: a file ARP serves, else a web address it may have read. Null for anything else. */
 export function originalOf(src: string): OriginalRef | null {

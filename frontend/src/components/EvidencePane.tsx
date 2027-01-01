@@ -24,8 +24,8 @@ export function EvidencePane({ sources, value }: { sources: Evidence[]; value?: 
   const src = source.src?.startsWith("/") ? `${API_BASE}${source.src}` : source.src;
   return (
     <div className="evp">
-      {(src || sources.length > 1) && <div className="toolbar">
-        {src && (
+      {((src && source.quote) || sources.length > 1) && <div className="toolbar">
+        {src && source.quote && (
           <span className="seg" role="group" aria-label="Source view">
             <button type="button" aria-pressed={!readsText} onClick={() => setReadsText(false)}>Original</button>
             <button type="button" aria-pressed={readsText} onClick={() => setReadsText(true)}>Passage</button>

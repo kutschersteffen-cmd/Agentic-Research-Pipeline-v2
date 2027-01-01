@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { ACTIVE, canReplan, resultHref, reviewHref, stepRows, type CallStatus, type Plan } from "../../lib/plans";
-import { planStepDetail, planStepText, type Step } from "./answer";
+import { ACTIVE, canReplan, resultHref, reviewHref, stepRows, type CallStatus, type Plan, type ProjectGaps } from "../../lib/plans";
+import { planStepDetail, planStepText, PROJECT_STEPS, type Step } from "./answer";
 import { Question } from "./ChatView";
 import { ExportMenu } from "./ExportMenu";
 import type { TurnFile } from "../../lib/turnExport";
 import { Icon } from "../../components/Icon";
+import { projectsQuery } from "../../lib/argusProjects";
+import { FileSteps, FromTask, Gaps, WillRead } from "./PlanTask";
 
 const CALL_TEXT: Record<CallStatus, string> = {
   pending: "Next", running: "Running", awaiting_review: "Your review", done: "Done", failed: "Failed", cancelled: "Stopped",
@@ -26,7 +28,7 @@ function planLine(plan: Plan): string {
     case "approved": return "Approved. The plan has not started yet.";
     case "running": return `Approved. Step ${at?.step.seq ?? rows.length} of ${rows.length} is running. You can leave this page, the plan goes on.`;
     case "awaiting_review": return `Step ${at?.step.seq ?? rows.length} of ${rows.length} waits for your review.`;
-    case "done": return "The plan is done. Each step links to its result.";
+    case "done": return rows.some((r) => r.step.kind === "list_gaps") ? "The plan is done." : "The plan is done. Each step links to its result.";
     case "cancelled": return "The plan was stopped.";
     case "failed": return `The plan stopped at step ${at?.step.seq ?? rows.length}. The finished steps are kept.`;
   }
@@ -43,12 +45,14 @@ export function planSteps(plan: Plan, changing = false): Step[] {
 }
 
 /** The names behind the schema and theme ids of a plan's steps. Until they are there, or when they cannot be read, the step shows the id. */
-function useStepNames(): Record<string, string> {
+function useStepNames(plan: Plan): Record<string, string> {
   const schemas = useQuery({ queryKey: ["argus", "schemas", "list"], queryFn: () => api.listSchemas(), staleTime: 60_000 });
   const themes = useQuery({ queryKey: ["taxonomies"], queryFn: async () => (await api.listTaxonomies()).taxonomies as { taxonomy_id: string; name?: string }[] });
+  const projects = useQuery({ ...projectsQuery, enabled: plan.dry_run.some((s) => PROJECT_STEPS.has(s.kind)) });
   const rows = (v: unknown) => (Array.isArray(v) ? v : []);
   return Object.fromEntries([
     ...rows(schemas.data).map((s) => [s.schema_id, s.name]),
+    ...rows(projects.data).map((p) => [p.project_id, p.name]),
     ...rows(themes.data).flatMap((t) => (t.name ? [[t.taxonomy_id, t.name]] : [])),
   ]);
 }
@@ -78,16 +82,19 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
   const [edited, setEdited] = useState<string | null>(null); // the stored steps with the person's edits
   const script = edited ?? plan.script;
   const byHand = changing === "hand";
-  const names = useStepNames();
+  const names = useStepNames(plan);
   const active = ACTIVE.has(plan.status);
   return (
     <article className="ag-turn">
       <Question text={plan.brief} />
       {plan.source_ask && <p className="ag-lead"><a href={`#/agent/ask/${encodeURIComponent(plan.source_ask.thread_id)}`}>From the question: {plan.source_ask.question}</a></p>}
+      {plan.task && <FromTask task={plan.task} />}
       {plan.source_exploration_id && plan.source_exploration && (
         <p className="ag-lead"><a href={`#/agent/exploration/${encodeURIComponent(plan.source_exploration_id)}`}>From the calculation: {plan.source_exploration.question}</a></p>
       )}
       <p className={plan.status === "running" ? "ag-work" : undefined} role="status">{planLine(plan)}</p>
+      {stepRows(plan).map(({ step, status, call }) => step.kind === "list_gaps" && status === "done" && <Gaps key={step.seq} result={call!.result as ProjectGaps} />)}
+      {plan.task && <><FileSteps task={plan.task} over={["done", "failed", "cancelled"].includes(plan.status)} /><h3>Plan</h3></>}
       {!byHand ? (
         <ol className="ag-plan">
           {stepRows(plan).map(({ step, status, call }) => {
@@ -97,7 +104,7 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
                 <span className="mono">{step.seq}</span>
                 <b>{planStepText(step.kind)}</b>
                 <span className={`ag-plan-state ag-plan-${status}`}>{stateOf(plan, status)}</span>
-                <small>{planStepDetail(step, names)}{href && <> <a href={href}>{status === "done" ? "Open the result" : "Review it"}</a></>}</small>
+                <small>{planStepDetail(step, names)}{plan.status === "draft" && step.kind === "read_reports" && <WillRead step={step} />}{href && <> <a href={href}>{status === "done" ? "Open the result" : "Review it"}</a></>}</small>
               </li>
             );
           })}

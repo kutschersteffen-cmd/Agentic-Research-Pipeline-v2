@@ -43,13 +43,13 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   "Reference Library": "Report", "Schema Workbench": "Settings", "Transition Barriers": "Exclude", "Plan Assessments": "Transition", Benchmarks: "Target",
   "Outlook & Tracker": "Meeting", "VOICE influence": "Voice", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Checks": "Check", "Data Library": "Report",
   Ledger: "Results", Filings: "Document", Transition: "Transition", Stewardship: "Engagement", "Log contact": "Note", "Start engagement": "Start", "Use in RFP Q&A": "Letter", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
-  "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report", "Background agents": "Refresh",
+  "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report", "Background agents": "Refresh", Tasks: "Note",
 };
 
 /** The colour of each page in a left pane. A page has one colour wherever it stands, and never the one of the page above it (Icon.test.tsx). */
 const HUES: Record<string, string[]> = {
   violet: ["Overview", "Results", "Research Desk", "Today", "Reports", "Reference Library", "Portfolios", "All companies", "Presentations", "All risks"],
-  sea: ["Companies", "Review", "Themes & Radar", "Theme Graph", "Standards", "Schema Workbench", "Feeds", "Portfolio Analytics", "RFP answers", "Similar risks"],
+  sea: ["Companies", "Review", "Themes & Radar", "Theme Graph", "Standards", "Schema Workbench", "Feeds", "Portfolio Analytics", "RFP answers", "Similar risks", "Tasks"],
   plum: ["Extraction Profile", "Inspector", "Activities", "Engagements", "Proxy Desk", "Transition Barriers", "Security Master", "Alerts & Rules", "Standard reports", "Research", "By sector"],
   moss: ["Check", "Open reviews", "Schema", "VOICE influence", "Review Queue", "Plan Assessments", "Release", "Background agents", "Collection"],
   slate: ["Data Checks", "Progress", "Run history", "Outlook & Tracker", "Settings", "Benchmarks", "Data Library", "By company"],

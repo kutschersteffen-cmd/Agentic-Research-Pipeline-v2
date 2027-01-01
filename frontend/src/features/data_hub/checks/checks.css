@@ -20,7 +20,6 @@
 .dc-held { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; color: var(--arp-ink2); font-size: 14px; }
 .dc-hits[data-kind="co"] { table-layout: fixed; }
 .dc-hits td { height: 34px; }
-.dc-paper { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--arp-paper); color: var(--arp-paper-ink); font: 15px/1.6 "Source Serif 4 Variable", "Source Serif 4", Georgia, serif; }
 .dc-toast { position: fixed; z-index: 60; left: 50%; bottom: 64px; translate: -50% 0; display: flex; gap: 16px; align-items: center; max-width: min(560px, 92vw); padding: 10px 16px; border-radius: 16px; background: var(--arp-card); border: 1px solid var(--arp-ghostEdge); box-shadow: var(--shadow-lg); color: var(--arp-ink); font-size: 14px; }
 .dc-actions button, .dh-panel .wg-actions > * { margin: 0 !important; }
 @media (max-width: 759px) {

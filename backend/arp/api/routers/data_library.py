@@ -4,12 +4,13 @@ or a value, hiding a document, and adding one. `authorize` (arp/api/main.py) let
 from __future__ import annotations
 
 import asyncio
+import mimetypes
 from datetime import datetime
 from functools import cache
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -17,6 +18,7 @@ from arp import catalog
 from arp.api.auth import Principal, current_user
 from arp.api.deps import (
     Offset,
+    blob_store_dep,
     get_document_content_store,
     get_portfolio_store,
     get_reporting_store,
@@ -25,6 +27,7 @@ from arp.api.deps import (
     read_capped,
     settings_dep,
 )
+from arp.api.inline_file import inline_headers
 from arp.argus.documents import store_upload
 from arp.config import Settings
 from arp.db import models as m
@@ -39,6 +42,7 @@ from arp.domains.data_hub.public import library_hidden as hidden
 from arp.domains.data_hub.public import library_intake as intake
 from arp.domains.data_hub.public import library_passages as passages
 from arp.domains.data_hub.public import library_search as search
+from arp.ingestion.originals import file_of, kind_of
 from arp.job_runtime.jobs import enqueue, settings_patch
 from arp.research_desk.uploads import detect_company, registry_keys
 from arp.schemas.common import DocType
@@ -143,6 +147,18 @@ def library_document(doc_id: str, settings: Settings = Depends(settings_dep),
                      content: DocumentContentStore = Depends(get_document_content_store)) -> document.LibraryDocumentPage:
     with transaction(require_dsn(settings)) as session:
         return document.document_page(session, _document(session, doc_id), content, settings.documents_dir)
+
+
+@router.get("/documents/{doc_id}/file", response_class=Response)
+def library_document_file(doc_id: str, settings: Settings = Depends(settings_dep), blobs=Depends(blob_store_dep)) -> Response:
+    """The original file itself."""
+    with transaction(require_dsn(settings)) as session:
+        row = _document(session, doc_id)
+        data, name = file_of(row, blobs), row.local_path or row.source_url or ""
+    if data is None:
+        raise HTTPException(404, "ARP does not hold this document")
+    media = {"pdf": "application/pdf", "html": "text/html"}.get(kind_of(data)) or mimetypes.guess_type(name)[0] or "application/octet-stream"
+    return Response(data, media_type=media, headers=inline_headers(media))
 
 
 @router.get("/documents/{doc_id}/text", response_model=document.LibraryTextPage)

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ReportAnswers } from "../../../components/ReportAnswers";
 import type { DataPointSchema } from "../../../types";
 import { isNoteOnly, ruleIdOf } from "../../../lib/fieldRules";
+import { EvidencePane } from "../../../components/EvidencePane";
 import { Entry } from "./FieldDetails";
 import { ResultTable, type Cell, type ResultRow } from "./ResultTable";
 import { NOTE_ONLY, adviceFor, answerState, brokenCount, brokenText, outcomeState, readingText, searchedText, type Answer, type Answers, type Outcome } from "./testTexts";
@@ -25,6 +26,7 @@ function AnswerDetails({ schema, fieldId, answer, state }: { schema: DataPointSc
         <Entry label="Answer" wide>{readingText({ value: answer.value, unit: answer.unit })}</Entry>
         <Entry label="Page" wide>{[answer.document, answer.page && `page ${answer.page}`].filter(Boolean).join(", ") || "—"}</Entry>
         {answer.period_end && <Entry label="Period ends" wide>{answer.period_end}</Entry>}
+        {answer.quote && <Entry label="Source" wide><EvidencePane key={`${fieldId} ${answer.company_id}`} sources={[{ title: answer.document ?? "Document", src: answer.src, page: answer.page, quote: answer.quote }]} value={answer.value} /></Entry>}
       </>
     );
   }
