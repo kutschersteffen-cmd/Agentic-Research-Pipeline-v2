@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClientProvider } from "@tanstack/react-query";
 import * as client from "../src/api/client";
 import { API_BASE, api } from "../src/api/client";
+import { EvidencePane } from "../src/components/EvidencePane";
 import { HtmlOriginal } from "../src/components/HtmlOriginal";
 import { OriginalLink, OriginalPage } from "../src/components/OriginalPage";
 import { SourceTab } from "../src/components/review/ItemPanel";
@@ -40,8 +41,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 it("knows every address a citation can have", () => {
   expect([
     `${api.documentRawUrl("ACME", "10-K", "Bericht ü/1.pdf")}#page=4`, api.barrierDocumentUrl(7, 3), api.transitionDocumentUrl("p1", "d 1"),
-    `${API_BASE}/api/argus/green-bonds/reports/a%20b.pdf`, "https://www.sec.gov/a.htm#x", "", "mailto:x", `${API_BASE}/api/runs`, `${API_BASE}/api/documents/a/b/%E0%A4%A/raw`,
-  ].map(name)).toEqual(["file ACME/10-K/Bericht ü/1.pdf", "barrier 7", "research p1/d 1", "bond a b.pdf", "web https://www.sec.gov/a.htm", null, null, null, null]);
+    `${API_BASE}/api/argus/green-bonds/reports/a%20b.pdf`, `${API_BASE}/api/rfp/documents/5/file`, "https://www.sec.gov/a.htm#x", "", "mailto:x", `${API_BASE}/api/runs`, `${API_BASE}/api/documents/a/b/%E0%A4%A/raw`,
+  ].map(name)).toEqual(["file ACME/10-K/Bericht ü/1.pdf", "barrier 7", "research p1/d 1", "bond a b.pdf", "rfp 5", "web https://www.sec.gov/a.htm", null, null, null, null]);
 });
 
 describe("the page", () => {
@@ -170,4 +171,31 @@ it("a value to review shows its filing beside the passage", async () => {
   show(<SourceTab runId="r" itemKey="k" ctx={{ evidence: [evidence], value: { value: 2045 } } as unknown as ItemContext} />);
   fireEvent.click(await screen.findByRole("button", { name: "Original" }));
   expect(await screen.findByTitle("Original filing")).toBeTruthy();
+});
+
+describe("the evidence of a decision", () => {
+  const sources = [
+    { quote: "Net sales 32,494", title: "Report", src: "/api/documents/ACME/10-K/r.pdf/raw", page: 55, place: "Page 55" },
+    { quote: "We make pumps", title: "Note", src: null, place: "Note" },
+  ];
+
+  it("is the original page; the text ARP read is a press away and says what it is", async () => {
+    place = () => json({ kind: "pdf", page: 55, pages: 80, found: true });
+    show(<EvidencePane sources={sources} value="32,494" />);
+    expect(await screen.findByText("p. 55 / 80")).toBeTruthy();
+    expect(screen.queryByText("“Net sales 32,494”")).toBeNull();
+    await waitFor(() => expect(calls.filter((c) => c.pathname.endsWith("/boxes")).map((c) => c.searchParams.get("q"))).toContain("32,494")); // the number is marked too
+    fireEvent.click(screen.getByRole("button", { name: "Passage" }));
+    expect(screen.getByText("“Net sales 32,494”")).toBeTruthy();
+    expect(screen.getByText("This is the text ARP read, not the original page.")).toBeTruthy();
+  });
+
+  it("says so when ARP has no original", () => {
+    place = () => json({ kind: "other", found: false });
+    show(<EvidencePane sources={sources} />);
+    fireEvent.click(screen.getByRole("button", { name: "Next source" }));
+    expect(screen.getByText("“We make pumps”")).toBeTruthy();
+    expect(screen.getByText(/^ARP has no original of this source/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Original" })).toBeNull();
+  });
 });

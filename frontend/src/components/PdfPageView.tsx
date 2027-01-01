@@ -60,9 +60,9 @@ export function PdfPageView({ rawUrl, page, pages, onPage, zoom, onZoom, mark, v
   const own = valueBoxes.length > 0 ? valueBoxes : (boxes ?? []);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => setLoaded(false), [rawUrl, page]);
-  // The line of the number, else the first marked one, comes into the middle of the page window, which scrolls inside itself.
+  // The line of the number, else the whole quote from its first line on, comes into the middle of the page window, which scrolls inside itself.
   const pane = useRef<HTMLDivElement>(null);
-  const line = loaded && boxes?.[0] ? boxes.filter((b) => sameLine(b, valueBoxes[0] ?? boxes[0])) : [];
+  const line = loaded && boxes ? (valueBoxes[0] ? boxes.filter((b) => sameLine(b, valueBoxes[0])) : boxes) : [];
   const [top, left, right] = [line[0]?.t, Math.min(...line.map((b) => b.l)), Math.max(...line.map((b) => b.r))];
   useEffect(() => {
     const el = pane.current;

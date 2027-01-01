@@ -127,6 +127,11 @@ def _name(s: RfpSourceOut) -> str:
     return figs.inbox_text(s.model_dump(), rfp_store.today()) if s.kind == "figure" else s.title or s.source or s.file or ""
 
 
+def _quote(s: RfpSourceOut, name: str) -> Quote:
+    src = f"/api/rfp/documents/{s.document_id}/file" if s.document_id is not None else None
+    return Quote(text=s.quote, place=f"Page {s.page}" if s.page else name, src=src, title=name, page=s.page)
+
+
 def part(ctx: Context, task: str, key: str) -> Part:
     project_id, q = _question(task, key)
     status, _ = _status(ctx, q, records.returned(ctx).get(records.record_key(task, key)))
@@ -137,7 +142,7 @@ def part(ctx: Context, task: str, key: str) -> Part:
     body = Part(
         title=q.question, sections=sections, href=f"#/agent?mode=rfp&project={project_id}",
         facts=[PartFact(label="Last edited by", value=q.last_editor)] if q.last_editor else [],
-        quotes=[Quote(text=s.quote, place=f"Page {s.page}" if s.page else name) for s, name in zip(q.sources, names, strict=True) if s.quote.strip() and s.quote.strip() != q.answer.strip()],
+        quotes=[_quote(s, name) for s, name in zip(q.sources, names, strict=True) if s.quote.strip() and s.quote.strip() != q.answer.strip()],
         buttons=[] if status == "done" else [Button(verb="approve", label="Approve"), Button(verb="send_back", label="Send back", reason=True)],
     )
     return seal(body if status == "done" else for_viewer(body, _place(ctx, q.last_editor)), q.status, status, q.last_editor,

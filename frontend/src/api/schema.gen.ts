@@ -11768,6 +11768,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rfp/documents/{document_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document File
+         * @description The uploaded file itself.
+         */
+        get: operations["get_document_file_api_rfp_documents__document_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rfp/documents/{document_id}/retire": {
         parameters: {
             query?: never;
@@ -18363,13 +18383,22 @@ export interface components {
         };
         /** Quote */
         Quote: {
+            /** Page */
+            page?: number | null;
             /**
              * Place
              * @default
              */
             place: string;
+            /** Src */
+            src?: string | null;
             /** Text */
             text: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
         };
         /** Section */
         Section: {
@@ -69484,7 +69513,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
                 ref: string;
             };
             cookie?: never;
@@ -69519,7 +69548,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
                 ref: string;
             };
             cookie?: never;
@@ -69552,7 +69581,7 @@ export interface operations {
             header?: never;
             path: {
                 page: number;
-                kind: "file" | "web" | "barrier" | "bond" | "research";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
                 ref: string;
             };
             cookie?: never;
@@ -69589,7 +69618,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                kind: "file" | "web" | "barrier" | "bond" | "research";
+                kind: "file" | "web" | "barrier" | "bond" | "research" | "rfp";
                 ref: string;
             };
             cookie?: never;
@@ -73368,6 +73397,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RfpDocumentOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_document_file_api_rfp_documents__document_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -76,6 +76,8 @@ def test_a_value_is_one_task_with_its_part(env):  # noqa: F811
     part = _part(ALICE)
     assert [b["verb"] for b in part["buttons"]] == ["approve", "change", "reject"]
     assert _facts(part)["Company"] == "Acme"
+    [cited] = part["quotes"]
+    assert cited["title"] and (cited["src"] is None or cited["src"].endswith("/raw"))
 
 
 def test_a_task_names_the_company_with_the_most_open_parts_and_counts_the_others():
