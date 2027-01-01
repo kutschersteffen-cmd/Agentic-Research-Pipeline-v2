@@ -22,7 +22,7 @@ from arp.db.fields import SchemaRegistry
 from arp.db.observations import ObservationIn, record
 from arp.db.session import transaction
 from arp.domains.argus.company_gaps import GAPS
-from arp.extraction import pipeline
+from arp.extraction import checked_group, pipeline
 from arp.presets.registry import install_preset
 from arp.reporting.standard.content import cell_text, sentence_text
 from arp.schemas.datapoints import ExtractedField, ValueState
@@ -116,6 +116,19 @@ def test_a_started_extraction_runs_and_blocks_a_second_one(client, acme, pg):  #
     gap = _gaps(client, acme)["segments"]
     assert (gap["state"], gap["run_id"]) == ("running", r.json()["runs"]["segments"])
     again = _extract(client, acme, "profile", "segments")
+    assert (again.status_code, again.json()["detail"], _runs(pg)) == (409, "This extraction is already running.", 1)
+
+
+def test_profile_and_segments_together_start_one_run(client, acme, pg):  # spec nine-fact-schemas, AC-34
+    _report()
+    _release("profile")  # the segment schema need not be released: the profile run reads the same seven fields
+    runs = _extract(client, acme, "segments", "profile").json()["runs"]
+    assert (runs["profile"], _runs(pg)) == (runs["segments"], 1)
+    with transaction(pg) as s:
+        assert s.get(m.Run, runs["profile"]).params["schema_id"] == "sch_company_profile"
+    gaps = _gaps(client, acme)
+    assert [(gaps[g]["state"], gaps[g]["run_id"]) for g in ("profile", "segments")] == [("running", runs["profile"])] * 2
+    again = _extract(client, acme, "segments")
     assert (again.status_code, again.json()["detail"], _runs(pg)) == (409, "This extraction is already running.", 1)
 
 
@@ -236,11 +249,21 @@ def test_every_value_of_such_a_run_waits_for_a_person(client, acme, pg, monkeypa
 
     async def certain(company_name, field, **kw):
         read.extend(d.title for d in kw["documents_by_id"].values())
+        if field.field_id not in ("cp_business_description", "cp_employees"):
+            return [], False, []
         value = 1200 if field.field_id == "cp_employees" else "Makes test goods."
         return [ExtractedField(field_id=field.field_id, field_name=field.name, value=value, confidence=1.0, grounded=True,
                                value_state=ValueState.FOUND, period_end="2025-12-31")], False, []
 
+    async def one_by_one(*args, **kw):  # no field read together with others
+        return {}
+
+    async def no_segments(*args, **kw):
+        return [], []
+
     monkeypatch.setattr(pipeline, "extract_one_field", certain)
+    monkeypatch.setattr(checked_group, "read_group", one_by_one)
+    monkeypatch.setattr(pipeline, "extract_segments", no_segments)
     run_id = _extract(client, acme, "profile").json()["runs"]["profile"]
     deadline = time.monotonic() + 30
     while (gap := _gaps(client, acme)["profile"])["state"] == "running" and time.monotonic() < deadline:

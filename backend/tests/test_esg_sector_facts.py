@@ -24,8 +24,8 @@ HASH = "6674e9b102c87f029f07c9318b60f2110241bfedafa072474c2c2a1e82a65c47"
 SCHEMA, GENERAL = build_esg_sector_facts_schema(), build_esg_general_facts_schema()
 CEMENT_TYPES = {"sector_intensity", "product_output", "land_use", "land_conversion", "recycled_material", "ccus", "fossil_capex", "fossil_exit", "kiln_fuel",
                 "low_carbon_product"}
-EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) as built on the base of this change; pay and transition numbers as of spec executive-pay-schema
-    "sch_green_lowcarbon": "2a70210ca7fd04bcfbdb7342ca58e474d6ad85850bfe5969d61ef3990a12e619",
+EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) as built on the base of this change; pay and transition numbers as of spec executive-pay-schema, green and company profile as of spec nine-fact-schemas
+    "sch_green_lowcarbon": "e0bb7f560ad781dda75345c06cf929c51c797c1c9dd2f934a0493f0b34253ff1",
     "sch_eu_taxonomy": "9082c80319783f362e0d4b75b4a40c5e354d017cf2d13373dced990c3b6faa71",
     "transition_plan_indicators": "129822801ed17521c58968e4455f8efe51fed3cc40e2ff44551daeca0726d0d0",
     "sch_transition_capex": "70b88f7a7fb84b1c11717033cba343ba9c1ec5eac6b3e68b8d59c8237bfabda2",
@@ -35,7 +35,7 @@ EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) 
     "sch_segment_revenue": "3d44bb72bfb5cc2479aaeafcfefce563230aed50147dce084ce2da4c97edc324",
     "sch_transition_numbers": "6cd8734a6a1f76c337274da28e6144bb2cfcc000ffcaec4302e4fc32ac0faead",
     "sch_nature_numbers": "84425cc0177d7f0d68ed2261348fe708c9cbe2c9a1a7e8e65afceb067618fdb2",
-    "sch_company_profile": "be33cb1f75ffe0899a9be1c0e5ac4c785732dc1093ed7dd27d98416538336289",
+    "sch_company_profile": "bed16c3192d8d0787d8c6196848723280c198a8dfeb250bf3303ccfcaf1f4592",
     "sch_green_bond_report": "acba8d67b5512f48ac166f3573c90ec24102b5afbab975e10ed974676fdc221f",
     "sch_facts_cement": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
     "sch_facts_pay": "374905d3f76bc0da5c45d7850a5d459d1b863f2b3c5d5846b9dc7d2b1dfda4e3",

@@ -34,6 +34,7 @@ from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import enqueue_new_run
 from arp.presets.registry import PRESETS, install_preset
 from arp.schemas.common import CompanyRef, JobStatus
+from arp.schemas.company_profile_fields import DESCRIPTION, EMPLOYEES
 from arp.schemas.company_profile_fields import SCHEMA_ID as COMPANY_PROFILE
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.segment_fields import SCHEMA_ID as SEGMENT_REVENUE
@@ -46,6 +47,8 @@ GAPS: dict[GapId, tuple[str, str]] = {  # label, preset; in the order they are s
     "segments": ("Revenue by segment", SEGMENT_REVENUE),
     "transition": ("Transition values", TRANSITION_PLAN),
 }
+_FILLED_BY: dict[GapId, tuple[str, ...]] = {"segments": (SEGMENT_REVENUE, COMPANY_PROFILE)}  # where it is not the gap's own preset alone
+_FIELD_IDS: dict[GapId, list[str]] = {"profile": [DESCRIPTION, EMPLOYEES]}  # where not every field of the preset counts
 _UNFINISHED = (JobStatus.PENDING, JobStatus.RUNNING)
 _ALL = 5000  # `facts()` needs a limit
 
@@ -84,10 +87,11 @@ def _filled(session: Session, company_id: UUID, gap: GapId, field_ids: list[str]
     return any(a.axis in SEGMENT_AXES for a in segment_axes(session, company_id, revenue))
 
 
-def _newest_run(session: Session, company_id: UUID, schema_id: str) -> m.Run | None:
+def _newest_run(session: Session, company_id: UUID, gap: GapId) -> m.Run | None:
+    schema_ids = _FILLED_BY.get(gap, (GAPS[gap][1],))
     return session.scalar(
         select(m.Run).join(m.RunCompany, m.RunCompany.run_id == m.Run.run_id)
-        .where(m.RunCompany.company_id == company_id, m.Run.params["schema_id"].astext == schema_id, m.Run.run_type.not_in(HIDDEN_RUN_TYPES))
+        .where(m.RunCompany.company_id == company_id, m.Run.params["schema_id"].astext.in_(schema_ids), m.Run.run_type.not_in(HIDDEN_RUN_TYPES))
         .order_by(m.Run.status.in_(_UNFINISHED).desc(), m.Run.created_at.desc()).limit(1))
 
 
@@ -110,11 +114,11 @@ def _gaps(session: Session, company_id: UUID, registry: SchemaRegistry) -> list[
     out = []
     for gap, (label, preset) in GAPS.items():
         schema = PRESETS[preset]()
-        field_ids = [f.field_id for f in schema.fields]
+        field_ids = _FIELD_IDS.get(gap) or [f.field_id for f in schema.fields]
         if _filled(session, company_id, gap, field_ids):
             continue
         found = Gap(id=gap, label=label, state="missing", schema_name=schema.name, released=registry.is_released(schema))
-        run = _newest_run(session, company_id, preset)
+        run = _newest_run(session, company_id, gap)
         waiting, waiting_run = _in_review(session, company_id, field_ids)
         if run is not None and run.status in _UNFINISHED:
             found.state, found.run_id = "running", run.run_id
@@ -164,6 +168,7 @@ class Extraction:
     company: CompanyRef
     report: Path
     schemas: dict[GapId, DataPointSchema]
+    with_profile: bool = False  # the profile run also answers for the segments asked for
 
 
 def prepare(company_id: UUID, wanted: list[GapId], settings: Settings) -> Extraction:
@@ -172,17 +177,18 @@ def prepare(company_id: UUID, wanted: list[GapId], settings: Settings) -> Extrac
     with transaction(settings.postgres_dsn) as s:
         company = _company(s, company_id, settings.documents_dir)
         report = _report(s, company_id, settings.documents_dir / company.company_id)
-        newest = [_newest_run(s, company_id, GAPS[g][1]) for g in wanted]
+        newest = [_newest_run(s, company_id, g) for g in wanted]
         running = any(run is not None and run.status in _UNFINISHED for run in newest)
     if report is None:
         raise GapConflict("Upload an annual report first.")
     if running:
         raise GapConflict("This extraction is already running.")
-    schemas = {g: install_preset(GAPS[g][1], registry) for g in wanted}
+    with_profile = {"profile", "segments"} <= set(wanted)
+    schemas = {g: install_preset(GAPS[g][1], registry) for g in wanted if not (with_profile and g == "segments")}
     for schema in schemas.values():
         if not schema.release_flag:
             raise GapConflict(f"An approver must release the schema {schema.name} first.")
-    return Extraction(company, report[0], schemas)
+    return Extraction(company, report[0], schemas, with_profile)
 
 
 @contextmanager
@@ -195,7 +201,7 @@ def one_at_a_time(company_id: UUID, settings: Settings) -> Iterator[None]:
 
 
 def start(e: Extraction, settings: Settings, run_store: RunStore, content_store: DocumentContentStore, started_by: tuple[str, str]) -> dict[GapId, str]:
-    """One run per gap that reads only the report. Its values are never accepted without a person."""
+    """One run per gap that reads only the report; the profile run reads the segments too. Its values are never accepted without a person."""
     key = content_store.content_key_for_file(e.report)
     runs = {}
     for gap, schema in e.schemas.items():
@@ -207,4 +213,6 @@ def start(e: Extraction, settings: Settings, run_store: RunStore, content_store:
         (run_store.run_dir(run_id) / KEPT_NAMES).write_text(json.dumps({key: e.report.name}))
         enqueue_new_run(run_store, run_id, settings)
         runs[gap] = run_id
+    if e.with_profile:
+        runs["segments"] = runs["profile"]
     return runs

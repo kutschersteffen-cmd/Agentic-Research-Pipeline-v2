@@ -912,7 +912,7 @@ async def execute_extraction_run(
             company, schema, registry=registry, llm=llm, verifier_llm=verifier_llm, settings=settings,
             history=history, identifier_map=identifier_map, qualities=qualities, trial=trial, xbrl_source=xbrl_source,
             field_limit=field_limit, project_review=project_review, run_id=run_id,
-            corrections=schema.schema_id not in {TRANSITION_PLAN_SCHEMA_ID, plan_preset.SCHEMA_ID} and not any(map(segment_field, schema.fields)),
+            corrections=schema.schema_id not in {TRANSITION_PLAN_SCHEMA_ID, plan_preset.SCHEMA_ID},
             traces=traces,
         )
         trace.write_trace(run_store, run_id, company.company_id, traces)
