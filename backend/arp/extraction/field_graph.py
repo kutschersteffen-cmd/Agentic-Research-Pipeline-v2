@@ -184,8 +184,8 @@ def field_evidence(
         queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
         keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
         field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile,
-        tables=TABLE_PLACES if is_number else 0, best_first=best_first), settings,
-        NumberField(field.name, field.description, field.seed_keywords, by_id) if is_number else None)
+        tables=TABLE_PLACES if is_number else 0, best_first=best_first,
+        number_field=NumberField(field.name, field.description, field.seed_keywords, by_id) if is_number else None), settings)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
         passages = first_passages(versions, settings.evidence_max_chunks, settings, field.exclusion_keywords)

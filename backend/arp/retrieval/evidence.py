@@ -84,6 +84,8 @@ class EvidenceRequest(BaseModel):
     spread: bool = False  # skip a chunk whose context window mostly repeats a better one's, so the k passages cover k places
     tables: int = 0  # of the k places, how many the best tables may take (a field whose value is a number)
     best_first: bool = False  # the passages in the order of the whole ranking, not those of the ranked sections first
+    # what the learned ranking orders the passages for (rerank_model "learned"); without one that choice leaves the fused order
+    number_field: learned_ranking.NumberField | None = None
 
 
 class Scores(BaseModel):
@@ -148,9 +150,7 @@ class _Table(NamedTuple):
     text: str
 
 
-def find_evidence(req: EvidenceRequest, settings: Settings, number_field: learned_ranking.NumberField | None = None) -> EvidencePackage:
-    """`number_field`: the field the learned ranking orders the passages for (`rerank_model="learned"`). Without one, as for a
-    text field or a question, that choice leaves the fused order."""
+def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
     if (req.company_id is None) == (req.doc_ids is None):
         raise ValueError("EvidenceRequest needs exactly one of company_id and doc_ids")
     profile = req.profile or settings.evidence_profile
@@ -165,8 +165,8 @@ def find_evidence(req: EvidenceRequest, settings: Settings, number_field: learne
         if profile == "rerank" and "fuse" in stages:
             if settings.rerank_model != "learned":
                 order = _rerank(dsn, req, order, stages, fallbacks, settings)
-            elif number_field:
-                order = _learned_order(number_field, found, order, settings.evidence_rerank_top, stages)
+            elif req.number_field:
+                order = _learned_order(req.number_field, found, order, settings.evidence_rerank_top, stages)
     if req.spread:
         order = _spread(order, req.context_chars // 3)
     # a quarter of the places at most: with fewer left, `_select` would drop the best passage
