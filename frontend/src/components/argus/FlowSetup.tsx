@@ -188,10 +188,16 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
       {now.second_model == null && (now.reading ?? appSettings.reading) === "checked" && (
         <p className="muted flow-set-note">Lists in a schema are still read by two models.</p>
       )}
-      {(now.second_model ?? appSettings.second_model) !== false && (
+      <Row id="fs-critical" label="Critical review">
+        <OnOff id="fs-critical" value={now.critical_review} appSetting={app("critical_review")} app={appSettings.critical_review} busy={busy} onChange={(critical_review) => change({ critical_review })} />
+      </Row>
+      {(now.critical_review ?? appSettings.critical_review) && (
+        <p className="muted flow-set-note">After the code checks, the verifier model looks at all values of a company at once, with the full text of its reports. A value it shows to be wrong waits for a person. About 0.22 USD per report, measured with gemini-helium.</p>
+      )}
+      {((now.second_model ?? appSettings.second_model) !== false || (now.critical_review ?? appSettings.critical_review)) && (
         <>
           <ModelInput id="fs-verifier" label="Verifier model" value={now.verifier_model} app={appSettings.verifier_model} disabled={busy} onSave={(verifier_model) => change({ verifier_model })} />
-          {(now.second_model ?? appSettings.second_model) !== "open" && <ModelInput id="fs-adjudicator" label="Adjudicator model" value={now.adjudicator_model} app={appSettings.adjudicator_model} disabled={busy} onSave={(adjudicator_model) => change({ adjudicator_model })} />}
+          {(now.second_model ?? appSettings.second_model) !== "open" && (now.second_model ?? appSettings.second_model) !== false && <ModelInput id="fs-adjudicator" label="Adjudicator model" value={now.adjudicator_model} app={appSettings.adjudicator_model} disabled={busy} onSave={(adjudicator_model) => change({ adjudicator_model })} />}
         </>
       )}
       <Row id="fs-quote" label="Quote match, at least">

@@ -26746,6 +26746,8 @@ export interface components {
             adjudicator_model: string;
             /** Ask Again */
             ask_again: boolean;
+            /** Critical Review */
+            critical_review: boolean;
             /** Fields Per Call */
             fields_per_call: number;
             /** Model */
@@ -26830,6 +26832,8 @@ export interface components {
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /** Mode */
@@ -26877,6 +26881,8 @@ export interface components {
             batch_size: number;
             /** Cost Limit Usd */
             cost_limit_usd: number;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /**
@@ -31352,6 +31358,12 @@ export interface components {
              */
             rules: components["schemas"]["LearnedRule"][];
             /**
+             * Schema Notes
+             * @description Where the critical review of the newest run found two readings of the schema.
+             * @default []
+             */
+            schema_notes: components["schemas"]["SchemaNote"][];
+            /**
              * Settled Cases
              * @default 0
              */
@@ -31585,6 +31597,8 @@ export interface components {
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /** Mode */
@@ -32294,6 +32308,18 @@ export interface components {
         SourceList: {
             /** Sources */
             sources: components["schemas"]["arp__domains__argus__projects__model__Source"][];
+        };
+        /**
+         * SchemaNote
+         * @description A place where the critical review of the newest run found that the schema allows two readings.
+         */
+        SchemaNote: {
+            /** Field Id */
+            field_id: string;
+            /** Text */
+            text: string;
+            /** Values */
+            values: number;
         };
         /**
          * SpecialCaseCount
@@ -42041,6 +42067,8 @@ export interface components {
             checked_read_together?: ("groups" | "all" | "single") | null;
             /** Confidence Review Threshold */
             confidence_review_threshold?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Evidence Gate Model */
             evidence_gate_model?: string | null;
             /** Evidence Max Chunks */

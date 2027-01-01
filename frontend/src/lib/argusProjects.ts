@@ -215,6 +215,7 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "fields_per_call", label: "Checked fields per call, at most", kind: "number", min: 2, max: 40, step: 1 },
   { key: "ask_again", label: "Ask again when unsure", kind: "flag" },
   { key: "second_model", label: "Second model checks", kind: "flag" },
+  { key: "critical_review", label: "Critical review", kind: "flag" },
   { key: "verifier_model", label: "Verifier model", kind: "text" },
   { key: "adjudicator_model", label: "Adjudicator model", kind: "text" },
   { key: "quote_match", label: "Quote match, at least", kind: "number", min: 0.5, max: 1, step: 0.01 },

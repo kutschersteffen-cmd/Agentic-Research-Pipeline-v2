@@ -40,6 +40,7 @@ const PASSED: Record<string, string> = {
   "prior.rejected": "No reviewer rejected this value before.",
   "consistency.entity": "The source document covers this company.",
   "consistency.period": "The source document reports this period.",
+  critical_review: "The critical review found nothing wrong.",
   cross_source: "More than one source gives the same value.",
 };
 

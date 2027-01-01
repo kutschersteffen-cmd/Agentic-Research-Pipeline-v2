@@ -27276,6 +27276,10 @@
       "title": "Ask Again",
       "type": "boolean"
      },
+     "critical_review": {
+      "title": "Critical Review",
+      "type": "boolean"
+     },
      "fields_per_call": {
       "title": "Fields Per Call",
       "type": "integer"
@@ -27385,6 +27389,7 @@
      "fields_per_call",
      "ask_again",
      "second_model",
+     "critical_review",
      "quote_match",
      "tagged_first",
      "vision_model"
@@ -27514,6 +27519,17 @@
        }
       ],
       "title": "Cost Limit Usd"
+     },
+     "critical_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical Review"
      },
      "fields_per_call": {
       "anyOf": [
@@ -27810,6 +27826,17 @@
       "exclusiveMinimum": 0.0,
       "title": "Cost Limit Usd",
       "type": "number"
+     },
+     "critical_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical Review"
      },
      "fields_per_call": {
       "anyOf": [
@@ -40580,6 +40607,15 @@
       "title": "Rules",
       "type": "array"
      },
+     "schema_notes": {
+      "default": [],
+      "description": "Where the critical review of the newest run found two readings of the schema.",
+      "items": {
+       "$ref": "#/components/schemas/SchemaNote"
+      },
+      "title": "Schema Notes",
+      "type": "array"
+     },
      "settled_cases": {
       "default": 0,
       "title": "Settled Cases",
@@ -41059,6 +41095,17 @@
        }
       ],
       "title": "Cost Limit Usd"
+     },
+     "critical_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical Review"
      },
      "fields_per_call": {
       "anyOf": [
@@ -43129,6 +43176,30 @@
      "sources"
     ],
     "title": "SourceList",
+    "type": "object"
+   },
+   "SchemaNote": {
+    "description": "A place where the critical review of the newest run found that the schema allows two readings.",
+    "properties": {
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "field_id",
+     "text",
+     "values"
+    ],
+    "title": "SchemaNote",
     "type": "object"
    },
    "SpecialCaseCount": {
@@ -71980,6 +72051,17 @@
        }
       ],
       "title": "Confidence Review Threshold"
+     },
+     "critical_review": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical Review"
      },
      "evidence_gate_model": {
       "anyOf": [

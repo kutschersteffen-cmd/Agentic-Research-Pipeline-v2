@@ -19,6 +19,7 @@ from arp.extraction.aggregator import no_evidence_field
 from arp.extraction.checked_group import bundles, extract_checked_group
 from arp.extraction.computed import add_computed_rows, latest_past
 from arp.extraction.corrections import apply_corrections
+from arp.extraction.critical_review import review_values
 from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import extract_group
@@ -748,6 +749,9 @@ async def _extract_company(
     )
     usages.extend(await answer_questions(check_ctx, kept, llm, settings, limit))
     fields = await check_record(schema, fields, check_ctx)
+    if settings.critical_review:
+        fields, review_usages = await review_values(schema, fields, kept, verifier_llm or llm, settings, limit)
+        usages.extend(review_usages)
 
     fields = _route_and_derive(schema, fields, qualities=qualities, all_held=all_held, trial=trial, traces=traces)
     fields = apply_project_review_rows(fields, project_review, run_id=run_id, company_id=company.company_id)

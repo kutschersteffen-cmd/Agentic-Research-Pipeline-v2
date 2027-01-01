@@ -24,7 +24,7 @@ from arp.domains.argus.projects import store
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.rules import DraftRules, FieldWording, ObjectTypeChange, save_rules
 from arp.domains.argus.projects.store import Conflict, NotFound
-from arp.domains.argus.projects.strategies import Known, Rule, SpecialCaseCount, Trial, best, candidates, try_rule
+from arp.domains.argus.projects.strategies import Known, Rule, SchemaNote, SpecialCaseCount, Trial, best, candidates, try_rule
 from arp.domains.argus.projects.yardstick import Cause, Finding
 from arp.job_runtime.review_queue import effective_decisions
 from arp.schemas.common import new_id
@@ -94,6 +94,7 @@ class FindingsBook(BaseModel):
     open_figures: int = Field(default=0, description="Printed figures of the newest run on which the two readers do not agree what they are.")
     late_figures: int = Field(default=0, description="Values of the newest run found only when the loop asked again.")
     special_cases: list[SpecialCaseCount] = Field(default=[], description="The kinds of special case the newest run met, the unknown ones first.")
+    schema_notes: list[SchemaNote] = Field(default=[], description="Where the critical review of the newest run found two readings of the schema.")
     updated_at: str | None = None
 
 
@@ -174,7 +175,7 @@ def learn(project: Project, known: Known, fixes: dict[tuple[str, str], str], run
     entries = _entries(book.entries, rules, known, fixes)
     late, open_figures = known.unread_figures()
     done = FindingsBook(entries=entries, rules=rules, open_cases=sum(e.open for e in entries), settled_cases=sum(e.settled for e in entries), open_figures=open_figures,
-                late_figures=late, special_cases=known.special_cases(), updated_at=_now())
+                late_figures=late, special_cases=known.special_cases(), schema_notes=known.schema_notes(), updated_at=_now())
     _repo(settings).put(project.project_id, done.model_dump(mode="json"))
     return done
 

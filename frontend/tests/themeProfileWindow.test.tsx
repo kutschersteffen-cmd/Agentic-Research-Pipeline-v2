@@ -15,8 +15,8 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.
 
 const T = "/api/theme-builder/themes/t1/1";
 const PROFILE_URL = `${T}/extraction-profile`;
-const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null, read_together: null, fields_per_call: null, ask_again: null, second_model: null, quote_match: null, tagged_first: null, vision_model: null };
-const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, cost_limit_usd: 25, ocr: "auto", model: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null, read_together: null, fields_per_call: null, ask_again: null, second_model: null, quote_match: null, tagged_first: null, vision_model: null };
+const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null, read_together: null, fields_per_call: null, ask_again: null, second_model: null, critical_review: null, quote_match: null, tagged_first: null, vision_model: null };
+const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, cost_limit_usd: 25, ocr: "auto", model: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null, read_together: null, fields_per_call: null, ask_again: null, second_model: null, critical_review: null, quote_match: null, tagged_first: null, vision_model: null };
 const QUICK = { ...STANDARD, mode: "cheap", passages_per_field: 3, send_below_score: 0.5 };
 const PROFILES = [{ name: "Standard", default: true, settings: STANDARD }, { name: "Quick", default: false, settings: QUICK }];
 const THEME_BASE = { ...STANDARD, batch_size: 8 }; // a theme reads eight values to a call where the profile reads one
@@ -213,12 +213,12 @@ describe("the window while it is used", () => {
     expect((await sent(`PUT ${PROFILE_URL}`, 1)).overrides).toEqual(NONE);
   });
   it("marks every setting that can differ, and Back to the profile leaves the keyboard on the profile", async () => {
-    const other = { mode: "cheap", passages_per_field: 3, batch_size: 5, send_below_score: 0.5, model: "m", ocr: "off", cost_limit_usd: 50, parser: "text", search: "words", reranker: "off", rerank_candidates: 10, verifier_model: "v", adjudicator_model: "a", reading: "pages", pages_per_field: 3, read_together: "all", fields_per_call: 10, ask_again: false, second_model: true, quote_match: 0.8, tagged_first: false, vision_model: "i" };
+    const other = { mode: "cheap", passages_per_field: 3, batch_size: 5, send_below_score: 0.5, model: "m", ocr: "off", cost_limit_usd: 50, parser: "text", search: "words", reranker: "off", rerank_candidates: 10, verifier_model: "v", adjudicator_model: "a", reading: "pages", pages_per_field: 3, read_together: "all", fields_per_call: 10, ask_again: false, second_model: true, critical_review: true, quote_match: 0.8, tagged_first: false, vision_model: "i" };
     expect(Object.keys(other).sort()).toEqual(Object.keys(NONE).sort());
     stored = shown("Standard", THEME_BASE, other);
     open();
     const win = await profileWindow();
-    expect(await win.findByText("Changed for this theme: 22 settings differ from the profile.")).toBeTruthy();
+    expect(await win.findByText("Changed for this theme: 23 settings differ from the profile.")).toBeTruthy();
     fireEvent.click(win.getByRole("button", { name: "Back to the profile" }));
     await waitFor(() => expect(win.queryByText("Changed for this theme")).toBeNull());
     expect(document.activeElement).toBe(win.getByLabelText("Profile"));

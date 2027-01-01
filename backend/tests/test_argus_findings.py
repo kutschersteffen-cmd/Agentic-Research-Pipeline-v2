@@ -207,3 +207,11 @@ def test_the_kinds_of_special_case_a_run_met_are_counted_the_unknown_ones_first(
 
     known = _known({"a": [met(("unit", True), ("unit", False)), _money(2.0, "q")], "b": [met(("unknown", True)), met(("unit", True))]}, [])
     assert [(c.kind, c.by_rule, c.to_person) for c in known.special_cases()] == [("unknown", 0, 1), ("unit", 1, 2)]
+
+
+def test_what_the_critical_review_found_open_in_the_schema_is_listed_by_field_and_text():  # spec critical-review, AC-16
+    def noted(*texts: str) -> dict:
+        return _money(1.0, "q") | {"checks": [{"check_id": "critical_review", "detail": "no"}, *({"check_id": "critical_review.schema", "detail": t} for t in texts)]}
+
+    known = _known({"a": [noted("Net?"), noted("Gross?"), _money(2.0, "q")], "b": [noted("Gross?"), noted("Gross?")]}, [])
+    assert [(n.field_id, n.text, n.values) for n in known.schema_notes()] == [("f1", "Gross?", 3), ("f1", "Net?", 1)]

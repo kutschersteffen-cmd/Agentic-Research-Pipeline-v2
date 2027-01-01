@@ -334,6 +334,16 @@ describe("the findings book", () => {
     special_cases: [{ kind: "unknown", name: "unknown", by_rule: 0, to_person: 2 }, { kind: "unit", name: "a unit or currency to convert", by_rule: 5, to_person: 1 }], updated_at: "2026-12-26T00:00:00Z",
   };
 
+  it("lists what the critical review found open in the schema, and nothing without it", async () => {
+    mount(world({ latest: calibration([]), book: { ...BOOK, schema_notes: [{ field_id: "esg__f1", text: "Gross or net is not said.", values: 3 }] } }));
+    const [, row] = within(await screen.findByRole("region", { name: "Open in the schema" })).getAllByRole("row");
+    await waitFor(() => expect(row.textContent).toBe("Scope 13Gross or net is not said."));
+    cleanup();
+    mount(world({ latest: calibration([]), book: BOOK }));
+    await screen.findByRole("region", { name: "Findings book" });
+    expect(screen.queryByText("Open in the schema")).toBeNull();
+  });
+
   it("says what is open, marks what needs a person and lets one turn a learned rule off", async () => {
     const w = world({ latest: calibration([]), book: BOOK });
     mount(w);
