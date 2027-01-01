@@ -26,6 +26,7 @@ ModelName = Annotated[str, StringConstraints(min_length=1, max_length=120)]
 
 NAMESPACE = "argus_profiles"
 DEFAULT_NAME = "Standard"
+SEEDED = "seeded"  # on the stored `Standard` until a person saves it
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^/\\]+$")]
 
 
@@ -257,7 +258,7 @@ class ProfileStore:
         items = self._repo.list_items()
         if not items:
             return [standard()]
-        return [Profile(name=name, **doc) for name, doc in items]
+        return [Profile(name=name, **{k: v for k, v in doc.items() if k != SEEDED}) for name, doc in items]
 
     def get(self, name: str) -> Profile | None:
         return next((p for p in self.list() if p.name == name), None)
@@ -266,10 +267,14 @@ class ProfileStore:
         profiles = self.list()
         return next((p for p in profiles if p.default), profiles[0])
 
+    def untouched(self, profile: Profile) -> bool:
+        """Nobody set this profile up: it is `Standard` as the app keeps it, also where a newer version has other values for it."""
+        return profile.settings == standard_settings() or bool((self._repo.get(profile.name) or {}).get(SEEDED))
+
     def _seed(self) -> None:
         """The first write keeps `Standard` as a real profile next to the new one."""
         if not self._repo.list_keys():
-            self._repo.put_if_absent(DEFAULT_NAME, standard().model_dump(exclude={"name"}))
+            self._repo.put_if_absent(DEFAULT_NAME, {**standard().model_dump(exclude={"name"}), SEEDED: True})
 
     def create(self, name: str, settings: ProfileSettings) -> Profile:
         self._seed()
@@ -283,7 +288,7 @@ class ProfileStore:
         def change(cur: dict | None) -> dict:
             if cur is None:
                 raise ProfileMissing(name)
-            return {**cur, "settings": settings.model_dump()}
+            return {k: v for k, v in cur.items() if k != SEEDED} | {"settings": settings.model_dump()}
 
         return Profile(name=name, **self._repo.update(name, change))
 
@@ -331,7 +336,7 @@ def resolve_picked(store: ProfileStore, name: str | None, overrides: ProfileOver
     `Standard`: the extraction's own `mode` and `evidence_passages` then apply."""
     if name is None:
         default = store.default()
-        if default.settings == standard_settings():
+        if store.untouched(default):
             return None
         name = default.name
     return resolve(store, name, overrides)

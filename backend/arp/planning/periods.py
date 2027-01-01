@@ -11,6 +11,8 @@ from arp.schemas.common import PeriodPlan, SourceDocument
 
 MAX_COMPARATIVES = 4
 _SPLIT_YEAR = re.compile(r"(?<!\d)(20\d\d) ?[-–/] ?(?:20)?(\d\d)(?!\d)")  # "2025-26", "2025/2026"
+_YEAR = re.compile(r"(?<!\d)20\d\d(?!\d)")
+_NAMES_ITS_YEAR = re.compile(r"year ended|financial year|fiscal year|geschäftsjahr|report 20", re.I)
 
 
 def _end(year: int, fye: str | None) -> str | None:
@@ -19,13 +21,22 @@ def _end(year: int, fye: str | None) -> str | None:
 
 
 def _split_year(doc: SourceDocument, fye: str | None) -> int | None:
-    """The year a report "2025-26" ends in: 2026. Only for a company whose year does not end with the calendar year."""
+    """The year a report "2025-26" ends in: 2026. Only for a company whose year does not end with the calendar year.
+    The title decides where it names a year; else a line that names the report's year, or a table's heading ("2025-26  2024-25").
+    An outlook or a plan names later years, so no other line counts."""
     if fye in (None, "12-31"):
         return None
-    for text in (doc.title, doc.full_text[:3000]):
-        if m := next((m for m in _SPLIT_YEAR.finditer(text) if (int(m[1]) + 1) % 100 == int(m[2])), None):
-            return int(m[1]) + 1
+    if _YEAR.search(doc.title):
+        return next(iter(_split_ends(doc.title)), None)
+    for line in doc.full_text[:3000].splitlines():
+        ends = _split_ends(line)
+        if ends and (_NAMES_ITS_YEAR.search(line) or ends[1:2] == [ends[0] - 1]):
+            return ends[0]
     return None
+
+
+def _split_ends(text: str) -> list[int]:
+    return [int(m[1]) + 1 for m in _SPLIT_YEAR.finditer(text) if (int(m[1]) + 1) % 100 == int(m[2])]
 
 
 def _token(year: int, split: bool) -> str:
