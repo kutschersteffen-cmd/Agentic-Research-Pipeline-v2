@@ -1,6 +1,6 @@
 # Hand over a task as a file
 
-Status: Draft, waits for the owner's approval
+Status: Approved by the owner on 2027-01-01 (head c2d0ae02)
 Slug: `task-files`
 Risk: `risk:normal` (no DDL; new documents in `app_documents`, two plan steps, one page)
 Size: `M`, two slices, one PR each, in order: 1 the API and the plan steps, 2 the screen.
