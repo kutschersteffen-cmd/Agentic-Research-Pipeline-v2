@@ -12,6 +12,7 @@ from arp.cli.extraction import extract_app
 from arp.db.fields import FIELD_LIFECYCLE, SchemaRegistry
 from arp.presets.green_core import core_fields
 from arp.presets.registry import PRESETS, SETUP_SCHEMAS
+from arp.runtime.extraction_kinds import setup_group
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
 from arp.schemas.schema_template import open_entries
 
@@ -75,6 +76,7 @@ def test_an_update_releases_the_new_versions_over_the_old_ones(pg):
     rows = {r["schema_id"]: r for r in registry.overview()}
     assert all(rows[i]["latest_version"] == rows[i]["latest_released_version"] and rows[i]["field_count"] == NINE[i][1] for i in SETUP_SCHEMAS)
     assert set(PRESETS) <= set(rows)
+    assert {i for i in rows if setup_group(i, lambda _id: False)} == set(SETUP_SCHEMAS)  # nothing ARP ships shows up as a person's own
 
 
 def test_a_new_field_has_search_words_of_its_own_in_three_languages(nine):

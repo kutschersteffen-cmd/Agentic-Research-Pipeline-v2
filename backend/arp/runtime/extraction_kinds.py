@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from arp.db.fields import SchemaRegistry
+from arp.db.semantic_seed import CAPEX_SCHEMA_ID
 from arp.domains.argus.involvement.schema import build_involvement_schema
 from arp.domains.stewardiq.vote_dossier_schema import build_ballot_schema
 from arp.domains.stewardiq.vote_facts import voting_schema
@@ -67,7 +68,8 @@ def setup_group(schema_id: str, of_theme: Callable[[str], bool]) -> Literal["sta
     """Where Argus Setup offers the schema: one of the nine, a person's own, or not at all (another shipped schema, one Theme Lab made)."""
     if schema_id in SETUP_SCHEMAS:
         return "standard"
-    if any(k.schema_id == schema_id for k in EXTRACTION_KINDS) or of_theme(schema_id):
+    shipped = {CAPEX_SCHEMA_ID, *(k.schema_id for k in EXTRACTION_KINDS)}  # the capex schema is seeded, not a kind
+    if schema_id in shipped or of_theme(schema_id):
         return None
     return "own"
 
