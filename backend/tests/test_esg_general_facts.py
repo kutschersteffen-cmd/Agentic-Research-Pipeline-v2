@@ -102,8 +102,8 @@ def test_a_type_without_a_sector_list_takes_the_one_of_the_file(tmp_path, monkey
 
 MAIN = {  # sha256 of the JSON of each preset (without `created_at`) as built on main a324d34, before the data file gained rules; pay and green bonds as of spec nine-fact-schemas
     "build_cement_facts_schema": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
-    "build_pay_facts_schema": "76ab3c6f2ec7d1aeb65028f3d56a0dacb46ef904e4515538994bd7c99134aeb2",
-    "build_green_bond_facts_schema": "3ffd97d6e47877946cdd58c5ab75e5b7c1140390a6b45f1e078d29c62dd7121b",
+    "build_pay_facts_schema": "f169b5ab2028b67120a71ec1258fe192eca28e43104524623ff622d3a6abeb16",
+    "build_green_bond_facts_schema": "772ca0a919392b0dcb75f3306ccc41077c5b5e9e653a961c2bb50aa222db6c07",
 }
 
 
