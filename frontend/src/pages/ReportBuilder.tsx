@@ -33,6 +33,7 @@ import { Icon } from "../components/Icon";
 import { useConfirm } from "../lib/useConfirm";
 import { LoadError } from "../components/LoadError";
 import { apiMessage } from "../lib/apiError";
+import { GAP } from "../lib/gap";
 
 const AUDIENCE_LEVELS: AudienceLevel[] = ["executive", "technical", "general"];
 const TONES: Tone[] = ["formal", "conversational", "persuasive", "neutral_analytical"];
@@ -797,7 +798,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
                 <button type="button" aria-pressed={picked === i} onClick={() => pick(i)}>
                   <span className="mono">{i + 1}</span>
                   <span>{section.heading || "(no heading)"}</span>
-                  <span className="muted">{section.layout_hint}{section.appendix ? " · appendix" : ""}</span>
+                  <span className="muted">{section.layout_hint}{section.appendix ? `${GAP}appendix` : ""}</span>
                 </button>
               </li>
             ))}

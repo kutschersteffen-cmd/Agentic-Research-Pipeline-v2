@@ -34,10 +34,10 @@ afterEach(() => {
 
 describe("review helpers", () => {
   it("words the rows", () => {
-    expect(kindLine(item({}))).toBe("Outreach draft · Test Corp");
-    expect(kindLine(TRIAGE)).toBe("Broken commitment · Test Corp");
+    expect(kindLine(item({}))).toBe("Outreach draft\u2003Test Corp");
+    expect(kindLine(TRIAGE)).toBe("Broken commitment\u2003Test Corp");
     expect(kindLine(VERSION)).toBe("Guidelines version");
-    expect(stagedLine(item({}))).toBe("Staged by analyst1 · 12 Dec");
+    expect(stagedLine(item({}))).toBe("Staged by analyst1\u200312 Dec");
     expect(stagedLine(TRIAGE)).toBe("Staged by analyst1");
     expect(beaconWaiting(QUEUE)).toBe(3);
   });
@@ -82,11 +82,11 @@ describe("Review Queue page", () => {
     expect(screen.getByText("Alpha AG")).toBeTruthy();
     expect(screen.getAllByText("Broken commitment").length).toBe(2);
     expect(screen.getByRole("link", { name: "3 recommendations wait in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon");
-    expect(document.querySelector(".rq-beacon")!.textContent).toContain("1 to decide · 2 to confirm");
+    expect(document.querySelector(".rq-beacon")!.textContent).toContain("1 to decide\u20032 to confirm");
     expect(screen.queryByRole("link", { name: "Read the letter" })).toBeNull();
     const panel = open("letter on climate");
     expect(panel.getByRole("link", { name: "Read the letter" }).getAttribute("href")).toBe("#/engagements/iss_1/letter");
-    expect(panel.getByText("Outreach draft · Test Corp")).toBeTruthy();
+    expect(panel.getByText("Outreach draft Test Corp")).toBeTruthy();
     expect(screen.getAllByText("letter on climate").length).toBe(2); // the row and the panel's head
   });
 
@@ -97,7 +97,7 @@ describe("Review Queue page", () => {
     expect(verbs("letter on climate")).toEqual(["Approve"]);
     expect(verbs(OVERRIDE.title)).toEqual(["Approve", "Reject"]);
     expect(verbs(VERSION.title)).toEqual(["Activate"]);
-    expect(verbs(EXCEPTION.title)).toEqual(["Adopt", "Decline"]);
+    expect(verbs("exclusion list Nordic")).toEqual(["Adopt", "Decline"]);
     expect(verbs("Publish a target")).toEqual(["Ratify"]);
     expect(screen.queryByText(/Needs an approver other/)).toBeNull();
   });
@@ -181,7 +181,7 @@ describe("Review Queue page", () => {
 });
 
 describe("a decision without an answer (spec recheck-findings, AC-13)", () => {
-  it.each([["Voting guidelines version 1", "Activate"], [EXCEPTION.title, "Decline"]])("%s: %s says so after 30 s", async (title, verb) => {
+  it.each([["Voting guidelines version 1", "Activate"], ["exclusion list Nordic", "Decline"]])("%s: %s says so after 30 s", async (title, verb) => {
     vi.spyOn(typedApi, "POST").mockImplementation(never);
     mount(as("approver2", "approver"));
     await screen.findByText("5 need your decision");

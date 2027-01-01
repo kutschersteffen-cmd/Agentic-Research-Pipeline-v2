@@ -70,7 +70,7 @@ describe("Policy and backtest", () => {
   it("activation needs an approver other than the saver", async () => {
     const versions = [{ version: 0, note: "", created_by: "system", created_at: null }, { version: 1, note: "", created_by: "analyst1", created_at: "2025-05-01T00:00:00Z" }];
     mount(<ProxyBeacon sub="policy" search="?tab=positions" />, ME, policy({ versions }));
-    expect(await screen.findByText("Version 1 · saved by analyst1 · not active")).toBeTruthy();
+    expect(await screen.findByText("Version 1 saved by analyst1 not active")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Activate" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Needs an approver other than analyst1")).toBeTruthy();
   });
@@ -83,7 +83,7 @@ describe("What-If Simulator", () => {
     expect(screen.getByRole("link", { name: "What-If Simulator" }).getAttribute("aria-current")).toBe("page"); // the desk's tabs are here too
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("1 of 7 recommendations change")).toBeTruthy();
-    expect(screen.getByRole("row", { name: /Test Corp/ }).textContent).toBe("Test Corp2 · Elect Director Carl DahlAGAINSTFORAttendance"); // words, not keys
+    expect(screen.getByRole("row", { name: /Test Corp/ }).textContent).toBe("Test Corp2\u2003Elect Director Carl DahlAGAINSTFORAttendance"); // words, not keys
     fireEvent.change(screen.getByLabelText("Attendance"), { target: { value: "65" } });
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(2));
     expect(preview.mock.calls[1][0].positions[0].parameters).toEqual({ min_attendance_pct: 65 });

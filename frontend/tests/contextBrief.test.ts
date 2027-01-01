@@ -18,8 +18,8 @@ test("rounds half away from zero", () => {
 });
 
 test("facts line and corporate actions", () => {
-  assert.equal(factsLine(brief({})), "Mentions 2026-09-01 to 2026-09-20 · 5 independent sources · 4 companies · velocity 1.01");
-  assert.match(factsLine(brief({ first_seen: null, last_seen: null })), /^Mention dates unknown · /);
+  assert.equal(factsLine(brief({})), "Mentions 2026-09-01 to 2026-09-20\u20035 independent sources\u20034 companies\u2003velocity 1.01");
+  assert.match(factsLine(brief({ first_seen: null, last_seen: null })), /^Mention dates unknown\u2003/);
   assert.equal(actionsLine(brief({})), "Corporate actions: capex 1, orders 1, capacity 1, partnership 1");
   assert.equal(actionsLine(brief({ action_counts: { capex: 2, hiring: 0, orders: 0, capacity: 0, partnership: 0 } })), "Corporate actions: capex 2");
 });

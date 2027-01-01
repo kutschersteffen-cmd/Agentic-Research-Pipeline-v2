@@ -94,6 +94,6 @@ describe("tables", () => {
     const v = { version: 2, state: "draft" as const, current: false, field_count: 3, added: 1, removed: 0, changed: 2, released_at: null, released_by: null };
     expect(changesText(v)).toBe("1 added, 2 changed");
     expect(changesText({ ...v, added: 0, changed: 0 })).toBe("No field changes");
-    expect(changesText({ ...v, version: 1, current: true })).toBe("First version · Current version");
+    expect(changesText({ ...v, version: 1, current: true })).toBe("First version\u2003Current version");
   });
 });

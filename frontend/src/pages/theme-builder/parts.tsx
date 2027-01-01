@@ -6,13 +6,14 @@ import { useMe } from "../../lib/reviewer";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { errorDetail } from "../../lib/themeLayers";
 import type { ThemeState } from "./themeApi";
+import { GAP } from "../../lib/gap";
 
 type Tone = "good" | "warn" | "bad" | "run";
 
 export const Pill = ({ tone, children }: { tone?: Tone; children: ReactNode }) => <span className="tb-pill" data-tone={tone}>{children}</span>;
 
 export function StatusPill({ theme }: { theme: ThemeState }) {
-  const version = theme.version > 1 || theme.status === "approved" ? ` · v${theme.version}` : "";
+  const version = theme.version > 1 || theme.status === "approved" ? `${GAP}v${theme.version}` : "";
   if (theme.status === "approved") return <Pill tone="good">Approved{version}</Pill>;
   if (theme.status === "in_review") return <Pill tone="warn">In review{version}</Pill>;
   if (theme.status === "sent_back") return <Pill tone="warn">Sent back{version}</Pill>;

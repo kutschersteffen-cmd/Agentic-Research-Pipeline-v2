@@ -21,12 +21,12 @@ const TX = (o: object) => ({ run_id: "r", item_key: "k", doc_id: "d", doc_type: 
 test("excerptView reads page offsets and names the page once", () => {
   const v = excerptView({ title: "AR 2025", src: "", text: TX({ char_start: 1000 + s, char_end: 1000 + e }) }) as { caption: string; parts: object };
   assert.deepEqual(v.parts, { lead: "Intro here.", before: "In 2025 ", mark: "revenue grew to €39bn", after: ", up 16%.", trail: "Backlog hit €136bn." });
-  assert.equal(v.caption, "AR 2025 · p. 2");
-  assert.deepEqual(excerptView({ title: "AR 2025", src: "", quote: "Q", text: TX({ char_start: 1000, char_end: 1000 + T.length + 1 }) }), { caption: "AR 2025 · p. 2", quote: "Q" });
+  assert.equal(v.caption, "AR 2025\u2003p. 2");
+  assert.deepEqual(excerptView({ title: "AR 2025", src: "", quote: "Q", text: TX({ char_start: 1000, char_end: 1000 + T.length + 1 }) }), { caption: "AR 2025\u2003p. 2", quote: "Q" });
   assert.equal(excerptView({ title: "AR 2025 — p. 2", src: "", text: TX({ char_start: 1000 + s, char_end: 1000 + e }) })?.caption, "AR 2025 — p. 2");
-  assert.equal(excerptView({ title: "AR 2025 — p. 12", src: "", quote: "Q", text: TX({}) })?.caption, "AR 2025 — p. 12 · p. 2");
+  assert.equal(excerptView({ title: "AR 2025 — p. 12", src: "", quote: "Q", text: TX({}) })?.caption, "AR 2025 — p. 12\u2003p. 2");
   const v48 = excerptView({ title: "AR 2025", src: "", text: TX({ page: 34, page_start: 0, char_start: s, char_end: e }) }) as { caption: string; parts: { mark: string } };
-  assert.equal(v48.caption, "AR 2025 · p. 34");
+  assert.equal(v48.caption, "AR 2025\u2003p. 34");
   assert.equal(v48.parts.mark, "revenue grew to €39bn");
 });
 

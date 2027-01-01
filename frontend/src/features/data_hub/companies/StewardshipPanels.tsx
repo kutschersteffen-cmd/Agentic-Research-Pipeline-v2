@@ -6,6 +6,7 @@ import { apiMessage } from "../../../lib/apiError";
 import { briefFileName } from "../../../lib/issuer360";
 import type { S } from "../../../types";
 import { dateText } from "./companyStewardship";
+import { GAP } from "../../../lib/gap";
 
 type Room = S["WarRoom"];
 
@@ -29,7 +30,7 @@ export function Programmes({ companyId, room }: { companyId: string; room: Room 
   return (
     <section className="st-programmes-card" data-box="card" aria-label="Programmes">
       <h3>Programmes</h3>
-      {programmes.length === 0 ? <p className="muted">Not in a programme.</p> : <ul className="st-plain">{programmes.map((p) => <li key={p.programme_id}>{p.label} · {word(p.status)}</li>)}</ul>}
+      {programmes.length === 0 ? <p className="muted">Not in a programme.</p> : <ul className="st-plain">{programmes.map((p) => <li key={p.programme_id}>{p.label}{GAP}{word(p.status)}</li>)}</ul>}
       <button type="button" className="secondary" disabled={brief.isPending} aria-busy={brief.isPending} onClick={() => brief.mutate()}><Icon name="Download" />Stage gap briefing</button>
       {brief.isError && <p className="error-text" role="alert">The briefing could not be made: {apiMessage(brief.error)}</p>}
     </section>

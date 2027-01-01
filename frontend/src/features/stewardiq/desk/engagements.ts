@@ -1,5 +1,6 @@
 import { dayMonth } from "../../../lib/issuer360.ts";
 import type { S } from "../../../types";
+import { GAP, spaced } from "../../../lib/gap.ts";
 
 /** What the Engagements pages of the desk (spec engagement-desk, slice 2) say about an engagement. Nothing here reads or draws. */
 
@@ -27,7 +28,7 @@ export const ESCALATIONS: Labels<EscalationStep> = {
 };
 const LADDER = Object.keys(ESCALATIONS) as EscalationStep[];
 /** `Stage 3 · Escalation to Chair`. */
-export const stageText = (step: EscalationStep): string => `Stage ${LADDER.indexOf(step) + 1} · ${ESCALATIONS[step]}`;
+export const stageText = (step: EscalationStep): string => `Stage ${LADDER.indexOf(step) + 1}${GAP}${ESCALATIONS[step]}`;
 /** Who should agree to a stage. */
 export const AGREES: Partial<Labels<EscalationStep>> = { vote_against_management: "The head of stewardship" };
 
@@ -45,10 +46,10 @@ export const metaText = (e: Pick<OnePage, "theme" | "objective" | "lead">): stri
   [
     e.theme, e.objective?.measured_by && `Measured by: ${e.objective.measured_by}`,
     e.objective?.target_date && `Until ${dayMonth(e.objective.target_date)}`, `Lead: ${e.lead || "none"}`,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(GAP);
 
 /** The newest contact; `events` come newest first. */
 export const lastContact = (events: Happened[]): Happened | undefined => events.find((e) => e.contact_id);
 
 /** The text of an event with its days as the app writes them; the record keeps `2027-06-30`. */
-export const eventText = (text: string): string => text.replace(/\b\d{4}-\d\d-\d\d\b/g, (day) => dayMonth(day));
+export const eventText = (text: string): string => spaced(text).replace(/\b\d{4}-\d\d-\d\d\b/g, (day) => dayMonth(day));

@@ -23,6 +23,7 @@ import { LoadError } from "../components/LoadError";
 import { Fold } from "../components/workbench/Fold";
 import { KeyFigures } from "../components/workbench/KeyFigures";
 import { Select } from "../components/ui/Select";
+import { GAP } from "../lib/gap";
 
 const SHOWN = 300;
 type RoleFilter = "all" | "extractor" | "verifier" | "adjudicator" | "errors";
@@ -100,10 +101,10 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   const pickedCall = ordered.find((c) => c.call_id === picked) ?? null;
 
   const pickedTitle = pickedCall ? STEP_WORD[(pickedCall.role ?? "").toLowerCase()] ?? STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage : "Model call";
-  const pickedWhere = pickedCall ? [names.get(pickedCall.company_id), pickedCall.field_id && (fieldNames.get(pickedCall.field_id) ?? pickedCall.field_id)].filter(Boolean).join(" · ") : "";
+  const pickedWhere = pickedCall ? [names.get(pickedCall.company_id), pickedCall.field_id && (fieldNames.get(pickedCall.field_id) ?? pickedCall.field_id)].filter(Boolean).join(GAP) : "";
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
     title: pickedTitle,
-    detail: `${pickedWhere ? `${pickedWhere} · ` : ""}call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
+    detail: `${pickedWhere ? `${pickedWhere}, ` : ""}call ${picked}${pickedCall?.attempt_no != null ? `, attempt ${pickedCall.attempt_no}` : ""}`,
     tabs: {},
     panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
   }, [picked, pickedCall?.attempt_no, pickedTitle, pickedWhere]);

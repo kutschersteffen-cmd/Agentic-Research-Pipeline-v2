@@ -35,7 +35,7 @@ test("a data-point walkthrough has ten steps; blind verify disagrees, adjudicato
     "Ground every quote", "Combine into one record", "Auto-corrections", "Checks", "Route",
   ]);
   assert.deepEqual(s.map((x) => x.label), [
-    "skipped", "12 passages", "2,821 · confidence 0.40", "disagrees", "unresolved",
+    "skipped", "12 passages", "2,821\u2003confidence 0.40", "disagrees", "unresolved",
     "1 of 2 grounded", "2.794 + 1 alternative", "1 correction", "1 failed", "review",
   ]);
   assert.deepEqual(s.map((x) => x.kind), ["code", "code", "llm", "llm", "llm", "code", "code", "code", "code", "code"]);

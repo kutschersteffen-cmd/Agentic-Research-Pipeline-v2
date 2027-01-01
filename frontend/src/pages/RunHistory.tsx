@@ -14,6 +14,7 @@ import { WorkButton } from "../components/WorkButton";
 import { StatusPill } from "../components/StatusPill";
 import { Icon, RunIcon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
+import { GAP } from "../lib/gap";
 
 const ALL = "All"; // the select reads "All" as its text and its value
 
@@ -49,7 +50,7 @@ export function RunHistory({ search }: { search: string }) {
           </button>
         )}
         <span className="muted">
-          {list.isPending ? <span className="loading">Loading…</span> : list.data && <>{runs.length} {runs.length === 1 ? "run" : "runs"} · estimated spend <span className="mono">{dollars(totalCost)}</span></>}
+          {list.isPending ? <span className="loading">Loading…</span> : list.data && <>{runs.length} {runs.length === 1 ? "run" : "runs"}{GAP}estimated spend <span className="mono">{dollars(totalCost)}</span></>}
         </span>
       </div>
       {list.isError && <LoadError what="Runs" error={list.error} />}
@@ -73,10 +74,10 @@ export function RunHistory({ search }: { search: string }) {
                 <td className="run-type"><RunIcon type={r.run_type} />{runTypeLabel(r.run_type)}</td>
                 <td>
                   <StatusPill status={r.status} />
-                  {r.params?.batch === true && " · batch"}
-                  {isTrialRun(r) && <span title={TRIAL_TITLE}> · trial</span>}
+                  {r.params?.batch === true && `${GAP}batch`}
+                  {isTrialRun(r) && <span title={TRIAL_TITLE}>{GAP}trial</span>}
                 </td>
-                <td className="mono r" data-label="Progress">{r.company_count > 0 ? `${r.completed_count}/${r.company_count}` : "no items"}{r.failed_count > 0 && ` · ${r.failed_count} failed`}</td>
+                <td className="mono r" data-label="Progress">{r.company_count > 0 ? `${r.completed_count}/${r.company_count}` : "no items"}{r.failed_count > 0 && `${GAP}${r.failed_count} failed`}</td>
                 <td className={open ? "mono r run-open" : "mono r"} data-label="Awaiting decision">{open ?? "—"}</td>
                 <td className="mono r" data-label="Cost">{dollars(r.estimated_cost_usd)}</td>
               </tr>

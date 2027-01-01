@@ -7,6 +7,7 @@ import {
 } from "../lib/board";
 import { Icon } from "./Icon";
 import { Menu, MenuItem } from "./ui/Menu";
+import { GAP } from "../lib/gap";
 
 /** The Board tab (spec agent-board, slice 3): a plan's blocks top to bottom, a `⋯` menu on each, and one field at the
  * bottom that asks the agent to draw. While the tab is open it re-reads the plan every 10 s and redraws the blocks
@@ -131,7 +132,7 @@ export function AgentBoard({ planId, planStatus, idPrefix, kind = "plan" }: { pl
       {deleted && (
         <div className="board-undo" role="status">
           <span>Block deleted</span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true">{GAP}</span>
           <button type="button" className="link-button" onClick={() => restore(deleted)}>Undo</button>
         </div>
       )}

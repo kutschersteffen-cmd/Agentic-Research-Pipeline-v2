@@ -12,6 +12,7 @@ import { cancelReview, changeReview, decideReview, useReview, useReviews, type A
 import { CHANGE_WORDS, LEAVE_RULES, causeText, day, decisions, levelText, openChanges, suggestions, toReadText, undecided } from "./reviewWords";
 import { lastError } from "../../lib/storing";
 import { DayField } from "../../components/DayField";
+import { GAP } from "../../lib/gap";
 
 /** Changes since last quarter: the new ratings against the last approved list, and the analyst decides every change. */
 export function ChangesTab({ theme }: { theme: ThemeState }) {
@@ -77,7 +78,7 @@ function ReviewBody({ theme, review }: { theme: ThemeState; review: ReviewView }
     <div className="tl-review">
       <header className="tl-head">
         <h2>{review.name}</h2>
-        <p className="muted">Compared with the list of {day(review.base.approved_at)} · {STATE[review.state]}</p>
+        <p className="muted">Compared with the list of {day(review.base.approved_at)}{GAP}{STATE[review.state]}</p>
         {live && canEdit && <button type="button" className="secondary" disabled={cancel.isPending || theme.ratings.state === "in_review"} onClick={() => ask(CANCEL, () => cancel.mutate(undefined))}>Cancel review</button>}
       </header>
       {dialog}
@@ -113,7 +114,7 @@ function Settings({ theme, review, editable }: { theme: ThemeState; review: Revi
   const save = useThemeAction((body: { cut_off?: string | null; due?: string | null; leave_rule?: LeaveRule }) => changeReview(refOf(theme), review.review_id, body));
   if (!editable) {
     const rule = LEAVE_RULES.find(([id]) => id === review.leave_rule)![1];
-    return <p className="muted">Reports published until {day(review.cut_off)} · Delivery {day(review.due)} · A member leaves: {rule.charAt(0).toLowerCase()}{rule.slice(1)}</p>;
+    return <p className="muted">Reports published until {day(review.cut_off)}{GAP}Delivery {day(review.due)}{GAP}A member leaves: {rule.charAt(0).toLowerCase()}{rule.slice(1)}</p>;
   }
   return (
     <div className="tb-fields tl-settings">

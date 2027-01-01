@@ -9,6 +9,7 @@ import type { ArgusFlow as Flow, FlowFile } from "../types";
 import { errorDetail } from "../lib/barrier";
 import { benchmarkHref } from "../features/data_hub/definitions/benchmarks/format";
 import { Icon } from "../components/Icon";
+import { GAP } from "../lib/gap";
 
 const SOURCE_WORDS: Record<FlowFile["source"], string> = { upload: "Uploaded", filings: "Official filing", web: "Company website" };
 
@@ -342,7 +343,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
                               </span>,
                               document.body,
                             )}
-                          <span className="xbrl-sub">{[SOURCE_WORDS[f.source], f.pages == null ? null : readingText(f)].filter(Boolean).join(" · ")}</span>
+                          <span className="xbrl-sub">{[SOURCE_WORDS[f.source], f.pages == null ? null : readingText(f)].filter(Boolean).join(GAP)}</span>
                         </div>
                       </td>
                       <td data-label="Type">{docTypeLabel(f.doc_type)}</td>

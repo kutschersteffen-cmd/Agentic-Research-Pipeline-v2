@@ -3,6 +3,7 @@ import { PROJECT, workbench, type Citation } from "../../lib/transitionWorkbench
 import { Icon } from "../../components/Icon";
 import { WorkingLine } from "../../components/ElapsedLine";
 import { apiMessage } from "../../lib/apiError";
+import { GAP } from "../../lib/gap";
 
 type Result = { source_id: string; title: string; url: string; snippet: string; authority_score: number };
 export type Approved = { source_id: string; title: string; isDoc: boolean };
@@ -111,7 +112,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
       </div>
       {draft && (
         <div className="proposed ti-draft">
-          <span className="proposed-tag">{draft.stored ? "✎ Proposed · agent draft" : "Nothing grounded, nothing stored"}</span>
+          <span className="proposed-tag">{draft.stored ? `✎ Proposed${GAP}agent draft` : "Nothing grounded, nothing stored"}</span>
           <dl className="ti-dl">
             {Object.entries(draft.value).map(([k, v]) => <div key={k}><dt className="mono">{k}</dt><dd>{String(v)}</dd></div>)}
           </dl>

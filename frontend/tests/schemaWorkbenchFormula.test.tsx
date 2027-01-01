@@ -79,7 +79,7 @@ describe("the formula form", () => {
   it("names a field by its id when its name is not enough", () => {
     const fields = [field("x1", "Capex"), field("x2", "capex"), field("x3", "Capex [net]"), field("x4", "Debt")];
     expect(fields.map((f) => inFormula(f, fields))).toEqual(["[x1]", "[x2]", "[x3]", "[Debt]"]);
-    expect(fields.map((f) => listName(f, fields))).toEqual(["Capex · x1", "capex · x2", "Capex [net] · x3", "Debt"]);
+    expect(fields.map((f) => listName(f, fields))).toEqual(["Capex\u2003x1", "capex\u2003x2", "Capex [net]\u2003x3", "Debt"]);
     // Only the place the message is about: the other one may mean the other field. The server counts 🌍 as one character.
     const input = { ...NEW_FORMULA, only_if: '"🌍" = "🌍" and [Capex] > [Capex]' };
     expect(withField(input, { part: "only_if", message: "", start: 14, end: 21, unknown: "Capex" }, fields[1], fields).only_if).toBe('"🌍" = "🌍" and [x2] > [Capex]');

@@ -3,6 +3,7 @@ import { useListSearch } from "../../../lib/useListSearch";
 import type { OpenSource } from "./CompanyPage";
 import { dateText, isUpcoming, lastMeeting, meetingName, sourceNote, voteSummary, type Meeting, type MeetingItem } from "./companyStewardship";
 import { Details } from "./Details";
+import { GAP } from "../../../lib/gap";
 
 const MAX_SQUARES = 40;
 
@@ -34,7 +35,7 @@ function Items({ title, items, meeting, onOpen, reasons = false }: ItemsProps) {
   const ours = !sourceNote(meeting);
   return (
     <>
-      <h3>{title} · {items.length}</h3>
+      <h3>{title}, {items.length}</h3>
       {search}
       <div className="scroll-box">
         <table className="co-table cs-items">
@@ -43,7 +44,7 @@ function Items({ title, items, meeting, onOpen, reasons = false }: ItemsProps) {
             {shown.map((i, n) => (
               <tr key={n} onClick={() => onOpen(i)}>
                 <td className="mono">{i.item_number ?? "—"}</td>
-                <td><button type="button" className="link-button">{i.description ?? "—"}</button>{byShareholder(i) && <span className="muted"> · shareholder proposal</span>}</td>
+                <td><button type="button" className="link-button">{i.description ?? "—"}</button>{byShareholder(i) && <span className="muted">{GAP}shareholder proposal</span>}</td>
                 {reasons && <td className="cs-reason">{i.rationale ?? <span className="muted">No reason stored</span>}</td>}
                 <td>{i.management_recommendation?.toLowerCase() ?? "—"}</td>
                 <td>{i.against_management ? <b>{voteText(i)}</b> : voteText(i)}</td>

@@ -79,13 +79,13 @@ describe("the checks and review rules on Setup", () => {
     const copy = screen.getByRole("button", { name: "Copy schema" }) as HTMLButtonElement;
     expect(copy.disabled).toBe(true);
     const select = await screen.findByLabelText("Released schema version");
-    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Climate · version 3 · 2 fields"])); // neither the draft version 4 nor another project's copy is offered
+    await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Climate, version 3, 2 fields"])); // neither the draft version 4 nor another project's copy is offered
     fireEvent.change(select, { target: { value: "src@3" } });
     fireEvent.click(copy);
     await version(1);
     expect(w.calls.find((c) => c.method === "POST" && c.path === "/api/argus/projects/esg/schema")?.body).toEqual({ from: { schema_id: "src", version: 3 } });
     const table = await screen.findByRole("region", { name: "Checks per field" });
-    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Scope 1 · t", "Scope 2 · t"]);
+    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Scope 1, t", "Scope 2, t"]);
   });
 
   it("AC-58: a changed maximum is saved as that key alone and shown again as version 2", async () => {

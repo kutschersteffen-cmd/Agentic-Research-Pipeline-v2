@@ -431,7 +431,7 @@ def test_ac187_ac200_ac201_ac203_k(page, k_transition):
     table.wait_for()
     headings = [h.inner_text() for h in section.get_by_role("heading", level=4).all()]
     assert headings[headings.index("Delivery KPIs") + 1] == "Plan actions"  # AC-187: directly before Plan actions
-    assert [h.text_content() for h in table.get_by_role("columnheader").all()] == ["KPI", "Actual", "Year", "Range", "Action · barrier"]
+    assert [h.text_content() for h in table.get_by_role("columnheader").all()] == ["KPI", "Actual", "Year", "Range", "Action, barrier"]
     (row,) = table.get_by_role("row").all()[1:]
     label, actual, year, rng, action = cells(row)
     assert (label, actual, year, rng.split("\n")[0], action.split("\n")[0]) == (

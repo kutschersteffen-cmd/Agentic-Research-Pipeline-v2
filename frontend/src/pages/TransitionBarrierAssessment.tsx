@@ -17,6 +17,7 @@ import { StatusMark } from "./transition/marks";
 import "../styles/barriersPlans.css";
 import { LoadError } from "../components/LoadError";
 import { storing } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 const PILLARS = ["Technology", "Regulation", "Demand & Economics"] as const;
 const ALL = "";
@@ -107,7 +108,7 @@ function Conditions({ condition }: { condition: string | null }) {
           <button type="button" aria-pressed={pillar === ALL} onClick={() => setPillar(ALL)}>All</button>
           {PILLARS.map((p) => <button key={p} type="button" aria-pressed={pillar === p} onClick={() => setPillar(p)}>{p}</button>)}
         </div>
-        <span className="muted ti-count">{rows.length} of {m.criteria.length}{open > 0 && ` · ${open} open proposal${open === 1 ? "" : "s"}`}</span>
+        <span className="muted ti-count">{rows.length} of {m.criteria.length}{open > 0 && `${GAP}${open} open proposal${open === 1 ? "" : "s"}`}</span>
       </div>
       <div className="table-wrap scroll-box tb-matrix-box">
         <table className="data-table tb-conditions phone-rows">

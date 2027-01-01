@@ -1,6 +1,7 @@
 import { sum, turned, withOther, type FigureRow } from "./figure";
 import { Box, Label, Legend, RowMarks, Svg, Value, labelWidth, partArea, partColor, seriesColor, type Drawing } from "./marks";
 import { cut, percent, textWidth, twoLines } from "./text";
+import { GAP } from "../../../lib/gap";
 
 /** Charts of parts of a whole: donut, waffle and 100 % stacked. The treemap has its own module. */
 
@@ -63,7 +64,7 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
   const drawn = series.length * step - 22;
   const tip = (r: FigureRow, j: number) => {
     const value = r.values[j] ?? 0;
-    return `${r.label}${many ? `, ${series[j].name}` : ""}\n${format(value)}${share ? "" : ` · ${percent(value, totals[j])}`}`;
+    return `${r.label}${many ? `, ${series[j].name}` : ""}\n${format(value)}${share ? "" : `${GAP}${percent(value, totals[j])}`}`;
   };
   const pictures = series.map((s, j) => {
     const shares = rows.map((r, i) => ({ key: r.key, label: r.label, value: r.values[j] ?? 0, tip: tip(r, j), color: rowColor(r, i), onOpen: r.onOpen }));
@@ -85,7 +86,7 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
       <Svg title={title} width={width} height={64}>
         <RowMarks figure={figure} row={parts[0]} area={[0, 0, width, 64]}>
           <text className="wg-only" x={0} y={26} data-tip={tip(parts[0], 0)}>{shareOf(parts[0], 0)}</text>
-          <Label x={0} y={48} text={`${parts[0].label}${share ? "" : ` · ${format(totals[0])}`}`} max={width} />
+          <Label x={0} y={48} text={`${parts[0].label}${share ? "" : `${GAP}${format(totals[0])}`}`} max={width} />
         </RowMarks>
       </Svg>
     );
@@ -145,7 +146,7 @@ export function Stacked({ figure, width, values }: Drawing) {
                 const share = `${Math.round((100 * v) / whole)}%`;
                 return (
                   <g key={j}>
-                    <Box x={x} y={i * rowHeight + 5} width={length - 2} height={rowHeight - 10} fill={partArea(series[j].color)} tip={`${row.label}, ${series[j].name}\n${figure.format(v)} · ${percent(v, whole)}`} />
+                    <Box x={x} y={i * rowHeight + 5} width={length - 2} height={rowHeight - 10} fill={partArea(series[j].color)} tip={`${row.label}, ${series[j].name}\n${figure.format(v)}, ${percent(v, whole)}`} />
                     {values && length > textWidth(share) + 14 && <text className="wg-on-color" x={x + length / 2} y={(i + 0.5) * rowHeight + 5} textAnchor="middle">{share}</text>}
                   </g>
                 );

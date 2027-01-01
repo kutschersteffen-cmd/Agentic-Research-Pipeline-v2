@@ -5,6 +5,7 @@ import { saveStep, useFolderAction } from "./api";
 import { contentOf, type Question } from "./contents";
 import type { StepProps } from "./FolderPage";
 import { QuestionForm } from "./QuestionForm";
+import { GAP } from "../../../lib/gap";
 
 export function QuestionStep({ folder, canEdit }: StepProps) {
   const question = contentOf(folder, "question");
@@ -25,9 +26,9 @@ export function QuestionStep({ folder, canEdit }: StepProps) {
         <dt>Companies</dt>
         <dd>{question.companies.map((c) => { const given = question.figures.find((g) => g.company === c); return <div key={c}>{c}<small className="rs-under">{given ? `Figures entered by a person: ${given.source}` : "Figures from its 10-K"}</small></div>; })}</dd>
         {question.plan && <><dt>Plan</dt><dd>{question.plan}</dd></>}
-        {question.searches.length > 0 && <><dt>Searches</dt><dd>{question.searches.join(" · ")}</dd></>}
-        {question.counter_searches.length > 0 && <><dt>Searches for the opposite</dt><dd>{question.counter_searches.join(" · ")}</dd></>}
-        {!!question.filing_words?.length && <><dt>Looked up in annual reports</dt><dd>{question.filing_words.join(" · ")}</dd></>}
+        {question.searches.length > 0 && <><dt>Searches</dt><dd>{question.searches.join(GAP)}</dd></>}
+        {question.counter_searches.length > 0 && <><dt>Searches for the opposite</dt><dd>{question.counter_searches.join(GAP)}</dd></>}
+        {!!question.filing_words?.length && <><dt>Looked up in annual reports</dt><dd>{question.filing_words.join(GAP)}</dd></>}
       </dl>
       {canEdit && <div className="tb-actions"><button type="button" className="secondary" onClick={() => setEditing(true)}><Icon name="Edit" />Change question</button></div>}
     </>

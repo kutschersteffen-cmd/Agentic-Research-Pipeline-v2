@@ -188,7 +188,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     expect(await screen.findByText("2 companies in progress")).toBeTruthy();
     const rows = [...screen.getByRole("table").querySelectorAll("tbody tr")].map((tr) => tr.textContent);
-    expect(rows).toEqual(["Nucor Corp Extract · 3 of 16 fields", "RWE AG Queued"]);
+    expect(rows).toEqual(["Nucor Corp Extract\u20033 of 16 fields", "RWE AG Queued"]);
     expect(screen.queryByText("No values yet.")).toBeNull();
   });
 
@@ -250,6 +250,28 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("No passage in the reports matches this field");
   });
 
+  it("the Value tab starts with the figure, why it waits and the quoted sentence; only the whole figure is marked in it", async () => {
+    const waiting = { ...field("f0", 5), raw_value_text: "5", unit: "EUR m", value_state: "found", period_end: "2025-12-31", route: "review", review_reasons: ["verifier_disagrees"],
+      citations: [{ doc_id: "d", page: 7, quote: "In 2025 we spent 5 million.", company_id: "c1", doc_type: "annual_report", source_filename: "ACME_report.pdf" }] };
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": { total: 1, results: [{ ...record("c1", []), fields: [waiting] }] } });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.querySelector(".ev")?.textContent).toBe("5 EUR m2025The verifier disagrees with the extracted value.In 2025 we spent 5 million.ACME report, page 7");
+    expect(tab.querySelector("mark")?.previousSibling?.textContent).toBe("In 2025 we spent ");
+    expect(within(tab).getByText("Details for checking").closest("details")?.open).toBe(false);
+  });
+
+  it("a stored empty text opens as not found; a text value is marked in the quote whatever its capitals", async () => {
+    const cited = (field_id: string, value: string, quote: string) => ({ ...field(field_id, null), value, raw_value_text: value, value_state: "found",
+      citations: [{ doc_id: "d", page: 7, quote, company_id: "c1", doc_type: "annual_report", source_filename: "ar.pdf" }] });
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": { total: 1, results: [{ ...record("c1", []), fields: [cited("f0", "", "No plan is given."), cited("f1", "hydrogen", "Hydrogen is our first choice.")] }] } });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(tab.querySelector(".ev-value")?.textContent).toBe("Not found");
+    fireEvent.click(screen.getAllByRole("button", { name: "Company c1, Field f1" })[0]);
+    await waitFor(() => expect(document.querySelector(".ev-quote mark")?.textContent).toBe("Hydrogen"));
+  });
+
   it("the Value tab shows a broken rule that only leaves a note as a note, not as a failed check", async () => { // spec rule-formulas, AC-59c
     const check = (check_id: string, severity: string, detail: string) => ({ check_id, layer: 0, outcome: "fail", severity, detail });
     const noted = { ...field("f0", 5), checks: [check("rule.r1", "info", "A is not larger than B. Failed. Found A = 6."), check("rule.r2", "warn", "Too high.")] };
@@ -257,6 +279,7 @@ describe("the run page (AC-41, AC-42)", () => {
     mount(<ArgusRunPage runId="rA" />);
     const tab = await screen.findByRole("tabpanel", { name: "Value" });
     expect(within(tab).getAllByText(/^Note:/).map((e) => e.textContent)).toEqual(["Note: A is not larger than B."]);
+    expect(within(tab).getByText(/^Note:/).closest("details")).toBeNull(); // readable as soon as the panel opens (AC-59b)
     expect(within(tab).getByText("Checks failed").nextSibling?.textContent).toBe("Too high.");
     expect(within(tab).getByTitle("Too high.")).toBeTruthy(); // the check's stored detail, on hover
   });

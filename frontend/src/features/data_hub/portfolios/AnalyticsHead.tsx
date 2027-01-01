@@ -5,6 +5,7 @@ import { styleLabel } from "./labels";
 import { useHoldingsText } from "../release/useHoldingsText";
 import { portfoliosQuery } from "./queries";
 import { SIDE_COLORS } from "./widgets";
+import { GAP } from "../../../lib/gap";
 
 export const ALL = "all";
 type Portfolio = S["PortfolioPositions"];
@@ -61,5 +62,5 @@ export function AnalyticsHead({ shown, portfolio, compared, comparing, onPanel }
 
 function details({ portfolio_id, name, legal_entity, style }: Portfolio, portfolios: number, named: boolean, holdings: string | null): string {
   const what = portfolio_id === ALL ? [`${portfolios} portfolios`] : [legal_entity, styleLabel(style)].filter(Boolean);
-  return [...(named ? [name] : []), ...what, holdings ?? "no holdings"].join(" · ");
+  return [...(named ? [name] : []), ...what, holdings ?? "no holdings"].join(GAP);
 }

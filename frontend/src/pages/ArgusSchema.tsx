@@ -15,6 +15,7 @@ import { versioned } from "../lib/argusStart";
 import { ruleSentence } from "../lib/ruleSentence";
 import { isicName } from "../lib/isicNames";
 import type { ArgusFlow as Flow, DataPointSchema, FieldDefinition } from "../types";
+import { GAP } from "../lib/gap";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
 type Choice = NonNullable<Flow["schema_choice"]>;
@@ -78,7 +79,7 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
       <td data-label="Field">
         <div>
           <span className="xbrl-name">{f.name}</span>
-          <span className="xbrl-sub">{[f.data_type.replaceAll("_", " "), f.unit, f.required ? "required" : null].filter(Boolean).join(" · ")}</span>
+          <span className="xbrl-sub">{[f.data_type.replaceAll("_", " "), f.unit, f.required ? "required" : null].filter(Boolean).join(GAP)}</span>
           {!!f.allowed_values?.length && <span className="xbrl-sub">{f.allowed_values.join(", ")}</span>}
         </div>
       </td>
@@ -140,7 +141,7 @@ function SavedProfiles({ flow, busy, act }: { flow: Flow; busy: boolean; act: (f
 /** The closed Settings part in one line. */
 function settingsLine({ settings }: Flow): string {
   const n = Object.values(settings.overrides ?? {}).filter((v) => v !== null && v !== undefined).length;
-  return `${settings.profile ?? "Standard"}${n ? ` · ${n} ${n === 1 ? "setting" : "settings"} changed for this extraction` : ""}`;
+  return `${settings.profile ?? "Standard"}${n ? `${GAP}${n} ${n === 1 ? "setting" : "settings"} changed for this extraction` : ""}`;
 }
 
 /** The Profile step of an Argus flow in three parts: the schema to extract with (chosen here, made and changed in the Schema
@@ -212,7 +213,7 @@ export function ArgusSchema({ flow, busy, act, unsavedRules }: { flow: Flow; bus
       )}
       <SavedProfiles flow={flow} busy={busy} act={act} />
       <div className="argus-profile">
-        <Part n={1} title="Schema" line={schema ? `${versioned(schema.name, schema.version)} · ${schema.release_flag ? "released" : "draft"} · ${schema.fields.length} ${schema.fields.length === 1 ? "field" : "fields"}` : "Not chosen yet"} startOpen>
+        <Part n={1} title="Schema" line={schema ? `${versioned(schema.name, schema.version)}${GAP}${schema.release_flag ? "released" : "draft"}${GAP}${schema.fields.length} ${schema.fields.length === 1 ? "field" : "fields"}` : "Not chosen yet"} startOpen>
           <div className="argus-schema-cols">
             <section className="card argus-schema-pick" aria-label="What to extract">
               <div className="argus-schema-way">
@@ -231,12 +232,12 @@ export function ArgusSchema({ flow, busy, act, unsavedRules }: { flow: Flow; bus
                       }}
                     >
                       {/* the study keeps the version it was set up with, also when a newer one exists */}
-                      <option value="-1" disabled>{schema && !saved.some(isChosen) ? `${versioned(schema.name, schema.version)} · not the newest version` : "Choose one…"}</option>
+                      <option value="-1" disabled>{schema && !saved.some(isChosen) ? `${versioned(schema.name, schema.version)}, not the newest version` : "Choose one…"}</option>
                       {[true, false].map((rel) => (
                         <optgroup key={String(rel)} label={rel ? "Released" : "Draft"}>
                           {saved.map((s, i) => !!s.release_flag === rel && (
                             <option key={`${s.schema_id}:${s.version}`} value={i}>
-                              {versioned(s.name, s.version)} · {s.field_count} {s.field_count === 1 ? "field" : "fields"}
+                              {versioned(s.name, s.version)}, {s.field_count} {s.field_count === 1 ? "field" : "fields"}
                             </option>
                           ))}
                         </optgroup>
@@ -282,7 +283,7 @@ export function ArgusSchema({ flow, busy, act, unsavedRules }: { flow: Flow; bus
         <Part n={2} title="Settings" line={settingsLine(flow)}>
           <FlowSetup flow={flow} busy={busy} act={act} />
         </Part>
-        <Part n={3} title="Rules" line={schema ? `${rulesLine(flow)}${unsaved ? " · not saved yet" : ""}` : "Choose a schema first"}>
+        <Part n={3} title="Rules" line={schema ? `${rulesLine(flow)}${unsaved ? `${GAP}not saved yet` : ""}` : "Choose a schema first"}>
           {schema ? <FlowRules flow={flow} schema={schema} busy={busy} act={act} onDirty={setUnsaved} unsaved={pending} /> : <p className="muted">Choose a schema first. Its rules are listed here.</p>}
         </Part>
       </div>

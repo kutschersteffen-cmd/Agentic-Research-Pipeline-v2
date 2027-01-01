@@ -110,8 +110,8 @@ def test_glasbox(walk):
     def _():
         text = w.text()
         run = api(f"/api/runs/{RUN}")
-        head = re.search(r"(\d+) companies · (\d+) done", text)
-        assert head, f"no '<n> companies · <n> done' line: {text[:160]}"
+        head = re.search(r"(\d+) companies\s+(\d+) done", text)
+        assert head, f"no '<n> companies <n> done' line: {text[:160]}"
         assert run["status"] == "completed"
         assert int(head[2]) == run["completed_count"], f"Glasbox says {head[0]}; the run has {run['completed_count']}/{run['company_count']} done"
         return head[0]

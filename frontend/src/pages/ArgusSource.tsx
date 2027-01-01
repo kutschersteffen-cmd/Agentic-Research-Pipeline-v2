@@ -7,10 +7,11 @@ import { reviewHref } from "../lib/argusFlow";
 import { ZOOM } from "../lib/pageZoom";
 import type { ArgusFlow as Flow, ItemContext, ItemPassages, ItemSource } from "../types";
 import { apiMessage } from "../lib/apiError";
+import { GAP } from "../lib/gap";
 
 /** The passage as the list shows it: "p. 102 · score 0.91 · used". */
 export const passageLabel = (p: { page: number; score: number | null; used: boolean }) =>
-  [`p. ${p.page}`, p.score != null && `score ${p.score.toFixed(2)}`, p.used && "used"].filter(Boolean).join(" · ");
+  [`p. ${p.page}`, p.score != null && `score ${p.score.toFixed(2)}`, p.used && "used"].filter(Boolean).join(GAP);
 
 /** Page text with every match of `q` marked; `current` is the match (counted within this page) to stress. */
 function Marked({ text, q, current }: { text: string; q: string; current: number | null }) {
@@ -110,7 +111,7 @@ export function ArgusSource({ flow, itemKey, run }: { flow: Flow; itemKey: strin
       <div className="argus-detail-bar">
         {back}
         <span className="argus-detail-sep" aria-hidden="true">|</span>
-        <span className="argus-detail-crumb">{company} / <strong>{ctx.value ? fieldTitle(ctx.value.field_name) : itemKey}</strong>{period ? ` · ${period}` : ""} / {found.title ?? found.source_filename}</span>
+        <span className="argus-detail-crumb">{company} / <strong>{ctx.value ? fieldTitle(ctx.value.field_name) : itemKey}</strong>{period ? `${GAP}${period}` : ""} / {found.title ?? found.source_filename}</span>
       </div>
       <div className="argus-source-grid">
         <aside className="argus-source-list" aria-label="Passages found">

@@ -6,6 +6,7 @@ import { errorDetail, type MeetingFact } from "../../../stewardiq/proxybeacon/vo
 import { useCanEdit } from "../useCanEdit";
 import { byHand, deciderOf, directionText, factsHref, meetingApi, providerText, suggestedReason, useMeetingsChanged, valueText, type Line, type MeetingPage } from "./meetings";
 import { Icon } from "../../../../components/Icon";
+import { GAP } from "../../../../lib/gap";
 
 const MIN_BY_HAND = 20;
 const MIN_REASON = 10;
@@ -29,7 +30,7 @@ function Recommendation({ page, line }: { page: MeetingPage; line: Line }) {
   return (
     <>
       <dl className="aprj-facts">
-        <dt>Recommendation</dt><dd><strong data-need={line.open || undefined}>{directionText(line.direction)}</strong>{byHand(line) && " · By hand"}</dd>
+        <dt>Recommendation</dt><dd><strong data-need={line.open || undefined}>{directionText(line.direction)}</strong>{byHand(line) && `${GAP}By hand`}</dd>
         {decider && <><dt>Rule</dt><dd>{decider.rule}</dd></>}
         {decider?.value && <><dt>Value</dt><dd>{decider.value}</dd></>}
         {decider?.limit && <><dt>Limit</dt><dd>{decider.limit}</dd></>}

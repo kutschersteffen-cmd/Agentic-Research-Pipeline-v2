@@ -68,7 +68,7 @@ function FromReport({ head, href, empty }: { head: Head; href: string; empty: Re
   if (isLoading) return <p className="muted loading" role="status">Loading…</p>;
   if (isError) return <p className="error-text">The description could not be loaded.</p>;
   if (!text) return empty;
-  return <><p>{text}</p><p className="muted">First paragraph of “Business”, {sourceText(data!.filing!)}. <a href={`${href}?section=business`}>Read in the annual report</a></p></>;
+  return <><p className="own-words">{text}</p><p className="muted">First paragraph of “Business”, {sourceText(data!.filing!)}. <a href={`${href}?section=business`}>Read in the annual report</a></p></>;
 }
 
 function LatestFilings({ head, href }: { head: Head; href: string }) {

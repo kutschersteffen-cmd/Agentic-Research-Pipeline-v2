@@ -1,6 +1,7 @@
 import { activatable } from "../../../lib/activatable";
 import { schemaPath, WORKBENCH } from "../../../lib/schemaAddress";
 import type { S, SchemaDraftRow, SchemaOverviewRow } from "../../../types";
+import { GAP } from "../../../lib/gap.ts";
 
 // The texts and row behaviour the tables of the Schema Workbench share.
 
@@ -54,5 +55,5 @@ export function schemaRows(rows: SchemaOverviewRow[], text: string): WindowRow[]
 export function changesText(v: S["SchemaVersion"]): string {
   const counts = ([[v.added, "added"], [v.removed, "removed"], [v.changed, "changed"]] as const).filter(([n]) => n > 0).map(([n, what]) => `${n} ${what}`);
   const text = v.version === 1 ? "First version" : counts.join(", ") || "No field changes";
-  return v.current ? `${text} · Current version` : text;
+  return v.current ? `${text}${GAP}Current version` : text;
 }

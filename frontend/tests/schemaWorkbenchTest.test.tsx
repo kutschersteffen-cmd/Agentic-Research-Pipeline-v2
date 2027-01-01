@@ -111,7 +111,7 @@ const path = () => screen.getByTestId("path").textContent;
 
 describe("Schema Workbench: test", () => {
   it("proposes three companies, adds and removes one, and starts the test", async () => { // AC-70
-    await open("", /^v1 · draft/);
+    await open("", /^v1 draft/);
     click("Test");
     await screen.findByRole("button", { name: "Remove Alpha" });
     expect(table("Chosen companies")).toEqual([["Alpha", "Annual report"], ["Beta", "Annual report, Sustainability report"], ["Gamma", "Annual report"]]);
@@ -280,7 +280,7 @@ describe("Schema Workbench: release", () => {
     await screen.findByText("Released. You can now choose it in Argus View.");
     expect(sent).toEqual([{ url: "/api/extraction/schemas/sch_s/versions/1/release", body: { expected: shown } }]);
     expect(path()).toBe("/transition/workbench/sch_s");
-    expect(screen.getByText(/^v1 · released/)).toBeTruthy();
+    expect(screen.getByText(/^v1 released/)).toBeTruthy();
   });
 
   it("says when nothing was tested, and shows why a release was refused", async () => { // AC-79, AC-79b
@@ -304,7 +304,7 @@ describe("Schema Workbench: release", () => {
     vi.mocked(api.getSchema).mockImplementation(async () => ({ ...stored, version: 2, release_flag: false }));
     await holdOn("Release");
     await screen.findByText("v1 is released. You can now choose it in Argus View.");
-    expect(screen.getByText(/^v2 · draft/)).toBeTruthy();
+    expect(screen.getByText(/^v2 draft/)).toBeTruthy();
   });
 
   it("has no button for an analyst", async () => { // AC-78

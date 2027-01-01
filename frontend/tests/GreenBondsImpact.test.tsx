@@ -213,7 +213,7 @@ describe("check figures", () => {
     const w = open("results?view=check&page=alpha.pdf%3A7", { figures: { ...FIGURES, figures: [toCheck({ label: "Wind", confirmed_by: "ben" }), stage, use] } });
     const row = (await screen.findByText("“in operation since 2024”")).closest("li")!;
     expect(row.textContent).toContain("How far it has happened");
-    expect(row.textContent).toContain("Realised, 60 % · Avoided CO₂, Wind · Measured output");
+    expect(row.textContent).toContain("Realised, 60 %\u2003Avoided CO₂, Wind\u2003Measured output");
     expect(row.textContent).not.toContain("for one year");
     expect(within(row).queryByRole("button", { name: /Other number/ })).toBeNull();
     fireEvent.click(within(row).getByRole("button", { name: /Right/ }));

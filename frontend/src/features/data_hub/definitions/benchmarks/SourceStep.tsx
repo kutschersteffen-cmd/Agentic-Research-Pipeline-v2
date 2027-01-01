@@ -5,6 +5,7 @@ import { downloadTemplate, TEMPLATE_URL, uploadSource } from "./api";
 import { Labeled } from "./Labeled";
 import { DayField } from "../../../../components/DayField";
 import { Icon } from "../../../../components/Icon";
+import { GAP } from "../../../../lib/gap";
 
 type View = components["schemas"]["BenchmarkView"];
 const PROVIDERS = [["msci", "MSCI"], ["iss", "ISS"], ["tpi", "TPI"], ["other", "Other"]] as const;
@@ -77,7 +78,7 @@ export function SourceStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
               <summary>Not in the company register ({up.unmatched.length})</summary>
               <ul>
                 {up.unmatched.map((u, i) => (
-                  <li key={`${u.isin ?? u.cik ?? u.lei ?? u.name}-${i}`}>{[u.isin, u.cik, u.lei, u.name].filter(Boolean).join(" · ")}</li>
+                  <li key={`${u.isin ?? u.cik ?? u.lei ?? u.name}-${i}`}>{[u.isin, u.cik, u.lei, u.name].filter(Boolean).join(GAP)}</li>
                 ))}
               </ul>
             </details>

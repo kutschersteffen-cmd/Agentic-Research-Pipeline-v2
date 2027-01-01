@@ -84,7 +84,7 @@ describe("the lists", () => {
 describe("the page of an engagement", () => {
   it("shows goal, steps, next step, promises and what happened at once, and the holding beside it", async () => {
     open("/e1");
-    expect(await screen.findByText("Transition · Measured by: 25 % less · Until 30 Jun 2027 · Lead: Ana")).toBeTruthy();
+    expect(await screen.findByText("Transition Measured by: 25 % less Until 30 Jun 2027 Lead: Ana")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Steps" }).querySelectorAll("[data-done]").length).toBe(2);
     expect(screen.getByText("Call the chair")).toBeTruthy();
     expect(screen.getByText("Until 30 Jun 2027.")).toBeTruthy();
@@ -110,10 +110,10 @@ describe("the page of an engagement", () => {
     open("/e1");
     fireEvent.click(await screen.findByRole("button", { name: "Escalate" }));
     expect(screen.queryByLabelText("Stage 3 · Escalation to Chair")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Stage 4 · Vote Against Management"));
+    fireEvent.click(screen.getByLabelText("Stage 4 Vote Against Management"));
     expect(screen.getByText("ARP recommends a vote, it never casts one")).toBeTruthy();
-    expect(screen.getByLabelText("Stage 5 · File / Co-file Resolution")).toBeTruthy();
-    expect(screen.getByLabelText("Stage 6 · Public Statement")).toBeTruthy();
+    expect(screen.getByLabelText("Stage 5 File / Co-file Resolution")).toBeTruthy();
+    expect(screen.getByLabelText("Stage 6 Public Statement")).toBeTruthy();
   });
 
   it("opens the investors from a button of its own", async () => {

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { GAP } from "../lib/gap";
 
 /** One stored model call: full run_trace telemetry, prompt/answer view, and retrieval chunks (sent vs dropped). The Step tab
  * of an Argus run, and an opened model step in a value's trail. */
@@ -24,7 +25,7 @@ export function StepDetail({ callId }: { callId: number }) {
     d.cost_usd != null && `$${d.cost_usd.toFixed(4)}`,
     (d.retry_no ?? 0) > 0 && `retry #${d.retry_no}`,
     d.fallback_from && `fallback from ${d.fallback_from}`,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(GAP);
 
   return (
     <div className="step-detail">
@@ -38,7 +39,7 @@ export function StepDetail({ callId }: { callId: number }) {
       {d.error && <p className="error-text" role="alert">{d.error}</p>}
       {view === "chunks" ? (
         <>
-          <p className="mono muted">{sent.length} sent · {dropped.length} dropped by retrieval gate</p>
+          <p className="mono muted">{sent.length} sent{GAP}{dropped.length} dropped by retrieval gate</p>
           <ul className="wb-lines mono">
             {chunks.map((c) => (
               <li key={`${c.rank}-${c.chunk_id}`}>

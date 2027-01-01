@@ -211,7 +211,7 @@ describe("Company page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Questions" }));
     expect(await screen.findByText("Net-zero target?")).toBeTruthy();
     expect(screen.getByText("Partly")).toBeTruthy();
-    expect((await screen.findAllByText("Extract Missing in Argus →")).length).toBe(2);
+    expect((await screen.findAllByText("Extract Missing in Argus")).length).toBe(2);
     expect(screen.getByRole("heading", { name: "Transition capex" }).getAttribute("title")).toBe("sch_transition_capex");
     fireEvent.click(screen.getByRole("tab", { name: "Money" }));
     expect(await screen.findByText("Low-carbon R&D share")).toBeTruthy();

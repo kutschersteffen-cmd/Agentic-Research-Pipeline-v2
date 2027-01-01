@@ -41,7 +41,7 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
     <div>
       {files.isPending && <p className="muted loading" role="status">Loading…</p>}
       {files.isSuccess && <p className="muted">The filing is not stored as a file.</p>}
-      {url && <p><a href={url} target="_blank" rel="noopener noreferrer">Open the filing ↗</a></p>}
+      {url && <p><a href={url} target="_blank" rel="noopener noreferrer">Open the filing</a></p>}
     </div>
   );
 }
@@ -114,7 +114,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <h1>{head.name}</h1>
       </header>
       <div className="page-sub co-sub">
-        <p className="page-what">{[head.identifiers.find((i) => i.scheme === "ISIN")?.value, head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
+        <p className="page-what facts">{[head.sector, countryName(head.country), head.ticker, head.identifiers.find((i) => i.scheme === "ISIN")?.value].filter(Boolean).map((t) => <span key={t}>{t}</span>)}</p>
         {mayAct && (
           <div className="scr-actions">
             {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" && tab === "stewardship" ? "co-primary" : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}><PageIcon page={label} />{label}</button>)}

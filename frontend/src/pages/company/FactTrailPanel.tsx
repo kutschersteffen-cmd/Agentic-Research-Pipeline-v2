@@ -6,6 +6,7 @@ import type { ExtractedField, FactCitation, FactTrail } from "../../types";
 import { FactStatus } from "./FactsTable";
 import { ModelSteps } from "./ModelSteps";
 import { sourceLabel } from "./companyQuery";
+import { GAP } from "../../lib/gap";
 
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : "now");
 
@@ -30,20 +31,20 @@ export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
                 <FactStatus status={v.status} />
               </div>
               <p className="muted mono">
-                {v.valid_to ? `${day(v.valid_from)} → ${day(v.valid_to)}` : `current since ${day(v.valid_from)}`} · {sourceLabel(v)}
+                {v.valid_to ? `${day(v.valid_from)} → ${day(v.valid_to)}` : `current since ${day(v.valid_from)}`}{GAP}{sourceLabel(v)}
               </p>
               <dl className="trail-facts">
                 <dt>Observed</dt>
                 <dd className="mono">
                   {v.observation.source_kind}
-                  {v.observation.run_id && ` · run ${v.observation.run_id}`}
-                  {v.observation.confidence != null && ` · confidence ${v.observation.confidence.toFixed(2)}`}
-                  {v.observation.route && ` · ${v.observation.route.replace("_", "-")}`}
+                  {v.observation.run_id && `${GAP}run ${v.observation.run_id}`}
+                  {v.observation.confidence != null && `${GAP}confidence ${v.observation.confidence.toFixed(2)}`}
+                  {v.observation.route && `${GAP}${v.observation.route.replace("_", "-")}`}
                 </dd>
                 {v.load && (
                   <>
                     <dt>Load</dt>
-                    <dd className="mono">{v.load.source_name} · loaded {v.load.fetched_at.slice(0, 16).replace("T", " ")}</dd>
+                    <dd className="mono">{v.load.source_name}{GAP}loaded {v.load.fetched_at.slice(0, 16).replace("T", " ")}</dd>
                   </>
                 )}
               </dl>
@@ -85,7 +86,7 @@ export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
                   <ul className="trail-published">
                     {v.published.map((p) => (
                       <li key={p.fact_id}>
-                        Version {p.version} · {dateText(p.valid_from)}{p.restored && ", restored"}{p.withdrawn_at && `, withdrawn ${dateText(p.withdrawn_at)}`}
+                        Version {p.version}{GAP}{dateText(p.valid_from)}{p.restored && ", restored"}{p.withdrawn_at && `, withdrawn ${dateText(p.withdrawn_at)}`}
                       </li>
                     ))}
                   </ul>

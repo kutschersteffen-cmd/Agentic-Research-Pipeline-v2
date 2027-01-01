@@ -19,6 +19,7 @@ import { StartRun } from "./StartRun";
 import { useCanEdit } from "./useCanEdit";
 import { StatusPill } from "../../../components/StatusPill";
 import { LoadError } from "../../../components/LoadError";
+import { GAP } from "../../../lib/gap";
 
 const companies = (n: number) => `${n} ${n === 1 ? "company" : "companies"}`;
 
@@ -141,7 +142,7 @@ export function ProjectRuns({ project, search }: { project: Project; search: str
                   <td className="aprj-wide-only">{project.addons.find((a) => a.addon_id === r.params.project_addon)?.label ?? "Main schema"}</td>
                   <td>
                     <StatusPill status={r.status} />
-                    {r.failed_count > 0 && <> · <span className="mono">{r.failed_count}</span> failed</>}
+                    {r.failed_count > 0 && <>{GAP}<span className="mono">{r.failed_count}</span> failed</>}
                   </td>
                   <td className="mono">{when(r.created_at)}</td>
                   <td className="mono aprj-wide-only">{r.estimated_cost_usd > 0 ? dollars(r.estimated_cost_usd) : "–"}</td>

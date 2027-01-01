@@ -14,6 +14,7 @@ import { EmptyCard } from "../components/EmptyCard";
 import { useListSearch } from "../lib/useListSearch";
 import { LoadError } from "../components/LoadError";
 import { storing } from "../lib/storing";
+import { GAP } from "../lib/gap";
 
 const EMPTY = "Add one, or import a folder with arp drivers import.";
 
@@ -68,7 +69,7 @@ export function Drivers() {
                       <td data-label="Links">
                         {linksText(d.links_approved, d.links_proposed)}
                         {d.links_proposed > 0 && <span className="drv-wait"> <Icon name="Waiting for you" />to approve</span>}
-                        {d.trend && <span className="muted"> · Trend: {d.trend.flag}</span>}
+                        {d.trend && <span className="muted">{GAP}Trend: {d.trend.flag}</span>}
                       </td>
                     </tr>
                   ))}

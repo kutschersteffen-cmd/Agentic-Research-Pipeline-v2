@@ -5,6 +5,7 @@ import { RATING_CLASS, RATING_WORD, REFRESH_OFF_NOTE, cellHash, errorDetail } fr
 import { useRunOutcome } from "../../lib/poll";
 import type { BarrierCriterionDetail, BarrierRating } from "../../types";
 import { LoadError } from "../../components/LoadError";
+import { GAP } from "../../lib/gap";
 
 const RATINGS: BarrierRating[] = ["H", "M", "L"];
 type Access = BarrierCriterionDetail["sources"][number]["access_pattern"];
@@ -35,7 +36,7 @@ function CriterionDetail({ detail, refreshEnabled }: { detail: BarrierCriterionD
     <div className="tb-criterion">
       <p className="muted">
         {criterion.sector} / {criterion.category}
-        {criterion.rule_book_version != null && <> · <span className="mono">rule book v{criterion.rule_book_version}</span></>}
+        {criterion.rule_book_version != null && <>{GAP}<span className="mono">rule book v{criterion.rule_book_version}</span></>}
       </p>
 
       <h3>Why it matters</h3>
@@ -114,7 +115,7 @@ function CriterionDetail({ detail, refreshEnabled }: { detail: BarrierCriterionD
                       ) : (
                         p.source.title
                       )}
-                      {p.source.locator && <span className="muted"> · {p.source.locator}</span>}
+                      {p.source.locator && <span className="muted">{GAP}{p.source.locator}</span>}
                     </>
                   ) : (
                     <span className="muted">—</span>
@@ -125,7 +126,7 @@ function CriterionDetail({ detail, refreshEnabled }: { detail: BarrierCriterionD
                   {Object.entries(p.by_region).map(([region, o]) => (
                     <div key={region} className="muted">
                       {region}: <span className="mono">{o.value}</span>
-                      {o.source && <> · {o.source.title}</>}
+                      {o.source && <>{GAP}{o.source.title}</>}
                     </div>
                   ))}
                 </td>

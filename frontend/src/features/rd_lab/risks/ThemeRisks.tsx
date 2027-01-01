@@ -5,6 +5,7 @@ import { isNotFound } from "../../../lib/apiError";
 import { ListWindow, Loading, Section, count, useRights } from "../../../pages/theme-builder/parts";
 import { useNamers, useThemeRisks, useWork } from "./api";
 import { HOME, Report, companyHref, riskHref } from "./parts";
+import { GAP } from "../../../lib/gap";
 
 const COLLECTION = <a href={HOME}>Open Collection</a>;
 
@@ -26,7 +27,7 @@ export function ThemeRisks({ taxonomyId }: { taxonomyId: string }) {
               <thead><tr><th className="cr-w-company">Company</th><th>Named by few others</th></tr></thead>
               <tbody>{shown.map((c) => (
                 <tr key={c.company_id} className="cr-top">
-                  <td><a href={companyHref(c.company_id)}>{c.name}</a><small className="rs-under">{c.sector} · <Report url={c.url} /></small></td>
+                  <td><a href={companyHref(c.company_id)}>{c.name}</a><small className="rs-under">{c.sector}{GAP}<Report url={c.url} /></small></td>
                   <td><ul className="cr-plain">{c.risks.map((r) => <li key={r.key}><a href={riskHref(r.key)}>{r.name}</a> <span className="muted">{r.named_by} of {data.collected}</span><small className="rs-under">{r.heading}</small>{r.measure && <small className="rs-under">What it does: {r.measure}</small>}</li>)}</ul></td>
                 </tr>
               ))}</tbody>

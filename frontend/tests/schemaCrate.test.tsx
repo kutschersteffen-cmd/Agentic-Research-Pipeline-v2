@@ -135,10 +135,10 @@ it.each([
 
 it("shows levels, state and gaps on the front card", async () => { // AC-18
   await open("&card=sch_b");
-  for (const text of ["Level 1 · 54 fields", "Draft · v4", "1 field has gaps"]) expect(front().textContent).toContain(text);
+  for (const text of ["Level 1, 54 fields", "Draft\u2003v4", "1 field has gaps"]) expect(front().textContent).toContain(text);
   expect(within(front()).getByRole("link", { name: "Open schema" }).getAttribute("href")).toBe("#/transition/workbench/sch_b");
   press("Next card");
-  expect(front().textContent).toContain("Released · v1");
+  expect(front().textContent).toContain("Released\u2003v1");
   expect(front().textContent).not.toContain("gaps");
 });
 

@@ -154,7 +154,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
   const showPanel = useShowPanel();
   // After the address changed: the shell closes a panel a page opened when the route changes, so the pick cannot open it itself.
   useEffect(() => { if (companyId) showPanel(); }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useCompanyPanel({ project, calc: view, companyId, name: companyId ? nameOf.get(companyId) ?? companyId : null, year, result: rowOf, ways, title: `${view?.name ?? ""} · ${year}`, canEdit });
+  useCompanyPanel({ project, calc: view, companyId, name: companyId ? nameOf.get(companyId) ?? companyId : null, year, result: rowOf, ways, title: `${view?.name ?? ""}, ${year}`, canEdit });
 
   if (calc.isError) return <LoadError what="The calculation" error={calc.error} />;
   if (!view) return <p className="muted loading" role="status">Loading…</p>;

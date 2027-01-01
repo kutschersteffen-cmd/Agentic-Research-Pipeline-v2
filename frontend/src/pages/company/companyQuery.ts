@@ -1,4 +1,5 @@
 import type { CompanyFactStatus, FactCitation, FactTrail, FactVersion } from "../../types";
+import { GAP } from "../../lib/gap.ts";
 
 export const STATUS_TEXT: Record<CompanyFactStatus, string> = {
   auto_accepted: "auto-accepted",
@@ -55,7 +56,7 @@ export function factsUrl(ref: string, f: FactFilters): string {
 export function sourceLabel(v: FactVersion): string {
   const c = v.citations.find((x) => x.role === "primary") ?? v.citations[0];
   if (c) return c.page != null ? `${c.title} p.${c.page}` : c.title;
-  if (v.load) return `${v.load.source_name} · ${v.load.fetched_at.slice(0, 10)}`;
+  if (v.load) return `${v.load.source_name}${GAP}${v.load.fetched_at.slice(0, 10)}`;
   return v.observation.run_id ?? v.observation.source_kind;
 }
 

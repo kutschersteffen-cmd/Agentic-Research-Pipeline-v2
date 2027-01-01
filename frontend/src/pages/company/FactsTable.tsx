@@ -2,6 +2,7 @@ import { ProposedTag } from "../../components/ProposedTag";
 import { valueText } from "../../lib/fieldValue";
 import type { CompanyFactRow } from "../../types";
 import { STATUS_TEXT } from "./companyQuery";
+import { GAP } from "../../lib/gap";
 
 /** Status cell: only what waits on a person takes the signal. */
 export function FactStatus({ status, conflicting }: { status: CompanyFactRow["status"]; conflicting?: boolean }) {
@@ -54,7 +55,7 @@ export function FactsTable({ rows, selected, onSelect }: { rows: CompanyFactRow[
               <td data-label="Source">
                 <span>
                   {r.source_label}
-                  {r.licence === "internal_only" && <span className="muted"> · internal only</span>}
+                  {r.licence === "internal_only" && <span className="muted">{GAP}internal only</span>}
                 </span>
               </td>
             </tr>

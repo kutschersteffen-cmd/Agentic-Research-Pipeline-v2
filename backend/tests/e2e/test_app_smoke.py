@@ -36,7 +36,7 @@ def test_opening_arp_lands_on_the_landing_page(page):
     page.goto(URL)
     page.wait_for_load_state("networkidle")
 
-    assert page.get_by_role("heading", name="Company research and stewardship at scale.").is_visible()
+    assert page.get_by_role("heading", name="Extract. Structure. Verify. Act.").is_visible()
     assert page.locator("nav.wb-rail").count() == 0
     page.locator("a.landing-open").click()  # the landing's main way in (spec linear-a-brand)
     # The app sets the tab title in an effect after it mounts, so wait for it rather than for the network.

@@ -7,6 +7,7 @@ import { secNumberOf, useAnnualReport, useStoredFilings } from "./companyQueries
 import { webUrl } from "./ledgerFormat";
 import { KIND_NAMES, SECTION_NAMES, blocksOf, cutAtMatches, evenRows, reportText, sectionOf, sourceText, votesText, wordsText, type Block, type FilingKind, type Report, type SectionName } from "./secFilings";
 import "./companyFilings.css";
+import { GAP } from "../../../lib/gap";
 
 const AtSec = ({ url }: { url: string }) => {
   const safe = webUrl(url);
@@ -49,7 +50,7 @@ function Reader({ head, section, report }: { head: S["LedgerHead"]; section: Sec
         <input type="search" aria-label="Search in this section" placeholder="Search in this section" value={typed} onChange={(e) => { setTyped(e.target.value); setAt(0); }} />
         <span role="status">{typed.trim().length < 2 ? "" : found ? `${at + 1} of ${found}` : "No match"}</span>
         {found > 1 && <button type="button" className="secondary" onClick={() => setAt((at + 1) % found)}>Next</button>}
-        <span className="muted cf-source">{sourceText(filing)}{filing.report_date && `, year to ${dayText(filing.report_date)}`} · <AtSec url={filing.url} /></span>
+        <span className="muted cf-source">{sourceText(filing)}{filing.report_date && `, year to ${dayText(filing.report_date)}`}{GAP}<AtSec url={filing.url} /></span>
       </div>
       {query.isError ? <LoadError what="The section" error={query.error} /> : !shown ? <Loading />
         : shown.status === "not_found" ? <div className="cf-text"><p className="muted">This report has no section of its own for {SECTION_NAMES[section].toLowerCase()}.</p></div>

@@ -12,6 +12,7 @@ import { ValueTrace } from "../TraceLines";
 import { FileLink } from "../FileLink";
 import { PdfPageView } from "../PdfPageView";
 import { Icon } from "../Icon";
+import { GAP } from "../../lib/gap";
 
 const ZOOM = { min: 50, max: 200, step: 10, start: 100 };
 const two = (n: number | null | undefined) => (typeof n === "number" ? n.toFixed(2) : "—");
@@ -103,7 +104,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
       <div className="rv-source-bar">
         <span className="rv-source-doc" title={docName}>{docName}</span>
         {rawUrl ? (
-          <FileLink url={rawUrl} name={docName} open>{paged ? "Open PDF ↗" : "Open file ↗"}</FileLink>
+          <FileLink url={rawUrl} name={docName} open>{paged ? "Open PDF" : "Open file"}</FileLink>
         ) : fullHref ? (
           <a href={fullHref}>Open full document</a>
         ) : null}
@@ -156,7 +157,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
             <h3>Passages</h3>
             <span className="rv-source-bar">
               <button type="button" aria-label="Previous passage" disabled={at <= 0} onClick={() => setAt(at - 1)}>‹</button>
-              <span><span className="rv-step-page">{`p. ${line?.page ?? "—"} · `}</span>{`${at + 1} / ${lines.length}`}</span>
+              <span><span className="rv-step-page">{`p. ${line?.page ?? "—"}${GAP}`}</span>{`${at + 1} / ${lines.length}`}</span>
               <button type="button" aria-label="Next passage" disabled={at >= lines.length - 1} onClick={() => setAt(at + 1)}>›</button>
             </span>
           </div>
@@ -257,7 +258,7 @@ function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolea
       {c && (
         <section aria-label="Confidence">
           <h3>Confidence</h3>
-          <p className="mono">final {two(c.final)} · extractor {two(c.extractor)} · verifier {two(c.verifier)} · auto-accept {two(c.auto_accept_min)}</p>
+          <p className="mono">final {two(c.final)}{GAP}extractor {two(c.extractor)}{GAP}verifier {two(c.verifier)}{GAP}auto-accept {two(c.auto_accept_min)}</p>
         </section>
       )}
       {decisions.length > 0 && (
@@ -265,7 +266,7 @@ function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolea
           <h3>Decisions</h3>
           <ul>
             {decisions.map((d, i) => (
-              <li key={i} className="mono">{d.decision} · {d.role ?? "—"} · {new Date(d.decided_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</li>
+              <li key={i} className="mono">{d.decision}{GAP}{d.role ?? "—"}{GAP}{new Date(d.decided_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</li>
             ))}
           </ul>
         </section>
@@ -282,11 +283,11 @@ function FieldCard({ ctx }: { ctx: ItemContext }) {
   const rules = (def.rules ?? []).flatMap((r) => (typeof r === "string" ? [r] : r && typeof r === "object" ? [ruleSentence(r, def.field_id ?? "", [def as FieldDefinition])] : []));
   return (
     <section className="rv-field" aria-label="Field definition">
-      <h3>{def.name} <span>{def.field_id}{def.unit && ` · ${def.unit}`}</span></h3>
+      <h3>{def.name} <span>{def.field_id}{def.unit && `, ${def.unit}`}</span></h3>
       <dl>
         {def.description && <><dt>Definition</dt><dd>{def.description}</dd></>}
         {def.extraction_instructions && <><dt>Instruction</dt><dd>{def.extraction_instructions}</dd></>}
-        {rules.length > 0 && <><dt>Rules</dt><dd>{rules.join(" · ")}</dd></>}
+        {rules.length > 0 && <><dt>Rules</dt><dd>{rules.join(GAP)}</dd></>}
       </dl>
     </section>
   );

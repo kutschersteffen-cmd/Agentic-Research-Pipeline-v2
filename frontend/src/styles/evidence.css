@@ -1,0 +1,20 @@
+/* Evidence first: the figure, the words of the report it was read from, then how it is stored. */
+.run-value-ev { padding-top: 4px; }
+.ev-value { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font: 600 26px/1.2 var(--font-sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ev-value span { color: var(--arp-ink3); font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.ev-why { display: grid; grid-template-columns: 6px 1fr; gap: 8px; margin: 8px 0 0; color: var(--arp-ink2); font-size: 13px; line-height: 1.5; }
+.ev-why i { width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--arp-amberDot); }
+#root .ev-quote { margin: 16px 0 0; padding: 16px 18px; border: 0; border-radius: var(--r-sm); background: var(--arp-paper); color: var(--arp-paper-ink); font: 400 17px/1.55 "Source Serif 4", Georgia, serif; text-wrap: pretty; }
+.ev-quote mark { padding: 1px 0; border-radius: 2px; background: var(--arp-paper-mark); color: inherit; }
+.ev-row { display: flex; flex-wrap: wrap; gap: 4px 20px; font-variant-numeric: tabular-nums; }
+.ev-row > span:first-child { flex: 1 0 100%; }
+.run-value-ev .source-excerpt { display: none; }
+.run-value-ev .source-panel { padding-inline: 0; }
+.run-value-ev .wb-fold { margin-top: 16px; }
+/* A company's own words are set as a quotation too */
+#main .own-words { max-width: 76ch; font: 400 16px/1.5 "Source Serif 4", Georgia, serif; text-wrap: pretty; }
+/* Facts beside each other: space holds them apart, no dots */
+.facts { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.ev-quote cite { display: block; margin-top: 10px; font: 400 13px/1.4 var(--font-sans); opacity: 0.72; }
+#root#root .run-value-ev .source-panel { margin-inline: 0; padding-inline: 0; }
+#root#root .run-value-ev .source-pagebar { flex-wrap: nowrap; }

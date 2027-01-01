@@ -5,6 +5,7 @@ import { DOC_TYPES } from "../../../lib/argusFlow";
 import type { DocType, S } from "../../../types";
 import { useStoredFiles } from "./companyQueries";
 import { apiMessage } from "../../../lib/apiError";
+import { GAP } from "../../../lib/gap";
 
 /** The company's documents as plain lines: title, type, year, and whether a file is stored; a line without a file has an `Upload` action. A stored file that no document names is listed too. */
 export function CompanyDocuments({ companyId, docs }: { companyId: string; docs: S["SourcesContent"]["documents"] }) {
@@ -36,7 +37,7 @@ export function CompanyDocuments({ companyId, docs }: { companyId: string; docs:
           return (
             <li key={d.doc_id}>
               <span>{d.title}</span>
-              <span className="muted mono">{[d.doc_type, d.published_at?.slice(0, 4)].filter(Boolean).join(" · ")}</span>
+              <span className="muted mono">{[d.doc_type, d.published_at?.slice(0, 4)].filter(Boolean).join(GAP)}</span>
               <span className="muted">{files.isSuccess ? (has ? "file stored" : "no file stored") : ""}</span>
               {uploadable && (
                 <label className="wb-action">

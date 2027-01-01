@@ -7,6 +7,7 @@ import { EXPECTED_WORDS, FILTERS, timelineOf, voteCounts, voteWord, type Data360
 import { meetingTypeName } from "./companyStewardship";
 import { Details } from "./Details";
 import { contactPath, kindText, type Page } from "./stewardshipPage";
+import { GAP } from "../../../lib/gap";
 
 const ICONS = {
   call: SHARED.Call, meeting: SHARED.Meeting, letter: SHARED.Letter, email: SHARED["E-mail"], shareholder_meeting: SHARED["Shareholder meeting"],
@@ -41,10 +42,10 @@ function EventDetails({ event, companyRef, acknowledge }: { event: TimelineEvent
       {acknowledge && d.vote.link === "gap" && <p><button type="button" className="secondary" onClick={() => acknowledge.onAcknowledge(d.vote)}>{acknowledge.label}</button></p>}
       </>
     );
-    case "votes": return <ul className="c3-plain">{d.votes.map((v) => <li key={v.item_id}>{v.item_number && <span className="muted">{v.item_number} · </span>}{v.description ?? "No description"} · {voteWord(v.vote)}</li>)}</ul>;
+    case "votes": return <ul className="c3-plain">{d.votes.map((v) => <li key={v.item_id}>{v.item_number && <span className="muted">{v.item_number}{GAP}</span>}{v.description ?? "No description"}{GAP}{voteWord(v.vote)}</li>)}</ul>;
     case "coming": return (
       <ul className="c3-plain">
-        {d.meeting.items.map((i) => <li key={i.item_id}>{i.item_number && <span className="muted">{i.item_number} · </span>}{i.description ?? "No description"} · {i.expected ? EXPECTED_WORDS[i.expected] : "Not evaluated yet"}</li>)}
+        {d.meeting.items.map((i) => <li key={i.item_id}>{i.item_number && <span className="muted">{i.item_number}{GAP}</span>}{i.description ?? "No description"}{GAP}{i.expected ? EXPECTED_WORDS[i.expected] : "Not evaluated yet"}</li>)}
       </ul>
     );
     case "planned": return <Details rows={[["Planned", d.plan.text], ["With", d.plan.with_whom]]} />;

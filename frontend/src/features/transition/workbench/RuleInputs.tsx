@@ -14,7 +14,7 @@ export function FieldPicker({ label, value, from, onChange }: {
     <label><span className="swb-label">{label}</span>
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="" disabled>Choose a field</option>
-        {from.map((c) => <option key={c.id} value={c.id} disabled={c.disabled}>{c.note ? `${c.name} · ${c.note}` : c.name}</option>)}
+        {from.map((c) => <option key={c.id} value={c.id} disabled={c.disabled}>{c.note ? `${c.name}, ${c.note}` : c.name}</option>)}
       </select>
     </label>
   );

@@ -91,7 +91,7 @@ const edit = (name: string) => { pick(name); click("Edit field"); };
 describe("Schema Workbench: read", () => {
   it("opens the first schema and reads a field", async () => {
     await open("");
-    expect(await screen.findByText("v1 · draft · 2 fields")).toBeTruthy();
+    expect(await screen.findByText("v1 draft 2 fields")).toBeTruthy();
     pick("Green capex");
     const side = screen.getByRole("region", { name: "Field" });
     expect(screen.getByRole("dialog", { name: "Green capex" }).textContent).toContain("2 of 2");
@@ -100,7 +100,7 @@ describe("Schema Workbench: read", () => {
 
   it("opens no field by itself, and the list says what each one asks", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(within(screen.getByRole("table", { name: "Fields" })).getAllByRole("row").map((r) => r.lastElementChild!.textContent)).toEqual(["What it asks", "About Total capex", "About Green capex"]);
     const area = screen.getByRole("region", { name: "Fields" }); // ten-small-ux-findings AC-60
@@ -109,7 +109,7 @@ describe("Schema Workbench: read", () => {
 
   it("goes to the next field in the window; closing it gives the focus to that field's row", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     pick("Total capex");
     expect(document.activeElement).toBe(screen.getByRole("region", { name: "Field" }));
     expect((screen.getByRole("button", { name: "Previous field" }) as HTMLButtonElement).disabled).toBe(true);
@@ -142,7 +142,7 @@ describe("Schema Workbench: read", () => {
     await open();
     const link = await screen.findByRole("link", { name: "Green guide.pdf" });
     expect(link.getAttribute("href")).toBe(api.schemaDraftDocumentUrl("sdr_1"));
-    expect(link.parentElement!.textContent).toBe("v1 · draft · 2 fields · read from Green guide.pdf");
+    expect(link.parentElement!.textContent).toBe("v1\u2003draft\u20032 fields\u2003read from Green guide.pdf");
   });
 
   it("goes to the address of the chosen schema, by keyboard too", async () => {
@@ -159,7 +159,7 @@ describe("Schema Workbench: read", () => {
   it("shows a viewer no way to change anything", async () => {
     role = "viewer";
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Rules", "Versions and use", "All 2", "Incomplete 2"]);
     pick("Green capex");
     expect(screen.queryByRole("button", { name: "Edit field" })).toBeNull();
@@ -169,7 +169,7 @@ describe("Schema Workbench: read", () => {
 describe("Schema Workbench: edit a draft", () => {
   it("drops a typed country that does not exist and saves the rest", async () => { // shadcn-look AC-34b
     await open();
-    await screen.findByText(/^v1 · draft/);
+    await screen.findByText(/^v1 draft/);
     pick("Green capex");
     click("Edit field");
     click(/More settings/);
@@ -185,7 +185,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("stores a field at once; the first version shows no marks", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     pick("Green capex");
     click("Edit field");
     type("What counts", "Use table 4.");
@@ -198,7 +198,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("adds a field at the end, once every needed input is filled", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     click("Add field");
     expect(screen.getByText("The new field is added at the end of the list.")).toBeTruthy();
     click("Add field");
@@ -214,20 +214,20 @@ describe("Schema Workbench: edit a draft", () => {
     click("Remove horizon");
     fireEvent.click(screen.getByLabelText("Annual report"));
     click("Add field");
-    await screen.findByText("v1 · draft · 3 fields");
+    await screen.findByText("v1 draft 3 fields");
     expect(puts[0].schema.fields[2]).toMatchObject({ field_id: "s_plan_end_year", data_type: "number", unit: null, seed_keywords: ["end year"], source_doc_types: ["annual_report"] });
   });
 
   it("deletes a field after a question, and keeps the last one", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     edit("Total capex");
     click("Delete field");
     expect(screen.getByRole("alertdialog", { name: "Delete this field?" })).toBeTruthy();
     click("Keep it");
     click("Delete field");
     click("Delete field");
-    await screen.findByText("v1 · draft · 1 field");
+    await screen.findByText("v1 draft 1 field");
     expect(puts[0].schema.fields.map((f) => f.field_id)).toEqual(["s_b"]);
     edit("Green capex");
     click("Delete field");
@@ -236,7 +236,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("keeps what was typed when the field is not deleted after all", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     edit("Total capex");
     type("What counts", "Mine");
     click("Delete field");
@@ -246,7 +246,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("takes no input while it saves, then closes the window and puts the focus on the field's row", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     edit("Total capex");
     type("What counts", "Mine");
     click("Save");
@@ -261,7 +261,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("clears the message about an empty input when it is filled, and keeps a comma in a choice", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     click("Add field");
     type("Type", "enum");
     click("Add field");
@@ -280,7 +280,7 @@ describe("Schema Workbench: edit a draft", () => {
     ["Next field", () => click("Next field")],
   ])("asks before %s drops what was typed", async (_, leave) => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     edit("Total capex");
     type("Unit", "USD");
     leave();
@@ -291,7 +291,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("stays open when text is selected to beyond its edge", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     pick("Total capex");
     const dialog = screen.getByRole("dialog");
     const text = screen.getByText("About Total capex", { selector: "dd" });
@@ -306,7 +306,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("keeps the keyboard in the window at the last field", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     pick("Total capex");
     screen.getByRole("button", { name: "Next field" }).focus();
     click("Next field");
@@ -315,7 +315,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("Esc in a keyword input closes only that input", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     edit("Total capex");
     click("Add to Words for the value");
     fireEvent.keyDown(screen.getByLabelText("New entry in Words for the value"), { key: "Escape" });
@@ -325,7 +325,7 @@ describe("Schema Workbench: edit a draft", () => {
 
   it("keeps the input when somebody else saved first", async () => {
     await open();
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
     refuse = "Capex plan was changed since you opened it. Reload before saving.";
     edit("Total capex");
     type("What counts", "Mine");
@@ -341,7 +341,7 @@ describe("Schema Workbench: the next version of a released schema", () => {
 
   it("collects changes in the browser until Save draft, then marks them", async () => {
     await open();
-    expect(await screen.findByText("v1 · released · 2 fields · used in Argus View")).toBeTruthy();
+    expect(await screen.findByText("v1 released 2 fields used in Argus View")).toBeTruthy();
     click("Edit");
     expect(screen.getByText("Draft v2. Runs keep using v1 until you release v2.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Save draft" }) as HTMLButtonElement).disabled).toBe(true);
@@ -353,13 +353,13 @@ describe("Schema Workbench: the next version of a released schema", () => {
     await windowGone();
     click("Save draft");
     expect(await screen.findByText("Saved. Changed fields are marked.")).toBeTruthy();
-    expect(screen.getByText("v2 · draft · 2 fields")).toBeTruthy();
+    expect(screen.getByText("v2 draft 2 fields")).toBeTruthy();
     expect(await screen.findByText("changed")).toBeTruthy();
   });
 
   it("saves against the version the work started from, also when a newer one arrives meanwhile", async () => {
     const client = await open();
-    await screen.findByText(/^v1 · released/);
+    await screen.findByText(/^v1 released/);
     click("Edit");
     pick("Total capex");
     type("Unit", "USD");
@@ -373,20 +373,20 @@ describe("Schema Workbench: the next version of a released schema", () => {
 
   it("Edit field in the window starts the next version", async () => {
     await open();
-    await screen.findByText(/^v1 · released/);
+    await screen.findByText(/^v1 released/);
     edit("Total capex");
     type("Unit", "USD");
     click("Save");
     expect(screen.getByText("Draft v2. Runs keep using v1 until you release v2.")).toBeTruthy();
     await windowGone();
     click("Save draft");
-    await screen.findByText("v2 · draft · 2 fields");
+    await screen.findByText("v2 draft 2 fields");
     expect(puts[0].schema.fields[0].unit).toBe("USD");
   });
 
   it("keeps the changes while a search finds nothing", async () => {
     await open();
-    await screen.findByText(/^v1 · released/);
+    await screen.findByText(/^v1 released/);
     click("Edit");
     pick("Total capex");
     type("Unit", "USD");
@@ -399,7 +399,7 @@ describe("Schema Workbench: the next version of a released schema", () => {
 
   it("asks before unsaved changes are lost", async () => {
     await open();
-    await screen.findByText(/^v1 · released/);
+    await screen.findByText(/^v1 released/);
     click("Edit");
     expect(canLeave()).toBe(true);
     pick("Total capex");
@@ -418,7 +418,7 @@ describe("Schema Workbench: the next version of a released schema", () => {
 
   it("refuses another address until the person agrees", async () => {
     await open();
-    await screen.findByText(/^v1 · released/);
+    await screen.findByText(/^v1 released/);
     click("Edit");
     pick("Total capex");
     type("Unit", "USD");
@@ -441,7 +441,7 @@ describe("Schema Workbench: versions and use", () => {
     await open("/sch_s/versions");
     const versions = await screen.findByRole("table", { name: "Versions" });
     await within(versions).findByText("v2");
-    expect(within(versions).getAllByRole("row").slice(1).map((r) => r.textContent)).toEqual(["v2Draft1 changed2", "v1ReleasedFirst version · Current version2"]);
+    expect(within(versions).getAllByRole("row").slice(1).map((r) => r.textContent)).toEqual(["v2Draft1 changed2", "v1ReleasedFirst version\u2003Current version2"]);
     expect((await screen.findByRole("table", { name: "Runs that used it" })).textContent).toContain("v1TestFinished");
     fireEvent.click(within(versions).getByText("v1"));
     expect((await screen.findByRole("table", { name: "Fields" })).textContent).toContain("EUR");
@@ -463,7 +463,7 @@ describe("Schema Workbench: versions and use", () => {
     await open("/sch_s/versions");
     await screen.findByText("Versions and use");
     click("Back");
-    expect(await screen.findByText("v2 · draft · 2 fields")).toBeTruthy();
+    expect(await screen.findByText("v2 draft 2 fields")).toBeTruthy();
   });
 });
 
@@ -475,7 +475,7 @@ describe("Schema Workbench: one schema in a window over another page", () => {
     const Page = () => <><output data-testid="path">{useLocation().pathname}</output><SchemaModal schemaId="sch_s" onClose={closed} /></>;
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/argus/f1/3"]}><Page /></MemoryRouter></QueryClientProvider>);
     await screen.findByRole("dialog", { name: "Capex plan" });
-    await screen.findByText("v1 · draft · 2 fields");
+    await screen.findByText("v1 draft 2 fields");
   };
   const close = () => fireEvent.click(within(screen.getByRole("dialog", { name: "Capex plan" })).getAllByRole("button", { name: "Close" })[0]);
 

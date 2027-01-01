@@ -11,6 +11,7 @@ import {
 import { Labeled } from "./Labeled";
 import { WorkButton } from "../../../../components/WorkButton";
 import { Icon } from "../../../../components/Icon";
+import { GAP } from "../../../../lib/gap";
 
 type View = components["schemas"]["BenchmarkView"];
 const NOT_A_DIFFERENCE = ["equal", "both_empty"];
@@ -127,7 +128,7 @@ export function CompareStep({ bm, canEdit, schemaName }: { bm: View; canEdit: bo
                         )}
                       </>
                     ) : (
-                      [CLASSES.find(([v]) => v === r.class)?.[1], STAGES.find(([v]) => v === r.stage)?.[1]].filter(Boolean).join(" · ")
+                      [CLASSES.find(([v]) => v === r.class)?.[1], STAGES.find(([v]) => v === r.stage)?.[1]].filter(Boolean).join(GAP)
                     )}
                   </td>
                 </tr>

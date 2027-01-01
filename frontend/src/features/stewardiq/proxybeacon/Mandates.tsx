@@ -127,9 +127,9 @@ function SplitMatrix({ meetingParam }: { meetingParam: string | null }) {
   const id = picked ?? meetingParam ?? newest;
   const named = useQuery({ queryKey: voteKeys.meeting(id ?? ""), queryFn: () => votesApi.meeting(id!), enabled: id !== null });
   const matrix = useQuery({ queryKey: voteKeys.split(id ?? ""), queryFn: () => votesApi.split(id!), enabled: id !== null });
-  const options = rows.map((m) => ({ id: m.meeting_id, text: `${m.company_name ?? m.meeting_id}${m.meeting_date ? ` · ${dateText(m.meeting_date)}` : ""}` }));
+  const options = rows.map((m) => ({ id: m.meeting_id, text: `${m.company_name ?? m.meeting_id}${m.meeting_date ? `, ${dateText(m.meeting_date)}` : ""}` }));
   if (named.data && !rows.some((m) => m.meeting_id === named.data.meeting_id))
-    options.unshift({ id: named.data.meeting_id, text: `${named.data.company_name ?? named.data.meeting_id}${named.data.meeting_date ? ` · ${dateText(named.data.meeting_date)}` : ""}` });
+    options.unshift({ id: named.data.meeting_id, text: `${named.data.company_name ?? named.data.meeting_id}${named.data.meeting_date ? `, ${dateText(named.data.meeting_date)}` : ""}` });
   const description = new Map((named.data?.items ?? []).map((i) => [i.item_id, i.description ?? ""]));
   return (
     <div className="pb-split">

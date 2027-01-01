@@ -7,7 +7,7 @@ test("only the stages above the current one are offered", () => {
   assert.equal(nextEscalations("private_engagement").length, 5);
   assert.deepEqual(nextEscalations("escalation_to_chair"), ["vote_against_management", "file_or_cofile_resolution", "public_statement"]);
   assert.deepEqual(nextEscalations("public_statement"), []);
-  assert.equal(stageText("escalation_to_chair"), "Stage 3 · Escalation to Chair");
+  assert.equal(stageText("escalation_to_chair"), "Stage 3\u2003Escalation to Chair");
 });
 
 test("an engagement without a goal says why", () => {
@@ -18,8 +18,8 @@ test("an engagement without a goal says why", () => {
 
 test("the line under the goal leaves out what is not stored", () => {
   const objective = { objective_id: "o", description: "d", measured_by: "25 % less", target_date: "2027-06-30" };
-  assert.equal(metaText({ theme: "Transition", objective, lead: "A. Lead" }), "Transition · Measured by: 25 % less · Until 30 Jun 2027 · Lead: A. Lead");
-  assert.equal(metaText({ theme: "Nature", objective: null, lead: null }), "Nature · Lead: none");
+  assert.equal(metaText({ theme: "Transition", objective, lead: "A. Lead" }), "Transition\u2003Measured by: 25 % less\u2003Until 30 Jun 2027\u2003Lead: A. Lead");
+  assert.equal(metaText({ theme: "Nature", objective: null, lead: null }), "Nature\u2003Lead: none");
 });
 
 test("days in the text of an event read as everywhere in the app", () => {

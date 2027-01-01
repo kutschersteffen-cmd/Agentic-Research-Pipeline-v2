@@ -5,6 +5,7 @@ import type { S } from "../../../types";
 import { Status } from "./LibraryTables";
 import type { Use } from "./api";
 import { documentHref, entryWords, fieldWords, kindLabel, shownValue, hrefOf, valueHref, valueWords } from "./format";
+import { GAP } from "../../../lib/gap";
 
 /** Where the panel does not stand beside the page (below 1101 px), this opens it. */
 export function DetailsButton() {
@@ -53,7 +54,7 @@ export function DocumentPane({ doc, onJump }: { doc: S["LibraryDocumentPage"]; o
                   <button type="button" className="lib-value" aria-pressed={pressed === v.fact_id} onClick={() => { setPressed(v.fact_id); onJump(v.fact_id, v.page); }}>
                     <strong>{typeof v.value === "string" ? valueWords(shownValue(v.value, v.unit)) : shownValue(v.value, v.unit)}</strong>
                     <span className="lib-entry" title={entryLine(v)}>{entryLine(v)}</span>
-                    <span className="muted">{[v.year, v.page && `p. ${v.page}`].filter(Boolean).join(" · ")}</span>
+                    <span className="muted">{[v.year, v.page && `p. ${v.page}`].filter(Boolean).join(GAP)}</span>
                   </button>
                   <a href={valueHref(v.fact_id)} aria-label={`Value page: ${v.field}${v.year ? `, ${v.year}` : ""}`}>Details</a>
                 </li>

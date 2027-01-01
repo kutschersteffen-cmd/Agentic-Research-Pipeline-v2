@@ -45,7 +45,7 @@
 .radar-review { color: var(--text); font-weight: 600; }
 
 .radar-panel { background: var(--panel); border: 1px solid var(--panel-border-strong); border-radius: var(--r-lg); padding: var(--s-4); min-width: 0; overflow-wrap: anywhere; }
-.radar-panel h3 { margin: var(--s-4) 0 var(--s-1_5); font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.radar-panel h3 { margin: var(--s-4) 0 var(--s-1_5); font: 500 13px/1.4 var(--font-sans); color: var(--muted); }
 .radar-panel table { width: 100%; font-size: var(--text-xs); border-collapse: collapse; }
 .radar-panel th { text-align: left; color: var(--muted); font-weight: 400; padding: var(--s-1) var(--s-1) var(--s-1) 0; }
 .radar-panel td { padding: var(--s-1) var(--s-1) var(--s-1) 0; border-top: 1px solid var(--panel-border); }

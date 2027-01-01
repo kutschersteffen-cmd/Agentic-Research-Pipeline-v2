@@ -23,7 +23,7 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
       <ScreenHead reportTitle title="Not found" />
       <div className="card ti-empty">
         <p>This Design Studio screen does not exist.</p>
-        <a href="#/transition/plans">Open Plan Assessments →</a>
+        <a href="#/transition/plans">Open Plan Assessments</a>
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } fr
 import { FileFrame } from "../../components/FileLink";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../lib/contextPanel";
 import { documentUrl, type Citation } from "../../lib/transitionWorkbench";
+import { GAP } from "../../lib/gap";
 
 /** The Doc/PDF viewer lives in the context panel's Source tab (spec design-studio-linear decision 6): the cited document opened
  * on the cited page, the quoted passage shown highlighted above it, page stepping and a jump box. `open` publishes the selection
@@ -52,7 +53,7 @@ function SourceTab({ doc, page, docs, goTo, pick, close }: {
       </div>
       {shown.quote && (
         <figure className="source-excerpt">
-          <figcaption className="source-excerpt-meta">Cited passage · p. {doc.page}</figcaption>
+          <figcaption className="source-excerpt-meta">Cited passage{GAP}p. {doc.page}</figcaption>
           <blockquote className="source-excerpt-page cite-highlight" data-box="paper"><mark>{shown.quote}</mark></blockquote>
         </figure>
       )}

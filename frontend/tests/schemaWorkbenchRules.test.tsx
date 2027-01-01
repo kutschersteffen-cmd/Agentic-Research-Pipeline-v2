@@ -159,7 +159,7 @@ const COMPARE = form({ field: "b", other: "a" });
 
 describe("Schema Workbench: rules", () => {
   it("adds a rule that makes ARP read again when it is broken", async () => { // AC-48
-    await open("v1 · draft · no rules yet");
+    await open("v1 draft no rules yet");
     click("New rule");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add rule" }).disabled).toBe(true);
     set("Field", "b");
@@ -168,13 +168,13 @@ describe("Schema Workbench: rules", () => {
     click("Add rule");
     await saved();
     expect(rows()).toEqual(["Green capex is not larger than Total capex"]);
-    expect(screen.getByText("v1 · draft · 1 rule on 2 fields")).toBeTruthy();
+    expect(screen.getByText("v1 draft 1 rule on 2 fields")).toBeTruthy();
     expect(stored.fields[1]).toMatchObject({ check_config: { le_of: ["a"] }, during_extraction: ["le_of:a"] });
   });
 
   it("asks for parts, a range and a needed field", async () => { // AC-49 to AC-51
     stored = schema({ fields: [A, B, C] });
-    await open("v1 · draft · no rules yet");
+    await open("v1 draft no rules yet");
     click("New rule");
     fireEvent.click(screen.getByRole("tab", { name: "Parts add up" }));
     set("Add a part", "b");
@@ -206,7 +206,7 @@ describe("Schema Workbench: rules", () => {
 
   it("deletes a rule after a question, and brings it back", async () => { // AC-54
     stored = withRules(COMPARE);
-    await open("v1 · draft · 1 rule on 2 fields");
+    await open("v1 draft 1 rule on 2 fields");
     click("Edit rule");
     click("Delete rule");
     expect(screen.getByText("The draft then has no rules. Released versions keep their rules.")).toBeTruthy();
@@ -226,7 +226,7 @@ describe("Schema Workbench: rules", () => {
     const suggestion = { field_id: "b", rule: { rule_id: "x", kind: "threshold" as const, conditions: [{ field: "h", op: "<=" as const, value: 5 }] } };
     const other = { field_id: "a", rule: { rule_id: "y", kind: "requires" as const, field: "b" } };
     vi.spyOn(api, "suggestRules").mockResolvedValue({ rules: [suggestion, other], helper_fields: [field("h", "Limit")] } as never);
-    await open("v1 · draft · no rules yet");
+    await open("v1 draft no rules yet");
     click("Suggest rules");
     fireEvent.click((await screen.findAllByRole("button", { name: "Drop" }))[1]);
     click("Add");
@@ -239,14 +239,14 @@ describe("Schema Workbench: rules", () => {
 
   it("says when no rules could be suggested", async () => {
     vi.spyOn(api, "suggestRules").mockRejectedValue(new Error("500: down"));
-    await open("v1 · draft · no rules yet");
+    await open("v1 draft no rules yet");
     click("Suggest rules");
     expect((await screen.findByRole("alert")).textContent).toContain("Rule suggestions failed");
   });
 
   it("shows a check without a form, which can only be deleted", async () => { // AC-55
     stored = schema({ fields: [A, { ...B, check_config: { ...CHECK, non_negative: true } }] });
-    await open("v1 · draft · 1 rule on 2 fields");
+    await open("v1 draft 1 rule on 2 fields");
     expect(screen.getByText("This rule can be read and deleted here, not changed.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit rule" })).toBeNull();
     click("Delete rule");
@@ -258,7 +258,7 @@ describe("Schema Workbench: rules", () => {
   it("shows a formula and deletes it", async () => { // spec rule-formulas, slice 1
     const formula = { rule_id: "r1", kind: "formula" as const, test: { left: { field: "b" }, op: "<=", right: { field: "a" } }, if_broken: "note" as const };
     stored = schema({ fields: [A, { ...B, rules: [formula] }] });
-    await open("v1 · draft · 1 rule on 2 fields");
+    await open("v1 draft 1 rule on 2 fields");
     expect(rows()).toEqual(["Green capex is not larger than Total capex"]);
     expect(screen.getByText("A value that breaks the rule is kept with a note.")).toBeTruthy();
     expect(screen.queryByText("This rule can be read and deleted here, not changed.")).toBeNull(); // schemaWorkbenchFormula.test.tsx changes one
@@ -272,19 +272,19 @@ describe("Schema Workbench: rules", () => {
 
   it("makes the next version with the first change of a released schema", async () => { // AC-54c
     stored = { ...withRules(COMPARE), release_flag: true };
-    await open("v1 · released · 1 rule on 2 fields · used in Argus View");
+    await open("v1 released 1 rule on 2 fields used in Argus View");
     expect(screen.queryByRole("button", { name: "Edit rule" })).toBeNull();
     click("Edit");
     click("Edit rule");
     set("Must be", "not smaller than");
     click("Save");
-    expect(await screen.findByText("v2 · draft · 1 rule on 2 fields")).toBeTruthy();
+    expect(await screen.findByText("v2 draft 1 rule on 2 fields")).toBeTruthy();
     expect(rows()).toEqual(["Total capex is not larger than Green capex"]);
   });
 
   it("keeps the form when the save is refused, and asks before it is dropped", async () => {
     stored = withRules(COMPARE, form({ kind: "range", field: "a", min: "0" }));
-    await open("v1 · draft · 2 rules on 2 fields");
+    await open("v1 draft 2 rules on 2 fields");
     refuse = "Changed meanwhile.";
     fireEvent.click(screen.getByText("Green capex is not larger than Total capex", { selector: "td" }));
     click("Edit rule");
@@ -301,7 +301,7 @@ describe("Schema Workbench: rules", () => {
   it("only shows the rules to a viewer, and leads back to the fields", async () => { // AC-87b
     role = "viewer";
     stored = withRules(COMPARE);
-    await open("v1 · draft · 1 rule on 2 fields");
+    await open("v1 draft 1 rule on 2 fields");
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Fields"]);
     click("Fields");
     expect(await screen.findByRole("table", { name: "Fields" })).toBeTruthy();

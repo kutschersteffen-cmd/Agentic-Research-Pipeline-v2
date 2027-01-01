@@ -174,7 +174,7 @@ def test_tiles_checklist_and_live_labels(page):  # noqa: F811  AC-50, AC-51, AC-
     expect(page.locator(".board-tile")).to_have_count(2)
     assert page.locator(".board-tile").all_inner_texts() == ["Utilities\n31.0%\n+4.0 pts\nvs Q2", "Issuers\n1,234.5\n-12"]
     w = page.locator(".board-block", has=page.get_by_role("heading", name="W", exact=True))
-    expect(w.locator(".board-label")).to_have_text("Live · step 1")
+    expect(w.locator(".board-label")).to_have_text("Live step 1")
     expect(w.locator("table")).to_contain_text("0.31")
     expect(page.get_by_text("live data not found: /steps/5/result")).to_be_visible()
     with page.expect_response(lambda r: r.request.method == "PATCH"):

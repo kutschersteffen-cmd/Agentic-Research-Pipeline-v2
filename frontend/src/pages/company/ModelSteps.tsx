@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StepDetail } from "../../components/StepDetail";
 import { when } from "../../lib/runs";
 import type { FactVersion } from "../../types";
+import { GAP } from "../../lib/gap";
 
 const ROLE: Record<string, string> = {
   gate: "Evidence gate", extractor: "Extractor", verifier: "Verifier", adjudicator: "Adjudicator", vision: "Page check",
@@ -17,7 +18,7 @@ export function ModelSteps({ version }: { version: FactVersion }) {
       <h3>Model steps</h3>
       <ul className="trail-steps">
         {version.calls.map((c) => {
-          const line = <span><strong>{ROLE[c.role] ?? c.role}</strong> · {c.model} · <time dateTime={c.called_at}>{when(c.called_at)}</time></span>;
+          const line = <span><strong>{ROLE[c.role] ?? c.role}</strong>{GAP}{c.model}{GAP}<time dateTime={c.called_at}>{when(c.called_at)}</time></span>;
           const isOpen = open === c.call_id;
           return (
             <li key={c.call_id}>

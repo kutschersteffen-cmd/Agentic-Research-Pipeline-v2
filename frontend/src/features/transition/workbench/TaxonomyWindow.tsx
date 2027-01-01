@@ -1,3 +1,4 @@
+import { GAP } from "../../../lib/gap";
 import type { CSSProperties, ReactNode } from "react";
 import type { InventoryRow } from "../../../lib/workbenchInventory";
 
@@ -9,7 +10,7 @@ export function TaxonomyWindow({ rows, empty }: { rows: InventoryRow[]; empty: R
         <thead><tr><th scope="col">Taxonomy</th><th scope="col">Activities</th><th scope="col">Version</th><th scope="col">Status</th></tr></thead>
         <tbody>
           {rows.map((r) => {
-            const [version, status] = r.status.split(" · ");
+            const [version, status] = r.status.split(GAP);
             return <tr key={r.key}><td title={r.name}><a href={r.href}>{r.name}</a></td><td>{r.detail.split(" ")[0]}</td><td>{version}</td><td>{status}</td></tr>;
           })}
           {!rows.length && <tr><td colSpan={4} className="muted">{empty}</td></tr>}

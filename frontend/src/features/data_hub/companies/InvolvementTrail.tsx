@@ -16,6 +16,7 @@ import { valueText, webUrl } from "./ledgerFormat";
 import { VerdictText } from "./VerdictText";
 import "./companyPanel.css";
 import "./involvement.css";
+import { GAP } from "../../../lib/gap";
 
 type Place = Pick<Item, "doc_id" | "doc_year" | "page" | "quote"> & { url?: string | null };
 type Fit = ActivityVerdict["fits"][number];
@@ -58,7 +59,7 @@ function EvidenceItem({ companyId, item, year, mayAct }: { companyId: string; it
   const share = item.share_high_pct ?? item.share_low_pct;
   return (
     <li className="inv-item" data-rejected={!!item.rejected_by || undefined}>
-      <p><b>{EFFECT[item.effect]}</b>{share !== null && `, ${pct(share)} of revenue`}{item.rejected_by && <span className="muted"> · rejected by {item.rejected_by}</span>}{item.added_by && <span className="muted"> · added by {item.added_by}</span>}</p>
+      <p><b>{EFFECT[item.effect]}</b>{share !== null && `, ${pct(share)} of revenue`}{item.rejected_by && <span className="muted">{GAP}rejected by {item.rejected_by}</span>}{item.added_by && <span className="muted">{GAP}added by {item.added_by}</span>}</p>
       {item.quote && <blockquote data-box="paper">{item.quote}</blockquote>}
       {item.note && <p className="muted">{item.note}</p>}
       <div className="inv-line">

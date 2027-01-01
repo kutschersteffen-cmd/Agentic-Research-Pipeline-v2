@@ -3,6 +3,7 @@ import { Icon } from "../../../components/Icon";
 import { schemaHref } from "../../../lib/schemaAddress";
 import { CHECKS, GROUP_NAMES, inHolder, missingText, type SchemaCard } from "./crate";
 import { countOf } from "./tables";
+import { GAP } from "../../../lib/gap";
 
 /** Five cards, one in front with its details, the next four behind it. A card keeps its element while it moves, so the browser can move it. */
 export function CardHolder({ cards, front, onPick }: { cards: SchemaCard[]; front: number; onPick: (card: SchemaCard) => void }) {
@@ -51,10 +52,10 @@ function Details({ card }: { card: SchemaCard }) {
             {(["fields", "numbers", "groups"] as const).map((what) => <div key={what}><dt>{what}</dt><dd>{card[what]}</dd></div>)}
           </dl>
           <ul className="holder-levels">
-            {CHECKS.map(({ key, level, says }) => <li key={key} data-level={level}><b>Level {level} · {countOf(card[key]!, "field")}</b>{says}</li>)}
+            {CHECKS.map(({ key, level, says }) => <li key={key} data-level={level}><b>Level {level}, {countOf(card[key]!, "field")}</b>{says}</li>)}
           </ul>
           <div className="holder-foot">
-            <span>{card.released ? "Released" : "Draft"} · v{card.version}{card.with_gaps! > 0 && <span className="swb-missing">{countOf(card.with_gaps!, "field")} {card.with_gaps === 1 ? "has" : "have"} gaps</span>}</span>
+            <span>{card.released ? "Released" : "Draft"}{GAP}v{card.version}{card.with_gaps! > 0 && <span className="swb-missing">{countOf(card.with_gaps!, "field")} {card.with_gaps === 1 ? "has" : "have"} gaps</span>}</span>
             <a className="button-link" href={schemaHref(card.id)}>Open schema</a>
           </div>
         </>

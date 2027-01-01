@@ -7,6 +7,7 @@ import { BarrierFactForm } from "../components/BarrierFactForm";
 import { useRunOutcome } from "../lib/poll";
 import { RATING_CLASS, RATING_LABEL, REFRESH_OFF_NOTE, errorDetail, historyLine, outcomeClass, ratifiedLine, sourceHref, sourceText, valueText } from "../lib/barrier";
 import type { BarrierCell, BarrierCriterion, BarrierRating, BarrierValue } from "../types";
+import { GAP } from "../lib/gap";
 
 const when = (iso: string) => iso.slice(0, 16).replace("T", " ");
 
@@ -108,7 +109,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
   const head = (
     <>
       <ScreenHead reportTitle title={cell ? `${cell.criterion}, ${region}` : `${code}, ${region}`} above={[{ label: "Transition Barriers", href: "#/transitionBarrier" }]} />
-      <p className="page-what">{cell && `${cell.sector} / ${cell.category} · ${code}`}</p>
+      <p className="page-what">{cell && `${cell.sector} / ${cell.category}${GAP}${code}`}</p>
     </>
   );
   if (error) return <div className="page scr-page ds-page">{head}<p className="error-text" role="alert">{error}</p></div>;
@@ -124,8 +125,8 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
       <div data-box="card">
         <h2>Current rating</h2>
         <p>
-          <span className={RATING_CLASS[cell.rating]} >{RATING_LABEL[cell.rating]}</span>{" · "}
-          confidence <span className="mono">{cell.confidence}</span> · {ratifiedLine(cell)}
+          <span className={RATING_CLASS[cell.rating]} >{RATING_LABEL[cell.rating]}</span>{GAP}
+          confidence <span className="mono">{cell.confidence}</span>{GAP}{ratifiedLine(cell)}
         </p>
         <p>{cell.evidence}</p>
         <p className="muted">Source: {cell.source}</p>
@@ -157,7 +158,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
             <p>
               Result{" "}
               {result.rating === "H" || result.rating === "M" || result.rating === "L" ? <span className={RATING_CLASS[result.rating as BarrierRating]}>{result.rating}</span> : <span className="mono">{result.rating}</span>}
-              {" "}· confidence <span className="mono">{result.confidence}</span> · rule book v{result.rule_book_version} · run <span className="mono tb-wrap">{result.run_id}</span>
+              {" "}{GAP}confidence <span className="mono">{result.confidence}</span>{GAP}rule book v{result.rule_book_version}{GAP}run <span className="mono tb-wrap">{result.run_id}</span>
             </p>
             {result.missing_facts.length > 0 && <p>Missing facts: {result.missing_facts.join(", ")}</p>}
             {result.open_params.length > 0 && <p>Open thresholds: {result.open_params.join(", ")}</p>}

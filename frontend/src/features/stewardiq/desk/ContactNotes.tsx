@@ -85,7 +85,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, byHa
   return (
     <form id={LOG_FORM} className="dk-add" onSubmit={(e) => { e.preventDefault(); press(); save.mutate(undefined, { onSuccess: onStored }); }}>
       {open.length > 0 ? (
-        <Field label="Engagement"><select {...bind("engagement")}>{open.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{[e.objectives[0]?.description, e.theme].filter(Boolean).join(" · ")}</option>)}</select></Field>
+        <Field label="Engagement"><select {...bind("engagement")}>{open.map((e) => <option key={e.engagement_id} value={e.engagement_id}>{[e.objectives[0]?.description, e.theme].filter(Boolean).join(", ")}</option>)}</select></Field>
       ) : (
         <>
           <Field label="Start an engagement on" note={listed ? undefined : `The company is not on the engagement list ${yearOf(null)}.`}>

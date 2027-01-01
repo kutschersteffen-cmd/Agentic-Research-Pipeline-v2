@@ -1,4 +1,5 @@
 import type { CompanyRiskFactors } from "../../types";
+import { GAP } from "../../lib/gap.ts";
 
 type Risk = CompanyRiskFactors["risks"][number];
 
@@ -20,5 +21,5 @@ export function themeOptions(risks: Risk[]): { key: string; label: string; count
 export function riskMeta(data: CompanyRiskFactors): string {
   const n = data.risks.length;
   const m = data.risks.filter((r) => r.mitigations.length > 0).length;
-  return `${n} ${n === 1 ? "risk" : "risks"} from the 10-K for the period ending ${data.filing?.period_end ?? "—"} · ${m} with mitigations`;
+  return `${n} ${n === 1 ? "risk" : "risks"} from the 10-K for the period ending ${data.filing?.period_end ?? "—"}${GAP}${m} with mitigations`;
 }

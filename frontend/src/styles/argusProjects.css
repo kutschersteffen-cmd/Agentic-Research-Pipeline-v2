@@ -615,7 +615,7 @@ h3.aprj-sub { margin-top: 20px; }
 .aprj-steps li::before {
   content: counter(step);
   color: var(--arp-ink3);
-  font: 500 13px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-sans);
 }
 
 .aprj-step-name :is(strong, small) {

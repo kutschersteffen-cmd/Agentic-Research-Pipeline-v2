@@ -10,6 +10,7 @@ import { CellSource } from "../CellSource";
 import { SearchList } from "../SearchList";
 import { CompanyStatus } from "./CompanyStatus";
 import { revenueShares, themeHref, valueText, width, type Cell, type ThemeCompany } from "./themeData";
+import { GAP } from "../../../../lib/gap";
 
 const STATUS: Record<Cell["status"], string> = { approved: "Approved", needs_you: "Needs you", calculated: "Calculated", not_disclosed: "Not disclosed", unreviewed: "Not reviewed" };
 
@@ -41,7 +42,7 @@ function Rating({ company }: { company: ThemeCompany }) {
     <section aria-labelledby="ath-rating">
       <h2 id="ath-rating" className="aprj-sub">Why {company.rating}</h2>
       {text("quote") ? <blockquote className="ath-quote">{text("quote")}</blockquote> : <p className="scr-empty">Theme Lab sent no passage.</p>}
-      <p className="muted">{where && `${where} · `}Rated {dateText(company.rated_at)}</p>
+      <p className="muted">{where && `${where}${GAP}`}Rated {dateText(company.rated_at)}</p>
     </section>
   );
 }

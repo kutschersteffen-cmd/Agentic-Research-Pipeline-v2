@@ -26,12 +26,12 @@ describe("Landing", () => {
     const first = render(<Landing />);
     const link = first.container.querySelector(".landing-needs")!;
     expect(link.getAttribute("href")).toBe("#/inbox");
-    expect(norm(link)).toBe("Review what waits 11 →");
+    expect(norm(link)).toBe("Review what waits 11");
     first.unmount();
     for (const none of [0, null]) {
       hub.waiting = none;
       const again = render(<Landing />);
-      expect(norm(again.container.querySelector(".landing-needs"))).toBe("Review what waits →");
+      expect(norm(again.container.querySelector(".landing-needs"))).toBe("Review what waits");
       again.unmount();
     }
   });

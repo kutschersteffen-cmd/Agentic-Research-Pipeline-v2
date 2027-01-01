@@ -40,12 +40,11 @@ export function Landing() {
       </header>
       <main className="landing-main">
         <div className="landing-copy">
-          <h1>Company research and stewardship at scale.</h1>
-          <p>Leveraging expert judgement through Agents.</p>
+          <h1>Extract. Structure. Verify. Act.</h1>
           <div className="landing-actions">
             <a className="landing-open" href="#/home">Open ARP <kbd aria-hidden="true">↵</kbd></a>
             <a className="landing-needs" href="#/inbox">
-              Review what waits{holdsReview && <> <span>{waiting}</span></>} →
+              Review what waits{holdsReview && <> <span>{waiting}</span></>}
             </a>
           </div>
         </div>

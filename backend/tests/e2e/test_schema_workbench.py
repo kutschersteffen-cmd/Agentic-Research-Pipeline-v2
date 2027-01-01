@@ -150,7 +150,7 @@ def test_release_from_an_old_address_and_a_change_makes_the_next_version(page): 
     page.get_by_label("Field name").fill("Halving target (edited)")
     _press(page, "Save")
     _press(page, "Save draft")
-    page.get_by_text("v2 · draft").first.wait_for()
+    page.get_by_text("v2 draft").first.wait_for()
     stored = _stored(page, sid)
     assert (stored["version"], stored["release_flag"], stored["fields"][0]["name"]) == (2, False, "Halving target (edited)")
 

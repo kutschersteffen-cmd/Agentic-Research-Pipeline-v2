@@ -39,8 +39,8 @@ test("ac3_lockup", async () => {
 });
 test("ac14_copy", async () => {
   const src = await landingTsx();
-  assert.ok(src.includes("Company research and stewardship at scale."));
-  assert.ok(src.includes("Leveraging expert judgement through Agents."));
+  assert.ok(src.includes("Extract. Structure. Verify. Act."));
+  assert.ok(!src.includes("Leveraging expert judgement")); // the owner took the second line out on 2026-12-31
   assert.ok(!src.includes("Agents propose."));
 });
 test("ac7_no_colour_literals_in_landing_tsx", async () => assert.doesNotMatch(await landingTsx(), /#[0-9a-fA-F]{3,8}\b|rgba?\(|oklch\(/));

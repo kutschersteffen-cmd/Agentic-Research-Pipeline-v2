@@ -39,7 +39,7 @@ describe("benchmark texts", () => {
 
   it("parses steps and builds the run label and review link", () => {
     expect([stepOf("1"), stepOf("4"), stepOf("9"), stepOf("0"), stepOf("x"), stepOf(undefined)]).toEqual([1, 4, null, null, null, null]);
-    expect(runLabel({ reporting_year: 2024, schema_version: 1, profile: null } as never, "Alpha")).toBe("2024 · Alpha v1 · default");
+    expect(runLabel({ reporting_year: 2024, schema_version: 1, profile: null } as never, "Alpha")).toBe("2024\u2003Alpha v1\u2003default");
     expect(reviewHref("run 1", "a/b")).toBe("#/argus/review/run%201/a%2Fb");
   });
 });

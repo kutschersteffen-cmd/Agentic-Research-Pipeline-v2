@@ -1,6 +1,7 @@
 import type { RunManifest } from "../types.ts";
 import type { InboxTask } from "./inbox.ts";
 import { REVIEWABLE_RUN_TYPES, runTypeLabel } from "./runs.ts";
+import { GAP } from "./gap.ts";
 
 export type PaletteItem = { label: string; hint?: string; href: string };
 
@@ -15,7 +16,7 @@ export const runItem = (r: RunManifest): PaletteItem => ({
 
 /** A task that waits for the person, found by its title or by what it is about. */
 export const taskItem = (t: Pick<InboxTask, "id" | "title" | "about">): PaletteItem => ({
-  label: t.title, hint: t.about ? `Inbox · ${t.about}` : "Inbox", href: `#/inbox?task=${encodeURIComponent(t.id)}`,
+  label: t.title, hint: t.about ? `Inbox${GAP}${t.about}` : "Inbox", href: `#/inbox?task=${encodeURIComponent(t.id)}`,
 });
 
 // Old screen name and where it goes now.

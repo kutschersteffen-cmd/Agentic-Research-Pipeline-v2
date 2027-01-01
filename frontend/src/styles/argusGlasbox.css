@@ -87,7 +87,7 @@
 .gb-wf-failed { background: var(--arp-red); }
 .gb-wf-err { margin: 2px 0 0; font-size: 13px; }
 
-.gb-st { font: 500 13px var(--font-mono); }
+.gb-st { font: 500 13px var(--font-sans); font-variant-numeric: tabular-nums; }
 .gb-st-running { color: var(--arp-run); }
 .gb-st-done { color: var(--arp-green); }
 .gb-st-failed { color: var(--arp-red); }

@@ -15,14 +15,14 @@ const outputLabel = (o: OutputItem): string =>
     o.by,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
 /** One label per output. Two that read the same (same name, day, status, author) get their saved time, so they can be told apart. */
 export function outputLabels(items: OutputItem[]): string[] {
   const labels = items.map(outputLabel);
   return items.map((o, i) =>
     o.as_of && o.as_of.length > 10 && labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) // a date alone has no clock
-      ? `${labels[i]} · ${o.as_of.slice(11, 16)}` // the clock of the date the label already shows
+      ? `${labels[i]} ${o.as_of.slice(11, 16)}` // the clock of the date the label already shows
       : labels[i]);
 }
 

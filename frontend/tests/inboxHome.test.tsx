@@ -282,7 +282,7 @@ describe("the Inbox's list", () => {
     inbox();
     await waitFor(() => expect(rows()).toHaveLength(2));
     const names = () => rows().map((r) => r.querySelector("b")!.textContent);
-    expect(rows()[1].textContent).toContain("Engie SA and 2 more · Does each company belong to the theme?");
+    expect(rows()[1].textContent).toContain("Engie SA and 2 more\u2003Does each company belong to the theme?");
     expect(names()).toEqual(["Task A", "Heat pumps"]);
     fireEvent.click(screen.getByRole("button", { name: "Most open" }));
     expect(names()).toEqual(["Heat pumps", "Task A"]);

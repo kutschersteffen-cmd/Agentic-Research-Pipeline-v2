@@ -1,6 +1,7 @@
 import { numberText, objectText, type CalcInput, type StoredValue } from "../../../lib/argusCalculations";
 import { reviewHref } from "../../../lib/argusFlow";
 import type { Change } from "./caseForm";
+import { GAP } from "../../../lib/gap";
 
 /** A value a person has not decided yet: ARP does not count it. */
 const isOpen = (i: CalcInput) => i.status === "needs_you" || i.status === "unreviewed";
@@ -26,7 +27,7 @@ export function InputRow({ i, source, change, others, open, canChange, fieldUnit
       <div className="muted">
         {origin !== "read" && WORDS[origin]}
         {origin === "read" && !found && (choosing ? "Several objects have a value: choose one below" : "Not found in the report")}
-        {origin === "read" && found && isOpen(i) && <>Not reviewed yet{i.run_id && i.item_key && <> · <a href={reviewHref(i.run_id, i.item_key)}>Review</a></>}</>}
+        {origin === "read" && found && isOpen(i) && <>Not reviewed yet{i.run_id && i.item_key && <>{GAP}<a href={reviewHref(i.run_id, i.item_key)}>Review</a></>}</>}
         {origin === "read" && found && !isOpen(i) && WORDS.read}
       </div>
       {origin !== "own" && origin !== "left_out" && source?.document && <div className="muted">{source.document}{source.page ? `, page ${source.page}` : ""}</div>}

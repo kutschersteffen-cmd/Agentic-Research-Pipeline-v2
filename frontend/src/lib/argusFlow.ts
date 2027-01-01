@@ -1,5 +1,6 @@
 import type { FlowFile, FlowRow, PriorRun, RepeatRow, RunManifest } from "../types";
 import { dateText } from "./runs.ts";
+import { GAP } from "./gap.ts";
 
 // An Argus flow (#/argus/<flow_id>/<step>): step 1's text, as the spec writes it.
 
@@ -33,7 +34,7 @@ export function setupTarget(
 export const priorDay = (p: Pick<PriorRun, "date">) => dateText(`${p.date}T00:00`);
 
 export const extractedBeforeText = (p: PriorRun | null) =>
-  p ? `${p.label} · ${priorDay(p)} · ${p.approved} approved · ${p.waiting} waiting` : "Never";
+  p ? `${p.label}${GAP}${priorDay(p)}${GAP}${p.approved} approved${GAP}${p.waiting} waiting` : "Never";
 
 export const documentsText = (count: number, types: string[]) => (count ? `${count} (${types.join(", ")})` : "None");
 

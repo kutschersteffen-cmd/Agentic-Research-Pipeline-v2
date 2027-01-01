@@ -10,7 +10,7 @@
 .rs-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: var(--arp-card); color: var(--arp-ink2); }
 .rs-card.rs-open { border-color: var(--arp-amber); }
 .rs-card p { margin: 0; }
-.rs-kind { color: var(--arp-ink3); font: 12px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.rs-kind { color: var(--arp-ink3); font: 500 13px/1.4 var(--font-sans); }
 .rs-evidence { margin: 0; padding-left: 18px; font-size: 14px; }
 .rs-effect { margin-top: 6px; color: var(--arp-ink); }
 .rs-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

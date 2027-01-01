@@ -60,7 +60,7 @@ describe("Theme Radar page", () => {
     await screen.findByRole("heading", { name: "Theme Radar" });
     await waitFor(() => expect(rowIds()).toEqual(["r1", "r3", "r2", "r4", "r5"]));
     const cells = Array.from(document.querySelectorAll("tr[data-radar-id=r1] td")).map((c) => c.textContent);
-    expect(cells).toEqual(["Sodium-ion batteries", "Accelerating", "73.6", "10", "4", "6", "Not a candidate", "9", "5 · 5 · 5 · 5 · 6 · 20"]);
+    expect(cells).toEqual(["Sodium-ion batteries", "Accelerating", "73.6", "10", "4", "6", "Not a candidate", "9", "5\u20035\u20035\u20035\u20036\u200320"]);
     expect(screen.queryByRole("button", { name: "View candidates" })).toBeNull();
     expect(screen.getByText("Run a scan now")).toBeTruthy(); // closed folds
     expect(await screen.findByText("Automatic schedule")).toBeTruthy();
@@ -142,7 +142,7 @@ describe("Theme Radar page", () => {
     fireEvent.click(document.querySelector("tr[data-radar-id=r1]")!);
     const panel = screen.getByRole("complementary", { name: "Context" });
     expect(within(panel).getByRole("heading", { name: "Sodium-ion batteries" })).toBeTruthy();
-    expect(within(panel).getByText("Accelerating · jump 73.6 · share 20.0% vs 5.0% baseline")).toBeTruthy();
+    expect(within(panel).getByText("Accelerating jump 73.6 share 20.0% vs 5.0% baseline")).toBeTruthy();
     const rows = within(within(panel).getByRole("table", { name: "Scan history" })).getAllByRole("row");
     expect(rows).toHaveLength(7);
     expect(rows[1].textContent).toBe("2026-W45" + "20" + "20.0%" + "0.0");

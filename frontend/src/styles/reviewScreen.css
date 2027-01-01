@@ -5,7 +5,7 @@
 .rv-what { display: flex; gap: 16px; min-width: 0; margin: 0; }
 .rv-need { flex: none; }
 .rv-what .scr-run { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* beside the panel and the buttons the run name gives way */
-.rv-need { color: var(--arp-amber); font: 13px var(--font-mono); }
+.rv-need { color: var(--arp-amber); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 .rv-body { min-width: 0; }
 .rv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 16px 24px 24px; }
@@ -38,7 +38,7 @@
 .rv-first input[type="checkbox"], .rv-tick { flex: none; width: 16px; height: 16px; margin: 0; align-self: center; }
 .rv-field-name { min-width: 0; }
 .rv-dim { color: var(--arp-ink3); }
-.rv-num { font-family: var(--font-mono); text-align: right; }
+.rv-num { font-family: var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
 .rv-short { white-space: nowrap; }
 .rv-empty { margin: 16px 8px; color: var(--arp-ink3); }
 .rv-error { margin: 0; color: var(--arp-red); }
@@ -51,7 +51,7 @@
 .rv-note textarea { width: 100%; box-sizing: border-box; margin: 0; padding: 6px 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: var(--text-control) var(--font-display); resize: vertical; field-sizing: content; max-height: 160px; }
 .rv-field { padding: 16px 20px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); }
 .rv-field h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
-.rv-field h3 span { margin-left: 8px; color: var(--arp-ink3); font: 400 12px var(--font-mono); }
+.rv-field h3 span { margin-left: 8px; color: var(--arp-ink3); font: 400 12px var(--font-sans); }
 .rv-field dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 14px; }
 .rv-field dt { color: var(--arp-ink3); }
 .rv-field dd { margin: 0; color: var(--arp-ink2); }
@@ -70,11 +70,11 @@
 .rv-actions .rv-reject { color: var(--arp-red); }
 :is(.rv-actions, .rv-override) button:not(.rv-ghost, :disabled):hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 :is(.rv-actions, .rv-override) button.rv-ghost:hover:not(:disabled) { background: var(--arp-hover); }
-.rv-override input { flex: 1; min-width: 120px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: var(--text-control) var(--font-mono); }
+.rv-override input { flex: 1; min-width: 120px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--field-fill); color: var(--arp-ink); font: var(--text-control) var(--font-sans); font-variant-numeric: tabular-nums; }
 .rv-unit { flex: 1 1 100%; color: var(--arp-ink2); font-size: 13px; }
 
 .rv-source { display: grid; gap: 10px; }
-.rv-source-bar { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); min-width: 0; font: 13px var(--font-mono); }
+.rv-source-bar { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); min-width: 0; font: 13px var(--font-sans); font-variant-numeric: tabular-nums; }
 .rv-source-bar a { flex: none; color: var(--arp-navy); font: 13px var(--font-sans); }
 .rv-source-zoom { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; }
 .rv-source-doc { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -113,7 +113,7 @@
 .rv-passages-head .rv-source-bar { white-space: nowrap; }
 .rv-passages h3 { margin: 0 0 6px; color: var(--arp-ink3); font: 400 13px var(--font-display); }
 .rv-passages ul { margin: 0; padding: 0; list-style: none; }
-.rv-passages li button { display: grid; grid-template-columns: 52px minmax(0, 1fr) 32px; gap: 12px; align-items: center; width: 100%; min-height: 36px; margin: 0; padding: 4px 6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); font: 13px var(--font-mono); text-align: left; cursor: pointer; }
+.rv-passages li button { display: grid; grid-template-columns: 52px minmax(0, 1fr) 32px; gap: 12px; align-items: center; width: 100%; min-height: 36px; margin: 0; padding: 4px 6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink2); font: 13px var(--font-sans); text-align: left; cursor: pointer; font-variant-numeric: tabular-nums; }
 .rv-passages li button:hover { background: var(--arp-hover); }
 .rv-passages li button[aria-current="true"] { background: var(--arp-sel); color: var(--arp-ink); }
 .rv-passages li button > span:first-child { white-space: nowrap; }

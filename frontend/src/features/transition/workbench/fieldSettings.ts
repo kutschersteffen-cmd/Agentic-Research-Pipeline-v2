@@ -7,6 +7,7 @@ import type { FieldDefinition, S } from "../../../types";
 import type { FieldForm } from "./fieldForm";
 import { isMade, marked } from "./ruleForm";
 import { countOf } from "./tables";
+import { GAP } from "../../../lib/gap.ts";
 
 // `More settings` of the field editor without React (spec schema-workbench-more-settings): what the form holds, how it is stored, what the
 // closed line and the details say, and why an answer cannot be made from other fields.
@@ -171,7 +172,7 @@ export function settingsLine(form: FieldForm): string {
     !notRead && onlyThese(form) && "Only these sources",
   ].filter(Boolean);
   const more = parts.length > 2 ? [`${parts.length - 2} more`] : [];
-  return [...parts.slice(0, 2), ...more].join(" · ") || "Standard";
+  return [...parts.slice(0, 2), ...more].join(GAP) || "Standard";
 }
 
 /** The settings of a field that differ from the standard, as label and text; tags stay a list. */

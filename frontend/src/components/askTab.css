@@ -7,7 +7,7 @@
 .ask-tabs button, .ask-full { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: var(--r-sm); color: var(--muted); font-size: 13px; text-decoration: none; }
 .ask-tabs button:hover, .ask-full:hover { background: var(--arp-hover); color: var(--text); }
 .ask-tabs button[aria-pressed="true"] { background: var(--arp-sel); color: var(--text); }
-.ask-tabs span { margin-left: 2px; color: var(--arp-ink3); font: 12px var(--font-mono); }
+.ask-tabs span { margin-left: 2px; color: var(--arp-ink3); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
 
 .ask-context { display: flex; align-items: center; gap: 12px; margin: 10px 16px 0; padding: 8px 8px 8px 12px; border: 1px solid var(--panel-border); border-radius: var(--r-lg); color: var(--muted); font-size: 13px; }
 .ask-context > div { display: flex; flex-direction: column; min-width: 0; }
@@ -23,7 +23,7 @@
 /* The answer is open text under its question, not a box (boxes only for specific aspects). */
 .ask-tab .ask-card { padding: 0; border: 0; background: none; overflow-wrap: anywhere; }
 .ask-tab-line { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; font-size: 14px; font-weight: 500; }
-.ask-answerer { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font: 12px var(--font-mono); }
+.ask-answerer { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
 .ask-tab .ask-card .data-table :is(th, td, td:first-child) { white-space: nowrap; overflow-wrap: normal; text-transform: none; }
 .ask-working { margin: 0; color: var(--muted); }
 .ask-empty p { margin: 0 0 12px; color: var(--arp-ink3); font-size: 13px; }
@@ -34,7 +34,7 @@
 .ask-composer { display: grid; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--panel-border); }
 .ask-controls { display: flex; flex-wrap: wrap; gap: 6px; }
 .ask-controls select { flex: 1 1 112px; min-width: 0; height: 28px; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--text); font-size: var(--text-control); }
-.ask-skill-badge { display: inline-block; margin: 0 0 6px; padding: 2px 8px; border: 1px solid var(--panel-border-strong); border-radius: 999px; color: var(--muted); font: 11px var(--font-mono); }
+.ask-skill-badge { display: inline-block; margin: 0 0 6px; padding: 2px 8px; border: 1px solid var(--panel-border-strong); border-radius: 999px; color: var(--muted); font: 11px var(--font-sans); font-variant-numeric: tabular-nums; }
 .ask-composer textarea { width: 100%; min-height: 68px; box-sizing: border-box; margin: 0; padding: 12px; resize: none; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--field-fill); color: var(--text); font: inherit; font-size: var(--text-control); line-height: 22px; }
 .ask-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--arp-ink3); font-size: 12px; }
 .ask-composer-foot button { height: 32px; padding: 0 10px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: var(--text-control); font-weight: 500; }
@@ -77,4 +77,4 @@
 .ask-stream-preview { margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--panel-border-strong); border-radius: var(--r-lg); font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: var(--text); background: var(--surface-subtle, #f8fafc); }
 
 @media (max-width: 640px) { .ask-composer textarea { font-size: 16px; } }
-.ask-read-caption { margin: 12px 0 4px; color: var(--muted); font: 500 12px var(--font-mono); }
+.ask-read-caption { margin: 12px 0 4px; color: var(--muted); font: 500 12px var(--font-sans); font-variant-numeric: tabular-nums; }

@@ -5,6 +5,7 @@ import { CampaignCompanies } from "./CampaignCompanies";
 import { CampaignSend } from "./CampaignSend";
 import { CampaignText } from "./CampaignText";
 import { CAMPAIGN_STATES, LETTERS, REASONS, type Campaign } from "./letters";
+import { GAP } from "../../../lib/gap";
 
 const STEPS = { companies: "1 Companies", text: "2 Text", check: "3 Check", send: "4 Send" };
 export type Step = keyof typeof STEPS;
@@ -20,7 +21,7 @@ export function CampaignPage({ campaign, mayChange }: { campaign: Campaign; mayC
     <>
       <p className="dk-back"><a href={LETTERS}>Letters</a></p>
       <h2 className="dk-goal">{campaign.name}</h2>
-      <p className="muted dk-kind">{REASONS[campaign.kind]} · {campaign.year} · {CAMPAIGN_STATES[campaign.state]}</p>
+      <p className="muted dk-kind">{REASONS[campaign.kind]}{GAP}{campaign.year}{GAP}{CAMPAIGN_STATES[campaign.state]}</p>
       <div className="pf-filters dk-bar"><Switch label="Steps" options={STEPS} value={step} onChange={setStep} /></div>
       {campaign.send_back_reason && <p className="dk-lead"><b className="dk-amber">Sent back</b> {campaign.send_back_reason}</p>}
       {underWay && step !== "send" && <p className="muted">Any change brings the letters back to draft.</p>}

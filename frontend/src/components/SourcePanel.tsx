@@ -37,7 +37,7 @@ export interface ActiveSource {
   /** A PDF's cited page: shown as the page image with `quote` boxed on it, not the plain file. */
   page?: number | null;
   onSelectQuote?: (c: { doc_id: string; doc_type: string; quote: string }) => void;
-  /** Where "Open full document ↗" goes when it is the app's own full-page viewer rather than the raw file. */
+  /** Where "Open full document" goes when it is the app's own full-page viewer rather than the raw file. */
   fullHref?: string;
 }
 
@@ -140,10 +140,10 @@ function PageBar({ page, pages, onPage, src, title, fullHref }: { page: number |
         </>
       )}
       {fullHref ? (
-        <a className="link-button source-pagebar-open" href={fullHref}>Open full document ↗</a>
+        <a className="link-button source-pagebar-open" href={fullHref}>Open full document</a>
       ) : src && (
         <FileLink url={src} name={title} open className="link-button source-pagebar-open">
-          Open full document ↗
+          Open full document
         </FileLink>
       )}
     </div>

@@ -63,7 +63,7 @@ describe("the Profile step", () => {
     const { patch } = profileStep(flow({ schema_choice: null }));
     expect(screen.getByText("Choose a schema. Its fields are listed here.")).toBeTruthy();
     const select = (await screen.findByLabelText("Saved schema")) as HTMLSelectElement;
-    const water = [...select.options].find((o) => o.textContent === "Water v3 · 4 fields")!;
+    const water = [...select.options].find((o) => o.textContent === "Water v3, 4 fields")!;
     fireEvent.change(select, { target: { value: water.value } });
     await waitFor(() => expect(patch).toHaveBeenCalledWith("f1", expect.objectContaining({ schema_choice: expect.objectContaining({ schema_id: "sch2", version: 3 }) })));
   });
@@ -95,7 +95,7 @@ describe("the Profile step", () => {
 
   it("keeps the version the study was set up with, and says a newer one exists", async () => {
     profileStep(flow({ schema_choice: { ...CHOSEN, schema_id: "sch2", version: 2 } as never }), { ...V1, schema_id: "sch2", name: "Water", version: 2 } as never);
-    expect(await screen.findByRole("option", { name: "Water v2 · not the newest version" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: "Water v2, not the newest version" })).toBeTruthy();
   });
 
   it("says so when the chosen schema is gone", async () => {
@@ -164,6 +164,6 @@ describe("the Profile step", () => {
     expect(((await within(rules).findByLabelText("Maximum for Total capex")) as HTMLInputElement).disabled).toBe(true);
     expect(within(rules).getByText("Change them in the project").getAttribute("href")).toBe("#/argus/projects/esg/setup");
     expect(within(rules).queryByText("Save rules")).toBeNull();
-    expect(rules.querySelector("summary")!.textContent).toContain("As in the project · 10% of accepted values reviewed");
+    expect(rules.querySelector("summary")!.textContent).toContain("As in the project\u200310% of accepted values reviewed");
   });
 });

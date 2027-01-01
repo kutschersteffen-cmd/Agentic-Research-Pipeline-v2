@@ -35,7 +35,7 @@ export function GapSearch({ meeting, canWrite, label, unread }: { meeting: Meeti
       {status === "failed" && <span role="alert" className="error-text">Search failed: {log.data?.error ?? "unknown reason"}</span>}
       {status === "done" && (
         <details>
-          <summary role="status" className="muted">{["Search done", ...counts].join(" · ")}</summary>
+          <summary role="status" className="muted">{["Search done", ...counts].join(", ")}</summary>
           <ul className="muted">
             {lines.filter(([s]) => keys(s).length).map(([s, label]) => <li key={s}>{label}: {keys(s).join(", ")}</li>)}
           </ul>
