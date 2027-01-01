@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Select } from "../../../components/ui/Select";
-import { calcApi, calcKeys, numberText, stateText, valueText, type CalcInput, type CalcResult } from "../../../lib/argusCalculations";
+import { anyText, calcApi, calcKeys, numberText, stateText, valueText, type CalcInput, type CalcResult } from "../../../lib/argusCalculations";
 import { errorDetail } from "../../../lib/barrier";
 import { useDebounced } from "../../../lib/useDebounced";
 import type { Project, S } from "../../../types";
@@ -87,7 +87,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
             const field = fields.find((f) => f.field.field_id === i.field_id)?.field;
             return <InputRow key={key} i={i} source={sourceOf(i)} change={form.values[key]} open={open === key} canChange={canEdit && !!released}
               choosing={!!field?.object_type && choices.some((o) => o.type_id === field.object_type && !o.chosen)}
-              fieldUnit={field?.unit ?? (field?.data_type === "percentage" ? "%" : null)}
+              field={field} fieldUnit={field?.unit ?? (field?.data_type === "percentage" ? "%" : null)}
               others={stored.data?.fields.find((f) => f.field_id === i.field_id && f.year === i.year)?.values ?? []}
               onOpen={(on) => setOpen(on ? key : null)} onChange={(next) => setValue(key, next)} />;
           })}
@@ -142,7 +142,7 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
           {ready && (
             <p role="status">
               {own ? <>With your change: <b>{worth(own)}</b></> : preview.isError ? <span className="error-text">{errorDetail(preview.error)}</span> : "Checking…"}
-              {own && <br />}{own && <>Without your change: <b>{typeof before === "number" ? numberText(before, own.unit) : before ?? "no value"}</b></>}
+              {own && <br />}{own && <>Without your change: <b>{anyText(before, own.unit) || "no value"}</b></>}
               {own?.state === "check" && own.reason && <><br /><span className="muted">{own.reason}</span></>}
             </p>
           )}

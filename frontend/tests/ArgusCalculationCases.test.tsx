@@ -20,8 +20,10 @@ const FIELDS = [
   { field_id: "fe", name: "Renewable energy", data_type: "number", unit: "MWh" },
   { field_id: "ft", name: "Total energy use", data_type: "number", unit: "MWh", object_type: "energy" },
   { field_id: "fs", name: "Renewable share", data_type: "percentage", unit: "%" },
+  { field_id: "fp", name: "Plan approved", data_type: "boolean" }, { field_id: "fd", name: "Report date", data_type: "date" },
+  { field_id: "fk", name: "Coal class", data_type: "enum", allowed_values: ["high", "low"] }, { field_id: "fc", name: "Country", data_type: "string" },
 ];
-const input = (field_id: string, name: string, value: number | null, over: object = {}) =>
+const input = (field_id: string, name: string, value: number | string | boolean | null, over: object = {}) =>
   ({ field_id, name, year: 2025, part: null, value, unit: "MWh", status: value === null ? null : "approved", origin: "read", run_id: value === null ? null : "r1", item_key: value === null ? null : `b/${field_id}`, ...over });
 const row = (company_id: string, over: Partial<CalcResult> = {}): CalcResult => ({ company_id, year: 2025, state: "calculated", value: 24, unit: "%", parts: null, reason: null, way: 1, worked: "24 ÷ 100",
   inputs: [input("fe", "Renewable energy", 1260860), input("ft", "Total energy use", 5263457)], printed: null, gap: null, case_id: null, open_case: null, released_value: 24, ...over }) as CalcResult;
@@ -74,13 +76,18 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); setMe(null); });
 
 describe("what a case says", () => {
   it("turns what a person changed into the body the server takes, and sees what is missing", () => {
-    const form = { values: { ft: { kind: "own" as const, own: "5000000", source: " Report " }, fe: { kind: "leave_out" as const } }, parts: { A: "Steel" }, objects: { energy: "Alpha SE" }, formula: " ", accepted: [] };
+    const form = { values: { ft: { kind: "own" as const, own: "5000000", of: "number" as const, source: " Report " }, fe: { kind: "leave_out" as const } }, parts: { A: "Steel" }, objects: { energy: "Alpha SE" }, formula: " ", accepted: [] };
     expect(bodyOf(form)).toEqual({ values: { ft: { own: 5000000, source: "Report" }, fe: { leave_out: true } }, parts: { A: "Steel" }, objects: { energy: "Alpha SE" } });
     expect(usable(form)).toBe(true);
-    expect(usable({ ...form, values: { ft: { kind: "own", own: "", source: "Report" } } })).toBe(false);
-    expect(usable({ ...form, values: { ft: { kind: "own", own: "5", source: " " } } })).toBe(false);
+    expect(usable({ ...form, values: { ft: { kind: "own", own: "", of: "number", source: "Report" } } })).toBe(false);
+    expect(usable({ ...form, values: { ft: { kind: "own", own: "5", of: "number", source: " " } } })).toBe(false);
     expect(usable({ values: {}, parts: {}, objects: {}, formula: null, accepted: [] })).toBe(false);
-    expect(formOf(bodyOf(form)).values.ft).toEqual({ kind: "own", own: "5000000", source: "Report" });
+    expect(formOf(bodyOf(form)).values.ft).toEqual({ kind: "own", own: "5000000", of: "number", source: "Report" });
+  });
+  it("keeps the kind of an own yes, no or text on the way to the server and back", () => {
+    const body = { values: { fp: { own: false, source: "Report" }, fc: { own: "2030-12-31", source: "Report" } } };
+    expect(bodyOf(formOf(body))).toEqual(body);
+    expect(usable(formOf(body))).toBe(true);
   });
   it("names the case of a row: the approved one counts before the one that waits", () => {
     expect(caseText({ case_id: "k", open_case: "j" })).toBe("Own case, approved");
@@ -124,6 +131,26 @@ describe("the case in the panel", () => {
     fireEvent.change(total.getByLabelText("Source"), { target: { value: "Annual report, p. 12" } });
     fireEvent.click(screen.getByRole("button", { name: "Save for Beta only" }));
     await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ values: { ft: { own: 2005, source: "Annual report, p. 12" } } }));
+  });
+  it("asks for an own value as the field's type says", async () => {
+    const empty = (id: string, name: string) => input(id, name, null, { unit: null });
+    const w = stub({ rows: [row("a"), row("b", { value: true, unit: null, worked: "yes = yes: yes", inputs: [empty("fp", "Plan approved"), empty("fd", "Report date"), empty("fk", "Coal class"), empty("fc", "Country")] })] });
+    mount();
+    expect(await (await panel()).findByText("Yes")).toBeTruthy();
+    for (const [name, value] of [["Plan approved", "No"], ["Report date", "2025-03-31"], ["Coal class", "high"], ["Country", "Peru"]]) {
+      const one = await inputRow(name);
+      fireEvent.click(one.getByRole("button", { name: "Change" }));
+      const list = one.queryByRole("combobox", { name: "Own value" });
+      if (list) await pickIn(list, value);
+      else fireEvent.change(one.getByLabelText("Own value"), { target: { value } });
+      fireEvent.change(one.getByLabelText("Source"), { target: { value: "p. 9" } });
+    }
+    expect((await inputRow("Plan approved")).getByText("No", { selector: ".mono" })).toBeTruthy();
+    fireEvent.change((await panel()).getByLabelText("Reason"), { target: { value: "Read by hand" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save for Beta only" }));
+    const source = "p. 9";
+    await waitFor(() => expect(posted(w, "POST /c1/cases").at(-1).body).toEqual({ values: {
+      fp: { own: false, source }, fd: { own: "2025-03-31", source }, fk: { own: "high", source }, fc: { own: "Peru", source } } }));
   });
   it("leaves an input out", async () => {
     const w = stub();

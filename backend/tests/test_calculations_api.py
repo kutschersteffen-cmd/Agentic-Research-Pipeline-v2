@@ -136,7 +136,7 @@ def test_try_gives_every_company_its_result_without_storing(p):  # AC-1, AC-2, A
 
 def test_the_messages_of_the_language_and_the_units_come_back_per_way(p):  # AC-7, AC-8
     r = p.try_("Renewable share", "", "[Renewable energy] > 1", "[Renewable energy]")
-    assert [e and e["message"] for e in r["errors"]] == ["Write a formula.", "A calculation needs a number, not yes or no.", "The result is in MWh, not in %."]
+    assert [e and e["message"] for e in r["errors"]] == ["Write a formula.", "Renewable share needs a number.", "The result is in MWh, not in %."]
     assert r["works_for"] == [0, 0, 0]
 
 

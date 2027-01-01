@@ -56,10 +56,10 @@ def _solve(ways: list[str] | str, cells: list[Cell], result=SHARE, *, answers=No
 
 @pytest.mark.parametrize("text, message, span", [
     (" \n ", "Write a formula.", (0, 0)),
-    ("[Renewable energy] > 1", "A calculation needs a number, not yes or no.", (0, 22)),
-    ("[Renewable energy] <= 1", "A calculation needs a number, not yes or no.", (0, 23)),
-    ("1 + yes", "A calculation needs a number, not yes or no.", (4, 7)),
-    ("found([Hydro])", "A calculation needs a number, not yes or no.", (0, 14)),  # structure comes before names
+    ("[Renewable energy] > 1", "Renewable share needs a number.", (0, 22)),
+    ("[Renewable energy] <= 1", "Renewable share needs a number.", (0, 23)),
+    ("1 + yes", "Both sides must be of the same kind.", (0, 7)),
+    ("found([Fossil energy])", "Renewable share needs a number.", (0, 22)),
     ('answer("x?")', "A calculation cannot ask the report.", (0, 12)),
     (f"{ALL}\n[Renewable energy] * 100", "Give every line but the last a name, for example Total = …", (0, len(ALL))),
     ("[A] = 1\n2", "Give every line but the last a name, for example Total = …", (0, 7)),
@@ -72,19 +72,20 @@ def _solve(ways: list[str] | str, cells: list[Cell], result=SHARE, *, answers=No
     ("A = [B]\nB = 1\n[A]", "No field “B” in this schema.", (4, 7)),  # a line reads only the lines before it
     ("[Hydro power]\n", "No field “Hydro power” in this schema.", (0, 13)),
     ("A = 1\nyear_before([A])", "Write year_before([Field]).", (6, 22)),
-    ("[Plan approved] * 2", "Plan approved is not a number.", (0, 15)),
-    ("[Revenue by industry] * 2", "Revenue by industry is not a number.", (0, 21)),
+    ("[Plan approved] * 2", "Both sides must be of the same kind.", (0, 19)),
+    ("[Revenue by industry] * 2", "Both sides must be of the same kind.", (0, 25)),
+    ("[Plan approved]", "Renewable share needs a number.", (0, 15)),
     ("[Report date] * 2", "Report date is a date. Compare it with a date, or write year([Report date]).", (0, 13)),
-    ("if([Plan approved], [Renewable energy] > 1, 2)", "A calculation needs a number, not yes or no.", (20, 42)),
-    ("if([Plan approved], [Plan approved], 2)", "Plan approved is not a number.", (20, 35)),
+    ("if([Plan approved], [Renewable energy] > 1, 2)", "Both sides must be of the same kind.", (0, 46)),
+    ("if([Plan approved], [Plan approved], 2)", "Both sides must be of the same kind.", (0, 39)),
     ("if([Plan approved] = 1, 1, 2)", "Both sides must be of the same kind.", (3, 22)),
-    ('if([Plan approved], "high", "low")', "“if([Plan approved] = yes, \"high\", \"low\")” does not fit here.", (0, 34)),
+    ('if([Plan approved], "high", "low")', "Renewable share needs a number.", (0, 34)),
     ("if(falls([Fossil energy], 3), 1, 2)", "falls cannot be used here.", (3, 8)),
     ("rises([Fossil energy], 3)", "rises cannot be used here.", (0, 5)),
     ('lookup("Grid factors") * 2', "lookup cannot be used here.", (0, 6)),
     ('if(answer("x?"), 1, 2)', "A calculation cannot ask the report.", (3, 15)),
     ("if([Renewable share] > 1, 1, 2)", "A calculation cannot read its own result.", (3, 20)),
-    ('"a"', "“a” does not fit here.", (0, 3)),
+    ('"a"', "Renewable share needs a number.", (0, 3)),
     ("year_before([Renewable share])", "A calculation cannot read its own result.", (12, 29)),
     ("value_in([Renewable share], 2020)", "A calculation cannot read its own result.", (9, 26)),
     ("value_in([Base year])", "Write value_in([Field], [Base year]).", (0, 21)),
@@ -93,7 +94,7 @@ def _solve(ways: list[str] | str, cells: list[Cell], result=SHARE, *, answers=No
     ("shares([Segment revenue], [Sector], [Total revenue])", "Write shares([Parts], [Group], [Total]).", (26, 34)),
     (f"1 + {S}", "shares(…) must be the whole last line.", (4, 4 + len(S))),
     (f"A = {S}\n[A]", "shares(…) must be the whole last line.", (4, 4 + len(S))),
-    (S, "Shares need a text field.", (0, len(S))),
+    (S, "Renewable share needs a number.", (0, len(S))),
     ("[Renewable energy]", "The result is in MWh, not in %.", (0, 18)),
     ("A = [Renewable energy] + [Total revenue]\n[A] / [A]", "Renewable energy is in MWh, Total revenue is in EUR. ARP cannot compare them.", (4, 40)),
     ("A = [Renewable energy]\n[A] + value_in([Total revenue], [Base year])",
@@ -108,7 +109,7 @@ def test_the_one_mistake_shown(text, message, span):  # AC-7, AC-8
 
 
 def test_shares_and_text_fields_belong_together():
-    with pytest.raises(FormulaError, match="A number needs a number field."):
+    with pytest.raises(FormulaError, match="Revenue by industry needs a text."):
         read_way("1 + 1", BY_INDUSTRY, FIELDS)
     with pytest.raises(FormulaError, match=r"Segment revenue is in EUR, Total energy use is in MWh"):
         read_way("shares([Segment revenue], [Industry], [Total energy use])", BY_INDUSTRY, FIELDS, INDUSTRY)
@@ -142,7 +143,7 @@ def test_a_rule_gets_none_of_the_new_parts():  # AC-81
 def test_many_steps_are_no_deep_recursion():
     steps = [f"s{n}=[s{n - 1}]" for n in range(1, 160)]
     tree = parse_calculation("\n".join(["s0=7", *steps, "[s159]"]), FIELDS, FormulaField("x", "Any", "number"))
-    assert calculate(tree, FIELDS, lambda read: [], 2025).number == Fact(7)
+    assert calculate(tree, FIELDS, lambda read: [], 2025).value == Fact(7)
 
 
 REDUCTION = "(1 - (1 - [a] / 100) ^ (1 / ([c] - [b]))) * 100"
@@ -163,7 +164,7 @@ def test_the_formulas_of_computed_fields_can_be_written(formula, text, values, f
     fields = [FormulaField(i, i, "number") for i in "abcde"]
     given = dict(zip("abcde", values, strict=False))
     tree = parse_calculation(text, fields, FormulaField("x", "Any", "number"))
-    got = calculate(tree, fields, lambda read: [Fact(given[read.field_id])], 2025).number.value
+    got = calculate(tree, fields, lambda read: [Fact(given[read.field_id])], 2025).value.value
     assert got == pytest.approx(formulas.apply(formula, values, factor=factor, row_year=2025), abs=1e-9)
 
 
@@ -235,6 +236,74 @@ def test_at_least_reads_no_further_once_it_is_settled(n, plan):
 def test_the_new_functions_in_a_calculation(text, cells, value, worked):
     got = _any(text, *cells)
     assert (got.value, got.worked) == (value, worked)
+
+
+LEVEL_OF = FormulaField("lvl", "Energy level", "text")
+CLASS_OF = FormulaField("cls", "Energy class", "text", choices=("High", "medium", "low"))
+OVER = FormulaField("over", "Over limit", "yes_no")
+LEVELS = 'if([Renewable energy] > 25, "high", if([Renewable energy] > 5, "medium", "low"))'
+
+
+@pytest.mark.parametrize("text, cells, value, worked", [
+    (LEVELS, _cells(ren=30), "high", "high, because 30 > 25"),
+    (LEVELS, _cells(ren=10), "medium", "medium, because 10 > 5"),
+    (LEVELS, _cells(ren=3), "low", "low, because not 3 > 5"),
+    (f"Level = {LEVELS}\n[Level]", _cells(ren=3), "low", "Level = low, because not 3 > 5\nlow"),
+    ('if([Plan approved] or [Renewable energy] > 5, "a", "b")', [REFUSED, *_cells(ren=3)], "b", "b, because not (no = yes or 3 > 5)"),
+    ('if([Plan approved] or [Renewable energy] > 5, "a", "b")', [APPROVED], "a", "a, because yes = yes"),  # the first part settles it
+    ('if([Renewable energy] > 1, [Revenue by industry], "b")', [*_cells(ren=3), Cell("by_industry", 2025, "Coal")], "Coal", "Coal, because 3 > 1"),
+])
+def test_a_level_says_what_decided_it(text, cells, value, worked):  # the values of AC-23
+    got = _solve(text, cells, LEVEL_OF)
+    assert (got.state, got.value, got.unit, got.worked, got.gap) == ("calculated", value, None, worked, None)
+
+
+@pytest.mark.parametrize("text, cells, value, worked", [
+    ("[Renewable energy] > 25", _cells(ren=30), True, "30 > 25: yes"),
+    ("[Renewable energy] > 25", _cells(ren=3), False, "3 > 25: no"),
+    ("-5 < [Renewable energy] < 25", _cells(ren=-3), True, "-5 < -3 < 25: yes"),
+    ("[Plan approved] = yes", [APPROVED], True, "yes = yes: yes"),
+    ("[Plan approved]", [APPROVED], True, "yes"),
+    ("not ([Plan approved] and [Renewable energy] > 5)", [APPROVED, *_cells(ren=3)], True, "not (yes = yes and 3 > 5): yes"),
+    ("[Plan approved] or [Renewable energy] > 5", _cells(ren=6), True, "not found or 6 > 5: yes"),
+    ('[Revenue by industry] = "coal"', [Cell("by_industry", 2025, "Coal")], True, '"Coal" = "coal": yes'),
+    ('[Report date] >= "2025-01-01"', [Cell("day", 2025, "2025-03-31")], True, '"2025-03-31" >= "2025-01-01": yes'),
+    ('contains([Revenue by industry], "oil", "coal")', [Cell("by_industry", 2025, "Coal mines")], True, 'contains("Coal mines", "oil", "coal"): yes'),
+    ("found([Renewable energy])", _cells(ren=1000), True, "found(1,000): yes"),
+    ("found([Renewable energy])", [], False, "found(not found): no"),
+    ("found([Renewable energy])", [Cell("ren", 2025, 5)], True, 'found("Renewable energy: the value has no unit."): yes'),
+    ("about([Renewable energy], 100, 2 %)", _cells(ren=101), True, "about(101, 100, 2 %): yes"),
+    ("at_least(2, [Plan approved], [Renewable energy] > 5, [Fossil energy] > 5)", [APPROVED, *_cells(ren=6)], True,
+     "2 of 3 hold, at least 2 needed: yes"),
+    ("at_least(1, [Plan approved], [Renewable energy] > 5) and [Base year] > 1", [APPROVED, *_cells(ren=6, base=2)], True,
+     "(1 of 2 hold, at least 1 needed) and 2 > 1: yes"),
+    ("if([Plan approved], [Renewable energy] > 5, no)", [APPROVED, *_cells(ren=6)], True, "6 > 5: yes"),
+    ("if([Renewable energy] > 5, yes, no)", _cells(ren=3), False, "no, because not 3 > 5"),
+    ("Much = [Renewable energy] > 5\n[Much] and [Plan approved]", [APPROVED, *_cells(ren=6)], True, "Much = 6 > 5: yes\nyes and yes = yes: yes"),
+])
+def test_a_yes_or_no_shows_its_condition(text, cells, value, worked):  # the values of AC-25, AC-28b
+    got = _solve(text, cells, OVER)
+    assert (got.value, got.unit, got.worked) == (value, None, worked)
+
+
+def test_a_level_of_a_list_of_choices():  # AC-26
+    for text in (LEVELS, f"Level = {LEVELS}\n[Level]"):
+        assert _solve(text, _cells(ren=30), CLASS_OF).value == "High"  # as the field writes it
+        with pytest.raises(FormulaError, match="^“very high” is not a choice of Energy class.$"):
+            read_way(text.replace('"high"', '"very high"'), CLASS_OF, FIELDS)
+    with pytest.raises(FormulaError, match="^“shares” does not fit here.$"):
+        read_way(S, CLASS_OF, FIELDS, INDUSTRY)
+
+
+@pytest.mark.parametrize("text, result, message", [
+    ("[Renewable energy] > 25", SHARE, "Renewable share needs a number."),
+    ("[Renewable energy]", OVER, "Over limit needs yes or no."),
+    ("[Renewable energy]", LEVEL_OF, "Energy level needs a text."),
+])
+def test_the_last_line_gives_what_the_field_holds(text, result, message):  # AC-27
+    with pytest.raises(FormulaError) as error:
+        read_way(text, result, FIELDS)
+    assert error.value.message == message
 
 
 def test_values_of_other_years():  # the values of AC-5, AC-6

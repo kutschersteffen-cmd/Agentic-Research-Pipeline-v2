@@ -7,11 +7,12 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from arp.core.rule_formula.checking import Fact, Facts, Reason, _Evaluation, _Undecided
-from arp.core.rule_formula.tree import FormulaField, Read, Tree
+from arp.core.rule_formula.tree import FormulaField, Read, Tree, is_number
 from arp.core.rule_formula.units import number_text
-from arp.core.rule_formula.writing import LEVEL, _Writer, shown
+from arp.core.rule_formula.writing import LEVEL, _Text, shown
 
 FIRST_YEAR, LAST_YEAR = 1900, 2100
+NOT_FOUND = "not found"  # in a worked formula, for a part without a value
 
 
 class Refused(Exception):
@@ -36,11 +37,11 @@ class Parts:
 
 @dataclass(frozen=True)
 class Calculated:
-    """A `number`, or `parts` for shares; without either, `missing` names the inputs, `refused` says why, or both."""
+    """A `value`, or `parts` for shares; without either, `missing` names the inputs, `refused` says why, or both."""
 
     reads: tuple[Read, ...]  # every value asked for, in the order of the formula, each with its year
-    number: Fact | None = None
-    worked: str | None = None  # the formula with the numbers in place of the names
+    value: Fact | None = None
+    worked: str | None = None  # the formula with the values in place of the names
     parts: Parts | None = None
     missing: tuple[str, ...] = ()
     refused: str | None = None
@@ -62,6 +63,7 @@ class _Calculation(_Evaluation):
         self.lines: dict[str, _Line] = {}  # by the name of the step
         self.line = _Line()  # the one that is calculated
         self.values: dict[int, Fact] = {}  # id of a node -> its value, for the worked formula
+        self.undecided: set[int] = set()  # ids of the conditions that lack a value
         self.given: dict[Read, Fact] = {}  # what each read gave
 
     def label(self, read: Read) -> str:
@@ -84,9 +86,11 @@ class _Calculation(_Evaluation):
         read = self.in_its_year(read)
         self.line.asked[read] = None
         try:
-            return any(fact.value is not None for fact in self.facts(read))
-        except Refused:  # a value is there
-            return True
+            rows = [fact for fact in self.facts(read) if fact.value is not None]
+        except Refused as why:  # a value is there, but nobody can say which or in what unit
+            rows = [Fact(str(why))]
+        self.given.update({read: rows[0]} if rows else {})
+        return bool(rows)
 
     def run_steps(self, steps: list[Tree]) -> None:
         """In order, so that a long row of steps is no deep recursion. A step without a value counts only where it is read."""
@@ -119,6 +123,15 @@ class _Calculation(_Evaluation):
         self.values[id(node)] = found
         return found
 
+    def holds(self, node: Tree) -> bool:
+        try:
+            held = super().holds(node)
+        except _Undecided:
+            self.undecided.add(id(node))
+            raise
+        self.values[id(node)] = Fact(held)
+        return held
+
     def call(self, node: Tree) -> Fact:
         if node["call"] != "value_in":
             return super().call(node)
@@ -135,16 +148,27 @@ class _Calculation(_Evaluation):
         return Parts(tuple(self.facts(self.in_its_year(rows))), whole, total.get("step") or self.names[total["field"]])
 
 
-class _Worked(_Writer):
-    """The formula with the numbers it was calculated with."""
+class _Worked(_Text):
+    """The formula with the values it was calculated with. What was not looked at, such as the other part of an `if`, is left out."""
 
     signs = {"+": "+", "-": "-", "*": "×", "/": "÷"}
-    functions = ("abs", "min", "max", "year")  # written as functions of their values
+    functions = ("abs", "min", "max", "year", "about", "contains", "found")  # written as functions of their values
 
     def __init__(self, evaluation: _Calculation) -> None:
         super().__init__(evaluation.fields)
-        self.values = evaluation.values
-        self.evaluation = evaluation
+        self.evaluation, self.values, self.undecided = evaluation, evaluation.values, evaluation.undecided
+
+    def line(self, node: Tree) -> str:
+        """A whole line. One that gives yes, no or a text says what decided it: `30 > 25: yes`, `high, because 30 > 25`."""
+        value, because = self.values[id(node)].value, ""
+        if is_number(value):
+            return self.write(node)
+        while node.get("call") == "if":
+            condition, result = node["args"][0], self.chosen_part(node)
+            because = ", because " + (self.write(condition) if result is node["args"][1] else f"not {self.statement(condition, 'all', 'any')}")
+            node = result
+        text = self.write(node)
+        return f"{text}: {shown(value)}" if isinstance(value, bool) and text != shown(value) else shown(value) + because
 
     def chosen_part(self, node: Tree) -> Tree:
         """The result of an `if` that was calculated; the other one has no value."""
@@ -160,25 +184,51 @@ class _Worked(_Writer):
         if node.get("call") == "sum_found":
             found = self.found(node)
             return LEVEL["+"] if len(found) > 1 else self.level(found[0])
-        if "calc" in node or node.get("call") in self.functions:
+        if node.get("call") == "at_least":
+            return 0
+        if "calc" in node or node.get("call") in self.functions or not is_number(self.values[id(node)].value):
             return super().level(node)
         return 0 if self.values[id(node)].value < 0 else super().level(node)
 
+    def side(self, node: Tree) -> str:
+        return self.write(node) if is_number(self.values[id(node)].value) else super().side(node)
+
+    def statement(self, node: Tree, *inside: str) -> str:
+        if id(node) in self.undecided:
+            return self.write(node)
+        if node.get("call") == "if":
+            return self.statement(self.chosen_part(node), *inside)
+        return f"({self.write(node)})" if node.get("call") == "at_least" else super().statement(node, *inside)
+
     def write(self, node: Tree) -> str:
-        if "calc" in node:
-            return self.calculation(node)
-        if node.get("call") in ("abs", "min", "max"):
-            return f"{node['call']}({', '.join(map(self.write, node['args']))})"
-        if node.get("call") == "year":
-            return f'year("{self.evaluation.given[self.evaluation.in_its_year(Read(node["field"]))].value}")'
+        if id(node) in self.undecided:
+            return NOT_FOUND
+        for key in ("all", "any"):
+            looked_at = [part for part in node.get(key, ()) if id(part) in self.values or id(part) in self.undecided]
+            if looked_at and len(looked_at) < len(node[key]):  # the first parts settled it
+                return self.write(looked_at[0] if len(looked_at) == 1 else {key: looked_at})
         if node.get("call") == "if":
             return self.write(self.chosen_part(node))
         if node.get("call") == "sum_found":
             found = self.found(node)
             return " + ".join(self.inside(part, LEVEL["+"]) for part in found) if len(found) > 1 else self.write(found[0])
-        if "value" in node:  # typed: as it was typed, however small
-            return f"{Decimal(number_text(node['value'])):,f}"
-        return plain_number(self.values[id(node)].value)
+        if node.get("call") == "at_least":
+            held = sum(id(part) in self.values and self.values[id(part)].value for part in node["args"])
+            return f"{held} of {len(node['args'])} hold, at least {node['n']} needed"
+        if node.keys() & {"all", "any", "not", "op", "calc", "value"} or node.get("call") in self.functions:
+            return super().write(node)
+        return self.typed(self.values[id(node)].value)
+
+    def name(self, field_id: str) -> str:
+        """The value of the field a function reads."""
+        read = self.evaluation.in_its_year(Read(field_id))
+        return self.typed(self.evaluation.given[read].value) if read in self.evaluation.given else NOT_FOUND
+
+    def typed(self, value: bool | float | str) -> str:
+        return plain_number(value) if is_number(value) else self.constant(value)
+
+    def constant(self, value: bool | float | str) -> str:  # a number as it was typed, however small
+        return f"{Decimal(number_text(value)):,f}" if is_number(value) else super().constant(value)
 
 
 def plain_number(value: float) -> str:
@@ -188,8 +238,8 @@ def plain_number(value: float) -> str:
 
 def _worked(steps: list[Tree], result: Tree, evaluation: _Calculation) -> str:
     text = _Worked(evaluation)
-    lines = [f"{s['name']} = {text.write(s['formula'])}" for s in steps if isinstance(evaluation.lines[s["name"]].found, Fact)]
-    return "\n".join([*lines, text.write(result)])
+    lines = [f"{s['name']} = {text.line(s['formula'])}" for s in steps if isinstance(evaluation.lines[s["name"]].found, Fact)]
+    return "\n".join([*lines, text.line(result)])
 
 
 def calculate(tree: Tree, fields: list[FormulaField], facts: Facts, year: int) -> Calculated:
@@ -208,4 +258,4 @@ def calculate(tree: Tree, fields: list[FormulaField], facts: Facts, year: int) -
     if isinstance(found, Parts):
         return Calculated(reads, parts=found)
     steps = [step for step in tree["steps"] if step["name"] in names]
-    return Calculated(reads, number=found, worked=_worked(steps, last, evaluation))
+    return Calculated(reads, value=found, worked=_worked(steps, last, evaluation))

@@ -1,15 +1,15 @@
-"""Calculations as text (spec calculation-workbench, "The formula"): the language of rules, but the last line gives a number or
-shares, and the lines before it are named steps. The tree is `{"steps": [{"name", "formula"}], "result"}`; a step is read as
+"""Calculations as text (spec calculation-workbench, "The formula"): the language of rules, but the last line gives what the result
+field holds (a number, yes or no, a text or shares), and the lines before it are named steps of any kind. The tree is `{"steps": [{"name", "formula"}], "result"}`; a step is read as
 `{"step": <name>}`. Rules never get the new parts."""
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any, NamedTuple
 
 from arp.core.rule_formula.reading import ELSEWHERE, MAX_CHARACTERS, USAGE, _Kind, _KindCheck, _Node, _Parser, _resolve, _too_deep
-from arp.core.rule_formula.tree import TOO_LONG, YES_NO_CALLS, FormulaError, FormulaField, Tree, by_name, children, misfit, walk
+from arp.core.rule_formula.tree import TOO_LONG, FormulaError, FormulaField, Tree, by_name, misfit, walk
 from arp.core.rule_formula.units import Unit, fit
 from arp.core.rule_formula.writing import write
 
@@ -17,14 +17,12 @@ MAX_STEP_NAME = 60
 UnitOf = Callable[[FormulaField], Unit | None]
 
 EMPTY = "Write a formula."
-YES_OR_NO = "A calculation needs a number, not yes or no."
 ASKS = "A calculation cannot ask the report."
 NAME_THE_LINE = "Give every line but the last a name, for example Total = …"
 LAST_HAS_A_NAME = "The last line gives the result. Write it without a name."
 OWN_RESULT = "A calculation cannot read its own result."
 SHARES_ALONE = "shares(…) must be the whole last line."
-SHARES_NEED_TEXT = "Shares need a text field."
-NUMBER_NEEDS_NUMBER = "A number needs a number field."
+_NEEDS = {"number": "a number", "yes_no": "yes or no", "text": "a text"}  # kind of the result field -> what the last line must give
 
 _NOT_IN_A_NAME = set('[]"“”')
 
@@ -79,23 +77,12 @@ def _lines(text: str) -> list[_Line]:
     return lines
 
 
-def _number_parts(node: _Node) -> Iterator[_Node]:
-    """The node and everything in it that must be a number: all but the condition of an `if`."""
-    yield node
-    for child in children(node)[1:] if node.get("call") == "if" else children(node):
-        yield from _number_parts(child)
-
-
-def _check_gives_a_number(line: _Node, *, last: bool) -> None:
+def _check_calls(line: _Node, *, last: bool) -> None:
     for node in walk(line):
         if node.get("call") == "answer":
             raise FormulaError(ASKS, node.span)
         if node.get("call") == "shares" and not (last and node is line):
             raise FormulaError(SHARES_ALONE, node.span)
-    for node in _number_parts(line):
-        call = node.get("call")
-        if node.keys() & {"op", "all", "any", "not"} or call in YES_NO_CALLS or isinstance(node.get("value"), bool):
-            raise FormulaError(YES_OR_NO, node.span)
 
 
 class _Names:
@@ -126,17 +113,20 @@ class _Names:
                 _resolve(node, self.named, self.ids)
 
 
-class _NumberCheck(_KindCheck):
-    """Kinds and units of a calculation, line by line; `steps` holds the units of the lines before."""
+class _CalculationCheck(_KindCheck):
+    """Kinds and units of a calculation, line by line; `steps` holds the formula and the kind of each line before."""
 
     def __init__(self, fields: list[FormulaField], result: FormulaField, unit_of: UnitOf | None) -> None:
         super().__init__(fields)
         self.result = result
         self.unit_of = unit_of or super().unit_of
-        self.steps: dict[str, Unit | None] = {}
+        self.steps: dict[str, tuple[_Node, _Kind]] = {}
+
+    def add_step(self, name: str, formula: _Node) -> None:
+        self.steps[name] = formula, self.kind_of(formula)
 
     def kind_of(self, node: _Node) -> _Kind:
-        return _Kind("number", self.steps[node["step"]]) if "step" in node else super().kind_of(node)
+        return self.steps[node["step"]][1] if "step" in node else super().kind_of(node)
 
     def of_field(self, node: _Node) -> _Kind:
         f = self.by_id[node["field"]]
@@ -153,28 +143,30 @@ class _NumberCheck(_KindCheck):
             return _Kind("text")
         return super().call(node)
 
-    def number(self, line: _Node) -> Unit | None:
-        for node in _number_parts(line):
-            f = self.by_id.get(node.get("field"))
-            if f and f.kind in ("yes_no", "text") and f.id != self.result.id and node.get("call") != "year":
-                raise FormulaError(f"{f.name} is not a number.", node.name_span)
-        kind = self.kind_of(line)
-        if kind.kind != "number":  # a text in quotes
-            raise self.misfit(line)
-        return kind.unit
-
     def last_line(self, line: _Node) -> None:
-        if line.get("call") == "shares":
-            self.kind_of(line)
-            if self.result.kind != "text":
-                raise FormulaError(SHARES_NEED_TEXT, line.span)
-            return
-        unit = self.number(line)
-        if self.result.kind == "text":
-            raise FormulaError(NUMBER_NEEDS_NUMBER, line.span)
-        wanted = self.unit_of(self.result)
-        if not fit(unit, wanted):
-            raise FormulaError(result_unit_differs(unit, wanted), line.span)
+        """The last line gives what the result field holds."""
+        found, wanted = self.kind_of(line), self.result
+        if found.kind != wanted.kind:
+            raise FormulaError(f"{wanted.name} needs {_NEEDS[wanted.kind]}.", line.span)
+        if found.kind == "number" and not fit(found.unit, self.unit_of(wanted)):
+            raise FormulaError(result_unit_differs(found.unit, self.unit_of(wanted)), line.span)
+        if wanted.choices:
+            self.only_choices(line)
+
+    def only_choices(self, node: _Node) -> None:
+        """Every typed text that can be the result is a choice of the field; it is stored as the field writes it."""
+        if "step" in node:
+            self.only_choices(self.steps[node["step"]][0])
+        elif node.get("call") == "if":
+            for part in node["args"][1:]:
+                self.only_choices(part)
+        elif node.get("call") == "shares":
+            raise FormulaError(misfit("shares"), node.span)
+        elif "value" in node:
+            choice = next((c for c in self.result.choices if c.casefold() == node["value"].casefold()), None)
+            if choice is None:
+                raise FormulaError(f"“{node['value']}” is not a choice of {self.result.name}.", node.span)
+            node["value"] = choice
 
 
 def result_unit_differs(is_in: Unit, wanted: Unit) -> str:
@@ -194,14 +186,14 @@ def parse_calculation(text: str, fields: list[FormulaField], result: FormulaFiel
     for line, formula in pairs:
         if _too_deep(formula):
             raise FormulaError(TOO_LONG, (line.start, line.end))
-        _check_gives_a_number(formula, last=formula is last)
-    names, check = _Names(fields, group), _NumberCheck(fields, result, unit_of)
+        _check_calls(formula, last=formula is last)
+    names, check = _Names(fields, group), _CalculationCheck(fields, result, unit_of)
     for line, formula in steps:
         names.resolve(formula)
         names.add_step(line)
     names.resolve(last)
     for line, formula in steps:
-        check.steps[line.name] = check.number(formula)
+        check.add_step(line.name, formula)
     check.last_line(last)
     return {"steps": [{"name": line.name, "formula": formula} for line, formula in steps], "result": last}
 

@@ -250,7 +250,7 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
             shares, share_notes = shares_of(made.parts, calculation.group, answers or (case.parts if case else {}))
             result = replace(result, value=as_text(shares), parts=shares)
         else:
-            result = _with_number(calculation.result, made.number, made.worked, result, printed)
+            result = _with_value(calculation.result, made.value, made.worked, result, printed)
     except Refused as why:
         return replace(result, state="refused", reason=str(why))
     gone = f"{changed[0]} changed after the case was approved." if changed else None  # settled by saving the case again, never by accepting it
@@ -279,8 +279,8 @@ def _first_way(calculation: Calculation, held: _Cells, year: int, wanted: Mappin
 
 def _tie_refused(made: Calculated, read: _Way) -> Calculated:
     """Objects that lack the same are a choice nobody made, but only where the way would give a value."""
-    if read.resolved and read.resolved.ties and (made.number is not None or made.parts is not None):
-        return replace(made, number=None, worked=None, parts=None, refused=next(iter(read.resolved.ties.values())))
+    if read.resolved and read.resolved.ties and (made.value is not None or made.parts is not None):
+        return replace(made, value=None, worked=None, parts=None, refused=next(iter(read.resolved.ties.values())))
     return made
 
 
@@ -300,7 +300,9 @@ def _printed(f: FormulaField, cell: Cell | None) -> Fact | None:
         return None
 
 
-def _with_number(f: FormulaField, number: Fact, worked: str, result: Result, printed: Fact | None) -> Result:
+def _with_value(f: FormulaField, number: Fact, worked: str, result: Result, printed: Fact | None) -> Result:
+    if f.kind != "number":
+        return replace(result, value=number.value, worked=worked)
     value = _in_unit_of(f, number.value, number.unit)
     unit = _unit_text(f, number)
     if number.unit and in_base(f.unit, percent=f.percent)[1] != 1:  # the field counts in another scale, such as EUR million

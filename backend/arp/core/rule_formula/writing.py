@@ -69,10 +69,14 @@ class _Text(_Writer):
         """A part of `and`, `or` or `not`, in parentheses when it is one of `inside`."""
         return f"({self.write(node)})" if node.keys() & set(inside) and not _is_chain(node) else self.write(node)
 
+    def side(self, node: Tree) -> str:
+        """One side of a comparison."""
+        return self.inside(node, 1)
+
     def write(self, node: Tree) -> str:
         if _is_chain(node):
             first, second = node["all"]
-            return f"{self.write(first)} {second['op']} {self.inside(second['right'], 1)}"
+            return f"{self.write(first)} {second['op']} {self.side(second['right'])}"
         if "all" in node:
             return " and ".join(self.statement(p, "all", "any") for p in node["all"])
         if "any" in node:
@@ -80,7 +84,7 @@ class _Text(_Writer):
         if "not" in node:
             return f"not {self.statement(node['not'], 'all', 'any')}"
         if "op" in node:
-            return f"{self.inside(node['left'], 1)} {node['op']} {self.inside(node['right'], 1)}"
+            return f"{self.side(node['left'])} {node['op']} {self.side(node['right'])}"
         if "calc" in node:
             return self.calculation(node)
         if "call" in node:
