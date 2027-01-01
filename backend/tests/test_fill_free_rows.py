@@ -11,6 +11,7 @@ from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.field_graph import extract_one_field
 from arp.extraction.pipeline import input_settings
 from arp.extraction.routing import route
+from arp.extraction.shared_reading import answer_model, extract_questions
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, FieldQuality, FieldStatus, RouteKind
 from tests.test_doc_routing import _doc as reuse_doc
@@ -174,3 +175,20 @@ async def test_a_value_from_a_filled_row_goes_to_a_person(fake_llm, pdf):  # AC-
     assert "Neither the row nor the headings of 812 name what is asked for" in rows[0].verifier_notes
     where = route(rows[0], FieldQuality(field_id="f", version=field.version, first_audit_passed=True), field)
     assert where.kind == RouteKind.REVIEW and "check_failed" in where.reasons
+
+
+@pytest.mark.parametrize("names", [("Total liabilities", "Total assets"), ("Total assets", "Total liabilities")])
+async def test_fields_read_in_one_call_keep_their_own_notes(pdf, fake_llm, names):
+    """A call sends a block that two fields bring once, with the first field's note."""
+    report = pdf([HEAD, "Total assets | 9,812 | 8,400"])
+    asked = [(f, _evidence([report], field=f).first) for f in (_field(n, n.lower()).model_copy(update={"field_id": n.split()[1]}) for n in names)]
+    nothing = {"values": [], "conflicting_sources": False, "confidence": 0}
+    answer = answer_model([f for f, _ in asked]).model_validate({"fields": {f.field_id: nothing for f, _ in asked}})
+    llm = fake_llm({"GroupDraft": [answer]})
+    await extract_questions("C", asked, llm)
+    prompt = llm.prompts[0]
+    for field, _ in asked:
+        blocks = prompt.split(f"### field_id: {field.field_id}\n")[1].split("Evidence blocks for this field: ")[1].split("\n")[0].split(", ")
+        notes = [line for line in prompt.splitlines() if line.split(" ")[0] in blocks and "unit_note=number" in line]
+        assert len(notes) == 2
+        assert all(("doubt: label" in note) == (field.field_id == "liabilities") for note in notes)

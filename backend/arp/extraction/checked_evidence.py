@@ -83,7 +83,8 @@ def _nearest_rows(want: Wanted, documents: list[SourceDocument], fiscal_year: in
         if len(values) >= ROWS:
             break
         if not any(same_value(n.value, v) for v in values) and (row := _row(check(n, want, fiscal_year), doc)) is not None:
-            rows.append(row)
+            # an id of its own: fields read in one call share a block by its id, and its doubt holds for this field only
+            rows.append(row.model_copy(update={"chunk_id": f"fill:{row.chunk_id}"}))
             values.append(n.value)
     return rows
 
