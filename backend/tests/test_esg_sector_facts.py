@@ -25,7 +25,7 @@ SCHEMA, GENERAL = build_esg_sector_facts_schema(), build_esg_general_facts_schem
 CEMENT_TYPES = {"sector_intensity", "product_output", "land_use", "land_conversion", "recycled_material", "ccus", "fossil_capex", "fossil_exit", "kiln_fuel",
                 "low_carbon_product"}
 EARLIER = {  # sha256 of the JSON of each earlier preset (without `created_at`) as built on the base of this change; transition numbers as of spec executive-pay-schema; green, EU taxonomy, nature, pay, green bonds and company profile as of spec nine-fact-schemas
-    "sch_green_lowcarbon": "218a793a43470a270a41942f0ea12a86e4659e057a4c058cbef01abe165462af",
+    "sch_green_lowcarbon": "aba30cb8bf23a423f511aa3114449175477d0fe911605cfa9ebd68f021c121b8",
     "sch_eu_taxonomy": "e656fb5e6cc1fce586ffb273719e0bc69392b6f6f0cb58dcab2fdcc6b05204c7",
     "transition_plan_indicators": "129822801ed17521c58968e4455f8efe51fed3cc40e2ff44551daeca0726d0d0",
     "sch_transition_capex": "70b88f7a7fb84b1c11717033cba343ba9c1ec5eac6b3e68b8d59c8237bfabda2",

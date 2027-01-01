@@ -26,7 +26,6 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.runs import RunStore
 from arp.db.trace_models import RUN_INPUT_NAMES
-from arp.domains.argus.public import list_projects
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.pipeline import create_extraction_run
 from arp.extraction.run_outputs import RunOutput, page_field
@@ -189,8 +188,8 @@ class SchemaListRow(BaseModel):
 def list_schemas(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
     """Every stored version. `setup` is the group Argus Setup offers the schema in, null where it does not; the standard ones come first, in their order."""
     rows = registry.list_index()
-    copies = tuple(f"{p.project_id}__" for p in list_projects())
-    groups = {i: None if i.startswith(copies) else setup_group(i, lambda s: _of_theme(s, store)) for i in {r["schema_id"] for r in rows}}
+    # a project's copy is `<project>__<schema>`; an id made from a name never holds two underscores in a row
+    groups = {i: None if "__" in i else setup_group(i, lambda s: _of_theme(s, store)) for i in {r["schema_id"] for r in rows}}
     place = {schema_id: n for n, schema_id in enumerate(SETUP_SCHEMAS)}
     return sorted(({**r, "setup": groups[r["schema_id"]]} for r in rows), key=lambda r: place.get(r["schema_id"], len(place)))
 
