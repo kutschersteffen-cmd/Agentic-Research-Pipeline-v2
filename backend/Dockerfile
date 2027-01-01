@@ -19,7 +19,7 @@
 # Artifactory mirror, set BuildKit's registry mirror for docker.io; the digest stays the same (docs/DEPLOY_WITH_DOCKER.md).
 # ---- builder: install into a venv so the runtime stage doesn't need a
 # compiler toolchain or pip's own footprint ----
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS builder
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS builder
 
 # Some transitive dependencies (docling's PDF backends, fastembed's ONNX
 # runtime, emerging_themes' hdbscan/umap-learn) need a compiler and a few
@@ -52,7 +52,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     if [ -n "$EXTRAS" ]; then pip install -e ".[${EXTRAS}]"; else pip install -e .; fi
 
 # ---- runtime: slim image, non-root, only what's needed to run ----
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 AS runtime
+FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libatomic1 \
