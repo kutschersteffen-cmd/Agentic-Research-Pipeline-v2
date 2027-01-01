@@ -300,3 +300,16 @@ def test_a_cell_that_says_what_its_number_is_needs_no_label_beside_it():
         ctx = CheckContext(company=CompanyRef(company_id="c1", name="A"), issuer_key="k", schema=DataPointSchema(name="s", fields=[_spec(name=name)]),
                            documents_by_id={"d1": doc}, record_fields=[field])
         assert check_row_label(_spec(name=name), field, ctx)[0].outcome == outcome
+
+
+def test_the_name_of_an_object_in_the_quote_does_not_make_up_for_a_row_of_another_name():
+    text = "Of which transitional | Making of devices | 84 |\n"
+    doc = SourceDocument(doc_id="d1", company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="t", full_text=text)
+    quote = "Making of devices | 84"
+    cit = Citation(doc_id="d1", doc_type=doc.doc_type, quote=quote, grounded=True, span_text=quote, char_start=24, char_end=46,
+                   table_ref=TableRef(table_id="t1", row_label="Of which transitional", col_label="%"))
+    field = ExtractedField(field_id="f1", field_name="f1", value=84.0, raw_value_text="84", confidence=0.9, value_state="found", citations=[cit],
+                           object_name="Making of devices (revenue)")
+    ctx = CheckContext(company=CompanyRef(company_id="c1", name="A"), issuer_key="k", schema=DataPointSchema(name="s", fields=[_spec(name="Share")]),
+                       documents_by_id={"d1": doc}, record_fields=[field])
+    assert check_row_label(_spec(name="Share"), field, ctx)[0].outcome == "fail"

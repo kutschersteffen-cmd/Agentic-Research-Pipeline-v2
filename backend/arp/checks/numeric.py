@@ -206,15 +206,15 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
     if spec.unit == "year" and not c.table_ref and not t[t.rfind("\n", 0, c.char_start) + 1:].startswith("|"):
         return _result(cid, Severity.WARN, na)  # a sentence says what its year is for, seldom in the words of the field
     if c.table_ref and c.table_ref.row_label:
-        # the cell can say it itself: "three times base salary"; a whole sentence says too much for any form of a word to count
-        line, form = f"{c.table_ref.row_label} {c.span_text}", STEM
+        line, form = c.table_ref.row_label, STEM  # a sentence says too much for any form of a word to count
     else:
         line = t[t.rfind("\n", 0, c.char_start) + 1 : (t.find("\n", c.char_end) if t.find("\n", c.char_end) >= 0 else len(t))]
         if len(numbers_in(line)) < 2:
             return _result(cid, Severity.WARN, na)
     low, name = line.casefold(), field.object_name or ""  # a row of a site or project table is labelled with the object's name
     of_object = re.findall(r"[^\W\d_]{4,}", name) + re.findall(r"[A-Z]{2}[A-Z0-9]{9}\d", name)  # a bond's row starts with its ISIN
-    if any(says(low, k) for k in spec.seed_keywords) or any(says(low, w[:form]) for w in telling_words(spec.name)) or any(w.casefold() in low for w in of_object):
+    said = f"{low} {c.span_text}"  # the cell can say what it is: "three times base salary"; whose it is only its row says
+    if any(says(said, k) for k in spec.seed_keywords) or any(says(said, w[:form]) for w in telling_words(spec.name)) or any(w.casefold() in low for w in of_object):
         return _result(cid, Severity.WARN, CheckOutcome.PASS)
     heading, row_name = _place_in_table(t, c.char_start, c.char_end)
     if c.table_ref and _HAS_A_WORD.search(c.table_ref.row_label or ""):
