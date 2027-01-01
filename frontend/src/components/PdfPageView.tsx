@@ -8,6 +8,7 @@ import "../styles/pdfPageView.css";
 
 const MAX_THUMBS = 20;
 const BOX_DELAY_MS = 300;
+const PAGE_TO_READ = 560; // px: on a page drawn narrower than this, the print is too small to read
 const FIT_MAX = 200; // a short quote keeps what stands around it in view
 
 /** The page numbers of the thumbnail strip: ascending, no duplicates, at most 20. */
@@ -60,21 +61,27 @@ export function PdfPageView({ rawUrl, page, pages, onPage, zoom, onZoom, mark, v
   const own = valueBoxes.length > 0 ? valueBoxes : (boxes ?? []);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => setLoaded(false), [rawUrl, page]);
-  // The line of the number, else the first marked one, comes into the middle of the page window, which scrolls inside itself.
+  // The line of the number, else the whole quote from its first line on, comes into the middle of the page window, which scrolls inside itself.
   const pane = useRef<HTMLDivElement>(null);
-  const line = loaded && boxes?.[0] ? boxes.filter((b) => sameLine(b, valueBoxes[0] ?? boxes[0])) : [];
+  const line = loaded && boxes ? (valueBoxes[0] ? boxes.filter((b) => sameLine(b, valueBoxes[0])) : boxes) : [];
   const [top, left, right] = [line[0]?.t, Math.min(...line.map((b) => b.l)), Math.max(...line.map((b) => b.r))];
+  const hasValue = valueBoxes.length > 0;
   useEffect(() => {
     const el = pane.current;
     if (!el || top === undefined) return;
     el.scrollTop = Math.max(0, top * el.scrollHeight - el.clientHeight / 2);
-    el.scrollLeft = Math.max(0, right * el.scrollWidth - el.clientWidth * 0.95); // the row's name stands left of its numbers
-  }, [top, right, zoom]);
+    // The row's name stands left of its numbers; a quote wider than the window starts at its first word.
+    const wide = !hasValue && (right - left) * el.scrollWidth > el.clientWidth;
+    el.scrollLeft = Math.max(0, wide ? left * el.scrollWidth - 8 : right * el.scrollWidth - el.clientWidth * 0.95);
+  }, [top, left, right, zoom, hasValue]);
   const zoomTo = useRef(onZoom);
   zoomTo.current = onZoom;
   useEffect(() => {
-    if (fitMark && top !== undefined) zoomTo.current(Math.min(FIT_MAX, Math.max(100, Math.round(6 / (right - left)) * 10)));
-  }, [fitMark, top, left, right]);
+    if (!fitMark || top === undefined) return;
+    // A number stays in view with the name of its row; words are read from the first one on.
+    const least = hasValue ? 100 : Math.max(100, Math.ceil((10 * PAGE_TO_READ) / (pane.current?.clientWidth || PAGE_TO_READ)) * 10);
+    zoomTo.current(Math.min(FIT_MAX, Math.max(least, Math.round(6 / (right - left)) * 10)));
+  }, [fitMark, top, left, right, hasValue]);
   const last = pages ?? Infinity;
   // Arrows turn the page while focus is on the viewer or in it, but not while someone types in a field.
   const onKey = (e: KeyboardEvent<HTMLElement>) => {

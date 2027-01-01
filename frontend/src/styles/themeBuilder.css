@@ -260,4 +260,3 @@
 .tl-review .tb-table button.tl-pick:has(.tl-value-name) { flex-direction: column; align-items: flex-start; gap: 0; } /* a button is a flex row: the name of the value stands below the company */
 .tl-review .tl-value-name { display: block; font-weight: 400; }
 .tl-review .tl-group-list span + span { margin-left: 8px; }
-.tb-pane .tl-quote footer { color: color-mix(in srgb, var(--arp-paper-ink) 72%, var(--arp-paper)); font-size: 12px; } /* on the paper of the quote in both themes; the panel is not inside .tl-review */

@@ -1502,13 +1502,40 @@
    },
    "Quote": {
     "properties": {
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
      "place": {
       "default": "",
       "title": "Place",
       "type": "string"
      },
+     "src": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Src"
+     },
      "text": {
       "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "default": "",
+      "title": "Title",
       "type": "string"
      }
     },
@@ -124120,7 +124147,8 @@
         "web",
         "barrier",
         "bond",
-        "research"
+        "research",
+        "rfp"
        ],
        "title": "Kind",
        "type": "string"
@@ -124205,7 +124233,8 @@
         "web",
         "barrier",
         "bond",
-        "research"
+        "research",
+        "rfp"
        ],
        "title": "Kind",
        "type": "string"
@@ -124280,7 +124309,8 @@
         "web",
         "barrier",
         "bond",
-        "research"
+        "research",
+        "rfp"
        ],
        "title": "Kind",
        "type": "string"
@@ -124352,7 +124382,8 @@
         "web",
         "barrier",
         "bond",
-        "research"
+        "research",
+        "rfp"
        ],
        "title": "Kind",
        "type": "string"
@@ -130004,6 +130035,42 @@
      }
     },
     "summary": "Edit Document",
+    "tags": [
+     "rfp"
+    ]
+   }
+  },
+  "/api/rfp/documents/{document_id}/file": {
+   "get": {
+    "description": "The uploaded file itself.",
+    "operationId": "get_document_file_api_rfp_documents__document_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "document_id",
+      "required": true,
+      "schema": {
+       "title": "Document Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Document File",
     "tags": [
      "rfp"
     ]

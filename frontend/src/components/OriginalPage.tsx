@@ -21,6 +21,10 @@ export type Original = {
   page?: number | null;
   /** Where the publisher has it, for a document ARP may not hold. */
   web?: string | null;
+  /** The number inside the quote that the reader checks. */
+  value?: string;
+  /** For a pane much narrower than a page: opens zoomed to the marked line. */
+  fitMark?: boolean;
 };
 
 const isWeb = (src: string) => originalOf(src)?.kind === "web";
@@ -32,7 +36,7 @@ export function OriginalPage(original: Original) {
   return of ? <Known of={of} {...original} /> : <div className="orig"><p className="muted">This source has no document to show.</p></div>;
 }
 
-function Known({ of, title, src, quote, page, web }: Original & { of: OriginalRef }) {
+function Known({ of, title, src, quote, page, web, value, fitMark }: Original & { of: OriginalRef }) {
   const place = useQuery(placeQuery(of, quote ?? undefined, page));
   const publisher = isWeb(src) ? src : web && isWeb(web) ? web : null;
   const outside = publisher && <a href={publisher} target="_blank" rel="noopener noreferrer">Open it at the publisher</a>;
@@ -42,10 +46,10 @@ function Known({ of, title, src, quote, page, web }: Original & { of: OriginalRe
     if (!(place.error as Error).message.startsWith("404:")) return <div className="orig"><LoadError what="The original page" error={place.error} onRetry={() => void place.refetch()} />{open && <p>{open}</p>}</div>;
     return <div className="orig"><p>ARP does not hold this document, so its page cannot be shown here.</p>{quote && <blockquote className="source-excerpt-page" data-box="paper">{quote}</blockquote>}{outside && <p>{outside}</p>}</div>;
   }
-  return <Held key={`${of.ref} ${place.data.page} ${quote}`} of={of} place={place.data} quote={quote ?? undefined} open={open} />;
+  return <Held key={`${of.ref} ${place.data.page} ${quote}`} of={of} place={place.data} quote={quote ?? undefined} open={open} value={value} fitMark={fitMark} />;
 }
 
-function Held({ of, place, quote, open }: { of: OriginalRef; place: OriginalPlace; quote?: string; open: ReactNode }) {
+function Held({ of, place, quote, open, value, fitMark }: { of: OriginalRef; place: OriginalPlace; quote?: string; open: ReactNode; value?: string; fitMark?: boolean }) {
   const [page, setPage] = useState(place.page ?? 1);
   const narrow = useNarrow("(max-width: 759px)"); // a whole page is too small to read there
   const [zoom, setZoom] = useState<number>(narrow ? ZOOM.max : ZOOM.start);
@@ -53,7 +57,7 @@ function Held({ of, place, quote, open }: { of: OriginalRef; place: OriginalPlac
   return (
     <div className="orig">
       {missed && <p className="muted">The quote was not found word for word{place.kind === "pdf" ? `. This is ${place.page === 1 ? "the first" : "the cited"} page` : " in this document"}.</p>}
-      {place.kind === "pdf" && <PdfPageView rawUrl={originalBase(of)} page={page} pages={place.pages ?? null} onPage={setPage} zoom={zoom} onZoom={setZoom} mark={place.found && page === place.page ? quote : undefined} />}
+      {place.kind === "pdf" && <PdfPageView rawUrl={originalBase(of)} page={page} pages={place.pages ?? null} onPage={setPage} zoom={zoom} onZoom={setZoom} fitMark={fitMark} value={page === place.page ? value : undefined} mark={place.found && page === place.page ? quote : undefined} />}
       {place.kind === "html" && <Filing of={of} quote={quote} />}
       {place.kind === "other" && <p>This file has no pages to show. {quote && <>The passage reads: “{quote}”</>}</p>}
       {open && <p>{open}</p>}

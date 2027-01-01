@@ -104,14 +104,14 @@ OVERRIDES: dict[str, dict] = {
     "sk_auto_fleet_co2_eu": {"measured_against": "one kilometre driven (WLTP)"},
     "sk_oilgas_prod_gas": {"measured_against": "one day"}, "sk_oilgas_prod_oil": {"measured_against": "one day"}, "sk_oilgas_prod_total": {"measured_against": "one day"},
     "fb_recovered_pct": {"measured_against": "all fibre used"}, "fl_low_pct": {"measured_against": "the whole fleet"}, "tc_fleet_lc_share_pct": {"measured_against": "the whole truck fleet"},
-    "lu_share_pct": {"measured_against": "the total land area"}, "na_dcf_pct": {"measured_against": "the volume of all forest-risk commodities"},
+    "lu_share_pct": {"measured_against": "the total land area"}, "na_dcf_pct": {"measured_against": "all forest-risk commodities together"},
     "sf_share_pct": {"measured_against": "all fuel used"},
     "tf_share_pct": {"measured_against": "all fuel used"}, "vs_share_pct": {"measured_against": "all sales of the year"},
     "sk_auto_battery_recycled_pct": {"measured_against": "all metals used in batteries"},
     "fc_clinker_factor_pct": {"measured_against": "cement or cementitious material"},
     "sf_target_pct": {"measured_against": "all fuel used"}, "vs_target_pct": {"measured_against": "all sales"},
     "fc_share_pct": {"measured_against": "total capital spending"}, "bf_certified_pct": {"measured_against": "all biofuel"},
-    "tp_h_target_pct": {"measured_against": "the base-year emissions"}, "gbf_taxonomy_aligned_share": {"measured_against": "green bond proceeds"},
+    "tp_h_target_pct": {"measured_against": "the base-year emissions"},
     "cu_rate_pct": {"measured_against": "the CO2 of the plant"},
     "tc_lowcarbon_capex_share_pct_planned": {"measured_against": "total planned capex"},
     "ta_target_pct": {"measured_against": "the base-year emissions"},
@@ -324,6 +324,9 @@ def fill_field(f: FieldDefinition, in_group: str | None) -> dict:
         out["does_not_count"] = f"{own} {sentence}".strip()
         if own:
             out["extraction_instructions"] = rest or f.description
+    elif not f.object_type and not f.does_not_count and f.extraction_instructions.startswith("Do not use:"):
+        # A text or a choice asked on its own: the model sees only the instructions. In a list it sees the definition too.
+        out["does_not_count"], out["extraction_instructions"] = own_confusion(f)[0], f.description
     if len(f.seed_keywords) < 3:
         out["seed_keywords"] = words(f)
     if not f.extraction_instructions.strip() or f.extraction_instructions.strip() == "No additional guidelines":

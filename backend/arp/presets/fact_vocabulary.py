@@ -1,4 +1,4 @@
-"""The fact vocabularies (spec page-reading-fact-vocabulary, slice 5): cement companies, executive pay and green bonds. Each is a
+"""The fact vocabularies (spec page-reading-fact-vocabulary, slice 5): one per subject, such as executive pay or green bonds. Each is a
 data file under `data/`: object types, each with the features a report states about one object of it. A file may also hold `fields`, features
 of the company itself, and `kept_fields`, fields another schema reads too, written out as they stand there."""
 
@@ -16,6 +16,8 @@ PAY_SCHEMA_ID = "sch_facts_pay"
 GREEN_BONDS_SCHEMA_ID = "sch_facts_green_bonds"
 ESG_GENERAL_SCHEMA_ID = "sch_facts_esg_general"
 ESG_SECTOR_SCHEMA_ID = "sch_facts_esg_sector"
+AI_SCHEMA_ID = "sch_ai"
+PROXY_SCHEMA_ID = "sch_proxy"
 
 _DATA = Path(__file__).parent / "data"
 
@@ -32,12 +34,25 @@ def build_green_bond_facts_schema() -> DataPointSchema:
     return _schema("facts_green_bonds.json")
 
 
+def build_nature_goals() -> DataPointSchema:
+    """The list of nature targets, a part of the schema of nature numbers."""
+    return _schema("facts_nature_goals.json")
+
+
 def build_esg_general_facts_schema() -> DataPointSchema:
     return _schema("facts_esg_general.json")
 
 
 def build_esg_sector_facts_schema() -> DataPointSchema:
     return _schema("facts_esg_sector.json")
+
+
+def build_ai_schema() -> DataPointSchema:
+    return _schema("facts_ai.json")
+
+
+def build_proxy_schema() -> DataPointSchema:
+    return _schema("facts_proxy.json")
 
 
 def _schema(file_name: str) -> DataPointSchema:

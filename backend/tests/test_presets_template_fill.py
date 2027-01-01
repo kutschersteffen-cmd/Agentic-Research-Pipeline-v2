@@ -1,4 +1,4 @@
-"""Spec schema-per-extraction, slice 2: the 17 shipped presets carry the template keys and the three check levels (AC-12 to AC-18)."""
+"""Spec schema-per-extraction, slice 2: the shipped presets carry the template keys and the three check levels (AC-12 to AC-18)."""
 
 import json
 import re
@@ -167,8 +167,9 @@ def test_ac70_the_decided_definitions_stand_in_the_fields_they_concern():
 NOTHING_TO_TELL_APART = {
     "iv_from", "xs_from_year", "vs_combustion_end_year", "mt_flaring_end_year", "cm_dcf_cutoff_year", "sk_food_deforestation_cutoff_year",  # the year says it
     "sc_temperature", "sc_horizon", "ta_assumed_carbon_price", "ta_assumed_h2_cost",  # assumptions
-    "fp_safeguard_limit_years", "fp_safeguard_limit_multiple", "fp_exec_target_total", "fp_exec_target_short_term", "fp_exec_target_long_term",  # terms of pay
+    "fp_safeguard_reach_years", "fp_safeguard_build_up_years", "fp_safeguard_after_leaving_years", "fp_safeguard_limit_multiple", "fp_exec_target_total", "fp_exec_target_short_term", "fp_exec_target_long_term",  # terms of pay
     "fp_exec_target_short_term_share_pct", "fp_exec_target_long_term_share_pct", "fp_exec_maximum_total", "fp_exec_ownership_required",  # the plan has fields of its own
+    "px_target_bonus", "px_target_long_term",  # terms of pay in a proxy statement
     "sk_steel_hydrogen_capacity_t", "sk_fin_sector_targets", "fe_share_pct",  # the definition asks for decided projects, targets, or an exit with its year
 }
 
@@ -176,6 +177,6 @@ NOTHING_TO_TELL_APART = {
 def test_ac71_an_entry_with_a_plan_or_a_fact_says_which_one_it_is():
     fields = [f for _, f in _fields()]
     stated = {f.group for f in fields if f.field_id in ("ta_action_status", "fc_project_status", "lv_status", "ec_state", "ts_status", "ns_status", "au_amount_state", "cu_status",
-                                                           "fp_component_state", "fp_metric_state", "act_status")}
+                                                           "fp_component_state", "fp_metric_state", "aim_status", "act_status")}
     silent = {f.field_id for f in fields if f.value_kind == "either" and "timing" not in f.distinguish and f.group not in stated}
     assert silent == NOTHING_TO_TELL_APART

@@ -2,7 +2,7 @@ import "./themeLab.css";
 import { useState } from "react";
 import { useConfirm } from "../../lib/useConfirm";
 import { Failure, Field, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "../theme-builder/parts";
-import { SourceQuote } from "../theme-builder/RatingEvidence";
+import { SourceOriginal } from "../theme-builder/RatingEvidence";
 import { refOf, useThemeAction, type ThemeState } from "../theme-builder/themeApi";
 import { ChangesTable } from "./ChangesTable";
 import { ReviewNumbers } from "./ReviewNumbers";
@@ -134,7 +134,7 @@ function ChangePanel({ change, onClose }: { change: ReviewChange; onClose: () =>
       <p>{CHANGE_WORDS[change.change]}: {levelText(change.before)} to {levelText(change.after)}. {causeText(change)}.</p>
       <h3>Why</h3>
       <p>{change.reason}</p>
-      {change.source && <><h3>What the filing says</h3><SourceQuote source={change.source} /></>}
+      {change.source && <><h3>What the filing says</h3><SourceOriginal source={change.source} /></>}
     </SidePanel>
   );
 }

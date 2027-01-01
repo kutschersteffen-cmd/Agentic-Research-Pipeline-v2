@@ -137,6 +137,46 @@
   "group": "Transition action",
   "value_kind": "either"
  },
+ "ai_own_models": {
+  "does_not_count": "Use of AI bought from others. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the company itself develops AI models. No only when it says that it does not.",
+  "whose": "company"
+ },
+ "ai_products": {
+  "does_not_count": "AI used only inside the company. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the company sells products or services that contain AI. No only when it says that it does not.",
+  "whose": "company"
+ },
+ "ai_revenue": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "Revenue of a whole segment that is not called AI. Expected market size. A target, a plan or a forecast for a later year.",
+  "extraction_instructions": "Printed revenue from products or services the report calls AI.",
+  "value_kind": "actual",
+  "whose": "either"
+ },
+ "ai_spending": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "Spending on IT or digitalisation in general. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "Printed amount the company spent or invested in AI in the year.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "aim_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The year of the report when no year is printed for the measure. A year of another measure.",
+  "extraction_instructions": "The year the measure started or is due, as printed.",
+  "value_kind": "either"
+ },
+ "air_material": {
+  "does_not_count": "Its place in the risk section alone. A statement about another risk.",
+  "extraction_instructions": "The company itself calls this risk material, significant or a principal risk. No only when it says that it is not."
+ },
  "alcohol_revenue_pct": {
   "check_config": {
    "non_negative": true
@@ -4772,10 +4812,6 @@
   "value_kind": "actual",
   "whose": "company"
  },
- "eut_reporting_year": {
-  "group": "EU Taxonomy: reporting",
-  "whose": "company"
- },
  "eut_turnover_aligned_bio_pct": {
   "check_config": {
    "max_value": 100.0,
@@ -5525,11 +5561,11 @@
     "% of salary": "%"
    }
   },
-  "does_not_count": "A cap in percent of the target award, or a guideline for holding shares. A term of another pay component.",
-  "extraction_instructions": "The highest possible award or payout in percent of base salary. Give the unit as '%'. A multiple, such as 2.5 times salary, is 250 with the unit %.",
+  "does_not_count": "The highest award at grant when the payout can be higher. A term of another pay component.",
+  "extraction_instructions": "The highest possible payout in percent of base salary. 2.5 times salary is 250. Give the unit as '%'.",
   "group": "Pay component",
   "measured_against": "base salary",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "either"
  },
  "fp_component_payout_pct_of_target": {
@@ -5703,27 +5739,6 @@
   "group": "Executive",
   "value_kind": "actual"
  },
- "fp_exec_climate_share_total_pct": {
-  "does_not_count": "A share of variable pay, or a weight in one plan. A figure of another year.",
-  "extraction_instructions": "Printed share of total pay, base salary included, that depends on climate goals.",
-  "group": "Executive",
-  "measured_against": "total pay, base salary included",
-  "value_kind": "actual"
- },
- "fp_exec_climate_share_variable_pct": {
-  "does_not_count": "A share of total pay, or a weight in one plan. A figure of another year.",
-  "extraction_instructions": "Printed share of variable pay that depends on climate goals.",
-  "group": "Executive",
-  "measured_against": "variable pay",
-  "value_kind": "actual"
- },
- "fp_exec_esg_share_variable_pct": {
-  "does_not_count": "A share for climate alone, or a weight in one plan. A figure of another year.",
-  "extraction_instructions": "Printed share of variable pay that depends on sustainability goals, climate included.",
-  "group": "Executive",
-  "measured_against": "variable pay",
-  "value_kind": "actual"
- },
  "fp_exec_fixed_total": {
   "check_config": {
    "max_value": 1000000000000000.0
@@ -5875,9 +5890,10 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "What would be due if the person left. A figure of another person or another year. A share of total pay in percent.",
-  "extraction_instructions": "Severance, notice pay and compensation for a non-compete clause agreed or paid in the year.",
+  "does_not_count": "Amounts paid in the year for an earlier agreement. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Severance, notice pay and compensation for a non-compete clause agreed in the year.",
   "group": "Executive",
+  "raised": 2,
   "value_kind": "actual"
  },
  "fp_exec_share_awards": {
@@ -5973,10 +5989,16 @@
   "extraction_instructions": "Whether the report names a change to pay made because of what shareholders said. False when it says that no change was made.",
   "group": "Pay governance"
  },
- "fp_gov_climate_in_pay": {
-  "does_not_count": "A statement about another company of the group.",
-  "extraction_instructions": "Whether at least one climate goal, such as emissions, energy or the switch to low-carbon business, counts in the executives' variable pay. False only when the report says that none does, or lists all measures and none is about climate.",
+ "fp_gov_changes_planned": {
+  "does_not_count": "Changes already made. A statement about another company of the group.",
+  "extraction_instructions": "The report says that executive pay changes in a later year. No only when it says that nothing changes.",
   "group": "Pay governance"
+ },
+ "fp_gov_climate_in_pay": {
+  "does_not_count": "A conclusion from the list of measures. A statement about another company of the group.",
+  "extraction_instructions": "The report says that a climate goal counts in variable pay. No only when it says that none does.",
+  "group": "Pay governance",
+  "raised": 2
  },
  "fp_gov_discretion_reason": {
   "extraction_instructions": "The reason the report gives for that change, in its own words.",
@@ -5988,9 +6010,10 @@
   "group": "Pay governance"
  },
  "fp_gov_esg_in_pay": {
-  "does_not_count": "A statement about another company of the group.",
-  "extraction_instructions": "Whether at least one climate or ESG goal counts in the executives' variable pay. False only when the report says that none does, or lists all measures and none is about climate or ESG.",
-  "group": "Pay governance"
+  "does_not_count": "A conclusion from the list of measures. A statement about another company of the group.",
+  "extraction_instructions": "The report says that a climate or ESG goal counts in variable pay. No only when it says that none does.",
+  "group": "Pay governance",
+  "raised": 2
  },
  "fp_gov_median_pay": {
   "check_config": {
@@ -6010,9 +6033,6 @@
  "fp_gov_peers_named": {
   "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
   "extraction_instructions": "Whether the report names the companies or the index used to compare pay levels. False when it uses a comparison without naming it.",
-  "group": "Pay governance"
- },
- "fp_gov_planned_changes": {
   "group": "Pay governance"
  },
  "fp_gov_policy_deviation": {
@@ -6050,17 +6070,12 @@
   "raised": 2,
   "value_kind": "actual"
  },
- "fp_metric_adjusted": {
-  "does_not_count": "A statement about another company of the group.",
-  "extraction_instructions": "Whether the board changed the result or the goal of this measure for the payout. True when the report says so; false when it says that nothing was adjusted.",
+ "fp_metric_formula": {
   "group": "Pay metric"
  },
- "fp_metric_class": {
-  "extraction_instructions": "financial: earnings, returns, cash flow, growth. share_price: total shareholder return or the share price. climate: greenhouse gas emissions, energy or the climate transition. other_esg: safety, people, diversity, other environment, governance. strategic: operational or strategic goals and personal goals.",
-  "group": "Pay metric"
- },
- "fp_metric_esg_topic": {
-  "extraction_instructions": "Only for a climate or ESG measure. emissions: greenhouse gases. energy: energy use or efficiency. low_carbon_business: renewable capacity, green products or green investment. nature: water, waste, pollution, biodiversity. safety: accidents and health. workforce: diversity, engagement, training. customers: customer satisfaction, product safety, access. governance: compliance, integrity, cyber security. mixed: an index or rating of several topics.",
+ "fp_metric_goal_adjusted": {
+  "does_not_count": "An adjustment of the result. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the goal was changed for the payout. No only when it says that it was not.",
   "group": "Pay metric"
  },
  "fp_metric_goal_text": {
@@ -6089,6 +6104,11 @@
    "measures in its group"
   ],
   "value_kind": "either"
+ },
+ "fp_metric_group_target": {
+  "does_not_count": "A goal that only looks like a group target. A statement about another company of the group.",
+  "extraction_instructions": "The report itself says that this goal is a published target of the group. No only when it says that it is not.",
+  "group": "Pay metric"
  },
  "fp_metric_group_weight_pct": {
   "check_config": {
@@ -6134,11 +6154,6 @@
   "raised": 2,
   "unit_as_printed": true,
   "value_kind": "either"
- },
- "fp_metric_method_published": {
-  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
-  "extraction_instructions": "Whether the report describes how the measure is calculated, or says where that is published. False only when it says that the method is not disclosed.",
-  "group": "Pay metric"
  },
  "fp_metric_multiplier_applied": {
   "does_not_count": "The lowest or highest possible factor; the payout in percent. A figure of another measure, another plan or another tranche.",
@@ -6201,43 +6216,13 @@
   "unit_as_printed": true,
   "value_kind": "either"
  },
- "fp_metric_outside_check": {
+ "fp_metric_result_adjusted": {
+  "does_not_count": "A change of the goal. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the result was adjusted for the payout. No only when it says that it was not.",
   "group": "Pay metric"
  },
- "fp_metric_quantified": {
-  "does_not_count": "A statement about another company of the group.",
-  "extraction_instructions": "Whether the report gives the measure's goal as a number. True for a stated threshold, target or maximum; false when it says that the goal is qualitative or not disclosed. A rank against other companies, such as the median or the 75th percentile, is a number.",
-  "group": "Pay metric",
-  "raised": 2
- },
- "fp_metric_result_before_adjustment": {
-  "check_config": {
-   "unit_texts": {
-    "%": "%",
-    "CHF m": "CHF million",
-    "CHFm": "CHF million",
-    "DKK m": "DKK million",
-    "DKKm": "DKK million",
-    "EUR m": "EUR million",
-    "EURm": "EUR million",
-    "GBP m": "GBP million",
-    "GBPm": "GBP million",
-    "NOK m": "NOK million",
-    "NOKm": "NOK million",
-    "SEK m": "SEK million",
-    "SEKm": "SEK million",
-    "£ m": "£ million",
-    "£m": "£ million",
-    "€ m": "€ million",
-    "€m": "€ million"
-   }
-  },
-  "does_not_count": "The result used for the payout. A figure of another measure, another plan or another tranche.",
-  "extraction_instructions": "The result before the board adjusted it, with its unit. Only when the report prints both.",
-  "group": "Pay metric",
-  "raised": 2,
-  "unit_as_printed": true,
-  "value_kind": "actual"
+ "fp_metric_result_source": {
+  "group": "Pay metric"
  },
  "fp_metric_result_value": {
   "check_config": {
@@ -6273,10 +6258,6 @@
   "group": "Pay metric"
  },
  "fp_metric_state": {
-  "group": "Pay metric"
- },
- "fp_metric_target_level": {
-  "extraction_instructions": "group_target: the measure uses a published target of the group, for example its 2030 emissions target. milestone: a step or project to complete. operational: any other yearly or plan-period goal.",
   "group": "Pay metric"
  },
  "fp_metric_target_value": {
@@ -6369,15 +6350,33 @@
   ],
   "value_kind": "either"
  },
+ "fp_safeguard_after_leaving_years": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The time to reach the guideline. A figure for something else than the item the entry names.",
+  "extraction_instructions": "How many years shares must be held after leaving the company. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
+  "group": "Pay safeguard",
+  "value_kind": "either"
+ },
  "fp_safeguard_applies": {
   "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
   "extraction_instructions": "Whether the rule applies to the executives. False when the report says that the company does not have it.",
   "group": "Pay safeguard"
  },
- "fp_safeguard_kind": {
-  "extraction_instructions": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares. change_in_control: terms when the company is taken over. post_employment_holding: shares must be kept after leaving. max_total_pay: a cap on total pay. hedging_pledging_ban: executives may not hedge or pledge their shares. A condition that lowers one bonus, for example after a serious accident, belongs to that bonus and is not a malus.",
+ "fp_safeguard_build_up_years": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The holding period after leaving. A figure for something else than the item the entry names.",
+  "extraction_instructions": "How many years executives have to reach the ownership guideline. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
   "group": "Pay safeguard",
-  "raised": 3
+  "value_kind": "either"
+ },
+ "fp_safeguard_kind": {
+  "extraction_instructions": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares. change_in_control: terms when the company is taken over. post_employment_holding: shares must be kept after leaving. max_total_pay: a cap on total pay. hedging_ban: executives may not hedge their shares. pledging_ban: executives may not pledge their shares. The ban on hedging and the ban on pledging are two rows. A condition that lowers one bonus, for example after a serious accident, belongs to that bonus and is not a malus.",
+  "group": "Pay safeguard",
+  "raised": 4
  },
  "fp_safeguard_limit_base": {
   "extraction_instructions": "salary: base salary only. salary_and_bonus: salary plus annual bonus. total_pay: all pay of a year.",
@@ -6387,19 +6386,19 @@
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A number of years. A figure for non-executive directors.",
-  "extraction_instructions": "The rule's multiple, for example severance of 2.5 times salary and bonus, or shares worth 3 times salary. 250 % of salary is 2.5.",
+  "does_not_count": "The multiple of the share ownership guideline, which is fp_exec_ownership_required. A figure for non-executive directors.",
+  "extraction_instructions": "The printed multiple that limits severance or total pay. 250 % of salary is 2.5.",
   "group": "Pay safeguard",
+  "raised": 2,
   "value_kind": "either"
  },
- "fp_safeguard_limit_years": {
+ "fp_safeguard_reach_years": {
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "A multiple of salary that is not stated in years. A figure for something else than the item the entry names.",
-  "extraction_instructions": "The rule's number of years: how far back a clawback reaches, how many years of pay the severance limit allows, or how long executives have to reach the ownership guideline. Give the unit as 'years' or 'months', also for a wording such as 'three-year'. The time within which an executive must be dismissed or resign after a change of control is not a limit.",
+  "does_not_count": "Other periods of the same rule. A figure for something else than the item the entry names.",
+  "extraction_instructions": "How many years back a clawback or malus reaches. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
   "group": "Pay safeguard",
-  "raised": 3,
   "value_kind": "either"
  },
  "fp_safeguard_trigger": {
@@ -7092,8 +7091,8 @@
   "value_kind": "either"
  },
  "gbf_external_review": {
-  "extraction_instructions": "Who checked the report and how, in a few words, for example the auditor's name and 'limited assurance'.",
-  "group": "Issue"
+  "group": "Issue",
+  "raised": 2
  },
  "gbf_framework_date": {
   "extraction_instructions": "Month and year, or the year, of the framework.",
@@ -7109,15 +7108,25 @@
    "max_value": 20000000000.0,
    "prior_change_max": null
   },
-  "does_not_count": "Energy that is transmitted or distributed, or a total over several years. A figure for something else than the item the entry names.",
-  "extraction_instructions": "Electricity or heat from renewable sources the projects generate in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: measured when the projects run and the quantity behind the figure was measured in the reporting year; modelled when they run and it comes from a model, an energy certificate or an average; expected when they are planned or being built, or for a forecast of later years; mixed when the report puts these together. null when the report does not say it.",
+  "does_not_count": "Heat. Capacity. A figure for something else than the item the entry names.",
+  "extraction_instructions": "Electricity from renewable sources generated in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: measured when the projects run and the quantity behind the figure was measured in the reporting year; modelled when they run and it comes from a model, an energy certificate or an average; expected when they are planned or being built, or for a forecast of later years; mixed when the report puts these together. null when the report does not say it.",
   "group": "Impact",
-  "raised": 2,
+  "raised": 3,
+  "value_kind": "either"
+ },
+ "gbf_heat_generation": {
+  "check_config": {
+   "max_value": 20000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "Electricity. A figure for something else than the item the entry names.",
+  "extraction_instructions": "Heat from renewable sources generated in one year. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. share: financed when the figure is only the part the green bonds paid for, or when the report sets it against its own amount of loans, assets or spending; whole_project when it is the whole project although the issuer or the bonds paid for a part. timing: measured when the projects run and the quantity behind the figure was measured in the reporting year; modelled when they run and it comes from a model, an energy certificate or an average; expected when they are planned or being built, or for a forecast of later years; mixed when the report puts these together. null when the report does not say it.",
+  "group": "Impact",
   "value_kind": "either"
  },
  "gbf_impact_method": {
-  "extraction_instructions": "In at most 25 words: the baseline or grid factor behind the avoided emissions.",
-  "group": "Issue"
+  "group": "Issue",
+  "raised": 2
  },
  "gbf_isin": {
   "extraction_instructions": "The ISIN of the bond, 12 characters. Only for an object that is one named bond.",
@@ -7128,14 +7137,23 @@
    "security identifier"
   ]
  },
+ "gbf_issued_amount": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "Net proceeds. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "The nominal amount issued. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. The position at the reporting date. Bonds issued or money allocated after that date do not count.",
+  "group": "Issue",
+  "value_kind": "actual"
+ },
  "gbf_net_proceeds": {
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "The gross proceeds when the net proceeds are printed too. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Amount the bond raised, after costs when the report says so, else the amount issued. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. The position at the reporting date. Bonds issued or money allocated after that date do not count.",
+  "does_not_count": "The amount issued. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Net proceeds after costs, when the report calls them so. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. The position at the reporting date. Bonds issued or money allocated after that date do not count.",
   "group": "Issue",
-  "raised": 3,
+  "raised": 4,
   "value_kind": "actual"
  },
  "gbf_opinion_date": {
@@ -7154,49 +7172,6 @@
    "second party opinion",
    "SPO",
    "provider of the second party opinion"
-  ]
- },
- "gbf_pillar_management": {
-  "does_not_count": "A statement about the framework of another issuer.",
-  "extraction_instructions": "True when the text describes how proceeds are tracked and held until used.",
-  "group": "Framework",
-  "raised": 2,
-  "seed_keywords": [
-   "management of proceeds",
-   "principles: management of proceeds described",
-   "pillar management"
-  ]
- },
- "gbf_pillar_reporting": {
-  "does_not_count": "A statement about another company of the group.",
-  "extraction_instructions": "True when the text commits to allocation or impact reporting.",
-  "group": "Framework",
-  "seed_keywords": [
-   "reporting",
-   "principles: reporting described",
-   "pillar reporting"
-  ]
- },
- "gbf_pillar_selection": {
-  "does_not_count": "A statement about the framework of another issuer.",
-  "extraction_instructions": "True when the text describes how projects are evaluated and selected.",
-  "group": "Framework",
-  "raised": 2,
-  "seed_keywords": [
-   "project evaluation and selection",
-   "principles: project selection described",
-   "pillar selection"
-  ]
- },
- "gbf_pillar_use": {
-  "does_not_count": "A statement about the framework of another issuer.",
-  "extraction_instructions": "True when the report or framework text describes which projects are eligible.",
-  "group": "Framework",
-  "raised": 2,
-  "seed_keywords": [
-   "use of proceeds",
-   "principles: use of proceeds described",
-   "pillar use"
   ]
  },
  "gbf_reference_amount": {
@@ -7225,10 +7200,19 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "An amount that is only eligible, the market value of buildings, or the amount newly financed in the year when the total so far is printed too. A target, a plan or a forecast for a later year.",
-  "extraction_instructions": "Amount allocated to projects in this country or region. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+  "does_not_count": "The eligible amount. A target, a plan or a forecast for a later year.",
+  "extraction_instructions": "Amount allocated in this country or region. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
   "group": "Region",
-  "raised": 3,
+  "raised": 4,
+  "value_kind": "actual"
+ },
+ "gbf_region_eligible_amount": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The allocated amount. A target, a plan or a forecast for a later year.",
+  "extraction_instructions": "Amount of the eligible portfolio in this country or region. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+  "group": "Region",
   "value_kind": "actual"
  },
  "gbf_region_share": {
@@ -7253,6 +7237,9 @@
   "extraction_instructions": "True when the report says that figures of an earlier year were corrected or restated.",
   "group": "Issue"
  },
+ "gbf_review_depth": {
+  "group": "Issue"
+ },
  "gbf_sdg": {
   "check_config": {
    "max_value": 17.0,
@@ -7269,12 +7256,22 @@
   "unit_as_printed": true,
   "value_kind": "actual"
  },
- "gbf_taxonomy_aligned_share": {
-  "does_not_count": "The share of the whole company's revenue, CapEx or balance sheet, a share that is only eligible, or a share that meets only the substantial contribution criteria when the fully aligned share is printed too. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Share of the green bond proceeds or of the green portfolio that the report calls aligned with the EU Taxonomy. 100 % when it says that all of it is aligned. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+ "gbf_standard": {
+  "group": "Framework"
+ },
+ "gbf_taxonomy_aligned_portfolio_share": {
+  "does_not_count": "The share of the bond proceeds. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Share of the green portfolio the report calls aligned with the EU Taxonomy. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
   "group": "Issue",
-  "measured_against": "the green bond proceeds or the green portfolio, as printed",
-  "raised": 2,
+  "measured_against": "the green portfolio",
+  "value_kind": "actual"
+ },
+ "gbf_taxonomy_aligned_share": {
+  "does_not_count": "The share of the whole green portfolio. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Share of the bond proceeds the report calls aligned with the EU Taxonomy. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+  "group": "Issue",
+  "measured_against": "the proceeds of the bonds",
+  "raised": 3,
   "value_kind": "actual"
  },
  "gbf_unallocated": {
@@ -7315,15 +7312,24 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "The size of the eligible loan or asset portfolio. A total or subtotal over several lines, the total project cost, an amount that is only eligible or committed, also when no allocated amount is printed, the market value of a building, or the amount newly financed in the year when the total so far is printed too. A target, a plan or a forecast for a later year.",
-  "extraction_instructions": "Amount allocated to this category or project. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. Only the part paid for with the bonds. Where a table shows both the eligible portfolio and the allocation, take the allocation. If the report shows only loans and bonds together, leave it empty.",
+  "does_not_count": "The eligible amount. A target, a plan or a forecast for a later year.",
+  "extraction_instructions": "Amount allocated to this purpose. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together. Only the part paid for with the bonds. Where a table shows both the eligible portfolio and the allocation, take the allocation. If the report shows only loans and bonds together, leave it empty.",
   "group": "Use",
-  "raised": 3,
+  "raised": 4,
   "value_kind": "actual"
  },
  "gbf_use_category": {
   "extraction_instructions": "What the money pays for. renewable_energy: wind, solar, hydro and other plants and their storage. power_grids: electricity transmission and distribution. green_buildings: buildings of any kind, also their renovation. clean_transport: rail, electric vehicles, charging, ships. energy_efficiency: savings outside buildings. water_waste: water, wastewater, waste, recycling. other: anything else. unallocated: not yet used.",
   "group": "Use"
+ },
+ "gbf_use_eligible_amount": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The allocated amount. A target, a plan or a forecast for a later year.",
+  "extraction_instructions": "Amount of the eligible portfolio for this purpose. level: bond when the figure is for one named bond, issue_year for all bonds issued in one year, portfolio for all green bonds of the issuer together.",
+  "group": "Use",
+  "value_kind": "actual"
  },
  "gbf_use_share": {
   "does_not_count": "A share you would have to calculate. A target, a plan or a forecast for a later year.",
@@ -8326,9 +8332,10 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "does_not_count": "Water, waste or climate investment that is not called nature. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "Capital expenditure the report prints for the protection or restoration of nature. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Nature numbers: capex",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual",
   "whose": "company"
  },
@@ -8346,10 +8353,11 @@
   "value_kind": "actual"
  },
  "na_dcf_pct": {
-  "does_not_count": "A share of suppliers. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
-  "extraction_instructions": "Share of the volume of the company's forest-risk commodities (palm oil, soy, cattle, timber, cocoa, coffee, rubber) that is deforestation-free. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
+  "does_not_count": "A share for one commodity only. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "The printed deforestation-free share for all forest-risk commodities together. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Nature numbers: dcf",
-  "measured_against": "the volume of all forest-risk commodities",
+  "measured_against": "all forest-risk commodities together",
+  "raised": 2,
   "value_kind": "actual",
   "whose": "company"
  },
@@ -8455,9 +8463,10 @@
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "does_not_count": "A segment, a country, a single project. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "Total revenue (turnover) of the group for the year. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group.",
   "group": "Na",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual",
   "whose": "company"
  },
@@ -8526,58 +8535,6 @@
    "impacts",
    "what was assessed"
   ]
- },
- "na_target_base_year": {
-  "check_config": {
-   "prior_change_max": null
-  },
-  "does_not_count": "The base year of another target. The year in which the target is to be reached.",
-  "group": "Nature numbers: target",
-  "raised": 2,
-  "rules": [
-   {
-    "examples": [
-     {
-      "expect": "kept",
-      "values": {
-       "na_target_base_year": 2020,
-       "na_target_year": 2030
-      }
-     },
-     {
-      "expect": "broken",
-      "values": {
-       "na_target_base_year": 2030,
-       "na_target_year": 2020
-      }
-     }
-    ],
-    "formula": "[na_target_base_year] < [na_target_year]",
-    "rule_id": "tpl_na_target_base_year_1"
-   }
-  ],
-  "seed_keywords": [
-   "base year",
-   "baseline",
-   "base year of that target"
-  ],
-  "unit_as_printed": true,
-  "value_kind": "base_year",
-  "whose": "company"
- },
- "na_target_metric": {
-  "group": "Nature numbers: target",
-  "whose": "company"
- },
- "na_target_year": {
-  "check_config": {
-   "prior_change_max": null
-  },
-  "does_not_count": "A value already reached. A figure for the current year. A figure for one business, site or country only.",
-  "group": "Nature numbers: target",
-  "unit_as_printed": true,
-  "value_kind": "target",
-  "whose": "company"
  },
  "na_tnfd_aligned": {
   "does_not_count": "A statement that the company supports TNFD or is an adopter without a report under it. A statement about another company of the group.",
@@ -8743,10 +8700,10 @@
   "check_config": {
    "max_value": 1000000000000.0
   },
-  "does_not_count": "A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
-  "extraction_instructions": "Water withdrawn in areas of high or extremely high water stress. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group. All operations of the group. A line under one business line belongs to that business line only.",
+  "does_not_count": "Areas of medium stress. Total withdrawal. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "extraction_instructions": "Water withdrawn in areas the report calls areas of high or extremely high water stress. Report each financial year stated, under that year's period_end, and only figures the company states as achieved, never a target, plan or forecast. Give the unit as the report prints it; it is converted afterwards. Use the group level as consolidated in the report: a figure for a part of the group is not a value for the group. All operations of the group. A line under one business line belongs to that business line only.",
   "group": "Nature numbers: water",
-  "raised": 2,
+  "raised": 3,
   "value_kind": "actual",
   "whose": "company"
  },
@@ -8967,6 +8924,37 @@
   ],
   "value_kind": "either"
  },
+ "nt_base_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The base year of another target. The year in which the target is to be reached.",
+  "extraction_instructions": "The base year of this target.",
+  "group": "Nature goal",
+  "rules": [
+   {
+    "examples": [
+     {
+      "expect": "kept",
+      "values": {
+       "nt_base_year": 2020,
+       "nt_target_year": 2030
+      }
+     },
+     {
+      "expect": "broken",
+      "values": {
+       "nt_base_year": 2030,
+       "nt_target_year": 2020
+      }
+     }
+    ],
+    "formula": "[nt_base_year] < [nt_target_year]",
+    "rule_id": "tpl_nt_base_year_1"
+   }
+  ],
+  "value_kind": "base_year"
+ },
  "nt_category": {
   "group": "Nature topic"
  },
@@ -9025,6 +9013,9 @@
    "place"
   ]
  },
+ "nt_measure": {
+  "group": "Nature goal"
+ },
  "nt_stage": {
   "extraction_instructions": "Part of the value chain the topic stands for.",
   "group": "Nature topic",
@@ -9033,6 +9024,25 @@
    "own operations",
    "where in the value chain"
   ]
+ },
+ "nt_target_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The base year. A value already reached. A figure for the current year.",
+  "extraction_instructions": "The year in which this target is to be reached.",
+  "group": "Nature goal",
+  "value_kind": "target"
+ },
+ "nt_value": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The value reached so far. A figure of another target.",
+  "extraction_instructions": "The printed value to be reached, with its unit.",
+  "group": "Nature goal",
+  "unit_as_printed": true,
+  "value_kind": "target"
  },
  "nu_balance_t": {
   "does_not_count": "The amount applied. A target, a plan or a forecast for a later year. A figure without a stated year.",
@@ -9671,6 +9681,289 @@
   ],
   "unit_as_printed": true,
   "value_kind": "target"
+ },
+ "px_audit_committee": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "The board has an audit committee, also under another name or combined.",
+  "whose": "company"
+ },
+ "px_auditor_change_reason": {
+  "extraction_instructions": "The reason printed for the change of auditor.",
+  "whose": "company"
+ },
+ "px_auditor_changed": {
+  "does_not_count": "A change of the lead partner. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The statement says that the auditor changed since the last annual meeting.",
+  "whose": "company"
+ },
+ "px_auditor_reason": {
+  "does_not_count": "The recommendation alone.",
+  "extraction_instructions": "The reason printed for reappointing the auditor.",
+  "whose": "company"
+ },
+ "px_auditor_since": {
+  "does_not_count": "The year of the lead partner. The year of the statement.",
+  "extraction_instructions": "The year since which the auditor has served, as printed.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_awards_vest_control": {
+  "does_not_count": "Cash severance. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Equity awards vest on a change in control without a second event.",
+  "whose": "company"
+ },
+ "px_bonus_cap": {
+  "does_not_count": "The long-term plan. A statement about another company of the group.",
+  "extraction_instructions": "The annual bonus has a printed maximum payout.",
+  "whose": "company"
+ },
+ "px_cash_on_control": {
+  "does_not_count": "Equity awards. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Cash severance is paid on a change in control without a second event.",
+  "whose": "company"
+ },
+ "px_changes_after_vote": {
+  "does_not_count": "Changes for other reasons. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The statement names changes to pay made after the last say-on-pay vote.",
+  "whose": "company"
+ },
+ "px_director_pay_by_name": {
+  "does_not_count": "Totals only. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The pay of every non-executive director is shown by component.",
+  "whose": "company"
+ },
+ "px_discretion_reason": {
+  "extraction_instructions": "The reason printed for that change. The change is a payout the committee changed by its own decision.",
+  "whose": "company"
+ },
+ "px_discretion_used": {
+  "does_not_count": "The right to do so. A statement about another company of the group.",
+  "extraction_instructions": "The committee changed a payout by its own decision.",
+  "whose": "company"
+ },
+ "px_exec_pay_by_name": {
+  "does_not_count": "Totals only. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The pay of every named executive is shown by component.",
+  "whose": "company"
+ },
+ "px_goals_printed": {
+  "does_not_count": "Goals of the coming year. A statement about another company of the group.",
+  "extraction_instructions": "The goal values of the last completed incentive plans are printed.",
+  "whose": "company"
+ },
+ "px_holder_talks": {
+  "does_not_count": "Talks on other topics. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The statement describes talks with shareholders about the last say-on-pay vote.",
+  "whose": "company"
+ },
+ "px_lead_partner_named": {
+  "does_not_count": "The year, which is `lead_partner_years`. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The lead audit partner is named.",
+  "whose": "company"
+ },
+ "px_long_term_cap": {
+  "does_not_count": "The annual bonus. A statement about another company of the group.",
+  "extraction_instructions": "The long-term incentive plan has a printed maximum payout.",
+  "whose": "company"
+ },
+ "px_majority_proposal": {
+  "does_not_count": "Proposals of this meeting. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The statement says that a shareholder proposal won a majority at the previous meeting.",
+  "whose": "company"
+ },
+ "px_min_vesting_years": {
+  "check_config": {
+   "max_value": 100.0
+  },
+  "does_not_count": "The performance period. A figure of an earlier year.",
+  "extraction_instructions": "Shortest time until the CEO's long-term awards vest.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_nomination_committee": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "The board has a nomination committee, also under another name or combined.",
+  "whose": "company"
+ },
+ "px_ownership_guideline": {
+  "does_not_count": "A holding period only. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Executives must hold a minimum of company shares.",
+  "whose": "company"
+ },
+ "px_pay_committee": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "The board has a compensation or remuneration committee, also under another name or combined.",
+  "whose": "company"
+ },
+ "px_peer_percentile": {
+  "does_not_count": "Target pay. A figure of an earlier year.",
+  "extraction_instructions": "The CEO's total pay as a percentile of the peer group, as printed.",
+  "unit_as_printed": true,
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_proposal_done": {
+  "does_not_count": "A plan to look at it. A statement about another company of the group.",
+  "extraction_instructions": "The statement says that this proposal was carried out. The proposal is a shareholder proposal that won a majority at the previous meeting.",
+  "whose": "company"
+ },
+ "px_results_printed": {
+  "does_not_count": "The payout without the result. A statement about another company of the group.",
+  "extraction_instructions": "The results against those goals are printed. The goals are those of the last completed incentive plans.",
+  "whose": "company"
+ },
+ "px_severance_control": {
+  "check_config": {
+   "max_value": 1000000000000.0
+  },
+  "does_not_count": "The multiple without one. A figure of an earlier year.",
+  "extraction_instructions": "Multiple of salary plus bonus paid in cash after a change in control.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_severance_termination": {
+  "does_not_count": "The multiple after a change in control. A figure of an earlier year.",
+  "extraction_instructions": "Multiple of salary plus bonus paid in cash on termination without cause.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_supermajority_charter": {
+  "does_not_count": "Mergers. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "A supermajority is needed to change the charter or bylaws.",
+  "whose": "company"
+ },
+ "px_supermajority_merger": {
+  "does_not_count": "Charter or bylaws. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "A supermajority is needed for a merger.",
+  "whose": "company"
+ },
+ "px_target_bonus": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The bonus paid. A figure of an earlier year.",
+  "extraction_instructions": "The CEO's target annual bonus as an amount.",
+  "value_kind": "either",
+  "whose": "company"
+ },
+ "px_target_long_term": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The value realised. A figure of an earlier year.",
+  "extraction_instructions": "The CEO's target long-term incentive award as an amount.",
+  "value_kind": "either",
+  "whose": "company"
+ },
+ "px_top_supplement": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The sum of all directors. A figure of an earlier year.",
+  "extraction_instructions": "The highest committee or chair fee paid to one non-executive director.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_top_supplement_total": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The pay of another director. A figure of an earlier year.",
+  "extraction_instructions": "The total pay of that same director. The director is the non-executive director with the highest committee or chair fee.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_unvested_count": {
+  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Unvested or unearned awards count towards that minimum. The minimum is the company shares executives must hold.",
+  "whose": "company"
+ },
+ "px_women_count": {
+  "check_config": {
+   "max_value": 10000000000.0
+  },
+  "does_not_count": "A count from names or photos. A figure of an earlier year.",
+  "extraction_instructions": "The printed number of women among the directors up for election.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "px_women_pct": {
+  "check_config": {
+   "max_value": 100.0,
+   "min_value": 0.0
+  },
+  "does_not_count": "A share you would have to count. A figure of an earlier year.",
+  "extraction_instructions": "The printed share of women among the directors up for election.",
+  "measured_against": "all directors up for election",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "pxd_absence_reason": {
+  "extraction_instructions": "The reason printed for low attendance.",
+  "group": "Director"
+ },
+ "pxd_attendance_pct": {
+  "check_config": {
+   "max_value": 100.0,
+   "min_value": 0.0
+  },
+  "does_not_count": "\"At least 75 %\". A figure of another person.",
+  "extraction_instructions": "The printed share of meetings this person attended.",
+  "group": "Director",
+  "measured_against": "the meetings of the year",
+  "value_kind": "actual"
+ },
+ "pxd_attended_75": {
+  "does_not_count": "A statement about another person.",
+  "extraction_instructions": "The statement says that this person attended at least 75 % of the meetings. No only when it says less.",
+  "group": "Director"
+ },
+ "pxd_audit_member": {
+  "does_not_count": "A statement about another person.",
+  "extraction_instructions": "The person is a member or the chair of the audit committee.",
+  "group": "Director"
+ },
+ "pxd_board_chair": {
+  "does_not_count": "A committee chair. The lead director. A statement about another person.",
+  "extraction_instructions": "The person chairs the board.",
+  "group": "Director"
+ },
+ "pxd_executive": {
+  "does_not_count": "Former executives. A statement about another person.",
+  "extraction_instructions": "The person is an employee or executive of the company.",
+  "group": "Director"
+ },
+ "pxd_independent": {
+  "does_not_count": "Your own view. A statement about another person.",
+  "extraction_instructions": "The statement calls this person independent. No only when it says not independent.",
+  "group": "Director"
+ },
+ "pxd_mandates": {
+  "check_config": {
+   "max_value": 10000000000.0
+  },
+  "does_not_count": "A figure of another person.",
+  "extraction_instructions": "Number of public-company boards this director sits on, the company's own board included, as stated.",
+  "group": "Director",
+  "value_kind": "actual"
+ },
+ "pxd_nomination_chair": {
+  "does_not_count": "A plain member. A statement about another person.",
+  "extraction_instructions": "The person chairs the nomination committee.",
+  "group": "Director"
+ },
+ "pxd_pay_chair": {
+  "does_not_count": "A plain member. A statement about another person.",
+  "extraction_instructions": "The person chairs the compensation committee.",
+  "group": "Director"
+ },
+ "pxd_since": {
+  "does_not_count": "The year of a committee seat. A figure of another person.",
+  "extraction_instructions": "The year the person joined the board.",
+  "group": "Director",
+  "value_kind": "actual"
  },
  "qualified_opinion": {
   "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
@@ -13493,6 +13786,8 @@
   "whose": "company"
  },
  "tr_board_body": {
+  "does_not_count": "A management committee.",
+  "extraction_instructions": "The body of the supervisory board or board of directors the report names as responsible for climate, as printed.",
   "whose": "company"
  },
  "tr_board_climate_member": {
@@ -13512,6 +13807,8 @@
   "whose": "company"
  },
  "tr_framework": {
+  "does_not_count": "A framework for other topics.",
+  "extraction_instructions": "The reporting framework the report says its climate reporting follows, as printed, such as TCFD, IFRS S2, ESRS E1.",
   "whose": "company"
  },
  "tr_green_capex_planned": {
@@ -13572,12 +13869,18 @@
   "whose": "company"
  },
  "tr_management_role": {
+  "does_not_count": "A board body.",
+  "extraction_instructions": "The highest position in management the report names as responsible for climate, as printed.",
   "whose": "company"
  },
  "tr_new_blast_furnace": {
+  "does_not_count": "The relining of an existing furnace.",
+  "extraction_instructions": "What the report says about new blast furnace capacity; the most advanced one. no only when it says that none is built or planned.",
   "whose": "company"
  },
  "tr_new_coal_plant": {
+  "does_not_count": "The extension of an existing plant's life.",
+  "extraction_instructions": "What the report says about a new coal power plant; the most advanced one. no only when it says that none is built or planned.",
   "whose": "company"
  },
  "tr_new_oil_gas": {
@@ -13592,6 +13895,8 @@
   "whose": "company"
  },
  "tr_offsets": {
+  "does_not_count": "Credits sold to customers.",
+  "extraction_instructions": "What the report says: no credits, only for residual emissions, or counted towards the targets.",
   "whose": "company"
  },
  "tr_people": {
