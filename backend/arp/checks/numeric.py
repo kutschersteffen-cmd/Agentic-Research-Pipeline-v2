@@ -37,7 +37,8 @@ _COMMON = {"amount", "total", "share", "year", "value", "number", "used", "with"
 _OPPOSITE = re.compile(r"\b(?:un|in|dis|de|re|non[- ]?|not (?:\w+ )?|nicht )$", re.IGNORECASE)
 _IN_SCALE = re.compile(r"\bin\s+(\S+)", re.I)
 _RULE = re.compile(r"\|\s*:?-{3}")  # the line below a table's headings
-_BESIDE_A_NUMBER = re.compile(r"\d\s*[^\W\d_]+")
+_HAS_A_WORD = re.compile(r"[^\W\d_]{3}")
+_BESIDE_A_NUMBER = re.compile(r"\d[.,]\d+\s*[^\W\d_]+")  # not the "'000 tonnes" of a scale
 _PAREN = re.compile(r"\(([^)]*)\)")
 
 
@@ -157,16 +158,20 @@ def _in_any_form(phrase: str) -> str:
     return f"{first} {last[:STEM]}".strip()
 
 
-def _column_heading(text: str, start: int, end: int) -> str:
-    """What a table written with "|" prints above the cell that text[start:end] ends in; nothing outside such a table."""
+def _place_in_table(text: str, start: int, end: int) -> tuple[str, str]:
+    """Of a table written with "|": the heading above the cell that text[start:end] ends in, and the name of its row. A row without
+    a name goes on under the nearest named one above it. Nothing outside such a table."""
     top = text.rfind("\n", 0, start) + 1
     column = text[top:end].rstrip("| \n").count("|")
-    lines = text[:top].splitlines()
+    lines = [*text[:top].splitlines(), text[top:end]]
+    name = ""
     while lines and lines[-1].startswith("|"):
-        if _RULE.match(lines.pop()) and lines:
-            cells = lines[-1].split("|")
-            return cells[column].strip() if column < len(cells) else ""
-    return ""
+        line = lines.pop()
+        if _RULE.match(line):
+            cells = lines[-1].split("|") if lines else []
+            return cells[column].strip() if column < len(cells) else "", name
+        name = name or next((c.strip() for c in line.split("|")[1:2] if _HAS_A_WORD.search(c)), "")
+    return "", ""
 
 
 def _heads_the_column(spec: FieldDefinition, heading: str) -> bool:
@@ -191,13 +196,15 @@ def names_another(spec: FieldDefinition, text: str, fields: Iterable[FieldDefini
 
 def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[CheckResult]:
     cid, na = "numeric.row_label", CheckOutcome.NOT_APPLICABLE
-    if spec.data_type in (FieldDataType.BOOLEAN, FieldDataType.ENUM, FieldDataType.STRING, FieldDataType.DATE) or spec.unit == "year":
+    if spec.data_type in (FieldDataType.BOOLEAN, FieldDataType.ENUM, FieldDataType.STRING, FieldDataType.DATE):
         return _result(cid, Severity.WARN, na)  # prose quotes for these have no table row to match
     cits = [c for c in _grounded(field) if c.char_start is not None and c.char_end is not None]
     doc = ctx.documents_by_id.get(cits[0].doc_id) if cits else None
     if doc is None:
         return _result(cid, Severity.WARN, na)
     t, c, form = doc.full_text, cits[0], None
+    if spec.unit == "year" and not c.table_ref and not t[t.rfind("\n", 0, c.char_start) + 1:].startswith("|"):
+        return _result(cid, Severity.WARN, na)  # a sentence says what its year is for, seldom in the words of the field
     if c.table_ref and c.table_ref.row_label:
         # the cell can say it itself: "three times base salary"; a whole sentence says too much for any form of a word to count
         line, form = f"{c.table_ref.row_label} {c.span_text}", STEM
@@ -205,12 +212,14 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
         line = t[t.rfind("\n", 0, c.char_start) + 1 : (t.find("\n", c.char_end) if t.find("\n", c.char_end) >= 0 else len(t))]
         if len(numbers_in(line)) < 2:
             return _result(cid, Severity.WARN, na)
-    headings = (c.table_ref.col_label if c.table_ref else None, _column_heading(t, c.char_start, c.char_end))
-    first = c.table_ref.row_label if c.table_ref and c.table_ref.row_label else line.lstrip().removeprefix("|").split("|")[0]
-    if not re.search(r"[^\W\d_]{3}", first) and any(h and _heads_the_column(spec, h) for h in headings):
-        return _result(cid, Severity.WARN, CheckOutcome.PASS)  # a row of a year or without a name; any other can be a part, or another person's
     low, name = line.casefold(), field.object_name or ""  # a row of a site or project table is labelled with the object's name
     of_object = re.findall(r"[^\W\d_]{4,}", name) + re.findall(r"[A-Z]{2}[A-Z0-9]{9}\d", name)  # a bond's row starts with its ISIN
     if any(says(low, k) for k in spec.seed_keywords) or any(says(low, w[:form]) for w in telling_words(spec.name)) or any(w.casefold() in low for w in of_object):
+        return _result(cid, Severity.WARN, CheckOutcome.PASS)
+    heading, row_name = _place_in_table(t, c.char_start, c.char_end)
+    if c.table_ref and _HAS_A_WORD.search(c.table_ref.row_label or ""):
+        row_name = c.table_ref.row_label
+    of_year_or_object = not row_name or any(w.casefold() in row_name.casefold() for w in of_object)  # another row can be a part, or another person's
+    if of_year_or_object and any(h and _heads_the_column(spec, h) for h in (c.table_ref and c.table_ref.col_label, heading)):
         return _result(cid, Severity.WARN, CheckOutcome.PASS)
     return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"row {line.strip()!r} has no label matching {spec.name!r}")

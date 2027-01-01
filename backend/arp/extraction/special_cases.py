@@ -12,10 +12,12 @@ from dataclasses import dataclass
 
 from arp.checks.numeric import candidates, names_another
 from arp.extraction.fact_rows import Row
+from arp.extraction.number_checks import prints
 from arp.normalise.value import NUMERIC
 from arp.schemas.datapoints import FieldDefinition, SpecialCase
 from arp.schemas.review import ReasonCode
 
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 MAX_LABEL_WORDS = 30  # a longer line is a paragraph, which names many things beside the number's own
 MAX_CELL_WORDS = 8  # a longer text with two numbers is a sentence, not a cell
 _YEAR = r"(?:19|20)\d\d"
@@ -90,11 +92,19 @@ def _same_row_in_two_tables(row: Row, _) -> Iterator[tuple[bool, str]]:
         yield True, f"The other reading took its value from a row of this name on page {other}."
 
 
+def _label(text: str | None, value: float | str | bool | None) -> str:
+    """The text; of a paragraph only the sentence that prints the number, or nothing when that is as long as a paragraph itself."""
+    if not text or len(text.split()) <= MAX_LABEL_WORDS:
+        return text or ""
+    of_number = (s for s in _SENTENCE_END.split(text) if isinstance(value, float | int) and prints(s, abs(value)))
+    return next((s for s in of_number if len(s.split()) <= MAX_LABEL_WORDS), "")
+
+
 def _other_metric(row: Row, fields: list[FieldDefinition]) -> Iterator[tuple[bool, str]]:
     if row.label:
         return  # the text beside the number names this field
     for place, text in (("heading above", row.heading), ("text beside", row.beside), ("row of", row.line)):
-        if text and len(text.split()) <= MAX_LABEL_WORDS and (another := names_another(row.fact.field, text, fields)):
+        if (text := _label(text, row.fact.typed.value)) and (another := names_another(row.fact.field, text, fields)):
             yield True, f"The {place} the number, {text!r}, is about {another}, not {row.fact.field.name}."
             return
 

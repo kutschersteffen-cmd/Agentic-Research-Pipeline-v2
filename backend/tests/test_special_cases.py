@@ -91,7 +91,7 @@ def test_words_and_yes_or_no_have_no_special_case():
     assert special_cases(_row(_fact("2024: 1 / 2", text), **_cell("2024: 1 / 2")), FIELDS) == []
 
 
-def test_a_long_paragraph_around_the_number_is_no_label():
-    short = _row(line="Bond A net proceeds 1,234 1,100")
-    long = _row(line="Net proceeds were used as planned. " + "The bank reports on the use of its bonds once a year. " * 4 + "1,234 and 1,100")
-    assert [[c.kind for c in special_cases(r, FIELDS) if c.kind == "other_metric"] for r in (short, long)] == [["other_metric"], []]
+def test_of_a_paragraph_only_the_sentence_with_the_number_is_its_label():
+    rest = "The bank reports on the use of its bonds once a year. " * 4
+    rows = [_row(line=f"{rest}The net proceeds were 1,234 and 1,100."), _row(line=f"The net proceeds were used. {rest}It spent 1,234 and 1,100.")]
+    assert [[c.kind for c in special_cases(r, FIELDS) if c.kind == "other_metric"] for r in rows] == [["other_metric"], []]

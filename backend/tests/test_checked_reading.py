@@ -175,6 +175,11 @@ def test_a_number_with_a_space_between_thousands_is_found_in_the_text(space):
     assert row is not None and row.chunk_id.endswith(f":{text.index('71')}")
 
 
+async def test_a_number_written_as_a_word_is_in_the_quote():
+    done, _ = await read(answer(3, "a three-year plan"), field=SCOPE1.model_copy(update={"unit": None}))
+    assert not any("does not contain" in d for d in done.doubts)
+
+
 async def test_a_doubt_stays_with_its_year():
     both = ExtractionDraft(confidence=0.9, values=[*GOOD.values, *answer(1350, "Scope 1 emissions were 1,200 tCO2e in 2025").values])
     done, _ = await read(both)

@@ -141,3 +141,10 @@ def test_a_plain_number_printed_in_dollars_takes_the_dollar_of_the_report():
     goal = REVENUE.model_copy(update={"field_id": "goal", "name": "Target of the metric", "data_type": FieldDataType.NUMBER})
     typed = _typed("SCHEDULE 14A\nProxy Statement\n", raw="$39,968", unit="$ million", quote="Target $39,968", field=goal)
     assert (typed.reasons, typed.canonical_unit) == ([], "USD")
+
+
+def test_a_printed_unit_that_is_the_one_of_the_field_needs_no_conversion():
+    shares = REVENUE.model_copy(update={"data_type": FieldDataType.NUMBER, "unit": "shares", "name": "New shares"})
+    typed = _typed("", unit="Shares", quote="39,968 shares", field=shares)
+    assert (typed.reasons, typed.canonical_value, typed.canonical_unit) == ([], 39968.0, "shares")
+    assert _typed("", unit="options", quote="39,968 options", field=shares).reasons

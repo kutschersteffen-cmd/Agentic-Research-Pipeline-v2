@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
 
+from arp.checks.numeric import spelled_out
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.number_checks import NUMBER_TYPES, asks_for_the_company, prints
 from arp.extraction.surroundings import surrounding_doubts
@@ -120,7 +121,7 @@ def doubts_about(field: FieldDefinition, draft: ExtractionDraft, evidence: list[
             yield f"No quote given for {pv.value} stands word for word in the evidence."
             continue
         if field.data_type in NUMBER_TYPES:
-            if not any(prints(q, abs(float(pv.value))) for q in quotes):
+            if not any(prints(q, abs(float(pv.value))) or abs(float(pv.value)) in spelled_out(q) for q in quotes):
                 yield f"The quote does not contain the number {pv.value}."
             if pv.covers == "part" and asks_for_the_company(field):
                 yield f"By the answer itself {pv.value} covers a part of the company; the field asks for the whole company."

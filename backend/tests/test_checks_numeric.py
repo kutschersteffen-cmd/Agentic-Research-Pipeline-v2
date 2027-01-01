@@ -13,7 +13,7 @@ def _spec(name="Scope 1 emissions", **kw):
     )
 
 
-def _run(check, spec, text, quote, *, value, raw, method="exact", span=None, scale=None):
+def _run(check, spec, text, quote, *, value, raw, method="exact", span=None, scale=None, name=None):
     doc = SourceDocument(doc_id="d1", company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="t", full_text=text)
     start = text.index(quote)
     cit = Citation(
@@ -22,7 +22,7 @@ def _run(check, spec, text, quote, *, value, raw, method="exact", span=None, sca
     )
     field = ExtractedField(
         field_id="f1", field_name="f1", value=value, raw_value_text=raw, confidence=0.9,
-        value_state="found", citations=[cit], scale_applied=scale,
+        value_state="found", citations=[cit], scale_applied=scale, object_name=name,
     )
     ctx = CheckContext(
         company=CompanyRef(company_id="c1", name="A"), issuer_key="k",
@@ -235,7 +235,7 @@ _PAY_TABLE = "| Year | Salary | Total compensation |\n| --- | --- | --- |\n| 202
 
 
 @pytest.mark.parametrize(("quote", "value", "outcome"), [
-    ("| 6,789 |", 6789.0, "pass"), ("| 2,345 |", 2345.0, "fail"), ("| 7,890 |", 7890.0, "fail"), ("| 8,901 |", 8901.0, "pass")])
+    ("| 6,789 |", 6789.0, "pass"), ("| 2,345 |", 2345.0, "fail"), ("| 7,890 |", 7890.0, "fail"), ("| 8,901 |", 8901.0, "fail")])
 def test_the_heading_names_the_value_of_a_year_but_not_one_of_the_next_column_or_of_a_part(quote, value, outcome):
     spec = _spec(name="Total compensation")
     assert _run(check_row_label, spec, f"Pay of the board\n\n{_PAY_TABLE}", quote, value=value, raw=quote).outcome == outcome
@@ -246,8 +246,20 @@ def test_a_heading_with_only_one_word_of_the_field_does_not_name_it():
     assert _run(check_row_label, spec, _PAY_TABLE, "| 6,789 |", value=6789.0, raw="6,789").outcome == "fail"
 
 
-def test_a_year_needs_no_label_in_its_row():
-    assert _run(check_row_label, _spec(unit="year"), "Plan  2030  2050\n", "2030", value=2030.0, raw="2030").outcome == "not_applicable"
+_TWO_PEOPLE = "| Name | Year | Base salary |\n| --- | --- | --- |\n| A. Smith | 2025 | 1,234 |\n| B. Jones | 2025 | 2,345 |\n|  | 2024 | 3,456 |\n"
+
+
+@pytest.mark.parametrize(("person", "outcome"), [(None, "fail"), ("A. Smith", "fail"), ("B. Jones", "pass")])
+def test_a_row_without_a_name_goes_on_under_the_one_above_it(person, outcome):
+    spec = _spec(name="Base salary")
+    assert _run(check_row_label, spec, _TWO_PEOPLE, "| 3,456 |", value=3456.0, raw="3,456", name=person).outcome == outcome
+
+
+@pytest.mark.parametrize(("text", "outcome"), [
+    ("The plan runs from 2030 to 2050.\n", "not_applicable"), ("| Plan | Base year | Target year |\n| --- | --- | --- |\n| Gas | 2030 | 2050 |\n", "fail"),
+    ("| Base year | Target year |\n| --- | --- |\n| 2030 | 2050 |\n", "pass")])
+def test_a_year_is_checked_against_its_table_and_not_against_a_sentence(text, outcome):
+    assert _run(check_row_label, _spec(name="Target year", unit="year"), text, "2050", value=2050.0, raw="2050").outcome == outcome
 
 
 @pytest.mark.parametrize(("quote", "value", "outcome"), [
@@ -257,7 +269,8 @@ def test_a_number_written_as_a_word_stands_in_the_quote(quote, value, outcome):
     assert _run(check_number_in_span, _spec(), quote, quote, value=value, raw=quote).outcome == outcome
 
 
-@pytest.mark.parametrize(("caption", "outcome"), [("Bonds with a total volume of 2.75 bn", "not_applicable"), ("Bonds, bn", "fail")])
+@pytest.mark.parametrize(("caption", "outcome"), [
+    ("Bonds with a total volume of 2.75 bn", "not_applicable"), ("Bonds, bn", "fail"), ("Output in '000 tonnes", "fail")])
 def test_the_scale_word_of_a_number_in_the_caption_is_no_scale_of_the_table(caption, outcome):
     text = "Bond A  500  750\n"
     doc = SourceDocument(doc_id="d1", company_id="c1", doc_type=DocType.SUSTAINABILITY_REPORT, title="t", full_text=text)
