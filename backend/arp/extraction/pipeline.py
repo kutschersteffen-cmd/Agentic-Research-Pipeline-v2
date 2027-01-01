@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from functools import partial
 from pathlib import Path
 
 import httpx
@@ -188,9 +187,9 @@ def input_settings(settings: Settings) -> dict:
         **({"tree_context_enabled": True} if settings.context_headers_enabled and settings.tree_context_enabled else {}),
         **({"small_to_big_enabled": True} if settings.small_to_big_enabled else {}),
         **({"evidence_gate_model": settings.evidence_gate_model} if settings.evidence_gate_enabled else {}),
-        **({"evidence_reading": "checked", "checked_read_together": settings.checked_read_together,
-            "checked_fields_per_call": settings.checked_fields_per_call} if settings.evidence_reading == "checked" else {}),
-        **({"checked_ask_again": False} if settings.evidence_reading == "checked" and not settings.checked_ask_again else {}),
+        # two former settings at their last default, in their old order: without them every stored value would be read again
+        **({"evidence_reading": "checked", "checked_read_together": "all", "checked_fields_per_call": settings.checked_fields_per_call,
+            "checked_ask_again": False} if settings.evidence_reading == "checked" else {}),
         **({"second_model": settings.second_model} if settings.second_model is not None else {}),
         **({"evidence_reading": "pages", "evidence_max_pages": settings.evidence_max_pages} if settings.evidence_reading == "pages" else {}),
     }
@@ -677,7 +676,7 @@ async def _extract_company(
     grouping = [not (f.xbrl_tags and facts) if checked else size > 1 and not f.high_risk and not f.xbrl_tags for f, _, _ in to_run]
     groupable = [t for t, g in zip(to_run, grouping, strict=True) if g]
     pending = [_extract(*t) for t, g in zip(to_run, grouping, strict=True) if not g]
-    extract_together = partial(extract_checked_group, verifier_llm=verifier_llm or llm) if checked else _extract_field_group
+    extract_together = extract_checked_group if checked else _extract_field_group
     pending += [
         extract_together(
             together,

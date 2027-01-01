@@ -11,7 +11,7 @@ HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { t
 
 const base: ArgusProfileSettings = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25,
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null,
-  read_together: null, fields_per_call: null, ask_again: null, second_model: null, critical_review: null, quote_match: null, tagged_first: null, vision_model: null };
+  fields_per_call: null, second_model: null, critical_review: null, quote_match: null, tagged_first: null, vision_model: null };
 const PROFILES: ArgusProfile[] = [
   { name: "Standard", default: true, settings: base },
   { name: "Quick", default: false, settings: { ...base, mode: "cheap", passages_per_field: 3 } },
@@ -35,7 +35,7 @@ describe("Settings of an extraction", () => {
     settings: { mode: "normal", batch: false, evidence_passages: null, profile: null, overrides: { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, ...overrides }, ...settings },
   }) as unknown as ArgusFlow;
   const FAST = { name: "Fast (CPU)", settings: { ...base, parser: "hybrid" as const } };
-  const APP = { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30, reading: "passages", pages_per_field: 6, read_together: "groups", fields_per_call: 30, ask_again: true, second_model: null, critical_review: false, quote_match: 0.92, tagged_first: true, vision_model: "gemini-helium" };
+  const APP = { parser: "docling", search: "words_and_meaning", reranker: "off", rerank_candidates: 30, reading: "passages", pages_per_field: 6, fields_per_call: 30, second_model: null, critical_review: false, quote_match: 0.92, tagged_first: true, vision_model: "gemini-helium" };
   function setup(f: ArgusFlow, profiles = PROFILES, role = "analyst") {
     vi.spyOn(api, "listArgusProfiles").mockResolvedValue(profiles);
     vi.spyOn(api, "listArgusProfileTemplates").mockResolvedValue([FAST]);
@@ -98,32 +98,21 @@ describe("Settings of an extraction", () => {
     expect(patch).toHaveBeenNthCalledWith(2, "f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ pages_per_field: 8 }) }) });
   });
 
-  it("when the model reads what code checked, a run says which fields share a call and how many at most", async () => {
+  it("when the model reads what code checked, a run says how many fields share a call at most", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const act = setup(flow({}, { reading: "checked" }));
-    const together = (await screen.findByLabelText("Fields read together")) as HTMLSelectElement;
-    await waitFor(() => expect([...together.options].map((o) => o.text)).toEqual(["By schema group (default)", "As many as fit", "One field per call"]));
+    const most = await screen.findByLabelText("Fields per call, at most");
     expect(screen.queryByLabelText("Fields per call")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Fields per call, at most"), { target: { value: "20" } });
+    fireEvent.change(most, { target: { value: "20" } });
     await act.mock.calls[0][0]();
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ reading: "checked", fields_per_call: 20 }) }) });
-  });
-
-  it("when the model reads what code checked, a run can keep the first answer instead of asking again", async () => {
-    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
-    const act = setup(flow({}, { reading: "checked" }));
-    const again = (await screen.findByLabelText("Ask again when unsure")) as HTMLSelectElement;
-    await waitFor(() => expect([...again.options].map((o) => o.text)).toEqual(["On (default)", "Off"]));
-    fireEvent.change(again, { target: { value: "off" } });
-    await act.mock.calls[0][0]();
-    expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ reading: "checked", ask_again: false }) }) });
   });
 
   it("a second model is off once the model reads what code checked, and the verifier model then reads only the lists", async () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
     const act = setup(flow({}, { reading: "checked" }));
     const second = (await screen.findByLabelText("Second model checks")) as HTMLSelectElement;
-    await waitFor(() => expect([...second.options].map((o) => o.text)).toEqual(["Off (default)", "On", "Only values still open"]));
+    await waitFor(() => expect([...second.options].map((o) => o.text)).toEqual(["Off (default)", "On"]));
     expect(screen.getByText("Lists in a schema are read by the verifier model alone.")).toBeTruthy();
     expect(screen.getByLabelText("Verifier model")).toBeTruthy();
     expect(screen.queryByLabelText("Adjudicator model")).toBeNull();
@@ -147,24 +136,6 @@ describe("Settings of an extraction", () => {
     expect(((await screen.findByLabelText("Critical review")) as HTMLSelectElement).selectedOptions[0].text).toBe("On");
     expect(screen.getByLabelText("Verifier model")).toBeTruthy();
     expect(screen.queryByLabelText("Adjudicator model")).toBeNull();
-  });
-
-  it("a second model that reads only what is open needs its own model and no adjudicator", async () => {
-    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
-    const act = setup(flow({}, { reading: "checked", second_model: "open" }));
-    const second = (await screen.findByLabelText("Second model checks")) as HTMLSelectElement;
-    expect(second.selectedOptions[0].text).toBe("Only values still open");
-    expect(screen.getByLabelText("Verifier model")).toBeTruthy();
-    expect(screen.queryByLabelText("Adjudicator model")).toBeNull();
-    fireEvent.change(second, { target: { value: "on" } });
-    await act.mock.calls[0][0]();
-    expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ second_model: true }) }) });
-  });
-
-  it("one field per call needs no number of fields", async () => {
-    setup(flow({}, { reading: "checked", read_together: "single" }));
-    await screen.findByLabelText("Fields read together");
-    expect(screen.queryByLabelText("Fields per call, at most")).toBeNull();
   });
 
   it("choosing the quality Max alone takes Max's evidence count and review score", async () => {

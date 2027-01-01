@@ -276,7 +276,7 @@ class FieldDefinition(BaseModel):
     )
     group: str | None = Field(
         default=None, min_length=1, max_length=60,
-        description="Fields with the same group belong together and can be read in one call (`checked_read_together`).",
+        description="Fields with the same group belong together.",
     )
     whose: Literal["company", "part", "either"] | None = Field(
         default=None, description="Whose value it is; unset on a field of an object type, where the object says it.")

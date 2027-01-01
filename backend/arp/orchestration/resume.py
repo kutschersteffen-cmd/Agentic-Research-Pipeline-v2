@@ -17,8 +17,8 @@ if TYPE_CHECKING:
     from arp.platform.llm.base import LLMClient
 
 
-# What the app read with before the checked reading became its default, for a run that stored its settings before these keys existed.
-_BEFORE_2027 = {"evidence_reading": "passages", "checked_read_together": "groups", "checked_ask_again": True}
+# What the app read with before the checked reading became its default, for a run that stored its settings before this key existed.
+_BEFORE_2027 = {"evidence_reading": "passages"}
 
 
 class NotResumable(ClientInputError):

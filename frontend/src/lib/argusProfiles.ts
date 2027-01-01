@@ -5,7 +5,7 @@ import type { ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, StepSet
 export const NO_OVERRIDES: ArgusProfileOverrides = {
   mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null,
   parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null, reading: null, pages_per_field: null,
-  read_together: null, fields_per_call: null, ask_again: null, second_model: null, critical_review: null, quote_match: null, tagged_first: null, vision_model: null,
+  fields_per_call: null, second_model: null, critical_review: null, quote_match: null, tagged_first: null, vision_model: null,
 };
 
 /** The choices of the keys that pick one of a few: value and label. A key left `null` is "App setting". */
@@ -14,10 +14,7 @@ export const OCR = [["auto", "Only when a page has no text"], ["always", "Always
 export const PARSERS = [["docling", "Docling"], ["hybrid", "Hybrid (fast pages + Docling tables)"], ["text", "Text only (fastest, no tables)"], ["docling_pictures", "Docling + tables in pictures (PaddleOCR-VL)"]] as const;
 export const SEARCHES = [["words", "Words"], ["words_and_meaning", "Words and meaning"]] as const;
 export const READINGS = [["passages", "Best passages"], ["pages", "Whole pages"], ["checked", "Checked numbers and sentences"]] as const;
-/** Which fields share a call when the model reads what code checked. */
-export const READ_TOGETHER = [["groups", "By schema group"], ["all", "As many as fit"], ["single", "One field per call"]] as const;
 export const ON_OFF = [["on", "On"], ["off", "Off"]] as const;
-export const OPEN_ONLY = ["open", "Only values still open"] as const;
 export const RERANKERS = [["off", "Off"], ["cross-encoder", "Cross-encoder"], ["minilm-en", "MiniLM (English)"], ["colbert", "ColBERT"], ["learned", "Learned (number fields)"]] as const;
 
 /** A quality change takes the quality's own evidence count, fields per call and review threshold, as choosing it always did. */

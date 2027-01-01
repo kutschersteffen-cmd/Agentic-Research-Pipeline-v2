@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import { errorDetail } from "../../lib/barrier";
-import { NO_OVERRIDES, OCR, ON_OFF, OPEN_ONLY, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
+import { NO_OVERRIDES, OCR, ON_OFF, PARSERS, READINGS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
 import { useAppSettings } from "../../lib/appSettings";
 import { useConfirm } from "../../lib/useConfirm";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
@@ -40,12 +40,11 @@ function ChoiceOptions({ list, appSetting, app, value }: { list: readonly (reado
 }
 
 /** On or off; `open` adds a third choice, a second model that only reads the values still open. */
-function OnOff<V extends boolean | "open">({ id, value, appSetting, app, open = false, busy, onChange }: { id: string; value: V | null; appSetting: boolean; app?: V | null; open?: boolean; busy: boolean; onChange: (v: V | null) => void }) {
-  const word = (v: V | null | undefined) => (v == null ? "" : v === "open" ? "open" : v ? "on" : "off");
-  const read = (w: string) => (w === "" ? null : w === "open" ? "open" : w === "on") as V | null;
+function OnOff({ id, value, appSetting, app, busy, onChange }: { id: string; value: boolean | null; appSetting: boolean; app?: boolean | null; busy: boolean; onChange: (v: boolean | null) => void }) {
+  const word = (v: boolean | null | undefined) => (v == null ? "" : v ? "on" : "off");
   return (
-    <select id={id} value={word(value)} disabled={busy} onChange={(e) => onChange(read(e.target.value))}>
-      <ChoiceOptions list={open ? [...ON_OFF, OPEN_ONLY] : ON_OFF} appSetting={appSetting} app={word(app)} value={word(value)} />
+    <select id={id} value={word(value)} disabled={busy} onChange={(e) => onChange(e.target.value === "" ? null : e.target.value === "on")}>
+      <ChoiceOptions list={ON_OFF} appSetting={appSetting} app={word(app)} value={word(value)} />
     </select>
   );
 }
@@ -101,7 +100,7 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
   const number = (v: string) => (v === "" ? null : Number(v));
   const app = (key: keyof ArgusProfileSettings) => !own(key);
   const secondModel = now.second_model ?? appSettings.second_model;
-  const oneReader = secondModel === false || secondModel === "open";
+  const oneReader = secondModel === false;
   return (
     <>
       <Row id="fs-mode" label="Mode">
@@ -160,24 +159,12 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
         </select>
       </Row>
       {(now.reading ?? appSettings.reading) === "checked" ? (
-        <>
-          <Row id="fs-together" label="Fields read together">
-            <select id="fs-together" value={now.read_together ?? ""} disabled={busy} onChange={(e) => change({ read_together: (e.target.value || null) as typeof now.read_together })}>
-              <ChoiceOptions list={READ_TOGETHER} appSetting={app("read_together")} app={appSettings.read_together} value={now.read_together} />
-            </select>
-          </Row>
-          {(now.read_together ?? appSettings.read_together) !== "single" && (
-            <Row id="fs-percall" label="Fields per call, at most">
-              <select id="fs-percall" value={now.fields_per_call ?? ""} disabled={busy} onChange={(e) => change({ fields_per_call: number(e.target.value) })}>
-                {app("fields_per_call") && <option value="">{appSettings.fields_per_call ? `${appSettings.fields_per_call} (default)` : "Default"}</option>}
-                {withCurrent(CHECKED_FIELDS_PER_CALL, now.fields_per_call).filter((n) => !app("fields_per_call") || n !== appSettings.fields_per_call || n === now.fields_per_call).map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </Row>
-          )}
-          <Row id="fs-again" label="Ask again when unsure">
-            <OnOff id="fs-again" value={now.ask_again} appSetting={app("ask_again")} app={appSettings.ask_again} busy={busy} onChange={(ask_again) => change({ ask_again })} />
-          </Row>
-        </>
+        <Row id="fs-percall" label="Fields per call, at most">
+          <select id="fs-percall" value={now.fields_per_call ?? ""} disabled={busy} onChange={(e) => change({ fields_per_call: number(e.target.value) })}>
+            {app("fields_per_call") && <option value="">{appSettings.fields_per_call ? `${appSettings.fields_per_call} (default)` : "Default"}</option>}
+            {withCurrent(CHECKED_FIELDS_PER_CALL, now.fields_per_call).filter((n) => !app("fields_per_call") || n !== appSettings.fields_per_call || n === now.fields_per_call).map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </Row>
       ) : (
         <Row id="fs-group" label="Fields per call">
           <select id="fs-group" value={now.batch_size} disabled={busy} onChange={(e) => change({ batch_size: Number(e.target.value) })}>
@@ -189,7 +176,7 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
 
       <h3>Verification</h3>
       <Row id="fs-second" label="Second model checks">
-        <OnOff id="fs-second" value={now.second_model} appSetting={app("second_model")} app={appSettings.second_model} open={(now.reading ?? appSettings.reading) === "checked" || now.second_model === "open"} busy={busy} onChange={(second_model) => change({ second_model })} />
+        <OnOff id="fs-second" value={now.second_model} appSetting={app("second_model")} app={appSettings.second_model} busy={busy} onChange={(second_model) => change({ second_model })} />
       </Row>
       <Row id="fs-critical" label="Critical review">
         <OnOff id="fs-critical" value={now.critical_review} appSetting={app("critical_review")} app={appSettings.critical_review} busy={busy} onChange={(critical_review) => change({ critical_review })} />

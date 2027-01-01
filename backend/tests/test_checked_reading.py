@@ -1,4 +1,4 @@
-"""`evidence_reading` "checked": what the model reads first, when it is asked again, and that no second model runs."""
+"""`evidence_reading` "checked": what the model reads, what code doubts, and that no second model runs."""
 
 import numpy as np
 import pytest
@@ -6,13 +6,12 @@ import pytest
 from arp.config import Settings
 from arp.extraction import checked_evidence as ce
 from arp.extraction import confirmed_reading
-from arp.extraction.confirmed_reading import _unfounded_no, read_until_confirmed
+from arp.extraction.confirmed_reading import Question, _unfounded_no, read_one
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.field_graph import extract_one_field
 from arp.extraction.number_checks import Checked
 from arp.extraction.pipeline import input_settings
 from arp.extraction.printed_numbers import PrintedNumber
-from arp.extraction.surroundings import UNNAMED
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import CheckConfig, FieldDataType, FieldDefinition
@@ -44,39 +43,27 @@ def answer(value: float | None, quote: str = "") -> ExtractionDraft:
 GOOD = answer(1200, "Scope 1 emissions were 1,200 tCO2e in 2025")
 
 
-async def read(answers: list[ExtractionDraft], rest=(), field=SCOPE1):
+async def read(answer: ExtractionDraft, rest=(), field=SCOPE1):
     asked = []
 
     async def model(question, evidence):
         asked.append((question.extraction_instructions, [c.chunk_id for c in evidence]))
-        return answers[len(asked) - 1], LLMUsage()
+        return answer, LLMUsage()
 
-    return await read_until_confirmed(field, [END], list(rest), {DOC.doc_id: DOC}, 0.92, model), asked
+    return await read_one(Question(field, [END], list(rest)), {DOC.doc_id: DOC}, 0.92, model), asked
 
 
 async def test_a_confirmed_answer_ends_the_reading():
-    done, asked = await read([GOOD], rest=[passage(0, 500)])
+    done, asked = await read(GOOD, rest=[passage(0, 500)])
     assert (len(asked), done.doubts) == (1, [])
 
 
-async def test_a_quote_without_the_number_goes_back_with_the_reason_and_the_rest():
-    done, asked = await read([answer(999, "Scope 1 emissions were 1,200 tCO2e"), GOOD], rest=[passage(0, 500)])
-    assert "does not contain the number 999" in asked[1][0]
-    assert asked[1][1] == ["end", "p"]
-    assert (done.draft, done.doubts, len(done.usages)) == (GOOD, [], 2)
-
-
-async def test_an_answer_code_cannot_confirm_is_asked_for_three_times_and_keeps_its_doubt():
-    done, asked = await read([answer(1200, "a quote the report does not hold")] * 3)
-    assert len(asked) == 3
-    assert "word for word" in done.doubts[0]
-
-
-async def test_a_doubted_value_the_model_withdraws_is_kept_for_a_person():
-    doubted = answer(999, "Scope 1 emissions were 1,200 tCO2e")
-    done, asked = await read([doubted, answer(None)], rest=[passage(0, 500)])
-    assert (len(asked), done.draft, len(done.usages)) == (2, doubted, 2)
-    assert "does not contain the number 999" in done.doubts[0] and "gave no value when it was asked again" in done.doubts[1]
+@pytest.mark.parametrize(("value", "quote", "doubt"), [
+    (999, "Scope 1 emissions were 1,200 tCO2e", "does not contain the number 999"), (1200, "a quote the report does not hold", "word for word")])
+async def test_a_doubted_answer_is_read_once_and_keeps_its_doubt(value, quote, doubt):
+    done, asked = await read(answer(value, quote), rest=[passage(0, 500)])
+    assert [ids for _, ids in asked] == [["end"]]
+    assert done.draft == answer(value, quote) and doubt in done.doubts[0]
 
 
 @pytest.fixture
@@ -87,29 +74,7 @@ def around(monkeypatch):
     return against
 
 
-NOW, BEFORE = answer(1200, "Scope 1 emissions were 1,200 tCO2e"), answer(1350, "1,350 tCO2e in 2024")
-
-
-async def test_another_number_replaces_the_first_only_when_it_is_better_founded(around):  # AC-65
-    around |= {1200: ["may be a part"], 1350: ["may be a target"]}
-    done, asked = await read([NOW, BEFORE])
-    assert (len(asked), done.draft) == (2, NOW)
-    assert done.doubts == ["may be a part", "Asked again, the model answered 1350.0, which is no better founded."]
-    around[1350] = [f"{UNNAMED} 1,350 name what is asked for."]
-    done, _ = await read([NOW, BEFORE])
-    assert (done.draft, done.doubts) == (BEFORE, around[1350])
-
-
-async def test_a_number_that_stands_in_its_quote_is_better_founded_than_one_that_does_not(around):  # AC-65
-    around[1200] = ["may be a part", "may be a target"]
-    done, _ = await read([answer(999, "Scope 1 emissions were 1,200 tCO2e"), NOW, NOW])
-    assert done.draft == NOW
-
-
-async def test_a_row_in_other_words_alone_is_not_asked_again(around):  # AC-64
-    around[1200] = [f"{UNNAMED} 1,200 name what is asked for."]
-    done, asked = await read([NOW], rest=[passage(0, 500)])
-    assert (len(asked), done.doubts) == (1, around[1200])
+NOW = answer(1200, "Scope 1 emissions were 1,200 tCO2e")
 
 
 @pytest.mark.parametrize(("schema", "covers", "doubted"), [
@@ -124,19 +89,12 @@ def test_an_answer_for_a_part_of_the_company_is_doubted(around, schema, covers, 
 
 async def test_a_limit_of_the_field_is_no_reason_here():  # the rules of the schema are checked once, by `second_reading.py`
     share = SCOPE1.model_copy(update={"data_type": FieldDataType.PERCENTAGE, "unit": "%", "check_config": CheckConfig(max_value=100)})
-    done, asked = await read([GOOD], field=share)
+    done, asked = await read(GOOD, field=share)
     assert (len(asked), [d for d in done.doubts if "outside" in d]) == (1, [])
 
 
-async def test_not_disclosed_stands_after_the_second_package():
-    _, asked = await read([answer(None), answer(None)], rest=[passage(0, 500)])
-    assert len(asked) == 2
-    _, asked = await read([answer(None)])
-    assert len(asked) == 1
-
-
 async def test_an_excluded_word_in_the_quote_is_a_doubt():
-    done, _ = await read([GOOD] * 3, field=SCOPE1.model_copy(update={"exclusion_keywords": ["emissions were"]}))
+    done, _ = await read(GOOD, field=SCOPE1.model_copy(update={"exclusion_keywords": ["emissions were"]}))
     assert "rules out" in done.doubts[0]
 
 
@@ -144,15 +102,10 @@ YES_NO = BOARD.model_copy(update={"data_type": FieldDataType.BOOLEAN, "name": "S
 FELL = "Scope 1 emissions were 1,200 tCO2e in 2025, and 1,350 tCO2e in 2024"
 
 
-async def test_a_no_whose_quote_denies_nothing_is_read_once_more():  # AC-60
-    done, asked = await read([answer(False, FELL), answer(True, FELL)], field=YES_NO)
-    assert "no quote for it denies anything" in asked[1][0]
-    assert (len(asked), done.draft.values[0].value, done.doubts) == (2, True, [])
-
-
-async def test_a_no_the_model_repeats_stands():  # AC-60: two figures can say no without the word
-    done, asked = await read([answer(False, FELL)] * 2, field=YES_NO)
-    assert (len(asked), done.draft.values[0].value, done.doubts) == (2, False, [])
+async def test_a_no_whose_quote_denies_nothing_goes_to_a_person():  # AC-60
+    done, asked = await read(answer(False, FELL), field=YES_NO)
+    assert (len(asked), done.draft.values[0].value) == (1, False)
+    assert "no quote for it denies anything" in done.doubts[0]
 
 
 @pytest.mark.parametrize(("said", "quote", "doubts"), [

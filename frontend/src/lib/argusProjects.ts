@@ -1,7 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
-import { MODES, OCR, OPEN_ONLY, PARSERS, READINGS, READ_TOGETHER, RERANKERS, SEARCHES } from "./argusProfiles";
+import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
 import { storing } from "./storing";
 import type {
   ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, FinalCheck, FindingsBook, Gain, HeldBond, Measured, Project, ProjectMatrix,
@@ -211,9 +211,7 @@ export const SETTING_ROWS: SettingRow[] = [
   { key: "passages_per_field", label: "Evidence passages", kind: "number", min: 1, max: 50, step: 1 },
   { key: "pages_per_field", label: "Pages per field", kind: "number", min: 1, max: 20, step: 1 },
   { key: "batch_size", label: "Fields per call", kind: "number", min: 0, max: 20, step: 1 },
-  { key: "read_together", label: "Checked fields read together", kind: "choice", choices: READ_TOGETHER },
   { key: "fields_per_call", label: "Checked fields per call, at most", kind: "number", min: 2, max: 40, step: 1 },
-  { key: "ask_again", label: "Ask again when unsure", kind: "flag" },
   { key: "second_model", label: "Second model checks", kind: "flag" },
   { key: "critical_review", label: "Critical review", kind: "flag" },
   { key: "verifier_model", label: "Verifier model", kind: "text" },
@@ -227,7 +225,6 @@ export const SETTING_ROWS: SettingRow[] = [
 export function settingText(row: SettingRow, value: unknown, app: Partial<Record<SettingRow["key"], unknown>> = {}): string {
   if (value === null || value === undefined || value === "") return app[row.key] == null ? "Default" : `${settingText(row, app[row.key])} (default)`;
   if (row.key === "batch_size" && value === 0) return "One call per field";
-  if (row.key === "second_model" && value === OPEN_ONLY[0]) return OPEN_ONLY[1];
   if (row.kind === "flag") return value ? "Yes" : "No";
   return row.choices?.find(([v]) => v === value)?.[1] ?? String(value);
 }
