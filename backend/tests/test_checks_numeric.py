@@ -320,6 +320,9 @@ _PAY = (
     "| Total shareholder return |\n|---|---|---|---|---|\n| 2024 | 9,100 | 8,200 | 2,800 | 120 |\n"
 )
 
+_OF_ONE = ("| | Jane Roe: total compensation | Jane Roe: shares |\n|---|---|---|\n| 2024 | 9,100 | 10 |\n| thereof variable pay | 6,000 | 20 |\n"
+           "| Peer group median | 7,500 | 30 |\n")
+
 
 @pytest.mark.parametrize("name, keywords, text, value, outcome", [
     ("Compensation actually paid", ["compensation actually paid"], _PAY, "8,200", "pass"),
@@ -327,6 +330,9 @@ _PAY = (
     ("Total pay", ["total"], _PAY, "120", "fail"),
     ("Base salary", ["salary"], "| Year | Jane Roe: salary | John Doe: salary |\n|---|---|---|\n| 2024 | 900 | 600 |\n", "600", "fail"),
     ("Base salary", ["salary"], "| Year | Name | Salary |\n|---|---|---|\n| 2024 | John Doe | 600 |\n| 2024 | Jane Roe | 900 |\n", "600", "fail"),
+    ("Total compensation", [], _OF_ONE, "6,000", "fail"),
+    ("Total compensation", [], _OF_ONE, "7,500", "fail"),
+    ("Total compensation", [], _OF_ONE, "9,100", "pass"),
 ])
 def test_a_heading_counts_only_for_the_person_it_or_the_row_names(name, keywords, text, value, outcome):
     spec = _spec(name=name, seed_keywords=keywords)

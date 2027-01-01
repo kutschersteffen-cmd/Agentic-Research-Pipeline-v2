@@ -222,7 +222,7 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
     if c.table_ref and _HAS_A_WORD.search(c.table_ref.row_label or ""):
         row_name = c.table_ref.row_label
     for h in filter(None, (c.table_ref and c.table_ref.col_label, heading)):
-        # another row or column can be a part, or another person's: one of the two has to name the object, so a field without one never passes here
-        if any(w.casefold() in f"{row_name} {h}".casefold() for w in of_object) and _heads_the_column(spec, h):
+        # another row or column can be a part, or another person's: the row has to name the object, or the heading where the row has no name
+        if any(w.casefold() in (row_name or h).casefold() for w in of_object) and _heads_the_column(spec, h):
             return _result(cid, Severity.WARN, CheckOutcome.PASS)
     return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"row {line.strip()!r} has no label matching {spec.name!r}")
