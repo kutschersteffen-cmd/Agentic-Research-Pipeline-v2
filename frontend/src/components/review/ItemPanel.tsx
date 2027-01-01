@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
 import type { PanelSelection } from "../../lib/contextPanel";
 import { decodeEntities } from "../../lib/entities";
-import { aroundQuote, isTableText, numberInQuote, passageLines, plainTable, type PassageLine } from "../../lib/reviewRows";
+import { REVIEWER, aroundQuote, isTableText, numberInQuote, passageLines, plainTable, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
 import { ReportAnswers } from "../ReportAnswers";
@@ -198,10 +198,12 @@ function OverrideForm({ unit, onConfirm, onCancel }: { unit: string | null; onCo
 
 /** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Change, Reject.
  * The note is typed here and read by `onNote`'s owner when the decision is made, so typing never re-publishes the panel. */
-export function ItemHead({ overriding, unit, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
+export function ItemHead({ overriding, unit, finding, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   overriding: boolean;
   /** The stored unit of the value, which a correction is typed in. */
   unit: string | null;
+  /** What the critical review says is wrong with it. */
+  finding: string | null;
   /** The context is loaded and no decision is in flight. */
   ready: boolean;
   busy: boolean;
@@ -216,6 +218,7 @@ export function ItemHead({ overriding, unit, ready, busy, error, loadFailed, onN
   const [note, setNote] = useState("");
   return (
     <div className="rv-head-controls" data-box="decision">
+      {finding && <section className="rv-finding" aria-label={REVIEWER}><h3>{REVIEWER}</h3><p>{finding}</p></section>}
       <label className="rv-note">Note (optional)
         <textarea maxLength={1000} rows={1} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>

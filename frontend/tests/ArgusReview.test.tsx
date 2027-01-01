@@ -85,6 +85,19 @@ describe("Review pills and rows", () => {
     }
   });
 
+  it("says in the list and beside the buttons what the critical review found, and lists it first", async () => {
+    const doubted = value("z", ["check_failed"]);
+    Object.assign(doubted.payload.field as object, { checks: [{ check_id: "critical_review", layer: 5, outcome: "fail", severity: "warn", detail: "Critical review: The eligible amount. Report, page 2." }] });
+    stub([...ITEMS, doubted]);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Critical review 1" }));
+    expect([...document.querySelectorAll(".chips button")][2].textContent).toBe("Critical review 1");
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0].textContent).toContain("Critical review: The eligible amount. Report, page 2.");
+    fireEvent.click(rows()[0]);
+    expect((await screen.findByRole("region", { name: "Critical review" })).textContent).toBe("Critical reviewThe eligible amount. Report, page 2.");
+  });
+
   it("the rows stand under their company, a list field's object under its own name, with Value of, Reads and Year", async () => {
     const object = { ...value("b", []), payload: { ...value("b", []).payload, name: "Co a", field: { ...(value("b", []).payload.field as object), object_name: "Annual incentive" } } };
     stub([value("a", []), value("c", []), object]);

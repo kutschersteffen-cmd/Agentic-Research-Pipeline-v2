@@ -20,6 +20,7 @@ Code checks every value Argus reads, but one value at a time. It cannot see that
 7. **The list for the schema** is part of the project's findings book (Calibration page), counted from the newest run like the special cases there (no checked value, no book, as today). One row per field and exact text of the note; nothing similar is merged.
 8. **No new learning path.** What a person corrects or rejects is learned by the calibration agent as today.
 9. **The setting is not part of a field's input hash**: turning it on does not make a run read its values again. A value the critical review held back is read again by the next run, as after any failed check.
+10. **A finding is seen without a click** (owner, 2027-01-01). On the Review page a doubted value has its own chip "Critical review", first after "Needs you"; its row says what was found, and the open value repeats it in full above Approve, Change and Reject. This reason stands before any other reason of the value.
 
 ## Non-goals
 
@@ -61,5 +62,6 @@ All rows use a stand-in model. "Value" is a row of the run's results.
 | AC-14 | A profile with it on | a run starts | the run's stored settings hold `critical_review: true`; a profile stored before this change gives none | unit |
 | AC-15 | A value held back as in AC-2 | the reviewer opens it on the Review page | "Failed checks" shows the detail of AC-2 | evaluator |
 | AC-16 | A project with a checked value, whose newest run holds one `schema_open` finding on three values of one field | calibration ran, the user opens the Calibration page | the findings book lists "Open in the schema": one row with the field, the note's text and 3 values; without such a note the list is absent | unit |
+| AC-17 | A value held back as in AC-2 and others without a finding | the user opens the Review page | the third chip is "Critical review 1"; the row reads "Critical review:" and the finding; the opened value shows the finding with page and quote above the buttons | unit, evaluator |
 
 Must not change: results, calls and cost with the setting off (AC-1); stored profiles from before (AC-14).
