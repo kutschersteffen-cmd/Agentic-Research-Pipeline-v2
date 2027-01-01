@@ -633,7 +633,8 @@ needs a second review must be completed by the other one. Use a private
 browser window, or Sign out, to act as the second reviewer. Names and roles
 can be edited in the file; restart with `down` and `up` afterwards.
 
-To update: `git pull`, then `scripts/launch_jupyter.sh down` and `up`.
+To update: `git pull`, then `scripts/launch_jupyter.sh down` and `up`. Then run `python -m arp extract presets install-builtins` once
+from `backend/`: it releases the newest versions of the shipped schemas. Without it Argus Setup keeps offering the old ones.
 
 ## National filing registers
 

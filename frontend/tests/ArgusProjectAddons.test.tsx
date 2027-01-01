@@ -39,7 +39,7 @@ function stub(w: World) {
     w.calls.push({ method, path, search: url.search, body });
     if (path === "/api/me") return json({ user_id: "u1", role: w.role ?? "analyst", name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [] });
-    if (path === "/api/extraction/schemas") return json([{ schema_id: "src", version: 3, name: "Allocation", description: "Green bonds, in full.", release_flag: true, saved_at: "2026-12-01T00:00:00Z", field_count: 1 }]);
+    if (path === "/api/extraction/schemas") return json([{ schema_id: "src", version: 3, name: "Allocation", description: "Green bonds, in full.", release_flag: true, saved_at: "2026-12-01T00:00:00Z", field_count: 1, setup: "own" }]);
     const stored = path.match(/^\/api\/extraction\/schemas\/(.+)$/);
     if (stored) return json(w.schemas[`${stored[1]}@${url.searchParams.get("version")}`]);
     if (path === "/api/argus/projects/esg/addons" && method === "POST") {
