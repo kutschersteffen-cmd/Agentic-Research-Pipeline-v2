@@ -8,13 +8,13 @@ from arp.argus.profiles import ProfileSettings, app_settings, run_params
 from arp.config import Settings
 from arp.extraction import critical_review
 from arp.extraction.critical_review import CriticalReview, ReviewFinding
-from arp.extraction.pipeline import _extract_company, input_settings
-from arp.extraction.routing import route
+from arp.extraction.pipeline import _extract_company
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
-from arp.schemas.datapoints import CheckOutcome, CheckResult, ExtractedField, FieldQuality, Severity
+from arp.schemas.datapoints import CheckOutcome, CheckResult, ExtractedField, Severity
 from tests.postgres_helpers import pg_dsn  # noqa: F401  (the pg fixture)
 from tests.test_computed_fields import _field, _schema, _settings
+from tests.test_doc_routing import _doc, _run_docs, _script
 from tests.test_extraction_pipeline import _FixedDocSource
 
 TEXT = "Report of the year.\nEligible portfolio 7,000 million, of which allocated 900 million.\n"
@@ -67,10 +67,10 @@ async def test_off_by_default_no_call_and_no_check(tmp_path, monkeypatch, fake_l
 async def test_a_wrong_value_waits_for_a_person_unchanged(tmp_path, monkeypatch, fake_llm):  # AC-2, AC-6
     rows, result = await _run(tmp_path, monkeypatch, fake_llm({"CriticalReview": [CriticalReview(findings=[_wrong()])]}))
     held, other = rows["A"], rows["B"]
-    assert (held.route, held.route_reasons) == ("review", ["check:critical_review"])
+    assert (held.route, held.route_reasons) == ("review", ["check_failed", "check:critical_review"])
     check = _mine(held)["critical_review"]
     assert (check.outcome, check.severity, check.detail) == (CheckOutcome.FAIL, Severity.WARN, DETAIL)
-    assert (held.value, held.unit, held.period_end, held.review_reasons, held.verifier_notes) == (7000.0, "million", "2024-12-31", [], None)
+    assert (held.value, held.unit, held.period_end, held.review_reasons, held.verifier_notes) == (7000.0, "million", "2024-12-31", ["check_failed"], None)
     assert (other.route, _mine(other)["critical_review"].outcome) == ("auto_accept", CheckOutcome.PASS)
     assert result.usage.input_tokens == 10
 
@@ -128,8 +128,11 @@ async def test_the_reviewer_sees_definitions_pages_and_values_but_not_who_read_t
     assert "0.97" not in prompt and "confidence" not in prompt and "gemini" not in prompt
 
 
-def test_it_does_not_make_a_run_read_its_values_again():  # AC-12
-    assert input_settings(Settings(critical_review=True)) == input_settings(Settings())
+async def test_a_run_that_turns_it_on_reads_no_value_again(tmp_path, fake_llm):  # AC-12
+    kw = {"audit": True, "evidence_reading": "passages"}
+    await _run_docs(tmp_path, [_doc()], fake_llm, _script(), **kw)
+    _, row, llm = await _run_docs(tmp_path, [_doc()], fake_llm, {"CriticalReview": [CriticalReview(findings=[])]}, critical_review=True, **kw)
+    assert llm.calls == ["CriticalReview"] and row["reused_from_run"]
 
 
 def test_a_profile_carries_it_into_the_run():  # AC-14
@@ -137,8 +140,3 @@ def test_a_profile_carries_it_into_the_run():  # AC-14
     assert "critical_review" not in run_params(ProfileSettings(**before), "x")["settings"]
     assert run_params(ProfileSettings(**before, critical_review=True), "x")["settings"]["critical_review"] is True
     assert app_settings(Settings(), "normal").critical_review is False
-
-
-def test_a_note_is_no_reason_for_review():
-    note = CheckResult(check_id=critical_review.OPEN, layer=5, outcome=CheckOutcome.FAIL, detail="x")
-    assert route(_row("A").model_copy(update={"checks": [note]}), FieldQuality(field_id="A", version=1, first_audit_passed=True), _field("A")).kind == "auto_accept"

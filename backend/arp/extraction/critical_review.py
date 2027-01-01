@@ -19,7 +19,16 @@ from arp.job_runtime.step_tally import record_call_cost
 from arp.platform.cost_tracker import estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import Citation, SourceDocument
-from arp.schemas.datapoints import CheckOutcome, CheckResult, DataPointSchema, ExtractedField, FieldDefinition, Severity
+from arp.schemas.datapoints import (
+    CheckOutcome,
+    CheckResult,
+    DataPointSchema,
+    ExtractedField,
+    FieldDefinition,
+    ReasonCode,
+    Severity,
+    is_failing,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +116,7 @@ def _shown(key: str, row: ExtractedField) -> str:
     quote = next((c for c in row.citations if c.grounded), None) or next(iter(row.citations), None)
     return json.dumps({
         "id": key, "object": row.object_name, "field": row.field_id, "value": row.value, "unit": row.unit, "period_end": row.period_end,
-        "distinctions": dict(part.split("=", 1) for part in (row.basis or "").split(":") if "=" in part),
+        "basis": row.basis,
         "page": quote and quote.page, "quote": quote and quote.quote}, ensure_ascii=False)
 
 
@@ -123,13 +132,13 @@ def _detail(finding: ReviewFinding, documents: list[SourceDocument], fuzzy: floa
     return None
 
 
-def _proven(findings: list[ReviewFinding], documents: list[SourceDocument], fuzzy: float) -> dict[str, dict[str, list[str]]]:
+def _proven(findings: list[ReviewFinding], documents: list[SourceDocument], fuzzy: float) -> dict[tuple[str, str], list[str]]:
     """Per kind and value id the details of the findings whose quote stands in a document."""
-    out: dict[str, dict[str, list[str]]] = {"value_wrong": defaultdict(list), "schema_open": defaultdict(list)}
+    out: dict[tuple[str, str], list[str]] = defaultdict(list)
     for finding in findings:
         if detail := _detail(finding, documents, fuzzy):
             for key in dict.fromkeys(finding.ids):
-                out[finding.kind][key].append(detail)
+                out[finding.kind, key].append(detail)
     return out
 
 
@@ -141,6 +150,12 @@ def _checks(wrong: list[str], open_: list[str]) -> list[CheckResult]:
     """A value's checks from the findings on it. A note (`info`) is no reason for review."""
     first = _check(WRONG, CheckOutcome.FAIL, Severity.WARN, " ".join(wrong)) if wrong else _check(WRONG, CheckOutcome.PASS)
     return [first, _check(OPEN, CheckOutcome.FAIL, detail=" ".join(open_))] if open_ else [first]
+
+
+def _with_checks(row: ExtractedField, new: list[CheckResult]) -> ExtractedField:
+    """A failed check is also a review reason, as in `check_record`: green bonds, for one, count a value by its reasons alone."""
+    failed = [ReasonCode.CHECK_FAILED] if any(map(is_failing, new)) and ReasonCode.CHECK_FAILED not in row.review_reasons else []
+    return row.model_copy(update={"checks": [*row.checks, *new], "review_reasons": [*row.review_reasons, *failed]})
 
 
 async def _ask(prompt: str, llm: LLMClient, settings: Settings, limit: asyncio.Semaphore) -> tuple[CriticalReview, LLMUsage] | None:
@@ -173,6 +188,5 @@ async def review_values(
         new = dict.fromkeys(values, [_check(NOT_RUN, CheckOutcome.FAIL, detail="The critical review did not run.")])
     else:
         found = await asyncio.to_thread(_proven, answer[0].findings, documents, settings.grounding_fuzzy_threshold)
-        new = {key: _checks(found["value_wrong"].get(key, []), found["schema_open"].get(key, [])) for key in values}
-    out = [row.model_copy(update={"checks": [*row.checks, *new.get(f"v{n}", [])]}) for n, row in enumerate(rows)]
-    return out, [answer[1]] if answer else []
+        new = {key: _checks(found["value_wrong", key], found["schema_open", key]) for key in values}
+    return [_with_checks(row, new.get(f"v{n}", [])) for n, row in enumerate(rows)], [answer[1]] if answer else []
