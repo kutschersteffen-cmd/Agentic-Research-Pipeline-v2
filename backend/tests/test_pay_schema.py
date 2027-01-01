@@ -29,7 +29,7 @@ EXECUTIVES = {
 }
 # Climate goals in pay: RWE LTI tranche 2023, Deutsche Telekom bonus 2025, SEGRO bonus 2025.
 MEASURES = {
-    "RWE": {"weight_pct": 33.33, "threshold_value": 328, "target_value": 313, "maximum_value": 298, "result_value": 318, "result_before_adjustment": 321},
+    "RWE": {"weight_pct": 33.33, "threshold_value": 328, "target_value": 313, "maximum_value": 298, "result_value": 318},
     "Deutsche Telekom": {"group_weight_pct": 33.33, "weight_in_group_pct": 50, "threshold_value": 209, "target_value": 174, "maximum_value": 157, "result_value": 166},
     "SEGRO": {"group_weight_pct": 25, "group_measures": 4, "threshold_value": 308, "target_value": 292, "result_value": 271},
 }

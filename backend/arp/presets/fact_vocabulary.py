@@ -32,6 +32,11 @@ def build_green_bond_facts_schema() -> DataPointSchema:
     return _schema("facts_green_bonds.json")
 
 
+def build_nature_goals() -> DataPointSchema:
+    """The list of nature targets, a part of the schema of nature numbers."""
+    return _schema("facts_nature_goals.json")
+
+
 def build_esg_general_facts_schema() -> DataPointSchema:
     return _schema("facts_esg_general.json")
 

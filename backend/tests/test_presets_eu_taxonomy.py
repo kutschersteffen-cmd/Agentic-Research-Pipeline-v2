@@ -37,7 +37,7 @@ def test_schema_ids_and_drafts():
         assert f"eut_{k}_aligned_by_objective_total" not in by_id
     assert [f.field_id for f in schema.fields][:len(expected)] == expected
     assert by_id["eut_nuclear_gas_reported"].allowed_values == ["yes", "no", "not_disclosed"]
-    assert "eut_reporting_year" in by_id
+    assert "eut_reporting_year" not in by_id and len(by_id) == 37  # every value carries its own year (spec nine-fact-schemas, AC-4)
     assert all(f.status == FieldStatus.DRAFT and not f.required for f in schema.fields)
     assert "Article 8" in by_id["eut_turnover_aligned_pct"].extraction_instructions
     assert "ISO 4217" in by_id["eut_capex_total_amount"].extraction_instructions

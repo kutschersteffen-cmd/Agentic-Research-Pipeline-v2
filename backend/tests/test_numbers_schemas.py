@@ -33,8 +33,8 @@ SPEC_NATURE_IDS = [
     'na_land_converted', 'na_land_restored', 'na_water_withdrawal', 'na_water_discharge', 'na_water_consumption',
     'na_water_withdrawal_stress', 'na_water_stress_share_pct', 'na_nox_t', 'na_sox_t', 'na_pm_t', 'na_nitrogen_water_t',
     'na_phosphorus_water_t', 'na_waste_total_t', 'na_waste_recovered_t', 'na_waste_disposed_t', 'na_waste_hazardous_t',
-    'na_revenue_at_risk', 'na_revenue', 'na_capex_nature', 'na_fines', 'na_target_metric', 'na_target_base_year',
-    'na_target_year', 'na_dcf_pct', 'na_tnfd_aligned',
+    'na_revenue_at_risk', 'na_revenue', 'na_capex_nature', 'na_fines', 'na_dcf_pct', 'na_tnfd_aligned',
+    'nt_measure', 'nt_value', 'nt_base_year', 'nt_target_year',  # one entry per printed target (spec nine-fact-schemas)
 ]
 
 
@@ -62,15 +62,15 @@ def test_ac59_the_presets_list_their_fields_in_order():  # AC-59
         body = client.get(f"/api/extraction/presets/{preset_id}")
         assert body.status_code == 200, body.text
         assert [f["field_id"] for f in body.json()["fields"]] == spec_ids
-    assert (len(SPEC_TRANSITION_IDS), len(SPEC_NATURE_IDS)) == (28, 30)
+    assert (len(SPEC_TRANSITION_IDS), len(SPEC_NATURE_IDS)) == (28, 31)
 
 
 def test_a_target_field_says_which_target_it_is_about():
-    """The model is asked one field at a time, so each field names the target itself."""
+    """The model is asked one field at a time, so each field names the target itself; nature targets are a list, one entry per target."""
     near = [f for f in TRANSITION.fields if f.field_id.startswith("tn_near_") and f.computed_from is None]
     assert len(near) == 8 and all("nearest to 2030" in f.extraction_instructions for f in near)
-    nature = [f for f in NATURE.fields if f.field_id.startswith("na_target_")]
-    assert len(nature) == 3 and all("The main nature target is" in f.extraction_instructions for f in nature)
+    nature = [f for f in NATURE.fields if f.field_id.startswith("nt_")]
+    assert len(nature) == 4 and all(f.object_type == "nature_goal" for f in nature)
 
 
 def test_every_reference_of_a_field_exists_and_every_new_field_is_a_draft_for_review():
@@ -82,7 +82,7 @@ def test_every_reference_of_a_field_exists_and_every_new_field_is_a_draft_for_re
             named = [*c.sum_of, *c.le_of, *([c.part_of] if c.part_of else []), *(f.computed_from.inputs if f.computed_from else []),
                      *(i for r in f.rules for i in r.inputs)]
             assert set(named) <= ids, f.field_id
-            if not f.field_id.startswith("tp_h_"):
+            if not f.field_id.startswith("tp_h_") and f.object_type is None:  # a list follows the rules of the fact vocabularies
                 assert f.required is False and f.high_risk is True
 
 
