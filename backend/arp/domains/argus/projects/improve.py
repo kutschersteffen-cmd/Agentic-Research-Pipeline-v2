@@ -110,6 +110,8 @@ instructions, so that a reader who follows them gets these cases and similar one
 Rules:
 - The new text must hold for any company. Never name a company, a bond, a page or a number from the examples.
 - Keep what works: change a text only where an error shows it is unclear, wrong or silent. Return a changed text whole.
+- A feature asks only for a fact printed in the report. Never tell the reader to calculate, such as adding up two rows, or to
+  assess: code does the first, a separate step the second. When only the parts are printed, the value stays empty.
 - Be short and concrete: what counts, what does not, and which wording or table layout decides between the allowed answers.
 - "Not sure" means that two readers with the same instruction gave different answers, or that one left an answer open: say how
   to decide it, so that both decide alike. Do not touch a feature whose only problem is where a quote stands on the page.

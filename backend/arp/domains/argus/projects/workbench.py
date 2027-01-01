@@ -6,6 +6,7 @@ treated as released) and then the variant's review rules are applied. Adopting B
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -189,11 +190,11 @@ def _draft(registry: SchemaRegistry, project: Project, rules: DraftRules, by: st
 
 
 def _proposal(project_id: str, proposal_id: str | None, settings: Settings) -> calibration.Proposal:
-    """A proposal of the project's latest finished calibration."""
-    try:
-        proposals = calibration.latest(project_id, settings).proposals
-    except NotFound:
-        proposals = []
+    """A proposal of the project's latest finished calibration or schema check."""
+    proposals = []
+    for schema_check in (False, True):
+        with contextlib.suppress(NotFound):
+            proposals += calibration.latest(project_id, settings, schema_check=schema_check).proposals
     found = next((p for p in proposals if p.proposal_id == proposal_id), None)
     if found is None:
         raise Invalid("Unknown proposal.")

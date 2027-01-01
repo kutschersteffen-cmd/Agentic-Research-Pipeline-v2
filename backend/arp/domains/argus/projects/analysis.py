@@ -18,6 +18,7 @@ from arp.domains.argus.projects.findings import learn
 from arp.domains.argus.projects.improve import Idea, unit_ideas, wording_ideas
 from arp.domains.argus.projects.measure import Measured, RunRead, compared, measure, newest_run, reviewed_values, saved_values
 from arp.domains.argus.projects.model import Project
+from arp.domains.argus.projects.schema_check import SchemaCheck, check_schema
 from arp.domains.argus.projects.store import Conflict
 from arp.domains.argus.projects.strategies import Known
 from arp.domains.argus.projects.tools import tool_ideas
@@ -41,6 +42,7 @@ class Result:
     measured: Measured | None = None
     errors: list[OpenError] = field(default_factory=list)
     cost_usd: float = 0.0
+    schema_check: SchemaCheck | None = None
 
 
 def _used(project: Project, settings: Settings):
@@ -114,7 +116,19 @@ async def analyse(
     return result
 
 
-async def run_job(project_id: str, cid: str, settings: Settings, run_store: RunStore, llm: LLMClient | None = None) -> None:
+async def before_reading(schema: DataPointSchema, cid: str, llm: LLMClient) -> Result:
+    """The check of the schema's own texts, which needs no run; a new text for an unclear field is a proposal like any other."""
+    check, ideas, cost = await check_schema(schema, llm)
+    proposals = [Proposal(proposal_id=f"{cid}.p{n}", **i.model_dump()) for n, i in enumerate(ideas, start=1)]
+    ids = {p.field_id: p.proposal_id for p in proposals}
+    for finding in check.findings:
+        finding.proposal_id = ids.get(finding.field_id)
+    return Result(proposals=proposals, runs_read=0, cost_usd=cost, schema_check=check)
+
+
+async def run_job(
+    project_id: str, cid: str, settings: Settings, run_store: RunStore, llm: LLMClient | None = None, *, schema_check: bool = False,
+) -> None:
     """The job's work. Never raises: a failure is stored on the analysis."""
     dsn = require_dsn(settings)
     try:
@@ -123,7 +137,10 @@ async def run_job(project_id: str, cid: str, settings: Settings, run_store: RunS
             raise Conflict("Copy a schema first.")
         ref = project.schema_ref
         schema = await asyncio.to_thread(lambda: SchemaRegistry(dsn).get(ref.schema_id, ref.version))
-        result = await analyse(project, schema, cid, settings, run_store, llm)
+        if schema_check and llm is not None:
+            result = await before_reading(schema, cid, llm)
+        else:
+            result = await analyse(project, schema, cid, settings, run_store, llm)
     except Exception as exc:  # noqa: BLE001 - shown on the analysis; nobody awaits this job
         await asyncio.to_thread(calibration.finish, dsn, cid, error=f"{type(exc).__name__}: {exc}")
         return
