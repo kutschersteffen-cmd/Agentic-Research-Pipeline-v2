@@ -330,6 +330,13 @@ describe("the rules", () => {
 });
 
 describe("the evidence of an activity", () => {
+  it("shows the quote at once when the source is not stored", async () => {
+    overview = { ...OVERVIEW, activities: OVERVIEW.activities.map((a) => ({ ...a, items: a.items.map((i) => ({ ...i, doc_id: null, url: null, page: null })) })) };
+    trail("coal");
+    expect(await screen.findByText(`“${ITEM.quote}”`)).toBeTruthy();
+    expect(screen.getByText("ARP has no original of this source. This is the text it read.")).toBeTruthy();
+  });
+
   it("shows the steps, the quote with its share and its original page, and rejects the item", async () => {
     trail("coal");
     const source = (await screen.findByRole("button", { name: "Annual report 2025, page 4" })).closest("li")!; // the original is open at once

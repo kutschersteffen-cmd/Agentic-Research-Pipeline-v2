@@ -32,7 +32,7 @@ const ANSWERS = (["stated", "denied", "possible", "unlikely"] as const).map((val
 function Source({ companyId, place, open }: { companyId: string; place: Place; open: boolean }) {
   const title = useDocumentTitle(companyId)(place);
   const src = librarySrc(place.doc_id) ?? webUrl(place.url);
-  return <EvidenceRow open={open} source={{ title: title ?? src?.replace(/^https?:\/\//, "") ?? "Source not stored", src, page: place.page, quote: place.quote?.slice(0, MAX_QUOTE) ?? "" }} />;
+  return <EvidenceRow open={open || !src} source={{ title: title ?? src?.replace(/^https?:\/\//, "") ?? "Source not stored", src, page: place.page, quote: place.quote?.slice(0, MAX_QUOTE) ?? "" }} />;
 }
 
 /** The form took the place of the button that opened it, so its first field takes the focus. */
