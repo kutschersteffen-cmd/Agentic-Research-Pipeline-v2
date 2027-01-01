@@ -5,7 +5,7 @@ import { errorDetail } from "../lib/barrier";
 import { cellText } from "../lib/argusLedger";
 import { effectiveSettings } from "../lib/argusProfiles";
 import { useAppSettings } from "../lib/appSettings";
-import { SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
+import { SETTING_ROWS, latestCalibrationQuery, latestSchemaCheckQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
 import { VERDICTS, foundShare, gainText, rightShare, verdictReason } from "../lib/accuracy";
 import { changeLines } from "../features/argus/projects/changeLines";
 import { lacking, Missing } from "../features/argus/projects/Missing";
@@ -167,7 +167,8 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
   const companies = (results?.rows ?? []).map((r) => ({ id: r.company_id, name: r.name }));
   const proposalId = new URLSearchParams(search).get("proposal");
   const calibration = useQuery({ ...latestCalibrationQuery(id), enabled: !!proposalId });
-  const proposal = calibration.data?.proposals.find((p) => p.proposal_id === proposalId) ?? null;
+  const check = useQuery({ ...latestSchemaCheckQuery(id), enabled: !!proposalId });
+  const proposal = [...(calibration.data?.proposals ?? []), ...(check.data?.proposals ?? [])].find((p) => p.proposal_id === proposalId) ?? null;
   const nameOf = (fieldId: string) => fields.find((f) => f.field_id === fieldId)?.name ?? fieldId;
 
   const [saved] = useState(() => readSaved(id));
@@ -258,9 +259,9 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
         <p className="muted" role="status">{countOk ? `${chosen.length} chosen.` : `Choose ${MIN} to ${MAX} companies.`}</p>
       </section>
 
-      {proposalId && calibration.isError && <LoadError what="The proposal" error={calibration.error} />}
-      {proposalId && calibration.isSuccess && !proposal && <p className="error-text" role="alert">This proposal is not in the latest analysis. <a href={projectHref(id, "calibration")}>Open the analysis</a> or <a href={projectHref(id, "workbench")}>use your own changes</a>.</p>}
-      {proposalId && calibration.isPending && <p className="muted loading" role="status">Loading the proposal…</p>}
+      {proposalId && !proposal && (calibration.error ?? check.error) && <LoadError what="The proposal" error={calibration.error ?? check.error} />}
+      {proposalId && calibration.isSuccess && check.isSuccess && !proposal && <p className="error-text" role="alert">This proposal is not in the latest analysis. <a href={projectHref(id, "calibration")}>Open the analysis</a> or <a href={projectHref(id, "workbench")}>use your own changes</a>.</p>}
+      {proposalId && !proposal && (calibration.isPending || check.isPending) && <p className="muted loading" role="status">Loading the proposal…</p>}
       {proposalId ? (proposal && <ProposalCandidate proposal={proposal} nameOf={nameOf} projectId={id} />) : (
         <>
         <section aria-labelledby="aprj-wb-candidate">
