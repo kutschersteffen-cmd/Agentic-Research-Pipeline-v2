@@ -1,6 +1,5 @@
 """Spec checked-reading-fill-free-rows: places that stay free among the rows go to the numbers worded most like the field."""
 
-import re
 from functools import partial
 
 import pymupdf
@@ -44,7 +43,7 @@ def pdf(tmp_path):
         with pymupdf.open() as document:
             page = document.new_page()
             for i, line in enumerate(lines):
-                for x, cell in zip(columns, re.split(r" \| ?", line), strict=False):
+                for x, cell in zip(columns, map(str.strip, line.split("|")), strict=False):
                     page.insert_text((x, 60 + 20 * i), cell, fontsize=10)
                     if sign and cell in ("812", "790"):
                         page.insert_text((x - 15, 60 + 20 * i), "$", fontsize=10)
@@ -215,6 +214,8 @@ CASH_LINE = CASH.split(" | ")[0]
                  ["Number | | 2025 | 2024", "Members of the supervisory board | | 12 | 11"], ["12", "11"], id="AC-8 small numbers"),
     pytest.param(_field("R&D expenses", "r&d expenses"), [YEARS, "Interest expenses | | 91 | 88.5", "Personnel expenses | | 455 | 430"], [], id="AC-9 R&D"),
     pytest.param(_field("Total liabilities", "total liabilities"), [YEARS, "Total assets | | 9,812 | 8,400"], [], id="AC-10 one common word"),
+    pytest.param(_field("Cost of debt", "cost of debt"), [YEARS, "Cost of sales | | 9,812 | 8,400"], [], id="one common word and a short one"),
+    pytest.param(SCOPE_1, [GASES, "Scope 1 GHG emissions, without Scope 3 | | 7,210 | 7,450"], ["7,210", "7,450", "3"], id="its own scope beside another"),
     pytest.param(DIRECT, [GASES, "Scope 2 | Greenhouse gas emissions | 5,120 | 5,340"], [], id="AC-11 the scope in a column of its own"),
     pytest.param(DIRECT, [GASES, "Scope-2 greenhouse gas emissions | | 5,120 | 5,340"], [], id="AC-13 a hyphen"),
     pytest.param(SCOPE_2, [GASES, "Scope 1 and 2 GHG emissions | | 7,210 | 7,450"], [], id="AC-14 a sum is not Scope 2"),
