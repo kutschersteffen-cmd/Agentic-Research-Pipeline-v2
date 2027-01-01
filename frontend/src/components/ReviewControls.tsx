@@ -22,6 +22,7 @@ import { WorkButton } from "./WorkButton";
 import { Icon } from "./Icon";
 import { apiMessage } from "../lib/apiError";
 import { GAP } from "../lib/gap";
+import { CRITICAL_REVIEW } from "../lib/reviewRows";
 
 function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
@@ -563,7 +564,7 @@ function ItemDecision({
             <ul className="citation-list">
               {ctx.evidence.map((s, i) => (
                 <li key={i}>
-                  [{docTypeLabel(s.doc_type)}] "{decodeEntities(s.quote)}"{s.page ? <span className="muted"> p. {s.page}</span> : null}
+                  {s.doubt && `${CRITICAL_REVIEW}: `}[{docTypeLabel(s.doc_type)}] "{decodeEntities(s.quote)}"{s.page ? <span className="muted"> p. {s.page}</span> : null}
                   {onOpenSource && (s.page_text !== null || (s.company_id && s.source_filename)) && (
                     <>
                       {" "}

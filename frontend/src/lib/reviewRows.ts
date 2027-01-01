@@ -124,7 +124,7 @@ export function passageLines(ctx: ItemContext): PassageLine[] {
   const citations = ctx.value?.citations ?? [];
   const evidence = ctx.evidence ?? [];
   return [...evidence.filter((e) => e.doubt), ...evidence.filter((e) => !e.doubt)].map((e) => {
-    const c = citations.find((x) => x.doc_id === e.doc_id && (x.page ?? null) === e.page);
+    const c = e.doubt ? undefined : citations.find((x) => x.doc_id === e.doc_id && (x.page ?? null) === e.page);
     return { page: e.page, chunk: c?.passage_id ?? null, score: c?.match_score ?? null, evidence: e };
   });
 }

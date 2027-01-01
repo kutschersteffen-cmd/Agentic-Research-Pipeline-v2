@@ -98,7 +98,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
     width?.observe(box);
     return () => width?.disconnect();
   }, [at, zoom, viewMode]);
-  const citedPages = lines.map((l) => l.page).filter((p): p is number => typeof p === "number" && p > 0);
+  const citedPages = lines.filter((l) => l.evidence.doc_id === line?.evidence.doc_id).map((l) => l.page).filter((p): p is number => typeof p === "number" && p > 0);
   return (
     <section className="rv-source" aria-label="Source">
       <div className="rv-source-bar">
@@ -135,23 +135,23 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
           fitMark
           mark={pdfPage === line?.page ? line?.evidence.quote : undefined}
           value={(pdfPage === line?.page && numberInQuote(line?.evidence.quote ?? "", value)?.text) || undefined}
-          onNoPage={() => setNoPages(rawUrl)}
+          onNoPage={() => pdfPage === line?.page && setNoPages(rawUrl)}
           thumbs={citedPages}
         />
       ) : (
         <>
-        {line && <p className="help-text">This is the text ARP read, not the original page.</p>}
-        <div ref={page} className="rv-page" role="region" aria-label="Page of the report" tabIndex={0} data-box="paper" style={{ fontSize: `${zoom}%` }}>
-          {line ? (
-            <p>
-              {plainTable(before)}{before.endsWith("\n") && "\n"}
-              <mark className="rv-mark"><Quote text={decodeEntities(line.evidence.quote)} value={value} /></mark>
-              {plainTable(after)}
-            </p>
-          ) : (
-            <p className="rv-empty">No passage was cited for this value.</p>
-          )}
-        </div>
+          {line && <p className="help-text">This is the text ARP read, not the original page.</p>}
+          <div ref={page} className="rv-page" role="region" aria-label="Page of the report" tabIndex={0} data-box="paper" style={{ fontSize: `${zoom}%` }}>
+            {line ? (
+              <p>
+                {plainTable(before)}{before.endsWith("\n") && "\n"}
+                <mark className="rv-mark"><Quote text={decodeEntities(line.evidence.quote)} value={value} /></mark>
+                {plainTable(after)}
+              </p>
+            ) : (
+              <p className="rv-empty">No passage was cited for this value.</p>
+            )}
+          </div>
         </>
       )}
       {lines.length > 0 && (

@@ -603,6 +603,16 @@ describe("Review: open the full document", () => {
     expect(screen.getByText("This is the text ARP read, not the original page.")).toBeTruthy();
   });
 
+  it.each([["900", "allocated 900 million"], ["61.0", "Scope 1 was 61.0"]])("a change to %s cites the passage that holds the number", async (typed, quote) => {
+    const sent = stub(ITEMS, (i) => { const c = context(i); const e = c.evidence![0]; return { ...c, evidence: [{ ...e, quote: "Scope 1 was 61.0" }, { ...e, quote: "allocated 900 million", char_start: 5, doubt: true }] }; });
+    mount();
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    fireEvent.change(await screen.findByLabelText("Corrected value"), { target: { value: typed } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(sent[0]).toMatchObject({ decision: "correct", correction_citation: { quote } }));
+  });
+
   it("a document whose pages cannot be shown falls back to the quote", async () => {
     const quote = "| Capex 2025 | 61.4 |";
     stub(ITEMS, (i) => { const c = context(i); return { ...c, evidence: [{ ...c.evidence![0], quote, page_text: quote, company_id: "c", source_filename: "r.pdf" }] }; });
