@@ -81989,7 +81989,7 @@
       "additionalProperties": {
        "type": "string"
       },
-      "description": "What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount.",
+      "description": "What a unit as printed means for this field, e.g. 'm' -> 'million', 't' -> 'tCO2e'; 'per year' -> '' for a yearly amount, '%' -> '%' for a number that may be a percentage.",
       "title": "Unit Texts",
       "type": "object"
      }
