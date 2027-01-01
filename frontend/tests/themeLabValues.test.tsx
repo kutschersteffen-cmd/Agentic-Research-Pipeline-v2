@@ -212,6 +212,16 @@ describe("Review, the values", () => {
     expect(screen.getByRole("button", { name: "Values 1" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Next: Result" }) as HTMLButtonElement).disabled).toBe(true);
   });
+  it("shows the original of a value next to its decision, not the read text", async () => {
+    answers[`GET ${T}/values`] = view([{ ...CAP, quote: "500 MW planned", title: "Annual report", page: 4, url: "/api/documents/NEL/annual_report/r.pdf/raw" }]);
+    shell(<ReviewTab theme={theme({ values_open: 1 })} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Nel ASA/ }));
+    expect((await screen.findByRole("button", { name: "Original" })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Annual report, page 4")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Passage" }));
+    expect(screen.getByText("“500 MW planned”")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Approve A" })).toBeTruthy();
+  });
   it("overrides a value with the key E, and a toast takes it back", async () => {
     shell(<ReviewTab theme={theme({ values_open: 1 })} />);
     fireEvent.click(await screen.findByRole("button", { name: /Nel ASA/ }));

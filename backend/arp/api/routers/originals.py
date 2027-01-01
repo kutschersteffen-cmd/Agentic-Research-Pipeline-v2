@@ -1,5 +1,5 @@
 """The original page behind any citation (`/api/originals/{kind}/{ref}`): a stored file, a web address ARP has read, a
-barrier document, a green bond report or a document of a transition project. `ref` is base64url, since a web address and a file name can hold a slash. ARP shows what it holds and never
+barrier document, a green bond report, a document of a transition project or an RFP reference document. `ref` is base64url, since a web address and a file name can hold a slash. ARP shows what it holds and never
 fetches a page here."""
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from arp.api.inline_file import inline_headers
 from arp.api.routers.documents import _filing_key, _safe_document_path
 from arp.config import Settings
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
+from arp.db.models import RfpReferenceDocument
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.green_bonds.checking import report_path
 from arp.domains.transition import public as transition
@@ -28,7 +29,7 @@ from arp.schemas.common import DocType
 
 router = APIRouter(prefix="/api/originals", tags=["documents"])
 
-Kind = Literal["file", "web", "barrier", "bond", "research"]
+Kind = Literal["file", "web", "barrier", "bond", "research", "rfp"]
 Quote = Annotated[str | None, Query(max_length=4000)]
 
 
@@ -62,7 +63,13 @@ def _research(name: str, _settings: Settings, _blobs) -> bytes | None:
     return transition.document(project, doc_id)[0]
 
 
-_READERS = {"file": lambda name, settings, _: _stored_file(settings, name), "web": _web, "barrier": _barrier, "bond": _bond, "research": _research}
+def _rfp(name: str, settings: Settings, blobs) -> bytes | None:
+    with transaction(require_dsn(settings)) as session:
+        found = session.get(RfpReferenceDocument, int(name)) if name.isdecimal() else None
+        return blobs.get(found.content_key) if found and blobs.exists(found.content_key) else None
+
+
+_READERS = {"file": lambda name, settings, _: _stored_file(settings, name), "web": _web, "barrier": _barrier, "bond": _bond, "research": _research, "rfp": _rfp}
 
 
 def _original(kind: Kind, ref: str, settings: Settings = Depends(settings_dep), blobs=Depends(blob_store_dep), user: Principal = Depends(current_user)) -> bytes:
