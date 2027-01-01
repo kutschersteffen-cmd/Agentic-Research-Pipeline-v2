@@ -5303,6 +5303,35 @@
   "raised": 2,
   "value_kind": "either"
  },
+ "fp_component_deferred_pct": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The share of executives' total pay that is variable. A term of another pay component.",
+  "extraction_instructions": "The share of the award for the year that is held back: paid in a later year, or turned into shares that vest later.",
+  "group": "Pay component",
+  "measured_against": "the award for the year",
+  "value_kind": "either"
+ },
+ "fp_component_esg_weight_pct": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The weight of one ESG measure when the plan has several; a group that also holds goals outside ESG; a sum you work out. A term of another pay component.",
+  "extraction_instructions": "Printed weight of all climate and ESG measures in this plan together.",
+  "group": "Pay component",
+  "measured_against": "all measures of the pay plan",
+  "value_kind": "either"
+ },
+ "fp_component_holding_years": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The vesting or the performance period. A term of another pay component.",
+  "extraction_instructions": "Time the executive must keep the shares after vesting, in years. Give the unit as 'years' or 'months'.",
+  "group": "Pay component",
+  "value_kind": "either"
+ },
  "fp_component_instrument": {
   "extraction_instructions": "cash; shares: shares, share units or phantom shares; options: options or appreciation rights; mixed: more than one of these.",
   "group": "Pay component"
@@ -5310,6 +5339,16 @@
  "fp_component_kind": {
   "extraction_instructions": "base: fixed salary. short_term: an incentive measured over one year or less. long_term: an incentive measured or vesting over more than one year. pension: retirement benefits. other: anything else.",
   "group": "Pay component"
+ },
+ "fp_component_max_pct_of_base": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A cap in percent of the target award, or a guideline for holding shares. A term of another pay component.",
+  "extraction_instructions": "The highest possible award or payout in percent of base salary. Give the unit as '%'. A multiple, such as 2.5 times salary, is 250 with the unit %.",
+  "group": "Pay component",
+  "measured_against": "base salary",
+  "value_kind": "either"
  },
  "fp_component_payout_pct_of_target": {
   "does_not_count": "The payout of one measure alone, or a possible payout. A share of another pay element.",
@@ -5378,6 +5417,10 @@
   ],
   "value_kind": "either"
  },
+ "fp_component_recipients": {
+  "extraction_instructions": "The widest group the component is for. managing_board: only the top executives. senior_management: also managers below them. wider_workforce: also other employees.",
+  "group": "Pay component"
+ },
  "fp_component_target_pct_of_base": {
   "check_config": {
    "prior_change_max": null
@@ -5404,14 +5447,25 @@
   ],
   "value_kind": "either"
  },
+ "fp_exec_actually_paid": {
+  "does_not_count": "The total of the summary compensation table. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "US only: 'Compensation actually paid' in the pay versus performance table. It can be negative.",
+  "group": "Executive",
+  "seed_keywords": [
+   "compensation actually paid",
+   "pay versus performance",
+   "exec actually paid"
+  ],
+  "value_kind": "actual"
+ },
  "fp_exec_base_salary": {
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "A salary rate that applies only from a date within the year. A target, a plan or a forecast for a later year. A figure without a stated year.",
+  "does_not_count": "A salary rate that applies only from a date within the year. A figure of another person or another year. A share of total pay in percent.",
   "extraction_instructions": "Fixed salary of the year as the report's main pay table states it.",
   "group": "Executive",
-  "raised": 2,
+  "raised": 3,
   "rules": [
    {
     "examples": [
@@ -5436,6 +5490,79 @@
   ],
   "value_kind": "actual"
  },
+ "fp_exec_benefits": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "Pension, or a payment for joining or leaving when it is printed apart. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Fringe benefits and allowances of the year (US: 'All other compensation').",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_exec_climate_share_total_pct": {
+  "does_not_count": "A share of variable pay, or a weight in one plan. A figure of another year.",
+  "extraction_instructions": "Printed share of total pay, base salary included, that depends on climate goals.",
+  "group": "Executive",
+  "measured_against": "total pay, base salary included",
+  "value_kind": "actual"
+ },
+ "fp_exec_climate_share_variable_pct": {
+  "does_not_count": "A share of total pay, or a weight in one plan. A figure of another year.",
+  "extraction_instructions": "Printed share of variable pay that depends on climate goals.",
+  "group": "Executive",
+  "measured_against": "variable pay",
+  "value_kind": "actual"
+ },
+ "fp_exec_esg_share_variable_pct": {
+  "does_not_count": "A share for climate alone, or a weight in one plan. A figure of another year.",
+  "extraction_instructions": "Printed share of variable pay that depends on sustainability goals, climate included.",
+  "group": "Executive",
+  "measured_against": "variable pay",
+  "value_kind": "actual"
+ },
+ "fp_exec_fixed_total": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "A sum you work out. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Printed sum of the fixed parts: salary, benefits and, where the table includes it, pension.",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_exec_long_term": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "One of several tranches; a sum you work out; share and option awards printed in columns of their own. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Printed total of the long-term awards that count for the year. Only when the table prints one figure for them.",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_exec_maximum_total": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The maximum of one component. A figure of another person or another year.",
+  "extraction_instructions": "Highest total pay the company allows the person for one year.",
+  "group": "Executive",
+  "value_kind": "either"
+ },
+ "fp_exec_one_off": {
+  "does_not_count": "The annual bonus. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Payments outside the regular plans: sign-on, retention or discretionary bonus (US: 'Bonus'), and other variable items printed in a column of their own.",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_exec_option_awards": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The gain from exercising options. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Option awards where the table prints them in a column of their own (US: 'Option awards').",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
  "fp_exec_ownership_multiple": {
   "does_not_count": "The multiple the guideline requires. A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Value of the shares the person holds, as a multiple of base salary.",
@@ -5443,18 +5570,169 @@
   "unit_as_printed": true,
   "value_kind": "actual"
  },
- "fp_exec_role": {
-  "extraction_instructions": "ceo: chief executive or chair of the management board. cfo: chief financial officer. other: any other executive.",
+ "fp_exec_ownership_required": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The multiple the person holds. A figure for non-executive directors.",
+  "extraction_instructions": "Shares the person must hold, as a multiple of base salary. 250 % of salary is 2.5.",
+  "group": "Executive",
+  "value_kind": "either"
+ },
+ "fp_exec_pay_basis": {
+  "extraction_instructions": "granted: share awards count with their value when granted, as in the US summary compensation table. earned: share awards count when they are earned or paid, as in the UK single figure and most EU tables of remuneration awarded and due. mixed: both kinds stand in one total.",
   "group": "Executive"
+ },
+ "fp_exec_pension": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The value of all pension rights earned so far. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Pension contribution, allowance or expense of the year (US: change in pension value). Also when it stands below the total.",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_exec_role": {
+  "extraction_instructions": "ceo: chief executive or chair of the management board. cfo: chief financial officer. other: any other executive. board: the managing board or all executives together.",
+  "group": "Executive",
+  "raised": 2
+ },
+ "fp_exec_severance": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "What would be due if the person left. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Severance, notice pay and compensation for a non-compete clause agreed or paid in the year.",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_exec_share_awards": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "A figure already read as the long-term incentive. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Share awards where the table prints them in a column of their own (US: 'Stock awards').",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_exec_short_term": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The target or the maximum bonus; the bonus of the year before. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Bonus for the performance of the year, the part held back included (US: 'Non-equity incentive plan compensation' for the annual plan).",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_exec_target_long_term": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The maximum or the amount paid. A figure of another person or another year.",
+  "extraction_instructions": "Long-term award for the year if every target is met exactly.",
+  "group": "Executive",
+  "value_kind": "either"
+ },
+ "fp_exec_target_short_term": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The maximum or the amount paid. A figure of another person or another year.",
+  "extraction_instructions": "Annual bonus if every target is met exactly.",
+  "group": "Executive",
+  "value_kind": "either"
+ },
+ "fp_exec_target_total": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "Pay actually granted or paid; the maximum. A figure of another person or another year.",
+  "extraction_instructions": "Pay for the year if every target is met exactly, all parts together.",
+  "group": "Executive",
+  "value_kind": "either"
  },
  "fp_exec_total_pay": {
   "check_config": {
    "max_value": 1000000000000000.0
   },
-  "does_not_count": "Compensation actually paid under pay versus performance, realised pay, or target pay. A target, a plan or a forecast for a later year. A figure without a stated year.",
-  "extraction_instructions": "Total pay of the year as the report's main pay table states it (US: 'Total' of the summary compensation table).",
+  "does_not_count": "Compensation actually paid under pay versus performance, realised pay, or target pay. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Total pay of the year as the report's main pay table states it (US: 'Total' of the summary compensation table). If the table prints one total with and one without pension expense, take the one without.",
   "group": "Executive",
-  "raised": 2,
+  "raised": 3,
+  "value_kind": "actual"
+ },
+ "fp_exec_variable_total": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "A sum you work out. A figure of another person or another year. A share of total pay in percent.",
+  "extraction_instructions": "Printed sum of the variable parts.",
+  "group": "Executive",
+  "value_kind": "actual"
+ },
+ "fp_gov_changes_after_vote": {
+  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Whether the report names a change to pay made because of what shareholders said. False when it says that no change was made.",
+  "group": "Pay governance"
+ },
+ "fp_gov_climate_in_pay": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "Whether at least one climate goal, such as emissions, energy or the switch to low-carbon business, counts in the executives' variable pay. False only when the report says that none does, or lists all measures and none is about climate.",
+  "group": "Pay governance"
+ },
+ "fp_gov_discretion_reason": {
+  "extraction_instructions": "The reason the report gives for that change, in its own words.",
+  "group": "Pay governance"
+ },
+ "fp_gov_discretion_used": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "Whether the board or committee changed a payout of the year by its own judgement. False when the report says that it did not.",
+  "group": "Pay governance"
+ },
+ "fp_gov_esg_in_pay": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "Whether at least one climate or ESG goal counts in the executives' variable pay. False only when the report says that none does, or lists all measures and none is about climate or ESG.",
+  "group": "Pay governance"
+ },
+ "fp_gov_median_pay": {
+  "check_config": {
+   "max_value": 1000000000000000.0
+  },
+  "does_not_count": "The average pay. A figure of another year.",
+  "extraction_instructions": "Total yearly pay of the median employee.",
+  "group": "Pay governance",
+  "value_kind": "actual"
+ },
+ "fp_gov_pay_ratio": {
+  "does_not_count": "A ratio to the average, the lower or the upper quarter. A figure of another year.",
+  "extraction_instructions": "Total pay of the chief executive divided by that of the median employee, as printed; 228 to 1 is 228. If several ratios are printed, take the median one.",
+  "group": "Pay governance",
+  "value_kind": "actual"
+ },
+ "fp_gov_peers_named": {
+  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Whether the report names the companies or the index used to compare pay levels. False when it uses a comparison without naming it.",
+  "group": "Pay governance"
+ },
+ "fp_gov_policy_deviation": {
+  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Whether the company departed from its approved pay policy in the year. False when the report says that it did not.",
+  "group": "Pay governance"
+ },
+ "fp_gov_vote_support_pct": {
+  "does_not_count": "Support for the remuneration policy when the vote on the pay report is also printed. A figure of another year.",
+  "extraction_instructions": "Share of the votes for the company's pay in the latest shareholder vote the report states.",
+  "group": "Pay governance",
+  "measured_against": "the votes cast",
+  "value_kind": "actual"
+ },
+ "fp_gov_vote_year": {
+  "does_not_count": "The year of the next meeting. The year the vote was about, when it differs.",
+  "extraction_instructions": "Year of the meeting at which that vote was held.",
+  "group": "Pay governance",
   "value_kind": "actual"
  },
  "fp_horizon": {
@@ -5466,13 +5744,77 @@
    "return period or scenario"
   ]
  },
+ "fp_metric_achievement_pct": {
+  "does_not_count": "The payout of the whole plan, or a weighted score. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "What this one measure paid in percent of its target. Where the report states it in percent of the maximum, give the unit as printed.",
+  "group": "Pay metric",
+  "measured_against": "the payout at target",
+  "value_kind": "actual"
+ },
+ "fp_metric_adjusted": {
+  "does_not_count": "A statement about another company of the group.",
+  "extraction_instructions": "Whether the board changed the result or the goal of this measure for the payout. True when the report says so; false when it says that nothing was adjusted.",
+  "group": "Pay metric"
+ },
  "fp_metric_class": {
   "extraction_instructions": "financial: earnings, returns, cash flow, growth. share_price: total shareholder return or the share price. climate: greenhouse gas emissions, energy or the climate transition. other_esg: safety, people, diversity, other environment, governance. strategic: operational or strategic goals and personal goals.",
   "group": "Pay metric"
  },
- "fp_metric_integration": {
-  "extraction_instructions": "weight: it has a share of the award. multiplier: it moves the award up or down afterwards. underpin: a gate or minimum the award depends on.",
+ "fp_metric_esg_topic": {
+  "extraction_instructions": "Only for a climate or ESG measure. emissions: greenhouse gases. energy: energy use or efficiency. low_carbon_business: renewable capacity, green products or green investment. nature: water, waste, pollution, biodiversity. safety: accidents and health. workforce: diversity, engagement, training. customers: customer satisfaction, product safety, access. governance: compliance, integrity, cyber security. mixed: an index or rating of several topics.",
   "group": "Pay metric"
+ },
+ "fp_metric_goal_text": {
+  "extraction_instructions": "The goal as printed, when it is not a number with a unit, for example 'start validation of line 1 by Q4 2025'.",
+  "group": "Pay metric"
+ },
+ "fp_metric_goal_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The year of the payout. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "Year in which the performance period of the goal ends.",
+  "group": "Pay metric",
+  "value_kind": "either"
+ },
+ "fp_metric_group_measures": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A number when the weights differ or are not stated. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "Number of measures in the group, only when the report says that they count equally.",
+  "group": "Pay metric",
+  "seed_keywords": [
+   "equally weighted",
+   "equal weight",
+   "measures in its group"
+  ],
+  "value_kind": "either"
+ },
+ "fp_metric_group_weight_pct": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The weight of the measure alone. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "When the measure is part of a group such as 'ESG' that has one weight in the plan: the printed weight of that group in the plan.",
+  "group": "Pay metric",
+  "measured_against": "all measures of the pay plan",
+  "value_kind": "either"
+ },
+ "fp_metric_integration": {
+  "extraction_instructions": "weight: it has a share of the award. multiplier: it moves the award up or down afterwards. underpin: a gate or minimum the award depends on. discretionary: the board weighs it freely, without a fixed weight.",
+  "group": "Pay metric",
+  "raised": 2
+ },
+ "fp_metric_maximum_value": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The payout in percent at that value. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "The result at which the highest payout is reached, with its unit.",
+  "group": "Pay metric",
+  "unit_as_printed": true,
+  "value_kind": "either"
  },
  "fp_metric_method_published": {
   "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
@@ -5538,19 +5880,71 @@
   "extraction_instructions": "Whether the report gives the measure's goal as a number. True for a stated threshold, target or maximum; false when it says that the goal is qualitative or not disclosed.",
   "group": "Pay metric"
  },
+ "fp_metric_result_before_adjustment": {
+  "does_not_count": "The result used for the payout. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "The result before the board adjusted it, with its unit. Only when the report prints both.",
+  "group": "Pay metric",
+  "unit_as_printed": true,
+  "value_kind": "actual"
+ },
+ "fp_metric_result_value": {
+  "does_not_count": "The payout in percent, or a result before adjustment. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "The result that was used for the payout, with its unit. If the board adjusted the result, this is the adjusted one.",
+  "group": "Pay metric",
+  "unit_as_printed": true,
+  "value_kind": "actual"
+ },
+ "fp_metric_scopes": {
+  "extraction_instructions": "Scopes the report names for an emissions measure.",
+  "group": "Pay metric"
+ },
  "fp_metric_target_level": {
   "extraction_instructions": "group_target: the measure uses a published target of the group, for example its 2030 emissions target. milestone: a step or project to complete. operational: any other yearly or plan-period goal.",
   "group": "Pay metric"
+ },
+ "fp_metric_target_value": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The payout in percent at that value, or a goal of another tranche. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "The result that pays 100 % of target, with its unit.",
+  "group": "Pay metric",
+  "unit_as_printed": true,
+  "value_kind": "either"
+ },
+ "fp_metric_term": {
+  "extraction_instructions": "short_term: measured over one year or less. long_term: measured over more than one year.",
+  "group": "Pay metric"
+ },
+ "fp_metric_threshold_value": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The payout in percent at that value. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "The result at which the payout begins, with its unit.",
+  "group": "Pay metric",
+  "unit_as_printed": true,
+  "value_kind": "either"
+ },
+ "fp_metric_weight_in_group_pct": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The weight in the whole plan. A figure of another measure, another plan or another tranche.",
+  "extraction_instructions": "When the measure is part of a group: its printed share of that group, for example 50 % of the ESG part.",
+  "group": "Pay metric",
+  "measured_against": "the group of measures it belongs to",
+  "value_kind": "either"
  },
  "fp_metric_weight_pct": {
   "check_config": {
    "prior_change_max": null
   },
-  "does_not_count": "The weight of a group of measures. A figure for something else than the item the entry names.",
-  "extraction_instructions": "The measure's share of the plan's award at target. If the weight is printed only for a group of measures, leave it empty for the single measure.",
+  "does_not_count": "The weight of a group of measures, or the weight inside a group. A figure for something else than the item the entry names.",
+  "extraction_instructions": "The measure's share of the whole plan's award at target. A printed fraction such as 1/3 is 33.33 with the unit %. If the weight is printed only for a group of measures, leave it empty for the single measure.",
   "group": "Pay metric",
-  "measured_against": "plan's award",
-  "raised": 2,
+  "measured_against": "all measures of the pay plan",
+  "raised": 3,
   "seed_keywords": [
    "weight",
    "weighting",
@@ -5564,8 +5958,22 @@
   "group": "Pay safeguard"
  },
  "fp_safeguard_kind": {
-  "extraction_instructions": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares.",
+  "extraction_instructions": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares. change_in_control: terms when the company is taken over. post_employment_holding: shares must be kept after leaving. max_total_pay: a cap on total pay. hedging_pledging_ban: executives may not hedge or pledge their shares.",
+  "group": "Pay safeguard",
+  "raised": 2
+ },
+ "fp_safeguard_limit_base": {
+  "extraction_instructions": "salary: base salary only. salary_and_bonus: salary plus annual bonus. total_pay: all pay of a year.",
   "group": "Pay safeguard"
+ },
+ "fp_safeguard_limit_multiple": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "A number of years. A figure for non-executive directors.",
+  "extraction_instructions": "The rule's multiple, for example severance of 2.5 times salary and bonus, or shares worth 3 times salary. 250 % of salary is 2.5.",
+  "group": "Pay safeguard",
+  "value_kind": "either"
  },
  "fp_safeguard_limit_years": {
   "check_config": {
@@ -5576,6 +5984,15 @@
   "group": "Pay safeguard",
   "raised": 2,
   "value_kind": "either"
+ },
+ "fp_safeguard_trigger": {
+  "extraction_instructions": "Only for a change of control. single: the takeover alone is enough for payment or vesting. double: the person must also lose the job.",
+  "group": "Pay safeguard"
+ },
+ "fp_safeguard_used": {
+  "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "Whether the company used the rule in the reporting year, for example took pay back. False when the report says that there was no reason or no case.",
+  "group": "Pay safeguard"
  },
  "fp_share_pct": {
   "does_not_count": "The share at risk of all climate hazards together. A target, a plan or a forecast for a later year. A figure without a stated year.",
