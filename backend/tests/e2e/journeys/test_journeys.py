@@ -369,6 +369,12 @@ def _prepare_extraction(w):
     @w.step("upload the annual report and keep it")
     def _():
         page.get_by_role("button", name="Confirm 1 company").click()  # the documents follow once the list is confirmed
+        year = page.get_by_label("Reporting year")  # the report is for 2025; the default moves on every 1 January
+        if year.input_value() != "2025":
+            year.fill("2025")
+            with page.expect_response(lambda r: r.request.method == "PATCH" and "/api/argus/flows/" in r.url):
+                year.press("Tab")
+            page.wait_for_function("document.querySelector('#argus-reporting-year')?.disabled === false")
         page.get_by_label("RWE AG", exact=True).set_input_files(str(pdf), timeout=30_000)
         files = page.get_by_role("table", name="Files")
         files.get_by_text(pdf.name).first.wait_for(timeout=120_000)
