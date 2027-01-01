@@ -14,6 +14,8 @@ The Schema Workbench edits the field definitions that R&D Lab and Argus use. For
 
 With an order, only the first document type a company has is read; without one, all of them are. A schema drafted from a document keeps a link to that file. The search above the list also finds a schema by its technical id.
 
+How to word a field, with the rules learned from measured reading errors: [`schema-design`](../.claude/skills/schema-design/SKILL.md).
+
 ## Rules
 
 Every rule applies during or after extraction. Four kinds are filled in as a form; the tab **Formula** takes one line of text, for example `about([Total emissions], [Scope 1] + [Scope 2] + [Scope 3], 2 %)`.
