@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from arp.extraction.number_checks import Checked, rank, wanted
+from arp.extraction.number_checks import NEAREST, Checked, Wanted, check, nearness, rank, same_value, wanted
 from arp.extraction.page_evidence import page_starts
 from arp.extraction.printed_numbers import PrintedNumber, read_printed_numbers
 from arp.extraction.text_numbers import read_text_numbers
@@ -45,9 +45,12 @@ class CheckedEvidence:
 
 
 def checked_evidence(field: FieldDefinition, passages: list[DocumentChunk], documents: list[SourceDocument],
-                     fiscal_year: int | None) -> CheckedEvidence:
-    """What the model reads first and what it reads when that did not do, from the `passages` of the search, best first. Blocking."""
-    rows = _rows(field, documents, fiscal_year)
+                     fiscal_year: int | None, *, fill_rows: bool = False) -> CheckedEvidence:
+    """What the model reads first and what it reads when that did not do, from the `passages` of the search, best first. Blocking.
+    `fill_rows`: places among the `ROWS` that stay free go to the numbers whose row is worded most like the field."""
+    want = wanted(field)
+    ranked = _rows(want, documents, fiscal_year) if want else []
+    rows = [row for _, row in ranked]
     by_id = {d.doc_id: d for d in documents}
     if rows and any(not d.page_breaks for d in documents):  # a text's rows miss more, its sentences find them
         first = [*rows[:ROWS], *_best_sentences(field, passages, by_id)]
@@ -55,16 +58,35 @@ def checked_evidence(field: FieldDefinition, passages: list[DocumentChunk], docu
         first = [*rows[:ROWS], *(_cut(p, PASSAGE_CHARS) for p in passages[:PASSAGES_WITH_ROWS])]
     else:
         first = _best_sentences(field, passages, by_id)
+    if want and fill_rows:
+        first[len(rows):len(rows)] = _nearest_rows(want, documents, fiscal_year, [value for value, _ in ranked])
     return CheckedEvidence(first, [*rows[ROWS:], *passages[:PASSAGES_AGAIN]])
 
 
-def _rows(field: FieldDefinition, documents: list[SourceDocument], fiscal_year: int | None) -> list[DocumentChunk]:
-    want = wanted(field)
-    if want is None:
-        return []
+def _rows(want: Wanted, documents: list[SourceDocument], fiscal_year: int | None) -> list[tuple[float, DocumentChunk]]:
+    """The values beside the field's words, best first, each with the text at its best place."""
     found = [(f, doc) for doc in documents for f in rank(_numbers(doc), want, fiscal_year)]
     best = sorted(found, key=lambda x: (len(x[0].places[0].against), -x[0].points))
-    return [row for f, doc in best if (row := _row(f.places[0], doc)) is not None]
+    return [(f.places[0].number.value, row) for f, doc in best if (row := _row(f.places[0], doc)) is not None]
+
+
+def _nearest_rows(want: Wanted, documents: list[SourceDocument], fiscal_year: int | None, shown: list[float]) -> list[DocumentChunk]:
+    """Rows for the places that the `shown` values leave free. Only from PDFs: there `surroundings` doubts an answer whose row does not
+    name the field, so it goes to a person."""
+    if len(shown) >= ROWS:
+        return []
+    near = [(share, n, doc) for doc in documents if _is_local_pdf(doc) for n in _numbers(doc) if (share := nearness(n, want)) >= NEAREST]
+    this_year = () if fiscal_year is None else (fiscal_year, fiscal_year + 1)
+    near.sort(key=lambda x: (-x[0], x[1].year not in this_year, x[1].place, x[1].page))
+    rows, values = [], list(shown)
+    for _, n, doc in near:
+        if len(values) >= ROWS:
+            break
+        if not any(same_value(n.value, v) for v in values) and (row := _row(check(n, want, fiscal_year), doc)) is not None:
+            # an id of its own: fields read in one call share a block by its id, and its doubt holds for this field only
+            rows.append(row.model_copy(update={"chunk_id": f"fill:{row.chunk_id}"}))
+            values.append(n.value)
+    return rows
 
 
 def _numbers(doc: SourceDocument) -> tuple[PrintedNumber, ...]:

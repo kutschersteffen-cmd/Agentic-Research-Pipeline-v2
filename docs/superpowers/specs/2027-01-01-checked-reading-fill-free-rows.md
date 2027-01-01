@@ -1,6 +1,6 @@
 # Checked reading: fill free rows with the numbers nearest in wording
 
-Status: Draft, waiting for the owner's approval
+Status: Approved by the owner on 2027-01-01
 Slug: `checked-reading-fill-free-rows`
 Risk: `risk:normal`. No table, no Alembic revision, no dependency, no API or screen change. Off by default.
 Size: `S`, one PR. It says `Spec: checked-reading-fill-free-rows`.
