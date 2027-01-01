@@ -186,9 +186,9 @@ def input_settings(settings: Settings) -> dict:
         **({"tree_context_enabled": True} if settings.context_headers_enabled and settings.tree_context_enabled else {}),
         **({"small_to_big_enabled": True} if settings.small_to_big_enabled else {}),
         **({"evidence_gate_model": settings.evidence_gate_model} if settings.evidence_gate_enabled else {}),
-        # two former settings at their last default: without them every stored value would be read again
-        **({"evidence_reading": "checked", "checked_read_together": "all", "checked_ask_again": False,
-            "checked_fields_per_call": settings.checked_fields_per_call} if settings.evidence_reading == "checked" else {}),
+        # two former settings at their last default, in their old order: without them every stored value would be read again
+        **({"evidence_reading": "checked", "checked_read_together": "all", "checked_fields_per_call": settings.checked_fields_per_call,
+            "checked_ask_again": False} if settings.evidence_reading == "checked" else {}),
         **({"second_model": settings.second_model} if settings.second_model is not None else {}),
         **({"evidence_reading": "pages", "evidence_max_pages": settings.evidence_max_pages} if settings.evidence_reading == "pages" else {}),
     }

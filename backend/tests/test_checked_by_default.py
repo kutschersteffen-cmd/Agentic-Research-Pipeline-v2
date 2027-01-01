@@ -57,6 +57,9 @@ def test_values_read_the_earlier_way_keep_their_hash_and_the_new_way_makes_anoth
     assert not {"evidence_reading", "checked_read_together", "checked_ask_again"} & before.keys()
     now = input_settings(Settings())
     assert (now["evidence_reading"], now["checked_read_together"], now["checked_ask_again"]) == ("checked", "all", False)
+    # the hash depends on the order of the keys too: another one, and every stored value is read again
+    assert [k for k in now if k.startswith(("evidence_reading", "checked"))] == [
+        "evidence_reading", "checked_read_together", "checked_fields_per_call", "checked_ask_again"]
 
 
 @pytest.mark.parametrize(("stored", "reading"), [
