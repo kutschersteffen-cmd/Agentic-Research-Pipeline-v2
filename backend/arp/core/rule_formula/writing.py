@@ -96,9 +96,11 @@ class _Text(_Writer):
         return ("yes" if value else "no") if isinstance(value, bool) else number_text(value)
 
     def call(self, node: Tree) -> str:
-        parts = ([self.name(node["field"])] if "field" in node else []) + [self.write(a) for a in node.get("args", [])]
+        parts = [self.name(node["field"])] if "field" in node else [str(node["n"])] if "n" in node else []
+        parts += [self.write(a) for a in node.get("args", [])]
         parts += [number_text(node[k]) + unit for k, unit in (("years", ""), ("abs", ""), ("pct", " %")) if k in node]
         parts += [f'"{node["question"]}"'] if "question" in node else []
+        parts += [f'"{word}"' for word in node.get("words", [])]
         return f"{node['call']}({', '.join(parts)})"
 
 
@@ -111,7 +113,7 @@ class _Sentence(_Writer):
     signs = {"+": "+", "-": "−", "*": "×", "/": "÷"}
 
     def level(self, node: Tree) -> int:
-        return 0 if node.get("call") in {*YES_NO_CALLS, "abs"} else super().level(node)
+        return 0 if node.get("call") in {*YES_NO_CALLS, "abs", "if"} else super().level(node)
 
     def compared(self, node: Tree) -> str:
         return self.write(node) if node.get("call") == "abs" else self.inside(node, 1)
@@ -120,7 +122,8 @@ class _Sentence(_Writer):
         return self.names.get(field_id, field_id)
 
     def statement(self, node: Tree) -> str:
-        return f"({self.write(node)})" if node.keys() & {"all", "any"} and not self.between(node) else self.write(node)
+        apart = (node.keys() & {"all", "any"} and not self.between(node)) or node.get("call") == "if"
+        return f"({self.write(node)})" if apart else self.write(node)
 
     def between(self, node: Tree) -> bool:
         return _is_chain(node) and all(p["op"] == "<=" for p in node["all"])
@@ -150,6 +153,12 @@ class _Sentence(_Writer):
         if call == "about":
             within = f"{shown(node['pct'])} %" if "pct" in node else shown(node["abs"])
             return f"{self.compared(args[0])} equals {self.compared(args[1])}, give or take {within}"
+        if call == "if":
+            return self.choice(*args)
+        if call == "at_least":
+            return f"at least {node['n']} of these hold: {', '.join(f'({self.write(a)})' for a in args)}"
+        if call in ("min", "max"):
+            return f"the {'smallest' if call == 'min' else 'largest'} of ({', '.join(map(self.compared, args))})"
         if call == "sum_found":
             return f"the sum of the reported parts ({', '.join(map(self.compared, args))})"
         if call == "abs":
@@ -157,12 +166,25 @@ class _Sentence(_Writer):
             return f"the gap between {' and '.join(map(self.compared, args[0]['args']))}" if gap else f"the size of {self.inside(args[0], _ALONE)}"
         if call == "answer":
             return f"the report says yes to “{node['question']}”"
+        return self.field_call(node)
+
+    def choice(self, condition: Tree, result: Tree, otherwise: Tree | None = None) -> str:
+        last = "nothing" if otherwise is None else self.write(otherwise) if otherwise.get("call") == "if" else self.statement(otherwise)
+        return f"{self.statement(result)} if {self.statement(condition)}, otherwise {last}"
+
+    def field_call(self, node: Tree) -> str:
+        """A function of one field."""
+        call = node["call"]
         name = self.name(node["field"])
         if call == "value_in":
-            return f"{name} in {self.inside(args[0], _ALONE)}"
+            return f"{name} in {self.inside(node['args'][0], _ALONE)}"
+        if call == "contains":
+            words = [f"“{word}”" for word in node["words"]]
+            return f"{name} contains {'one of ' if len(words) > 1 else ''}{', '.join(words)}"
         if call in ("falls", "rises"):
             return f"{name} {call} over {node['years']} years"
-        return {"year_before": f"{name} a year earlier", "total": f"the total of all {name} rows", "found": f"{name} is reported"}[call]
+        return {"year_before": f"{name} a year earlier", "total": f"the total of all {name} rows", "found": f"{name} is reported",
+                "year": f"the year of {name}"}[call]
 
 
 def shown(value: bool | float | str) -> str:

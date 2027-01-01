@@ -12,7 +12,7 @@ FIELDS = [
     FormulaField("s1", "Scope 1", "number", "tCO2e"), FormulaField("s2", "Scope 2", "number", "tCO2e"),
     FormulaField("g", "Total emissions", "number", "tCO2e"), FormulaField("n", "Power generation", "number", "MWh"),
     FormulaField("e", "Emissions per MWh", "number", "tCO2e/MWh"), FormulaField("p", "Target reduction", "number", percent=True),
-    FormulaField("c", "Claims progress", "yes_no"), FormulaField("d", "Report date", "date"), FormulaField("k", "Share", "made"),
+    FormulaField("c", "Claims progress", "yes_no"), FormulaField("d", "Report date", "date"), FormulaField("k", "Share", "made"), FormulaField("d2", "Signed on", "date"),
     FormulaField("l", "Plan", "text", choices=("Full", "Part")), FormulaField("x1", "Twin", "number"), FormulaField("x2", "Twin", "number"),
 ]
 TOO_LONG = "The formula is too long. Split it into two rules."
@@ -44,7 +44,33 @@ TOO_LONG = "The formula is too long. Split it into two rules."
     ("[Target reduction] <= [Green capex]", "Target reduction is in %, Green capex is in EUR. ARP cannot compare them.", (0, 35)),
     ("[Green capex] / [Total capex] <= [Green capex]", "Green capex ÷ Total capex has no unit, Green capex is in EUR. ARP cannot compare them.", (0, 46)),
     ('[Plan] = "none"', "“none” is not a choice of Plan.", (9, 15)),
-    ("[Report date] > 1", "Report date is a date. A formula cannot use dates.", (0, 13)),
+    ("[Report date] > 1", "Report date is a date. Compare it with a date, or write year([Report date]).", (0, 13)),
+    ("year_before([Report date]) = 1", "Report date is a date. Compare it with a date, or write year([Report date]).", (12, 25)),
+    ("if([Claims progress], [Report date], 1) = 1", "Report date is a date. Compare it with a date, or write year([Report date]).", (22, 35)),
+    ('[Report date] > if(yes = yes, "2030-01-01")', "Report date is a date. Compare it with a date, or write year([Report date]).", (0, 13)),
+    ('[Report date] > "soon"', "“soon” is not a date. Write it like 2030-12-31.", (16, 22)),
+    ('"2030-02-31" >= [Report date]', "“2030-02-31” is not a date. Write it like 2030-12-31.", (0, 12)),
+    ('[Report date] = "20301231"', "“20301231” is not a date. Write it like 2030-12-31.", (16, 26)),
+    ("if([Claims progress])", "Write if(condition, a, b) or if(condition, a).", (0, 21)),
+    ('if([Claims progress], [Scope 1], "x") = 1', "Both sides must be of the same kind.", (0, 37)),
+    ("if([Scope 1], yes, no)", "This gives a number. Compare it with something, for example <= 100.", (3, 12)),
+    ("if([Claims progress], 1, 2)", "This gives a number. Compare it with something, for example <= 100.", (0, 27)),
+    ("if([Claims progress], [Scope 1], [Green capex]) > 1", "Scope 1 is in tCO2e, Green capex is in EUR. ARP cannot compare them.", (0, 47)),
+    ("at_least(3, [Claims progress], yes = yes)", "Write at_least(2, a, b, c), with conditions after the number.", (0, 41)),
+    ("at_least(0, [Claims progress], yes = yes)", "Write at_least(2, a, b, c), with conditions after the number.", (0, 41)),
+    ("at_least(1, [Claims progress])", "Write at_least(2, a, b, c), with conditions after the number.", (0, 30)),
+    ("at_least(1, [Scope 1], yes = yes)", "This gives a number. Compare it with something, for example <= 100.", (12, 21)),
+    ("min([Scope 1]) > 1", "Write min(a, b).", (0, 14)),
+    ('max(1, "a") > 1', "Write max(a, b).", (0, 11)),
+    ("max([Scope 1], [Green capex]) > 1", "Scope 1 is in tCO2e, Green capex is in EUR. ARP cannot compare them.", (0, 29)),
+    ("max(" + "1, " * 20 + "1) > 1", "Write max(a, b).", (0, 66)),
+    ('contains([Scope 1], "a")', 'Write contains([Field], "word").', (0, 24)),
+    ('contains([Plan], "a", " ")', 'Write contains([Field], "word").', (0, 26)),
+    ("contains([Plan])", 'Write contains([Field], "word").', (0, 16)),
+    ("year([Scope 1]) > 1", "Write year([Date field]).", (0, 15)),
+    ('Lookup("X") > 1', "lookup cannot be used here.", (0, 6)),
+    ("1 < peer_rank([Scope 1])", "peer_rank cannot be used here.", (4, 13)),
+    ("nearest([Scope 1], [Twin], 2030) > 1", "nearest cannot be used here.", (0, 7)),
     ("[Share] > 1", "Share is made from other fields. A rule cannot use it.", (0, 7)),
     ("about([Scope 1], 2)", "Write about(a, b, 2 %) or about(a, b, 0.5).", (0, 19)),
     ("year_before(1) > 1", "Write year_before([Field]).", (0, 14)),
@@ -67,6 +93,9 @@ def test_the_one_mistake_shown(text, message, span):
 
 ABOUT = "about([Total emissions], [Scope 1] + [Scope 2], 2 %)"
 JUMP = "abs([Scope 1] - year_before([Scope 1])) <= 0.5 * year_before([Scope 1])"
+IF = "if([Claims progress], [Scope 1] < 10, [Scope 2] < 10)"
+LEVELS = 'if([Scope 1] > 25, "high", if([Scope 1] > 5, "medium", "low")) = "High"'
+TWO = "at_least(2, [Claims progress], [Scope 1] < 5, [Scope 2] < 5)"
 YES_OR = "[Claims progress] = yes or [Scope 1] / 0 > 1"
 
 
@@ -92,6 +121,32 @@ YES_OR = "[Claims progress] = yes or [Scope 1] / 0 > 1"
     ("about([Emissions per MWh], [Scope 1] / [Power generation], 5 %)", {"e": 0.4, "s1": 40, "n": 100}, ("kept", None, "")),
     ("[Green capex] / [Total capex] * 100 <= [Target reduction]", {"a": 10, "b": 5, "p": 50}, ("kept", None, "")),
     ('[Plan] = "part"', {"l": "Part"}, ("kept", None, "")),
+    (IF, {"c": True, "s1": 5}, ("kept", None, "")),  # the other part is never looked at
+    (IF, {"c": False, "s2": 5}, ("kept", None, "")),
+    (IF, {"s1": 5, "s2": 5}, ("not_checked", "missing", "Not found: Claims progress.")),
+    (IF, {"c": False, "s1": 5}, ("not_checked", "missing", "Not found: Scope 2.")),
+    ("if([Claims progress], [Scope 1] < 10)", {"c": False, "s1": 5}, ("not_checked", "no_result", "No case applies.")),
+    (LEVELS, {"s1": 30}, ("kept", None, "")),
+    (LEVELS, {"s1": 20}, ("broken", None, "Found Scope 1 = 20 tCO2e.")),
+    (TWO, {"c": True, "s1": 1}, ("kept", None, "")),  # settled, whatever Scope 2 is
+    (TWO, {"c": False, "s1": 9}, ("broken", None, "Found Claims progress = no, Scope 1 = 9 tCO2e.")),
+    (TWO, {"c": True, "s1": 9}, ("not_checked", "missing", "Not found: Scope 2.")),
+    (TWO, {}, ("not_checked", "missing", "Not found: Claims progress, Scope 1, Scope 2.")),
+    ("max([Scope 1], [Scope 2]) <= [Total emissions]", {"s1": 5, "s2": 9, "g": 8}, ("broken", None, "Found Scope 1 = 5 tCO2e, Scope 2 = 9 tCO2e, Total emissions = 8 tCO2e.")),
+    ("min([Scope 1], 3, [Scope 2]) = 2", {"s1": 5, "s2": 2}, ("kept", None, "")),
+    ("min([Scope 1], [Scope 2]) > 4", {"s1": 5}, ("not_checked", "missing", "Not found: Scope 2.")),
+    ('CONTAINS([Plan], "ul", "credit")', {"l": "FULL"}, ("kept", None, "")),
+    ('contains([Plan], "ul", "credit")', {"l": "Part"}, ("broken", None, "Found Plan = Part.")),
+    ('contains([Plan], "ul")', {}, ("not_checked", "missing", "Not found: Plan.")),
+    ('[Report date] >= "2025-01-01"', {"d": "2025-01-01"}, ("kept", None, "")),
+    ('"2025-01-01" < [Report date] <= "2025-12-31"', {"d": "2026-01-01"}, ("broken", None, "Found Report date = 2026-01-01.")),
+    ('[Report date] != "2025-01-01"', {"d": "2025"}, ("not_checked", "no_result", "Report date has no full date.")),
+    ("[Report date] < [Signed on]", {"d": "2024-12-31", "d2": "2025-01-01"}, ("kept", None, "")),
+    ("[Report date] < [Signed on]", {}, ("not_checked", "missing", "Not found: Report date, Signed on.")),
+    ("found([Report date])", {"d": "2025"}, ("kept", None, "")),
+    ("year([Report date]) - 2019 <= 10", {"d": "2025"}, ("kept", None, "")),
+    ("year([Report date]) - 2019 <= 10", {"d": "2031-03"}, ("broken", None, "Found Report date = 2031-03.")),
+    ("year([Report date]) > 2000", {"d": "March 2025"}, ("not_checked", "no_result", "Report date has no year.")),
     ("+".join(["[Scope 1]"] * 60) + " > 1", {"s1": 1}, ("kept", None, "")),
 ])
 def test_what_a_formula_says_about_values(text, values, result):
@@ -119,6 +174,10 @@ def test_a_field_is_named_by_its_id_where_its_name_is_shared():  # AC-23
     {"call": "answer", "question": 'is "it" firm'}, {"call": "answer", "question": 5},
     {"call": "falls", "field": "a", "years": 10**30}, {"call": "rises", "field": "a", "years": 1}, {"calc": []}, {"calc": {}, "args": []},
     {"value": 10**400}, {"call": "about", "args": [{"value": 1}, {"value": 1}], "pct": 10**400},
+    {"call": "if", "args": [{"value": True}]}, {"call": "max", "args": [{"value": 1}] * 21}, {"call": "min", "args": 5},
+    {"call": "at_least", "n": 3, "args": [{"value": True}] * 2}, {"call": "at_least", "n": True, "args": [{"value": True}] * 2},
+    {"call": "contains", "field": "l", "words": []}, {"call": "contains", "field": "l", "words": ['a"b']}, {"call": "contains", "field": "l", "words": [" "]},
+    {"call": "contains", "field": "l", "words": "ab"}, {"call": "lookup", "table": "t", "args": []},
 ])
 def test_a_tree_no_text_gives_is_refused(tree):  # AC-26
     with pytest.raises(FormulaError, match="does not fit here"):

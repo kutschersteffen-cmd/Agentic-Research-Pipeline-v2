@@ -12,8 +12,8 @@ function optionsOf(read: Checked["reads"][number], field: FieldDefinition | unde
   return field?.data_type === "enum" ? (field.allowed_values ?? []).map((v) => [v, v]) : null;
 }
 
-function ValueInput({ options, label, value, wrong, onChange }: { options: ReturnType<typeof optionsOf>; label: string; value: string; wrong: boolean; onChange: (value: string) => void }) {
-  if (!options) return <input aria-label={label} aria-invalid={wrong || undefined} value={value} onChange={(e) => onChange(e.target.value)} />;
+function ValueInput({ options, placeholder, label, value, wrong, onChange }: { options: ReturnType<typeof optionsOf>; placeholder?: string; label: string; value: string; wrong: boolean; onChange: (value: string) => void }) {
+  if (!options) return <input aria-label={label} placeholder={placeholder} aria-invalid={wrong || undefined} value={value} onChange={(e) => onChange(e.target.value)} />;
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value=""></option>
@@ -55,7 +55,7 @@ export function FormulaExamples({ checked, results, right, examples, fields, onC
                     {examples.map((e, i) => {
                       const value = e.values[read.key] ?? "";
                       return (
-                        <td key={i}><ValueInput options={options} label={`${name}, example ${i + 1}`} value={value} wrong={valueOf(read.key, value, fields) === null}
+                        <td key={i}><ValueInput options={options} placeholder={field?.data_type === "date" ? "2030-12-31" : undefined} label={`${name}, example ${i + 1}`} value={value} wrong={valueOf(read.key, value, fields) === null}
                           onChange={(v) => set(i, { values: { ...e.values, [read.key]: v } })} /></td>
                       );
                     })}

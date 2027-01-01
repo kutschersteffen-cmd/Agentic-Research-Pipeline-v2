@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from arp.core.rule_formula.checking import Fact, Facts, Reason, _Evaluation, _Undecided
-from arp.core.rule_formula.tree import FormulaField, Read, Tree, walk
+from arp.core.rule_formula.tree import FormulaField, Read, Tree
 from arp.core.rule_formula.units import number_text
 from arp.core.rule_formula.writing import LEVEL, _Writer, shown
 
@@ -16,6 +16,13 @@ FIRST_YEAR, LAST_YEAR = 1900, 2100
 
 class Refused(Exception):
     """A value that exists but cannot be used; `Facts` raises it with the reason to show."""
+
+
+class NotKnownYet(_Undecided):
+    """`Facts` raises it for a value that cannot be looked up yet: whatever reads it is undecided, `found` too."""
+
+    def __init__(self, read: Read) -> None:
+        super().__init__(("missing", read.field_id))
 
 
 @dataclass(frozen=True)
@@ -39,13 +46,23 @@ class Calculated:
     refused: str | None = None
 
 
+@dataclass
+class _Line:
+    """What one line of the calculation gave, and what it read to get there."""
+
+    asked: dict[Read, None] = field(default_factory=dict)
+    steps: set[str] = field(default_factory=set)
+    found: Fact | tuple[tuple[Reason, str], ...] = ()  # the value, or why there is none
+
+
 class _Calculation(_Evaluation):
     def __init__(self, fields: list[FormulaField], facts: Facts, year: int) -> None:
         super().__init__(fields, facts)
         self.year = year
-        self.steps: dict[str, Fact | tuple[tuple[Reason, str], ...]] = {}  # the value of a step, or why it has none
-        self.asked: dict[Read, None] = {}
+        self.lines: dict[str, _Line] = {}  # by the name of the step
+        self.line = _Line()  # the one that is calculated
         self.values: dict[int, Fact] = {}  # id of a node -> its value, for the worked formula
+        self.given: dict[Read, Fact] = {}  # what each read gave
 
     def label(self, read: Read) -> str:
         return read.label(self.names[read.field_id], self.year)
@@ -56,22 +73,47 @@ class _Calculation(_Evaluation):
 
     def fact(self, read: Read) -> Fact:
         read = self.in_its_year(read)
-        self.asked[read] = None
+        self.line.asked[read] = None
         try:
-            return super().fact(read)
+            self.given[read] = super().fact(read)
+            return self.given[read]
         except Refused as why:
             raise _Undecided(("no_result", str(why))) from why
+
+    def is_found(self, read: Read) -> bool:
+        read = self.in_its_year(read)
+        self.line.asked[read] = None
+        try:
+            return any(fact.value is not None for fact in self.facts(read))
+        except Refused:  # a value is there
+            return True
 
     def run_steps(self, steps: list[Tree]) -> None:
         """In order, so that a long row of steps is no deep recursion. A step without a value counts only where it is read."""
         for step in steps:
+            self.line = self.lines[step["name"]] = _Line()
             try:
-                self.steps[step["name"]] = self.value(step["formula"])
+                self.line.found = self.value(step["formula"])
             except _Undecided as why:
-                self.steps[step["name"]] = why.problems
+                self.line.found = why.problems
+        self.line = _Line()
+
+    def read_by_result(self) -> tuple[list[str], tuple[Read, ...]]:
+        """The steps the last line was made from, and every value asked for. What nobody read, such as a step in the part of an `if`
+        that was not chosen, must not hold the result back."""
+        needed = set(self.line.steps)
+        for name, line in reversed(self.lines.items()):
+            if name in needed:
+                needed |= line.steps
+        names = [name for name in self.lines if name in needed]
+        return names, tuple(dict.fromkeys(read for line in [*(self.lines[n] for n in names), self.line] for read in line.asked))
 
     def value(self, node: Tree) -> Fact:
-        found = self.steps[node["step"]] if "step" in node else super().value(node)
+        if "step" in node:
+            self.line.steps.add(node["step"])
+            found = self.lines[node["step"]].found
+        else:
+            found = super().value(node)
         if not isinstance(found, Fact):
             raise _Undecided(*found)
         self.values[id(node)] = found
@@ -97,28 +139,40 @@ class _Worked(_Writer):
     """The formula with the numbers it was calculated with."""
 
     signs = {"+": "+", "-": "-", "*": "×", "/": "÷"}
+    functions = ("abs", "min", "max", "year")  # written as functions of their values
 
     def __init__(self, evaluation: _Calculation) -> None:
         super().__init__(evaluation.fields)
         self.values = evaluation.values
+        self.evaluation = evaluation
+
+    def chosen_part(self, node: Tree) -> Tree:
+        """The result of an `if` that was calculated; the other one has no value."""
+        return next(part for part in node["args"][1:] if id(part) in self.values)
 
     def found(self, node: Tree) -> list[Tree]:
         """The parts of a `sum_found` that have a value; a single one stands for the whole sum."""
         return [part for part in node["args"] if id(part) in self.values]
 
     def level(self, node: Tree) -> int:
+        if node.get("call") == "if":
+            return self.level(self.chosen_part(node))
         if node.get("call") == "sum_found":
             found = self.found(node)
             return LEVEL["+"] if len(found) > 1 else self.level(found[0])
-        if "calc" in node or node.get("call") == "abs":
+        if "calc" in node or node.get("call") in self.functions:
             return super().level(node)
         return 0 if self.values[id(node)].value < 0 else super().level(node)
 
     def write(self, node: Tree) -> str:
         if "calc" in node:
             return self.calculation(node)
-        if node.get("call") == "abs":
-            return f"abs({self.write(node['args'][0])})"
+        if node.get("call") in ("abs", "min", "max"):
+            return f"{node['call']}({', '.join(map(self.write, node['args']))})"
+        if node.get("call") == "year":
+            return f'year("{self.evaluation.given[self.evaluation.in_its_year(Read(node["field"]))].value}")'
+        if node.get("call") == "if":
+            return self.write(self.chosen_part(node))
         if node.get("call") == "sum_found":
             found = self.found(node)
             return " + ".join(self.inside(part, LEVEL["+"]) for part in found) if len(found) > 1 else self.write(found[0])
@@ -132,36 +186,26 @@ def plain_number(value: float) -> str:
     return f"{round(value, 4) + 0.0:,.4f}".rstrip("0").rstrip(".")  # + 0.0 makes a rounded -0 a 0
 
 
-def _steps_read(tree: Tree) -> list[Tree]:
-    """The steps the result is made from; one that nobody reads must not hold it back."""
-    read, steps = {node.get("step") for node in walk(tree["result"])}, []
-    for step in reversed(tree["steps"]):
-        if step["name"] in read:
-            read |= {node.get("step") for node in walk(step["formula"])}
-            steps.append(step)
-    return steps[::-1]
-
-
 def _worked(steps: list[Tree], result: Tree, evaluation: _Calculation) -> str:
     text = _Worked(evaluation)
-    lines = [f"{s['name']} = {text.write(s['formula'])}" for s in steps if isinstance(evaluation.steps[s["name"]], Fact)]
+    lines = [f"{s['name']} = {text.write(s['formula'])}" for s in steps if isinstance(evaluation.lines[s["name"]].found, Fact)]
     return "\n".join([*lines, text.write(result)])
 
 
 def calculate(tree: Tree, fields: list[FormulaField], facts: Facts, year: int) -> Calculated:
     """One way, for the year of the result. `facts` gives the rows of a `Read` with its `year`; it may raise `Refused`."""
-    evaluation = _Calculation(fields, facts, year)
-    steps, last = _steps_read(tree), tree["result"]
-    evaluation.run_steps(steps)
+    evaluation, last = _Calculation(fields, facts, year), tree["result"]
+    evaluation.run_steps(tree["steps"])
     try:
-        if last.get("call") == "shares":
-            parts = evaluation.shares(last)
-            return Calculated(tuple(evaluation.asked), parts=parts)
-        number = evaluation.value(last)
-        return Calculated(tuple(evaluation.asked), number=number, worked=_worked(steps, last, evaluation))
+        found = evaluation.shares(last) if last.get("call") == "shares" else evaluation.value(last)
     except _Undecided as why:
-        reads = tuple(evaluation.asked)
+        _, reads = evaluation.read_by_result()
         lacking = {name for reason, name in why.problems if reason == "missing"}
         missing = tuple(dict.fromkeys(name for read in reads if (name := evaluation.label(read)) in lacking))
         refused = next((text for reason, text in why.problems if reason != "missing"), None)
         return Calculated(reads, missing=missing, refused=refused)
+    names, reads = evaluation.read_by_result()
+    if isinstance(found, Parts):
+        return Calculated(reads, parts=found)
+    steps = [step for step in tree["steps"] if step["name"] in names]
+    return Calculated(reads, number=found, worked=_worked(steps, last, evaluation))

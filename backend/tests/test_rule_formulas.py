@@ -15,6 +15,7 @@ from arp.domains.argus.projects.schema_copy import build_copy
 from arp.extraction.routing import route
 from arp.schemas.common import Citation, CompanyRef, DocType
 from arp.schemas.datapoints import DataPointSchema, ExtractedField, FieldDefinition, FieldQuality
+from arp.schemas.rules import FormulaRule
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "rule_formulas.json").read_text())
 AT_MOST_THREE = {"left": {"field": "b"}, "op": "<=", "right": {"calc": "*", "args": [{"value": 3}, {"field": "t"}]}}
@@ -161,6 +162,19 @@ async def test_a_rule_with_a_condition(claims, outcome, reason):  # AC-40
     rows = [B, T] if claims is None else [B, T, _row("c", claims)]
     result, _ = await _checked(_schema(only_if=_tree("[Claims progress] = yes")), *rows)
     assert (result.outcome, result.reason) == (outcome, reason)
+
+
+@pytest.mark.parametrize("formula, value, outcome", [
+    ('contains([Strategy], "offset", "credit")', "We buy carbon Credits.", "pass"), ('contains([Strategy], "offset")', "We save energy.", "fail"),
+    ('[Report date] >= "2025-01-01"', "2025-03-31", "pass"), ("year([Report date]) < 2025", "2025-03-31", "fail"),
+])
+async def test_a_rule_reads_a_text_or_a_date_of_a_report(formula, value, outcome):
+    fields = [_field("x", "Strategy", "string", None)] if "Strategy" in formula else [_field("x", "Report date", "date", None)]
+    test = parse(formula, DataPointSchema(name="F", fields=fields).formula_fields())
+    holder = fields[0].model_copy(update={"rules": [FormulaRule(rule_id="r1", kind="formula", test=test)]})
+    schema = DataPointSchema(schema_id="sch_f", name="F", version=1, fields=[holder])
+    result, _ = await _checked(schema, _row("x", value, unit=None), holder="x")
+    assert result.outcome == outcome
 
 
 def test_a_rule_that_reads_its_own_field_lists_only_the_others():

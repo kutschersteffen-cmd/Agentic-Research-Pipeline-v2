@@ -35,7 +35,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 const named = (name: string, fields: FieldDefinition[]) => fields.filter((f) => same(f.name, name));
 
 /** The fields a formula can read. */
-export const readable = (fields: FieldDefinition[]) => fields.filter((f) => !isMade(f) && f.data_type !== "date");
+export const readable = (fields: FieldDefinition[]) => fields.filter((f) => !isMade(f));
 
 /** A field as the formula names it: by its name, by its id when the name is not enough. */
 export const inFormula = (field: FieldDefinition, fields: FieldDefinition[]) =>
@@ -49,6 +49,7 @@ export const listName = (field: FieldDefinition, fields: FieldDefinition[]) =>
 export function kindOf(field: FieldDefinition): string {
   if (field.data_type === "boolean") return "Yes or no";
   if (field.data_type === "enum") return "Choice";
+  if (field.data_type === "date") return "Date";
   return unitOf(field) || (field.data_type === "string" ? "Text" : "Number");
 }
 
@@ -75,7 +76,7 @@ export function valueOf(key: string, text: string, fields: FieldDefinition[]): R
   const field = fields.find((f) => f.field_id === base);
   if (!text.trim() || !(field || isQuestion(key))) return undefined;
   if (!field || field.data_type === "boolean") return text === "yes";
-  if (field.data_type === "string" || field.data_type === "enum") return text;
+  if (["string", "enum", "date"].includes(field.data_type)) return text;
   const numbers = (rest === "@all" ? text.split(/(?<![eE])\+/) : [text]).map((t) => numberOf(t.trim()));
   if (!numbers.every(Number.isFinite)) return null;
   return rest === "@all" ? numbers : numbers[0];

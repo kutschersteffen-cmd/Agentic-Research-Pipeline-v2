@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any, Literal
 
 Tree = dict[str, Any]
 
 MAX_TREE_DEPTH = 100  # nodes inside nodes; what is deeper could not be sent as JSON
 MAX_NODES = 2000  # `a <= b <= c` holds `b` twice, so chains inside chains would double without an end
+MAX_PARTS = 20  # conditions of `at_least`, numbers of `min` and `max`, words of `contains`
 TOO_LONG = "The formula is too long. Split it into two rules."
 COMPARE = ("<=", "<", ">=", ">", "=", "!=")
-YES_NO_CALLS = {"about", "falls", "rises", "found", "answer"}  # the other functions give a value
+YES_NO_CALLS = {"about", "falls", "rises", "found", "answer", "at_least", "contains"}  # `if` gives what its results are, the others a value
 
 
 @dataclass(frozen=True)
@@ -47,6 +50,15 @@ def misfit(what: str) -> str:
 
 def is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def full_date(text: str) -> str | None:
+    """The day the text starts with, such as `2030-12-31`; None when it starts with no full date."""
+    found = re.match(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])", text)
+    try:
+        return found and date.fromisoformat(found[0]).isoformat()
+    except ValueError:  # the 31st of February
+        return None
 
 
 def children(node: Tree) -> list[Tree]:

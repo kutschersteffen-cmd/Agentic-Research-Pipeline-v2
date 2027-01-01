@@ -33,6 +33,12 @@ const FUNCTIONS: [call: string, meaning: string][] = [
   ["year_before([A])", "the value one year earlier"],
   ["total([A])", "adds all rows of a field, such as segments"],
   ["abs(a)", "a without its sign"],
+  ["if(condition, a, b)", "a when the condition is true, else b"],
+  ["at_least(2, a, b, c)", "in a condition: at least 2 of these are true"],
+  ["min(a, b)", "the smallest number"],
+  ["max(a, b)", "the largest number"],
+  ['contains([Field], "word")', "in a condition: the text holds the word, or one of several words"],
+  ["year([Date field])", 'the year of a date; write a date as "2030-12-31"'],
   ["shares([Parts], [Group], [Total])", "the share of each group in the total; the whole last line"],
 ];
 /** The choices a person typed, one per line, without the empty lines. */

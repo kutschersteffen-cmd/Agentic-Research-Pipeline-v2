@@ -24,6 +24,12 @@ const FUNCTIONS: [call: string, meaning: string][] = [
   ["rises([Field], 5)", "the last of 5 years is higher than the first"],
   ["found([Field])", "the report gives this value"],
   ["abs(a - b)", "the size of a difference, without the sign"],
+  ["if(condition, a, b)", "a when the condition is true, else b"],
+  ["at_least(2, a, b, c)", "at least 2 of the conditions are true"],
+  ["min(a, b)", "the smallest number"],
+  ["max(a, b)", "the largest number"],
+  ['contains([Field], "word")', "the text holds the word, or one of several words"],
+  ["year([Date field])", 'the year of a date; write a date as "2030-12-31"'],
   ['answer("question")', "the report says yes to a question"],
 ];
 
