@@ -9,16 +9,20 @@ from arp.presets.company_profile import build_company_profile_schema
 from arp.presets.eu_taxonomy import SCHEMA_ID as EU_TAXONOMY_SCHEMA_ID
 from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
 from arp.presets.fact_vocabulary import (
+    AI_SCHEMA_ID,
     CEMENT_SCHEMA_ID,
     ESG_GENERAL_SCHEMA_ID,
     ESG_SECTOR_SCHEMA_ID,
     GREEN_BONDS_SCHEMA_ID,
     PAY_SCHEMA_ID,
+    PROXY_SCHEMA_ID,
+    build_ai_schema,
     build_cement_facts_schema,
     build_esg_general_facts_schema,
     build_esg_sector_facts_schema,
     build_green_bond_facts_schema,
     build_pay_facts_schema,
+    build_proxy_schema,
 )
 from arp.presets.green import SCHEMA_ID as GREEN_SCHEMA_ID
 from arp.presets.green import build_green_schema
@@ -29,6 +33,8 @@ from arp.presets.nature_numbers import build_nature_numbers_schema
 from arp.presets.sector_kpis import SCHEMA_ID as SECTOR_KPIS_SCHEMA_ID
 from arp.presets.sector_kpis import build_sector_kpis_schema
 from arp.presets.segment_revenue import build_segment_revenue_schema
+from arp.presets.transition import SCHEMA_ID as TRANSITION_SCHEMA_ID
+from arp.presets.transition import build_transition_schema
 from arp.presets.transition_numbers import SCHEMA_ID as TRANSITION_NUMBERS_SCHEMA_ID
 from arp.presets.transition_numbers import build_transition_numbers_schema
 from arp.schemas.company_profile_fields import SCHEMA_ID as COMPANY_PROFILE_SCHEMA_ID
@@ -62,6 +68,9 @@ BUILDERS: dict[str, Callable[[], DataPointSchema]] = {
     GREEN_BONDS_SCHEMA_ID: build_green_bond_facts_schema,
     ESG_GENERAL_SCHEMA_ID: build_esg_general_facts_schema,
     ESG_SECTOR_SCHEMA_ID: build_esg_sector_facts_schema,
+    AI_SCHEMA_ID: build_ai_schema,
+    PROXY_SCHEMA_ID: build_proxy_schema,
+    TRANSITION_SCHEMA_ID: build_transition_schema,
 }
 
 # What Argus Setup offers as Standard, in this order (spec nine-fact-schemas).

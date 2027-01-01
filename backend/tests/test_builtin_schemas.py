@@ -91,7 +91,7 @@ def test_a_changed_released_field_without_a_new_field_version_stops_the_command(
     result = _install()
     assert result.exit_code == 1
     assert _lines(result) == ["sch_green_lowcarbon v1 unchanged"]
-    assert "is released at v4; changing it needs version > 4." in result.stderr  # v4: the template keys and the review against reports moved the field up one version each
+    assert "is released at v5; changing it needs version > 5." in result.stderr  # v5: the template keys, the review against reports and a formula that moved to another field raised the version by one each
     assert registry.get("sch_eu_taxonomy").version == 1
 
 
@@ -227,7 +227,7 @@ def test_the_demo_pack_import_installs_the_builtins(monkeypatch, tmp_path, capsy
     demo_pack, ran = _demo_pack(monkeypatch, tmp_path, ok)
     assert demo_pack.import_pack(Settings(anthropic_api_key="unused", postgres_dsn="postgresql://x/y"), tmp_path / "pack.tgz") == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[-1] == "ok builtins: 31 schemas" and out[-2].startswith("ok companies")
+    assert out[-1] == "ok builtins: 34 schemas" and out[-2].startswith("ok companies")
     assert ["python", "-m", "arp", "extract", "presets", "install-builtins"] in ran
 
 

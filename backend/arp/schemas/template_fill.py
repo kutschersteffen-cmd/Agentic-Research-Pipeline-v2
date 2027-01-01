@@ -17,7 +17,7 @@ NOTE = "Template keys drafted by ARP, not yet checked by a person."
 _FILE = Path(__file__).with_name("data") / "template_fill.json"
 MILLIONS = {"m": "million"}  # reports print "€m", "USDm" and "SEK m" for millions; a capital M ("$M") stays unclear and goes to a person
 PER_YEAR = "per year"  # the key arp.normalise.value reads: a yearly unit means the unit itself
-YEARLY = {"gbf_avoided_co2", "gbf_generation", "gbf_energy_savings"}  # impact figures of green bond reports, stated for one year
+YEARLY = {"gbf_avoided_co2", "gbf_generation", "gbf_heat_generation", "gbf_energy_savings", "act_saving"}  # impact figures stated for one year
 MASS = "mass"  # the key arp.normalise.value reads: a plain "tonnes" means tonnes of the gas the field holds
 disabled = False  # `scripts/template_fill.py` turns it on to read the schemas as their modules build them
 

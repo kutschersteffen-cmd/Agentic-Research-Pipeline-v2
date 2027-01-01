@@ -244,8 +244,8 @@
      "name": "Maximum award, share of base salary",
      "type": "percentage",
      "unit": "%",
-     "definition": "The highest possible award or payout in percent of base salary. Give the unit as '%'. A multiple, such as 2.5 times salary, is 250 with the unit %.",
-     "not_to_use": "A cap in percent of the target award, or a guideline for holding shares.",
+     "definition": "The highest possible payout in percent of base salary. 2.5 times salary is 250.",
+     "not_to_use": "The highest award at grant when the payout can be higher.",
      "range": [
       0,
       10000
@@ -276,7 +276,8 @@
         }
        ]
       }
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "fp_component_deferred_pct",
@@ -406,27 +407,6 @@
    ],
    "features": [
     {
-     "id": "fp_metric_class",
-     "name": "Class of measure",
-     "type": "enum",
-     "definition": "financial: earnings, returns, cash flow, growth. share_price: total shareholder return or the share price. climate: greenhouse gas emissions, energy or the climate transition. other_esg: safety, people, diversity, other environment, governance. strategic: operational or strategic goals and personal goals.",
-     "values": [
-      "financial",
-      "share_price",
-      "climate",
-      "other_esg",
-      "strategic"
-     ],
-     "keywords": [
-      "measure",
-      "metric",
-      "TSR",
-      "EBITDA",
-      "emissions",
-      "safety"
-     ]
-    },
-    {
      "id": "fp_metric_state",
      "name": "Ended, running or planned",
      "type": "enum",
@@ -504,63 +484,74 @@
      ]
     },
     {
-     "id": "fp_metric_target_level",
-     "name": "What the goal is tied to",
-     "type": "enum",
-     "definition": "group_target: the measure uses a published target of the group, for example its 2030 emissions target. milestone: a step or project to complete. operational: any other yearly or plan-period goal.",
-     "values": [
-      "group_target",
-      "milestone",
-      "operational"
-     ],
-     "keywords": [
-      "target",
-      "goal",
-      "milestone"
-     ]
-    },
-    {
-     "id": "fp_metric_quantified",
-     "name": "Goal is a number",
+     "id": "fp_metric_group_target",
+     "name": "Called a group target",
      "type": "boolean",
-     "definition": "Whether the report gives the measure's goal as a number. True for a stated threshold, target or maximum; false when it says that the goal is qualitative or not disclosed.",
-     "keywords": [
-      "threshold",
-      "target",
-      "maximum",
-      "goal"
-     ]
+     "definition": "The report itself says that this goal is a published target of the group. No only when it says that it is not.",
+     "not_to_use": "A goal that only looks like a group target.",
+     "keywords": {
+      "en": [
+       "group target",
+       "published target",
+       "company-wide target"
+      ],
+      "de": [
+       "Konzernziel",
+       "veröffentlichtes Ziel"
+      ],
+      "fr": [
+       "objectif du groupe",
+       "objectif publié"
+      ]
+     }
     },
     {
-     "id": "fp_metric_method_published",
-     "name": "Method is described",
-     "type": "boolean",
-     "definition": "Whether the report describes how the measure is calculated, or says where that is published. False only when it says that the method is not disclosed.",
-     "keywords": [
-      "defined as",
-      "calculated",
-      "definition",
-      "methodology"
-     ]
+     "id": "fp_metric_formula",
+     "name": "Formula printed",
+     "type": "string",
+     "definition": "The formula or rule by which the report calculates the measure, as printed.",
+     "not_to_use": "A reference to another place without the formula.",
+     "keywords": {
+      "en": [
+       "calculated as",
+       "formula",
+       "defined as"
+      ],
+      "de": [
+       "berechnet als",
+       "Berechnungsformel"
+      ],
+      "fr": [
+       "calculé comme",
+       "formule de calcul"
+      ]
+     }
     },
     {
-     "id": "fp_metric_outside_check",
-     "name": "Can be checked from outside",
+     "id": "fp_metric_result_source",
+     "name": "Source of the result",
      "type": "enum",
-     "definition": "Where a reader outside the company finds the measure's result. published_figure: the company also reports the figure outside its pay report, for example in the financial or sustainability statement. external_rating: a rating or index of a third party, such as CDP. internal_only: an index, score or assessment of the company's own that is published nowhere else.",
      "values": [
-      "published_figure",
-      "external_rating",
-      "internal_only"
+      "own_report",
+      "external_rating"
      ],
-     "not_to_use": "A guess. Leave it empty when the report does not say where the figure comes from.",
-     "keywords": [
-      "sustainability statement",
-      "rating",
-      "CDP",
-      "internal index",
-      "assessment of the Supervisory Board"
-     ]
+     "definition": "Where the report says that the result comes from. Empty when it names no source.",
+     "not_to_use": "Your own view whether the result can be checked.",
+     "keywords": {
+      "en": [
+       "external rating",
+       "rating agency",
+       "source of the result"
+      ],
+      "de": [
+       "externes Rating",
+       "Quelle des Ergebnisses"
+      ],
+      "fr": [
+       "notation externe",
+       "source du résultat"
+      ]
+     }
     },
     {
      "id": "fp_metric_term",
@@ -575,30 +566,6 @@
       "annual",
       "long-term",
       "three-year"
-     ]
-    },
-    {
-     "id": "fp_metric_esg_topic",
-     "name": "Climate or ESG topic",
-     "type": "enum",
-     "definition": "Only for a climate or ESG measure. emissions: greenhouse gases. energy: energy use or efficiency. low_carbon_business: renewable capacity, green products or green investment. nature: water, waste, pollution, biodiversity. safety: accidents and health. workforce: diversity, engagement, training. customers: customer satisfaction, product safety, access. governance: compliance, integrity, cyber security. mixed: an index or rating of several topics.",
-     "values": [
-      "emissions",
-      "energy",
-      "low_carbon_business",
-      "nature",
-      "safety",
-      "workforce",
-      "customers",
-      "governance",
-      "mixed"
-     ],
-     "keywords": [
-      "CO2",
-      "energy",
-      "safety",
-      "diversity",
-      "ESG index"
      ]
     },
     {
@@ -704,7 +671,8 @@
      "id": "fp_metric_group_measures",
      "name": "Measures in its group",
      "type": "number",
-     "unit": "count",
+     "unit": "1",
+     "version": 2,
      "definition": "Number of measures in the group, only when the report says that they count equally.",
      "not_to_use": "A number when the weights differ or are not stated.",
      "range": [
@@ -858,22 +826,6 @@
      ]
     },
     {
-     "id": "fp_metric_result_before_adjustment",
-     "name": "Result before adjustment",
-     "type": "number",
-     "definition": "The result before the board adjusted it, with its unit. Only when the report prints both.",
-     "not_to_use": "The result used for the payout.",
-     "range": [
-      -1000000000000.0,
-      1000000000000.0
-     ],
-     "keywords": [
-      "actually achieved",
-      "before adjustments",
-      "reported"
-     ]
-    },
-    {
      "id": "fp_metric_multiplier_applied",
      "name": "Multiplier applied",
      "type": "number",
@@ -928,16 +880,48 @@
      ]
     },
     {
-     "id": "fp_metric_adjusted",
-     "name": "Result was adjusted",
+     "id": "fp_metric_result_adjusted",
+     "name": "Result adjusted",
      "type": "boolean",
-     "definition": "Whether the board changed the result or the goal of this measure for the payout. True when the report says so; false when it says that nothing was adjusted.",
-     "keywords": [
-      "adjusted",
-      "adjustments",
-      "modifications",
-      "neutralised"
-     ]
+     "definition": "The report says that the result was adjusted for the payout. No only when it says that it was not.",
+     "not_to_use": "A change of the goal.",
+     "keywords": {
+      "en": [
+       "adjusted result",
+       "adjustments to the result",
+       "neutralised"
+      ],
+      "de": [
+       "bereinigtes Ergebnis",
+       "Bereinigung"
+      ],
+      "fr": [
+       "résultat ajusté",
+       "retraitement du résultat"
+      ]
+     }
+    },
+    {
+     "id": "fp_metric_goal_adjusted",
+     "name": "Goal adjusted",
+     "type": "boolean",
+     "definition": "The report says that the goal was changed for the payout. No only when it says that it was not.",
+     "not_to_use": "An adjustment of the result.",
+     "keywords": {
+      "en": [
+       "target was adjusted",
+       "revised target",
+       "change of the goal"
+      ],
+      "de": [
+       "Zielanpassung",
+       "angepasster Zielwert"
+      ],
+      "fr": [
+       "objectif révisé",
+       "modification de l'objectif"
+      ]
+     }
     },
     {
      "id": "fp_metric_achievement_pct",
@@ -1045,7 +1029,6 @@
     "single total figure of remuneration executive directors",
     "target total remuneration board members base salary target bonus long-term target amount coming year",
     "maximum total remuneration members of the managing board",
-    "percentage of remuneration recognised linked to climate-related considerations",
     "total remuneration individual member fringe benefits performance-based remuneration STI LTI",
     "share ownership multiple of base salary"
    ],
@@ -1377,13 +1360,14 @@
      "id": "fp_exec_severance",
      "name": "Payment for leaving",
      "type": "currency_amount",
-     "definition": "Severance, notice pay and compensation for a non-compete clause agreed or paid in the year.",
-     "not_to_use": "What would be due if the person left.",
+     "definition": "Severance, notice pay and compensation for a non-compete clause agreed in the year.",
+     "not_to_use": "Amounts paid in the year for an earlier agreement.",
      "keywords": [
       "severance",
       "termination payment",
       "loss of office"
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "fp_exec_target_total",
@@ -1638,101 +1622,6 @@
       "shareholding requirement",
       "times base salary"
      ]
-    },
-    {
-     "id": "fp_exec_climate_share_total_pct",
-     "name": "Climate share of total pay",
-     "type": "percentage",
-     "unit": "%",
-     "definition": "Printed share of total pay, base salary included, that depends on climate goals.",
-     "not_to_use": "A share of variable pay, or a weight in one plan.",
-     "range": [
-      0,
-      100
-     ],
-     "keywords": [
-      "climate-related",
-      "remuneration recognised",
-      "linked to climate"
-     ],
-     "rules": [
-      {
-       "rule_id": "pay_r14",
-       "formula": "[fp_exec_climate_share_total_pct] <= [fp_exec_climate_share_variable_pct]",
-       "examples": [
-        {
-         "values": {
-          "fp_exec_climate_share_total_pct": 8,
-          "fp_exec_climate_share_variable_pct": 18
-         },
-         "expect": "kept"
-        },
-        {
-         "values": {
-          "fp_exec_climate_share_total_pct": 18,
-          "fp_exec_climate_share_variable_pct": 8
-         },
-         "expect": "broken"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "fp_exec_climate_share_variable_pct",
-     "name": "Climate share of variable pay",
-     "type": "percentage",
-     "unit": "%",
-     "definition": "Printed share of variable pay that depends on climate goals.",
-     "not_to_use": "A share of total pay, or a weight in one plan.",
-     "range": [
-      0,
-      100
-     ],
-     "keywords": [
-      "climate-related",
-      "variable remuneration",
-      "linked to climate"
-     ],
-     "rules": [
-      {
-       "rule_id": "pay_r15",
-       "formula": "[fp_exec_climate_share_variable_pct] <= [fp_exec_esg_share_variable_pct]",
-       "examples": [
-        {
-         "values": {
-          "fp_exec_climate_share_variable_pct": 5,
-          "fp_exec_esg_share_variable_pct": 20
-         },
-         "expect": "kept"
-        },
-        {
-         "values": {
-          "fp_exec_climate_share_variable_pct": 30,
-          "fp_exec_esg_share_variable_pct": 20
-         },
-         "expect": "broken"
-        }
-       ]
-      }
-     ]
-    },
-    {
-     "id": "fp_exec_esg_share_variable_pct",
-     "name": "ESG share of variable pay",
-     "type": "percentage",
-     "unit": "%",
-     "definition": "Printed share of variable pay that depends on sustainability goals, climate included.",
-     "not_to_use": "A share for climate alone, or a weight in one plan.",
-     "range": [
-      0,
-      100
-     ],
-     "keywords": [
-      "ESG performance",
-      "sustainability-related targets",
-      "variable remuneration"
-     ]
     }
    ],
    "max_pages": 20
@@ -1745,7 +1634,7 @@
     "Reg. S-K Item 402(w)"
    ],
    "dated": false,
-   "description": "One object is one rule that limits, takes back or ties up executive pay: malus, clawback, a limit on severance pay, terms for a change of control, a share ownership guideline, a holding duty after leaving, a cap on total pay, or a ban on hedging and pledging shares. Name it as printed, for example 'Compensation Recoupment Policy'. Where the terms differ by executive, state those of the chief executive.",
+   "description": "One object is one rule that limits, takes back or ties up executive pay: malus, clawback, a limit on severance pay, terms for a change of control, a share ownership guideline, a holding duty after leaving, a cap on total pay, a ban on hedging shares, or a ban on pledging shares. Name it as printed, for example 'Compensation Recoupment Policy'. Where the terms differ by executive, state those of the chief executive.",
    "search_queries": [
     "clawback policy recoupment of incentive compensation",
     "malus reduction of unvested awards",
@@ -1765,7 +1654,7 @@
      "id": "fp_safeguard_kind",
      "name": "Kind of safeguard",
      "type": "enum",
-     "definition": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares. change_in_control: terms when the company is taken over. post_employment_holding: shares must be kept after leaving. max_total_pay: a cap on total pay. hedging_pledging_ban: executives may not hedge or pledge their shares.",
+     "definition": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares. change_in_control: terms when the company is taken over. post_employment_holding: shares must be kept after leaving. max_total_pay: a cap on total pay. hedging_ban: executives may not hedge their shares. pledging_ban: executives may not pledge their shares. The ban on hedging and the ban on pledging are two rows.",
      "values": [
       "malus",
       "clawback",
@@ -1774,7 +1663,8 @@
       "change_in_control",
       "post_employment_holding",
       "max_total_pay",
-      "hedging_pledging_ban"
+      "hedging_ban",
+      "pledging_ban"
      ],
      "keywords": [
       "malus",
@@ -1783,7 +1673,7 @@
       "severance",
       "ownership guidelines"
      ],
-     "version": 2
+     "version": 3
     },
     {
      "id": "fp_safeguard_applies",
@@ -1798,29 +1688,87 @@
      ]
     },
     {
-     "id": "fp_safeguard_limit_years",
-     "name": "Limit in years",
+     "id": "fp_safeguard_reach_years",
+     "name": "How far back",
      "type": "number",
      "unit": "years",
-     "definition": "The rule's number of years: how far back a clawback reaches, how many years of pay the severance limit allows, or how long executives have to reach the ownership guideline. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
-     "not_to_use": "A multiple of salary that is not stated in years.",
      "range": [
       0,
       20
      ],
-     "keywords": [
-      "years",
-      "three completed fiscal years",
-      "within five years"
-     ]
+     "definition": "How many years back a clawback or malus reaches.",
+     "not_to_use": "Other periods of the same rule.",
+     "keywords": {
+      "en": [
+       "clawback period",
+       "lookback period",
+       "three completed fiscal years"
+      ],
+      "de": [
+       "Rückforderungszeitraum"
+      ],
+      "fr": [
+       "délai de restitution"
+      ]
+     }
+    },
+    {
+     "id": "fp_safeguard_build_up_years",
+     "name": "Time to build up shares",
+     "type": "number",
+     "unit": "years",
+     "range": [
+      0,
+      20
+     ],
+     "definition": "How many years executives have to reach the ownership guideline.",
+     "not_to_use": "The holding period after leaving.",
+     "keywords": {
+      "en": [
+       "time to meet guideline",
+       "within five years",
+       "build up the shareholding"
+      ],
+      "de": [
+       "Aufbauphase"
+      ],
+      "fr": [
+       "période de constitution"
+      ]
+     }
+    },
+    {
+     "id": "fp_safeguard_after_leaving_years",
+     "name": "Holding after leaving",
+     "type": "number",
+     "unit": "years",
+     "range": [
+      0,
+      20
+     ],
+     "definition": "How many years shares must be held after leaving the company.",
+     "not_to_use": "The time to reach the guideline.",
+     "keywords": {
+      "en": [
+       "post-employment holding",
+       "after leaving",
+       "post-cessation shareholding"
+      ],
+      "de": [
+       "Haltepflicht nach Ausscheiden"
+      ],
+      "fr": [
+       "conservation après le départ"
+      ]
+     }
     },
     {
      "id": "fp_safeguard_limit_multiple",
      "name": "Limit as a multiple of pay",
      "type": "number",
      "unit": "x",
-     "definition": "The rule's multiple, for example severance of 2.5 times salary and bonus, or shares worth 3 times salary. 250 % of salary is 2.5.",
-     "not_to_use": "A number of years.",
+     "definition": "The printed multiple that limits severance or total pay. 250 % of salary is 2.5.",
+     "not_to_use": "The multiple of the share ownership guideline, which is fp_exec_ownership_required.",
      "range": [
       0,
       100
@@ -1829,7 +1777,8 @@
       "times",
       "multiple",
       "% of salary"
-     ]
+     ],
+     "version": 2
     },
     {
      "id": "fp_safeguard_limit_base",
@@ -1907,23 +1856,27 @@
      "id": "fp_gov_esg_in_pay",
      "name": "ESG goals count in pay",
      "type": "boolean",
-     "definition": "Whether at least one climate or ESG goal counts in the executives' variable pay. False only when the report says that none does, or lists all measures and none is about climate or ESG.",
+     "definition": "The report says that a climate or ESG goal counts in variable pay. No only when it says that none does.",
      "keywords": [
       "ESG targets",
       "sustainability",
       "safety"
-     ]
+     ],
+     "not_to_use": "A conclusion from the list of measures.",
+     "version": 2
     },
     {
      "id": "fp_gov_climate_in_pay",
      "name": "Climate goals count in pay",
      "type": "boolean",
-     "definition": "Whether at least one climate goal, such as emissions, energy or the switch to low-carbon business, counts in the executives' variable pay. False only when the report says that none does, or lists all measures and none is about climate.",
+     "definition": "The report says that a climate goal counts in variable pay. No only when it says that none does.",
      "keywords": [
       "climate",
       "CO2",
       "emissions"
-     ]
+     ],
+     "not_to_use": "A conclusion from the list of measures.",
+     "version": 2
     },
     {
      "id": "fp_gov_pay_ratio",
@@ -2033,16 +1986,26 @@
      ]
     },
     {
-     "id": "fp_gov_planned_changes",
-     "name": "Planned changes to the pay system",
-     "type": "string",
-     "definition": "What the report says will change in executive pay in a later year, as printed and in short, with the year.",
-     "not_to_use": "Changes that already applied in the year reported.",
-     "keywords": [
-      "new remuneration system",
-      "changes for 2026",
-      "will be submitted to the Annual General Meeting"
-     ]
+     "id": "fp_gov_changes_planned",
+     "name": "Changes planned",
+     "type": "boolean",
+     "definition": "The report says that executive pay changes in a later year. No only when it says that nothing changes.",
+     "not_to_use": "Changes already made.",
+     "keywords": {
+      "en": [
+       "new remuneration system",
+       "changes for next year",
+       "will be submitted to the Annual General Meeting"
+      ],
+      "de": [
+       "neues Vergütungssystem",
+       "geplante Änderungen der Vergütung"
+      ],
+      "fr": [
+       "nouvelle politique de rémunération",
+       "modifications prévues"
+      ]
+     }
     },
     {
      "id": "fp_gov_peers_named",

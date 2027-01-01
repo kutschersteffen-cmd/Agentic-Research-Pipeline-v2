@@ -188,5 +188,5 @@ def test_ac14_green_preset_ratio_of():
 
 
 def test_ac14b_only_share_fields_bumped():
-    for f in build_green_schema().fields:
+    for f in (f for f in build_green_schema().fields if not f.object_type and not f.field_id.startswith("eut_")):  # the amounts and shares of the core
         assert f.version == (3 if f.field_id.endswith("_share_pct") else 2), f.field_id

@@ -1,0 +1,986 @@
+{
+ "schema_id": "sch_transition",
+ "name": "Transition",
+ "description": "What the report prints on the climate transition: green and Taxonomy figures, emissions, planned investment, governance, and each target, action and phase-out as an entry of its own.",
+ "sector_codes": [],
+ "doc_types": [],
+ "fields": [
+  {
+   "id": "tr_scope2_market",
+   "name": "Scope 2, market-based",
+   "group": "Emissions and reporting",
+   "type": "number",
+   "unit": "tCO2e",
+   "definition": "Scope 2 emissions the report calls market-based.",
+   "not_to_use": "Location-based or unmarked emissions.",
+   "keywords": {
+    "en": [
+     "market-based",
+     "Scope 2 market-based emissions",
+     "market-based method"
+    ],
+    "de": [
+     "marktbasiert",
+     "Scope 2 marktbasiert"
+    ],
+    "fr": [
+     "fondé sur le marché",
+     "scope 2 market-based"
+    ]
+   }
+  },
+  {
+   "id": "tr_scope2_location",
+   "name": "Scope 2, location-based",
+   "group": "Emissions and reporting",
+   "type": "number",
+   "unit": "tCO2e",
+   "definition": "Scope 2 emissions the report calls location-based.",
+   "not_to_use": "Market-based or unmarked emissions.",
+   "keywords": {
+    "en": [
+     "location-based",
+     "Scope 2 location-based emissions",
+     "grid average"
+    ],
+    "de": [
+     "standortbasiert",
+     "Scope 2 standortbasiert"
+    ],
+    "fr": [
+     "fondé sur la localisation",
+     "scope 2 location-based"
+    ]
+   }
+  },
+  {
+   "id": "tr_framework",
+   "name": "Framework named",
+   "group": "Emissions and reporting",
+   "type": "string",
+   "definition": "The reporting framework the report says its climate reporting follows, as printed, such as TCFD, IFRS S2, ESRS E1.",
+   "not_to_use": "A framework for other topics.",
+   "keywords": {
+    "en": [
+     "TCFD",
+     "IFRS S2",
+     "ESRS E1",
+     "climate-related disclosures"
+    ],
+    "de": [
+     "klimabezogene Berichterstattung nach",
+     "Rahmenwerk"
+    ],
+    "fr": [
+     "cadre de reporting climatique",
+     "conformément à"
+    ]
+   }
+  },
+  {
+   "id": "tr_green_capex_planned",
+   "name": "Green CapEx planned",
+   "group": "Green investment",
+   "type": "currency_amount",
+   "definition": "Planned CapEx of a later year that the report itself calls green, sustainable, low-carbon or climate-friendly.",
+   "not_to_use": "Green CapEx of the reporting year.",
+   "keywords": {
+    "en": [
+     "planned green capex",
+     "green investment plan",
+     "low-carbon investment by"
+    ],
+    "de": [
+     "geplante grüne Investitionen",
+     "Investitionsplan nachhaltig"
+    ],
+    "fr": [
+     "investissements verts prévus",
+     "plan d'investissement bas-carbone"
+    ]
+   }
+  },
+  {
+   "id": "tr_green_capex_share_planned",
+   "name": "Planned green share",
+   "group": "Green investment",
+   "type": "percentage",
+   "unit": "%",
+   "definition": "Planned share of CapEx the report itself calls green, sustainable, low-carbon or climate-friendly.",
+   "not_to_use": "The share of the reporting year.",
+   "keywords": {
+    "en": [
+     "share of planned capex green",
+     "% of capex low-carbon by",
+     "capex alignment target"
+    ],
+    "de": [
+     "Anteil grüner Investitionen geplant",
+     "Anteil am Investitionsplan"
+    ],
+    "fr": [
+     "part des investissements verts prévue",
+     "% des investissements bas-carbone d'ici"
+    ]
+   }
+  },
+  {
+   "id": "tr_green_rnd",
+   "name": "Green R&D",
+   "group": "Green investment",
+   "type": "currency_amount",
+   "definition": "R&D spending the report itself calls green, sustainable, low-carbon or climate-friendly.",
+   "not_to_use": "Total R&D.",
+   "keywords": {
+    "en": [
+     "green R&D",
+     "low-carbon R&D spending",
+     "R&D for climate-friendly products"
+    ],
+    "de": [
+     "Forschung für nachhaltige Produkte",
+     "F&E klimafreundlich"
+    ],
+    "fr": [
+     "R&D bas-carbone",
+     "recherche pour la transition"
+    ]
+   }
+  },
+  {
+   "id": "tr_green_rnd_share",
+   "name": "Green share of R&D",
+   "group": "Green investment",
+   "type": "percentage",
+   "unit": "%",
+   "definition": "The printed share of R&D the report itself calls green, sustainable, low-carbon or climate-friendly.",
+   "not_to_use": "A share you would have to calculate.",
+   "keywords": {
+    "en": [
+     "share of R&D green",
+     "% of R&D spending low-carbon",
+     "R&D share for sustainability"
+    ],
+    "de": [
+     "Anteil der F&E nachhaltig",
+     "F&E-Anteil für klimafreundliche"
+    ],
+    "fr": [
+     "part de la R&D bas-carbone",
+     "% de la R&D durable"
+    ]
+   }
+  },
+  {
+   "id": "tr_new_coal_plant",
+   "name": "New coal power plant",
+   "group": "New fossil capacity",
+   "type": "enum",
+   "sector_codes": [
+    "351"
+   ],
+   "values": [
+    "under_construction",
+    "approved",
+    "planned",
+    "no"
+   ],
+   "definition": "What the report says about a new coal power plant; the most advanced one. no only when it says that none is built or planned.",
+   "not_to_use": "The extension of an existing plant's life.",
+   "keywords": {
+    "en": [
+     "new coal-fired power plant",
+     "coal plant under construction",
+     "no new coal"
+    ],
+    "de": [
+     "neues Kohlekraftwerk",
+     "keine neuen Kohlekraftwerke"
+    ],
+    "fr": [
+     "nouvelle centrale à charbon",
+     "aucune nouvelle centrale au charbon"
+    ]
+   }
+  },
+  {
+   "id": "tr_new_blast_furnace",
+   "name": "New blast furnace",
+   "group": "New fossil capacity",
+   "type": "enum",
+   "sector_codes": [
+    "241"
+   ],
+   "values": [
+    "under_construction",
+    "approved",
+    "planned",
+    "no"
+   ],
+   "definition": "What the report says about new blast furnace capacity; the most advanced one. no only when it says that none is built or planned.",
+   "not_to_use": "The relining of an existing furnace.",
+   "keywords": {
+    "en": [
+     "new blast furnace",
+     "blast furnace capacity expansion",
+     "no new blast furnace"
+    ],
+    "de": [
+     "neuer Hochofen",
+     "Hochofenkapazität"
+    ],
+    "fr": [
+     "nouveau haut fourneau",
+     "capacité de hauts fourneaux"
+    ]
+   }
+  },
+  {
+   "id": "tr_new_oil_gas",
+   "name": "New oil or gas project approved",
+   "group": "New fossil capacity",
+   "type": "boolean",
+   "sector_codes": [
+    "061",
+    "062"
+   ],
+   "definition": "The report says that a new oil or gas field or project was approved. No only when the report says so.",
+   "not_to_use": "Exploration without a decision.",
+   "keywords": {
+    "en": [
+     "final investment decision",
+     "new field sanctioned",
+     "new oil and gas project approved"
+    ],
+    "de": [
+     "endgültige Investitionsentscheidung",
+     "neues Gasfeld genehmigt"
+    ],
+    "fr": [
+     "décision finale d'investissement",
+     "nouveau projet pétrolier ou gazier approuvé"
+    ]
+   }
+  },
+  {
+   "id": "tr_new_oil_gas_year",
+   "name": "Year of approval",
+   "group": "New fossil capacity",
+   "type": "number",
+   "sector_codes": [
+    "061",
+    "062"
+   ],
+   "unit": "year",
+   "range": [
+    1990,
+    2050
+   ],
+   "definition": "The year of that approval; of several the latest.",
+   "not_to_use": "The year production starts.",
+   "keywords": {
+    "en": [
+     "FID taken in",
+     "sanctioned in",
+     "project approval date"
+    ],
+    "de": [
+     "Investitionsentscheidung im Jahr",
+     "genehmigt im Jahr"
+    ],
+    "fr": [
+     "décision d'investissement prise en",
+     "approuvé en"
+    ]
+   }
+  },
+  {
+   "id": "tr_board_body",
+   "name": "Responsible board body",
+   "group": "Climate governance",
+   "type": "string",
+   "definition": "The body of the supervisory board or board of directors the report names as responsible for climate, as printed.",
+   "not_to_use": "A management committee.",
+   "keywords": {
+    "en": [
+     "board oversight of climate",
+     "board committee responsible for climate",
+     "sustainability committee of the board"
+    ],
+    "de": [
+     "Aufsichtsrat Klima zuständig",
+     "Nachhaltigkeitsausschuss des Aufsichtsrats"
+    ],
+    "fr": [
+     "comité du conseil en charge du climat",
+     "supervision par le conseil d'administration"
+    ]
+   }
+  },
+  {
+   "id": "tr_board_updates",
+   "name": "Updates per year",
+   "group": "Climate governance",
+   "type": "number",
+   "unit": "1",
+   "range": [
+    0,
+    52
+   ],
+   "definition": "How often a year the report says this body is informed about climate; quarterly is 4.",
+   "not_to_use": "\"Regularly\" without a number.",
+   "keywords": {
+    "en": [
+     "board is informed quarterly",
+     "times a year the board discusses climate",
+     "frequency of climate reporting to the board"
+    ],
+    "de": [
+     "Aufsichtsrat wird vierteljährlich informiert",
+     "mal im Jahr über Klima"
+    ],
+    "fr": [
+     "le conseil est informé chaque trimestre",
+     "fois par an climat conseil"
+    ]
+   }
+  },
+  {
+   "id": "tr_board_reviews_targets",
+   "name": "Board reviews climate targets",
+   "group": "Climate governance",
+   "type": "boolean",
+   "definition": "The report says that the board or its committee monitors progress against the climate targets. No only when the report says so.",
+   "not_to_use": "General oversight of sustainability.",
+   "keywords": {
+    "en": [
+     "board monitors progress against climate targets",
+     "board reviews emission targets",
+     "oversight of goals and targets"
+    ],
+    "de": [
+     "Aufsichtsrat überwacht Klimaziele",
+     "Fortschritt bei den Klimazielen Aufsichtsrat"
+    ],
+    "fr": [
+     "le conseil suit les objectifs climatiques",
+     "suivi des objectifs par le conseil"
+    ]
+   }
+  },
+  {
+   "id": "tr_board_approved_plan",
+   "name": "Board approved the plan",
+   "group": "Climate governance",
+   "type": "boolean",
+   "definition": "The report says that the board approved the climate transition plan. No only when the report says so.",
+   "not_to_use": "Approval of the annual report.",
+   "keywords": {
+    "en": [
+     "transition plan approved by the board",
+     "board approved the climate plan",
+     "approved by the supervisory board"
+    ],
+    "de": [
+     "Übergangsplan vom Aufsichtsrat genehmigt",
+     "Klimaplan vom Vorstand und Aufsichtsrat verabschiedet"
+    ],
+    "fr": [
+     "plan de transition approuvé par le conseil",
+     "plan climat validé par le conseil"
+    ]
+   }
+  },
+  {
+   "id": "tr_board_climate_member",
+   "name": "Board member with climate expertise",
+   "group": "Climate governance",
+   "type": "boolean",
+   "definition": "The report names climate expertise of at least one board member. No only when the report says so.",
+   "not_to_use": "Training for the whole board.",
+   "keywords": {
+    "en": [
+     "board skills matrix climate",
+     "climate expertise of board members",
+     "director with sustainability experience"
+    ],
+    "de": [
+     "Kompetenzprofil Aufsichtsrat Klima",
+     "Nachhaltigkeitsexpertise Mitglied"
+    ],
+    "fr": [
+     "compétences climat administrateurs",
+     "matrice de compétences du conseil"
+    ]
+   }
+  },
+  {
+   "id": "tr_management_role",
+   "name": "Responsible in management",
+   "group": "Climate governance",
+   "type": "string",
+   "definition": "The highest position in management the report names as responsible for climate, as printed.",
+   "not_to_use": "A board body.",
+   "keywords": {
+    "en": [
+     "chief sustainability officer",
+     "management responsibility for climate",
+     "executive responsible for climate"
+    ],
+    "de": [
+     "Vorstand verantwortlich für Klima",
+     "Leiter Nachhaltigkeit"
+    ],
+    "fr": [
+     "directeur du développement durable",
+     "responsable climat au comité exécutif"
+    ]
+   }
+  },
+  {
+   "id": "tr_offsets",
+   "name": "Use of carbon credits",
+   "group": "Credits and lobbying",
+   "type": "enum",
+   "values": [
+    "none",
+    "residual_only",
+    "counts_to_targets"
+   ],
+   "definition": "What the report says: no credits, only for residual emissions, or counted towards the targets.",
+   "not_to_use": "Credits sold to customers.",
+   "keywords": {
+    "en": [
+     "carbon credits",
+     "offset residual emissions",
+     "offsets not used to meet targets"
+    ],
+    "de": [
+     "Kompensation von Restemissionen",
+     "CO2-Zertifikate Ausgleich"
+    ],
+    "fr": [
+     "crédits carbone",
+     "compensation des émissions résiduelles"
+    ]
+   }
+  },
+  {
+   "id": "tr_lobbying_report",
+   "name": "Report on climate lobbying",
+   "group": "Credits and lobbying",
+   "type": "boolean",
+   "definition": "The report says that the company publishes a report on its climate lobbying. No only when the report says so.",
+   "not_to_use": "Membership of associations alone.",
+   "keywords": {
+    "en": [
+     "climate lobbying report",
+     "climate policy engagement report",
+     "review of trade associations climate"
+    ],
+    "de": [
+     "Bericht über Klima-Lobbying",
+     "Klimapolitische Interessenvertretung Bericht"
+    ],
+    "fr": [
+     "rapport sur le lobbying climatique",
+     "rapport sur les associations professionnelles climat"
+    ]
+   }
+  }
+ ],
+ "object_types": [
+  {
+   "type_id": "climate_goal",
+   "name": "Climate goal",
+   "dated": false,
+   "standard_refs": [],
+   "description": "One object is one greenhouse gas target the report prints, also a net-zero target. Name it as the target is printed, for example Scope 1 and 2 by 2030. Targets with another year or other scopes are objects of their own. Every printed target counts; choose none and leave none out.",
+   "search_queries": [
+    "greenhouse gas emission reduction target and target year",
+    "absolute and intensity climate targets by scope",
+    "net zero commitment by year",
+    "science-based targets validated by SBTi",
+    "Klimaziele Reduktion der Treibhausgasemissionen bis",
+    "Netto-Null Ziel Basisjahr",
+    "objectifs de réduction des émissions de gaz à effet de serre",
+    "neutralité carbone d'ici"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "cg_kind",
+     "name": "Kind",
+     "type": "enum",
+     "values": [
+      "absolute",
+      "intensity",
+      "net_zero"
+     ],
+     "definition": "What the target is, as printed.",
+     "not_to_use": "A renewable energy or efficiency target.",
+     "keywords": {
+      "en": [
+       "absolute reduction target",
+       "intensity target",
+       "net zero"
+      ],
+      "de": [
+       "absolutes Reduktionsziel",
+       "Intensitätsziel",
+       "Netto-Null"
+      ],
+      "fr": [
+       "objectif absolu",
+       "objectif d'intensité",
+       "zéro émission nette"
+      ]
+     }
+    },
+    {
+     "id": "cg_target_year",
+     "name": "Target year",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      2000,
+      2100
+     ],
+     "definition": "The year in which the target is to be reached.",
+     "not_to_use": "The base year.",
+     "keywords": {
+      "en": [
+       "by 2030",
+       "target year",
+       "by 2050"
+      ],
+      "de": [
+       "bis 2030",
+       "Zieljahr"
+      ],
+      "fr": [
+       "d'ici 2030",
+       "année cible"
+      ]
+     }
+    },
+    {
+     "id": "cg_base_year",
+     "name": "Base year",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      1990,
+      2050
+     ],
+     "definition": "The base year of this target; the restated one when restated.",
+     "not_to_use": "The base year of another target.",
+     "keywords": {
+      "en": [
+       "base year",
+       "baseline",
+       "compared with"
+      ],
+      "de": [
+       "Basisjahr",
+       "gegenüber"
+      ],
+      "fr": [
+       "année de référence",
+       "par rapport à"
+      ]
+     }
+    },
+    {
+     "id": "cg_reduction_pct",
+     "name": "Reduction",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The printed reduction against the base year.",
+     "not_to_use": "The reduction reached so far.",
+     "keywords": {
+      "en": [
+       "reduce emissions by",
+       "% reduction"
+      ],
+      "de": [
+       "Reduktion um",
+       "senken um"
+      ],
+      "fr": [
+       "réduire de",
+       "réduction de %"
+      ]
+     }
+    },
+    {
+     "id": "cg_scopes",
+     "name": "Scopes",
+     "type": "enum",
+     "values": [
+      "1",
+      "2",
+      "3",
+      "1+2",
+      "1+2+3"
+     ],
+     "definition": "The scopes the target covers.",
+     "not_to_use": "The scopes of another target.",
+     "keywords": {
+      "en": [
+       "Scope 1 and 2",
+       "Scope 3",
+       "scopes covered by the target"
+      ],
+      "de": [
+       "Scope 1 und 2",
+       "Zielumfang"
+      ],
+      "fr": [
+       "scopes 1 et 2",
+       "périmètre de l'objectif"
+      ]
+     }
+    },
+    {
+     "id": "cg_base_emissions",
+     "name": "Base emissions",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions of the base year in the scopes of this target.",
+     "not_to_use": "Emissions of another boundary.",
+     "keywords": {
+      "en": [
+       "base year emissions",
+       "baseline emissions"
+      ],
+      "de": [
+       "Emissionen im Basisjahr",
+       "Basisjahremissionen"
+      ],
+      "fr": [
+       "émissions de l'année de référence",
+       "émissions de référence"
+      ]
+     }
+    },
+    {
+     "id": "cg_set_year",
+     "name": "Year set",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      1990,
+      2050
+     ],
+     "definition": "The year the target was set or published.",
+     "not_to_use": "The year of the report when no year is printed.",
+     "keywords": {
+      "en": [
+       "target set in",
+       "target announced",
+       "adopted in"
+      ],
+      "de": [
+       "Ziel festgelegt im Jahr",
+       "Ziel veröffentlicht"
+      ],
+      "fr": [
+       "objectif fixé en",
+       "objectif annoncé en"
+      ]
+     }
+    },
+    {
+     "id": "cg_sbti",
+     "name": "SBTi status",
+     "type": "enum",
+     "values": [
+      "validated",
+      "committed",
+      "expired_or_removed",
+      "not_submitted"
+     ],
+     "definition": "The status with the Science Based Targets initiative the report names for this target.",
+     "not_to_use": "A status of another target.",
+     "keywords": {
+      "en": [
+       "Science Based Targets initiative",
+       "SBTi validated",
+       "committed to SBTi"
+      ],
+      "de": [
+       "von der SBTi validiert",
+       "wissenschaftsbasierte Ziele"
+      ],
+      "fr": [
+       "validé par la SBTi",
+       "objectifs fondés sur la science"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "transition_action",
+   "name": "Transition action",
+   "dated": false,
+   "standard_refs": [],
+   "description": "One object is one action of the company's transition plan: a specific measure, technology or plant, done or planned. Name it as the action is printed. A general intention to cut emissions is no action.",
+   "search_queries": [
+    "decarbonisation levers and actions of the transition plan",
+    "emission reduction project at a plant commissioned or planned",
+    "investment approved for decarbonisation project",
+    "Maßnahmen zur Dekarbonisierung und Einsparung von CO2",
+    "Dekarbonisierungsprojekt Inbetriebnahme Investition",
+    "actions et leviers de décarbonation du plan de transition",
+    "projet de réduction des émissions investissement"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "act_status",
+     "name": "Status",
+     "type": "enum",
+     "values": [
+      "implemented",
+      "planned"
+     ],
+     "definition": "As the report says.",
+     "not_to_use": "A guess from the tense.",
+     "keywords": {
+      "en": [
+       "implemented",
+       "in operation",
+       "planned"
+      ],
+      "de": [
+       "umgesetzt",
+       "in Betrieb",
+       "geplant"
+      ],
+      "fr": [
+       "mis en œuvre",
+       "en service",
+       "prévu"
+      ]
+     }
+    },
+    {
+     "id": "act_year",
+     "name": "Year",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      1990,
+      2100
+     ],
+     "definition": "The year the action is or was completed.",
+     "not_to_use": "The year of the report.",
+     "keywords": {
+      "en": [
+       "commissioned in",
+       "start of operation",
+       "completed by"
+      ],
+      "de": [
+       "Inbetriebnahme",
+       "abgeschlossen bis"
+      ],
+      "fr": [
+       "mise en service",
+       "achevé en"
+      ]
+     }
+    },
+    {
+     "id": "act_region",
+     "name": "Region",
+     "type": "string",
+     "definition": "Where the action takes place, as printed.",
+     "not_to_use": "The head office.",
+     "keywords": {
+      "en": [
+       "site",
+       "location of the project",
+       "country"
+      ],
+      "de": [
+       "Standort",
+       "Werk in"
+      ],
+      "fr": [
+       "site de",
+       "implantation"
+      ]
+     }
+    },
+    {
+     "id": "act_saving",
+     "name": "Saving",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Greenhouse gases saved in one year by this action.",
+     "not_to_use": "A percentage. A saving over several years.",
+     "keywords": {
+      "en": [
+       "tonnes of CO2 saved per year",
+       "annual emission reduction",
+       "abatement"
+      ],
+      "de": [
+       "CO2-Einsparung pro Jahr",
+       "Tonnen CO2 jährlich"
+      ],
+      "fr": [
+       "tonnes de CO2 évitées par an",
+       "réduction annuelle des émissions"
+      ]
+     }
+    },
+    {
+     "id": "act_capex_needed",
+     "name": "CapEx needed",
+     "type": "currency_amount",
+     "definition": "The investment the report says this action needs.",
+     "not_to_use": "The approved amount.",
+     "keywords": {
+      "en": [
+       "investment required",
+       "capex needed",
+       "estimated cost of the project"
+      ],
+      "de": [
+       "Investitionsbedarf",
+       "erforderliche Investition"
+      ],
+      "fr": [
+       "investissement nécessaire",
+       "besoin d'investissement"
+      ]
+     }
+    },
+    {
+     "id": "act_capex_approved",
+     "name": "CapEx approved",
+     "type": "currency_amount",
+     "definition": "The investment the report says is approved for this action.",
+     "not_to_use": "The amount needed.",
+     "keywords": {
+      "en": [
+       "approved investment",
+       "investment decision",
+       "funds allocated"
+      ],
+      "de": [
+       "genehmigte Investition",
+       "freigegebene Mittel"
+      ],
+      "fr": [
+       "investissement approuvé",
+       "budget alloué"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "phase_out",
+   "name": "Phase-out",
+   "dated": false,
+   "standard_refs": [],
+   "description": "One object is one fossil or high-emission activity the report says it ends. Name it as the activity is printed, for example coal-fired power generation.",
+   "search_queries": [
+    "phase-out of coal by year",
+    "closure or conversion of high-emission plants",
+    "exit from fossil fuels date",
+    "Kohleausstieg und Stilllegung von Anlagen",
+    "Umrüstung oder Verkauf fossiler Anlagen",
+    "sortie du charbon et fermeture de centrales",
+    "cession ou reconversion d'actifs fossiles"
+   ],
+   "counter_queries": [],
+   "features": [
+    {
+     "id": "po_share_pct",
+     "name": "Share",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The share that is phased out.",
+     "not_to_use": "The share that remains.",
+     "keywords": {
+      "en": [
+       "share of capacity closed",
+       "% of production phased out",
+       "all remaining plants"
+      ],
+      "de": [
+       "Anteil der Kapazität",
+       "alle verbleibenden Anlagen"
+      ],
+      "fr": [
+       "part de la capacité",
+       "toutes les centrales restantes"
+      ]
+     }
+    },
+    {
+     "id": "po_year",
+     "name": "Year",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      2000,
+      2100
+     ],
+     "definition": "The year by which it ends.",
+     "not_to_use": "The year of the decision.",
+     "keywords": {
+      "en": [
+       "phase-out by",
+       "exit by",
+       "closed by"
+      ],
+      "de": [
+       "Ausstieg bis",
+       "Stilllegung bis"
+      ],
+      "fr": [
+       "sortie d'ici",
+       "fermeture d'ici"
+      ]
+     }
+    },
+    {
+     "id": "po_method",
+     "name": "Way",
+     "type": "enum",
+     "values": [
+      "closure",
+      "conversion",
+      "sale"
+     ],
+     "definition": "How the activity ends, as the report says.",
+     "not_to_use": "A guess.",
+     "keywords": {
+      "en": [
+       "closure",
+       "conversion",
+       "divestment"
+      ],
+      "de": [
+       "Stilllegung",
+       "Umrüstung",
+       "Verkauf"
+      ],
+      "fr": [
+       "fermeture",
+       "reconversion",
+       "cession"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

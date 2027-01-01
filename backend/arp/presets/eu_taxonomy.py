@@ -76,11 +76,5 @@ def build_eu_taxonomy_schema() -> DataPointSchema:
                 seed_keywords=["nuclear", "fossil gas", "Template 1", "Complementary Delegated Act"], required=False,
                 high_risk=True, version=2,
             ),
-            FieldDefinition(
-                field_id="eut_reporting_year", name="Taxonomy reporting year", data_type=FieldDataType.DATE,
-                description="The fiscal year the Taxonomy KPI tables cover.",
-                extraction_instructions="The fiscal year-end date the EU Taxonomy KPI tables (Article 8) cover.",
-                seed_keywords=["reporting year", "fiscal year", "taxonomy"], required=False, high_risk=True, version=2,
-            ),
         ],
     )

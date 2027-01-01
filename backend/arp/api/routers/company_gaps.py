@@ -45,7 +45,7 @@ def extract_company_gaps(
     ref: str, req: ExtractRequest, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
     content_store: DocumentContentStore = Depends(get_document_content_store), principal: Principal = Depends(require_role("analyst")),
 ) -> ExtractStarted:
-    """Starts one run per gap on the company's newest annual report. All values it finds wait for review."""
+    """Starts one run per gap (the company profile and revenue by segment share one) on the company's newest annual report. All values it finds wait for review."""
     company_id = _company_id(ref)
     try:
         with company_gaps.one_at_a_time(company_id, settings):

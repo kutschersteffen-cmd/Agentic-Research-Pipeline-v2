@@ -1,0 +1,129 @@
+{
+ "schema_id": "sch_nature_numbers",
+ "name": "Nature targets",
+ "description": "The list of nature targets in the schema of nature numbers.",
+ "sector_codes": [],
+ "doc_types": [],
+ "object_types": [
+  {
+   "type_id": "nature_goal",
+   "name": "Nature target",
+   "standard_refs": [
+    "ESRS E4-4"
+   ],
+   "dated": false,
+   "description": "One object is one nature target the report prints, for example on water, waste, land, pollution, biodiversity or deforestation. Name it by the target as printed.",
+   "search_queries": [
+    "nature and biodiversity targets base year target year",
+    "water withdrawal reduction target by 2030",
+    "deforestation-free sourcing target",
+    "waste and pollution reduction target",
+    "Ziele für Biodiversität, Wasser und Abfall bis 2030",
+    "objectifs biodiversité, eau et déchets d'ici 2030"
+   ],
+   "counter_queries": [
+    "has not set a nature target"
+   ],
+   "features": [
+    {
+     "id": "nt_measure",
+     "name": "What is measured",
+     "type": "string",
+     "definition": "What the target measures, as printed, for example water withdrawal per tonne.",
+     "not_to_use": "A climate target for greenhouse gases.",
+     "keywords": {
+      "en": [
+       "nature target",
+       "biodiversity target",
+       "water target"
+      ],
+      "de": [
+       "Biodiversitätsziel",
+       "Wasserziel"
+      ],
+      "fr": [
+       "objectif biodiversité",
+       "objectif eau"
+      ]
+     }
+    },
+    {
+     "id": "nt_value",
+     "name": "Target value",
+     "type": "number",
+     "definition": "The printed value to be reached, with its unit.",
+     "not_to_use": "The value reached so far.",
+     "keywords": {
+      "en": [
+       "target value",
+       "reduce by",
+       "to reach"
+      ],
+      "de": [
+       "Zielwert",
+       "Reduktion um"
+      ],
+      "fr": [
+       "valeur cible",
+       "réduire de"
+      ]
+     }
+    },
+    {
+     "id": "nt_base_year",
+     "name": "Base year",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      1990,
+      2050
+     ],
+     "definition": "The base year of this target.",
+     "not_to_use": "The base year of another target.",
+     "keywords": {
+      "en": [
+       "base year",
+       "baseline",
+       "compared with"
+      ],
+      "de": [
+       "Basisjahr",
+       "Referenzjahr"
+      ],
+      "fr": [
+       "année de référence",
+       "année de base"
+      ]
+     }
+    },
+    {
+     "id": "nt_target_year",
+     "name": "Target year",
+     "type": "number",
+     "unit": "year",
+     "range": [
+      2000,
+      2100
+     ],
+     "definition": "The year in which this target is to be reached.",
+     "not_to_use": "The base year.",
+     "keywords": {
+      "en": [
+       "target year",
+       "by 2030",
+       "by 2050"
+      ],
+      "de": [
+       "Zieljahr",
+       "bis 2030"
+      ],
+      "fr": [
+       "année cible",
+       "d'ici 2030"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

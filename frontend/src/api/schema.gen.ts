@@ -3480,7 +3480,7 @@ export interface paths {
         put?: never;
         /**
          * Extract Company Gaps
-         * @description Starts one run per gap on the company's newest annual report. All values it finds wait for review.
+         * @description Starts one run per gap (the company profile and revenue by segment share one) on the company's newest annual report. All values it finds wait for review.
          */
         post: operations["extract_company_gaps_api_companies__ref__gaps_extract_post"];
         delete?: never;
