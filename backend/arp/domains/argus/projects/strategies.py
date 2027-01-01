@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from arp.checks.stop_words import says, words_of
 from arp.domains.argus.projects.measure import RunRead
 from arp.domains.argus.projects.yardstick import CheckedFact, Finding, is_right, shown
+from arp.extraction.critical_review import OPEN as SCHEMA_OPEN
 from arp.extraction.page_evidence import worded_pages
 from arp.extraction.special_cases import KINDS, UNKNOWN
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition
@@ -62,6 +63,14 @@ class SpecialCaseCount(BaseModel):
     name: str
     by_rule: int
     to_person: int
+
+
+class SchemaNote(BaseModel):
+    """A place where the critical review of the newest run found that the schema allows two readings."""
+
+    field_id: str
+    text: str
+    values: int
 
 
 # --- what a run gives a trial ----------------------------------------------------------------------------------------
@@ -148,6 +157,12 @@ class Known:
                       for c in row.get("special_cases") or [])
         counts = [SpecialCaseCount(kind=kind, name=k.name, by_rule=met[kind, False], to_person=met[kind, True]) for kind, k in KINDS.items()]
         return sorted((c for c in counts if c.by_rule or c.to_person), key=lambda c: (c.kind != UNKNOWN, -c.to_person, -c.by_rule))
+
+    def schema_notes(self) -> list[SchemaNote]:
+        """What the critical review of the newest run says the schema leaves open, the widest first."""
+        met = Counter((row["field_id"], c["detail"]) for record in self._read.records.values() for row in record.get("fields") or []
+                      for c in row.get("checks") or [] if c["check_id"] == SCHEMA_OPEN)
+        return [SchemaNote(field_id=field_id, text=text, values=n) for (field_id, text), n in met.most_common()]
 
     def is_name(self, word: str) -> bool:
         return any(word.casefold() in name.casefold() for name in self.names)

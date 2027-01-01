@@ -28,6 +28,7 @@ export function Findings({ projectId, canEdit, fieldName }: { projectId: string;
       <h2 id="aprj-find" className="aprj-sub">Findings book</h2>
       <p>{summary(book)}</p>
       {book.entries.length > 0 && <Kinds entries={book.entries} fieldName={fieldName} />}
+      {(book.schema_notes ?? []).length > 0 && <SchemaNotes notes={book.schema_notes ?? []} fieldName={fieldName} />}
       {book.rules.length > 0 && <Rules projectId={projectId} rules={book.rules} canEdit={canEdit} fieldName={fieldName} />}
     </section>
   );
@@ -63,6 +64,32 @@ function Kinds({ entries, fieldName }: { entries: ErrorKind[]; fieldName: FieldN
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Where the critical review found that the schema allows two readings. */
+function SchemaNotes({ notes, fieldName }: { notes: NonNullable<FindingsBook["schema_notes"]>; fieldName: FieldName }) {
+  return (
+    <>
+      <h3 className="aprj-sub">Open in the schema</h3>
+      <p className="muted">The critical review found two readings of these definitions in the newest run. No value is held back for it.</p>
+      <div className="scroll-box aprj-dry" role="region" aria-label="Open in the schema" tabIndex={0}>
+        <table className="plain-table">
+          <thead>
+            <tr><th scope="col">Field</th><th scope="col">Values</th><th scope="col">What is open</th></tr>
+          </thead>
+          <tbody>
+            {notes.map((n) => (
+              <tr key={`${n.field_id}:${n.text}`}>
+                <th scope="row">{fieldName(n.field_id)}</th>
+                <td className="mono">{n.values}</td>
+                <td className="aprj-dry-cell">{n.text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

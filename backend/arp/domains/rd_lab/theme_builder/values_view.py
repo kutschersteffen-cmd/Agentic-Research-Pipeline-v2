@@ -116,7 +116,7 @@ def status_of(value: StoredValue, threshold: float, rules: dict[tuple[str, str],
     reasons = [SENTENCES.get(code, OTHER) for code in value.review_reasons]
     reasons += [] if value.grounded else [SENTENCES["not_grounded"]]
     reasons += [SENTENCES["conflict"]] if value.conflicting else []
-    reasons += [f"A rule is broken: {(rules or {}).get((value.field_id, c.check_id), c.check_id.removeprefix('rule.'))}." if c.check_id.startswith("rule.") else OTHER for c in value.checks]
+    reasons += [f"A rule is broken: {(rules or {}).get((value.field_id, c.check_id), c.check_id.removeprefix('rule.'))}." if c.check_id.startswith("rule.") else c.detail if c.check_id == "critical_review" else OTHER for c in value.checks]
     reasons += [SENTENCES["low_confidence"]] if value.confidence < (threshold if value.send_below is None else value.send_below) else []  # the row is judged by the reading it comes from
     reasons = list(dict.fromkeys(reasons))
     return ("doubtful", reasons) if reasons else ("clear", [])

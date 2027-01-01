@@ -191,6 +191,12 @@ export function ProfileFields({ now, own, modes, busy, change, speed, costNote }
       <Row id="fs-second" label="Second model checks">
         <OnOff id="fs-second" value={now.second_model} appSetting={app("second_model")} app={appSettings.second_model} open={(now.reading ?? appSettings.reading) === "checked" || now.second_model === "open"} busy={busy} onChange={(second_model) => change({ second_model })} />
       </Row>
+      <Row id="fs-critical" label="Critical review">
+        <OnOff id="fs-critical" value={now.critical_review} appSetting={app("critical_review")} app={appSettings.critical_review} busy={busy} onChange={(critical_review) => change({ critical_review })} />
+      </Row>
+      {(now.critical_review ?? appSettings.critical_review) && (
+        <p className="muted flow-set-note">After the code checks, the verifier model looks at all values of a company at once, with the full text of its reports. A value it shows to be wrong waits for a person. About 0.22 USD per report, measured with gemini-helium.</p>
+      )}
       <ModelInput id="fs-verifier" label="Verifier model" value={now.verifier_model} app={appSettings.verifier_model} disabled={busy} onSave={(verifier_model) => change({ verifier_model })} />
       {oneReader
         ? <p className="muted flow-set-note">Lists in a schema are read by the verifier model alone.</p>
