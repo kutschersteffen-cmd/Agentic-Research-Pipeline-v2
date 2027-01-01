@@ -424,6 +424,11 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-tasks td { vertical-align: middle; }
 .ag-tasks td:first-child { white-space: normal; overflow-wrap: anywhere; }
 .ag-tasks tbody > tr:last-child > td { border-bottom: 0; }
+/* Over the link colour of a data table. */
+.ag-tasks td a.ag-plan-running { color: var(--arp-run); }
+.ag-tasks td a.ag-plan-awaiting_review { color: var(--arp-amber); }
+.ag-tasks td a.ag-plan-done { color: var(--arp-green); }
+.ag-tasks td a.ag-plan-failed { color: var(--arp-red); }
 .ag-task-actions { display: flex; gap: 8px; }
 .ag-task-text { margin: 0; color: var(--arp-ink); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-turn > .scroll-box { margin-bottom: 16px; }

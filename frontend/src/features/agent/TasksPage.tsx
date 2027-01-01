@@ -6,7 +6,7 @@ import { LoadError } from "../../components/LoadError";
 import { Fold } from "../../components/workbench/Fold";
 import { agentHref } from "../../lib/agent";
 import { askErrorText } from "../../lib/askError";
-import { taskHref, type PlanStatus } from "../../lib/plans";
+import { ACTIVE, taskHref, type PlanStatus } from "../../lib/plans";
 import { queryKeys } from "../../lib/queryClient";
 import { dateText } from "../../lib/runs";
 import { useListSearch } from "../../lib/useListSearch";
@@ -27,8 +27,17 @@ Goal: checked values with their source.
 3. List what is missing, with the reason.`;
 
 const one = (taskId: string) => ({ params: { path: { task_id: taskId } } });
+/** `file.text()` would replace every byte that is not UTF-8 without a word, and a stored version never changes. */
+const readText = async (file: File) => {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error("The file is not saved as UTF-8 text. Save it as UTF-8 and upload it again.");
+  }
+};
 const saveFile = async ({ taskId, file }: { taskId?: string; file: File }) => {
-  const body = { text: await file.text() };
+  const body = { text: await readText(file) };
   return unwrap(taskId ? await typedApi.POST("/api/tasks/{task_id}/versions", { ...one(taskId), body }) : await typedApi.POST("/api/tasks", { body }));
 };
 const draftPlan = async (taskId: string) => unwrap(await typedApi.POST("/api/tasks/{task_id}/plan", one(taskId))) as { id: string };
@@ -52,7 +61,7 @@ export function TasksPage({ taskId, version, canEdit }: { taskId: string | null;
 function TaskList({ canEdit }: { canEdit: boolean }) {
   const queryClient = useQueryClient();
   const tasks = useQuery({ queryKey: [...queryKeys.agentLists, "tasks"], queryFn: async () => unwrap(await typedApi.GET("/api/tasks")),
-    refetchInterval: (q) => (q.state.data?.some((t) => t.plan_status === "running") ? POLL_MS : false) });
+    refetchInterval: (q) => (q.state.data?.some((t) => ACTIVE.has(t.plan_status as PlanStatus)) ? POLL_MS : false) });
   const onSettled = () => queryClient.invalidateQueries({ queryKey: queryKeys.agentLists });
   const save = useMutation({ mutationFn: saveFile, onSettled });
   const draft = useMutation({ mutationFn: draftPlan, onSettled });

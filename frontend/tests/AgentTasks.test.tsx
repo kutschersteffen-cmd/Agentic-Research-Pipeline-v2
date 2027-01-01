@@ -87,6 +87,15 @@ it("says why a file was refused and keeps the list", async () => {  // AC-48
   expect(screen.getAllByRole("row")).toHaveLength(2);
 });
 
+it("refuses a file that is not UTF-8 and sends nothing", async () => {
+  page();
+  await row(TASK.name);
+  const windows = new File([new Uint8Array([0x23, 0x20, 0x66, 0xfc, 0x72])], "task.txt"); // "# für" in Windows-1252
+  fireEvent.change(screen.getByLabelText("Upload a task file", { selector: "input" }), { target: { files: [windows] } });
+  expect((await screen.findByRole("alert")).textContent).toContain("not saved as UTF-8");
+  expect(sent).toEqual([]);
+});
+
 it("says what to do without a task, and a viewer only reads", async () => {  // AC-46, AC-47
   tasks = [];
   const empty = page();
@@ -108,6 +117,7 @@ it("a draft from a task says who does each step and what it will read", async ()
   render(<AgentScreen initial={{ kind: "plan", id: "p1" }} />);
   const table = within(await screen.findByRole("region", { name: "Steps of the file" }));
   expect(table.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[2].textContent)).toEqual(["ARP", "You", "ARP", "Not possible yet"]);
+  expect(table.getByRole("cell", { name: "You" }).className).toBe("ag-who-person");
   expect(screen.getByRole("link", { name: "From the task: Collect climate data, version 2" }).getAttribute("href")).toBe("#/agent?mode=tasks&id=task_1&version=2");
   await screen.findByText(/ESG: 2 companies, 2 documents, cost unknown/);
 });
@@ -127,6 +137,8 @@ it("a finished plan shows what is ready and what is missing", async () => {
   expect(screen.getByRole("link", { name: "Open the hand-over" }).getAttribute("href")).toBe("#/argus/projects/esg/results/handover");
   const rows = within(screen.getByRole("region", { name: "What is missing" })).getAllByRole("row").slice(1);
   expect(rows.map((r) => r.textContent)).toEqual(["Alpha1 value accepted by ARP, not yet approved by a person", "GammaNo report found"]);
+  expect(screen.getByRole("cell", { name: "You" }).className).toBe(""); // nothing waits for the person any more
+  expect(screen.queryByText(/cost unknown/)).toBeNull();
   done.unmount();
   plan = { ...PLAN, status: "done", calls: [call(2, "list_gaps", { result: { ...result, gaps: [] } })] };
   render(<AgentScreen initial={{ kind: "plan", id: "p1" }} />);
