@@ -25,7 +25,7 @@ Tried without a model: the rules were tried on figures read by hand from seven r
 2. **Every removed field has a successor**, named in "Where the removed fields went". These choices have none of their own: `other` of `pp_type`; `interim_step` and `other` of `pp_reference`, which are read as `group_target` and `operational`.
 3. **Stored values stay** (decision 6 names the one effect on copies). Older versions of the schemas, the copies projects made of them and their values are untouched. A project reads by its version until a person takes the newer one.
 4. **A measure is its own object.** The climate goal of a plan is one `pay_metric` with `fp_metric_class` = `climate`, so the list of ESG weights becomes one object per measure.
-5. **Totals may be printed with or without pension.** `pay_r11` and `pay_r17` accept both, within 1 %.
+5. **Totals may be printed with or without pension.** `pay_r11` and `pay_r17` accept both, within 1 %; `pay_r11` also accepts one-off payments printed beside the two sums. A weight may be rounded: `pay_r03` allows half a percentage point.
 6. **The words of the word list move to the new ids.** Copies of older versions lose their German and French words in the checked reading, which is off by default.
 7. **A reader sees whether a measure can be checked from outside** (`fp_metric_outside_check`), at the owner's question of 2027-01-01: `published_figure`, `external_rating` or `internal_only`. Weight and multiplier stay apart: `fp_metric_integration` says which one a measure is, and `fp_metric_multiplier_applied` holds the factor of the year.
 8. **Earlier design, realised value and planned design are never mixed** (owner, 2027-01-01). What was granted for a plan and what a tranche paid are separate fields. `fp_component_state` and `fp_metric_state` say whether terms applied or are planned, and whether a goal has ended, is running or is planned; each state is an object of its own. Amounts announced for the next year have their own fields, `fp_exec_planned_…`. A result, factor or payout on a goal that has not ended, or a payout on planned terms, becomes a question (`pay_r20` to `pay_r23`).
@@ -135,11 +135,11 @@ The definitions, search queries and search words are those of the data files; th
 |---|---|---|---|
 | `pay_r01` | `fp_component_max_pct_of_base` | `[fp_component_target_pct_of_base] <= [fp_component_max_pct_of_base]` | question for a person |
 | `pay_r02` | `fp_metric_group_weight_pct` | `[fp_metric_weight_pct] <= [fp_metric_group_weight_pct]` | question for a person |
-| `pay_r03` | `fp_metric_weight_in_group_pct` | `about([fp_metric_group_weight_pct] * [fp_metric_weight_in_group_pct] / 100, [fp_metric_weight_pct], 3 %)` | question for a person |
+| `pay_r03` | `fp_metric_weight_in_group_pct` | `[fp_metric_group_weight_pct] * [fp_metric_weight_in_group_pct] / 100 - 0.5 <= [fp_metric_weight_pct] and [fp_metric_weight_pct] <= [fp_metric_group_weight_pct] * [fp_metric_weight_in_group_pct] / 100 + 0.5` | question for a person |
 | `pay_r04` | `fp_metric_target_value` | `[fp_metric_threshold_value] <= [fp_metric_target_value] and [fp_metric_target_value] <= [fp_metric_maximum_value] or [fp_metric_maximum_value] <= [fp_metric_target_value] and [fp_metric_target_value] <= [fp_metric_threshold_value]` | question for a person |
 | `pay_r05` | `fp_metric_result_value` | `0.2 * [fp_metric_target_value] <= [fp_metric_result_value] and [fp_metric_result_value] <= 5 * [fp_metric_target_value]` | note |
 | `pay_r10` | `fp_exec_fixed_total` | `[fp_exec_base_salary] <= [fp_exec_fixed_total]` | question for a person |
-| `pay_r11` | `fp_exec_variable_total` | `about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total], 1 %) or about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total] + [fp_exec_pension], 1 %)` | question for a person |
+| `pay_r11` | `fp_exec_variable_total` | `about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total], 1 %) or about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total] + [fp_exec_pension], 1 %) or about([fp_exec_total_pay], sum_found([fp_exec_fixed_total], [fp_exec_variable_total], [fp_exec_one_off]), 1 %) or about([fp_exec_total_pay], sum_found([fp_exec_fixed_total], [fp_exec_variable_total], [fp_exec_one_off], [fp_exec_pension]), 1 %)` | question for a person |
 | `pay_r12` | `fp_exec_target_total` | `sum_found([fp_exec_target_short_term], [fp_exec_target_long_term]) < [fp_exec_target_total]` | question for a person |
 | `pay_r13` | `fp_exec_maximum_total` | `[fp_exec_target_total] <= [fp_exec_maximum_total]` | question for a person |
 | `pay_r14` | `fp_exec_climate_share_total_pct` | `[fp_exec_climate_share_total_pct] <= [fp_exec_climate_share_variable_pct]` | question for a person |
@@ -204,6 +204,8 @@ No model run, no golden case, no screen for pay, no change to the US vote questi
 | AC-15 | `sch_facts_esg_general` version 1 is released and holds `pp_target_value` besides the 225 fields | the preset of this change is released as built-in | version 2 has 225 fields; version 1 still holds `pp_target_value` | unit |
 | AC-16 | must not change: the 37 object types left in `sch_facts_esg_general` | their entries in the data file are compared with `main` 018990a2 | they are equal; checked once by the builder, kept by the hash in `tests/test_esg_general_facts.py` | unit |
 | AC-17 | fixed pay 100, variable pay 200, pension 50 | the total is 300, 350 and 400 | `pay_r11` is kept, kept and broken | unit |
+| AC-17c | fixed pay 100, variable pay 200, one-off payments 40, pension 50 | the total is 340, 390 and 440 | `pay_r11` is kept, kept and broken | unit |
+| AC-17d | group weight 20 %, weight inside the group 33.33 % | the weight is 7, 6.67 and 9 % | `pay_r03` is kept, kept and broken | unit |
 | AC-17a | a goal with a result, a factor or a payout in percent, one at a time | its state is `ended`, `running`, `planned` | `pay_r20`, `pay_r21` and `pay_r22` are kept for `ended` and broken for the other two | unit |
 | AC-17b | terms with a payout in percent of target | their state is `earlier`, `reporting_year`, `planned` | `pay_r23` is kept, kept and broken | unit |
 | AC-18 | must not change: the other 14 shipped schemas | `tests/test_esg_sector_facts.py` and the pinned field lists run | their hashes and field lists are as before | unit |

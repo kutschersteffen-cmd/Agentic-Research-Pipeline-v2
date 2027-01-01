@@ -102,7 +102,7 @@ def test_a_type_without_a_sector_list_takes_the_one_of_the_file(tmp_path, monkey
 
 MAIN = {  # sha256 of the JSON of each preset (without `created_at`) as built on main a324d34, before the data file gained rules; pay as of spec executive-pay-schema
     "build_cement_facts_schema": "a2aefd263b086bb02caa596353b0f648b0b4fc8aef60fa1e8e5346772c2501fc",
-    "build_pay_facts_schema": "ba2600b8f826610197e2f69e38038fb736cbfcf44f85e7a3a11002d925feae6c",
+    "build_pay_facts_schema": "acbb42773a1123f2cdc2cf3f1a6079e1ad2f9ee507fcd208b25221d2d3dc7e95",
     "build_green_bond_facts_schema": "e3f56b55cb74f2d530aea20c02f261c7abb5da200d2648497dbffacfc7f7efe6",
 }
 

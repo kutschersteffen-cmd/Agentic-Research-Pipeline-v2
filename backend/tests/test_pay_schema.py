@@ -101,6 +101,16 @@ def test_planned_terms_hold_no_payout(state, outcome):  # AC-17b
     assert _outcomes("pay_component", "fp_component_", {"payout_pct_of_target": 110, "state": state})["pay_r23"] == outcome
 
 
+def test_one_off_payments_beside_the_printed_sums_are_no_question():  # AC-17c
+    table = {"fixed_total": 100, "variable_total": 200, "one_off": 40, "pension": 50}
+    assert [_outcomes("executive", "fp_exec_", {**table, "total_pay": t})["pay_r11"] for t in (340, 390, 440)] == ["kept", "kept", "broken"]
+
+
+def test_a_rounded_weight_is_no_question():  # AC-17d
+    a_third_of_twenty = {"group_weight_pct": 20, "weight_in_group_pct": 33.33}
+    assert [_outcomes("pay_metric", "fp_metric_", {**a_third_of_twenty, "weight_pct": w})["pay_r03"] for w in (7, 6.67, 9)] == ["kept", "kept", "broken"]
+
+
 def test_pay_is_asked_in_this_schema_only_and_the_others_say_so():  # AC-3, AC-4, AC-7
     for schema_id, gone in (("sch_facts_esg_general", {"pay_plan", "pay_total"}), ("sch_transition_numbers", {"tn_pay_climate_weight_pct"})):
         schema = PRESETS[schema_id]()

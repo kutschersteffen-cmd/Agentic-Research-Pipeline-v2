@@ -614,7 +614,7 @@
      "rules": [
       {
        "rule_id": "pay_r03",
-       "formula": "about([fp_metric_group_weight_pct] * [fp_metric_weight_in_group_pct] / 100, [fp_metric_weight_pct], 3 %)",
+       "formula": "[fp_metric_group_weight_pct] * [fp_metric_weight_in_group_pct] / 100 - 0.5 <= [fp_metric_weight_pct] and [fp_metric_weight_pct] <= [fp_metric_group_weight_pct] * [fp_metric_weight_in_group_pct] / 100 + 0.5",
        "examples": [
         {
          "values": {
@@ -1252,7 +1252,7 @@
      "rules": [
       {
        "rule_id": "pay_r11",
-       "formula": "about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total], 1 %) or about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total] + [fp_exec_pension], 1 %)",
+       "formula": "about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total], 1 %) or about([fp_exec_total_pay], [fp_exec_fixed_total] + [fp_exec_variable_total] + [fp_exec_pension], 1 %) or about([fp_exec_total_pay], sum_found([fp_exec_fixed_total], [fp_exec_variable_total], [fp_exec_one_off]), 1 %) or about([fp_exec_total_pay], sum_found([fp_exec_fixed_total], [fp_exec_variable_total], [fp_exec_one_off], [fp_exec_pension]), 1 %)",
        "examples": [
         {
          "values": {
