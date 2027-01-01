@@ -71,6 +71,16 @@ def test_a_value_nobody_checked_is_neither_right_nor_wrong():
     assert found.total == Tally(found=1, right=1, sure_right=1, unchecked=1, sure_unchecked=1) and found.unchecked == [("c1", 1)]
 
 
+@pytest.mark.parametrize(("row", "wrong"), [
+    ({}, True), ({"object_name": "Wind"}, False), ({"canonical_unit": "USD"}, False), ({"qualifiers": ["level=bond"]}, False), ({"period_end": "2024-12-31"}, False),
+])
+def test_another_number_for_the_same_object_is_wrong_and_not_only_missing(row, wrong):
+    fact = _fact(5e6, name="Solar (PV)", year=2025, answers={"level": "portfolio"})
+    found = compare(SCHEMA.fields, {"c1": [_row(9, 9e6, **{"object_name": "Solar (PV)", **row})]}, [fact])
+    assert (found.total.wrong, found.total.unchecked, found.total.missed) == (int(wrong), int(not wrong), 1)
+    assert ("wrong_value" in [f.cause for f in found.findings]) == wrong
+
+
 def test_the_same_amount_twice_needs_two_rows():
     assert _causes([_row(5, 5e6)], [_fact(5e6, n=1), _fact(5e6, n=2)]) == ["value_missed"]
 

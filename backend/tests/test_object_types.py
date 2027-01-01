@@ -556,6 +556,15 @@ async def test_the_checked_reading_keeps_the_second_reading_of_a_list(chosen, se
     assert ("ObjectSecondReading" in calls, values) == (second, [61.3])
 
 
+@pytest.mark.parametrize(("title", "year"), [("Acme Cement AG Sustainability Report 2025", "2025-12-31"), ("Acme Cement AG", None)])
+async def test_a_guessed_report_year_is_left_out(title, year):  # AC-86 of argus-checked-reading
+    undated = EMISSIONS.model_copy(update={"dated": False})
+    llm = _Models(lambda *_: [_object(_gross().model_copy(update={"year": None}))])
+    document = _document([_page(f"Bonds of 2016 and 2019.\n{GROSS}")]).model_copy(update={"title": title})
+    row, = await _run(llm, _schema(SCOPE1, types=(undated,)), document, evidence_reading="checked")
+    assert (row.period_end, row.review_reasons) == (year, [])
+
+
 async def test_a_failed_second_question_is_no_silent_report():
     def answer(reading, _prompt):
         if reading == "ObjectPagesReading":
