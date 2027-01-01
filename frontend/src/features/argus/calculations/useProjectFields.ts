@@ -23,6 +23,6 @@ export function useProjectFields(project: Project): { fields: ProjectField[]; ob
   };
 }
 
-/** A field a calculation can fill: a number or a text with one value per company that no formula of the schema already works out. */
+/** A field a calculation can fill: any but a date, with one value per company, that no formula of the schema already works out. */
 export const canBeCalculated = (f: FieldDefinition) =>
-  !f.computed_from && !f.derived_rule && !f.object_type && ["number", "currency_amount", "percentage", "string"].includes(f.data_type);
+  !f.computed_from && !f.derived_rule && !f.object_type && f.data_type !== "date";

@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from arp.core.rule_formula import FormulaError, FormulaField
+from arp.core.rule_formula.tree import full_date, is_number
 from arp.domains.argus.calculations import store
 from arp.domains.argus.calculations.compute import field_ids, misused_total
 from arp.domains.argus.calculations.model import Calculation, Cell, Choice, OwnCase, read_way
@@ -30,7 +31,7 @@ def stored_body(body: CaseBody, year: int, calculation: Calculation, parse_field
             raise Invalid(why.message) from why
         ways = [tree]
         out |= {"formula": body.formula, "tree": tree, "names": {i: names.get(i, i) for i in field_ids(tree)}}
-    out |= _values(body, year, set(field_ids(*ways)), names, cells, alternatives)
+    out |= _values(body, year, {f.id: f for f in calculation.fields if f.id in set(field_ids(*ways))}, cells, alternatives)
     if body.parts:
         out["parts"] = _parts(body.parts, calculation)
     if body.objects:
@@ -45,7 +46,13 @@ def stored_body(body: CaseBody, year: int, calculation: Calculation, parse_field
     return out
 
 
-def _values(body: CaseBody, year: int, reads: set[str], names: Mapping[str, str], cells: list[Cell],
+_OWN = {  # kind of field -> what its own value must be, and how the message says it
+    "number": (is_number, "a number"), "yes_no": (lambda v: isinstance(v, bool), "a yes or no"), "text": (lambda v: isinstance(v, str), "a text"),
+    "date": (lambda v: isinstance(v, str) and full_date(v) == v, "a date"),
+}
+
+
+def _values(body: CaseBody, year: int, reads: Mapping[str, FormulaField], cells: list[Cell],
             alternatives: Mapping[tuple[str, int], list[Cell]]) -> dict:
     if not body.values:
         return {}
@@ -57,7 +64,15 @@ def _values(body: CaseBody, year: int, reads: set[str], names: Mapping[str, str]
         slot = (field_id, int(at) if at else year)
         saw[key] = held_cells.shown_at(slot)
         if value.pick and not any((c.run_id, c.item_key) == (value.pick.run_id, value.pick.item_key) for c in alternatives.get(slot, ())):
-            raise Invalid(f"That is not one of the values of this company for {names[field_id]} in {slot[1]}.")
+            raise Invalid(f"That is not one of the values of this company for {reads[field_id].name} in {slot[1]}.")
+        fits, needs = _OWN[reads[field_id].kind]
+        if value.own is not None and not fits(value.own):
+            raise Invalid(f"{reads[field_id].name} needs {needs}.")
+        if value.own is not None and reads[field_id].choices:
+            try:
+                reads[field_id].choice(value.own)
+            except FormulaError as why:
+                raise Invalid(why.message) from why
     return {"values": {key: value.model_dump(exclude_none=True) for key, value in body.values.items()}, "shown": saw}
 
 

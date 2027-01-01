@@ -66,11 +66,11 @@ class Cell:
 
 @dataclass(frozen=True)
 class Choice:
-    """What a case does with one input: takes another stored value (`pick`: run id and item key), puts a number in its place, or leaves it out.
+    """What a case does with one input: takes another stored value (`pick`: run id and item key), puts an own value in its place, or leaves it out.
     `shown` is what the cell said when the case was saved: its value, unit and basis."""
 
     pick: tuple[str, str] | None = None
-    own: float | None = None
+    own: bool | float | str | None = None
     leave_out: bool = False
     shown: list | None = None
 
@@ -125,7 +125,7 @@ class Result:
     """One company and year. `reason` is the text of every state but `calculated`; `way` counts from 1."""
 
     state: State
-    value: float | str | None = None
+    value: bool | float | str | None = None
     unit: str | None = None
     parts: list[Share] | None = None
     reason: str | None = None

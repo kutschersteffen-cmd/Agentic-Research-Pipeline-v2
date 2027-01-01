@@ -17,7 +17,7 @@ class CalculatedValue:
     company_id: str
     year: int
     field_id: str
-    value: float | str
+    value: bool | float | str
     unit: str | None
     calculation_id: str
     version: int

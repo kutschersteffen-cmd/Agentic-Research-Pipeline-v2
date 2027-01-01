@@ -94,20 +94,18 @@ export function numberText(v: number, unit?: string | null): string {
   return `${grouped(v, Math.abs(v) >= 1000 ? 0 : 1)}${unit ? ` ${unit}` : ""}`;
 }
 
-/** The calculated value of a row: a number with its unit, a text, or the first shares of a list. */
+/** Any value as a person reads it: a number with its unit, `Yes` or `No`, or a text. */
+export const anyText = (v: CalcResult["value"] | undefined, unit?: string | null): string =>
+  typeof v === "number" ? numberText(v, unit) : typeof v === "boolean" ? (v ? "Yes" : "No") : v ?? "";
+
+/** The calculated value of a row, or the first shares of a list. */
 export function valueText(r: Pick<CalcResult, "value" | "unit" | "parts">): string {
   if (r.parts?.length) return r.parts.slice(0, 2).map((p) => `${p.name} ${numberText(p.share, "%")}`).join(", ") + (r.parts.length > 2 ? ` +${r.parts.length - 2}` : "");
-  if (typeof r.value === "number") return numberText(r.value, r.unit);
-  return r.value ?? "";
+  return anyText(r.value, r.unit);
 }
 
 /** The printed value with its own unit where it could not be converted to the field's unit. */
-export function printedText(r: Pick<CalcResult, "printed" | "printed_unit" | "unit">): string {
-  const p = r.printed;
-  if (p === null || p === undefined) return "";
-  if (typeof p === "number") return numberText(p, r.printed_unit ?? r.unit);
-  return typeof p === "boolean" ? (p ? "yes" : "no") : p;
-}
+export const printedText = (r: Pick<CalcResult, "printed" | "printed_unit" | "unit">): string => anyText(r.printed, r.printed_unit ?? r.unit);
 
 /** Calculated minus printed, two decimals. */
 export const gapText = (gap: number | null | undefined): string => (typeof gap === "number" ? grouped(gap, 2) : "");

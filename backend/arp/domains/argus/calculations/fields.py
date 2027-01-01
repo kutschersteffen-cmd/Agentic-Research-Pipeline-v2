@@ -79,5 +79,5 @@ def project_schemas(project: Project) -> ProjectSchemas:
 
 
 def can_be_calculated(f: FieldDefinition) -> bool:
-    """A number or a text that no formula of the schema or the extraction already works out."""
-    return not f.computed_from and not f.derived_rule and not f.object_type and formula_field(f).kind in ("number", "text")
+    """A number, a yes or no, a text or a choice that no formula of the schema or the extraction already works out."""
+    return not f.computed_from and not f.derived_rule and not f.object_type and f.data_type != FieldDataType.DATE

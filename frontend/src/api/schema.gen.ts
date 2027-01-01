@@ -28810,9 +28810,9 @@ export interface components {
             leave_out?: true | null;
             /**
              * Own
-             * @description A number in the field's unit.
+             * @description A number in the field's unit, a yes or no, a text, or a full date such as `2030-12-31`, as the field's type says.
              */
-            own?: number | null;
+            own?: boolean | number | string | null;
             /** @description Another stored value of the company for this field and year. */
             pick?: components["schemas"]["CasePick"] | null;
             /**
@@ -29003,7 +29003,7 @@ export interface components {
             /** Reason */
             reason: string | null;
             /** Released Value */
-            released_value?: number | string | null;
+            released_value?: boolean | number | string | null;
             /**
              * State
              * @enum {string}
@@ -29012,7 +29012,7 @@ export interface components {
             /** Unit */
             unit: string | null;
             /** Value */
-            value: number | string | null;
+            value: boolean | number | string | null;
             /** Way */
             way: number | null;
             /** Worked */

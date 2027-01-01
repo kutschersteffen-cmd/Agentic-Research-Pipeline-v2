@@ -27,6 +27,13 @@ class FormulaField:
     percent: bool = False
     choices: tuple[str, ...] = ()
 
+    def choice(self, text: str) -> str:
+        """The text as the field's list writes it, whatever its capitals; raises `FormulaError` when it is not on the list."""
+        found = next((c for c in self.choices if c.casefold() == text.casefold()), None)
+        if found is None:
+            raise FormulaError(f"“{text}” is not a choice of {self.name}.")
+        return found
+
 
 class FormulaError(ValueError):
     """Why a text is no formula, and the characters of the text it means."""

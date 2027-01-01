@@ -52,7 +52,7 @@ function NewCalculation({ project, taken, onClose }: { project: Project; taken: 
               options={[{ value: "", label: options.length || !ready ? "Choose a field" : "No field is left", disabled: true }, ...options.map(({ field, addonId, schemaName }) => ({ value: field.field_id, label: field.name, group: addonId ? schemaName : undefined }))]}
               onChange={setChoice} />
           </label>
-          <p className="muted">A number or a text that nothing calculates yet. A field that is not in the schema can be added.</p>
+          <p className="muted">Any field but a date that nothing calculates yet. A field that is not in the schema can be added.</p>
           {create.isError && <p className="error-text" role="alert">{errorDetail(create.error)}</p>}
         </div>
       </Modal>

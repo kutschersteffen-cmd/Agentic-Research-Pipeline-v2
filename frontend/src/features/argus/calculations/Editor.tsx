@@ -8,7 +8,7 @@ import { LoadError } from "../../../components/LoadError";
 import { HoldButton } from "../../../components/ui/HoldButton";
 import { Select } from "../../../components/ui/Select";
 import {
-  MAX_WAYS, whenStepEnds, calcApi, calcHref, calcKeys, calcListQuery, calcQuery, numberText, sameBody, unknownName, valueText, yearOf, type CalcResult, type CalculationBody,
+  MAX_WAYS, anyText, whenStepEnds, calcApi, calcHref, calcKeys, calcListQuery, calcQuery, sameBody, unknownName, valueText, yearOf, type CalcResult, type CalculationBody,
 } from "../../../lib/argusCalculations";
 import { projectApi, projectHref, projectKeys } from "../../../lib/argusProjects";
 import { errorDetail } from "../../../lib/barrier";
@@ -27,6 +27,7 @@ const LAST_YEAR = new Date().getFullYear() - 1; // the year to try in while the 
 const EMPTY: CalculationBody = { ways: [""], scope: null, group: null };
 const FUNCTIONS: [call: string, meaning: string][] = [
   ["+ - * / ^ ( )", "arithmetic, with a check of the units"],
+  ["= != < <= > >= and or not", "a condition, such as [A] > 25 or [B] = \"Germany\""],
   ["Total = [A] + [B]", "a named step, used as [Total] in the next line"],
   ["sum_found([A], [B])", "adds what was found"],
   ["value_in([A], [Base year])", "the value of A in another year"],
@@ -167,7 +168,7 @@ export function Editor({ project, calculationId, companyId, search }: { project:
 
   const was = (r: CalcResult): string | null => {
     if (!differs || r.parts) return null;
-    const before = typeof r.released_value === "number" ? numberText(r.released_value, r.unit) : r.released_value ?? "";
+    const before = anyText(r.released_value, r.unit);
     return before !== valueText(r) ? before : null;
   };
   const yearHref = (y: number) => calcHref(id, calculationId, companyId ?? undefined, y);

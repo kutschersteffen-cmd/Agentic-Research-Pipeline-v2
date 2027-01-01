@@ -12,6 +12,7 @@ from arp.schemas.object_types import DISTINGUISH
 
 MAX_ACCEPTED = 20
 OBJECT_NAME_MAX = 200
+OWN_TEXT_MAX = 300
 STATES = ("refused", "missing", "check", "waiting", "calculated")
 
 
@@ -112,7 +113,7 @@ class ResultView(BaseModel):
     company_id: str
     year: int
     state: Literal["refused", "missing", "check", "waiting", "calculated"]
-    value: float | str | None
+    value: bool | float | str | None
     unit: str | None
     parts: list[ShareView] | None
     reason: str | None
@@ -125,7 +126,7 @@ class ResultView(BaseModel):
     gap: float | None
     case_id: str | None = None
     open_case: str | None = None
-    released_value: float | str | None = None
+    released_value: bool | float | str | None = None
 
 
 class Version(BaseModel):
@@ -221,7 +222,8 @@ class CaseInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     pick: CasePick | None = Field(default=None, description="Another stored value of the company for this field and year.")
-    own: float | None = Field(default=None, description="A number in the field's unit.")
+    own: bool | float | Annotated[str, StringConstraints(min_length=1, max_length=OWN_TEXT_MAX)] | None = Field(
+        default=None, description="A number in the field's unit, a yes or no, a text, or a full date such as `2030-12-31`, as the field's type says.")
     source: str | None = Field(default=None, min_length=1, max_length=300, description="Where the own value comes from; 1 to 300 characters.")
     leave_out: Literal[True] | None = Field(default=None, description="Makes the input missing.")
 

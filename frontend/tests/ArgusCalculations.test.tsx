@@ -77,6 +77,8 @@ describe("what a person reads", () => {
   it("words a value, shares, a state and an unknown name", () => {
     expect(valueText({ value: 3, unit: "%", parts: null })).toBe("3.0 %");
     expect(valueText({ value: "text", unit: null, parts: null })).toBe("text");
+    expect(valueText({ value: false, unit: null, parts: null })).toBe("No");
+    expect(printedText({ printed: true, printed_unit: null, unit: null })).toBe("Yes");
     expect(valueText({ value: null, unit: null, parts: [{ name: "A", share: 50 }, { name: "B", share: 30 }, { name: "C", share: 20 }] })).toBe("A 50.0 %, B 30.0 % +1");
     expect(stateText({ state: "calculated", way: 2, reason: null }, 2)).toBe("Calculated, way 2");
     expect(stateText({ state: "calculated", way: 1, reason: null }, 1)).toBe("Calculated");

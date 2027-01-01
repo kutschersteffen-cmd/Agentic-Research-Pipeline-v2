@@ -33356,13 +33356,21 @@
      "own": {
       "anyOf": [
        {
+        "type": "boolean"
+       },
+       {
         "type": "number"
+       },
+       {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
        },
        {
         "type": "null"
        }
       ],
-      "description": "A number in the field's unit.",
+      "description": "A number in the field's unit, a yes or no, a text, or a full date such as `2030-12-31`, as the field's type says.",
       "title": "Own"
      },
      "pick": {
@@ -33931,6 +33939,9 @@
      "released_value": {
       "anyOf": [
        {
+        "type": "boolean"
+       },
+       {
         "type": "number"
        },
        {
@@ -33966,6 +33977,9 @@
      },
      "value": {
       "anyOf": [
+       {
+        "type": "boolean"
+       },
        {
         "type": "number"
        },

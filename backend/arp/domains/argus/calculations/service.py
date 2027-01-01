@@ -68,7 +68,7 @@ def _stored_value(c: Cell) -> StoredValue:
                        object=c.object_name if row else None, answers=dict(row.answers) if row else {})
 
 
-def _view_of(company_id: str, year: int, r: dict, released_value: float | str | None = None, case_id: str | None = None,
+def _view_of(company_id: str, year: int, r: dict, released_value: bool | float | str | None = None, case_id: str | None = None,
              open_case: str | None = None) -> ResultView:
     return ResultView(
         company_id=company_id, year=year, state=r["state"], value=r["value"], unit=r["unit"], reason=r["reason"], way=r["way"], worked=r["worked"],
@@ -76,7 +76,7 @@ def _view_of(company_id: str, year: int, r: dict, released_value: float | str | 
         printed_unit=r.get("printed_unit"), gap=r["gap"], case_id=case_id, open_case=open_case, released_value=released_value)
 
 
-def _row_view(company_id: str, year: int, result: Result, released_value: float | str | None = None, case_id: str | None = None,
+def _row_view(company_id: str, year: int, result: Result, released_value: bool | float | str | None = None, case_id: str | None = None,
               open_case: str | None = None) -> ResultView:
     return _view_of(company_id, year, compute.result_json(result), released_value, case_id, open_case)
 
@@ -115,7 +115,7 @@ def _creatable(schemas: ProjectSchemas, field_id: str, addon_id: str | None) -> 
     if field.object_type:
         raise Invalid(f"{field.name} has one value per object. Choose a field with one value per company.")
     if not can_be_calculated(field):
-        raise Invalid(f"{field.name} is no number or text, so it cannot be calculated.")
+        raise Invalid(f"{field.name} is a date, so it cannot be calculated.")
     return field
 
 
